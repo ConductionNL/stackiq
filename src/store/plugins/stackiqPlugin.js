@@ -616,6 +616,38 @@ async function saveLegacyObject(objectItem, config) {
 }
 
 /**
+ * The settings load each store has running, so concurrent callers share it.
+ *
+ * @type {WeakMap<object, Promise<void>>}
+ */
+const settingsLoads = new WeakMap()
+
+/**
+ * Read the voorzieningen config, or null when it is not there.
+ *
+ * A failure is logged and answers null: the settings load goes on without it.
+ *
+ * @return {Promise<object|null>} The config.
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+async function fetchVoorzieningenConfig() {
+	try {
+		const response = await fetch(
+			'/index.php/apps/stackiq/api/voorzieningen/config',
+			{ headers: buildHeaders() },
+		)
+		if (!response.ok) {
+			return null
+		}
+		const data = await response.json()
+		return data.success && data.config ? data.config : null
+	} catch (error) {
+		console.warn('Failed to fetch voorzieningen config:', error)
+		return null
+	}
+}
+
+/**
  * Stackiq plugin factory.
  *
  * @return {object} Plugin definition for createObjectStore
@@ -762,38 +794,51 @@ export function stackiqPlugin() {
 			/**
 			 * Fetch app settings from the stackiq API.
 			 *
+			 * Callers that ask while a load is already running share that load,
+			 * so a page whose widgets each make sure the settings are there
+			 * reads them once. The settings and the voorzieningen config are
+			 * read side by side: neither depends on the other, and reading them
+			 * one after the other put a whole round trip on every page boot.
+			 *
+			 * @param {boolean} [force] Start a new load even when one is running.
 			 * @return {Promise<void>}
 			 * @spec openspec/specs/fe-stores/spec.md
 			 */
-			async fetchSettings() {
+			async fetchSettings(force = false) {
+				const running = settingsLoads.get(this)
+				if (running && force !== true) {
+					return running
+				}
+
+				const load = this.loadSettingsOnce()
+				settingsLoads.set(this, load)
 				try {
-					const settingsResponse = await fetch(
-						'/index.php/apps/stackiq/api/settings',
-						{ headers: buildHeaders() },
-					)
+					return await load
+				} finally {
+					if (settingsLoads.get(this) === load) {
+						settingsLoads.delete(this)
+					}
+				}
+			},
+
+			/**
+			 * One load of the settings and the voorzieningen config.
+			 *
+			 * @return {Promise<void>}
+			 * @spec openspec/specs/fe-stores/spec.md
+			 */
+			async loadSettingsOnce() {
+				try {
+					const [settingsResponse, voorzieningen] = await Promise.all([
+						fetch('/index.php/apps/stackiq/api/settings', { headers: buildHeaders() }),
+						fetchVoorzieningenConfig(),
+					])
 					if (!settingsResponse.ok)
 						throw new Error('Failed to fetch settings')
 					this.settings = await settingsResponse.json()
 
-					// Fetch voorzieningen-specific configuration
-					try {
-						const voorzieningenResponse = await fetch(
-							'/index.php/apps/stackiq/api/voorzieningen/config',
-							{ headers: buildHeaders() },
-						)
-						if (voorzieningenResponse.ok) {
-							const voorzieningenData =
-								await voorzieningenResponse.json()
-							if (
-								voorzieningenData.success
-								&& voorzieningenData.config
-							) {
-								this.settings.voorzieningen =
-									voorzieningenData.config
-							}
-						}
-					} catch (error) {
-						console.warn('Failed to fetch voorzieningen config:', error)
+					if (voorzieningen) {
+						this.settings.voorzieningen = voorzieningen
 					}
 
 					// Initialize object types from settings
