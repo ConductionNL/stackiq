@@ -209,20 +209,30 @@ export default {
 		// keep working through the transition. CnAppRoot itself doesn't
 		// depend on them — the openregister dependency check happens via
 		// `manifest.dependencies` + `useAppStatus()`.
-		try {
-			await settingsStore.loadSettings()
-		} catch (e) {
-			// eslint-disable-next-line no-console
-			console.warn(
-				'[stackiq] settingsStore.loadSettings() failed; continuing with defaults',
-				e,
-			)
-		}
-
-		await this.loadOrganisations()
+		// Only the basic settings: the settings page loads its own focused
+		// configuration. Both reads run side by side.
+		await Promise.all([this.loadBasicSettings(), this.loadOrganisations()])
 	},
 
 	methods: {
+		/**
+		 * Load the settings the shell needs, warning instead of failing.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/fe-stores/spec.md
+		 */
+		async loadBasicSettings() {
+			try {
+				await settingsStore.loadBasicSettings()
+			} catch (e) {
+				// eslint-disable-next-line no-console
+				console.warn(
+					'[stackiq] settingsStore.loadBasicSettings() failed; continuing with defaults',
+					e,
+				)
+			}
+		},
+
 		/**
 		 * Fetch the authenticated user's organisations and active
 		 * organisation from the already-shipped `/api/me` aggregate

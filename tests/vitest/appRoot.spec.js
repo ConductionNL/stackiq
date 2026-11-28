@@ -16,10 +16,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ loadSettings: null }))
+const mocks = vi.hoisted(() => ({ loadBasicSettings: null }))
 
 vi.mock('../../src/store/store.js', () => ({
-	settingsStore: { loadSettings: (...args) => mocks.loadSettings(...args) },
+	settingsStore: { loadBasicSettings: (...args) => mocks.loadBasicSettings(...args) },
 }))
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent: define, h: render, inject: injected } = await import('vue')
@@ -97,7 +97,7 @@ async function mounted() {
 
 describe('App', () => {
 	beforeEach(() => {
-		mocks.loadSettings = vi.fn(async () => {})
+		mocks.loadBasicSettings = vi.fn(async () => {})
 		setActiveOrganisationUuid(null)
 		vi.stubGlobal('OC', { requestToken: 'token-1', currentUser: { permissions: ['read', 'write'] } })
 	})
@@ -113,7 +113,7 @@ describe('App', () => {
 
 		const wrapper = await mounted()
 
-		expect(mocks.loadSettings).toHaveBeenCalledTimes(1)
+		expect(mocks.loadBasicSettings).toHaveBeenCalledTimes(1)
 		expect(fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/me', { headers: { requesttoken: 'token-1' } })
 		const root = wrapper.findComponent({ name: 'CnAppRoot' })
 		expect(root.props('appId')).toBe('stackiq')
@@ -139,7 +139,7 @@ describe('App', () => {
 
 	it('warns and carries on when settings or the organisations cannot be loaded', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		mocks.loadSettings = vi.fn(async () => {
+		mocks.loadBasicSettings = vi.fn(async () => {
 			throw new Error('settings down')
 		})
 		vi.stubGlobal('fetch', vi.fn(async () => {
@@ -147,7 +147,7 @@ describe('App', () => {
 		}))
 		const wrapper = await mounted()
 		expect(warn.mock.calls.map((call) => call[0])).toEqual([
-			'[stackiq] settingsStore.loadSettings() failed; continuing with defaults',
+			'[stackiq] settingsStore.loadBasicSettings() failed; continuing with defaults',
 			'[stackiq] Failed to load organisations; continuing single-tenant',
 		])
 		expect(wrapper.find('.app-root-stub').exists()).toBe(true)

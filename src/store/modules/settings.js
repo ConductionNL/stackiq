@@ -1141,6 +1141,36 @@ export const useSettingsStore = defineStore('settings', {
 		},
 
 		/**
+		 * Load only the basic settings: the admin flag, the registers and the
+		 * configuration state.
+		 *
+		 * This is what the app shell needs on every page. The focused admin
+		 * configuration reads that loadSettings() starts (email, user groups,
+		 * AMEF, voorzieningen, general, sync, version, ArchiMate, counts) are
+		 * used only on the settings page, which loads them itself, so the
+		 * shell no longer puts nine requests on every page boot.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/fe-stores/spec.md
+		 */
+		async loadBasicSettings() {
+			this.loadingMainSettings = true
+			try {
+				const data = await fetchJson('/index.php/apps/stackiq/api/settings')
+				if (data.success !== false) {
+					applyBasicSettings(this, data)
+					applyConfigurationState(this, data)
+				} else {
+					this.setError(data.error || 'Failed to load settings')
+				}
+			} catch (error) {
+				this.setError('Failed to load settings: ' + error.message)
+			} finally {
+				this.loadingMainSettings = false
+			}
+		},
+
+		/**
 		 * Load all settings from the API
 		 *
 		 * @spec openspec/specs/fe-stores/spec.md
