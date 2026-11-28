@@ -80,6 +80,8 @@
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
 import ApplicationCog from 'vue-material-design-icons/ApplicationCog.vue'
@@ -124,6 +126,9 @@ export default {
 	data() {
 		return {
 			loading: true,
+			// Object count per schema slug of the stackiq register, from one
+			// batched OpenRegister count request (see loadCounts()).
+			counts: {},
 		}
 	},
 
@@ -156,7 +161,7 @@ export default {
 				const collection = objectStore.getCollection(schema.slug)
 				const count = collection?.results?.length || 0
 				const pagination = objectStore.getPagination(schema.slug)
-				const total = pagination?.total || count
+				const total = this.counts[schema.slug] ?? (pagination?.total || count)
 
 				stats.push({
 					register: voorzieningenRegister.title,
@@ -224,29 +229,84 @@ export default {
 					await objectStore.fetchSettings()
 				}
 
-				// Load data for all registered object types
-				const registeredTypes = Object.keys(
-					objectStore.objectTypeRegistry || {},
-				)
-				await Promise.all(
-					registeredTypes.map(async (objectType) => {
-						try {
-							await objectStore.fetchCollection(objectType, {
-								_limit: 1,
-							}) // Just get pagination info
-						} catch (error) {
-							console.warn(
-								`Failed to fetch ${objectType} collection:`,
-								error,
-							)
-						}
-					}),
-				)
+				if (await this.loadCounts()) {
+					return
+				}
+
+				await this.fetchTypePaginations('Failed to fetch')
 			} catch (error) {
 				console.error('Failed to load dashboard data:', error)
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * Count every schema of the stackiq register in ONE request.
+		 *
+		 * The tables need only a number per object type. Asking OpenRegister's
+		 * batched count endpoint for all of them replaces one collection read
+		 * per registered type (33 on a default install), which held the
+		 * Dashboard's load for ~1.6 s. OpenRegister scopes each count exactly
+		 * like the collection read it replaces (RBAC and multitenancy); a pair
+		 * it withholds answers null and keeps the pagination fallback.
+		 *
+		 * @return {Promise<boolean>} True when the counts were loaded; false
+		 *   when there is nothing to count or the request failed, so the
+		 *   caller falls back to the per-type reads.
+		 * @spec openspec/specs/fe-shell-navigation/spec.md
+		 */
+		async loadCounts() {
+			const register = (objectStore.settings?.availableRegisters || [])
+				.find((candidate) => candidate.slug === 'stackiq')
+			const schemas = (register?.schemas || []).filter((schema) => schema?.id && schema?.slug)
+			if (!register?.id || schemas.length === 0) {
+				return false
+			}
+
+			try {
+				const { data } = await axios.post(
+					generateUrl('/apps/openregister/api/objects/counts'),
+					{ counts: schemas.map((schema) => ({ register: register.id, schema: schema.id })) },
+				)
+				const results = Array.isArray(data?.results) ? data.results : []
+				const counts = {}
+				schemas.forEach((schema, index) => {
+					const count = results[index]?.count
+					if (typeof count === 'number') {
+						counts[schema.slug] = count
+					}
+				})
+				this.counts = counts
+				return true
+			} catch (error) {
+				console.warn('Failed to load the object counts, reading each type instead:', error)
+				return false
+			}
+		},
+
+		/**
+		 * Read one row of every registered object type, for its pagination total.
+		 *
+		 * The fallback of loadCounts(): one request per type.
+		 *
+		 * @param {string} warning The start of the warning logged for a type that fails.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/fe-shell-navigation/spec.md
+		 */
+		async fetchTypePaginations(warning) {
+			const registeredTypes = Object.keys(objectStore.objectTypeRegistry || {})
+			await Promise.all(
+				registeredTypes.map(async (objectType) => {
+					try {
+						await objectStore.fetchCollection(objectType, {
+							_limit: 1,
+						}) // Just get pagination info
+					} catch (error) {
+						console.warn(`${warning} ${objectType} collection:`, error)
+					}
+				}),
+			)
 		},
 
 		/**
@@ -429,6 +489,11 @@ export default {
 				// Wait for object types to be registered
 				await new Promise((resolve) => setTimeout(resolve, 500))
 
+				if (await this.loadCounts()) {
+					console.info('Dashboard: All data refreshed successfully')
+					return
+				}
+
 				// Refresh all registered object collections
 				const registeredTypes = Object.keys(
 					objectStore.objectTypeRegistry || {},
@@ -439,23 +504,7 @@ export default {
 				)
 
 				if (registeredTypes.length > 0) {
-					await Promise.all(
-						registeredTypes.map(async (objectType) => {
-							try {
-								console.info(
-									`Dashboard: Refreshing ${objectType} collection...`,
-								)
-								await objectStore.fetchCollection(objectType, {
-									_limit: 1,
-								}) // Just get pagination info
-							} catch (error) {
-								console.warn(
-									`Failed to refresh ${objectType} collection:`,
-									error,
-								)
-							}
-						}),
-					)
+					await this.fetchTypePaginations('Failed to refresh')
 				} else {
 					console.warn(
 						'Dashboard: No object types registered after settings refresh',
