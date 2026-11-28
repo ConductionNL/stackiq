@@ -13,7 +13,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
+ * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -37,7 +37,7 @@ use Psr\Log\NullLogger;
  *
  * @covers \OCA\Stackiq\Service\ContractApprovalService
  *
- * @spec openspec/changes/contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
+ * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
  */
 class ContractSubmitAuthorisationTest extends TestCase {
 

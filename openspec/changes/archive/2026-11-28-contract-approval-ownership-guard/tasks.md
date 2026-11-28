@@ -50,11 +50,11 @@
 - [x] 4.1 Update `openspec/specs/contract-decision-delegation/spec.md` (or add
   the delta in this change's `specs/contract-decision-delegation/spec.md`)
   with the ownership-guard requirement and 403 scenario.
-- [ ] 4.2 Note in `hydra/openspec/architecture/adr-005-security.md`'s tracked
+- [x] 4.2 Note in `hydra/openspec/architecture/adr-005-security.md`'s tracked
   incident list (cross-cutting, out of scope for this change — see report) that
   this pattern (fail-closed decision *dispatch* guard) should be checked
   wherever an app raises a cross-app decision-delegation event on an OR object.
 
 ## Build notes
 
-Checked against development on 14 Nov 2026: tasks 1.1 to 4.1 are already in the code. `ContractApprovalService::authorizeSubmit()` lets an admin through, and an `aanbod-beheerder` only for a contract of their active organisation, failing closed when the contract cannot be read. The unguarded read in `loadContract()` serves only that ownership check (1.2's second option). `ContractApprovalController::authorizeContract()` answers 401 or 403 before `submit()` and `submitRenewal()` raise anything, and its class docblock states the ADR-005 guard. `ContractApprovalControllerTest` covers the refused, allowed and unauthenticated cases for both routes, and `ContractApprovalServiceTest` asserts `dispatchTyped` is never called for a refused submit. 4.2 is a note in the hydra repository and stays open here.
+Checked against development on 14 Nov 2026: tasks 1.1 to 4.1 are already in the code. `ContractApprovalService::authorizeSubmit()` lets an admin through, and an `aanbod-beheerder` only for a contract of their active organisation, failing closed when the contract cannot be read. The unguarded read in `loadContract()` serves only that ownership check (1.2's second option). `ContractApprovalController::authorizeContract()` answers 401 or 403 before `submit()` and `submitRenewal()` raise anything, and its class docblock states the ADR-005 guard. `ContractApprovalControllerTest` covers the refused, allowed and unauthenticated cases for both routes, and `ContractApprovalServiceTest` asserts `dispatchTyped` is never called for a refused submit. 4.2 is a note in the hydra repository: ADR-005 gained the rule 'guard a cross-app event before dispatching it' in hydra#793, merged 28 Nov 2026 (FINISH-ORDER.md DECISIONS, Ruben ~20:15 CET). The delta requirement is synced into the main spec as REQ-SCCD-008.

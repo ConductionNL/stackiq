@@ -111,7 +111,7 @@ interface ContractApprovalServiceInterface {
 	 *
 	 * @return bool True when the caller may submit/submitRenewal this contract.
 	 *
-	 * @spec openspec/changes/contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
+	 * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
 	 */
 	public function authorizeSubmit(string $contractUuid, array $groupNames, string $activeOrgUuid): bool;
 
