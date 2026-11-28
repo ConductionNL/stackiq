@@ -164,6 +164,50 @@ describe('settings', () => {
 		fetchSpy.mockImplementation(async () => reply({}, { ok: false }))
 		await expect(store.fetchSettings()).rejects.toThrow('Failed to fetch settings')
 	})
+
+	it('reads the settings and the voorzieningen config side by side', async () => {
+		const started = []
+		let release
+		const gate = new Promise((resolve) => { release = resolve })
+		fetchSpy.mockImplementation(async (url) => {
+			started.push(url.endsWith('/api/settings') ? 'settings' : 'voorzieningen')
+			await gate
+			return url.endsWith('/api/settings') ? reply({ availableRegisters: [] }) : reply({ success: true, config: { register: 'r1' } })
+		})
+		const store = makeStore({ registerObjectType: vi.fn() })
+
+		const done = store.fetchSettings()
+		await Promise.resolve()
+		expect(started).toEqual(['settings', 'voorzieningen'])
+		release()
+		await done
+		expect(store.settings).toEqual({ availableRegisters: [], voorzieningen: { register: 'r1' } })
+	})
+
+	it('shares a running load with every caller, and starts a new one when forced or done', async () => {
+		fetchSpy.mockImplementation(async (url) => (url.endsWith('/api/settings') ? reply({}) : reply({ success: true, config: {} })))
+		const store = makeStore({ registerObjectType: vi.fn() })
+		const settingsCalls = () => fetchSpy.mock.calls.filter(([url]) => url.endsWith('/api/settings')).length
+
+		await Promise.all([store.fetchSettings(), store.fetchSettings(), store.fetchSettings()])
+		expect(settingsCalls()).toBe(1)
+
+		await Promise.all([store.fetchSettings(), store.fetchSettings(true)])
+		expect(settingsCalls()).toBe(3)
+
+		await store.fetchSettings()
+		expect(settingsCalls()).toBe(4)
+	})
+
+	it('lets the next caller retry after a failed load', async () => {
+		fetchSpy.mockImplementation(async () => reply({}, { ok: false }))
+		const store = makeStore({ registerObjectType: vi.fn() })
+		await expect(store.fetchSettings()).rejects.toThrow('Failed to fetch settings')
+
+		fetchSpy.mockImplementation(async (url) => (url.endsWith('/api/settings') ? reply({ ok: 1 }) : reply({}, { ok: false })))
+		await store.fetchSettings()
+		expect(store.settings).toEqual({ ok: 1 })
+	})
 })
 
 describe('related data', () => {
