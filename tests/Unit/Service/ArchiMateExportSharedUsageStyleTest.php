@@ -33,7 +33,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  * @uses \OCA\Stackiq\Service\ViewOrigin
  *
- * @spec openspec/changes/architecture-shared-usage-on-views
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
  */
 class ArchiMateExportSharedUsageStyleTest extends TestCase {
 

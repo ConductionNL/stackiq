@@ -17,7 +17,7 @@ Two features that belong together:
   when their access was last reviewed, and confirms or withdraws it.
 
 Specification:
-[`openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md`](https://github.com/ConductionNL/stackiq/blob/development/openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md).
+[`openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md`](https://github.com/ConductionNL/stackiq/blob/development/openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md).
 
 ## Role groups
 

@@ -9,7 +9,7 @@
  * the legend, and a click through to the usage
  * (architecture-shared-usage-on-views, task 3).
  *
- * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

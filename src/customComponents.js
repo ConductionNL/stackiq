@@ -353,7 +353,7 @@ export default {
 	// GET /api/access-review/{organisationUuid} derives each person's roles and
 	// their sources from the contact person, the mapped groups and the
 	// organisation type, with Keep access / Remove role / Disable account per row.
-	// @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+	// @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	AccessReviewView,
 	// --- Lib gap: the GEMMA plate. ---
 	// GET /api/reference-component-coverage joins one organisation's usages

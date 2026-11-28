@@ -637,7 +637,7 @@ export default {
 		 * The catalogue roles, in the order the server lists them.
 		 *
 		 * @return {string[]} The roles.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		roleNames() {
 			return Object.keys(this.store.roleMapping || {})
@@ -647,7 +647,7 @@ export default {
 		 * The organisation types that have a default role setting.
 		 *
 		 * @return {string[]} The stored organisation type values.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		organisationTypes() {
 			return Object.keys(this.store.organisationTypeRoles || {})
@@ -657,7 +657,7 @@ export default {
 		 * The Nextcloud groups to choose from, without the role groups themselves.
 		 *
 		 * @return {string[]} The group ids.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		groupOptions() {
 			const roleGroups = Object.values(this.store.roleMapping || {}).map((entry) => entry.group)
@@ -683,7 +683,7 @@ export default {
 		 * @param {string} role The catalogue role.
 		 * @param {Array<string|object>} groups The chosen groups.
 		 * @return {void}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		setSourceGroups(role, groups) {
 			const ids = (groups || [])
@@ -702,7 +702,7 @@ export default {
 		 * @param {string} type The stored organisation type.
 		 * @param {string|null} role The role, or null for none.
 		 * @return {void}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		setOrganisationTypeRole(type, role) {
 			this.store.organisationTypeRoles = {
@@ -716,7 +716,7 @@ export default {
 		 *
 		 * @param {string} value The days, as typed.
 		 * @return {void}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		setReviewInterval(value) {
 			const days = parseInt(value, 10)
@@ -728,7 +728,7 @@ export default {
 		 *
 		 * @param {string} type The stored organisation type.
 		 * @return {string} The label.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		organisationTypeLabel(type) {
 			const labels = {

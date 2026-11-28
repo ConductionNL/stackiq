@@ -10,7 +10,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,7 +44,7 @@ use RuntimeException;
  * onto their contact person, so nobody loses a role group by surprise, and
  * only for accounts that have a contact person (syncCatalogueUser()).
  *
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) Deriving the roles and reconciling the groups share one set of reads.
 */
 class RoleGrantSync {
@@ -94,7 +94,7 @@ class RoleGrantSync {
 	 *
 	 * @return list<string> The roles.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function rolesFor(IUser $user, ?array $contactPerson = null): array {
 		return array_keys($this->roleSourcesFor(user: $user, contactPerson: $contactPerson));
@@ -111,7 +111,7 @@ class RoleGrantSync {
 	 *
 	 * @return array<string, list<array<string, string>>> The sources per role, in map order.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function roleSourcesFor(IUser $user, ?array $contactPerson = null): array {
 		if ($contactPerson === null) {
@@ -153,7 +153,7 @@ class RoleGrantSync {
 	 *
 	 * @return array{added: list<string>, removed: list<string>} The role groups joined and left.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function sync(IUser $user, ?array $contactPerson = null): array {
 		$derived = $this->rolesFor(user: $user, contactPerson: $contactPerson);
@@ -179,7 +179,7 @@ class RoleGrantSync {
 	 *
 	 * @return array{added: list<string>, removed: list<string>}|null The role groups joined and left, or null without a contact person.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function syncCatalogueUser(IUser $user): ?array {
 		$contactPerson = $this->findContactPerson(user: $user);
@@ -204,7 +204,7 @@ class RoleGrantSync {
 	 *
 	 * @throws RuntimeException When the role is no catalogue role.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 	 */
 	public function revokeIfUnderived(IUser $user, string $role, array $contactPerson): bool {
 		$canonical = $this->roleGroupMap->canonicalRole(roleOrGroup: $role);

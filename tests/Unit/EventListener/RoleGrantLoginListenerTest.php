@@ -33,7 +33,7 @@ use RuntimeException;
 /**
  * Sign-in syncs the person's role groups, once the role groups are seeded.
  *
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
  */
 #[CoversClass(RoleGrantLoginListener::class)]
 final class RoleGrantLoginListenerTest extends TestCase {

@@ -58,7 +58,7 @@ use RuntimeException;
  * organisation groups stay consistent — and each of those has to fail closed rather than silently
  * no-op. The branching is authorization checking, which is exactly where it belongs in view.
  *
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
  */
 class GroupHandler {
 	/**
@@ -95,7 +95,7 @@ class GroupHandler {
 	 * @param LoggerInterface $_logger Logger interface
 	 * @param RoleGrantSync|null $_roleGrantSync Keeps the role groups in step; null builds it on first use.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function __construct(
 		private readonly IGroupManager $_groupManager,
@@ -340,7 +340,7 @@ class GroupHandler {
 	 *
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
-	 * @spec   openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec   openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function updateRoleBasedGroups(IUser $user, array $objectData): void {
 		$changes = $this->roleGrantSync()->sync(user: $user, contactPerson: $objectData);

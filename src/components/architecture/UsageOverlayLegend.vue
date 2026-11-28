@@ -24,7 +24,7 @@ import { translate as t } from '@nextcloud/l10n'
  * an own application, a dashed border and the text "Shared" for one shared
  * with a partner, so the two never differ by colour alone.
  *
- * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
  */
 export default {
 	name: 'UsageOverlayLegend',

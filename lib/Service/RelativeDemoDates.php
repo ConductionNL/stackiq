@@ -127,7 +127,7 @@ class RelativeDemoDates {
 	 *
 	 * @return array<string, mixed> The descriptor with absolute dates.
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public static function resolveDurations(array $data, DateTimeImmutable $now): array {
 		$objects = ($data['components']['objects'] ?? null);

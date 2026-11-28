@@ -7,7 +7,7 @@
 
 A GEMMA view shows reference components, the building blocks every municipality needs. You can show inside each component which applications fill it: the applications your organisation uses itself, and the applications a partner uses on your behalf and shares with you.
 
-Specification: [`openspec/changes/architecture-shared-usage-on-views`](https://github.com/ConductionNL/stackiq/tree/development/openspec/changes/architecture-shared-usage-on-views).
+Specification: [`openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views`](https://github.com/ConductionNL/stackiq/tree/development/openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views).
 
 ## Showing applications on a view
 
