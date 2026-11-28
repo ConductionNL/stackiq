@@ -588,7 +588,7 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	public function testTheUsernameIsWrittenAsTheSystem(): void {
 		$contactPerson = new class {

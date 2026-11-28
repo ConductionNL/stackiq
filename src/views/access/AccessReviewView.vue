@@ -10,7 +10,7 @@
  review is due. Keep access and Remove role post to the review endpoints; a
  Nextcloud admin can also disable the account.
 
- @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+ @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 -->
 <template>
 	<div class="access-review">
@@ -164,7 +164,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	setup() {
 		useLiveCollections(objectStore, ['organization'])
@@ -186,7 +186,7 @@ export default {
 		 * The organisations the user can see, as picker options.
 		 *
 		 * @return {Array<{uuid: string, label: string}>} The options.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		organisationOptions() {
 			return (objectStore.getCollection('organization')?.results || []).map((org) => {
@@ -200,7 +200,7 @@ export default {
 		 * Whether the user is a Nextcloud admin, who may also disable accounts.
 		 *
 		 * @return {boolean} True for an admin.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		isAdmin() {
 			return getCurrentUser()?.isAdmin === true
@@ -210,7 +210,7 @@ export default {
 		 * How many listed people are due for review.
 		 *
 		 * @return {number} The count.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		dueCount() {
 			return (this.review?.results || []).filter((row) => row.due).length
@@ -220,7 +220,7 @@ export default {
 		 * The line above the table.
 		 *
 		 * @return {string} How many people are due, and the interval.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		summary() {
 			return t('stackiq', '{due} of {total} people are due for review. A review is due when access was not reviewed in the last {days} days.', {
@@ -234,7 +234,7 @@ export default {
 		 * The table columns.
 		 *
 		 * @return {Array<{key: string, label: string}>} The columns.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		columns() {
 			return [
@@ -275,7 +275,7 @@ export default {
 	 * picker offered nothing (found on a live instance).
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	async mounted() {
 		await loadObjectTypeCollection('organization')
@@ -288,7 +288,7 @@ export default {
 		 * Load the review of the selected organisation.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		async loadReview() {
 			const uuid = this.selectedOrg?.uuid
@@ -314,7 +314,7 @@ export default {
 		 *
 		 * @param {object} row The person's row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		async confirm(row) {
 			this.busy = row.id
@@ -339,7 +339,7 @@ export default {
 		 * @param {object} row The person's row.
 		 * @param {string} role The role to withdraw.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		async withdraw(row, role) {
 			this.busy = row.id
@@ -359,7 +359,7 @@ export default {
 		 *
 		 * @param {object} row The person's row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		async disable(row) {
 			this.busy = row.id
@@ -379,7 +379,7 @@ export default {
 		 *
 		 * @param {object} role The role with its sources.
 		 * @return {string} The sources, joined.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		sourceText(role) {
 			return (role.sources || []).map((source) => {
@@ -398,7 +398,7 @@ export default {
 		 *
 		 * @param {string} value An ISO date.
 		 * @return {string} The date.
-		 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		formatDate(value) {
 			const date = new Date(value)

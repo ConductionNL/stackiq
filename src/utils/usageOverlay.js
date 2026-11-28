@@ -11,7 +11,7 @@
  * alone. An application both owned and shared on one component is drawn
  * once, as owned, the rule ViewService applies.
  *
- * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
  */
 
 /** Height of one overlay row, in pixels. */
@@ -61,7 +61,7 @@ function usageId(usage) {
  * @param {{own: boolean, shared: boolean}} show Which kinds are switched on.
  * @return {Array<{usage: object, shared: boolean}>} The rows.
  *
- * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
  */
 export function overlayRows(componentNode, show) {
 	const own = show?.own ? (componentNode?.usage ?? []) : []
@@ -86,7 +86,7 @@ export function overlayRows(componentNode, show) {
  * @param {function(string, string, object=): string} options.t The translator: app, text, variables.
  * @return {Array<object>} Vue Flow nodes, the last one "+N more" when they do not all fit.
  *
- * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
+ * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
  */
 export function usageOverlayNodes(componentNode, show, { width, height, t }) {
 	const rows = overlayRows(componentNode, show)

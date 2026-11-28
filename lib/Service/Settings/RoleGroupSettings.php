@@ -77,7 +77,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 *                                              which takes this class, so a constructor dependency is a cycle that recurses until the
 	 *                                              stack runs out on PHP 8.3 (`occ app:enable stackiq` died on it).
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
@@ -383,7 +383,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 *
 	 * @return array User groups configuration
 	 * @spec   openspec/specs/settings-service/spec.md
-	 * @spec   openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+	 * @spec   openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
 	public function getUserGroupsConfig(): array {
 		try {
@@ -427,7 +427,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	private function syncRemappedGroups(array $before, array $after): void {
 		if ($this->container === null || $this->roleGroupMap->grantsSeeded() === false) {
@@ -477,7 +477,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 *
 	 * @return RoleGrantSync|null The sync, or null when the container cannot build it (logged).
 	 *
-	 * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
 	private function roleGrantSync(): ?RoleGrantSync {
 		try {
@@ -527,7 +527,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 *
 	 * @return array Result of the update operation
 	 * @spec   openspec/specs/settings-service/spec.md
-	 * @spec   openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+	 * @spec   openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
 	public function updateUserGroupsConfig(array $config): array {
 		try {

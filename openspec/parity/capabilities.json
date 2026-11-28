@@ -4636,13 +4636,13 @@
 				"evidence": "src/views/settings/StackiqSettings.vue:80 UserGroupsConfiguration -> GET/POST /api/user-groups/config (src/store/modules/settings.js:830); lib/Controller/SettingsController.php:3379; lib/Service/Stackiq/GroupHandler.php:103 generic groups, :167 fixed role groups (aanbod-beheerder, gebruik-beheerder, ...), group choice by organisation type (:471) Corrections round 8 (2026-09-28), stackiq#1137: the automatic role group by organisation type fires only for Community, because lib/Service/Stackiq/ContactPersonHandler.php:1625 maps the Dutch keys gemeente, leverancier and samenwerking while organization.type only allows Municipality, Supplier, Collaboration and Community (lib/Settings/softwarecatalogus_register.json:2309), so account creation (:669) and update (:901) assign no role group; lib/Service/Stackiq/GroupHandler.php:286 updateRoleBasedGroups has no caller, at d22033a.",
 				"owner": "ConductionNL/stackiq",
 				"change": "organisations-role-mapping-and-access-review",
-				"requirement": "openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-001 A Nextcloud admin SHALL map each catalogue role onto groups of their choice"
+				"requirement": "openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-001 A Nextcloud admin SHALL map each catalogue role onto groups of their choice"
 			},
 			"reachedOn": "admin settings section 'User groups'",
 			"provider": "stackiq",
 			"providerHow": "read-from-code",
 			"feature": "roles-and-access",
-			"note": "An admin configures which groups count as generic users, organisation admins and super users. The catalogue roles themselves map to fixed, hard-coded group names and by organisation type, so an admin cannot map e.g. 'buyer' onto a group of their choice. Specified in openspec/changes/organisations-role-mapping-and-access-review (OpenSpec pass 2026-09-27). Corrections round 8 (2026-09-28): contacts of municipalities, suppliers and collaborations get no role group, only Community contacts do, stackiq#1137; rating kept because generic user groups are still configurable and an admin can still put a user in a catalogue group by hand (src/dialogs/ManageUserGroupsDialog.vue:175).",
+			"note": "An admin configures which groups count as generic users, organisation admins and super users. The catalogue roles themselves map to fixed, hard-coded group names and by organisation type, so an admin cannot map e.g. 'buyer' onto a group of their choice. Specified in openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review (OpenSpec pass 2026-09-27). Corrections round 8 (2026-09-28): contacts of municipalities, suppliers and collaborations get no role group, only Community contacts do, stackiq#1137; rating kept because generic user groups are still configurable and an admin can still put a user in a catalogue group by hand (src/dialogs/ManageUserGroupsDialog.vue:175).",
 			"evidence": {
 				"glpi": "source read at 11.0.9: roles are profiles with per right settings (src/Profile.php:55), mapped onto groups and directory attributes by authorisation rules, src/RuleRight.php:236 group criterion and src/RuleRight.php:297 profile action. Reached on: Administration > Profiles; Administration > Rules > Authorizations assignment rules.",
 				"stackiq": "src/views/settings/StackiqSettings.vue:80 UserGroupsConfiguration -> GET/POST /api/user-groups/config (src/store/modules/settings.js:830); lib/Controller/SettingsController.php:3379; lib/Service/Stackiq/GroupHandler.php:103 generic groups, :167 fixed role groups (aanbod-beheerder, gebruik-beheerder, ...), group choice by organisation type (:471)",
@@ -6247,8 +6247,8 @@
 				"owner": "ConductionNL/stackiq",
 				"change": "organisations-role-mapping-and-access-review",
 				"requirement": [
-					"openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-003 A functional administrator SHALL review the access of their organisation's people",
-					"openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-004 A reviewer SHALL confirm or withdraw a person's access, and the decision SHALL be recorded"
+					"openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-003 A functional administrator SHALL review the access of their organisation's people",
+					"openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review :: REQ-RMA-004 A reviewer SHALL confirm or withdraw a person's access, and the decision SHALL be recorded"
 				]
 			},
 			"reachedOn": "nothing reaches it",
@@ -6256,7 +6256,7 @@
 			"providerHow": "read-from-code",
 			"feature": "roles-and-access",
 			"featureConfidence": "medium",
-			"note": "Helmond REQ78 asks administrators to check periodically that every user still needs access. stackiq fetches the last login of each contact's account and never shows it. Specified in openspec/changes/organisations-role-mapping-and-access-review (OpenSpec pass 2026-09-27).",
+			"note": "Helmond REQ78 asks administrators to check periodically that every user still needs access. stackiq fetches the last login of each contact's account and never shows it. Specified in openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review (OpenSpec pass 2026-09-27).",
 			"vng-softwarecatalogus": "partial",
 			"evidence": {
 				"vng-softwarecatalogus": "https://www.softwarecatalogus.nl/gebruikersbeheer: \"Er opent zich een overzicht met alle geregistreerde gebruikers van uw organisatie ... inclusief wanneer zij voor het laatst hebben ingelogd\" (read 2026-09-26); https://www.softwarecatalogus.nl/: tip \"Controleer of alle gebruikers nog werkzaam zijn bij de gemeente of samenwerking\" (read 2026-09-26). A manual check, no review cycle. Reached on: Menu > Gebruikersbeheer.",
@@ -8049,8 +8049,8 @@
 				"change": "architecture-shared-usage-on-views",
 				"readOn": "2026-10-07",
 				"requirement": [
-					"openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views :: REQ-SUV-001 The GEMMA view page MUST let a user show own and shared applications on the view",
-					"openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views :: REQ-SUV-002 A shared application MUST be drawn apart from an own application without relying on colour"
+					"openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views :: REQ-SUV-001 The GEMMA view page MUST let a user show own and shared applications on the view",
+					"openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views :: REQ-SUV-002 A shared application MUST be drawn apart from an own application without relying on colour"
 				]
 			},
 			"reachedOn": "API only: GET /api/views/{viewId}?include_deelnames_gebruik=true; org ArchiMate export from admin settings section ArchiMate Import/Export (Deelnames checkbox)",

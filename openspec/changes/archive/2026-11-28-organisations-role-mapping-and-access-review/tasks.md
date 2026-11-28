@@ -3,7 +3,7 @@
 ## Implementation tasks
 
 ### Task 1: Add the role map and its admin settings
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 - **files**: `lib/Service/RoleGroupMap.php`, `lib/Service/SettingsService.php`, `lib/Controller/SettingsController.php`, `src/views/settings/sections/UserGroupsConfiguration.vue`, `src/store/modules/settings.js`, `tests/Unit/Service/RoleGroupMapTest.php`, `tests/Unit/Controller/SettingsControllerUserGroupsTest.php`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
   - GIVEN no saved mapping WHEN the map is read THEN each of the six roles has its lower-case role group and no source groups, and the four organisation types have their default roles on the English enum
@@ -13,7 +13,7 @@
 - [x] Test (PHPUnit tests/Unit/Service/RoleGroupMapTest.php and tests/Unit/Controller/SettingsControllerUserGroupsTest.php)
 
 ### Task 2: Keep role groups in step and fix the two broken paths
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 - **files**: `lib/Service/RoleGrantSync.php`, `lib/Service/Stackiq/GroupHandler.php`, `lib/Service/Stackiq/ContactPersonHandler.php`, `tests/Unit/Service/RoleGrantSyncTest.php`
 - **acceptance_criteria**:
   - GIVEN roles from the contact person, a mapped group and the organisation type WHEN rolesFor() runs THEN it returns their union, compared without regard to case
@@ -24,7 +24,7 @@
 - [x] Test (PHPUnit tests/Unit/Service/RoleGrantSyncTest.php)
 
 ### Task 3: Run the sync at sign-in, on changes and nightly, after a safe upgrade
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 - **files**: `lib/EventListener/RoleGrantLoginListener.php`, `lib/BackgroundJob/RoleGrantSyncJob.php`, `lib/Repair/SeedRolesFromGroups.php`, `lib/AppInfo/Application.php`, `appinfo/info.xml`, `tests/Unit/Repair/SeedRolesFromGroupsTest.php`, `tests/Unit/BackgroundJob/RoleGrantSyncJobTest.php`
 - **acceptance_criteria**:
   - GIVEN a real UserLoggedInEvent WHEN the listener runs THEN the user is synced
@@ -34,7 +34,7 @@
 - [x] Test (PHPUnit tests/Unit/Repair/SeedRolesFromGroupsTest.php and tests/Unit/BackgroundJob/RoleGrantSyncJobTest.php)
 
 ### Task 4: Add the review fields and the review endpoints
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 - **files**: `lib/Settings/register.d/organisations-role-mapping-and-access-review.json`, `lib/Controller/AccessReviewController.php`, `appinfo/routes.php`, `tests/Unit/Controller/AccessReviewControllerTest.php`, `tests/Unit/Settings/AccessReviewDeclarationTest.php`
 - **acceptance_criteria**:
   - GIVEN the merged register WHEN contactPerson is read THEN it has accessReviewedAt and accessReviewedBy and a higher version
@@ -45,7 +45,7 @@
 - [x] Test (PHPUnit tests/Unit/Controller/AccessReviewControllerTest.php and tests/Unit/Settings/AccessReviewDeclarationTest.php)
 
 ### Task 5: Add the Access review page under Organisations
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 - **files**: `src/manifest.d/organisations-role-mapping-and-access-review.json`, `src/menu-layout.json`, `src/views/access/AccessReviewView.vue`, `src/customComponents.js`, `lib/Controller/DashboardController.php`, `tests/vitest/accessReviewView.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
   - GIVEN a functional administrator WHEN they open Organisations THEN Access review is a child entry, and a regular user does not see it
@@ -60,12 +60,12 @@
       2026-11-17, written: `tests/e2e/spec-coverage/access-review.spec.ts` (two never-reviewed colleagues listed as due, Keep access makes a row current by the reviewer, Remove role takes Gebruik-beheerder from the row, the contact person and the group, a regular user's menu has no Access review). Not run against a live instance yet.
 
 ### Task 6: Seed review dates and document both features
-- **spec_ref**: openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+- **spec_ref**: openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 - **files**: `lib/Settings/stackiq_mock_register.json`, `docs/features/role-mapping-and-access-review.md`
 - **acceptance_criteria**:
-  - GIVEN a fresh demo import WHEN the Access review page opens THEN it shows one current and two due rows
+  - ~~GIVEN a fresh demo import WHEN the Access review page opens THEN it shows one current and two due rows~~ (dropped 28 Nov 2026, FINISH-ORDER.md DECISIONS option (a): a demo import must not create accounts; the resolved review dates stay, the review is verified by access-review.spec)
   - GIVEN the docs WHEN a reader opens the feature page THEN it explains role groups, mapped groups and the review with screenshots, and points SAML and OpenID Connect users to OpenRegister's derived grants
-- [ ] Implement
+- [x] Implement
       Built: `accessReviewedAt` on the first two demo contact persons as `-P7D` and `-P14M`, resolved against the import date by `RelativeDemoDates` in `DemoDataService` (the third has none), and `docs/features/role-mapping-and-access-review.md`. Screenshots done 25 Nov (role-mapping.png, access-review.png in the docs page, captured by tests/e2e/docs/screenshots.spec.ts). Left: the demo contact persons have no accounts, so whether the page shows the three rows needs that live check too.
       Live check 28 Nov 2026 (NC 34.0.6, PostgreSQL 16, PHP 8.4, OpenRegister main c5e58018; setup wizard Load "Example data", 178 objects): the review dates land resolved (contact person 1 `accessReviewedAt` 7 days before the import, 2 fourteen months before, 3 empty), but all three demo contact persons have an empty `organization` and no `username`. `AccessReviewController::rows()` lists only the people of the picked organisation who have a Nextcloud account, so on a fresh demo import the Access review page shows no rows for any organisation, not one current and two due. Getting three rows needs the demo import to attach the people to a demo organisation and to Nextcloud accounts. Creating accounts from a demo import is an access decision, queued for Ruben in COORDINATOR-QUEUE (28 Nov). Until he decides, this task stays open; the review itself is verified live by access-review.spec 4/4, which seeds its own people with accounts.
 - [x] Test (Playwright tests/e2e/spec-coverage/role-mapping.spec.ts and tests/e2e/spec-coverage/access-review.spec.ts against the demo data)

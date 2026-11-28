@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * E2e coverage for openspec/changes/architecture-shared-usage-on-views: the
+ * E2e coverage for openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views: the
  * "Show applications" control on a read-only GEMMA view, the own and shared
  * application nodes inside a reference component, and the legend.
  *

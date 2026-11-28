@@ -2723,7 +2723,7 @@ XML;
 	 * @param array $deelnamesData The deelname gebruik objects.
 	 *
 	 * @return array<string, list<string>> Module ID to partner names, in first-seen order.
-	 * @spec   openspec/changes/architecture-shared-usage-on-views
+	 * @spec   openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
 	 */
 	private function buildPartnerMap(array $deelnamesData): array {
 		$partnerMap = [];
@@ -3032,7 +3032,7 @@ XML;
 	 * @param array $relationships Relationship data.
 	 *
 	 * @return array Reference component identifier to its application entries.
-	 * @spec   openspec/changes/architecture-shared-usage-on-views
+	 * @spec   openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
 	 */
 	private function buildRefCompApps(array $appElements, array $relationships): array {
 		$elementMap = [];
@@ -3306,7 +3306,7 @@ XML;
 	 * @param string $kind own or shared; anything else is styled as own.
 	 *
 	 * @return array The style array, in the StyleType order of the writer.
-	 * @spec   openspec/changes/architecture-shared-usage-on-views
+	 * @spec   openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
 	 */
 	private function applicationNodeStyle(string $kind): array {
 		$colours = self::APPLICATION_NODE_STYLES[$kind] ?? self::APPLICATION_NODE_STYLES['own'];

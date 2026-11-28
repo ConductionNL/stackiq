@@ -438,7 +438,7 @@ function applyUserGroups(store, config) {
  * @param {object} store The settings store.
  * @param {object} config The user group configuration from the API.
  * @return {void}
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
  */
 export function applyRoleMapping(store, config) {
 	if (!config.roleMapping) {
@@ -462,7 +462,7 @@ export function applyRoleMapping(store, config) {
  *
  * @param {object} store The settings store.
  * @return {object|null} `roleMapping` (source groups per role), `organisationTypeRoles` and `accessReviewIntervalDays`.
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
  */
 export function roleMappingSavePayload(store) {
 	const mapping = store.roleMapping || {}

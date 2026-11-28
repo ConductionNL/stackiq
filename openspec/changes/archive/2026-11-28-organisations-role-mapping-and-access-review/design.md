@@ -57,7 +57,7 @@ Rejected: a separate review campaign schema. The row asks whether every user sti
 
 ## Seed data
 
-`contactPerson` gains two properties. The demo descriptor `lib/Settings/stackiq_mock_register.json` sets `accessReviewedAt` on the demo contact persons: one a week ago, one fourteen months ago and one empty, so the Access review page shows one current and two due rows on a fresh instance. The seed writer computes the dates from the import date.
+`contactPerson` gains two properties. The demo descriptor `lib/Settings/stackiq_mock_register.json` sets `accessReviewedAt` on the demo contact persons: one a week ago, one fourteen months ago and one empty. The seed writer computes the dates from the import date. The demo contact persons have no Nextcloud accounts, so a fresh demo import shows no Access review rows; the import does not create accounts (decided 28 Nov 2026, FINISH-ORDER.md DECISIONS).
 
 ## Risks
 

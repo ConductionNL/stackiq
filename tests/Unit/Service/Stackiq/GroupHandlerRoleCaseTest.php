@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * real sync over the real role map: the generic group configuration no
  * longer decides which groups are synced, the role groups do.
  *
- * @spec openspec/changes/organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+ * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  */

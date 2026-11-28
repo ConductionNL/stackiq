@@ -1351,7 +1351,7 @@ class ViewService implements ViewServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/deelnames-gebruik/tasks.md#task-3
-	 * @spec openspec/changes/architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
+	 * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
 	 */
 	private function processGebruikItems(array $gebruikItems, array &$allGebruik, string $currentOrg, string $type): void {
 		foreach ($gebruikItems as $item) {
