@@ -160,7 +160,7 @@ class ContractApprovalController extends Controller {
 	 *
 	 * @return JSONResponse|null Error response, or null when authorized.
 	 *
-	 * @spec openspec/changes/contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
+	 * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
 	 */
 	private function authorizeContract(string $contractUuid): ?JSONResponse {
 		$user = $this->userSession->getUser();

@@ -3621,7 +3621,7 @@
 					"openspec/specs/contract-decision-delegation :: REQ-SCCD-002 — The system SHALL delegate the contract approval and renewal decision to decidesk by dispatching an in-process DecisionRequestedEvent",
 					"openspec/specs/contract-decision-delegation :: REQ-SCCD-004 — The system SHALL project the decidesk outcome onto the contract via a DecisionConcludedEvent listener as the source of the approval transition"
 				],
-				"plan": "openspec/changes/contract-approval-ownership-guard"
+				"plan": "openspec/changes/archive/2026-11-28-contract-approval-ownership-guard"
 			},
 			"reachedOn": "ContractDetail /contracten/:id, Approval panel 'Submit renewal' and approval state",
 			"provider": "decidiq",
