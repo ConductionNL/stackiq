@@ -2122,6 +2122,8 @@
         "Consequences": "Consequences",
         "Context": "Context",
         "Data": "Data",
+        "Exchange": "Exchange",
+        "Access": "Access",
         "Decided on": "Decided on",
         "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.": "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.",
         "Deprecated": "Deprecated",

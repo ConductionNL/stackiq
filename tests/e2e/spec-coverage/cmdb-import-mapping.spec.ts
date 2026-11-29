@@ -37,7 +37,7 @@ const SHIPPED_SHEETS = ['Onbeh Applicaties CMDB', 'Beheerde Applicaties CMDB']
  * @param page The page
  */
 async function gotoCmdbSection(page: Page) {
-	await page.goto('/settings/admin/stackiq', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
 	const section = page.locator('[data-testid="cmdb-import"]')
 	await expect(section).toBeVisible({ timeout: 30000 })
 	if (await dismissFirstRunWizard(page)) {

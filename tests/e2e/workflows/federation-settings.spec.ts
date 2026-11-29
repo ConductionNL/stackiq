@@ -51,7 +51,7 @@ async function subscribedPeers(): Promise<string[]> {
  * @return Nothing.
  */
 async function gotoFederationSettings(page: Page): Promise<void> {
-	await page.goto('/settings/admin/stackiq', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#exchange', { waitUntil: 'domcontentloaded' })
 	await dismissSupportDialog(page)
 	await expect(page.getByRole('heading', { name: 'Catalog federation' }).first()).toBeVisible({
 		timeout: 30000,

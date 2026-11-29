@@ -390,7 +390,7 @@ test.describe('documentation screenshots', () => {
 	})
 
 	test('model round-trip check', async ({ page }) => {
-		await page.goto('/index.php/settings/admin/stackiq')
+		await page.goto('/index.php/settings/admin/stackiq#data')
 		await settle(page)
 		const section = page.locator('div, section')
 			.filter({ has: page.getByText('Check a model file', { exact: true }) })
@@ -918,7 +918,7 @@ test.describe('documentation screenshots: role mapping and access review', () =>
 		// Wide enough for every column of the review table, actions included.
 		await page.setViewportSize({ width: 1600, height: 900 })
 		const clearToasts = (): Promise<void> => page.locator('.toastify').evaluateAll((toasts) => toasts.forEach((toast) => toast.remove()))
-		await page.goto('/settings/admin/stackiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/stackiq#access', { waitUntil: 'domcontentloaded' })
 		const tab = page.getByRole('button', { name: 'Role mapping', exact: true })
 		await expect(tab).toBeVisible({ timeout: 30_000 })
 		await tab.click()

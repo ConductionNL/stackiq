@@ -9,7 +9,12 @@
 		:appVersion="versionInfo.appVersion || appVersion"
 		:configuredVersion="versionInfo.configuredVersion || ''"
 		:isUpToDate="versionInfo.versionsMatch !== false"
-		:showReimport="false">
+		:showReimport="false"
+		look="board"
+		:tabs="tabs"
+		tabsVariant="underline"
+		tabInFragment
+		lazyTabs>
 		<!-- Version-card maintenance actions (moved from the old VersionInformation section) -->
 		<template #actions>
 			<NcButton
@@ -77,60 +82,23 @@
 			</div>
 		</AlwaysVisibleSection>
 
-		<!-- OpenRegister Integration Section -->
+		<!-- Tab General (first tab, with the version card): the catalogue's own setup. -->
 		<OpenRegisterIntegration />
-
-		<!-- User Groups Configuration Section -->
-		<UserGroupsConfiguration />
-
-		<!-- Organization Synchronization Section -->
-		<OrganizationSynchronization />
-
-		<!-- ArchiMate Import/Export Section -->
-		<ArchiMateImportExport />
-
-		<!-- CMDB (TOPdesk export) Import Section -->
-		<CmdbImport />
-
-		<!-- Email Configuration Section -->
-		<EmailConfiguration />
-
-		<!-- Registration Moderation Queue Section -->
-		<ModerationQueue />
-
-		<!-- Review Moderation Queue Section (stackiq#375) — the
-		     same ModerationQueue.vue component, parameterised for the
-		     beoordeeling type, per catalog-ratings spec's "reuse the
-		     pattern, don't invent a second mechanism" requirement. -->
-		<ModerationQueue
-			type="software-review"
-			entityLabel="review"
-			:name="t('stackiq', 'Review moderation')"
-			:description="
-				t(
-					'stackiq',
-					'Review pending ratings and testimonials. Approving a review publishes it; rejecting leaves it hidden.',
-				)
-			"
-			:loadingText="t('stackiq', 'Loading pending reviews…')"
-			:emptyDescription="
-				t('stackiq', 'There are no pending reviews right now.')
-			" />
-
-		<!-- Catalog Federation Section -->
-		<FederationSettings />
-
-		<!-- End-of-life Feed Sync Section -->
-		<EolSyncSettings />
-
-		<!-- Service desk exchange (sharing-itsm-exchange) -->
-		<ItsmExchange />
-
-		<!-- Catalogue webhooks (platform-properties REQ-PLAT-005) -->
-		<CatalogueWebhooks />
 
 		<!-- Background Jobs Configuration Section -->
 		<CronjobConfiguration />
+
+		<template #tab-data>
+			<DataTab />
+		</template>
+
+		<template #tab-exchange>
+			<ExchangeTab />
+		</template>
+
+		<template #tab-access>
+			<AccessTab />
+		</template>
 	</CnAdminSettingsShell>
 </template>
 
@@ -143,19 +111,12 @@ import { NcButton, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import Web from 'vue-material-design-icons/Web.vue'
 import AlwaysVisibleSection from '../../components/AlwaysVisibleSection.vue'
-import ArchiMateImportExport from './sections/ArchiMateImportExport.vue'
-import CatalogueWebhooks from './sections/CatalogueWebhooks.vue'
-import CmdbImport from './sections/CmdbImport.vue'
 import CronjobConfiguration from './sections/CronjobConfiguration.vue'
-import EmailConfiguration from './sections/EmailConfiguration.vue'
-import EolSyncSettings from './sections/EolSyncSettings.vue'
-import FederationSettings from './sections/FederationSettings.vue'
-import ItsmExchange from './sections/ItsmExchange.vue'
-import ModerationQueue from './sections/ModerationQueue.vue'
 import OpenRegisterIntegration from './sections/OpenRegisterIntegration.vue'
-import OrganizationSynchronization from './sections/OrganizationSynchronization.vue'
 import StatisticsOverview from './sections/StatisticsOverview.vue'
-import UserGroupsConfiguration from './sections/UserGroupsConfiguration.vue'
+import AccessTab from './tabs/AccessTab.vue'
+import DataTab from './tabs/DataTab.vue'
+import ExchangeTab from './tabs/ExchangeTab.vue'
 import { settingsStore } from '../../store/store.js'
 import {
 	FORCE_UPDATE_TEXTS,
@@ -179,18 +140,11 @@ export default defineComponent({
 		NcTextField,
 		OpenRegisterIntegration,
 		StatisticsOverview,
-		UserGroupsConfiguration,
-		OrganizationSynchronization,
-		ArchiMateImportExport,
-		CmdbImport,
-		EmailConfiguration,
 		CronjobConfiguration,
-		ModerationQueue,
-		FederationSettings,
-		EolSyncSettings,
-		ItsmExchange,
-		CatalogueWebhooks,
 		AlwaysVisibleSection,
+		DataTab,
+		ExchangeTab,
+		AccessTab,
 		Web,
 	},
 
@@ -219,6 +173,25 @@ export default defineComponent({
 	},
 
 	computed: {
+		/**
+		 * The admin page's tab strip. The boards SkInstellingenGegevens,
+		 * SkInstellingenUitwisseling and SkBeheerToegang draw Data, Exchange and
+		 * Access; General comes first and holds the version card and the
+		 * sections no board draws (ADR-004 Settings, admin-settings-tabs). The
+		 * ids are the address fragment (`#exchange`), keep them once shipped.
+		 *
+		 * @return {Array<{id: string, label: string}>} The tabs, in order.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		tabs() {
+			return [
+				{ id: 'general', label: t('stackiq', 'General') },
+				{ id: 'data', label: t('stackiq', 'Data') },
+				{ id: 'exchange', label: t('stackiq', 'Exchange') },
+				{ id: 'access', label: t('stackiq', 'Access') },
+			]
+		},
+
 		/**
 		 * Version info from the settings store, used to drive the shell's version card
 		 * (configured version + up-to-date badge) and the maintenance action buttons.

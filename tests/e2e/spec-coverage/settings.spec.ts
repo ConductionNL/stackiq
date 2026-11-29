@@ -36,8 +36,8 @@ import { VersionInformation } from './page-components.ts'
  * so the network never goes idle (ADR-074 rule 4). The banner assertion below
  * is the real readiness signal.
  */
-async function gotoSettings(page) {
-	await page.goto('/settings/admin/stackiq', {
+async function gotoSettings(page, tab = '') {
+	await page.goto('/settings/admin/stackiq' + (tab ? '#' + tab : ''), {
 		waitUntil: 'domcontentloaded',
 	})
 	const main = page.locator('#stackiq-settings')
@@ -57,11 +57,20 @@ test('settings: all major sections render', async ({ page }) => {
 		'Object Statistics',
 		'General Settings',
 		'OpenRegister Integration',
-		'User Groups Configuration',
-		'Organization Synchronization',
 	]) {
 		await expect(
 			main.getByRole('heading', { name: heading }).first(),
+		).toBeVisible({ timeout: 30000 })
+	}
+
+	// The other sections sit on their own tab (admin-settings-tabs), each a fragment.
+	for (const [tab, heading] of [
+		['access', 'User Groups Configuration'],
+		['data', 'Organization Synchronization'],
+	]) {
+		const onTab = await gotoSettings(page, tab)
+		await expect(
+			onTab.getByRole('heading', { name: heading }).first(),
 		).toBeVisible({ timeout: 30000 })
 	}
 
