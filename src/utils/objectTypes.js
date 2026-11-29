@@ -9,6 +9,7 @@
  * @spec openspec/specs/application-value-assessment/spec.md#requirement-req-ava-002-the-usage-page-shows-the-risk-signals-next-to-the-risk-score
  */
 
+import { loadState } from '@nextcloud/initial-state'
 import { objectStore } from '../store/store.js'
 
 /**
@@ -73,6 +74,28 @@ function registerInVoorzieningen(type) {
 }
 
 /**
+ * Register a type from the catalogue register the page provides (the
+ * `catalogue` initial state: the stackiq register and its schemas), by its
+ * slug. That is the registration the settings load makes for every schema of
+ * the register (initializeVoorzieningenObjectTypes), without the read.
+ *
+ * @param {string} type The schema slug.
+ * @return {boolean} True when the type was registered.
+ * @spec openspec/specs/fe-shell-navigation/spec.md
+ */
+function registerFromCatalogue(type) {
+	const catalogue = loadState('stackiq', 'catalogue', null)
+	const schema = Array.isArray(catalogue?.schemas)
+		? catalogue.schemas.find((candidate) => candidate?.slug === type)
+		: null
+	if (catalogue?.id && schema?.id) {
+		objectStore.registerObjectType(type, schema.id, catalogue.id)
+		return true
+	}
+	return false
+}
+
+/**
  * Load the app settings once when the store has none yet. A page opened
  * straight from a link has not loaded them, and registering a type by slug
  * reads the register from them.
@@ -101,6 +124,11 @@ export async function ensureSettingsLoaded() {
  */
 export async function ensureObjectType(type) {
 	if (!needsObjectType(type)) {
+		return
+	}
+	// Before any settings read, the page's catalogue registers the type the
+	// way that read would.
+	if (!objectStore.settings && registerFromCatalogue(type)) {
 		return
 	}
 	if (!objectStore.settings && typeof objectStore.fetchSettings === 'function') {
