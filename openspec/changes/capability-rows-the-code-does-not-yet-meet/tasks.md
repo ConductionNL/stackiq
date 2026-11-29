@@ -84,10 +84,13 @@
 
 ### Task 12: A public sign-up form for new organisations
 - **spec_ref**: openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
-- **files**: `src/views/public/SignUpView.vue`, `src/manifest.json`, `lib/Settings/softwarecatalogus_register.json` (organization authorization.create without public)
+- **files**: `lib/Service/IntakeService.php` (saves with `_rbac: false`), `lib/Settings/softwarecatalogus_register.json` (organization authorization.create without public), portaliq `lib/Settings/sites/zuiddrecht.json` (the sign-up form posts to the intake)
 - [ ] Implement
 - [ ] Test (Playwright `tests/e2e/workflows/self-registration.spec.ts`, PHPUnit `tests/Unit/Settings/OrganisationCreateRuleTest.php`)
 - Open 21 Nov: stackiq serves no public (signed-out) page, so where the form lives is a decision (a public stackiq page, or the portal site posting to `POST /api/intake/register`). Dropping `public` from the organisation schema's create also needs the intake to save without RBAC, and a check that no other client creates organisations anonymously through the objects API. `tests/e2e/workflows/self-registration.spec.ts` is written against the intake and marked fixme until the form exists.
+
+- Decided 29 Nov 2026 23:40Z (coordinator, delegated by Ruben; FINISH-ORDER DECISIONS): option (b). The sign-up form is the portal's (board SkPubliek), not a stackiq page, so no `SignUpView.vue`; the portal form posts to `POST /api/intake/register` and `organization` drops `public` create.
+- Progress 30 Nov 2026 (step 1 of 2): `IntakeService::submit()` saves with `_rbac: false, _multitenancy: false`, so the intake no longer leans on `public` create (PHPUnit `IntakeModerationTest::testTheIntakeSavesWithoutRbacOrMultitenancy`); `self-registration.spec.ts` posts to the intake as the portal does (written, runs in nightly). Step 2, after portaliq's form posts to the intake: drop `public` from `organization.authorization.create` (bump the schema version) with `tests/Unit/Settings/OrganisationCreateRuleTest.php`. Dropping it first would break the live portal form, which still writes through OpenRegister with RBAC.
 
 ### Task 13: Record the requirements in the capability matrix
 - **spec_ref**: openspec/changes/capability-rows-the-code-does-not-yet-meet/proposal.md

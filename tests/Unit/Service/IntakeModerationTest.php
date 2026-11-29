@@ -86,6 +86,33 @@ class IntakeModerationTest extends TestCase {
 	}//end testAnonymousSubmissionLandsPendingAndUnpublished()
 
 	/**
+	 * The intake stores the registration without RBAC and without
+	 * multitenancy, so it keeps working once the organisation schema no longer
+	 * grants `public` create (REQ-CLR-019).
+	 *
+	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
+	 *
+	 * @return void
+	 */
+	public function testTheIntakeSavesWithoutRbacOrMultitenancy(): void {
+		$flags = [];
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) use (&$flags) {
+				$flags = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return $this->createStub(ObjectEntity::class);
+			}
+		);
+		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
+
+		$result = $intake->submit(['name' => 'Leverancier B.V.']);
+
+		$this->assertTrue($result['ok']);
+		$this->assertSame(['rbac' => false, 'multitenancy' => false], $flags);
+	}//end testTheIntakeSavesWithoutRbacOrMultitenancy()
+
+	/**
 	 * A self-service submitter cannot set its own status / publication / id /
 	 * provenance — those privileged keys are stripped server-side.
 	 *

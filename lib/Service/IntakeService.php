@@ -112,11 +112,17 @@ class IntakeService implements IntakeServiceInterface {
 	 * `registratiestatus = pending` and NO `publicatiedatum` (so the public RBAC
 	 * gate keeps it invisible until approval).
 	 *
+	 * The save runs without RBAC and without multitenancy: the intake is the one
+	 * path an anonymous registration may take (rate limit, sanitising, duplicate
+	 * check, moderation defaults), so it must not depend on the organisation
+	 * schema granting `public` create, which REQ-CLR-019 takes away.
+	 *
 	 * @param array<string,mixed> $payload The anonymous registration payload.
 	 *
 	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
+	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 */
 	public function submit(array $payload): array {
 		$validation = $this->validate(payload: $payload);
@@ -153,7 +159,9 @@ class IntakeService implements IntakeServiceInterface {
 		try {
 			$entity = $objectService->saveObject(
 				object: $clean,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']))
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])),
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('IntakeService: submit failed', ['error' => $e->getMessage()]);
