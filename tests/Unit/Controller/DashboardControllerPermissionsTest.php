@@ -20,8 +20,12 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
+use OCA\OpenRegister\Db\Organisation;
+use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\DashboardController;
+use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
+use OCA\Stackiq\Service\ShellState;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -29,6 +33,8 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The shell's menu hides an entry whose permission the user lacks, so the
@@ -39,7 +45,9 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Stackiq\Controller\DashboardController
  * @uses   \OCA\Stackiq\Service\ShellPermissions
+ * @uses   \OCA\Stackiq\Service\ShellState
  * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
+ * @uses   \OCA\Stackiq\Service\ShellOrganisations
  */
 class DashboardControllerPermissionsTest extends TestCase {
 
@@ -89,7 +97,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 			request: $this->createMock(originalClassName: IRequest::class),
 			userSession: $session,
 			initialState: $state,
-			shellPermissions: new ShellPermissions(groupManager: $groups)
+			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groups))
 		);
 		$response   = $controller->page(null);
 		$this->assertSame(expected: 'index', actual: $response->getTemplateName());
@@ -143,4 +151,65 @@ class DashboardControllerPermissionsTest extends TestCase {
 		$this->assertSame(expected: [['permissions', []]], actual: $this->provided(uid: null, isAdmin: false, inGroup: false));
 
 	}//end testNoUserHoldsNothing()
+
+	/**
+	 * With the organisations service the page also hands the shell the user's
+	 * organisations, after the permissions, so the shell sends no request for
+	 * them on boot.
+	 *
+	 * @return void
+	 */
+	public function testThePageAlsoProvidesTheOrganisations(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('henk');
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups->method('getUserGroups')->willReturn([]);
+
+		$active = new Organisation();
+		$active->setUuid('u-1');
+		$active->setName('Oost');
+		$active->setId(7);
+		$active->setSlug('oost');
+		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations->method('getActiveOrganisation')->willReturn($active);
+		$organisations->method('getUserOrganisations')->willReturn([$active]);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($organisations);
+
+		$provided = [];
+		$state    = $this->createMock(originalClassName: IInitialState::class);
+		$state->expects($this->exactly(count: 2))->method('provideInitialState')->willReturnCallback(
+			function (string $key, mixed $value) use (&$provided): void {
+				$provided[] = [$key, $value];
+			}
+		);
+
+		$controller = new DashboardController(
+			appName: 'stackiq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			userSession: $session,
+			initialState: $state,
+			shellState: new ShellState(
+				permissions: new ShellPermissions(groupManager: $groups),
+				organisations: new ShellOrganisations(
+					groupManager: $groups,
+					container: $container,
+					logger: $this->createMock(originalClassName: LoggerInterface::class)
+				)
+			)
+		);
+		$controller->page(null);
+
+		$oost = ['uuid' => 'u-1', 'name' => 'Oost', 'id' => '7', 'slug' => 'oost'];
+		$this->assertSame(
+			expected: [
+				['permissions', ['user']],
+				['organisations', ['active' => $oost, 'all' => [$oost], 'isBeheerder' => false]],
+			],
+			actual: $provided
+		);
+
+	}//end testThePageAlsoProvidesTheOrganisations()
 }//end class
