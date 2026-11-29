@@ -2573,6 +2573,16 @@
 				"(no options)"
 			],
 			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
 				"console.error",
 				"Failed to load OpenRegister essentials:",
 				"Error: HTTP 500: Server Error"
@@ -2741,6 +2751,16 @@
 			[
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
 				"(no options)"
 			],
 			[

@@ -13,7 +13,7 @@
 
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useSettingsStore } from '../../src/store/modules/settings.js'
+import { forgetSharedReads, useSettingsStore } from '../../src/store/modules/settings.js'
 
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
@@ -32,6 +32,7 @@ function response(body, status = 200) {
 let store
 
 beforeEach(() => {
+	forgetSharedReads()
 	setActivePinia(createPinia())
 	store = useSettingsStore()
 	globalThis.OC = { requestToken: 'tok' }
