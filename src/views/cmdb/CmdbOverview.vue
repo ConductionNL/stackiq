@@ -239,7 +239,7 @@ export default defineComponent({
 		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 		 */
 		settingsUrl() {
-			return generateUrl('/settings/admin/stackiq') + '#section-itsm'
+			return generateUrl('/settings/admin/stackiq') + '#exchange'
 		},
 
 		/**

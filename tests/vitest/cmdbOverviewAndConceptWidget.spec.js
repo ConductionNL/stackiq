@@ -134,7 +134,7 @@ describe('CmdbOverview service desk status', () => {
 		const button = wrapper
 			.findAllComponents({ name: 'NcButton' })
 			.find((b) => b.props('href'))
-		expect(button.props('href')).toBe('/settings/admin/stackiq#section-itsm')
+		expect(button.props('href')).toBe('/settings/admin/stackiq#exchange')
 		expect(button.text()).toBe('Change the exchange')
 		expect(
 			wrapper.findAllComponents(RouterLink).map((l) => l.props('to').name),
