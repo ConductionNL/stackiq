@@ -2124,6 +2124,7 @@
         "Data": "Data",
         "Exchange": "Exchange",
         "Access": "Access",
+        "Administration settings": "Administration settings",
         "Decided on": "Decided on",
         "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.": "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.",
         "Deprecated": "Deprecated",

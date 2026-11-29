@@ -27,6 +27,7 @@ vi.mock('@nextcloud/l10n', () => ({
 	translatePlural: (app, singular, plural, count) => (count === 1 ? singular : plural),
 	getLanguage: () => 'en',
 }))
+vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 
 const { default: StackiqSettings } = await import('../../src/views/settings/StackiqSettings.vue')
@@ -92,11 +93,14 @@ async function mountRoot() {
 		loadVersionInfo: vi.fn(async () => {}),
 	})
 	const seen = {}
+	let emitTab = () => {}
 	const shell = {
 		inheritAttrs: false,
-		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, look: String },
-		setup(props, { attrs }) {
+		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, look: String, title: String, breadcrumbs: Array, docUrl: String },
+		emits: ['tab-change'],
+		setup(props, { attrs, emit }) {
 			Object.assign(seen, { props, attrs })
+			emitTab = (id) => emit('tab-change', id)
 		},
 		template: '<div><div data-panel="first"><slot /></div><div v-for="tab in tabs" :key="tab.id" :data-panel="tab.id"><slot :name="`tab-${tab.id}`" /></div></div>',
 	}
@@ -116,18 +120,42 @@ async function mountRoot() {
 		},
 	})
 	await flushPromises()
-	return { wrapper, seen }
+	return { wrapper, seen, emitTab: (id) => emitTab(id) }
 }
 
 describe('the admin page is one shell with tabs', () => {
 	it('draws General, Data, Exchange and Access, in that order', async () => {
 		const { seen } = await mountRoot()
-		expect(seen.props.tabs).toEqual([
+		expect(seen.props.tabs.map(({ id, label }) => ({ id, label }))).toEqual([
 			{ id: 'general', label: 'General' },
 			{ id: 'data', label: 'Data' },
 			{ id: 'exchange', label: 'Exchange' },
 			{ id: 'access', label: 'Access' },
 		])
+	})
+
+	it('shows beside each tab the number of sections it draws, as the boards do', async () => {
+		const { wrapper, seen } = await mountRoot()
+		const counts = Object.fromEntries(seen.props.tabs.map((tab) => [tab.id, tab.count]))
+		expect(counts.general).toBe(sectionsOf(wrapper.find('[data-panel="first"]')).length)
+		const tabs = { data: DataTab, exchange: ExchangeTab, access: AccessTab }
+		for (const [id, component] of Object.entries(tabs)) {
+			expect(counts[id]).toBe(sectionsOf(mount(component, { global: { stubs: sectionStubs() } })).length)
+		}
+	})
+
+	it('draws the board header: the app as title, the path to the open tab, the documentation link', async () => {
+		const { wrapper, seen, emitTab } = await mountRoot()
+		expect(seen.props.title).toBe('Stackiq')
+		expect(seen.props.docUrl).toMatch(/^https:\/\//)
+		expect(seen.props.breadcrumbs).toEqual([
+			{ label: 'Administration settings', href: '/index.php/settings/admin' },
+			{ label: 'Stackiq' },
+			{ label: 'General' },
+		])
+		emitTab('exchange')
+		await wrapper.vm.$nextTick()
+		expect(seen.props.breadcrumbs[2]).toEqual({ label: 'Exchange' })
 	})
 
 	it('uses the board look, the underline strip, the fragment and lazy tabs', async () => {

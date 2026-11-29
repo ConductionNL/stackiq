@@ -6,6 +6,7 @@
 		{ "name": "Contracts", "path": "/index.php/apps/stackiq/contracten" },
 		{ "name": "Standards", "path": "/index.php/apps/stackiq/standaarden" },
 		{ "name": "Reviews", "path": "/index.php/apps/stackiq/reviews" },
-		{ "name": "Compliance", "path": "/index.php/apps/stackiq/komplianties" }
+		{ "name": "Compliance", "path": "/index.php/apps/stackiq/komplianties" },
+		{ "name": "Settings", "path": "/index.php/settings/admin/stackiq", "floor": "/index.php/settings/admin/sharing" }
 	]
 }

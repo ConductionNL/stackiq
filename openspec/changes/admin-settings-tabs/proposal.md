@@ -23,6 +23,6 @@ The ids are the fragment (`/settings/admin/stackiq#exchange`); they stay once sh
 
 ## Not in this change
 
-- The boards draw no Algemeen tab in the strip and show a section count beside each label; the strip here has Algemeen first and no counts (the count only tells how many sections a tab draws). A board PR adds Algemeen to the three boards' strip.
+- The boards draw no Algemeen tab in the strip and show a section count beside each label; the strip here has Algemeen first, and every tab shows the number of sections it draws (the board look). A board PR adds Algemeen to the three boards' strip. The header follows the board: the app name as title, the path Beheerinstellingen / Stackiq / open tab under it, and the Documentation button.
 - The board sections stackiq does not have yet (Standaarden in bulk bijwerken, Voorbeeldgegevens, Integraties, Toegangsreview) belong to their own changes.
 - Replacing the app-local `AlwaysVisibleSection` with `CnSettingsSection` across the thirteen section components is its own change (hydra row 12, "Work"), so this one only moves sections between tabs.
