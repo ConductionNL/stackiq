@@ -81,6 +81,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
+import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
@@ -92,6 +93,26 @@ import FileDocumentEdit from 'vue-material-design-icons/FileDocumentEdit.vue'
 import OfficeBuildingOutline from 'vue-material-design-icons/OfficeBuildingOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { navigationStore, objectStore } from '../store/store.js'
+
+/**
+ * The catalogue register (slug `stackiq`) with its schemas: the entry the
+ * settings answer lists once it is loaded, else the one the page provides
+ * as the `catalogue` initial state (ShellCatalogue), so the tables can count
+ * on mount without waiting for the settings.
+ *
+ * @return {object|null} `{ id, title, schemas: [{ id, slug, title }] }`, or null.
+ * @spec openspec/specs/fe-shell-navigation/spec.md
+ */
+function catalogueRegister() {
+	const loaded = (objectStore.settings?.availableRegisters || [])
+		.find((register) => register.slug === 'stackiq')
+	if (loaded) {
+		return loaded
+	}
+
+	const provided = loadState('stackiq', 'catalogue', null)
+	return provided && Array.isArray(provided.schemas) ? provided : null
+}
 
 /**
  * @class Dashboard
@@ -142,15 +163,8 @@ export default {
 		objectStatistics() {
 			const stats = []
 
-			// Find the voorzieningen register from settings
-			if (!objectStore.settings?.availableRegisters) {
-				return stats
-			}
-
-			const voorzieningenRegister =
-				objectStore.settings.availableRegisters.find(
-					(register) => register.slug === 'stackiq',
-				)
+			// The voorzieningen register: from the settings, or as the page provided it.
+			const voorzieningenRegister = catalogueRegister()
 
 			if (!voorzieningenRegister?.schemas) {
 				return stats
@@ -224,20 +238,40 @@ export default {
 		async loadDashboardData() {
 			this.loading = true
 			try {
-				// Ensure settings are loaded (avoid duplicate calls)
-				if (!objectStore.settings && !objectStore.isLoading('settings')) {
-					await objectStore.fetchSettings()
+				// The counts need only the register and its schemas: with the
+				// page's catalogue state they go out on mount, before any
+				// settings read (avoid duplicate calls either way).
+				const provided = catalogueRegister() !== null
+				if (!provided) {
+					await this.ensureSettings()
 				}
 
 				if (await this.loadCounts()) {
 					return
 				}
 
+				// The per-type fallback reads through the registered object
+				// types, which the settings load registers.
+				if (provided) {
+					await this.ensureSettings()
+				}
 				await this.fetchTypePaginations('Failed to fetch')
 			} catch (error) {
 				console.error('Failed to load dashboard data:', error)
 			} finally {
 				this.loading = false
+			}
+		},
+
+		/**
+		 * Load the settings unless they are present or already loading.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/fe-shell-navigation/spec.md
+		 */
+		async ensureSettings() {
+			if (!objectStore.settings && !objectStore.isLoading('settings')) {
+				await objectStore.fetchSettings()
 			}
 		},
 
@@ -257,8 +291,7 @@ export default {
 		 * @spec openspec/specs/fe-shell-navigation/spec.md
 		 */
 		async loadCounts() {
-			const register = (objectStore.settings?.availableRegisters || [])
-				.find((candidate) => candidate.slug === 'stackiq')
+			const register = catalogueRegister()
 			const schemas = (register?.schemas || []).filter((schema) => schema?.id && schema?.slug)
 			if (!register?.id || schemas.length === 0) {
 				return false
