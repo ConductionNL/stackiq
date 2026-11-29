@@ -174,11 +174,11 @@ class ShellCatalogueTest extends TestCase {
 	 * @return void
 	 */
 	public function testDescribesTheRegisterAndItsSchemas(): void {
-		$register = $this->entity(['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => ['43', 58, 0]]);
+		$register = $this->entity(values: ['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => ['43', 58, 0]]);
 		$schemas  = $this->schemas(
-			[
-				$this->entity(['getId' => 43, 'getSlug' => 'organization', 'getTitle' => 'Organisation', 'getProperties' => ['naam' => []]]),
-				$this->entity(['getId' => 58, 'getSlug' => 'module', 'getTitle' => 'Module']),
+			found: [
+				$this->entity(values: ['getId' => 43, 'getSlug' => 'organization', 'getTitle' => 'Organisation', 'getProperties' => ['naam' => []]]),
+				$this->entity(values: ['getId' => 58, 'getSlug' => 'module', 'getTitle' => 'Module']),
 			]
 		);
 
@@ -206,9 +206,9 @@ class ShellCatalogueTest extends TestCase {
 	 * @return void
 	 */
 	public function testARegisterWithoutSchemasIsNull(): void {
-		$register = $this->entity(['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => []]);
+		$register = $this->entity(values: ['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => []]);
 
-		$this->assertNull($this->service(registers: $this->registers(register: $register), schemas: $this->schemas(found: []))->describe());
+		$this->assertNull(actual: $this->service(registers: $this->registers(register: $register), schemas: $this->schemas(found: []))->describe());
 
 	}//end testARegisterWithoutSchemasIsNull()
 
@@ -218,9 +218,9 @@ class ShellCatalogueTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnresolvedSchemasAreNull(): void {
-		$register = $this->entity(['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => [43]]);
+		$register = $this->entity(values: ['getId' => 27, 'getTitle' => 'Stackiq', 'getSchemas' => [43]]);
 
-		$this->assertNull($this->service(registers: $this->registers(register: $register), schemas: $this->schemas(found: []))->describe());
+		$this->assertNull(actual: $this->service(registers: $this->registers(register: $register), schemas: $this->schemas(found: []))->describe());
 
 	}//end testUnresolvedSchemasAreNull()
 
@@ -230,7 +230,7 @@ class ShellCatalogueTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutOpenRegisterItIsNull(): void {
-		$this->assertNull($this->service(registers: null, schemas: null)->describe());
+		$this->assertNull(actual: $this->service(registers: null, schemas: null)->describe());
 
 	}//end testWithoutOpenRegisterItIsNull()
 }//end class
