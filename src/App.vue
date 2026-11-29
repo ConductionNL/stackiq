@@ -69,17 +69,27 @@
 </template>
 
 <script>
-import { CnAppRoot, CnObjectSidebar } from '@conduction/nextcloud-vue'
+import { CnAppRoot } from '@conduction/nextcloud-vue'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as ncT } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { reactive } from 'vue'
+import { defineAsyncComponent, reactive } from 'vue'
 import OrganisationSwitcher from './components/organisations/OrganisationSwitcher.vue'
 import Dialogs from './dialogs/Dialogs.vue'
 import Modals from './modals/Modals.vue'
 import appCellWidgets from './cellWidgets.js'
 import { setActiveOrganisationUuid } from './composables/orClient.js'
 import appFormatters from './formatters.js'
+
+/**
+ * The object sidebar (files tab with webdav, notes tab with its rich editor
+ * and emoji data, audit trail) renders only while objectSidebarState.active,
+ * so it is loaded on first use instead of shipping in the first bundle. It is
+ * the same module CnAppRoot lazy-loads, so both share one chunk.
+ *
+ * @spec openspec/specs/frontend-bundle-hygiene/spec.md
+ */
+const CnObjectSidebar = defineAsyncComponent(() => import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js').then((m) => m.default))
 
 export default {
 	name: 'App',
