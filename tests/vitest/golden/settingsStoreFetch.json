@@ -1158,6 +1158,59 @@
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
 				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/version",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/archimate/status",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/objects/counts",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/email/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/user-groups/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/general/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/sync/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
 			]
 		],
 		"state": {
@@ -1545,6 +1598,59 @@
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
 				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/version",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/archimate/status",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/objects/counts",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/email/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/user-groups/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/general/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/sync/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
 			]
 		],
 		"state": {
@@ -1711,6 +1817,59 @@
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
 				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/version",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/archimate/status",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/objects/counts",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/email/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/user-groups/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/general/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/sync/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
 			]
 		],
 		"state": {
@@ -2414,6 +2573,16 @@
 				"(no options)"
 			],
 			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
 				"console.error",
 				"Failed to load OpenRegister essentials:",
 				"Error: HTTP 500: Server Error"
@@ -2582,6 +2751,16 @@
 			[
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
 				"(no options)"
 			],
 			[
@@ -16222,6 +16401,59 @@
 				"fetch",
 				"/index.php/apps/stackiq/api/settings",
 				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/version",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/archimate/status",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/objects/counts",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/email/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/user-groups/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/amef/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/voorzieningen/config",
+				"(no options)"
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/general/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
+			],
+			[
+				"fetch",
+				"/index.php/apps/stackiq/api/settings/sync/config",
+				{
+					"headers": {
+						"X-Requested-With": "XMLHttpRequest"
+					}
+				}
 			]
 		],
 		"state": {

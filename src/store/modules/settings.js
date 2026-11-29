@@ -6,7 +6,94 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { defineStore } from 'pinia'
 
 /**
- * Fetch a URL and parse the JSON answer.
+ * How long a read started for the settings page stays shared once its answer
+ * is in, in ms: long enough for the sections the page mounts at once to take
+ * it, short enough that a reload after anything a person does asks the
+ * server again. While the read is on its way it is always shared.
+ */
+const SHARE_MS = 1000
+
+/**
+ * GET answers started for the settings page, by URL and options, with the
+ * time the answer came in (null while on its way). Every `fetchJson` with the
+ * same URL and options while it is shared gets its own copy of the answer
+ * instead of a new request.
+ *
+ * @type {Map<string, {answer: Promise<object>, settledAt: (number|null)}>}
+ */
+const shared = new Map()
+
+/**
+ * Whether a kept read is still shared: on its way, or in for less than SHARE_MS.
+ *
+ * @param {{settledAt: (number|null)}|undefined} kept The kept read.
+ * @return {boolean}
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function stillShared(kept) {
+	return kept !== undefined && (kept.settledAt === null || Date.now() - kept.settledAt < SHARE_MS)
+}
+
+/**
+ * Send a write, and forget every shared read first, so what is read after it
+ * comes from the server.
+ *
+ * @param {string} url The URL.
+ * @param {object} options The fetch options.
+ * @return {Promise<Response>} The fetch answer.
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function sendWrite(url, options) {
+	shared.clear()
+	return fetch(url, options)
+}
+
+/**
+ * The key a read is shared under: its URL and its options.
+ *
+ * @param {string} url The URL.
+ * @param {object} [options] The fetch options.
+ * @return {string} The key.
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function shareKey(url, options) {
+	return url + ' ' + JSON.stringify(options ?? null)
+}
+
+/**
+ * Forget every shared read, so the next read asks the server.
+ *
+ * @return {void}
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+export function forgetSharedReads() {
+	shared.clear()
+}
+
+/** The header the general and sync config reads send. */
+const AJAX = Object.freeze({ headers: Object.freeze({ 'X-Requested-With': 'XMLHttpRequest' }) })
+
+/**
+ * Ask the server and parse the JSON answer.
+ *
+ * @param {string} url The URL.
+ * @param {object} [options] The fetch options.
+ * @return {Promise<object>} The parsed answer.
+ * @throws {Error} `HTTP <status>: <statusText>` when the answer is not ok.
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+async function readJson(url, options) {
+	const response = await fetch(url, options)
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+	}
+	return response.json()
+}
+
+/**
+ * Fetch a URL and parse the JSON answer. A read the settings page started
+ * moments ago (shareJson) is handed out as a copy instead of asked again; a
+ * write (here or through sendWrite) forgets every shared read.
  *
  * @param {string} url The URL.
  * @param {object} [options] The fetch options.
@@ -15,11 +102,57 @@ import { defineStore } from 'pinia'
  * @spec openspec/specs/fe-stores/spec.md
  */
 async function fetchJson(url, options) {
-	const response = await fetch(url, options)
-	if (!response.ok) {
-		throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+	if (options?.method && options.method.toUpperCase() !== 'GET') {
+		shared.clear()
+		return readJson(url, options)
 	}
-	return response.json()
+	const kept = shared.get(shareKey(url, options))
+	if (stillShared(kept)) {
+		return structuredClone(await kept.answer)
+	}
+	return readJson(url, options)
+}
+
+/**
+ * The reads the settings page makes once the basic settings are in.
+ */
+const SETTINGS_URL = '/index.php/apps/stackiq/api/settings'
+
+const FOCUSED_SETTINGS_READS = Object.freeze([
+	['/index.php/apps/stackiq/api/settings/version'],
+	['/index.php/apps/stackiq/api/archimate/status'],
+	['/index.php/apps/stackiq/api/objects/counts'],
+	['/index.php/apps/stackiq/api/email/config'],
+	['/index.php/apps/stackiq/api/user-groups/config'],
+	['/index.php/apps/stackiq/api/amef/config'],
+	['/index.php/apps/stackiq/api/voorzieningen/config'],
+	['/index.php/apps/stackiq/api/settings/general/config', AJAX],
+	['/index.php/apps/stackiq/api/settings/sync/config', AJAX],
+])
+
+/**
+ * Start GETs now and share them (stillShared), so every section of the
+ * settings page that reads them finds the answer on its way instead of
+ * waiting a full round trip after an earlier read, and a read two sections
+ * make goes out once. A failed answer is shared as the rejection it is.
+ *
+ * @param {Array<[string, object]>} reads The reads to start: URL and, optionally, fetch options.
+ * @return {void}
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function shareJson(reads) {
+	for (const [url, options] of reads) {
+		const key = shareKey(url, options)
+		if (stillShared(shared.get(key))) {
+			continue
+		}
+		const kept = { answer: readJson(url, options), settledAt: null }
+		// Shared with its readers; a rejection is handled there, not here.
+		kept.answer.catch(() => {}).finally(() => {
+			kept.settledAt = Date.now()
+		})
+		shared.set(key, kept)
+	}
 }
 
 /**
@@ -538,7 +671,7 @@ const ARCHIMATE_RUN_FIELDS = {
  */
 async function clearArchiMateStatus(store, kind) {
 	try {
-		const response = await fetch(
+		const response = await sendWrite(
 			`/index.php/apps/stackiq/api/archimate/status/${kind}/clear`,
 			{ method: 'POST', headers: { requesttoken: OC.requestToken, 'Content-Type': 'application/json' } },
 		)
@@ -605,7 +738,7 @@ function applyRegisterSelection(store, selection) {
  * @spec openspec/specs/fe-stores/spec.md
  */
 function postJson(url, body) {
-	return fetch(url, {
+	return sendWrite(url, {
 		method: 'POST',
 		headers: {
 			requesttoken: OC.requestToken,
@@ -1171,7 +1304,8 @@ export const useSettingsStore = defineStore('settings', {
 		},
 
 		/**
-		 * Load all settings from the API
+		 * Load all settings from the API: the basic settings and, beside
+		 * them, the focused reads the settings page fills its sections from.
 		 *
 		 * @spec openspec/specs/fe-stores/spec.md
 		 */
@@ -1186,8 +1320,9 @@ export const useSettingsStore = defineStore('settings', {
 			this.clearError()
 
 			try {
-				// Load basic settings first (minimal data)
-				const data = await fetchJson('/index.php/apps/stackiq/api/settings')
+				// The focused reads go out beside the basic settings, not a round trip after them.
+				shareJson([[SETTINGS_URL], ...FOCUSED_SETTINGS_READS])
+				const data = await fetchJson(SETTINGS_URL)
 				if (data.success !== false) {
 					applyBasicSettings(this, data)
 					applyConfigurationState(this, data)
@@ -1217,9 +1352,11 @@ export const useSettingsStore = defineStore('settings', {
 							)
 						})
 				} else {
+					shared.clear()
 					this.setError(data.error || 'Failed to load settings')
 				}
 			} catch (error) {
+				shared.clear()
 				this.setError('Failed to load settings: ' + error.message)
 			} finally {
 				this.loading = false
@@ -1230,7 +1367,8 @@ export const useSettingsStore = defineStore('settings', {
 
 		/**
 		 * Load essential data for OpenRegister configuration dropdowns
-		 * Only loads the data needed for register/schema selection
+		 * Only loads the data needed for register/schema selection; its reads
+		 * are shared with the settings page's own load (shareJson)
 		 *
 		 * @spec openspec/specs/fe-stores/spec.md
 		 */
@@ -1240,15 +1378,14 @@ export const useSettingsStore = defineStore('settings', {
 			try {
 				// Load available registers first (needed for register dropdowns)
 				this.loadingRegisters = true
-				const settingsResponse = await fetch(
-					'/index.php/apps/stackiq/api/settings',
-				)
-				if (!settingsResponse.ok) {
-					throw new Error(
-						`HTTP ${settingsResponse.status}: ${settingsResponse.statusText}`,
-					)
-				}
-				const settingsData = await settingsResponse.json()
+				// Its two config reads go out beside the settings read; the
+				// settings page's own load may already have them on their way.
+				shareJson([
+					[SETTINGS_URL],
+					['/index.php/apps/stackiq/api/voorzieningen/config'],
+					['/index.php/apps/stackiq/api/amef/config'],
+				])
+				const settingsData = await fetchJson(SETTINGS_URL)
 				if (settingsData.success !== false) {
 					this.settings.availableRegisters =
 						settingsData.availableRegisters || []
@@ -1269,6 +1406,7 @@ export const useSettingsStore = defineStore('settings', {
 				this.populateRegisterSelectionsFromFocused()
 				this.populateSchemaSelectionsFromFocused()
 			} catch (error) {
+				shared.clear()
 				console.error('Failed to load OpenRegister essentials:', error)
 				this.setError(
 					'Failed to load OpenRegister configuration: ' + error.message,
@@ -1653,7 +1791,7 @@ export const useSettingsStore = defineStore('settings', {
 				formData.append('deleteOrphaned', this.importOptions.deleteOrphaned)
 				formData.append('preserveIds', 'true')
 				formData.append('processingMode', processingMode)
-				fetch('/index.php/apps/stackiq/api/archimate/import', {
+				sendWrite('/index.php/apps/stackiq/api/archimate/import', {
 					method: 'POST',
 					headers: { requesttoken: OC.requestToken, 'X-Requested-With': 'XMLHttpRequest' },
 					body: formData,
