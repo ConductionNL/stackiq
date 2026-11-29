@@ -2519,6 +2519,10 @@
         "The supplier could not be loaded.": "The supplier could not be loaded.",
         "Through the service": "Through the service",
         "The service of this contract names no supplier.": "The service of this contract names no supplier.",
-        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known."
+        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known.",
+        "Draft organisations": "Draft organisations",
+        "Stackiq": "Stackiq",
+        "Viewpoint": "Viewpoint",
+        "The most recent register import did not fully reach OpenRegister — some schemas or object types could not be verified. Re-run the import or check the server log for details.": "The most recent register import did not fully reach OpenRegister — some schemas or object types could not be verified. Re-run the import or check the server log for details."
     }
 }

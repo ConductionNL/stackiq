@@ -2585,6 +2585,9 @@
         "The supplier could not be loaded.": "De leverancier kon niet worden geladen.",
         "Through the service": "Via de dienst",
         "The service of this contract names no supplier.": "De dienst van dit contract noemt geen leverancier.",
-        "This contract names no service, so its supplier is not known.": "Dit contract noemt geen dienst, dus de leverancier is niet bekend."
+        "This contract names no service, so its supplier is not known.": "Dit contract noemt geen dienst, dus de leverancier is niet bekend.",
+        "Draft organisations": "Concept organisaties",
+        "Stackiq": "Stackiq",
+        "Viewpoint": "Gezichtspunt"
     }
 }

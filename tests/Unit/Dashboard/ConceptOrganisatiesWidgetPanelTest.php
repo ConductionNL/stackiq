@@ -33,17 +33,17 @@ use PHPUnit\Framework\TestCase;
 final class ConceptOrganisatiesWidgetPanelTest extends TestCase {
 
 	/**
-	 * The title is the translation of "Concept organisaties", asked for once.
+	 * The title is the translation of "Draft organisations", asked for once.
 	 *
 	 * @return void
 	 */
 	public function testTheTitleIsTranslated(): void {
 		$l10n = $this->createMock(IL10N::class);
-		$l10n->expects($this->once())->method('t')->with('Concept organisaties')->willReturn('Draft organisations');
+		$l10n->expects($this->once())->method('t')->with('Draft organisations')->willReturn('Concept organisaties');
 
 		$widget = new ConceptOrganisatiesWidget($l10n, $this->createMock(IURLGenerator::class));
 
-		self::assertSame('Draft organisations', $widget->getTitle());
+		self::assertSame('Concept organisaties', $widget->getTitle());
 	}//end testTheTitleIsTranslated()
 
 	/**
