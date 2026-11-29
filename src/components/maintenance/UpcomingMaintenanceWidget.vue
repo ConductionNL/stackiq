@@ -42,6 +42,7 @@
 </template>
 
 <script>
+import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
@@ -168,12 +169,18 @@ export default {
 		},
 
 		/**
-		 * The active organisation, from the app's own /api/me.
+		 * The active organisation: from the `organisations` initial state the
+		 * page provides, else from the app's own /api/me.
 		 *
 		 * @return {Promise<string|null>} Its id.
 		 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-002-organisations-that-use-a-product-see-its-planned-maintenance
 		 */
 		async activeOrganisationId() {
+			const provided = loadState('stackiq', 'organisations', null)
+			if (provided !== null && typeof provided === 'object') {
+				return provided.active?.uuid ?? null
+			}
+
 			const response = await fetch(generateUrl('/apps/stackiq/api/me'), {
 				headers: { requesttoken: OC.requestToken },
 			})

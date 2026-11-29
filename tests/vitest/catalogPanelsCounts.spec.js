@@ -8,7 +8,8 @@
  * OpenRegister request instead of one collection read per registered type,
  * shows those counts in the tables, keeps the pagination total for a pair
  * OpenRegister withholds (count null), and falls back to the per-type reads
- * when the request fails or there is nothing to count.
+ * when the request fails or there is nothing to count. With the catalogue
+ * the page provides (initial state) it counts on mount without the settings.
  *
  * @spec openspec/specs/fe-shell-navigation/spec.md
  */
@@ -16,7 +17,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ objectStore: {}, post: null }))
+const state = vi.hoisted(() => ({ objectStore: {}, post: null, catalogue: null }))
 
 vi.mock('../../src/store/store.js', () => ({
 	objectStore: state.objectStore,
@@ -25,6 +26,10 @@ vi.mock('../../src/store/store.js', () => ({
 
 vi.mock('@nextcloud/axios', () => ({
 	default: { post: (...args) => state.post(...args) },
+}))
+
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'catalogue' && state.catalogue !== null ? state.catalogue : fallback),
 }))
 
 vi.mock('@nextcloud/router', () => ({
@@ -178,5 +183,68 @@ describe('CatalogPanels batched counts', () => {
 		expect(state.objectStore.fetchCollection).not.toHaveBeenCalled()
 		expect(wrapper.vm.counts).toEqual({ organization: 9, module: 2, contract: 3 })
 		expect(wrapper.vm.loading).toBe(false)
+	})
+})
+
+describe('CatalogPanels counts from the page-provided catalogue', () => {
+	beforeEach(() => {
+		resetStore({ settings: null, isLoading: vi.fn(() => false) })
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+		vi.spyOn(console, 'info').mockImplementation(() => {})
+		state.catalogue = register
+	})
+
+	afterEach(() => {
+		state.catalogue = null
+		vi.restoreAllMocks()
+	})
+
+	it('counts on mount without reading the settings', async () => {
+		state.post = vi.fn(async () => ({ data: { results: [{ count: 5 }, { count: 3 }, { count: 12 }] } }))
+
+		const wrapper = await mountPanels()
+
+		expect(state.objectStore.fetchSettings).not.toHaveBeenCalled()
+		expect(state.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/counts', {
+			counts: [
+				{ register: 27, schema: 43 },
+				{ register: 27, schema: 58 },
+				{ register: 27, schema: 61 },
+			],
+		})
+		expect(shownCounts(wrapper)).toEqual({ Organization: '5', Module: '3', Contract: '12' })
+		expect(wrapper.vm.loading).toBe(false)
+	})
+
+	it('reads the settings once for the per-type fallback when the count request fails', async () => {
+		state.post = vi.fn(async () => { throw new Error('404') })
+
+		await mountPanels()
+
+		expect(state.objectStore.fetchSettings).toHaveBeenCalledTimes(1)
+		expect(state.objectStore.fetchCollection).toHaveBeenCalledTimes(3)
+	})
+
+	it('prefers the loaded settings over the page-provided catalogue', async () => {
+		resetStore({
+			settings: { availableRegisters: [{ ...register, schemas: [{ id: 99, slug: 'organization', title: 'Organization' }] }] },
+		})
+		state.post = vi.fn(async () => ({ data: { results: [{ count: 1 }] } }))
+
+		await mountPanels()
+
+		expect(state.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/counts', {
+			counts: [{ register: 27, schema: 99 }],
+		})
+	})
+
+	it('ignores a provided catalogue without a schema list', async () => {
+		state.catalogue = { id: 27 }
+		state.post = vi.fn()
+
+		await mountPanels()
+
+		expect(state.objectStore.fetchSettings).toHaveBeenCalledTimes(1)
+		expect(state.post).not.toHaveBeenCalled()
 	})
 })
