@@ -14,6 +14,7 @@ import { collectAppErrors, expectNoAppErrors } from './_helpers.ts'
 
 const ADMIN = '/settings/admin/stackiq'
 
+// @e2e fe-settings-ui::a-link-opens-the-tab-of-its-section
 test('admin settings tabs: a link to #exchange opens the Exchange tab only', async ({ page }) => {
 	const bag = collectAppErrors(page)
 	await page.goto(ADMIN + '#exchange', { waitUntil: 'domcontentloaded' })
@@ -35,6 +36,7 @@ test('admin settings tabs: a link to #exchange opens the Exchange tab only', asy
 	expectNoAppErrors(bag)
 })
 
+// @e2e fe-settings-ui::picking-a-tab-puts-it-in-the-address
 test('admin settings tabs: picking a tab puts it in the fragment, Back returns', async ({ page }) => {
 	await page.goto(ADMIN, { waitUntil: 'domcontentloaded' })
 	const strip = page.locator('#stackiq-settings [data-testid="cn-admin-settings-tabs"]')
