@@ -29,7 +29,8 @@ for (const tab of TABS) {
 		if (tab.id !== 'general') {
 			await expect(page.getByTestId(`stackiq-settings-tab-${tab.id}`)).toBeVisible({ timeout: 30000 })
 		}
-		await page.waitForLoadState('networkidle')
+		// The tab's sections fill in from their own reads; wait for the loading indicators to go.
+		await expect(page.locator('#stackiq-settings .loading-icon, #stackiq-settings [aria-busy="true"]')).toHaveCount(0, { timeout: 30000 })
 
 		const result = await new AxeBuilder({ page })
 			.include('#stackiq-settings')
