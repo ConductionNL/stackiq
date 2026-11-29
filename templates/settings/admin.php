@@ -16,6 +16,9 @@ Util::addScript($appId, $appId . '-runtime');
 Util::addScript($appId, $appId . '-shared-vendor');
 Util::addScript($appId, $appId . '-shared-nc-vue');
 Util::addScript($appId, $appId . '-settings');
+// nextcloud-vue's stylesheet is copied to css/ by webpack (LibraryStylesheetCopy), not
+// inserted from the bundle: without it the shell's underline tab strip draws as pills.
+Util::addStyle($appId, 'nextcloud-vue');
 Util::addStyle($appId, 'main');
 
 ?>
