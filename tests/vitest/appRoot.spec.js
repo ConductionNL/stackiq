@@ -4,20 +4,25 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Unit tests for the app root, mounted: the settings load, the organisations
- * read from `/api/me` and handed to the shell and the switcher, the active
+ * Unit tests for the app root, mounted: no settings read at boot, the
+ * organisations taken from the page's initial state (or, without it, read
+ * from `/api/me`) and handed to the shell and the switcher, the active
  * organisation recorded for OpenRegister calls, the failure fallbacks, the
  * permissions and translator passed to CnAppRoot, and the object sidebar
  * channel.
  *
  * @spec openspec/specs/fe-shell-navigation/spec.md
+ * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ loadBasicSettings: null }))
+const mocks = vi.hoisted(() => ({ state: {}, loadBasicSettings: null }))
 
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key in mocks.state ? mocks.state[key] : fallback),
+}))
 vi.mock('../../src/store/store.js', () => ({
 	settingsStore: { loadBasicSettings: (...args) => mocks.loadBasicSettings(...args) },
 }))
@@ -97,6 +102,7 @@ async function mounted() {
 
 describe('App', () => {
 	beforeEach(() => {
+		mocks.state = {}
 		mocks.loadBasicSettings = vi.fn(async () => {})
 		setActiveOrganisationUuid(null)
 		vi.stubGlobal('OC', { requestToken: 'token-1', currentUser: { permissions: ['read', 'write'] } })
@@ -107,13 +113,40 @@ describe('App', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('loads settings and the organisations and hands them to the shell', async () => {
+	it('takes the organisations from the initial state and sends no request at boot', async () => {
+		const orgs = [{ uuid: 'org-1', name: 'One' }, { uuid: 'org-2', name: 'Two' }]
+		mocks.state.organisations = { all: orgs, active: orgs[1], isBeheerder: true }
+		const fetch = me({ ok: true, json: async () => ({}) })
+
+		const wrapper = await mounted()
+
+		expect(fetch).not.toHaveBeenCalled()
+		expect(mocks.loadBasicSettings).not.toHaveBeenCalled()
+		expect(wrapper.findComponent({ name: 'CnAppRoot' }).props('initialOrganisationUuid')).toBe('org-2')
+		const switcher = wrapper.findComponent({ name: 'OrganisationSwitcher' })
+		expect(switcher.props()).toEqual({ organisations: orgs, activeOrganisationUuid: 'org-2', isBeheerder: true })
+		expect(getActiveOrganisationUuid()).toBe('org-2')
+	})
+
+	it('reads an empty initial state as single-tenant without a request', async () => {
+		mocks.state.organisations = { active: null, all: [], isBeheerder: false }
+		const fetch = me({ ok: true, json: async () => ({}) })
+
+		const wrapper = await mounted()
+
+		expect(fetch).not.toHaveBeenCalled()
+		expect(wrapper.findComponent({ name: 'OrganisationSwitcher' }).exists()).toBe(false)
+		expect(wrapper.vm.activeOrganisationUuid).toBe(null)
+		expect(getActiveOrganisationUuid()).toBe(null)
+	})
+
+	it('falls back to /api/me without the initial state and hands the organisations to the shell', async () => {
 		const orgs = [{ uuid: 'org-1', name: 'One' }, { uuid: 'org-2', name: 'Two' }]
 		const fetch = me({ ok: true, json: async () => ({ organisations: { all: orgs, active: orgs[1] }, isBeheerder: true }) })
 
 		const wrapper = await mounted()
 
-		expect(mocks.loadBasicSettings).toHaveBeenCalledTimes(1)
+		expect(mocks.loadBasicSettings).not.toHaveBeenCalled()
 		expect(fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/me', { headers: { requesttoken: 'token-1' } })
 		const root = wrapper.findComponent({ name: 'CnAppRoot' })
 		expect(root.props('appId')).toBe('stackiq')
@@ -137,17 +170,13 @@ describe('App', () => {
 		expect(getActiveOrganisationUuid()).toBe(null)
 	})
 
-	it('warns and carries on when settings or the organisations cannot be loaded', async () => {
+	it('warns and carries on when the organisations cannot be loaded', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		mocks.loadBasicSettings = vi.fn(async () => {
-			throw new Error('settings down')
-		})
 		vi.stubGlobal('fetch', vi.fn(async () => {
 			throw new Error('network down')
 		}))
 		const wrapper = await mounted()
 		expect(warn.mock.calls.map((call) => call[0])).toEqual([
-			'[stackiq] settingsStore.loadBasicSettings() failed; continuing with defaults',
 			'[stackiq] Failed to load organisations; continuing single-tenant',
 		])
 		expect(wrapper.find('.app-root-stub').exists()).toBe(true)

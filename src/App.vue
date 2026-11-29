@@ -80,7 +80,6 @@ import Modals from './modals/Modals.vue'
 import appCellWidgets from './cellWidgets.js'
 import { setActiveOrganisationUuid } from './composables/orClient.js'
 import appFormatters from './formatters.js'
-import { settingsStore } from './store/store.js'
 
 export default {
 	name: 'App',
@@ -204,39 +203,21 @@ export default {
 	 * @spec exclude Vue lifecycle hook — SPA shell bootstrap
 	 */
 	async created() {
-		// Stackiq stores still need to come up so legacy custom
-		// components (OrganisatieIndexView, StackiqSettingsPage)
-		// keep working through the transition. CnAppRoot itself doesn't
-		// depend on them — the openregister dependency check happens via
-		// `manifest.dependencies` + `useAppStatus()`.
-		// Only the basic settings: the settings page loads its own focused
-		// configuration. Both reads run side by side.
-		await Promise.all([this.loadBasicSettings(), this.loadOrganisations()])
+		// The shell reads no settings at boot: the settings page loads its
+		// own, and the one other reader (OrganisationMergePanel's admin
+		// gate) takes it from the `permissions` initial state. The
+		// organisations come with the page as initial state, so a page
+		// load sends no request of the shell's own; `/api/me` is only the
+		// fallback for a page that did not provide them.
+		await this.loadOrganisations()
 	},
 
 	methods: {
 		/**
-		 * Load the settings the shell needs, warning instead of failing.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/specs/fe-stores/spec.md
-		 */
-		async loadBasicSettings() {
-			try {
-				await settingsStore.loadBasicSettings()
-			} catch (e) {
-				// eslint-disable-next-line no-console
-				console.warn(
-					'[stackiq] settingsStore.loadBasicSettings() failed; continuing with defaults',
-					e,
-				)
-			}
-		},
-
-		/**
-		 * Fetch the authenticated user's organisations and active
-		 * organisation from the already-shipped `/api/me` aggregate
-		 * endpoint (multi-org-membership). Seeds `CnAppRoot`'s tenant
+		 * Take the authenticated user's organisations and active
+		 * organisation (multi-org-membership) from the page's initial
+		 * state, or, when the page did not provide them, from the
+		 * `/api/me` aggregate endpoint. Seeds `CnAppRoot`'s tenant
 		 * context for first paint and the `orClient.js` write-header
 		 * getter; a failure leaves the app in its pre-existing
 		 * single-tenant behaviour (no switcher rendered, no header
@@ -246,21 +227,19 @@ export default {
 		 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
 		 */
 		async loadOrganisations() {
+			const provided = loadState('stackiq', 'organisations', null)
+			if (provided !== null && typeof provided === 'object') {
+				this.applyOrganisations({ organisations: provided, isBeheerder: provided.isBeheerder })
+				return
+			}
+
 			try {
 				const response = await fetch(generateUrl('/apps/stackiq/api/me'), {
 					headers: { requesttoken: OC.requestToken },
 				})
 				if (!response.ok) return
 
-				const data = await response.json()
-				const orgs = data?.organisations?.all ?? []
-				const active = data?.organisations?.active ?? null
-
-				this.organisations = orgs
-				this.activeOrganisation = active
-				this.activeOrganisationUuid = active?.uuid ?? null
-				this.isBeheerder = data?.isBeheerder === true
-				setActiveOrganisationUuid(this.activeOrganisationUuid)
+				this.applyOrganisations(await response.json())
 			} catch (e) {
 				// eslint-disable-next-line no-console
 				console.warn(
@@ -268,6 +247,25 @@ export default {
 					e,
 				)
 			}
+		},
+
+		/**
+		 * Record the organisations, the active one and `isBeheerder` from
+		 * an `/api/me`-shaped answer.
+		 *
+		 * @param {object} data `{ organisations: { all, active }, isBeheerder }`.
+		 * @return {void}
+		 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
+		 */
+		applyOrganisations(data) {
+			const orgs = data?.organisations?.all ?? []
+			const active = data?.organisations?.active ?? null
+
+			this.organisations = Array.isArray(orgs) ? orgs : []
+			this.activeOrganisation = active
+			this.activeOrganisationUuid = active?.uuid ?? null
+			this.isBeheerder = data?.isBeheerder === true
+			setActiveOrganisationUuid(this.activeOrganisationUuid)
 		},
 
 		/**

@@ -21,8 +21,11 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (path, params = {}) => '/inde
 const toasts = vi.hoisted(() => [])
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (m) => toasts.push(['success', m]) }))
 const stores = vi.hoisted(() => ({
-	settingsStore: { getIsAdmin: true },
 	organisatieStore: { dryRunMerge: null, executeMerge: null },
+}))
+const shell = vi.hoisted(() => ({ permissions: ['user', 'admin'] }))
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'permissions' ? shell.permissions : fallback),
 }))
 vi.mock('../../src/store/store.js', () => stores)
 vi.mock('../../src/modals/object/MergeOrganisationConfirmDialog.vue', () => ({
@@ -77,7 +80,7 @@ const notes = (wrapper) => wrapper.findAll('.note-card-stub').map((n) => n.text(
 beforeEach(() => {
 	http.get.mockReset()
 	toasts.length = 0
-	stores.settingsStore.getIsAdmin = true
+	shell.permissions = ['user', 'admin']
 	stores.organisatieStore.dryRunMerge = vi.fn()
 	stores.organisatieStore.executeMerge = vi.fn()
 })
@@ -103,7 +106,7 @@ describe('OrganisationMergePanel rendering', () => {
 	})
 
 	it('offers no merge controls to a non-admin', async () => {
-		stores.settingsStore.getIsAdmin = false
+		shell.permissions = ['user']
 		const wrapper = await mountPanel({ '@self': {}, name: 'Gemeente Oost', status: 'active' })
 
 		expect(wrapper.find('.select').exists()).toBe(false)

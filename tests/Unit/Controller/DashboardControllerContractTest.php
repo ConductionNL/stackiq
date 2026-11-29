@@ -31,6 +31,7 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\DashboardController;
 use OCA\Stackiq\Service\ShellPermissions;
+use OCA\Stackiq\Service\ShellState;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -183,7 +184,7 @@ class DashboardControllerContractTest extends TestCase {
 			request: $request,
 			userSession: $session,
 			initialState: $initialState,
-			shellPermissions: new ShellPermissions(groupManager: $groupManager)
+			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groupManager))
 		);
 
 		$this->assertSame(expected: 'index', actual: $controller->page(getParameter: null)->getTemplateName());

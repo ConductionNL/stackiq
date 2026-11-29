@@ -15,11 +15,14 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const store = vi.hoisted(() => ({ executeMerge: null, isAdmin: false }))
+const store = vi.hoisted(() => ({ executeMerge: null, permissions: ['user'] }))
 const toasts = vi.hoisted(() => [])
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: async () => ({ data: {} }) } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'permissions' ? store.permissions : fallback),
+}))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => '[' + text + ']' }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (message) => toasts.push(message) }))
 vi.mock('@nextcloud/vue', () => ({
@@ -35,11 +38,6 @@ vi.mock('../../src/modals/object/MergeOrganisationConfirmDialog.vue', () => ({ d
 vi.mock('../../src/store/store.js', () => ({
 	organisatieStore: {
 		executeMerge: (...args) => store.executeMerge(...args),
-	},
-	settingsStore: {
-		get getIsAdmin() {
-			return store.isAdmin
-		},
 	},
 }))
 
@@ -72,7 +70,7 @@ function panel(overrides = {}) {
 
 beforeEach(() => {
 	store.executeMerge = vi.fn(async () => ({ merged: true }))
-	store.isAdmin = false
+	store.permissions = ['user']
 	toasts.length = 0
 })
 
@@ -151,10 +149,12 @@ describe('OrganisationMergePanel goToTarget', () => {
 })
 
 describe('OrganisationMergePanel computed', () => {
-	it('reads the admin flag from the settings store as a boolean', () => {
+	it('reads the admin flag from the permissions initial state', () => {
 		expect(panel().isAdmin).toBe(false)
-		store.isAdmin = 'yes'
+		store.permissions = ['user', 'admin', 'sync.view']
 		expect(panel().isAdmin).toBe(true)
+		store.permissions = 'admin'
+		expect(panel().isAdmin).toBe(false)
 	})
 
 	it('is tombstoned only in the merged status', () => {
