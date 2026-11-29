@@ -17,6 +17,7 @@
 
 namespace OCA\Stackiq\Controller;
 
+use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -36,6 +37,7 @@ class DashboardController extends Controller {
 	 * @param IUserSession $userSession The user session
 	 * @param IInitialState|null $initialState Hands the shell its permission list
 	 * @param ShellPermissions|null $shellPermissions Works out that list
+	 * @param ShellOrganisations|null $shellOrganisations Hands the shell the user's organisations
 	 */
 	public function __construct(
 		$appName,
@@ -43,6 +45,7 @@ class DashboardController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly ?IInitialState $initialState = null,
 		private readonly ?ShellPermissions $shellPermissions = null,
+		private readonly ?ShellOrganisations $shellOrganisations = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -81,6 +84,7 @@ class DashboardController extends Controller {
 	 */
 	private function indexPage(): TemplateResponse {
 		$this->providePermissions();
+		$this->provideOrganisations();
 		$response = new TemplateResponse(
 			$this->appName,
 			'index',
@@ -112,6 +116,26 @@ class DashboardController extends Controller {
 			$this->shellPermissions->forUser(user: $this->userSession->getUser())
 		);
 	}//end providePermissions()
+
+	/**
+	 * Hand the shell the signed-in user's organisations and the active one,
+	 * so its switcher and OpenRegister's organisation header are known on
+	 * first paint instead of a request after the app mounts.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
+	 */
+	private function provideOrganisations(): void {
+		if ($this->initialState === null || $this->shellOrganisations === null) {
+			return;
+		}
+
+		$this->initialState->provideInitialState(
+			'organisations',
+			$this->shellOrganisations->forUser(user: $this->userSession->getUser())
+		);
+	}//end provideOrganisations()
 
 	/**
 	 * Returns an empty JSON result.

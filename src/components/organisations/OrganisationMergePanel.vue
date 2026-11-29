@@ -112,13 +112,14 @@
 import { CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
+import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import ArrowRight from 'vue-material-design-icons/ArrowRight.vue'
 import Eye from 'vue-material-design-icons/Eye.vue'
 import MergeOrganisationConfirmDialog from '../../modals/object/MergeOrganisationConfirmDialog.vue'
-import { organisatieStore, settingsStore } from '../../store/store.js'
+import { organisatieStore } from '../../store/store.js'
 import { mergeTargetOptions } from './organisationMergeTargets.js'
 
 /**
@@ -217,12 +218,17 @@ export default {
 
 		/**
 		 * Whether the signed-in user is an administrator (display-only gate —
-		 * the backend re-checks independently on every call).
+		 * the backend re-checks independently on every call). Read from the
+		 * `permissions` initial state the page provides (ShellPermissions
+		 * gives Nextcloud admins `admin`), so it holds without the settings
+		 * read the shell no longer sends at boot.
 		 *
 		 * @return {boolean} True for an admin user.
+		 * @spec openspec/specs/organisation-merge/spec.md
 		 */
 		isAdmin() {
-			return Boolean(settingsStore.getIsAdmin)
+			const permissions = loadState('stackiq', 'permissions', [])
+			return Array.isArray(permissions) && permissions.includes('admin')
 		},
 	},
 
