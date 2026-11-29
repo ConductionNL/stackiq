@@ -9,7 +9,7 @@
  * from `/api/me`) and handed to the shell and the switcher, the active
  * organisation recorded for OpenRegister calls, the failure fallbacks, the
  * permissions and translator passed to CnAppRoot, and the object sidebar
- * channel.
+ * channel (its module loaded only once a page opens the sidebar).
  *
  * @spec openspec/specs/fe-shell-navigation/spec.md
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
@@ -18,7 +18,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ state: {}, loadBasicSettings: null }))
+const mocks = vi.hoisted(() => ({ state: {}, loadBasicSettings: null, sidebarModuleLoaded: false }))
 
 vi.mock('@nextcloud/initial-state', () => ({
 	loadState: (app, key, fallback) => (app === 'stackiq' && key in mocks.state ? mocks.state[key] : fallback),
@@ -50,7 +50,15 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				])
 			},
 		}),
-		CnObjectSidebar: define({
+	}
+})
+// The object sidebar is loaded on first use from the module CnAppRoot also
+// lazy-loads; the factory runs only when App asks for that module.
+vi.mock('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js', async () => {
+	mocks.sidebarModuleLoaded = true
+	const { defineComponent: define, h: render } = await import('vue')
+	return {
+		default: define({
 			name: 'CnObjectSidebar',
 			props: { title: { type: String, default: '' } },
 			setup: (props) => () => render('aside', { class: 'sidebar-stub' }, props.title),
@@ -196,9 +204,14 @@ describe('App', () => {
 		const wrapper = await mounted()
 		expect(wrapper.find('.sidebar-stub').exists()).toBe(false)
 		expect(wrapper.find('.probe').text()).toBe('idle')
+		// Nothing has opened a sidebar yet, so its module was never fetched.
+		expect(mocks.sidebarModuleLoaded).toBe(false)
 		wrapper.vm.objectSidebarState.active = true
 		wrapper.vm.objectSidebarState.title = 'Module A'
 		await flushPromises()
+		await vi.dynamicImportSettled()
+		await flushPromises()
+		expect(mocks.sidebarModuleLoaded).toBe(true)
 		expect(wrapper.find('.sidebar-stub').text()).toBe('Module A')
 		expect(wrapper.find('.probe').text()).toBe('active')
 	})
