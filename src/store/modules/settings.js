@@ -6,6 +6,30 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { defineStore } from 'pinia'
 
 /**
+ * GET answers started ahead of the action that reads them, by URL and
+ * options. Each is handed out once, to the next `fetchJson` with the same
+ * URL and options.
+ *
+ * @type {Map<string, Promise<object>>}
+ */
+const prefetched = new Map()
+
+/**
+ * The key a read is kept under: its URL and its options.
+ *
+ * @param {string} url The URL.
+ * @param {object} [options] The fetch options.
+ * @return {string} The key.
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function prefetchKey(url, options) {
+	return url + ' ' + JSON.stringify(options ?? null)
+}
+
+/** The header the general and sync config reads send. */
+const AJAX = Object.freeze({ headers: Object.freeze({ 'X-Requested-With': 'XMLHttpRequest' }) })
+
+/**
  * Fetch a URL and parse the JSON answer.
  *
  * @param {string} url The URL.
@@ -15,11 +39,54 @@ import { defineStore } from 'pinia'
  * @spec openspec/specs/fe-stores/spec.md
  */
 async function fetchJson(url, options) {
+	const key = prefetchKey(url, options)
+	if (prefetched.has(key)) {
+		const answer = prefetched.get(key)
+		prefetched.delete(key)
+		return answer
+	}
 	const response = await fetch(url, options)
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}: ${response.statusText}`)
 	}
 	return response.json()
+}
+
+/**
+ * The reads the settings page makes once the basic settings are in.
+ */
+const FOCUSED_SETTINGS_READS = Object.freeze([
+	['/index.php/apps/stackiq/api/settings/version'],
+	['/index.php/apps/stackiq/api/archimate/status'],
+	['/index.php/apps/stackiq/api/objects/counts'],
+	['/index.php/apps/stackiq/api/email/config'],
+	['/index.php/apps/stackiq/api/user-groups/config'],
+	['/index.php/apps/stackiq/api/amef/config'],
+	['/index.php/apps/stackiq/api/voorzieningen/config'],
+	['/index.php/apps/stackiq/api/settings/general/config', AJAX],
+	['/index.php/apps/stackiq/api/settings/sync/config', AJAX],
+])
+
+/**
+ * Start plain GETs now, so the action that reads them later finds the answer
+ * on its way instead of waiting a full round trip after an earlier read. A
+ * failed answer is kept and handed out as the rejection it is.
+ *
+ * @param {Array<[string, object]>} reads The reads to start: URL and, optionally, fetch options.
+ * @return {void}
+ * @spec openspec/specs/fe-stores/spec.md
+ */
+function prefetchJson(reads) {
+	for (const [url, options] of reads) {
+		const key = prefetchKey(url, options)
+		if (prefetched.has(key)) {
+			continue
+		}
+		const answer = fetchJson(url, options)
+		// Kept for its reader; a rejection is handled there, not here.
+		answer.catch(() => {})
+		prefetched.set(key, answer)
+	}
 }
 
 /**
@@ -1171,7 +1238,8 @@ export const useSettingsStore = defineStore('settings', {
 		},
 
 		/**
-		 * Load all settings from the API
+		 * Load all settings from the API: the basic settings and, beside
+		 * them, the focused reads the settings page fills its sections from.
 		 *
 		 * @spec openspec/specs/fe-stores/spec.md
 		 */
@@ -1186,8 +1254,10 @@ export const useSettingsStore = defineStore('settings', {
 			this.clearError()
 
 			try {
-				// Load basic settings first (minimal data)
-				const data = await fetchJson('/index.php/apps/stackiq/api/settings')
+				// The focused reads go out beside the basic settings, not a round trip after them.
+				const basic = fetchJson('/index.php/apps/stackiq/api/settings')
+				prefetchJson(FOCUSED_SETTINGS_READS)
+				const data = await basic
 				if (data.success !== false) {
 					applyBasicSettings(this, data)
 					applyConfigurationState(this, data)
@@ -1217,9 +1287,11 @@ export const useSettingsStore = defineStore('settings', {
 							)
 						})
 				} else {
+					prefetched.clear()
 					this.setError(data.error || 'Failed to load settings')
 				}
 			} catch (error) {
+				prefetched.clear()
 				this.setError('Failed to load settings: ' + error.message)
 			} finally {
 				this.loading = false
