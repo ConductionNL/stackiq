@@ -2154,6 +2154,7 @@ OC.L10N.register(
         "Context": "Context",
         "Data": "Gegevens",
         "Exchange": "Uitwisseling",
+        "Administration settings": "Beheerinstellingen",
         "Access": "Toegang",
         "Decided on": "Besloten op",
         "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.": "Besluiten die een bestuur hierover in decidiq nam. Verwijst naar besluiten in decidesk; decidiq gaat over het nemen en ondertekenen.",

@@ -2123,6 +2123,7 @@
         "Context": "Context",
         "Data": "Data",
         "Exchange": "Exchange",
+        "Administration settings": "Administration settings",
         "Access": "Access",
         "Decided on": "Decided on",
         "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.": "Decisions a board took on this in decidiq. References decidesk Decision objects; decidiq owns the making and signing.",

@@ -27,6 +27,12 @@ import OrganizationSynchronization from '../sections/OrganizationSynchronization
  */
 export default defineComponent({
 	name: 'DataTab',
+	/**
+	 * The number of sections this tab holds, shown beside its label in the strip.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
+	sectionCount: 4,
 	components: {
 		ArchiMateImportExport,
 		CmdbImport,

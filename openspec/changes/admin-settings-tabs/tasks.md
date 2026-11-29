@@ -6,4 +6,5 @@
 - [x] 1.4 The tab labels in `l10n/en.json`, `l10n/nl.json` and `l10n/nl.js` (Exchange: Uitwisseling, Access: Toegang).
 - [x] 1.5 The e2e specs that open the admin page open the tab of the section they test (`#data`, `#exchange`, `#access`); `settings.spec.ts` checks the moved sections on their tab.
 - [ ] 2.1 Live: Playwright on `/settings/admin/stackiq#exchange` (the strip, the fragment, Back), axe on every tab, the settings-floor speed check (settings page <= the Sharing page + 150 ms) and the pixel pass against SkInstellingenGegevens, SkInstellingenUitwisseling and SkBeheerToegang.
+      > Header and strip toward the pixel pass (cloud/b-stackiq-admin-tabs-header): the title reads Stackiq, the path line Administration settings / Stackiq / open tab replaces the description, the Documentation button opens stackiq.conduction.nl, and Data, Exchange and Access carry their section count (the sections the page holds today: 4, 3, 4; the boards draw 6, 4, 5 once the per-tab board sections land). Still open for 2.1: the per-tab section boards and the General tab the boards do not draw.
 - [ ] 2.2 Archive this change with its spec synced.

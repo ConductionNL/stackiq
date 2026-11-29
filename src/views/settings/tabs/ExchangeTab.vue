@@ -25,6 +25,12 @@ import ItsmExchange from '../sections/ItsmExchange.vue'
  */
 export default defineComponent({
 	name: 'ExchangeTab',
+	/**
+	 * The number of sections this tab holds, shown beside its label in the strip.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
+	sectionCount: 3,
 	components: {
 		CatalogueWebhooks,
 		FederationSettings,

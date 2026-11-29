@@ -6,6 +6,9 @@
 	<CnAdminSettingsShell
 		appId="stackiq"
 		appName="Stackiq"
+		title="Stackiq"
+		:breadcrumbs="breadcrumbs"
+		docUrl="https://stackiq.conduction.nl"
 		:appVersion="versionInfo.appVersion || appVersion"
 		:configuredVersion="versionInfo.configuredVersion || ''"
 		:isUpToDate="versionInfo.versionsMatch !== false"
@@ -14,7 +17,8 @@
 		:tabs="tabs"
 		tabsVariant="underline"
 		tabInFragment
-		lazyTabs>
+		lazyTabs
+		@tabChange="activeTabId = $event">
 		<!-- Version-card maintenance actions (moved from the old VersionInformation section) -->
 		<template #actions>
 			<NcButton
@@ -107,6 +111,7 @@ import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
 import { showError } from '@nextcloud/dialogs'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import Web from 'vue-material-design-icons/Web.vue'
@@ -169,6 +174,7 @@ export default defineComponent({
 			savingCatalogLocation: false,
 			catalogLocation: '',
 			autoConfiguring: false,
+			activeTabId: 'general',
 		}
 	},
 
@@ -176,19 +182,39 @@ export default defineComponent({
 		/**
 		 * The admin page's tab strip. The boards SkInstellingenGegevens,
 		 * SkInstellingenUitwisseling and SkBeheerToegang draw Data, Exchange and
-		 * Access; General comes first and holds the version card and the
-		 * sections no board draws (ADR-004 Settings, admin-settings-tabs). The
-		 * ids are the address fragment (`#exchange`), keep them once shipped.
+		 * Access, each with its number of sections beside the label; General
+		 * comes first and holds the version card and the sections no board
+		 * draws (ADR-004 Settings, admin-settings-tabs). A tab's count is the
+		 * number of sections its component holds (`sectionCount`), so the strip
+		 * never promises a section the page does not show. The ids are the
+		 * address fragment (`#exchange`), keep them once shipped.
 		 *
-		 * @return {Array<{id: string, label: string}>} The tabs, in order.
+		 * @return {Array<{id: string, label: string, count?: number}>} The tabs, in order.
 		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		tabs() {
 			return [
 				{ id: 'general', label: t('stackiq', 'General') },
-				{ id: 'data', label: t('stackiq', 'Data') },
-				{ id: 'exchange', label: t('stackiq', 'Exchange') },
-				{ id: 'access', label: t('stackiq', 'Access') },
+				{ id: 'data', label: t('stackiq', 'Data'), count: DataTab.sectionCount },
+				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: ExchangeTab.sectionCount },
+				{ id: 'access', label: t('stackiq', 'Access'), count: AccessTab.sectionCount },
+			]
+		},
+
+		/**
+		 * The board header's path line (SkInstellingenGegevens,
+		 * SkInstellingenUitwisseling, SkBeheerToegang): Administration settings,
+		 * linking to Nextcloud's admin settings, then Stackiq, then the open tab.
+		 *
+		 * @return {Array<{label: string, href?: string}>} The crumbs, in order.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		breadcrumbs() {
+			const open = this.tabs.find((tab) => tab.id === this.activeTabId) || this.tabs[0]
+			return [
+				{ label: t('stackiq', 'Administration settings'), href: generateUrl('/settings/admin') },
+				{ label: 'Stackiq' },
+				{ label: open.label },
 			]
 		},
 

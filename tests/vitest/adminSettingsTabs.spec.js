@@ -27,6 +27,7 @@ vi.mock('@nextcloud/l10n', () => ({
 	translatePlural: (app, singular, plural, count) => (count === 1 ? singular : plural),
 	getLanguage: () => 'en',
 }))
+vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 
 const { default: StackiqSettings } = await import('../../src/views/settings/StackiqSettings.vue')
@@ -94,9 +95,10 @@ async function mountRoot() {
 	const seen = {}
 	const shell = {
 		inheritAttrs: false,
-		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, look: String },
-		setup(props, { attrs }) {
-			Object.assign(seen, { props, attrs })
+		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, look: String, title: String, breadcrumbs: Array, docUrl: String },
+		emits: ['tab-change'],
+		setup(props, { attrs, emit }) {
+			Object.assign(seen, { props, attrs, emit })
 		},
 		template: '<div><div data-panel="first"><slot /></div><div v-for="tab in tabs" :key="tab.id" :data-panel="tab.id"><slot :name="`tab-${tab.id}`" /></div></div>',
 	}
@@ -124,10 +126,34 @@ describe('the admin page is one shell with tabs', () => {
 		const { seen } = await mountRoot()
 		expect(seen.props.tabs).toEqual([
 			{ id: 'general', label: 'General' },
-			{ id: 'data', label: 'Data' },
-			{ id: 'exchange', label: 'Exchange' },
-			{ id: 'access', label: 'Access' },
+			{ id: 'data', label: 'Data', count: 4 },
+			{ id: 'exchange', label: 'Exchange', count: 3 },
+			{ id: 'access', label: 'Access', count: 4 },
 		])
+	})
+
+	it('counts on each tab the sections that tab holds', () => {
+		for (const tab of [DataTab, ExchangeTab, AccessTab]) {
+			const wrapper = mount(tab, { global: { stubs: sectionStubs() } })
+			expect(tab.sectionCount).toBe(sectionsOf(wrapper).length)
+		}
+	})
+
+	it('draws the board header: the title Stackiq, the Documentation button and the path to the open tab', async () => {
+		const { wrapper, seen } = await mountRoot()
+		expect(seen.props.title).toBe('Stackiq')
+		expect(seen.props.docUrl).toBe('https://stackiq.conduction.nl')
+		expect(seen.props.breadcrumbs).toEqual([
+			{ label: 'Administration settings', href: '/index.php/settings/admin' },
+			{ label: 'Stackiq' },
+			{ label: 'General' },
+		])
+		seen.emit('tab-change', 'exchange')
+		await wrapper.vm.$nextTick()
+		expect(seen.props.breadcrumbs.at(-1)).toEqual({ label: 'Exchange' })
+		seen.emit('tab-change', 'unknown')
+		await wrapper.vm.$nextTick()
+		expect(seen.props.breadcrumbs.at(-1)).toEqual({ label: 'General' })
 	})
 
 	it('uses the board look, the underline strip, the fragment and lazy tabs', async () => {
