@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\ShellCatalogue;
 use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
 use OCA\Stackiq\Service\ShellState;
@@ -38,6 +39,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\ShellState
  * @uses   \OCA\Stackiq\Service\ShellPermissions
  * @uses   \OCA\Stackiq\Service\ShellOrganisations
+ * @uses   \OCA\Stackiq\Service\ShellCatalogue
  * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
  */
 class ShellStateTest extends TestCase {
@@ -89,4 +91,28 @@ class ShellStateTest extends TestCase {
 		);
 
 	}//end testThePermissionsThenTheOrganisations()
+
+	/**
+	 * With the catalogue service a signed-in user also gets `catalogue`;
+	 * without a user nothing is looked up.
+	 *
+	 * @return void
+	 */
+	public function testTheCatalogueForASignedInUserOnly(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('henk');
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups->method('getUserGroups')->willReturn([]);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no OpenRegister'));
+
+		$state = new ShellState(
+			permissions: new ShellPermissions(groupManager: $groups),
+			catalogue: new ShellCatalogue(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class))
+		);
+
+		$this->assertSame(expected: ['permissions' => ['user'], 'catalogue' => null], actual: $state->forUser(user: $user));
+		$this->assertSame(expected: ['permissions' => []], actual: $state->forUser(user: null));
+
+	}//end testTheCatalogueForASignedInUserOnly()
 }//end class

@@ -7,14 +7,21 @@
  * loaded" until they are. Found on a live instance: the application page's
  * Roadmap, Connection map and Contracts panels all said "could not be loaded".
  *
+ * With the catalogue the page provides (initial state) a type registers by
+ * its slug there, as the settings load would, without reading the settings.
+ *
  * @spec openspec/specs/application-page/spec.md#requirement-req-apg-003-the-application-page-lists-the-contracts-behind-the-application
+ * @spec openspec/specs/fe-shell-navigation/spec.md
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const store = vi.hoisted(() => ({ objectStore: {} }))
+const store = vi.hoisted(() => ({ objectStore: {}, catalogue: null }))
 
 vi.mock('../../src/store/store.js', () => store)
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'catalogue' && store.catalogue !== null ? store.catalogue : fallback),
+}))
 
 const { ensureObjectType, ensureObjectTypeOrSlug, ensureSettingsLoaded } = await import('../../src/utils/objectTypes.js')
 
@@ -110,5 +117,50 @@ describe('ensureSettingsLoaded before a slug registration', () => {
 		await ensureSettingsLoaded()
 
 		expect(trace).toEqual([])
+	})
+})
+
+describe('ensureObjectType with the page-provided catalogue', () => {
+	let trace
+
+	beforeEach(() => {
+		trace = []
+		store.catalogue = { id: 27, schemas: [{ id: 49, slug: 'usage', title: 'Usage' }] }
+	})
+
+	afterEach(() => {
+		store.catalogue = null
+	})
+
+	it('registers a type the catalogue carries without reading the settings', async () => {
+		store.objectStore = storeWithoutSettings(trace)
+
+		await ensureObjectType('usage')
+
+		expect(trace).toEqual([['registerObjectType', 'usage', 49, 27]])
+	})
+
+	it('reads the settings for a type the catalogue does not carry', async () => {
+		store.objectStore = storeWithoutSettings(trace)
+
+		await ensureObjectType('connection')
+
+		expect(trace).toEqual([
+			['fetchSettings'],
+			['getSchemaConfig', 'connection'],
+			['registerObjectType', 'connection', '49', '26'],
+		])
+	})
+
+	it('keeps to the loaded settings once they are there', async () => {
+		store.objectStore = storeWithoutSettings(trace)
+		store.objectStore.settings = { voorzieningen: { register: '26' } }
+
+		await ensureObjectType('usage')
+
+		expect(trace).toEqual([
+			['getSchemaConfig', 'usage'],
+			['registerObjectType', 'usage', '49', '26'],
+		])
 	})
 })

@@ -5,7 +5,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Unit tests for the upcoming-maintenance widget, mounted: the request for
- * the active organisation, the store reads it makes, the rendered rows and
+ * the active organisation (from the page's initial state, else `/api/me`),
+ * the store reads it makes, the rendered rows and
  * labels, the empty state and the error state. Dates are relative to now so
  * the tests do not depend on the clock.
  *
@@ -18,6 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
 	fetchCollectionForOptions: null,
 	ensureObjectType: null,
+	organisations: null,
+}))
+
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'organisations' && mocks.organisations !== null ? mocks.organisations : fallback),
 }))
 
 vi.mock('../../src/store/store.js', () => ({
@@ -75,7 +81,28 @@ describe('UpcomingMaintenanceWidget', () => {
 	})
 
 	afterEach(() => {
+		mocks.organisations = null
 		vi.unstubAllGlobals()
+	})
+
+	it('takes the active organisation from the initial state without a request', async () => {
+		mocks.organisations = { active: { uuid: 'org-7' }, all: [], isBeheerder: false }
+		const fetch = me({ ok: true, json: async () => ({}) })
+
+		await mounted()
+
+		expect(fetch).not.toHaveBeenCalled()
+		expect(mocks.fetchCollectionForOptions.mock.calls[0][1]).toEqual(expect.objectContaining({ consumer: 'org-7' }))
+	})
+
+	it('reads no organisation from an initial state without an active one', async () => {
+		mocks.organisations = { active: null, all: [], isBeheerder: false }
+		const fetch = me({ ok: true, json: async () => ({}) })
+
+		const wrapper = await mounted()
+
+		expect(fetch).not.toHaveBeenCalled()
+		expect(wrapper.vm.windows).toEqual([])
 	})
 
 	it('reads the windows on the products the active organisation uses', async () => {
