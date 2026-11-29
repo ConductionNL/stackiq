@@ -30,7 +30,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The signed-in user's own organisations, the active one and whether they
- * maintain the catalogue, in the shape `/api/me` answers them.
+ * maintain the catalogue (members of the maintainer group), in the shape
+ * `/api/me` answers them.
  *
  * The page hands this to the shell as initial state, so the switcher and the
  * organisation OpenRegister calls are stamped with are known before the app
@@ -42,13 +43,6 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
  */
 final class ShellOrganisations {
-
-	/**
-	 * The group whose members maintain the catalogue (`isBeheerder`).
-	 *
-	 * @var string
-	 */
-	public const MAINTAINER_GROUP = 'maintainer';
 
 	/**
 	 * Constructor.
@@ -79,7 +73,7 @@ final class ShellOrganisations {
 			return $result;
 		}
 
-		$result['isBeheerder'] = $this->groupManager->isInGroup($user->getUID(), self::MAINTAINER_GROUP) === true;
+		$result['isBeheerder'] = $this->groupManager->isInGroup($user->getUID(), AttestationRoundAccess::MAINTAINER_GROUP) === true;
 
 		try {
 			$organisations = $this->container->get(OrganisationService::class);

@@ -17,8 +17,7 @@
 
 namespace OCA\Stackiq\Controller;
 
-use OCA\Stackiq\Service\ShellOrganisations;
-use OCA\Stackiq\Service\ShellPermissions;
+use OCA\Stackiq\Service\ShellState;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
@@ -35,17 +34,15 @@ class DashboardController extends Controller {
 	 * @param string $appName The app name
 	 * @param IRequest $request The request object
 	 * @param IUserSession $userSession The user session
-	 * @param IInitialState|null $initialState Hands the shell its permission list
-	 * @param ShellPermissions|null $shellPermissions Works out that list
-	 * @param ShellOrganisations|null $shellOrganisations Hands the shell the user's organisations
+	 * @param IInitialState|null $initialState Hands the shell its initial state
+	 * @param ShellState|null $shellState Works out that state: permissions and organisations
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IUserSession $userSession,
 		private readonly ?IInitialState $initialState = null,
-		private readonly ?ShellPermissions $shellPermissions = null,
-		private readonly ?ShellOrganisations $shellOrganisations = null,
+		private readonly ?ShellState $shellState = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -83,8 +80,7 @@ class DashboardController extends Controller {
 	 * @return TemplateResponse
 	 */
 	private function indexPage(): TemplateResponse {
-		$this->providePermissions();
-		$this->provideOrganisations();
+		$this->provideShellState();
 		$response = new TemplateResponse(
 			$this->appName,
 			'index',
@@ -99,43 +95,26 @@ class DashboardController extends Controller {
 	}//end indexPage()
 
 	/**
-	 * Hand the shell the signed-in user's permission list, which its menu
-	 * filters entries such as Access review with.
+	 * Hand the shell its initial state: the signed-in user's permission list,
+	 * which its menu filters entries such as Access review with, and their
+	 * organisations with the active one, so the switcher and OpenRegister's
+	 * organisation header are known on first paint instead of a request
+	 * after the app mounts.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
-	 */
-	private function providePermissions(): void {
-		if ($this->initialState === null || $this->shellPermissions === null) {
-			return;
-		}
-
-		$this->initialState->provideInitialState(
-			'permissions',
-			$this->shellPermissions->forUser(user: $this->userSession->getUser())
-		);
-	}//end providePermissions()
-
-	/**
-	 * Hand the shell the signed-in user's organisations and the active one,
-	 * so its switcher and OpenRegister's organisation header are known on
-	 * first paint instead of a request after the app mounts.
-	 *
-	 * @return void
-	 *
 	 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
 	 */
-	private function provideOrganisations(): void {
-		if ($this->initialState === null || $this->shellOrganisations === null) {
+	private function provideShellState(): void {
+		if ($this->initialState === null || $this->shellState === null) {
 			return;
 		}
 
-		$this->initialState->provideInitialState(
-			'organisations',
-			$this->shellOrganisations->forUser(user: $this->userSession->getUser())
-		);
-	}//end provideOrganisations()
+		foreach ($this->shellState->forUser(user: $this->userSession->getUser()) as $key => $value) {
+			$this->initialState->provideInitialState($key, $value);
+		}
+	}//end provideShellState()
 
 	/**
 	 * Returns an empty JSON result.

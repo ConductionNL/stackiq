@@ -88,7 +88,7 @@ class ShellOrganisationsTest extends TestCase {
 		}
 
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$logger->expects($this->exactly($warnings))->method('warning');
+		$logger->expects($this->exactly(count: $warnings))->method('warning');
 
 		return new ShellOrganisations(groupManager: $groups, container: $container, logger: $logger);
 

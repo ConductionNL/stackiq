@@ -25,6 +25,7 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\DashboardController;
 use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
+use OCA\Stackiq\Service\ShellState;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -44,6 +45,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Controller\DashboardController
  * @uses   \OCA\Stackiq\Service\ShellPermissions
+ * @uses   \OCA\Stackiq\Service\ShellState
  * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
  * @uses   \OCA\Stackiq\Service\ShellOrganisations
  */
@@ -95,7 +97,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 			request: $this->createMock(originalClassName: IRequest::class),
 			userSession: $session,
 			initialState: $state,
-			shellPermissions: new ShellPermissions(groupManager: $groups)
+			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groups))
 		);
 		$response   = $controller->page(null);
 		$this->assertSame(expected: 'index', actual: $response->getTemplateName());
@@ -178,7 +180,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 
 		$provided = [];
 		$state    = $this->createMock(originalClassName: IInitialState::class);
-		$state->expects($this->exactly(2))->method('provideInitialState')->willReturnCallback(
+		$state->expects($this->exactly(count: 2))->method('provideInitialState')->willReturnCallback(
 			function (string $key, mixed $value) use (&$provided): void {
 				$provided[] = [$key, $value];
 			}
@@ -189,11 +191,13 @@ class DashboardControllerPermissionsTest extends TestCase {
 			request: $this->createMock(originalClassName: IRequest::class),
 			userSession: $session,
 			initialState: $state,
-			shellPermissions: new ShellPermissions(groupManager: $groups),
-			shellOrganisations: new ShellOrganisations(
-				groupManager: $groups,
-				container: $container,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			shellState: new ShellState(
+				permissions: new ShellPermissions(groupManager: $groups),
+				organisations: new ShellOrganisations(
+					groupManager: $groups,
+					container: $container,
+					logger: $this->createMock(originalClassName: LoggerInterface::class)
+				)
 			)
 		);
 		$controller->page(null);
