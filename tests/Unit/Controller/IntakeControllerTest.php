@@ -25,6 +25,7 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\IntakeController;
 use OCA\Stackiq\Service\IntakeService;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\Security\RateLimiting\ILimiter;
 use OCP\Security\RateLimiting\IRateLimitExceededException;
@@ -62,10 +63,40 @@ class IntakeControllerTest extends TestCase {
 		return new IntakeController(
 			request: $this->request(address: '203.0.113.9', portalHeader: ''),
 			intake: $intake,
-			limiter: $this->createMock(originalClassName: ILimiter::class)
+			limiter: $this->createMock(originalClassName: ILimiter::class),
+			l10n: $this->l10n()
 		);
 
 	}//end controller()
+
+	/**
+	 * A translator that answers the text it is given.
+	 *
+	 * @return IL10N
+	 */
+	private function l10n(): IL10N {
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		return $l10n;
+
+	}//end l10n()
+
+	/**
+	 * A duplicate of a pending registration is 409 with the translated message, so the portal shows it.
+	 *
+	 * @return void
+	 */
+	public function testADuplicateIs409(): void {
+		$result = ['ok' => false, 'reason' => 'dup', 'uuid' => null, 'status' => null, 'duplicate' => true];
+		$response = $this->controller(result: $result)->submit(['name' => 'Gemeente X']);
+
+		$this->assertSame(expected: 409, actual: $response->getStatus());
+		$this->assertSame(
+			expected: ['message' => 'This organisation has already registered and is waiting for review'],
+			actual: $response->getData()
+		);
+
+	}//end testADuplicateIs409()
 
 	/**
 	 * A refused registration is 400 with the reason only.
@@ -148,7 +179,8 @@ class IntakeControllerTest extends TestCase {
 		$controller = new IntakeController(
 			request: $this->request(address: $address, portalHeader: $portalHeader),
 			intake: $intake,
-			limiter: $limiter
+			limiter: $limiter,
+			l10n: $this->l10n()
 		);
 		$controller->submit(['name' => 'Gemeente X']);
 		return $seen;
@@ -217,7 +249,8 @@ class IntakeControllerTest extends TestCase {
 		$controller = new IntakeController(
 			request: $this->request(address: '203.0.113.9', portalHeader: ''),
 			intake: $intake,
-			limiter: $limiter
+			limiter: $limiter,
+			l10n: $this->l10n()
 		);
 		$response = $controller->submit(['name' => 'Gemeente X']);
 
