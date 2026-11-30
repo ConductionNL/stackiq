@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Loads {count} example object for every schema this app supplies. Safe to run more than once.": "Laadt {count} voorbeeldobject voor elk schema dat deze app levert. Kan vaker worden uitgevoerd.",
+        "Loads {count} example objects for every schema this app supplies. Safe to run more than once.": "Laadt {count} voorbeeldobjecten voor elk schema dat deze app levert. Kan vaker worden uitgevoerd.",
+        "Puts a set of examples in place, so a new installation can be tried right away": "Zet een set voorbeelden klaar, zodat een nieuwe installatie direct te proberen is",
+        "This installation ships no example data.": "Deze installatie levert geen voorbeeldgegevens mee.",
+        "Load example data": "Voorbeeldgegevens laden",
+        "Could not read the example data": "Kon de voorbeeldgegevens niet lezen",
+        "Example data loaded": "Voorbeeldgegevens geladen",
+        "Could not load the example data": "Kon de voorbeeldgegevens niet laden",
         "Announced": "Aangekondigd",
         "Remove peer?": "Peer verwijderen?",
         "Peer": "Peer",
@@ -2039,6 +2047,10 @@
         "_Choose the destination register and schema for the {count} selected object:_::_Choose the destination register and schema for the {count} selected objects:_": [
             "Kies het doelregister en -schema voor het {count} geselecteerde object:",
             "Kies het doelregister en -schema voor de {count} geselecteerde objecten:"
+        ],
+        "_Loads {count} example object for every schema this app supplies. Safe to run more than once._::_Loads {count} example objects for every schema this app supplies. Safe to run more than once._": [
+            "Laadt {count} voorbeeldobject voor elk schema dat deze app levert. Kan vaker worden uitgevoerd.",
+            "Laadt {count} voorbeeldobjecten voor elk schema dat deze app levert. Kan vaker worden uitgevoerd."
         ],
         "_Delete {count} file_::_Delete {count} files_": [
             "{count} bestand verwijderen",
