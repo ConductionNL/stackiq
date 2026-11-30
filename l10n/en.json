@@ -1,5 +1,8 @@
 {
     "translations": {
+        "Origin": "Origin",
+        "Fetched objects show the catalogue they came from": "Fetched objects show the catalogue they came from",
+        "Fetched objects show their source, for example \"From: {name}\"": "Fetched objects show their source, for example \"From: {name}\"",
         "Marketplace": "Marketplace",
         "All integrations": "All integrations",
         "Could not load the integrations: {message}": "Could not load the integrations: {message}",

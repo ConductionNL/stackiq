@@ -1,6 +1,9 @@
 OC.L10N.register(
     "stackiq",
     {
+        "Origin": "Herkomst",
+        "Fetched objects show the catalogue they came from": "Opgehaalde objecten tonen de catalogus waar ze vandaan komen",
+        "Fetched objects show their source, for example \"From: {name}\"": "Opgehaalde objecten tonen hun bron, bijvoorbeeld \"Uit: {name}\"",
         "Set up the mail transport": "Mailtransport instellen",
         "All integrations": "Alle integraties",
         "Could not load the integrations: {message}": "Kon de integraties niet laden: {message}",

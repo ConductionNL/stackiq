@@ -6,7 +6,8 @@
 /**
  * The peers table: each peer shows its catalogue, its address, the last
  * successful pull, the number of mirrored objects and, when the last pull
- * failed, the error; Pull now stays in the header.
+ * failed, the error; Add peer and Pull now sit under the table (board
+ * SkInstellingenUitwisseling), with the board's Herkomst line above it.
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
  */
@@ -32,7 +33,7 @@ vi.mock('../../src/utils/adminApi.js', async (importOriginal) => ({
 const { default: FederationSettings } = await import('../../src/views/settings/sections/FederationSettings.vue')
 
 const stubs = {
-	AlwaysVisibleSection: { template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /></section>' },
+	AlwaysVisibleSection: { template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /><div data-testid="footer"><slot name="bodyActions" /></div></section>' },
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcEmptyContent: true,
 	NcButton: { props: ['disabled'], template: '<button :disabled="disabled"><slot /></button>' },
@@ -73,7 +74,9 @@ describe('the peers table', () => {
 			objects: '1204 objects',
 			error: null,
 		})
-		expect(wrapper.find('[data-testid="header"] button').text()).toContain('Pull now')
+		expect(wrapper.find('[data-testid="header"] button').exists()).toBe(false)
+		expect(wrapper.findAll('[data-testid="footer"] button').map((b) => b.text())).toEqual(['Add peer', 'Pull now'])
+		expect(wrapper.find('[data-testid="federation-origin"]').text()).toBe('Fetched objects show their source, for example "From: Softwarecatalogus Drechtsteden"')
 		expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual(['Catalogue', 'Address', 'Last pulled', 'Objects', 'Actions'])
 		expect(wrapper.findAll('tr.peer-item')[0].findAll('td')).toHaveLength(5)
 	})
@@ -101,5 +104,22 @@ describe('the peers table', () => {
 		expect(found.map(({ error }) => error)).toEqual(['Error: blocked by the SSRF guard', 'Error: peer answered HTTP 503'])
 		expect(found[0].name).toBe('http://10.0.0.1')
 		expect(found[1].pulled).toBe('Last pulled yesterday')
+	})
+})
+
+describe('the add-peer field', () => {
+	it('stays closed behind Add peer while peers exist, and opens from it', async () => {
+		const { wrapper } = await rows([{ url: 'https://a.example', name: 'A', failures: 0 }])
+		expect(wrapper.find('[data-testid="federation-add-peer"]').exists()).toBe(false)
+
+		await wrapper.find('[data-testid="federation-open-add"]').trigger('click')
+		expect(wrapper.find('[data-testid="federation-add-peer"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="federation-open-add"]').attributes('disabled')).toBeDefined()
+	})
+
+	it('is open while no peer is subscribed, and the origin line names no peer', async () => {
+		const { wrapper } = await rows([])
+		expect(wrapper.find('[data-testid="federation-add-peer"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="federation-origin"]').text()).toBe('Fetched objects show the catalogue they came from')
 	})
 })
