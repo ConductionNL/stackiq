@@ -351,6 +351,36 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 	}//end testPullAllPeersPullsEveryConfiguredPeer()
 
 	/**
+	 * Pulling one peer fetches that subscribed peer only, refuses an address
+	 * nobody subscribed, and reports nothing to integriq.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 *
+	 * @return void
+	 */
+	public function testPullOnePeerFetchesOnlyThatSubscribedPeer(): void {
+		$this->store['federation_peers'] = json_encode(['https://other.example.org', 'https://peer.example.org']);
+		$peerCatalog = new FakePeerCatalogClient(listing: new RuntimeException('timeout'));
+		$this->services[PeerCatalogClient::class] = $peerCatalog;
+		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports->expects($this->never())->method('federationPulled');
+		$service = $this->service(reports: $reports);
+
+		$this->assertSame(
+			expected: ['ok' => false, 'reason' => 'peer not found', 'peers' => []],
+			actual: $service->pullOnePeer(peerUrl: 'https://nope.example.org')
+		);
+		$this->assertSame(expected: [], actual: $peerCatalog->fetched);
+
+		$empty = ['created' => 0, 'updated' => 0, 'withdrawn' => 0, 'stale' => false];
+		$this->assertSame(
+			expected: ['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => 'https://peer.example.org'] + $empty + ['ok' => false, 'reason' => 'timeout']]],
+			actual: $service->pullOnePeer(peerUrl: ' https://peer.example.org ')
+		);
+		$this->assertSame(expected: ['https://peer.example.org'], actual: $peerCatalog->fetched);
+	}//end testPullOnePeerFetchesOnlyThatSubscribedPeer()
+
+	/**
 	 * Without any configured peer the pull succeeds with an empty list.
 	 *
 	 * @return void

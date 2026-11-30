@@ -1,6 +1,8 @@
 OC.L10N.register(
     "stackiq",
     {
+        "Pulled {address}": "{address} opgehaald",
+        "Could not pull {address}": "Kon {address} niet ophalen",
         "Announced": "Aangekondigd",
         "Remove peer?": "Peer verwijderen?",
         "Peer": "Peer",
