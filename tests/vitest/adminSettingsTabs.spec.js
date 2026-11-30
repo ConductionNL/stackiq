@@ -96,7 +96,7 @@ async function mountRoot() {
 	let emitTab = () => {}
 	const shell = {
 		inheritAttrs: false,
-		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, look: String, title: String, breadcrumbs: Array, docUrl: String },
+		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, sectionColumns: Number, look: String, title: String, breadcrumbs: Array, docUrl: String },
 		emits: ['tab-change'],
 		setup(props, { attrs, emit }) {
 			Object.assign(seen, { props, attrs })
@@ -166,6 +166,11 @@ describe('the admin page is one shell with tabs', () => {
 		expect(seen.props.lazyTabs).toBe(true)
 	})
 
+	it('lays the cards on the two-column grid the boards draw', async () => {
+		const { seen } = await mountRoot()
+		expect(seen.props.sectionColumns).toBe(2)
+	})
+
 	it('keeps the sections no board draws on the first tab, and gives each other tab its component', async () => {
 		const { wrapper } = await mountRoot()
 		expect(sectionsOf(wrapper.find('[data-panel="first"]'))).toEqual(['StatisticsOverview', 'OpenRegisterIntegration', 'CronjobConfiguration'])
@@ -190,6 +195,15 @@ describe('each tab holds the sections its board draws', () => {
 	it('Access (SkBeheerToegang): roles and groups, registration and review moderation, mail', () => {
 		const wrapper = mount(AccessTab, { global: { stubs: sectionStubs() } })
 		expect(sectionsOf(wrapper)).toEqual(['UserGroupsConfiguration', 'ModerationQueue', 'ModerationQueue:software-review', 'EmailConfiguration'])
+	})
+
+	it('spans the cards the boards draw full width, and leaves the paired cards half width', () => {
+		const wideOf = (tab) => mount(tab, { global: { stubs: sectionStubs() } }).findAll('[data-section]')
+			.filter((el) => el.classes().includes('cn-settings-section--wide'))
+			.map((el) => el.attributes('data-section'))
+		expect(wideOf(DataTab)).toEqual(['ArchiMateImportExport', 'CmdbImport'])
+		expect(wideOf(ExchangeTab)).toEqual(['FederationSettings', 'CatalogueWebhooks'])
+		expect(wideOf(AccessTab)).toEqual(['UserGroupsConfiguration', 'EmailConfiguration'])
 	})
 
 	it('every section of the page sits on exactly one tab', async () => {
