@@ -59,18 +59,20 @@
 				@update:modelValue="setEnabled">
 				{{ t('stackiq', 'Federation is on') }}
 			</NcCheckboxRadioSwitch>
-			<p
-				class="help-text federation-registration"
+		</div>
+
+		<!-- Board SkInstellingenUitwisseling: the Aangekondigd line (whether this
+		     catalogue is registered with the directory, and if not why) and the
+		     Herkomst line (fetched objects carry the name of their catalogue). -->
+		<dl class="federation-facts">
+			<dt>{{ t('stackiq', 'Announced') }}</dt>
+			<dd
+				class="federation-registration"
 				:class="{ 'federation-registration--failed': status.registration.state === 'failed' }"
 				data-testid="federation-registration"
 				role="status">
 				{{ registrationText }}
-			</p>
-		</div>
-
-		<!-- Board SkInstellingenUitwisseling: the Herkomst line, fetched objects
-		     carry the name of the catalogue they came from. -->
-		<dl class="federation-facts">
+			</dd>
 			<dt>{{ t('stackiq', 'Origin') }}</dt>
 			<dd data-testid="federation-origin">
 				{{ originText }}

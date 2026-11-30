@@ -1,6 +1,7 @@
 OC.L10N.register(
     "stackiq",
     {
+        "Announced": "Aangekondigd",
         "Remove peer?": "Peer verwijderen?",
         "Peer": "Peer",
         "Consequence": "Gevolg",
