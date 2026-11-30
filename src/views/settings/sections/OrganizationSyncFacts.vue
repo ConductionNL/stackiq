@@ -144,12 +144,15 @@ export default {
 	margin: 0;
 }
 
-.org-sync-facts__list dt {
-	color: var(--color-text-maxcontrast);
-}
-
+.org-sync-facts__list dt,
 .org-sync-facts__list dd {
 	margin: 0;
+	padding: 0;
+	text-align: start;
+}
+
+.org-sync-facts__list dt {
+	color: var(--color-text-maxcontrast);
 }
 
 .org-sync-facts__result {

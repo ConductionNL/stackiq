@@ -201,8 +201,10 @@ test('settings: Version Information shows application version status', async ({
 })
 
 // @e2e fe-settings-ui::the-card-names-the-last-run
-test('settings: the organisation sync card shows its schedule, last run and next run first', async ({ page, request }) => {
-	const status = await request.get('/index.php/apps/stackiq/api/sync/status')
+test('settings: the organisation sync card shows its schedule, last run and next run first', async ({ page }) => {
+	const status = await page.request.get('/index.php/apps/stackiq/api/sync/status', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
 	expect(status.status()).toBe(200)
 	const { lastRun } = await status.json()
 
