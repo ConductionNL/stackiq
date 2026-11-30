@@ -82,15 +82,24 @@ test('an admin removes a peer and it is gone from the list and from the next pul
 	page,
 }) => {
 	await gotoFederationSettings(page)
-	const peer = page.locator('li', { hasText: peerUrl })
+	// Board SkInstellingenUitwisseling: the peers are table rows, Remove peer
+	// sits in the row's action menu and asks first.
+	const peer = page.locator('tr.peer-item', { hasText: peerUrl })
 	await expect(peer).toBeVisible({ timeout: 30000 })
-	await peer.getByRole('button', { name: 'Remove peer' }).click()
+	await peer.getByRole('button', { name: /Remove peer|Actions for/ }).first().click()
+	const inMenu = page.getByRole('menuitem', { name: 'Remove peer' })
+	if (await inMenu.isVisible().catch(() => false)) {
+		await inMenu.click()
+	}
+	const dialog = page.getByRole('dialog', { name: 'Remove peer?' })
+	await expect(dialog).toBeVisible({ timeout: 30000 })
+	await dialog.getByRole('button', { name: 'Remove peer' }).click()
 	await expect(page.getByText('Peer removed').first()).toBeVisible({ timeout: 30000 })
 	await expect(peer).toHaveCount(0, { timeout: 30000 })
 
 	// The list stays without the peer after a fresh load.
 	await gotoFederationSettings(page)
-	await expect(page.locator('li', { hasText: peerUrl })).toHaveCount(0)
+	await expect(page.locator('tr.peer-item', { hasText: peerUrl })).toHaveCount(0)
 
 	// The pull iterates the subscribed peers the status lists, so a peer
 	// missing there is not read by the next pull.

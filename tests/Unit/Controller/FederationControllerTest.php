@@ -136,19 +136,17 @@ final class FederationControllerTest extends TestCase {
 	 */
 	public function testPullPeerPassesTheAddressAndAnswersTheReason(): void {
 		$controller = $this->controller();
-		$this->federation->expects($this->exactly(2))->method('pullOnePeer')->with('https://b.example')->willReturnOnConsecutiveCalls(
-			['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => 'https://b.example', 'ok' => true]]],
+		$pulled     = ['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => 'https://b.example', 'ok' => true]]];
+		$this->federation->expects($this->exactly(count: 2))->method('pullOnePeer')->with('https://b.example')->willReturnOnConsecutiveCalls(
+			$pulled,
 			['ok' => false, 'reason' => 'peer not found', 'peers' => []]
 		);
 
-		self::assertSame(
-			['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => 'https://b.example', 'ok' => true]]],
-			$controller->pullPeer(peerUrl: 'https://b.example')->getData()
-		);
+		self::assertSame(expected: $pulled, actual: $controller->pullPeer(peerUrl: 'https://b.example')->getData());
 
 		$refused = $controller->pullPeer(peerUrl: 'https://b.example');
-		self::assertSame(400, $refused->getStatus());
-		self::assertSame(['message' => 'peer not found'], $refused->getData());
+		self::assertSame(expected: 400, actual: $refused->getStatus());
+		self::assertSame(expected: ['message' => 'peer not found'], actual: $refused->getData());
 	}//end testPullPeerPassesTheAddressAndAnswersTheReason()
 
 	/**

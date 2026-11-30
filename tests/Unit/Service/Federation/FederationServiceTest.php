@@ -356,7 +356,10 @@ class FederationServiceTest extends TestCase {
 		$this->assertSame(expected: ['ok' => false, 'reason' => 'federation disabled', 'peers' => []], actual: $service->pullOnePeer(peerUrl: self::PEER));
 
 		$this->store['federation_enabled'] = true;
-		$this->assertSame(expected: ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []], actual: $service->pullOnePeer(peerUrl: self::PEER));
+		$this->assertSame(
+			expected: ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []],
+			actual: $service->pullOnePeer(peerUrl: self::PEER)
+		);
 	}//end testPullOnePeerRefusesWhatItMayNotFetch()
 
 	/**
