@@ -96,20 +96,24 @@ class IntakeModerationTest extends TestCase {
 	 */
 	public function testTheIntakeSavesWithoutRbacOrMultitenancy(): void {
 		$flags = [];
-		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturn([]);
 		$objectService->expects($this->once())->method('saveObject')->willReturnCallback(
 			function (array $object, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) use (&$flags) {
 				$flags = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
-				return $this->createStub(ObjectEntity::class);
+				return $this->createStub(originalClassName: ObjectEntity::class);
 			}
 		);
-		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
+		$intake = new IntakeService(
+			container: $this->container(objectService: $objectService),
+			settingsService: $this->settings(),
+			logger: $this->logger()
+		);
 
-		$result = $intake->submit(['name' => 'Leverancier B.V.']);
+		$result = $intake->submit(payload: ['name' => 'Leverancier B.V.']);
 
-		$this->assertTrue($result['ok']);
-		$this->assertSame(['rbac' => false, 'multitenancy' => false], $flags);
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertSame(expected: ['rbac' => false, 'multitenancy' => false], actual: $flags);
 	}//end testTheIntakeSavesWithoutRbacOrMultitenancy()
 
 	/**
