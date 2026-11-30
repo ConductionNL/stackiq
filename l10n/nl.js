@@ -2629,7 +2629,17 @@ OC.L10N.register(
         "%n element was lost.": "%n element viel weg.",
         "%n elements were lost.": "%n elementen vielen weg.",
         "The last check could not be read": "De laatste controle kon niet worden gelezen",
-        "_%n element was lost._::_%n elements were lost._": ["%n element viel weg.","%n elementen vielen weg."]
+        "_%n element was lost._::_%n elements were lost._": ["%n element viel weg.","%n elementen vielen weg."],
+        "Organisation synchronisation": "Organisatiesynchronisatie",
+        "Organisations, contact persons and users from the national catalogue": "Organisaties, contactpersonen en gebruikers uit de landelijke catalogus",
+        "Sync details and tools": "Synchronisatiedetails en hulpmiddelen",
+        "The synchronisation status could not be read": "De synchronisatiestatus kon niet worden gelezen",
+        "{seconds} s": "{seconds} s",
+        "{minutes} min": "{minutes} min",
+        "{organisations} organisations, {contacts} contact persons": "{organisations} organisaties, {contacts} contactpersonen",
+        "At the next cron run": "Bij de volgende cronrun",
+        "Last run completed: {created} new, {updated} updated, {errors} errors": "Laatste run voltooid: {created} nieuw, {updated} bijgewerkt, {errors} fouten",
+        "Next run": "Volgende run"
     },
     "nplurals=2; plural=(n != 1);"
 )

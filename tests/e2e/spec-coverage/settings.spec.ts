@@ -69,7 +69,7 @@ test('settings: all major sections render', async ({ page }) => {
 	// The other sections sit on their own tab (admin-settings-tabs), each a fragment.
 	for (const [tab, heading] of [
 		['access', 'Roles and groups'],
-		['data', 'Organization Synchronization'],
+		['data', 'Organisation synchronisation'],
 	]) {
 		const onTab = await gotoSettings(page, tab)
 		await expect(
@@ -198,4 +198,33 @@ test('settings: Version Information shows application version status', async ({
 	).toBeVisible({ timeout: 15000 })
 
 	expectNoAppErrors(bag)
+})
+
+// @e2e fe-settings-ui::the-card-names-the-last-run
+test('settings: the organisation sync card shows its schedule, last run and next run first', async ({ page }) => {
+	const status = await page.request.get('/index.php/apps/stackiq/api/sync/status', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
+	expect(status.status()).toBe(200)
+	const { lastRun } = await status.json()
+
+	const main = await gotoSettings(page, 'data')
+	const facts = main.getByTestId('org-sync-facts')
+	await expect(facts).toBeVisible({ timeout: 30000 })
+	await expect(facts.locator('[data-fact="schedule"]')).toHaveText(/^Every /)
+	if (lastRun?.finishedAt) {
+		await expect(facts.locator('[data-fact="last-run"]')).not.toHaveText('The sync has not run yet.')
+	} else {
+		await expect(facts.locator('[data-fact="last-run"]')).toHaveText('The sync has not run yet.')
+	}
+	await expect(facts.locator('[data-fact="next-run"]')).not.toHaveText('…')
+	if (lastRun?.entitiesCreated !== undefined) {
+		await expect(facts.locator('[data-fact="result"]')).toHaveText(/^Last run completed: \d+ new, \d+ updated, \d+ errors$/)
+	}
+
+	// The status grid, the time window and the voorzieningen sync sit behind the fold.
+	const advanced = main.getByTestId('org-sync-advanced')
+	await expect(advanced.getByText('Incremental Sync Time Window')).toBeHidden()
+	await advanced.getByText('Sync details and tools').click()
+	await expect(advanced.getByText('Incremental Sync Time Window')).toBeVisible()
 })

@@ -2625,6 +2625,16 @@
         "_%n element was lost._::_%n elements were lost._": [
             "%n element was lost.",
             "%n elements were lost."
-        ]
+        ],
+        "Organisation synchronisation": "Organisation synchronisation",
+        "Organisations, contact persons and users from the national catalogue": "Organisations, contact persons and users from the national catalogue",
+        "Sync details and tools": "Sync details and tools",
+        "The synchronisation status could not be read": "The synchronisation status could not be read",
+        "{seconds} s": "{seconds} s",
+        "{minutes} min": "{minutes} min",
+        "{organisations} organisations, {contacts} contact persons": "{organisations} organisations, {contacts} contact persons",
+        "At the next cron run": "At the next cron run",
+        "Last run completed: {created} new, {updated} updated, {errors} errors": "Last run completed: {created} new, {updated} updated, {errors} errors",
+        "Next run": "Next run"
     }
 }

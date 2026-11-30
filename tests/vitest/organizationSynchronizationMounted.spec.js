@@ -7,7 +7,8 @@
  * OrganizationSynchronization as rendered: the sync-status overview (configured
  * vs not, the processing counts and their severity class), the manual-sync
  * result statistics and error list, and the organisation-to-voorzieningen
- * sync controls, button label (preview vs apply) and result breakdown.
+ * sync controls, button label (preview vs apply) and result breakdown; the
+ * board's facts first, the rest behind the fold.
  *
  * @spec openspec/specs/fe-settings-ui/spec.md
  */
@@ -45,6 +46,8 @@ const stubs = {
 	Sync: true,
 	CheckCircle: { template: '<i data-testid="ok" />' },
 	Alert: { template: '<i data-testid="alert" />' },
+	// The card's facts have their own spec (organisationSyncFacts.spec.js).
+	OrganizationSyncFacts: { template: '<div data-testid="org-sync-facts" />', methods: { load: vi.fn() } },
 }
 
 const fetchMock = vi.fn()
@@ -166,5 +169,17 @@ describe('OrganizationSynchronization mounted', () => {
 		await flushPromises()
 		expect(dialogs.showError).toHaveBeenCalledWith('Failed to perform organisation sync: register missing')
 		expect(wrapper.find('.organisation-voorzieningen-sync [data-note="error"]').exists()).toBe(true)
+	})
+
+	it('puts the board facts first and the status grid behind the fold', async () => {
+		const wrapper = await mountSection({ configured: true })
+
+		const body = wrapper.get('section').element
+		const facts = wrapper.get('[data-testid="org-sync-facts"]').element
+		const fold = wrapper.get('[data-testid="org-sync-advanced"]')
+		expect(facts.compareDocumentPosition(fold.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(fold.find('summary').text()).toBe('Sync details and tools')
+		expect(fold.find('.time-window-configuration').exists()).toBe(true)
+		expect(body.contains(facts)).toBe(true)
 	})
 })
