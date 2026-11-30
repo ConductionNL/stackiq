@@ -1115,7 +1115,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		// A shipped seed whose natural key (a BIO measure's code) an
 		// administrator already entered under another slug is left out.
-		$settings = SeedNaturalKeys::withoutHeldSeeds(config: $settings, reader: $this, logger: $this->logger);
+		$settings = (new SeedNaturalKeys(logger: $this->logger))->withoutHeldSeeds(config: $settings, reader: $this);
 
 		return [$settings, $fragmentSig];
 	}//end mergeRegisterFragments()

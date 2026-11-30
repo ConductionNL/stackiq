@@ -95,7 +95,7 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function filtered(array $config, RegisterConfigReaderInterface $reader): array {
-		return SeedNaturalKeys::withoutHeldSeeds(config: $config, reader: $reader, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return (new SeedNaturalKeys(logger: $this->createMock(originalClassName: LoggerInterface::class)))->withoutHeldSeeds(config: $config, reader: $reader);
 	}//end filtered()
 
 	/**
@@ -185,9 +185,7 @@ class SeedNaturalKeysTest extends TestCase {
 			expected: [$noCode, $other],
 			actual: SeedNaturalKeys::dropHeld(
 				objects: [$noCode, $other, self::seed(code: '5.01.01')],
-				schema: 'bioMeasure',
-				key: 'code',
-				held: ['5.01.01' => 'hand']
+				held: ['bioMeasure' => ['5.01.01' => 'hand']]
 			)
 		);
 	}//end testDropHeldOnlyTouchesKeyedSeedsOfItsSchema()

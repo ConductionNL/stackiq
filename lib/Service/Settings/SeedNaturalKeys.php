@@ -51,67 +51,70 @@ class SeedNaturalKeys {
 	private const MAX_HELD = 5000;
 
 	/**
+	 * Constructor.
+	 *
+	 * @param LoggerInterface $logger Logger.
+	 *
+	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
+	 */
+	public function __construct(
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
 	 * The register configuration without the seeds whose natural key is already held under another slug.
 	 *
-	 * A failed read leaves the configuration as it is: the import then
+	 * A failed read leaves that schema's seeds as they are: the import then
 	 * behaves as before, matching on slug alone.
 	 *
 	 * @param array<string, mixed>          $config The merged register configuration.
 	 * @param RegisterConfigReaderInterface $reader Where the stored objects are read.
-	 * @param LoggerInterface               $logger Logger.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
 	 */
-	public static function withoutHeldSeeds(array $config, RegisterConfigReaderInterface $reader, LoggerInterface $logger): array {
+	public function withoutHeldSeeds(array $config, RegisterConfigReaderInterface $reader): array {
 		$objects = $config['components']['objects'] ?? null;
 		if (is_array($objects) === false || $objects === []) {
 			return $config;
 		}
 
-		foreach (self::KEYS as $schema => $key) {
+		$held = [];
+		foreach (array_keys(self::KEYS) as $schema) {
 			try {
-				$held = self::heldKeys(reader: $reader, schema: $schema, key: $key);
+				$held[$schema] = self::heldKeys(reader: $reader, schema: $schema);
 			} catch (\Throwable $e) {
-				$logger->warning(
+				$this->logger->warning(
 					'SeedNaturalKeys: could not read the stored ' . $schema . ' objects; seeds are matched on slug only',
 					['exception' => $e]
 				);
-				continue;
 			}
-
-			$objects = self::dropHeld(objects: $objects, schema: $schema, key: $key, held: $held);
 		}
 
-		$config['components']['objects'] = $objects;
+		$config['components']['objects'] = self::dropHeld(objects: $objects, held: $held);
 		return $config;
 	}//end withoutHeldSeeds()
 
 	/**
-	 * The seeds of one schema minus those whose key a stored object of another slug holds.
+	 * The listed objects minus the seeds whose key a stored object of another slug holds.
 	 *
-	 * Objects of other schemas, and seeds without the key, pass unchanged. A
-	 * stored object with the seed's own slug is the seed itself: it stays, so
-	 * OpenRegister keeps updating it.
+	 * Objects of schemas without a natural key, and seeds without the key,
+	 * pass unchanged. A stored object with the seed's own slug is the seed
+	 * itself: it stays, so OpenRegister keeps updating it.
 	 *
-	 * @param list<array<string, mixed>> $objects The listed objects.
-	 * @param string                     $schema  The schema slug.
-	 * @param string                     $key     The identifying property.
-	 * @param array<string, string>      $held    Stored key value => the slug of the object holding it.
+	 * @param list<mixed>                          $objects The listed objects.
+	 * @param array<string, array<string, string>> $held    Per schema: stored key value => the slug of the object holding it.
 	 *
-	 * @return list<array<string, mixed>>
+	 * @return list<mixed>
 	 *
 	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
 	 */
-	public static function dropHeld(array $objects, string $schema, string $key, array $held): array {
-		if ($held === []) {
-			return $objects;
-		}
-
+	public static function dropHeld(array $objects, array $held): array {
 		$kept = [];
 		foreach ($objects as $object) {
-			if (self::isHeldElsewhere(object: $object, schema: $schema, key: $key, held: $held) === false) {
+			if (self::isHeldElsewhere(object: $object, held: $held) === false) {
 				$kept[] = $object;
 			}
 		}
@@ -120,26 +123,29 @@ class SeedNaturalKeys {
 	}//end dropHeld()
 
 	/**
-	 * Whether a listed object is a seed of the schema whose key another stored object holds.
+	 * Whether a listed object is a keyed seed whose key a stored object of another slug holds.
 	 *
-	 * @param mixed                 $object The listed object.
-	 * @param string                $schema The schema slug.
-	 * @param string                $key    The identifying property.
-	 * @param array<string, string> $held   Stored key value => slug.
+	 * @param mixed                                $object The listed object.
+	 * @param array<string, array<string, string>> $held   Per schema: stored key value => slug.
 	 *
 	 * @return bool
 	 */
-	private static function isHeldElsewhere(mixed $object, string $schema, string $key, array $held): bool {
-		if (is_array($object) === false || ($object['@self']['schema'] ?? null) !== $schema) {
+	private static function isHeldElsewhere(mixed $object, array $held): bool {
+		$schema = '';
+		if (is_array($object) === true) {
+			$schema = (string)($object['@self']['schema'] ?? '');
+		}
+
+		if (isset(self::KEYS[$schema], $held[$schema]) === false) {
 			return false;
 		}
 
-		$value = self::normalise(value: $object[$key] ?? null);
-		if ($value === '' || array_key_exists($value, $held) === false) {
+		$value = self::normalise(value: $object[self::KEYS[$schema]] ?? null);
+		if ($value === '' || array_key_exists($value, $held[$schema]) === false) {
 			return false;
 		}
 
-		return $held[$value] !== (string)($object['@self']['slug'] ?? '');
+		return $held[$schema][$value] !== (string)($object['@self']['slug'] ?? '');
 	}//end isHeldElsewhere()
 
 	/**
@@ -147,11 +153,10 @@ class SeedNaturalKeys {
 	 *
 	 * @param RegisterConfigReaderInterface $reader Where the stored objects are read.
 	 * @param string                        $schema The schema slug.
-	 * @param string                        $key    The identifying property.
 	 *
 	 * @return array<string, string>
 	 */
-	private static function heldKeys(RegisterConfigReaderInterface $reader, string $schema, string $key): array {
+	private static function heldKeys(RegisterConfigReaderInterface $reader, string $schema): array {
 		$objectService = $reader->getObjectService();
 		$registerId    = $reader->getRegisterIdForObjectType($schema);
 		$schemaId      = $reader->getSchemaIdForObjectType($schema);
@@ -167,7 +172,6 @@ class SeedNaturalKeys {
 			_rbac: false,
 			_multitenancy: false
 		);
-
 		if (is_array($rows) === false) {
 			return [];
 		}
@@ -175,7 +179,7 @@ class SeedNaturalKeys {
 		$held = [];
 		foreach ($rows as $row) {
 			$data  = self::rowData(row: $row);
-			$value = self::normalise(value: $data[$key] ?? null);
+			$value = self::normalise(value: $data[self::KEYS[$schema]] ?? null);
 			if ($value !== '' && array_key_exists($value, $held) === false) {
 				$held[$value] = (string)($data['@self']['slug'] ?? $data['slug'] ?? '');
 			}
