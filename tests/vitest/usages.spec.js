@@ -49,7 +49,12 @@ function effectiveUsage() {
 	for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
 		const fragment = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
 		const extra = fragment?.components?.schemas?.usage?.properties ?? {}
-		schema.properties = { ...schema.properties, ...extra }
+		// Per property, as SettingsService::deepMergeConfig merges: a fragment
+		// that only sets `status.default` (lifecycle-initial-defaults) keeps
+		// the main register's enum.
+		for (const [name, definition] of Object.entries(extra)) {
+			schema.properties[name] = { ...(schema.properties[name] ?? {}), ...definition }
+		}
 	}
 	return schema
 }

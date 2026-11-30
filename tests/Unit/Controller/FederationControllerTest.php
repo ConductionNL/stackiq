@@ -128,6 +128,28 @@ final class FederationControllerTest extends TestCase {
 	}//end testPullAnswersTheResultOrTheReason()
 
 	/**
+	 * Pulling one peer passes its address, and answers 400 with the reason.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 *
+	 * @return void
+	 */
+	public function testPullPeerPassesTheAddressAndAnswersTheReason(): void {
+		$controller = $this->controller();
+		$pulled     = ['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => 'https://b.example', 'ok' => true]]];
+		$this->federation->expects($this->exactly(count: 2))->method('pullOnePeer')->with('https://b.example')->willReturnOnConsecutiveCalls(
+			$pulled,
+			['ok' => false, 'reason' => 'peer not found', 'peers' => []]
+		);
+
+		self::assertSame(expected: $pulled, actual: $controller->pullPeer(peerUrl: 'https://b.example')->getData());
+
+		$refused = $controller->pullPeer(peerUrl: 'https://b.example');
+		self::assertSame(expected: 400, actual: $refused->getStatus());
+		self::assertSame(expected: ['message' => 'peer not found'], actual: $refused->getData());
+	}//end testPullPeerPassesTheAddressAndAnswersTheReason()
+
+	/**
 	 * The switch passes the flag and answers the status after it.
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory

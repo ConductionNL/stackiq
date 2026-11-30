@@ -403,7 +403,7 @@ export default {
 		 *
 		 * @param {object} row A row view-model.
 		 * @return {void}
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#requirement-the-vulnerability-page-lists-the-organisations-and-usages-exposed-to-it-req-clr-018
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#requirement-the-vulnerability-page-lists-the-organisations-and-usages-exposed-to-it-req-clr-018
 		 */
 		openDetail(row) {
 			if (this.$router && row.uuid) {

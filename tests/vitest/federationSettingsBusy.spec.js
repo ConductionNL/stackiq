@@ -39,7 +39,7 @@ vi.mock('../../src/utils/adminApi.js', async (importOriginal) => ({
 const { default: FederationSettings } = await import('../../src/views/settings/sections/FederationSettings.vue')
 
 const stubs = {
-	AlwaysVisibleSection: { template: '<section><slot name="header-actions" /><slot /></section>' },
+	AlwaysVisibleSection: { template: '<section><slot name="header-actions" /><slot /><slot name="bodyActions" /></section>' },
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcEmptyContent: { props: ['name'], template: '<div data-testid="empty"><slot name="icon" />{{ name }}</div>' },
 	NcButton: {
@@ -52,6 +52,13 @@ const stubs = {
 		emits: ['update:modelValue'],
 		template: '<input data-testid="peer-url" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
+	NcActions: { template: '<div><slot /></div>' },
+	NcActionButton: {
+		props: ['disabled'],
+		emits: ['click'],
+		template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+	NcDialog: { template: '<div class="dialog"><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: { template: '<i class="spinner" />' },
 	Sync: { template: '<i class="sync" />' },
 	Plus: { template: '<i class="plus" />' },
@@ -66,6 +73,7 @@ async function mountSettings(status) {
 	return wrapper
 }
 
+const pullButton = (wrapper) => wrapper.find('[data-testid="federation-pull"]')
 const button = (wrapper, variant) => wrapper.find(`button[data-variant="${variant}"]`)
 
 /**
@@ -90,14 +98,14 @@ describe('FederationSettings while a request runs', () => {
 
 	it('spins Pull now until the pull answers', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: [{ url: 'https://a.example', failures: 0 }] })
-		expect(button(wrapper, 'primary').find('.sync').exists()).toBe(true)
+		expect(pullButton(wrapper).find('.sync').exists()).toBe(true)
 
-		await button(wrapper, 'primary').trigger('click')
-		expect(button(wrapper, 'primary').find('.spinner').exists()).toBe(true)
-		expect(button(wrapper, 'primary').attributes('disabled')).toBe('')
+		await pullButton(wrapper).trigger('click')
+		expect(pullButton(wrapper).find('.spinner').exists()).toBe(true)
+		expect(pullButton(wrapper).attributes('disabled')).toBe('')
 
 		await releaseAll()
-		expect(button(wrapper, 'primary').find('.sync').exists()).toBe(true)
+		expect(pullButton(wrapper).find('.sync').exists()).toBe(true)
 	})
 
 	it('spins Add until the peer is stored', async () => {
@@ -119,9 +127,10 @@ describe('FederationSettings while a request runs', () => {
 			enabled: true,
 			peers: [{ url: 'https://a.example', failures: 0 }, { url: 'https://b.example', failures: 0 }],
 		})
-		const removes = () => wrapper.findAll('button[data-variant="tertiary"]')
+		const removes = () => wrapper.findAll('tr.peer-item button.peer-remove')
 
 		await removes()[1].trigger('click')
+		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
 		expect(removes().map((b) => b.find('.spinner').exists())).toEqual([false, true])
 		expect(removes().map((b) => b.attributes('disabled'))).toEqual([undefined, ''])
 

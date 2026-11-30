@@ -168,7 +168,7 @@ class FederationService implements FederationServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $enabled is the value the switch sets, not a mode
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	#[\Override]
 	public function setEnabled(bool $enabled): array {
@@ -382,6 +382,40 @@ class FederationService implements FederationServiceInterface {
 
 		return $result;
 	}//end pullAllPeers()
+
+	/**
+	 * Pull one subscribed peer, from its action menu in the peers table.
+	 *
+	 * Refuses, like a pull of all peers, while federation is off or OpenCatalogi
+	 * is missing, and refuses a peer that is not subscribed, so the endpoint
+	 * never fetches an address an administrator did not add. The answer has
+	 * the shape of {@see pullAllPeers()} with this one peer. It does not report
+	 * to integriq: one peer's answer says nothing about the connection as a
+	 * whole, and the next full pull reports it.
+	 *
+	 * @param string $peerUrl The subscribed peer's base URL.
+	 *
+	 * @return array{ok:bool, reason:string, peers:array<int,array<string,mixed>>}
+	 *
+	 * @spec openspec/specs/federated-catalog-sync/spec.md
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 */
+	public function pullOnePeer(string $peerUrl): array {
+		$peerUrl = trim($peerUrl);
+		if ($this->config->isEnabled() === false) {
+			return ['ok' => false, 'reason' => 'federation disabled', 'peers' => []];
+		}
+
+		if ($this->isAvailable() === false) {
+			return ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []];
+		}
+
+		if (in_array($peerUrl, $this->config->getPeers(), true) === false) {
+			return ['ok' => false, 'reason' => 'peer not found', 'peers' => []];
+		}
+
+		return ['ok' => true, 'reason' => 'ok', 'peers' => [['peer' => $peerUrl] + $this->pullPeer(peerUrl: $peerUrl)]];
+	}//end pullOnePeer()
 
 	/**
 	 * Pull every subscribed peer, one at a time.

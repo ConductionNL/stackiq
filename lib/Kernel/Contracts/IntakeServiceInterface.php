@@ -47,7 +47,8 @@ interface IntakeServiceInterface {
 	 *
 	 * @param array<string,mixed> $payload The anonymous registration payload.
 	 *
-	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string, duplicate?:bool} Result;
+	 *         duplicate is true for a duplicate of a pending registration.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */

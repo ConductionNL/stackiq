@@ -22,21 +22,18 @@
 
 <template>
 	<NcSettingsSection :name="name" :description="description" :docUrl="docUrl">
-		<!-- Header actions positioned at top-right of the section title area -->
-		<div class="section-header-actions">
+		<!-- Header actions at the end of the section title row. Under the board look
+		     `cn-settings-section__actions` puts them in the title row's grid, where
+		     they wrap instead of overlapping the title in a half-width card. -->
+		<div class="section-header-actions cn-settings-section__actions">
 			<div class="header-buttons">
-				<NcButton
-					v-if="showSaveButton"
-					variant="primary"
+				<SectionSaveButton
+					v-if="showSaveButton && !saveInFooter"
 					:disabled="loading || saving || !canSave"
+					:saving="saving"
+					:text="saveButtonText"
 					class="title-save-button"
-					@click="handleSave">
-					<template #icon>
-						<NcLoadingIcon v-if="saving" :size="20" />
-						<Save v-else :size="20" />
-					</template>
-					{{ saveButtonText }}
-				</NcButton>
+					@click="handleSave" />
 
 				<NcButton
 					v-if="showRefreshButton"
@@ -71,6 +68,20 @@
 			<div class="section-content">
 				<div v-if="!loading">
 					<slot />
+
+					<!-- The card's own actions below its content (the boards' "Sync now"
+					     row), and Save alone in a right-aligned footer under them. -->
+					<div v-if="$slots.bodyActions" class="section-body-actions">
+						<slot name="bodyActions" />
+					</div>
+					<div v-if="showSaveButton && saveInFooter" class="section-footer">
+						<SectionSaveButton
+							:disabled="saving || !canSave"
+							:saving="saving"
+							:text="saveButtonText"
+							class="footer-save-button"
+							@click="handleSave" />
+					</div>
 				</div>
 
 				<!-- Loading State -->
@@ -111,10 +122,10 @@
 <script>
 import { NcButton, NcLoadingIcon, NcSettingsSection } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
-import Save from 'vue-material-design-icons/ContentSave.vue'
 import Information from 'vue-material-design-icons/Information.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import AlwaysVisibleSectionInfoModal from '../modals/AlwaysVisibleSectionInfoModal.vue'
+import SectionSaveButton from './SectionSaveButton.vue'
 import { settingsSectionProps } from './settingsSectionProps.js'
 
 /**
@@ -132,7 +143,7 @@ export default defineComponent({
 		NcSettingsSection,
 		NcButton,
 		NcLoadingIcon,
-		Save,
+		SectionSaveButton,
 		Refresh,
 		Information,
 		AlwaysVisibleSectionInfoModal,
@@ -147,6 +158,15 @@ export default defineComponent({
 		loadingText: {
 			type: String,
 			default: 'Loading...',
+		},
+
+		/**
+		 * Put Save in a right-aligned footer under the content instead of in the
+		 * title row, as the admin boards draw it.
+		 */
+		saveInFooter: {
+			type: Boolean,
+			default: false,
 		},
 	},
 
@@ -219,6 +239,20 @@ export default defineComponent({
 
 .section-content {
 	margin-top: 1rem;
+}
+
+.section-body-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.section-footer {
+	display: flex;
+	justify-content: flex-end;
+	padding-top: 4px;
+	margin-top: 12px;
 }
 
 .loading-icon {

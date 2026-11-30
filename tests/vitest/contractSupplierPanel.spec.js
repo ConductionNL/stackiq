@@ -8,7 +8,7 @@
  * the service the contract is for, read through that service and linked to
  * the supplier's organisation page.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

@@ -5,7 +5,7 @@
 <template>
 	<!-- Tab Toegang (board SkBeheerToegang): who may do what, and what waits for a moderator. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-access">
-		<UserGroupsConfiguration />
+		<UserGroupsConfiguration class="cn-settings-section--wide" />
 
 		<!-- Registration moderation queue -->
 		<ModerationQueue />
@@ -28,7 +28,7 @@
 				t('stackiq', 'There are no pending reviews right now.')
 			" />
 
-		<EmailConfiguration />
+		<EmailConfiguration class="cn-settings-section--wide" />
 	</div>
 </template>
 

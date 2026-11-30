@@ -201,7 +201,7 @@ class ReviewModerationOverlayReachesTheSchemaTest extends TestCase {
 	 * (REQ-CLR-008). The author reaches it through OpenRegister's owner admit,
 	 * so every read rule but the admins' must match approved reviews only.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#requirement-a-pending-review-is-readable-only-by-its-author-and-the-moderators-req-clr-008
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#requirement-a-pending-review-is-readable-only-by-its-author-and-the-moderators-req-clr-008
 	 *
 	 * @return void
 	 */
@@ -233,7 +233,7 @@ class ReviewModerationOverlayReachesTheSchemaTest extends TestCase {
 	 * The review form does not offer the status, so its author cannot approve
 	 * their own review (REQ-CLR-008).
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#requirement-a-pending-review-is-readable-only-by-its-author-and-the-moderators-req-clr-008
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#requirement-a-pending-review-is-readable-only-by-its-author-and-the-moderators-req-clr-008
 	 *
 	 * @return void
 	 */

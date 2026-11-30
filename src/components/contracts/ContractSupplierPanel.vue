@@ -72,7 +72,7 @@ function objectOf(data) {
  *
  * @param {string|object|null|undefined} value The property value.
  * @return {string} The referenced id, or ''.
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
  */
 export function referenceId(value) {
 	if (typeof value === 'string') {
@@ -136,7 +136,7 @@ export default {
 		 * The supplier's organisation page.
 		 *
 		 * @return {object} The route.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
 		 */
 		supplierRoute() {
 			return { name: 'OrganisatieDetail', params: { id: String(this.supplier?.id ?? '') } }
@@ -146,7 +146,7 @@ export default {
 		 * Why no supplier shows: the contract names no service, or its service no provider.
 		 *
 		 * @return {string} The translated line.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
 		 */
 		emptyLabel() {
 			return this.hasService
@@ -166,7 +166,7 @@ export default {
 		 * Read the contract, then its service, then the service's provider.
 		 *
 		 * @return {Promise<void>} Resolves once the supplier is read or known to be absent.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
 		 */
 		async load() {
 			this.loading = true
@@ -205,7 +205,7 @@ export default {
 		 * @param {string} schema The schema slug.
 		 * @param {string} id The object id.
 		 * @return {Promise<object>} The object.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
 		 */
 		async fetchObject(schema, id) {
 			const url = generateUrl(

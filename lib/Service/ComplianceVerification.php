@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
  */
 
 declare(strict_types=1);
@@ -26,7 +26,7 @@ namespace OCA\Stackiq\Service;
  * reviewer of another organisation than the supplier marked it; evidence alone
  * leaves it claimed, and changed evidence returns it to claimed.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
  */
 final class ComplianceVerification {
 
@@ -77,7 +77,7 @@ final class ComplianceVerification {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public static function hasEvidence(array $record): bool {
 		foreach (self::EVIDENCE as $field) {
@@ -132,7 +132,7 @@ final class ComplianceVerification {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public static function changesVerification(array $new, array $old): bool {
 		return self::differs(new: $new, old: $old, fields: self::FIELDS);
@@ -146,7 +146,7 @@ final class ComplianceVerification {
 	 *
 	 * @return array<string, null>
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public static function resetOnEvidenceChange(array $new, array $old): array {
 		if (self::isSet(value: ($old['verifiedBy'] ?? null)) === false
@@ -171,7 +171,7 @@ final class ComplianceVerification {
 	 *
 	 * @return array{0: int, 1: string}|null
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public static function refusal(array $groups, string $organisation, ?string $supplier, array $record): ?array {
 		if (array_intersect(self::REVIEW_GROUPS, $groups) === []) {

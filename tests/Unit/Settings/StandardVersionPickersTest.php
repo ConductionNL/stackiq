@@ -12,7 +12,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages/spec.md#requirement-a-connection-s-standard-is-picked-from-the-gemma-standard-versions-req-clr-012
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages/spec.md#requirement-a-connection-s-standard-is-picked-from-the-gemma-standard-versions-req-clr-012
  */
 
 declare(strict_types=1);

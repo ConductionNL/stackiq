@@ -236,4 +236,11 @@ describe('conceptOrganisatiesWidget.js', () => {
 		expect(JSON.parse(shown.props)).toEqual({ title: 'Concept organisaties' })
 		expect(shown.n).toBe('stackiq:items')
 	})
+
+	it('imports nothing heavy itself: Vue, pinia, the widget and the library load when it is drawn', async () => {
+		const { readFileSync } = await import('node:fs')
+		const { resolve } = await import('node:path')
+		const source = readFileSync(resolve(__dirname, '../../src/conceptOrganisatiesWidget.js'), 'utf8')
+		expect(source).not.toMatch(/^import /m)
+	})
 })

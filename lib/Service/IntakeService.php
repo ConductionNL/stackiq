@@ -62,6 +62,19 @@ class IntakeService implements IntakeServiceInterface {
 	public const REQUIRED_FIELDS = ['name'];
 
 	/**
+	 * The fields a pending registration is matched on: the same organisation
+	 * name, contact e-mail address or KvK/OIN number is the same registration.
+	 *
+	 * @var array<int,string>
+	 */
+	public const DUPLICATE_FIELDS = ['name', 'registrationContactEmail', 'registrationNumber'];
+
+	/**
+	 * The reason a duplicate of a still-pending registration is refused with.
+	 */
+	public const DUPLICATE_REASON = 'This organisation has already registered and is waiting for review';
+
+	/**
 	 * Maximum number of fields accepted on an anonymous payload (anti-abuse).
 	 */
 	public const MAX_FIELDS = 60;
@@ -108,15 +121,22 @@ class IntakeService implements IntakeServiceInterface {
 	 * Submit an anonymous organisation registration into the moderation queue.
 	 *
 	 * Validates + sanitises the payload, refuses a duplicate pending submission
-	 * for the same organisation name, then persists it with
+	 * for the same organisation (name, contact e-mail or KvK/OIN number), then persists it with
 	 * `registratiestatus = pending` and NO `publicatiedatum` (so the public RBAC
 	 * gate keeps it invisible until approval).
 	 *
+	 * The save runs without RBAC and without multitenancy: the intake is the one
+	 * path an anonymous registration may take (rate limit, sanitising, duplicate
+	 * check, moderation defaults), so it must not depend on the organisation
+	 * schema granting `public` create, which REQ-CLR-019 takes away.
+	 *
 	 * @param array<string,mixed> $payload The anonymous registration payload.
 	 *
-	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string, duplicate?:bool} Result;
+	 *         duplicate is true for a duplicate of a pending registration.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 */
 	public function submit(array $payload): array {
 		$validation = $this->validate(payload: $payload);
@@ -136,12 +156,13 @@ class IntakeService implements IntakeServiceInterface {
 			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'uuid' => null, 'status' => null];
 		}
 
-		if ($this->hasPendingDuplicate(objectService: $objectService, target: $target, name: (string)$clean['name']) === true) {
+		if ($this->hasPendingDuplicate(objectService: $objectService, target: $target, clean: $clean) === true) {
 			return [
 				'ok' => false,
-				'reason' => 'a pending registration for this organisation already exists',
+				'reason' => self::DUPLICATE_REASON,
 				'uuid' => null,
 				'status' => null,
+				'duplicate' => true,
 			];
 		}
 
@@ -153,7 +174,9 @@ class IntakeService implements IntakeServiceInterface {
 		try {
 			$entity = $objectService->saveObject(
 				object: $clean,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']))
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])),
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('IntakeService: submit failed', ['error' => $e->getMessage()]);
@@ -221,20 +244,51 @@ class IntakeService implements IntakeServiceInterface {
 	}//end sanitise()
 
 	/**
-	 * Whether a pending registration already exists for the given org name.
+	 * Whether a pending registration already exists for the same organisation.
+	 *
+	 * The same organisation name, contact e-mail address or KvK/OIN number
+	 * (DUPLICATE_FIELDS; each one the payload carries) is a duplicate, so a
+	 * second sign-up under another name with the same number is refused too.
 	 *
 	 * @param object $objectService The OR ObjectService.
 	 * @param array{register:int,schema:int} $target The intake register/schema.
-	 * @param string $name The organisation name.
+	 * @param array<string,mixed> $clean The sanitised payload.
 	 *
 	 * @return bool True when a pending duplicate exists.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */
-	private function hasPendingDuplicate(object $objectService, array $target, string $name): bool {
+	private function hasPendingDuplicate(object $objectService, array $target, array $clean): bool {
+		foreach (self::DUPLICATE_FIELDS as $field) {
+			$value = trim((string)($clean[$field] ?? ''));
+			if ($value === '') {
+				continue;
+			}
+
+			if ($this->hasPendingMatch(objectService: $objectService, target: $target, field: $field, value: $value) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasPendingDuplicate()
+
+	/**
+	 * Whether a pending registration holds $value in $field.
+	 *
+	 * @param object $objectService The OR ObjectService.
+	 * @param array{register:int,schema:int} $target The intake register/schema.
+	 * @param string $field The field to match.
+	 * @param string $value The value to match.
+	 *
+	 * @return bool
+	 */
+	private function hasPendingMatch(object $objectService, array $target, string $field, string $value): bool {
 		try {
 			$matches = $objectService->searchObjects(
 				query: [
 					'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-					'name' => $name,
+					$field => $value,
 					'registrationStatus' => self::STATUS_PENDING,
 					'_limit' => 1,
 				],

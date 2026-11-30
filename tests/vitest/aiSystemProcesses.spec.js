@@ -6,7 +6,7 @@
  * and a business process page lists the AI systems that support it
  * (capability-rows-the-code-does-not-yet-meet, task 5).
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/ai-system-inventory/spec.md#requirement-an-ai-system-names-the-business-processes-it-supports-req-clr-006
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/ai-system-inventory/spec.md#requirement-an-ai-system-names-the-business-processes-it-supports-req-clr-006
  */
 import * as fs from 'fs'
 import * as path from 'path'

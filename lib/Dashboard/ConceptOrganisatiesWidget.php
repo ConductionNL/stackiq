@@ -102,14 +102,15 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 * @SuppressWarnings(PHPMD.StaticAccess)
 	 *
 	 * @spec openspec/specs/concept-organizations-widget/spec.md
+	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
 	 */
 	public function load(): void {
 		$appId = AppIdentity::APP_ID;
-		// Shared chunks emitted by webpack splitChunks + runtimeChunk (see webpack.config.js).
-		// Order: runtime → vendor → nc-vue → widget.
+		// The webpack runtime and the widget's small registrar only: Nextcloud runs load()
+		// for every enabled widget on every Dashboard, shown or not. Vue, pinia, the
+		// component and nextcloud-vue load when the Dashboard draws the widget
+		// (src/conceptOrganisatiesWidget.js).
 		Util::addScript(application: $appId, file: $appId . '-runtime');
-		Util::addScript(application: $appId, file: $appId . '-shared-vendor');
-		Util::addScript(application: $appId, file: $appId . '-shared-nc-vue');
 		Util::addScript(application: $appId, file: $appId . '-conceptOrganisatiesWidget');
 		Util::addStyle(application: $appId, file: 'dashboardWidgets');
 	}//end load()

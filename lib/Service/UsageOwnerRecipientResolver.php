@@ -18,7 +18,7 @@
  * @version   GIT: <git_id>
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The owners of the usages of the application(s) a notification is about.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
  * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceRecipientService::referenceId() is a pure reader of a reference value.
 */
 class UsageOwnerRecipientResolver implements RecipientResolverInterface {
@@ -73,7 +73,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $context is part of the resolver contract.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
 	 */
 	public function resolve(ObjectEntity $object, array $context): array {
 		$moduleIds = self::applicationIds(data: (array) ($object->getObject() ?? []));
@@ -105,7 +105,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @return array<int, string> Unique application ids, in the order found.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
 	 */
 	public static function applicationIds(array $data): array {
 		$ids = [];

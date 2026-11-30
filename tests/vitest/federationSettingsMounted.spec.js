@@ -15,7 +15,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ status: {}, calls: [], fail: null }))
+const api = vi.hoisted(() => ({ status: {}, calls: [], fail: null, onePeer: { ok: true } }))
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/dialogs', () => dialogs)
@@ -36,6 +36,9 @@ vi.mock('../../src/utils/adminApi.js', async (importOriginal) => ({
 		if (route === 'federation/pull') {
 			return { peers: ['a', 'b'] }
 		}
+		if (route === 'federation/peers/pull') {
+			return { ok: true, peers: [{ peer: init.body.peerUrl, ...api.onePeer }] }
+		}
 		return route === 'federation/status' ? api.status : {}
 	},
 }))
@@ -45,7 +48,7 @@ const { default: FederationSettings } = await import('../../src/views/settings/s
 const stubs = {
 	AlwaysVisibleSection: {
 		emits: ['refresh'],
-		template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /></section>',
+		template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /><div v-if="$slots.bodyActions" data-testid="footer"><slot name="bodyActions" /></div></section>',
 	},
 	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
 	NcEmptyContent: { props: ['name'], template: '<div data-testid="empty">{{ name }}</div>' },
@@ -59,6 +62,9 @@ const stubs = {
 		emits: ['update:modelValue'],
 		template: '<input data-testid="peer-url" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
+	NcActions: { template: '<div><slot /></div>' },
+	NcActionButton: { props: ['disabled'], emits: ['click'], template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
+	NcDialog: { props: ['name'], emits: ['closing'], template: '<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: true,
 	Sync: true,
 	Plus: true,
@@ -79,12 +85,13 @@ async function mountSettings(status) {
 	return wrapper
 }
 
-const pullButton = (wrapper) => wrapper.find('[data-testid="header"] button')
+const pullButton = (wrapper) => wrapper.find('[data-testid="footer"] [data-testid="federation-pull"]')
 const addButton = (wrapper) => wrapper.find('[data-variant="secondary"]')
 
 beforeEach(() => {
 	api.calls = []
 	api.fail = null
+	api.onePeer = { ok: true }
 	vi.clearAllMocks()
 })
 
@@ -93,7 +100,7 @@ describe('FederationSettings mounted', () => {
 		const wrapper = await mountSettings({ available: false, peers: PEERS })
 
 		expect(wrapper.find('[data-note="warning"]').text()).toContain('Federation is unavailable')
-		expect(pullButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(pullButton(wrapper).exists()).toBe(false)
 		expect(wrapper.text()).toContain('No directory configured')
 	})
 
@@ -122,10 +129,10 @@ describe('FederationSettings mounted', () => {
 		})
 
 		expect(wrapper.text()).toContain('https://directory.example')
-		const rows = wrapper.findAll('li.peer-item').map((li) => ({
-			url: li.find('.peer-url').text(),
-			badge: li.find('.peer-badge').text(),
-			failures: li.find('.peer-failures').text(),
+		const rows = wrapper.findAll('tr.peer-item').map((row) => ({
+			url: row.find('.peer-url').text(),
+			badge: row.find('.peer-badge').text(),
+			failures: row.find('.peer-failures').text(),
 		}))
 		expect(rows).toEqual([
 			{ url: 'https://ok.example', badge: 'Healthy', failures: '0 consecutive failures (stale after 5)' },
@@ -179,11 +186,28 @@ describe('FederationSettings mounted', () => {
 		expect(addButton(wrapper).attributes('disabled')).toBeUndefined()
 	})
 
+	it('asks before removing, and Cancel removes nothing', async () => {
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-remove').trigger('click')
+		const dialog = wrapper.find('[data-testid="peer-remove-dialog"]')
+		expect(dialog.find('h2').text()).toBe('Remove peer?')
+		expect(dialog.text()).toContain('https://stale.example')
+		expect(dialog.text()).toContain('Objects already fetched from it stay in your catalogue')
+
+		await wrapper.find('[data-testid="peer-remove-cancel"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="peer-remove-dialog"]').exists()).toBe(false)
+		expect(api.calls.slice(1)).toEqual([])
+	})
+
 	it('removes the clicked peer and reloads', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
-		await wrapper.findAll('li.peer-item')[1].find('button').trigger('click')
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-remove').trigger('click')
+		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
 		await flushPromises()
+		expect(wrapper.find('[data-testid="peer-remove-dialog"]').exists()).toBe(false)
 
 		expect(api.calls.slice(1)).toEqual([
 			['federation/peers', { method: 'DELETE', body: { peerUrl: 'https://stale.example' } }],
@@ -201,5 +225,34 @@ describe('FederationSettings mounted', () => {
 		expect(api.calls.slice(1)).toEqual([['federation/pull', { method: 'POST' }], ['federation/status']])
 		expect(wrapper.find('[data-note="success"]').text()).toBe('Pulled 2 peer(s).')
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Federation pull completed')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	it('pulls one peer from its action menu and reloads', async () => {
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		const menu = wrapper.findAll('tr.peer-item')[1].findAll('button.action').map((b) => b.text())
+		expect(menu).toEqual(['Pull now', 'Remove peer'])
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-pull').trigger('click')
+		await flushPromises()
+
+		expect(api.calls.slice(1)).toEqual([
+			['federation/peers/pull', { method: 'POST', body: { peerUrl: 'https://stale.example' } }],
+			['federation/status'],
+		])
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('Pulled https://stale.example')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	it('says why when the one peer did not answer, and offers no pull while disabled', async () => {
+		api.onePeer = { ok: false, reason: 'timeout' }
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		await wrapper.findAll('tr.peer-item')[0].find('button.peer-pull').trigger('click')
+		await flushPromises()
+		expect(dialogs.showError).toHaveBeenCalledWith('Could not pull https://ok.example: timeout')
+
+		const off = await mountSettings({ available: true, enabled: false, peers: PEERS })
+		expect(off.find('button.peer-pull').attributes('disabled')).toBeDefined()
 	})
 })

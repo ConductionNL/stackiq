@@ -25,7 +25,7 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\UsageOwnerRecipientResolver
  * @uses   \OCA\Stackiq\Service\MaintenanceRecipientService
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
  */
 final class UsageOwnerRecipientResolverTest extends TestCase {
 

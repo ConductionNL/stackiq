@@ -464,7 +464,7 @@ export default {
 		 * their names, buying department and yearly cost resolved.
 		 *
 		 * @return {Array<object>} The subscription rows.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
 		 */
 		saasRows() {
 			return saasSubscriptionRows(

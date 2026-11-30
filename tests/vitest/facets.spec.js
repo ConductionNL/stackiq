@@ -41,7 +41,9 @@ describe('facets.FACET_DIMENSIONS', () => {
 	})
 
 	it('holds the same five names as FacetService::DIMENSIONS', () => {
-		const php = readFileSync(path.resolve(import.meta.dirname, '../../lib/Service/FacetService.php'), 'utf8')
+		// The constant is declared on the service's contract (FacetServiceInterface),
+		// which FacetService implements.
+		const php = readFileSync(path.resolve(import.meta.dirname, '../../lib/Kernel/Contracts/FacetServiceInterface.php'), 'utf8')
 		const declared = php.match(/public const DIMENSIONS = \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((name) => name.slice(1, -1))
 		expect(declared).toEqual(FACET_DIMENSIONS)
 	})

@@ -235,7 +235,7 @@ class ModerationService implements ModerationServiceInterface {
 	 *
 	 * @return array{statusField:string, approvedValue:string, stampPublication:bool, alsoOnApprove:array<string, string>} The config.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-approving-a-self-registered-organisation-makes-it-active-req-clr-010
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-approving-a-self-registered-organisation-makes-it-active-req-clr-010
 	 */
 	private function typeConfig(string $type): array {
 		if ($type === self::MODERATED_TYPE_REVIEW) {

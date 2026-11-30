@@ -169,7 +169,7 @@ class PublishGateRbacTest extends TestCase {
 	 * unpublished supplier module is not returned to an anonymous reader
 	 * (capability-rows-the-code-does-not-yet-meet task 20).
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-20-anonymous-readers-get-only-published-applications
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-20-anonymous-readers-get-only-published-applications
 	 *
 	 * @return void
 	 */

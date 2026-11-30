@@ -13,7 +13,7 @@
  * the usage (one-off costs stay out of it); it is null when no contract is
  * linked. Nothing is stored; every row is derived when the page renders.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
 
 import { totalAnnualisedCost } from './contractCost.js'
@@ -27,7 +27,7 @@ export const SAAS = 'SaaS'
  *
  * @param {object} usage A usage record.
  * @return {boolean}
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
 export function isSaas(usage) {
 	const hosting = dataOf(usage).cloudDienstverleningsmodel
@@ -40,7 +40,7 @@ export function isSaas(usage) {
  *
  * @param {object} usage A usage record.
  * @return {boolean}
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
 export function isBoughtOutsideIt(usage) {
 	return dataOf(usage).boughtOutsideIt === true
@@ -66,7 +66,7 @@ function idOf(record) {
  * @param {boolean}       [outsideItOnly]   Keep only the subscriptions bought outside IT.
  * @return {Array<{usageId: string, moduleId: string, supplierId: string, consumerId: string, department: string, boughtOutsideIt: boolean, annualCost: (number|null)}>}
  *   One row per subscription, the highest yearly cost first, unknown costs last.
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
 export function saasSubscriptionRows({ usages, contracts, modules }, outsideItOnly = false) {
 	const supplierOf = {}

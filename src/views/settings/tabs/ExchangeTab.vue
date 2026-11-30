@@ -5,9 +5,10 @@
 <template>
 	<!-- Tab Uitwisseling (board SkInstellingenUitwisseling): what the catalogue exchanges with other systems. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-exchange">
-		<FederationSettings />
+		<FederationSettings class="cn-settings-section--wide" />
+		<IntegrationsOverview />
 		<ItsmExchange />
-		<CatalogueWebhooks />
+		<CatalogueWebhooks class="cn-settings-section--wide" />
 	</div>
 </template>
 
@@ -15,11 +16,12 @@
 import { defineComponent } from 'vue'
 import CatalogueWebhooks from '../sections/CatalogueWebhooks.vue'
 import FederationSettings from '../sections/FederationSettings.vue'
+import IntegrationsOverview from '../sections/IntegrationsOverview.vue'
 import ItsmExchange from '../sections/ItsmExchange.vue'
 
 /**
- * The admin page's Exchange tab: catalogue federation, the service desk
- * exchange and the webhooks, in the board's order.
+ * The admin page's Exchange tab: catalogue federation, the integrations,
+ * the service desk exchange and the webhooks, in the board's order.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
@@ -28,6 +30,7 @@ export default defineComponent({
 	components: {
 		CatalogueWebhooks,
 		FederationSettings,
+		IntegrationsOverview,
 		ItsmExchange,
 	},
 })

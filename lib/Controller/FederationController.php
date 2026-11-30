@@ -131,6 +131,27 @@ class FederationController extends Controller {
 	}//end pull()
 
 	/**
+	 * Pull one subscribed peer (Pull now in the peer's action menu).
+	 *
+	 * @param string $peerUrl The subscribed peer's base URL.
+	 *
+	 * @return JSONResponse `{ok, reason, peers}` or a 400 with the reason.
+	 *
+	 * @AuthorizedAdminSetting(settings=OCA\Stackiq\Settings\StackiqAdmin)
+	 * @spec                                                                               openspec/specs/federated-catalog-sync/spec.md
+	 * @spec                                                                               openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 */
+	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
+	public function pullPeer(string $peerUrl = ''): JSONResponse {
+		$result = $this->federation->pullOnePeer($peerUrl);
+		if ($result['ok'] === false) {
+			return new JSONResponse(data: ['message' => $result['reason']], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		return new JSONResponse(data: $result);
+	}//end pullPeer()
+
+	/**
 	 * Switch federation on or off; switching it on announces the instance.
 	 *
 	 * @param bool $enabled Whether federation is on.
@@ -141,7 +162,7 @@ class FederationController extends Controller {
 	 *
 	 * @AuthorizedAdminSetting(settings=OCA\Stackiq\Settings\StackiqAdmin)
 	 * @spec                                                                               openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec                                                                               openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec                                                                               openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
 	public function setEnabled(bool $enabled = false): JSONResponse {
