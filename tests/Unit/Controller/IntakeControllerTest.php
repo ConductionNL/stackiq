@@ -57,9 +57,13 @@ class IntakeControllerTest extends TestCase {
 	 * @return IntakeController
 	 */
 	private function controller(array $result): IntakeController {
-		$intake = $this->createMock(IntakeService::class);
+		$intake = $this->createMock(originalClassName: IntakeService::class);
 		$intake->expects($this->once())->method('submit')->with(['name' => 'Gemeente X'])->willReturn($result);
-		return new IntakeController($this->request('203.0.113.9', ''), $intake, $this->createMock(ILimiter::class));
+		return new IntakeController(
+			request: $this->request(address: '203.0.113.9', portalHeader: ''),
+			intake: $intake,
+			limiter: $this->createMock(originalClassName: ILimiter::class)
+		);
 
 	}//end controller()
 
@@ -69,10 +73,10 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusalIs400WithTheReason(): void {
-		$response = $this->controller(['ok' => false, 'reason' => 'name is required'])->submit(['name' => 'Gemeente X']);
+		$response = $this->controller(result: ['ok' => false, 'reason' => 'name is required'])->submit(['name' => 'Gemeente X']);
 
-		$this->assertSame(400, $response->getStatus());
-		$this->assertSame(['message' => 'name is required'], $response->getData());
+		$this->assertSame(expected: 400, actual: $response->getStatus());
+		$this->assertSame(expected: ['message' => 'name is required'], actual: $response->getData());
 
 	}//end testRefusalIs400WithTheReason()
 
@@ -82,17 +86,18 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAcceptedIs202AndEchoesNothingElse(): void {
-		$response = $this->controller(['ok' => true, 'uuid' => 'u-1', 'status' => 'pending', 'object' => ['secret' => 'x']])->submit(['name' => 'Gemeente X']);
+		$result = ['ok' => true, 'uuid' => 'u-1', 'status' => 'pending', 'object' => ['secret' => 'x']];
+		$response = $this->controller(result: $result)->submit(['name' => 'Gemeente X']);
 
-		$this->assertSame(202, $response->getStatus());
+		$this->assertSame(expected: 202, actual: $response->getStatus());
 		$this->assertSame(
-			[
+			expected: [
 				'ok' => true,
 				'uuid' => 'u-1',
 				'status' => 'pending',
 				'message' => 'Registration received and queued for moderation',
 			],
-			$response->getData()
+			actual: $response->getData()
 		);
 
 	}//end testAcceptedIs202AndEchoesNothingElse()
@@ -106,13 +111,15 @@ class IntakeControllerTest extends TestCase {
 	 * @return IRequest
 	 */
 	private function request(string $address, string $portalHeader): IRequest {
-		$request = $this->createMock(IntakeTestRequest::class);
+		$headers = [IntakeController::PORTAL_HEADER => $portalHeader];
+		$magic = ['server' => ['SERVER_ADDR' => '192.0.2.10']];
+		$request = $this->createMock(originalClassName: IntakeTestRequest::class);
 		$request->method('getRemoteAddress')->willReturn($address);
 		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === IntakeController::PORTAL_HEADER ? $portalHeader : ''
+			static fn (string $name): string => ($headers[$name] ?? '')
 		);
 		$request->method('__get')->willReturnCallback(
-			static fn (string $name): array => $name === 'server' ? ['SERVER_ADDR' => '192.0.2.10'] : []
+			static fn (string $name): array => ($magic[$name] ?? [])
 		);
 		return $request;
 
@@ -128,17 +135,22 @@ class IntakeControllerTest extends TestCase {
 	 */
 	private function budgetFor(string $address, string $portalHeader): array {
 		$seen = [];
-		$limiter = $this->createMock(ILimiter::class);
+		$limiter = $this->createMock(originalClassName: ILimiter::class);
 		$limiter->expects($this->once())->method('registerAnonRequest')->willReturnCallback(
 			static function (string $identifier, int $anonLimit, int $anonPeriod, string $ip) use (&$seen, $address): void {
 				$seen = [$identifier, $anonLimit];
-				TestCase::assertSame(3600, $anonPeriod);
-				TestCase::assertSame($address, $ip);
+				TestCase::assertSame(expected: 3600, actual: $anonPeriod);
+				TestCase::assertSame(expected: $address, actual: $ip);
 			}
 		);
-		$intake = $this->createMock(IntakeService::class);
+		$intake = $this->createMock(originalClassName: IntakeService::class);
 		$intake->method('submit')->willReturn(['ok' => true, 'uuid' => 'u-1', 'status' => 'pending']);
-		(new IntakeController($this->request($address, $portalHeader), $intake, $limiter))->submit(['name' => 'Gemeente X']);
+		$controller = new IntakeController(
+			request: $this->request(address: $address, portalHeader: $portalHeader),
+			intake: $intake,
+			limiter: $limiter
+		);
+		$controller->submit(['name' => 'Gemeente X']);
 		return $seen;
 
 	}//end budgetFor()
@@ -149,8 +161,10 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testADirectCallerHasTheDirectBudget(): void {
-		$this->assertSame(['stackiq-intake-direct', IntakeController::DIRECT_LIMIT], $this->budgetFor('203.0.113.9', ''));
-		$this->assertSame(5, IntakeController::DIRECT_LIMIT);
+		$budget = $this->budgetFor(address: '203.0.113.9', portalHeader: '');
+
+		$this->assertSame(expected: ['stackiq-intake-direct', IntakeController::DIRECT_LIMIT], actual: $budget);
+		$this->assertSame(expected: 5, actual: IntakeController::DIRECT_LIMIT);
 
 	}//end testADirectCallerHasTheDirectBudget()
 
@@ -161,7 +175,11 @@ class IntakeControllerTest extends TestCase {
 	 */
 	public function testThePortalForwardHasThePortalBudget(): void {
 		foreach (['127.0.0.1', '::1', '::ffff:127.0.0.1', '192.0.2.10'] as $address) {
-			$this->assertSame(['stackiq-intake-portal', IntakeController::PORTAL_LIMIT], $this->budgetFor($address, 'assertion'), $address);
+			$this->assertSame(
+				expected: ['stackiq-intake-portal', IntakeController::PORTAL_LIMIT],
+				actual: $this->budgetFor(address: $address, portalHeader: 'assertion'),
+				message: $address
+			);
 		}
 
 	}//end testThePortalForwardHasThePortalBudget()
@@ -172,9 +190,15 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheHeaderOrLoopbackAloneIsNotAPortalForward(): void {
-		$this->assertSame('stackiq-intake-direct', $this->budgetFor('203.0.113.9', 'assertion')[0]);
-		$this->assertSame('stackiq-intake-direct', $this->budgetFor('127.0.0.1', '')[0]);
-		$this->assertSame('stackiq-intake-direct', $this->budgetFor('1270.0.0.1', 'assertion')[0]);
+		$cases = [
+			['203.0.113.9', 'assertion'],
+			['127.0.0.1', ''],
+			['1270.0.0.1', 'assertion'],
+		];
+		foreach ($cases as [$address, $header]) {
+			$budget = $this->budgetFor(address: $address, portalHeader: $header);
+			$this->assertSame(expected: 'stackiq-intake-direct', actual: $budget[0], message: $address);
+		}
 
 	}//end testTheHeaderOrLoopbackAloneIsNotAPortalForward()
 
@@ -184,14 +208,20 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testASpentBudgetIs429(): void {
-		$limiter = $this->createMock(ILimiter::class);
-		$limiter->method('registerAnonRequest')->willThrowException($this->createMock(IRateLimitExceededException::class));
-		$intake = $this->createMock(IntakeService::class);
+		$limiter = $this->createMock(originalClassName: ILimiter::class);
+		$spent = $this->createMock(originalClassName: IRateLimitExceededException::class);
+		$limiter->method('registerAnonRequest')->willThrowException($spent);
+		$intake = $this->createMock(originalClassName: IntakeService::class);
 		$intake->expects($this->never())->method('submit');
 
-		$response = (new IntakeController($this->request('203.0.113.9', ''), $intake, $limiter))->submit(['name' => 'Gemeente X']);
+		$controller = new IntakeController(
+			request: $this->request(address: '203.0.113.9', portalHeader: ''),
+			intake: $intake,
+			limiter: $limiter
+		);
+		$response = $controller->submit(['name' => 'Gemeente X']);
 
-		$this->assertSame(429, $response->getStatus());
+		$this->assertSame(expected: 429, actual: $response->getStatus());
 
 	}//end testASpentBudgetIs429()
 }//end class

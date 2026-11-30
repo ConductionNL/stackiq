@@ -47,9 +47,9 @@ final class OrganisationCreateRuleTest extends TestCase {
 	public function testTheOrganisationSchemaGrantsNoPublicCreate(): void {
 		$create = $this->organisation()['authorization']['create'];
 
-		$this->assertNotContains('public', $create);
+		$this->assertNotContains(needle: 'public', haystack: $create);
 		foreach ($create as $rule) {
-			$this->assertIsString($rule, 'a create rule is a plain group, never a conditional public match');
+			$this->assertIsString(actual: $rule, message: 'a create rule is a plain group, never a conditional public match');
 		}
 
 	}//end testTheOrganisationSchemaGrantsNoPublicCreate()
@@ -63,7 +63,7 @@ final class OrganisationCreateRuleTest extends TestCase {
 		$create = $this->organisation()['authorization']['create'];
 
 		foreach (['software-catalog-admins', 'organisatie-beheerder', 'functioneel-beheerder', 'aanbod-beheerder', 'ambtenaar'] as $group) {
-			$this->assertContains($group, $create);
+			$this->assertContains(needle: $group, haystack: $create);
 		}
 
 	}//end testSignedInGroupsKeepTheirCreate()
@@ -74,7 +74,7 @@ final class OrganisationCreateRuleTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSchemaVersionMovesSoTheRuleDeploys(): void {
-		$this->assertTrue(version_compare((string)$this->organisation()['version'], '0.5.7', '>'));
+		$this->assertTrue(condition: version_compare((string)$this->organisation()['version'], '0.5.7', '>'));
 
 	}//end testTheSchemaVersionMovesSoTheRuleDeploys()
 
@@ -84,12 +84,15 @@ final class OrganisationCreateRuleTest extends TestCase {
 	 * @return void
 	 */
 	public function testPublicReadOfPublishedOrganisationsStays(): void {
-		$groups = array_map(
-			static fn ($rule): string => is_array($rule) === true ? (string)($rule['group'] ?? '') : (string)$rule,
-			$this->organisation()['authorization']['read']
-		);
+		$groups = [];
+		foreach ($this->organisation()['authorization']['read'] as $rule) {
+			$groups[] = $rule;
+			if (is_array($rule) === true) {
+				$groups[] = ($rule['group'] ?? '');
+			}
+		}
 
-		$this->assertContains('public', $groups);
+		$this->assertContains(needle: 'public', haystack: $groups);
 
 	}//end testPublicReadOfPublishedOrganisationsStays()
 }//end class
