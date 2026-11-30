@@ -4,8 +4,9 @@
  * ArchiMate round-trip check: an admin checks a small model file before
  * importing it in the ArchiMate section of the app's admin settings
  * (src/views/settings/sections/ArchiMateRoundTripCheck.vue), and reads a
- * row per category with the summary. The check writes nothing, so nothing is
- * seeded or cleaned up.
+ * row per category with the summary. The check writes nothing to the
+ * register (only its report is kept as the last check), so nothing is seeded
+ * or cleaned up. The card's round-trip line then names that check.
  *
  * The report rules are covered by tests/Unit/Service/ArchiMateModelComparatorTest.php,
  * tests/Unit/Service/ArchiMateRoundTripServiceTest.php,
@@ -16,6 +17,7 @@
  *
  * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-004-the-admin-settings-page-shall-show-the-round-trip-report
  * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-003-only-an-admin-shall-run-the-check-and-the-old-round-trip-endpoint-shall-be-removed
+ * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
  */
 import type { APIRequestContext } from '@playwright/test'
 
@@ -40,7 +42,9 @@ test.afterAll(async () => {
 test('an admin checks a small model before importing it', async ({ page }) => {
 	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
 	await dismissSupportDialog(page)
-	await expect(page.getByRole('heading', { name: 'Check a model file' })).toBeVisible({ timeout: 30000 })
+	// Board SkInstellingenGegevens: the picker sits behind Check round trip.
+	await page.getByRole('button', { name: 'Check round trip' }).click({ timeout: 30000 })
+	await expect(page.getByRole('heading', { name: 'Check a model file' })).toBeVisible()
 
 	await page.getByLabel('Model file to check').setInputFiles(FIXTURE)
 	await expect(page.getByRole('radio', { name: 'Before import (nothing is written)' })).toBeChecked()
@@ -52,6 +56,14 @@ test('an admin checks a small model before importing it', async ({ page }) => {
 		await expect(result.getByRole('rowheader', { name: category })).toBeVisible()
 	}
 	await expect(result.getByText(/^(No losses found|Losses in: .+)$/)).toBeVisible()
+	await expect(page.getByTestId('round-trip-line')).toHaveText(/^Round-trip check of .+ came back unchanged\./)
+})
+
+test('the last check is read by an admin', async () => {
+	const res = await apiCtx.get('/index.php/apps/stackiq/api/archimate/round-trip-check/last')
+
+	expect(res.status()).toBe(200)
+	expect(await res.json()).toHaveProperty('last')
 })
 
 test('the old round-trip endpoint is gone', async () => {
