@@ -1008,6 +1008,7 @@ export default {
 	font-weight: normal;
 	color: var(--color-text-maxcontrast);
 }
+
 .role-mapping-table td:last-child {
 	min-width: 260px;
 }
