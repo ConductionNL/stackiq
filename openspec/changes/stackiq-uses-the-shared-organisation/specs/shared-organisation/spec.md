@@ -32,3 +32,39 @@ projection, so the local schema still answers.
 - **GIVEN** an OpenRegister with no `nc-organisation`
 - **WHEN** an organisation lookup runs
 - **THEN** it falls through to the local schema rather than resolving to nothing.
+
+### Requirement: The catalogue's own facts sit on a profile of the shared organisation (REQ-SSO-102)
+
+The register MUST carry a `catalogOrganization` schema in the stackiq register
+that holds every property of the local `organization` schema the
+`nc-organisation` projection has no column for, and none of the properties the
+projection carries (name, description, summary, OIN, TOOI, RSIN, KvK, PKI,
+image, type, registration status).
+
+Its `organization` property MUST `$ref` `nc-organisation`, so the identity facet
+is read from the shared organisation and never copied. Organisation-to-organisation
+references on the profile (participations) MUST `$ref` `nc-organisation` too.
+
+The profile MUST keep the read grants of the local schema that match on fields
+it carries: the organisation-scoped `gebruik-beheerder` and `aanbod-beheerder`
+reads and the public `publicationDate <= $now` gate. Adding it MUST NOT change
+the local `organization` schema: the readers move in a later step.
+
+#### Scenario: The profile carries what the projection lacks
+
+- **GIVEN** the merged register configuration
+- **WHEN** the `catalogOrganization` schema is read
+- **THEN** every `organization` property outside the projection's identity facet is on it
+- **AND** no identity-facet property is on it.
+
+#### Scenario: The identity is referenced, not copied
+
+- **GIVEN** the `catalogOrganization` schema
+- **WHEN** its `organization` property is read
+- **THEN** it is required and `$ref`s `nc-organisation`.
+
+#### Scenario: An unpublished profile is not public
+
+- **GIVEN** a profile without a `publicationDate`
+- **WHEN** an anonymous reader asks for it
+- **THEN** the public publication gate does not admit it.
