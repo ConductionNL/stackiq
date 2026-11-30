@@ -5,9 +5,9 @@
 <template>
 	<!-- Tab Uitwisseling (board SkInstellingenUitwisseling): what the catalogue exchanges with other systems. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-exchange">
-		<FederationSettings />
+		<FederationSettings class="cn-settings-section--wide" />
 		<ItsmExchange />
-		<CatalogueWebhooks />
+		<CatalogueWebhooks class="cn-settings-section--wide" />
 	</div>
 </template>
 

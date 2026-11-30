@@ -5,10 +5,10 @@
 <template>
 	<!-- Tab Gegevens (board SkInstellingenGegevens): what comes into the catalogue from files and feeds. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-data">
-		<ArchiMateImportExport />
+		<ArchiMateImportExport class="cn-settings-section--wide" />
 		<EolSyncSettings />
 		<OrganizationSynchronization />
-		<CmdbImport />
+		<CmdbImport class="cn-settings-section--wide" />
 	</div>
 </template>
 

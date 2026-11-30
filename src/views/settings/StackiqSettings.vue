@@ -16,6 +16,7 @@
 		look="board"
 		:tabs="tabs"
 		tabsVariant="underline"
+		:sectionColumns="2"
 		tabInFragment
 		lazyTabs
 		@tabChange="activeTabId = $event">

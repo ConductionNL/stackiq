@@ -22,8 +22,10 @@
 
 <template>
 	<NcSettingsSection :name="name" :description="description" :docUrl="docUrl">
-		<!-- Header actions positioned at top-right of the section title area -->
-		<div class="section-header-actions">
+		<!-- Header actions at the end of the section title row. Under the board look
+		     `cn-settings-section__actions` puts them in the title row's grid, where
+		     they wrap instead of overlapping the title in a half-width card. -->
+		<div class="section-header-actions cn-settings-section__actions">
 			<div class="header-buttons">
 				<NcButton
 					v-if="showSaveButton"
