@@ -6,7 +6,7 @@
  * The BIO measures page shows the BBN level (bio-measures-shipped-and-not-met
  * task 1): its columns name properties the bioMeasure schema has.
  *
- * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
+ * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
  */
 
 import { describe, expect, it } from 'vitest'

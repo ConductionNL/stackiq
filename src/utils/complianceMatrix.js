@@ -305,7 +305,7 @@ export function partitionCompliancy(
  * @param {{evidenced: boolean, meets: boolean}} entry The resolved entry.
  * @return {CellState} The state.
  *
- * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
+ * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
  */
 export function entryState(entry) {
 	if (entry.meets === false) {
@@ -564,7 +564,7 @@ export function buildOrganisationCoverage({
  * @param {{rows: Array<{cells: {[key: string]: {state: CellState}}}>}} matrix The matrix.
  * @return {{verified: number, claimed: number, notMet: number, none: number}} The counts.
  *
- * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
+ * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
  */
 export function countCellStates(matrix) {
 	const counts = { verified: 0, claimed: 0, notMet: 0, none: 0 }
