@@ -662,7 +662,7 @@ export default {
 		 *
 		 * @param {object} record The record.
 		 * @return {string} The uuid, or ''.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 		 */
 		recordId(record) {
 			return record?.['@self']?.id || record?.id || resolveUuid(record) || ''
@@ -674,7 +674,7 @@ export default {
 		 *
 		 * @param {{state: string, record: object}} cell The cell.
 		 * @return {boolean} True when the action is offered.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 		 */
 		canAskVerification(cell) {
 			return cell?.state === 'claimed' && Boolean(cell.record) && hasEvidence(dataOf(cell.record))
@@ -685,7 +685,7 @@ export default {
 		 *
 		 * @param {object} record The record.
 		 * @return {string} The line, or '' without a reviewer.
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 		 */
 		verifiedLine(record) {
 			const data = dataOf(record)
@@ -701,7 +701,7 @@ export default {
 		 *
 		 * @param {object} record The record.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 		 */
 		async markVerified(record) {
 			const id = this.recordId(record)

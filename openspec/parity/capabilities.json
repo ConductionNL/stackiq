@@ -1248,10 +1248,10 @@
 				"change": "openspec/changes/publish-and-lock-from-the-list",
 				"requirement": [
 					"openspec/changes/publish-and-lock-from-the-list/specs/open-data-publishing :: Selected entries are published, withdrawn or locked together from the list (REQ-ODP-010)",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: Selected entries are deleted together from the list (REQ-CLR-011)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: Selected entries are deleted together from the list (REQ-CLR-011)"
 				],
 				"readOn": "2026-10-30",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Any index page (e.g. Module versions /moduleversies): select rows, mass delete; publish and lock: nothing reaches them",
 			"provider": "stackiq",
@@ -1533,7 +1533,7 @@
 				"spec": "openspec/specs/application-hosting-model",
 				"requirement": [
 					"openspec/specs/application-hosting-model :: An application records its hosting model, location and jurisdiction",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/application-hosting-model :: An application run by a hosting party records it as IaaS or PaaS (REQ-CLR-020)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/application-hosting-model :: An application run by a hosting party records it as IaaS or PaaS (REQ-CLR-020)"
 				]
 			},
 			"reachedOn": "Modules /modules create/edit form; ModuleDetail data widget",
@@ -1575,7 +1575,7 @@
 				"change": "2026-09-29-connections-catalogue-pages",
 				"requirement": [
 					"openspec/specs/catalogue-connection-pages :: REQ-CCP-004 The connection schema offers transitions and a picker that match its data",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages :: A connection names the national provision it reaches (REQ-CLR-013)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages :: A connection names the national provision it reaches (REQ-CLR-013)"
 				]
 			},
 			"reachedOn": "API only: OpenRegister objects API",
@@ -2501,14 +2501,14 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: a claim reads verified as soon as evidence is attached, and nobody reviews it, so a supplier's own upload counts as verified (task 15). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/utils/complianceMatrix.js:9-17 cell state verified = compliancy record with evidence (hasEvidence :107 checks evidence/evidenceReference/url), claimed = link without evidence; rendered by src/views/ComplianceMatrixView.vue",
+				"evidence": "Not built: a claim reads verified as soon as evidence is attached, and nobody reviews it, so a supplier's own upload counts as verified (task 15). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/utils/complianceMatrix.js:9-17 cell state verified = compliancy record with evidence (hasEvidence :107 checks evidence/evidenceReference/url), claimed = link without evidence; rendered by src/views/ComplianceMatrixView.vue",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-06-14-module-compliance-assessment",
 				"requirement": [
 					"openspec/specs/module-compliance-assessment :: Compliance matrix distinguishes verified from claimed",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment :: A claim reads verified only after a reviewer outside the supplier checks it (REQ-CLR-022)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment :: A claim reads verified only after a reviewer outside the supplier checks it (REQ-CLR-022)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "ComplianceMatrix /compliance-matrix (menu Reports & Compliance > Compliance matrix)",
 			"provider": "stackiq",
@@ -3053,7 +3053,7 @@
 				"change": "2026-07-24-catalog-ratings",
 				"requirement": [
 					"openspec/specs/catalog-ratings :: The submitting user's identity MUST be bound server-side and MUST NOT be accepted from client input",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings :: A review carries a rating from 1 to 10 (REQ-CLR-009)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings :: A review carries a rating from 1 to 10 (REQ-CLR-009)"
 				]
 			},
 			"reachedOn": "ModuleDetail /modules/:id, Reviews panel 'write a review'",
@@ -3172,7 +3172,7 @@
 				"change": "2026-07-07-vendor-product-master-data",
 				"requirement": [
 					"openspec/specs/vendor-product-master-data :: Product schemas advertise SoftwareApplication and vendor references name their role",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data :: A contract shows its supplier through the service it is for (REQ-CLR-014)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data :: A contract shows its supplier through the service it is for (REQ-CLR-014)"
 				]
 			},
 			"reachedOn": "Organisations /organisaties and OrganisatieDetail /organisaties/:id (services and applications lists)",
@@ -3415,9 +3415,9 @@
 				"change": "openregister/notifications-new-notes-and-referrers",
 				"requirement": [
 					"openregister:openspec/changes/notifications-new-notes-and-referrers/specs/notificatie-engine :: A rule can address the people behind referring objects",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications :: A new version alerts the organisations that use the application (REQ-CLR-003)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications :: A new version alerts the organisations that use the application (REQ-CLR-003)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "nothing reaches it for a using organisation",
 			"provider": "openregister",
@@ -4006,14 +4006,14 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: no SaaS subscription list, and no field records a purchase made outside IT. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). usage.cloudDienstverleningsmodel (register :3050) plus contract cost; lib/Service/PortfolioReportService.php:302 per-usage annualised cost and cloud-transition share; src/views/organisaties/PortfolioReport.vue:166 cloudTransitionLabel per row",
+				"evidence": "Not built: no SaaS subscription list, and no field records a purchase made outside IT. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). usage.cloudDienstverleningsmodel (register :3050) plus contract cost; lib/Service/PortfolioReportService.php:302 per-usage annualised cost and cloud-transition share; src/views/organisaties/PortfolioReport.vue:166 cloudTransitionLabel per row",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-23-portfolio-rationalization-time",
 				"requirement": [
 					"openspec/specs/portfolio-rationalization-time :: Portfolio rationalization report aggregates per organisation",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions :: The licences page lists SaaS subscriptions with their yearly cost, including ones bought outside IT (REQ-CLR-001)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions :: The licences page lists SaaS subscriptions with their yearly cost, including ones bought outside IT (REQ-CLR-001)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Reports /reports -> Portfolio rationalization /portfolio-report",
 			"provider": "stackiq",
@@ -4090,14 +4090,14 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: vulnerability.modules links to applications only; per-version affectedness is a read-time SBOM match, not a recorded link. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:1701 vulnerability.modules links to module (applications), not moduleVersion; version level only via read-time SBOM match (src/utils/sbomVulnerabilityMatch.js, sbomComponent.vexCveIds register.json:8024) on the ModuleversieDetail Components tab",
+				"evidence": "Not built: vulnerability.modules links to applications only; per-version affectedness is a read-time SBOM match, not a recorded link. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:1701 vulnerability.modules links to module (applications), not moduleVersion; version level only via read-time SBOM match (src/utils/sbomVulnerabilityMatch.js, sbomComponent.vexCveIds register.json:8024) on the ModuleversieDetail Components tab",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-23-sbom-import",
 				"requirement": [
 					"openspec/specs/sbom-import :: Components are matched against existing kwetsbaarheden without external calls",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: A vulnerability records the module versions it affects (REQ-CLR-004)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: A vulnerability records the module versions it affects (REQ-CLR-004)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Vulnerabilities /kwetsbaarheden form (Affected applications); ModuleversieDetail Components tab shows matches",
 			"provider": "stackiq",
@@ -4282,7 +4282,7 @@
 				"requirement": [
 					"openspec/specs/module-vulnerability-tracking :: Vulnerabilities are managed on the existing schema via the manifest renderer",
 					"openspec/specs/module-vulnerability-tracking :: Vulnerabilities are visible in application context",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: A vulnerability opens from the vulnerability list (REQ-CLR-005)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: A vulnerability opens from the vulnerability list (REQ-CLR-005)"
 				]
 			},
 			"reachedOn": "Vulnerabilities /kwetsbaarheden (menu)",
@@ -4357,14 +4357,14 @@
 			"stackiq": "yes",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: approval sets registrationStatus active but leaves status at Draft, which user provisioning waits for. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/views/settings/StackiqSettings.vue:92 ModerationQueue (type organisation) -> src/utils/adminApi.js -> GET /api/moderation/pending, POST /api/moderation/{uuid}/approve|reject; lib/Controller/ModerationController.php:81 AuthorizedAdminSetting; lib/Service/ModerationService.php:230 approval sets registrationStatus active and stamps publicationDate (:173)",
+				"evidence": "Not built: approval sets registrationStatus active but leaves status at Draft, which user provisioning waits for. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/views/settings/StackiqSettings.vue:92 ModerationQueue (type organisation) -> src/utils/adminApi.js -> GET /api/moderation/pending, POST /api/moderation/{uuid}/approve|reject; lib/Controller/ModerationController.php:81 AuthorizedAdminSetting; lib/Service/ModerationService.php:230 approval sets registrationStatus active and stamps publicationDate (:173)",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-06-14-open-data-publishing",
 				"requirement": [
 					"openspec/specs/open-data-publishing :: Admins moderate pending registrations through an approval queue",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: Approving a self-registered organisation makes it active (REQ-CLR-010)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: Approving a self-registered organisation makes it active (REQ-CLR-010)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "admin settings section 'Registration moderation' (Nextcloud admin settings, stackiq)",
 			"provider": "stackiq",
@@ -4556,11 +4556,11 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the merge leaves usage provider, organisation memberships and participants, and model organisations on the merged-away organisation, while the requirement re-points every relation type (task 17, stackiq#1086). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.json:430 OrganisationMergePanel on OrganisatieDetail; POST /api/organisaties/{uuid}/merge -> lib/Controller/MergeController.php:142 isAdmin; lib/Service/MergeOrganisatieService.php:111 re-points usage.consumer/participants, contactPerson.organization, connection.provider and @self.organisation of catalogContract/compliancy; module.provider and catalogService.provider are not re-pointed Corrections round 8 (2026-09-28), stackiq#1086 (comment of 2026-09-27): four more organisation references stay on the source, usage.provider (lib/Settings/softwarecatalogus_register.json:2693), organization.deelnames (:2200), organization.participants (:2236) and model.organizations (:6027), none of which is in lib/Service/MergeOrganisatieService.php:111 or :122, at d22033a.",
+				"evidence": "Not built: the merge leaves usage provider, organisation memberships and participants, and model organisations on the merged-away organisation, while the requirement re-points every relation type (task 17, stackiq#1086). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.json:430 OrganisationMergePanel on OrganisatieDetail; POST /api/organisaties/{uuid}/merge -> lib/Controller/MergeController.php:142 isAdmin; lib/Service/MergeOrganisatieService.php:111 re-points usage.consumer/participants, contactPerson.organization, connection.provider and @self.organisation of catalogContract/compliancy; module.provider and catalogService.provider are not re-pointed Corrections round 8 (2026-09-28), stackiq#1086 (comment of 2026-09-27): four more organisation references stay on the source, usage.provider (lib/Settings/softwarecatalogus_register.json:2693), organization.deelnames (:2200), organization.participants (:2236) and model.organizations (:6027), none of which is in lib/Service/MergeOrganisatieService.php:111 or :122, at d22033a.",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-23-organisation-merge",
 				"requirement": "openspec/specs/organisation-merge :: Execute MUST re-point every relation type while preserving every unrelated field on each object",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "OrganisatieDetail /organisaties/:id, merge panel (admin only)",
 			"provider": "stackiq",
@@ -4980,7 +4980,7 @@
 				"change": "2026-06-14-federated-catalog-sync",
 				"requirement": [
 					"openspec/specs/federated-catalog-sync :: Peer catalogs are discoverable and subscribable",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/federated-catalog-sync :: An admin removes a peer catalogue (REQ-CLR-015)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/federated-catalog-sync :: An admin removes a peer catalogue (REQ-CLR-015)"
 				]
 			},
 			"reachedOn": "admin settings section Catalog federation (Nextcloud admin settings > Stackiq)",
@@ -5330,11 +5330,11 @@
 			"stackiq": "no",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the widget filters on status 'concept', which the status list (Draft, Active, Inactive, merged) no longer holds, so it always lists nothing, and its accept button saves a status that is not allowed (task 16). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Dashboard/ConceptOrganisatiesWidget.php registered at lib/AppInfo/Application.php:760; src/views/widgets/ConceptOrganisatiesWidget.vue:100 filters organisations on status === 'concept', but the status enum is Draft/Active/Inactive/merged (lib/Settings/softwarecatalogus_register.json:2321) after lib/Repair/RenameDutchCatalogValues.php:76 renamed 'Concept' to 'Draft'. Accept writes status 'actief' (:129), which is not in the enum either.",
+				"evidence": "Not built: the widget filters on status 'concept', which the status list (Draft, Active, Inactive, merged) no longer holds, so it always lists nothing, and its accept button saves a status that is not allowed (task 16). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Dashboard/ConceptOrganisatiesWidget.php registered at lib/AppInfo/Application.php:760; src/views/widgets/ConceptOrganisatiesWidget.vue:100 filters organisations on status === 'concept', but the status enum is Draft/Active/Inactive/merged (lib/Settings/softwarecatalogus_register.json:2321) after lib/Repair/RenameDutchCatalogValues.php:76 renamed 'Concept' to 'Draft'. Accept writes status 'actief' (:129), which is not in the enum either.",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-05-31-retrofit-2026-05-24-concept-organizations-widget",
 				"requirement": "openspec/specs/fe-organizations :: Concept organisations widget (REQ-FE-206)",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Nextcloud dashboard widget 'Concept organisaties'",
 			"provider": "stackiq",
@@ -6365,7 +6365,7 @@
 				"requirement": [
 					"openspec/specs/application-value-assessment :: REQ-AVA-001 An organisation scores each application it uses on value, fit and risk",
 					"openspec/specs/application-value-assessment :: REQ-AVA-002 The usage page shows the risk signals next to the risk score",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/application-value-assessment :: The portfolio report shows each usage's yearly cost beside its value and risk scores (REQ-CLR-016)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/application-value-assessment :: The portfolio report shows each usage's yearly cost beside its value and risk scores (REQ-CLR-016)"
 				]
 			},
 			"reachedOn": "usage page Value assessment and Risk signals; Reports > Portfolio rationalization value against fit chart and Recorded class differs from scores switch",
@@ -7264,14 +7264,14 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the aiSystem schema links to an application but names no business process. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json schema aiSystem (kind AI agent/AI model/AI feature, module, provider, purpose, status with lifecycle) in the stackiq register; src/manifest.d/ai-systems.json pages AiSystems (/ai-systems) and AiSystemDetail; ModuleDetail widget md-ai-systems; tests/Unit/Settings/AiSystemFragmentTest.php, tests/vitest/aiSystems.spec.js",
+				"evidence": "Not built: the aiSystem schema links to an application but names no business process. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json schema aiSystem (kind AI agent/AI model/AI feature, module, provider, purpose, status with lifecycle) in the stackiq register; src/manifest.d/ai-systems.json pages AiSystems (/ai-systems) and AiSystemDetail; ModuleDetail widget md-ai-systems; tests/Unit/Settings/AiSystemFragmentTest.php, tests/vitest/aiSystems.spec.js",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-09-29-landscape-ai-system-inventory",
 				"requirement": [
 					"openspec/specs/ai-system-inventory :: REQ-AIS-001 An organisation registers the AI systems it uses next to their applications",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/ai-system-inventory :: An AI system names the business processes it supports (REQ-CLR-006)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/ai-system-inventory :: An AI system names the business processes it supports (REQ-CLR-006)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Applications > AI systems (/ai-systems), AI system page, and the AI systems section on the application page",
 			"provider": "stackiq",
@@ -7825,15 +7825,15 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the standard version picker queries GEMMA elements that live in the AMEF register while the page works on the voorzieningen register, so the standard a connection uses cannot be picked. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.d/connections.json:14-35 index Koppelingen /koppelingen on schema connection (columns incl. moduleA, moduleB, dataExchangeDirection); :36-60 KoppelingDetail /koppelingen/:id with kp-data (moduleA, moduleB, dataExchangeDirection, type, status) and kp-related 'Applications and standards'; register.json:3560 connection schema, :3673 dataExchangeDirection, :3732 standardVersions (visible, not hideOnForm, picker $ref element with gemmaType=standaardversie; element lives in the AMEF register vng-gemma); src/manifest.json:515-516 ModuleDetail connection lists have allowCreate:false",
+				"evidence": "Not built: the standard version picker queries GEMMA elements that live in the AMEF register while the page works on the voorzieningen register, so the standard a connection uses cannot be picked. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.d/connections.json:14-35 index Koppelingen /koppelingen on schema connection (columns incl. moduleA, moduleB, dataExchangeDirection); :36-60 KoppelingDetail /koppelingen/:id with kp-data (moduleA, moduleB, dataExchangeDirection, type, status) and kp-related 'Applications and standards'; register.json:3560 connection schema, :3673 dataExchangeDirection, :3732 standardVersions (visible, not hideOnForm, picker $ref element with gemmaType=standaardversie; element lives in the AMEF register vng-gemma); src/manifest.json:515-516 ModuleDetail connection lists have allowCreate:false",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-09-29-connections-catalogue-pages",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/catalogue-connection-pages :: REQ-CCP-005 A connection records its two applications, its direction and the standard versions it uses",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages :: A connection's standard is picked from the GEMMA standard versions (REQ-CLR-012)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalogue-connection-pages :: A connection's standard is picked from the GEMMA standard versions (REQ-CLR-012)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Applications > Connections /koppelingen and /koppelingen/:id (generic create/edit form); read-only lists on the application page /modules/:id",
 			"provider": "stackiq",
@@ -7956,15 +7956,15 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: module.referenceComponents is hideOnForm and absent from ModuleDetail, so a supplier cannot place an application; only the usage side and ArchiMate import write it. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:2981 usage.usedForReferenceComponents (visible, facetable, not hideOnForm, picker gemmaType=referentiecomponent on element) now editable on the usage form at src/manifest.d/usages.json:37 /gebruik/:id; register.json:6989 module.referenceComponents still hideOnForm (:7004) and absent from ModuleDetail md-data (src/manifest.json:509); element is in the AMEF register vng-gemma, usage in voorzieningen; src/services/facets.js:31 + lib/Service/FacetService.php:109,658 read the mapping for the referenceComponent facet on /modules",
+				"evidence": "Not built: module.referenceComponents is hideOnForm and absent from ModuleDetail, so a supplier cannot place an application; only the usage side and ArchiMate import write it. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:2981 usage.usedForReferenceComponents (visible, facetable, not hideOnForm, picker gemmaType=referentiecomponent on element) now editable on the usage form at src/manifest.d/usages.json:37 /gebruik/:id; register.json:6989 module.referenceComponents still hideOnForm (:7004) and absent from ModuleDetail md-data (src/manifest.json:509); element is in the AMEF register vng-gemma, usage in voorzieningen; src/services/facets.js:31 + lib/Service/FacetService.php:109,658 read the mapping for the referenceComponent facet on /modules",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-23-gemma-faceted-search",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/module-overlay-rendering :: Module nodes MUST render as children of referentiecomponenten",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement :: A supplier picks the reference components an application fulfils on its form (REQ-CLR-007)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement :: A supplier picks the reference components an application fulfils on its form (REQ-CLR-007)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Applications in use /gebruik/:id (Reference components field, usage side only); filter on Applications /modules",
 			"provider": "stackiq",
@@ -8095,7 +8095,7 @@
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/view-enrichment-api :: Enrichment API MUST return standard viewNode format",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/view-enrichment-api :: The views API lists the imported GEMMA views and returns each as imported (REQ-CLR-021)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/view-enrichment-api :: The views API lists the imported GEMMA views and returns each as imported (REQ-CLR-021)"
 				],
 				"plan": "openspec/changes/archive/2026-11-24-view-products-enrichment"
 			},
@@ -8133,12 +8133,12 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the standard version picker queries elements in the AMEF register while the page works on the voorzieningen register, so a version may not resolve, and the application page does not offer it (task 18). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:7401 compliancy schema, :7411 standardVersion ($ref element, gemmaType=standaardversie; element lives in AMEF register vng-gemma), :7424 standardGemma string; src/manifest.json:881 Komplianties /komplianties index and :902 KompliantieDetail; :512 ModuleDetail md-compliance allowCreate:false; module.standardVersions hideOnForm (register.json:7124-7131)",
+				"evidence": "Not built: the standard version picker queries elements in the AMEF register while the page works on the voorzieningen register, so a version may not resolve, and the application page does not offer it (task 18). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). register.json:7401 compliancy schema, :7411 standardVersion ($ref element, gemmaType=standaardversie; element lives in AMEF register vng-gemma), :7424 standardGemma string; src/manifest.json:881 Komplianties /komplianties index and :902 KompliantieDetail; :512 ModuleDetail md-compliance allowCreate:false; module.standardVersions hideOnForm (register.json:7124-7131)",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-06-14-module-compliance-assessment",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/module-compliance-assessment :: Compliance records link modules to standard versions with evidence",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Komplianties /komplianties (menu Reports & Compliance > Compliance), generic create form",
 			"provider": "stackiq",
@@ -8260,12 +8260,12 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: usages made on stackiq's own forms carry no provider, so a supplier sees only usages from imports or external data (task 19). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.json:514 ModuleDetail md-usages object-list on /modules/:id over usage filtered by module=@objectId with Organisation (consumer), Version and Status columns, rowRoute GebruikDetail and viewAll to /gebruik (src/manifest.d/usages.json:14); usage read rules lib/Settings/softwarecatalogus_register.json:3149-3172 (gebruik-beheerder: own _organisation or consumer; aanbod-beheerder: own _organisation or provider = own organisation); usage.provider is visible:false (:2690-2701) and only lib/Service/CmdbExportImportService.php:1193 sets it, so usages created through stackiq's own forms carry no provider; GET /api/koppelingen-gebruik/{uuid} and /api/gebruik remain in lib/Controller/AangebodenGebruikController.php:208 and lib/Controller/GebruikController.php:97",
+				"evidence": "Not built: usages made on stackiq's own forms carry no provider, so a supplier sees only usages from imports or external data (task 19). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/manifest.json:514 ModuleDetail md-usages object-list on /modules/:id over usage filtered by module=@objectId with Organisation (consumer), Version and Status columns, rowRoute GebruikDetail and viewAll to /gebruik (src/manifest.d/usages.json:14); usage read rules lib/Settings/softwarecatalogus_register.json:3149-3172 (gebruik-beheerder: own _organisation or consumer; aanbod-beheerder: own _organisation or provider = own organisation); usage.provider is visible:false (:2690-2701) and only lib/Service/CmdbExportImportService.php:1193 sets it, so usages created through stackiq's own forms carry no provider; GET /api/koppelingen-gebruik/{uuid} and /api/gebruik remain in lib/Controller/AangebodenGebruikController.php:208 and lib/Controller/GebruikController.php:97",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-09-29-landscape-application-page",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/application-page :: REQ-APG-002 The application page lists the usages of the application",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "ModuleDetail /modules/:id 'Usages' list (and Applications in use /gebruik filtered by module), scoped by RBAC; per-product endpoints /api/koppelingen-gebruik, /api/gebruik remain API only",
 			"provider": "stackiq",
@@ -8303,17 +8303,17 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the generic Reviews index shows pending reviews to every catalogue group, and its Add form offers status, so moderation can be bypassed. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Service/ReviewService.php:232 forces status pending; lib/Controller/ModerationController.php:81,:103,:125 pending/approve/reject under AuthorizedAdminSetting; src/views/settings/StackiqSettings.vue:101-102 ModerationQueue type=software-review; lib/Settings/register.d/catalog-ratings.json:4 overlay keyed software-review (fixed 2026-09-05, commit ab6510e6) with public read only on status approved (:44-50) but every catalogue group reads all reviews (:51-60) and may create them (:32-43); Reviews index /reviews (src/manifest.json:829-846) lists software-review with a status column, and status is a visible enum field (catalog-ratings.json:15-29)",
+				"evidence": "Not built: the generic Reviews index shows pending reviews to every catalogue group, and its Add form offers status, so moderation can be bypassed. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Service/ReviewService.php:232 forces status pending; lib/Controller/ModerationController.php:81,:103,:125 pending/approve/reject under AuthorizedAdminSetting; src/views/settings/StackiqSettings.vue:101-102 ModerationQueue type=software-review; lib/Settings/register.d/catalog-ratings.json:4 overlay keyed software-review (fixed 2026-09-05, commit ab6510e6) with public read only on status approved (:44-50) but every catalogue group reads all reviews (:51-60) and may create them (:32-43); Reviews index /reviews (src/manifest.json:829-846) lists software-review with a status column, and status is a visible enum field (catalog-ratings.json:15-29)",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-24-catalog-ratings",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/catalog-ratings :: A newly submitted review MUST require moderation approval before becoming public",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings :: A pending review is readable only by its author and the moderators (REQ-CLR-008)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings :: A pending review is readable only by its author and the moderators (REQ-CLR-008)"
 				],
 				"plan": [
 					"openspec/changes/archive/2026-11-25-the-review-moderation-overlay-names-the-wrong-schema",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 				]
 			},
 			"reachedOn": "admin settings section 'Review moderation'; the Reviews /reviews index also lists reviews",
@@ -8744,15 +8744,15 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the per-organisation exposure list is a tab of KwetsbaarheidDetail, which no page opens; a list row opens the generic edit modal. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/utils/vulnerabilityExposure.js:54 in-production join vulnerability.modules -> usage.module -> usage.consumer; src/views/KwetsbaarhedenView.vue:111 Exposed usages count per row; src/manifest.json:1025 VulnerabilityExposurePanel (per-organisation rows) as Exposure sidebar tab of KwetsbaarheidDetail /kwetsbaarheden/:id, but a list row still opens the generic edit modal (KwetsbaarhedenView.vue:94 -> openDetail :419 navigationStore.setModal('vulnerability'), src/modals/Modals.vue:44) and nothing in src links to KwetsbaarheidDetail; new: src/manifest.d/usages.json:61 UsageRiskSignals on GebruikDetail shows the count of vulnerabilities linked to that usage's application (src/components/portfolio/UsageRiskSignals.vue:58)",
+				"evidence": "Not built: the per-organisation exposure list is a tab of KwetsbaarheidDetail, which no page opens; a list row opens the generic edit modal. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). src/utils/vulnerabilityExposure.js:54 in-production join vulnerability.modules -> usage.module -> usage.consumer; src/views/KwetsbaarhedenView.vue:111 Exposed usages count per row; src/manifest.json:1025 VulnerabilityExposurePanel (per-organisation rows) as Exposure sidebar tab of KwetsbaarheidDetail /kwetsbaarheden/:id, but a list row still opens the generic edit modal (KwetsbaarhedenView.vue:94 -> openDetail :419 navigationStore.setModal('vulnerability'), src/modals/Modals.vue:44) and nothing in src links to KwetsbaarheidDetail; new: src/manifest.d/usages.json:61 UsageRiskSignals on GebruikDetail shows the count of vulnerabilities linked to that usage's application (src/components/portfolio/UsageRiskSignals.vue:58)",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-07-07-module-vulnerability-tracking",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/module-vulnerability-tracking :: Vulnerability exposure across in-production usage is answerable",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: The vulnerability page lists the organisations and usages exposed to it (REQ-CLR-018)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking :: The vulnerability page lists the organisations and usages exposed to it (REQ-CLR-018)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Vulnerabilities /kwetsbaarheden, Exposed usages column; Applications in use /gebruik/:id risk signals; KwetsbaarheidDetail /kwetsbaarheden/:id Exposure tab by URL only",
 			"provider": "stackiq",
@@ -8790,15 +8790,15 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the vulnerability-reported rule addresses the catalogue admins and the record managers, not the organisations that use the software, and its subject names {{naam}}, a field that no longer exists (register.json:1634). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json:1624 x-openregister-notifications 'vulnerability-reported' on vulnerability, trigger created, channels nc-notification + email, recipients group software-catalog-admins and object-acl manage (:1629-1631); the subject uses {{naam}} (:1634) while the field is name (:1650); dispatched by OpenRegister's notification engine (openregister lib/BackgroundJob/AnnotationNotificationDispatchJob.php); fires on create from Vulnerabilities /kwetsbaarheden (src/manifest.json:997)",
+				"evidence": "Not built: the vulnerability-reported rule addresses the catalogue admins and the record managers, not the organisations that use the software, and its subject names {{naam}}, a field that no longer exists (register.json:1634). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json:1624 x-openregister-notifications 'vulnerability-reported' on vulnerability, trigger created, channels nc-notification + email, recipients group software-catalog-admins and object-acl manage (:1629-1631); the subject uses {{naam}} (:1634) while the field is name (:1650); dispatched by OpenRegister's notification engine (openregister lib/BackgroundJob/AnnotationNotificationDispatchJob.php); fires on create from Vulnerabilities /kwetsbaarheden (src/manifest.json:997)",
 				"owner": "ConductionNL/openregister",
 				"change": "2026-06-14-softwarecatalog-notifications",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/softwarecatalog-notifications :: Catalogue schemas declare notification rules",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications :: A reported vulnerability alerts the organisations that use the affected software (REQ-CLR-002)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications :: A reported vulnerability alerts the organisations that use the affected software (REQ-CLR-002)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "Declaration in the register; fires on create from Vulnerabilities /kwetsbaarheden",
 			"provider": "openregister",
@@ -8837,15 +8837,15 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: no page calls /api/intake, so a new organisation has no form to sign up on. Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Controller/IntakeController.php:74 PublicPage + :76 AnonRateLimit(5/h) on POST /api/intake/register (appinfo/routes.php:218); lib/Service/IntakeService.php:146 forces registrationStatus pending, no publicationDate; no caller of /api/intake in src/; lib/Settings/softwarecatalogus_register.json:2466 organization authorization.create still includes 'public'",
+				"evidence": "Not built: no page calls /api/intake, so a new organisation has no form to sign up on. Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Controller/IntakeController.php:74 PublicPage + :76 AnonRateLimit(5/h) on POST /api/intake/register (appinfo/routes.php:218); lib/Service/IntakeService.php:146 forces registrationStatus pending, no publicationDate; no caller of /api/intake in src/; lib/Settings/softwarecatalogus_register.json:2466 organization authorization.create still includes 'public'",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-06-14-open-data-publishing",
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/open-data-publishing :: Anonymous organisation self-registration is validated, throttled, and moderated",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: A new organisation signs itself up on a public form (REQ-CLR-019)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing :: A new organisation signs itself up on a public form (REQ-CLR-019)"
 				],
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "API only: POST /api/intake/register, no stackiq page calls it",
 			"provider": "stackiq",
@@ -9059,12 +9059,12 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "specified",
-				"evidence": "Not built: the module read rule makes every module registered by a supplier public whatever its publication date, against decision 392 (published entries public, the rest needs login) (task 20). Planned in openspec/changes/capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json:7307 module authorization.read grants group public on publicationDate<=$now and, separately (:7321), on registeredBy=Supplier; :1563 catalogService public on publicationDate; :1273 suite read is plain 'public'. lib/Settings/register.d/publication-field-rules.json (added 1 Oct, #1206) keeps contacts, owners, costs, DPIA and service desk fields signed-in only (e.g. :8 module.contactPerson, :22 dpiaDocumentRef), makes usage public only from its publicationDate (:469) and moduleVersion public only while its application is (:109-125, kept in step by lib/AppInfo/Application.php:821-823 ModuleVersionPublicationListener). tests/live/publication-field-rules-live.sh:42-56 checks anonymous reads. Stackiq still has no anonymous page: appinfo/routes.php:325 SPA catch-all is login-only; only intake (lib/Controller/IntakeController.php:74), review aggregate (ReviewController.php:138), gebruik (GebruikController.php:96, empty envelope for anonymous) and some aangebodenGebruik reads/docs are @PublicPage.",
+				"evidence": "Not built: the module read rule makes every module registered by a supplier public whatever its publication date, against decision 392 (published entries public, the rest needs login) (task 20). Planned in openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet, set back from built on 2026-11-12 (decision 389). lib/Settings/softwarecatalogus_register.json:7307 module authorization.read grants group public on publicationDate<=$now and, separately (:7321), on registeredBy=Supplier; :1563 catalogService public on publicationDate; :1273 suite read is plain 'public'. lib/Settings/register.d/publication-field-rules.json (added 1 Oct, #1206) keeps contacts, owners, costs, DPIA and service desk fields signed-in only (e.g. :8 module.contactPerson, :22 dpiaDocumentRef), makes usage public only from its publicationDate (:469) and moduleVersion public only while its application is (:109-125, kept in step by lib/AppInfo/Application.php:821-823 ModuleVersionPublicationListener). tests/live/publication-field-rules-live.sh:42-56 checks anonymous reads. Stackiq still has no anonymous page: appinfo/routes.php:325 SPA catch-all is login-only; only intake (lib/Controller/IntakeController.php:74), review aggregate (ReviewController.php:138), gebruik (GebruikController.php:96, empty envelope for anonymous) and some aangebodenGebruik reads/docs are @PublicPage.",
 				"owner": "ConductionNL/openregister",
 				"change": "2026-06-14-open-data-publishing",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/open-data-publishing :: Published entries are exposed through the existing public read surface",
-				"plan": "openspec/changes/capability-rows-the-code-does-not-yet-meet"
+				"plan": "openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet"
 			},
 			"reachedOn": "API only: anonymous reads go through OpenRegister's objects API; no stackiq page is reachable without signing in",
 			"provider": "openregister",
@@ -9441,7 +9441,7 @@
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/publication-field-rules :: REQ-PFR-001 Contacts, costs and internal judgements stay with signed-in users",
-					"openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules :: A field can carry its own rule for who may change it (REQ-CLR-017)"
+					"openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules :: A field can carry its own rule for who may change it (REQ-CLR-017)"
 				]
 			},
 			"reachedOn": "API: OpenRegister leaves the restricted fields out of anonymous reads; no page to configure the rules",

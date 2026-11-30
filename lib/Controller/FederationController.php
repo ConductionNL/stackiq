@@ -141,7 +141,7 @@ class FederationController extends Controller {
 	 *
 	 * @AuthorizedAdminSetting(settings=OCA\Stackiq\Settings\StackiqAdmin)
 	 * @spec                                                                               openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec                                                                               openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec                                                                               openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
 	public function setEnabled(bool $enabled = false): JSONResponse {

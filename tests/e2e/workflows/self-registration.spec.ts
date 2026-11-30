@@ -15,7 +15,7 @@
  *
  * Written from the change's scenario; not yet run against a live instance.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
  */
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { BASE_URL, deleteObject, findAll, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'

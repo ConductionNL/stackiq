@@ -18,7 +18,7 @@
  *
  * Written from the change's scenarios; not yet run against a live instance.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/federated-catalog-sync/spec.md#requirement-an-admin-removes-a-peer-catalogue-req-clr-015
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/federated-catalog-sync/spec.md#requirement-an-admin-removes-a-peer-catalogue-req-clr-015
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 

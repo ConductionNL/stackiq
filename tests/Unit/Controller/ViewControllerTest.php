@@ -12,7 +12,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/view-enrichment-api/spec.md#requirement-the-views-api-lists-the-imported-gemma-views-and-returns-each-as-imported-req-clr-021
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/view-enrichment-api/spec.md#requirement-the-views-api-lists-the-imported-gemma-views-and-returns-each-as-imported-req-clr-021
  */
 
 declare(strict_types=1);

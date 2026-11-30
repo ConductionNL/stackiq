@@ -122,7 +122,7 @@ class IntakeService implements IntakeServiceInterface {
 	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 */
 	public function submit(array $payload): array {
 		$validation = $this->validate(payload: $payload);

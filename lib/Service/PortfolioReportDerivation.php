@@ -270,7 +270,7 @@ class PortfolioReportDerivation {
 	 *
 	 * @return array<int,array<string,mixed>> Normalized data bags.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/application-value-assessment/spec.md#requirement-the-portfolio-report-shows-each-usage-s-yearly-cost-beside-its-value-and-risk-scores-req-clr-016
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/application-value-assessment/spec.md#requirement-the-portfolio-report-shows-each-usage-s-yearly-cost-beside-its-value-and-risk-scores-req-clr-016
 	 */
 	public function normalizeResults(array $results): array {
 		return array_map(

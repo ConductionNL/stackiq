@@ -97,7 +97,7 @@ class IntakeController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 * @spec           openspec/specs/open-data-publishing/spec.md
-	 * @spec           openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
+	 * @spec           openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -130,7 +130,7 @@ class IntakeController extends Controller {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
 	 */
 	private function withinRateLimit(): bool {
 		$address = $this->request->getRemoteAddress();
@@ -162,7 +162,7 @@ class IntakeController extends Controller {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
 	 */
 	private function isPortalForward(string $address): bool {
 		if ($this->request->getHeader(self::PORTAL_HEADER) === '') {

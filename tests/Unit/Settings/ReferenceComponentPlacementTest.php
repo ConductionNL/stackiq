@@ -13,7 +13,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -65,7 +65,7 @@ class ReferenceComponentPlacementTest extends TestCase {
 	 * The field is on the form, and its picker reads the GEMMA elements from
 	 * the register that declares them, with their names as labels.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#requirement-a-supplier-picks-the-reference-components-an-application-fulfils-on-its-form-req-clr-007
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#requirement-a-supplier-picks-the-reference-components-an-application-fulfils-on-its-form-req-clr-007
 	 *
 	 * @return void
 	 */
@@ -113,7 +113,7 @@ class ReferenceComponentPlacementTest extends TestCase {
 	/**
 	 * The application page shows the picked reference components.
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#scenario-a-supplier-places-an-application-on-a-reference-component
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#scenario-a-supplier-places-an-application-on-a-reference-component
 	 *
 	 * @return void
 	 */

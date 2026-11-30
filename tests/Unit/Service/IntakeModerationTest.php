@@ -90,7 +90,7 @@ class IntakeModerationTest extends TestCase {
 	 * multitenancy, so it keeps working once the organisation schema no longer
 	 * grants `public` create (REQ-CLR-019).
 	 *
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 *
 	 * @return void
 	 */

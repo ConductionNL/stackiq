@@ -40,3 +40,14 @@ When register fragments are merged, every schema SHALL get the highest version a
 - **GIVEN** fragment a.json sets usage 1.5.5 and fragment b.json sets usage 1.5.4
 - **WHEN** the register is merged
 - **THEN** usage is 1.5.5
+
+### Requirement: A field can carry its own rule for who may change it (REQ-CLR-017)
+
+A schema property SHALL be able to declare who may update it. OpenRegister SHALL refuse a write of that field by anyone else, while the rest of the record stays editable.
+
+#### Scenario: A supplier cannot change the import key
+@e2e exclude An authorisation rule held by OpenRegister; tests/Unit/Settings/FieldUpdateRulesTest.php asserts externalKey and the maintenance recipient fields declare their update groups.
+
+- **GIVEN** an application with an import key set by the CMDB import
+- **WHEN** a supplier saves the application with a different import key
+- **THEN** the write SHALL be refused

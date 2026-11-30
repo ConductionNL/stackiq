@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md
  * (REQ-CLR-008, a pending review is readable only by its author and the moderators).
  *
  * Two throwaway catalogue users in `software-catalog-users`: an author and a
@@ -132,7 +132,7 @@ test.describe('review moderation', () => {
 		await admin.dispose()
 	})
 
-	// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#scenario-a-colleague-does-not-see-a-pending-review
+	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#scenario-a-colleague-does-not-see-a-pending-review
 	test('a colleague does not see a pending review, its author and the admins do', async ({ browser }) => {
 		const colleague = await userApi(COLLEAGUE)
 		expect(await listedNames(colleague, register)).not.toContain(REVIEW_NAME)
@@ -153,7 +153,7 @@ test.describe('review moderation', () => {
 		await page.context().close()
 	})
 
-	// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#scenario-the-author-cannot-approve-their-own-review
+	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#scenario-the-author-cannot-approve-their-own-review
 	test('the review form does not offer the status', async ({ browser }) => {
 		const page = await userPage(browser, AUTHOR)
 		await openReviews(page)

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md
  * (REQ-CLR-005 and REQ-CLR-018: a vulnerability opens from the list on its own page, with who is exposed).
  *
  * The admin API context seeds a municipality running an application in
@@ -45,8 +45,8 @@ test.describe('vulnerability page', () => {
 		await admin.dispose()
 	})
 
-	// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#scenario-a-security-officer-opens-a-vulnerability-from-the-list
-	// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#scenario-a-security-officer-sees-who-is-exposed
+	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#scenario-a-security-officer-opens-a-vulnerability-from-the-list
+	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-vulnerability-tracking/spec.md#scenario-a-security-officer-sees-who-is-exposed
 	test('a row opens the vulnerability page, which shows the affected application and who is exposed', async ({ page }) => {
 		await page.goto('/index.php/apps/stackiq/kwetsbaarheden', { waitUntil: 'domcontentloaded' })
 		const row = page.locator('[data-testid="vuln-row"]', { hasText: CVE })
