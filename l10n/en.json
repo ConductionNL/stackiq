@@ -2640,6 +2640,13 @@
         "No integration has a linked source to check.": "No integration has a linked source to check.",
         "Checked {count} integrations.": "Checked {count} integrations.",
         "This version of integriq cannot check the integrations yet.": "This version of integriq cannot check the integrations yet.",
-        "Could not check the integrations: {message}": "Could not check the integrations: {message}"
+        "Could not check the integrations: {message}": "Could not check the integrations: {message}",
+        "Not counted yet": "Not counted yet",
+        "%n application whose standards are out of step with its compliance claims": "%n application whose standards are out of step with its compliance claims",
+        "%n applications whose standards are out of step with their compliance claims": "%n applications whose standards are out of step with their compliance claims",
+        "_%n application whose standards are out of step with its compliance claims_::_%n applications whose standards are out of step with their compliance claims_": [
+            "%n application whose standards are out of step with its compliance claims",
+            "%n applications whose standards are out of step with their compliance claims"
+        ]
     }
 }

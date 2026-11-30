@@ -1459,6 +1459,40 @@
                 }
             }
         },
+        "/standards/overdue": {
+            "get": {
+                "operationId": "standards-overdue-show",
+                "summary": "The overdue count of the standards bulk update",
+                "description": "How many applications' standards are out of step with their compliance claims, as the daily dry run or the last Update all counted it: `{success, overdue: {overdue, checkedAt}}`, `overdue: null` before the first count. Admins only.",
+                "tags": [
+                    "settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{success, overdue}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
         "/cmdb-import": {
             "post": {
                 "operationId": "cmdb-import-import",

@@ -228,3 +228,24 @@ test('settings: the organisation sync card shows its schedule, last run and next
 	await advanced.getByText('Sync details and tools').click()
 	await expect(advanced.getByText('Incremental Sync Time Window')).toBeVisible()
 })
+
+// @e2e fe-settings-ui::the-card-names-the-overdue-applications
+test('settings: the bulk update card names the overdue applications from the stored count', async ({ page }) => {
+	const res = await page.request.get('/index.php/apps/stackiq/api/standards/overdue', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
+	expect(res.status()).toBe(200)
+	const { overdue } = await res.json()
+
+	const main = await gotoSettings(page, 'data')
+	const fact = main.getByTestId('standards-bulk-update-overdue')
+	if ((await main.getByTestId('standards-bulk-update-count').count()) === 0) {
+		test.skip(true, 'the catalogue register is not configured on this instance')
+	}
+	await expect(fact).toBeVisible({ timeout: 30000 })
+	if (overdue === null) {
+		await expect(fact).toHaveText('Not counted yet')
+	} else {
+		await expect(fact).toHaveText(new RegExp(`^${overdue.overdue} applications? whose standards are out of step with`))
+	}
+})

@@ -17,6 +17,10 @@
 			<dd data-testid="standards-bulk-update-count">
 				{{ loading ? '…' : complianceCount.toLocaleString() }}
 			</dd>
+			<dt>{{ t('stackiq', 'Overdue') }}</dt>
+			<dd data-testid="standards-bulk-update-overdue">
+				{{ overdueLine }}
+			</dd>
 		</dl>
 		<div class="standards-bulk-update__actions">
 			<NcButton
@@ -36,12 +40,14 @@
 			:complianceCount="complianceCount"
 			@update:open="dialogOpen = $event"
 			@loadingChange="syncing = $event"
-			@synced="refresh" />
+			@synced="refreshAll" />
 	</NcSettingsSection>
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import axios from '@nextcloud/axios'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcSettingsSection } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import SyncIcon from 'vue-material-design-icons/Sync.vue'
@@ -81,6 +87,8 @@ export default defineComponent({
 		return {
 			dialogOpen: false,
 			syncing: false,
+			overdue: null,
+			overdueLoading: true,
 		}
 	},
 
@@ -116,6 +124,29 @@ export default defineComponent({
 		},
 
 		/**
+		 * The overdue line (board SkSettingsData, Achterstallig): how many
+		 * applications' standards are out of step with their compliance
+		 * claims, as the daily count or the last Update all left it.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 */
+		overdueLine() {
+			if (this.overdueLoading) {
+				return '…'
+			}
+			if (this.overdue === null) {
+				return t('stackiq', 'Not counted yet')
+			}
+			return n(
+				'stackiq',
+				'%n application whose standards are out of step with its compliance claims',
+				'%n applications whose standards are out of step with their compliance claims',
+				this.overdue.overdue,
+			)
+		},
+
+		/**
 		 * Whether the object counts are loading.
 		 *
 		 * @return {boolean} True while loading.
@@ -136,10 +167,12 @@ export default defineComponent({
 		if (!this.loading && !(this.store.statistics && this.store.statistics.timestamp)) {
 			this.refresh()
 		}
+		this.loadOverdue()
 	},
 
 	methods: {
 		t,
+		n,
 
 		/**
 		 * Reload the object counts, after a run or when none are loaded.
@@ -149,6 +182,34 @@ export default defineComponent({
 		 */
 		async refresh() {
 			await this.store.loadStatistics()
+		},
+
+		/**
+		 * Read the stored overdue count; a failure leaves it uncounted.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 */
+		async loadOverdue() {
+			this.overdueLoading = true
+			try {
+				const { data } = await axios.get(generateUrl('/apps/stackiq/api/standards/overdue'))
+				this.overdue = data?.overdue ?? null
+			} catch {
+				this.overdue = null
+			} finally {
+				this.overdueLoading = false
+			}
+		},
+
+		/**
+		 * After Update all: the object counts and the overdue count again.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 */
+		async refreshAll() {
+			await Promise.all([this.refresh(), this.loadOverdue()])
 		},
 	},
 })

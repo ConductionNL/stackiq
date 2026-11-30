@@ -558,7 +558,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @throws \Exception If update fails
 	 */
-	private function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
+	protected function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
 		try {
 			// Get object service.
 			$objectService = $this->getObjectService();
