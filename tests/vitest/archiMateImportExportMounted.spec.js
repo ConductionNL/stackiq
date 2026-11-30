@@ -101,18 +101,36 @@ beforeEach(() => {
 })
 
 describe('ArchiMateImportExport mounted', () => {
-	it('shows the upload view with a disabled import button until a file is chosen', async () => {
+	it('opens the file picker from Import file and imports the picked file at once (board SkInstellingenGegevens)', async () => {
 		const wrapper = await mountSection()
 		expect(wrapper.find('.file-upload-container').exists()).toBe(true)
 		expect(wrapper.find('.import-results-section').exists()).toBe(false)
-		expect(button(wrapper, 'Import').attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Import')).toBeUndefined()
 
 		const input = wrapper.find('input[type="file"]')
+		const click = vi.spyOn(input.element, 'click').mockImplementation(() => {})
+		await button(wrapper, 'Import file').trigger('click')
+		expect(click).toHaveBeenCalledTimes(1)
+
+		const importFile = vi.spyOn(wrapper.vm, 'importArchiMateFile').mockResolvedValue()
 		const file = new File(['<model/>'], 'diagram.xml')
 		Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
 		await input.trigger('change')
-		expect(wrapper.find('.file-upload-label').text()).toContain('diagram.xml')
-		expect(button(wrapper, 'Import').attributes('disabled')).toBeUndefined()
+		expect(wrapper.vm.selectedFile).toBe(file)
+		expect(importFile).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not start an import when the picker is closed without a file', async () => {
+		const wrapper = await mountSection()
+		const importFile = vi.spyOn(wrapper.vm, 'importArchiMateFile').mockResolvedValue()
+		await wrapper.vm.importPickedFile({ target: { files: [] } })
+		expect(importFile).not.toHaveBeenCalled()
+	})
+
+	it('puts Import file and Export base in one action row', async () => {
+		const wrapper = await mountSection()
+		const row = wrapper.find('.import-button-section')
+		expect(row.findAll('button').map((b) => b.text())).toEqual(['Import file', 'Export Base'])
 	})
 
 	it('replaces the upload view with the success results and resets back on demand', async () => {
@@ -143,12 +161,16 @@ describe('ArchiMateImportExport mounted', () => {
 	it('renders the running-import progress block from the progress view', async () => {
 		progress.progressView.mockReturnValue({ label: 'Saving objects', percentage: 40, detail: '480 of 1200' })
 		const wrapper = await mountSection()
+		wrapper.vm.selectedFile = new File(['<model/>'], 'GEMMA.xml')
 		wrapper.vm.importing = true
 		wrapper.vm.importProgress = { processed: 480 }
 		await wrapper.vm.$nextTick()
 		const block = wrapper.find('.import-progress')
 		expect([block.text().includes('Saving objects'), block.text().includes('480 of 1200'), block.find('[data-testid="bar"]').attributes('value')]).toEqual([true, true, '40'])
-		expect(button(wrapper, 'Importing…').attributes('disabled')).toBe('')
+		expect(block.find('.import-progress__title').text()).toBe('GEMMA.xml is being imported')
+		// While importing, Import file gives way to Cancel import (disabled until the operation has an id).
+		expect(button(wrapper, 'Import file')).toBeUndefined()
+		expect(button(wrapper, 'Cancel import').attributes('disabled')).toBe('')
 	})
 
 	it('reveals the include switches only when an organisation is chosen and gates the org export', async () => {

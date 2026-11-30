@@ -202,7 +202,7 @@ async function goToArchiMateSettings(page: Page): Promise<void> {
 		waitUntil: 'domcontentloaded',
 	})
 	await expect(
-		page.getByRole('heading', { name: 'ArchiMate Import/Export' }),
+		page.getByRole('heading', { name: 'ArchiMate import and export' }),
 	).toBeVisible({ timeout: 30000 })
 }
 

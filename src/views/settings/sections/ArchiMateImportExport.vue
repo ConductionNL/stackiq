@@ -22,8 +22,8 @@
 
 <template>
 	<AlwaysVisibleSection
-		:name="t('stackiq', 'ArchiMate Import/Export')"
-		:description="t('stackiq', 'Import and export ArchiMate models to/from OpenRegister')"
+		:name="t('stackiq', 'ArchiMate import and export')"
+		:description="t('stackiq', 'Open Group exchange format, opens in Archi and other modelling tools')"
 		:loading="store.loading"
 		:loadingText="t('stackiq', 'Preparing ArchiMate tools…')"
 		:hasInfoContent="true">
@@ -31,7 +31,8 @@
 		<div class="operations-section">
 			<!-- Import Section -->
 			<div class="import-section">
-				<!-- File Upload (shown only when no results) -->
+				<!-- The exchange file: board SkInstellingenGegevens has no drop zone, the
+				     "Import file" button opens this picker and the import starts on the pick. -->
 				<div
 					v-if="!importResult && !importError"
 					class="file-upload-container">
@@ -41,22 +42,10 @@
 						type="file"
 						accept=".xml,.archimate"
 						class="file-input"
+						data-testid="archimate-file-input"
+						:aria-label="t('stackiq', 'ArchiMate exchange file')"
 						:disabled="importing"
-						@change="handleFileSelect" />
-					<label
-						for="archimate-file-input"
-						class="file-upload-label"
-						:class="{ disabled: importing }">
-						<CloudUpload :size="24" />
-						<span>{{
-							selectedFile
-								? selectedFile.name
-								: t('stackiq', 'Choose ArchiMate XML file')
-						}}</span>
-						<span v-if="selectedFile" class="file-size">{{
-							formatFileSize(selectedFile.size)
-						}}</span>
-					</label>
+						@change="importPickedFile" />
 				</div>
 
 				<!-- Import Results (shown instead of upload when there are results) -->
@@ -521,6 +510,9 @@
 					v-if="importing && importProgressView"
 					class="import-progress"
 					aria-live="polite">
+					<p v-if="selectedFile" class="import-progress__title">
+						{{ t('stackiq', '{file} is being imported', { file: selectedFile.name }) }}
+					</p>
 					<p>{{ importProgressView.label }}</p>
 					<NcProgressBar
 						:value="importProgressView.percentage"
@@ -540,24 +532,23 @@
 					}}
 				</NcNoteCard>
 
-				<!-- Import Button -->
+				<!-- The board's action row: Import file and Export base side by side. -->
 				<div class="import-button-section">
 					<NcButton
-						v-if="!importResult && !importError"
+						v-if="!importResult && !importError && !importing"
 						variant="primary"
-						:disabled="!selectedFile || importing"
-						@click="importArchiMateFile">
+						data-testid="archimate-import-file"
+						@click="openFilePicker">
 						<template #icon>
-							<NcLoadingIcon v-if="importing" :size="20" />
-							<CloudUpload v-else :size="20" />
+							<CloudUpload :size="20" />
 						</template>
-						{{ importing ? t('stackiq', 'Importing…') : t('stackiq', 'Import') }}
+						{{ t('stackiq', 'Import file') }}
 					</NcButton>
 
 					<NcButton
-						v-if="importing && operationId"
+						v-if="importing"
 						variant="secondary"
-						:disabled="cancelling"
+						:disabled="cancelling || !operationId"
 						@click="cancelRunningImport">
 						<template #icon>
 							<Close :size="20" />
@@ -565,22 +556,33 @@
 						{{ t('stackiq', 'Cancel import') }}
 					</NcButton>
 
-					<NcButton v-else variant="primary" @click="resetImport">
+					<NcButton
+						v-else-if="importResult || importError"
+						variant="primary"
+						@click="resetImport">
 						<template #icon>
 							<Refresh :size="20" />
 						</template>
 						{{ t('stackiq', 'Reset Import') }}
 					</NcButton>
+
+					<NcButton
+						variant="secondary"
+						:disabled="exporting"
+						@click="exportArchiMateFile">
+						<template #icon>
+							<NcLoadingIcon v-if="exporting" :size="20" />
+							<Download v-else :size="20" />
+						</template>
+						{{ exporting ? t('stackiq', 'Exporting…') : t('stackiq', 'Export Base') }}
+					</NcButton>
 				</div>
 			</div>
 
-			<!-- Export Section -->
+			<!-- The board's organisation row: the organisation and its export. -->
 			<div class="export-section">
-				<h4>{{ t('stackiq', 'Export') }}</h4>
-				<p>{{ t('stackiq', 'Export ArchiMate models filtered by organization') }}</p>
-
 				<div class="export-controls">
-					<div class="control-group">
+					<div class="control-group control-group--row">
 						<label for="organization-select">{{ t('stackiq', 'Organization:') }}</label>
 						<NcSelect
 							id="organization-select"
@@ -589,6 +591,16 @@
 							:inputLabel="t('stackiq', 'Select Organization')"
 							:placeholder="t('stackiq', 'Generic')"
 							:disabled="exporting" />
+						<NcButton
+							variant="secondary"
+							:disabled="exportingOrg || !selectedOrganization"
+							@click="exportOrgArchiMateFile">
+							<template #icon>
+								<NcLoadingIcon v-if="exportingOrg" :size="20" />
+								<Download v-else :size="20" />
+							</template>
+							{{ exportingOrg ? t('stackiq', 'Exporting…') : t('stackiq', 'Organization Export') }}
+						</NcButton>
 					</div>
 
 					<div v-if="selectedOrganization" class="control-group">
@@ -616,28 +628,6 @@
 							</NcCheckboxRadioSwitch>
 						</div>
 					</div>
-
-					<NcButton
-						variant="secondary"
-						:disabled="exporting"
-						@click="exportArchiMateFile">
-						<template #icon>
-							<NcLoadingIcon v-if="exporting" :size="20" />
-							<Download v-else :size="20" />
-						</template>
-						{{ exporting ? t('stackiq', 'Exporting…') : t('stackiq', 'Export Base') }}
-					</NcButton>
-
-					<NcButton
-						variant="primary"
-						:disabled="exportingOrg || !selectedOrganization"
-						@click="exportOrgArchiMateFile">
-						<template #icon>
-							<NcLoadingIcon v-if="exportingOrg" :size="20" />
-							<Download v-else :size="20" />
-						</template>
-						{{ exportingOrg ? t('stackiq', 'Exporting…') : t('stackiq', 'Organization Export') }}
-					</NcButton>
 				</div>
 			</div>
 
@@ -888,6 +878,33 @@ export default {
 		 */
 		n(...args) {
 			return n(...args)
+		},
+
+		/**
+		 * Open the exchange-file picker: the board's "Import file" button.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		openFilePicker() {
+			if (this.$refs.fileInput) {
+				this.$refs.fileInput.click()
+			}
+		},
+
+		/**
+		 * Take the picked exchange file and start its import at once: the board
+		 * has no separate Import step after choosing the file.
+		 *
+		 * @param {Event} event - File input change event
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		async importPickedFile(event) {
+			this.handleFileSelect(event)
+			if (this.selectedFile) {
+				await this.importArchiMateFile()
+			}
 		},
 
 		/**
@@ -1467,7 +1484,7 @@ export default {
 <style scoped>
 /* Operations Section Styles */
 .operations-section {
-	padding: 2rem 0;
+	padding: 0;
 }
 
 /* File Upload Container */
@@ -1487,51 +1504,20 @@ export default {
 	border: 0;
 }
 
-.file-upload-label {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	padding: 3rem 2rem;
-	border: 2px dashed var(--color-border-dark);
-	border-radius: var(--border-radius-large);
-	background: var(--color-background-hover);
-	cursor: pointer;
-	transition: all 0.2s ease;
-	min-height: 120px;
-	text-align: center;
-	gap: 0.5rem;
-}
-
-.file-upload-label:hover {
-	border-color: var(--color-primary);
-	background: var(--color-primary-light);
-}
-
-.file-upload-label.disabled {
-	opacity: 0.6;
-	cursor: not-allowed;
-}
-
-.file-upload-label span {
-	font-size: 1rem;
-	font-weight: 500;
-	color: var(--color-main-text);
-}
-
-.file-size {
-	font-size: 0.875rem !important;
-	color: var(--color-text-maxcontrast) !important;
-	font-weight: normal !important;
-}
-
 /* Import Section */
 .import-section {
-	margin-bottom: 3rem;
+	margin-bottom: 0;
 }
 
 .import-button-section {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
 	margin-top: 1rem;
+}
+
+.import-progress__title {
+	font-weight: 600;
 }
 
 .import-progress {
@@ -1543,25 +1529,10 @@ export default {
 	margin-bottom: 1rem;
 }
 
-/* Export Section */
+/* Export Section: the board's organisation row, under a rule. */
 .export-section {
-	padding: 2rem;
-	background: var(--color-background-hover);
-	border-radius: var(--border-radius);
-	border: 1px solid var(--color-border);
-}
-
-.export-section h4 {
-	margin: 0 0 0.5rem 0;
-	font-size: 1.1rem;
-	font-weight: 600;
-	color: var(--color-main-text);
-}
-
-.export-section p {
-	margin: 0 0 1.5rem 0;
-	color: var(--color-text-maxcontrast);
-	font-size: 0.9rem;
+	padding-block: 1rem;
+	border-top: 1px solid var(--color-border);
 }
 
 .export-controls {
@@ -1576,6 +1547,13 @@ export default {
 	gap: 0.5rem;
 }
 
+.control-group--row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
 .control-group label {
 	font-weight: 500;
 	font-size: 0.9rem;
@@ -1586,12 +1564,6 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem 1.5rem;
-}
-
-@media (max-width: 768px) {
-	.export-section {
-		padding: 1rem;
-	}
 }
 
 /* Result Cards */
@@ -2400,11 +2372,10 @@ button.omschrijving-item:disabled {
 	}
 }
 
-/* WCAG 2.3.3 — the upload drop-zone and the import summary tiles animate on
+/* WCAG 2.3.3 — the import summary tiles animate on
    hover purely for polish; a reduced-motion user gets the same end state
    without the movement. */
 @media (prefers-reduced-motion: reduce) {
-	.file-upload-label,
 	.omschrijving-item,
 	.omschrijving-item.clickable {
 		transition: none;

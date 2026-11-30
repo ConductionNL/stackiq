@@ -100,6 +100,47 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertNotSame(expected: '', actual: $choices[1]['description']);
 	}
 
+	/**
+	 * The offered dataset carries its object count per schema slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
+	public function testTheShippedDatasetCarriesItsCountPerSchema(): void {
+		// The Data tab's example data card names what loading puts in place
+		// (board SkInstellingenGegevens), so the count travels per schema slug.
+		// An object without a schema is not counted under any.
+		file_put_contents(
+			$this->descriptor(),
+			json_encode(['components' => ['objects' => [
+				['@self' => ['schema' => 'module'], 'name' => 'A'],
+				['@self' => ['schema' => 'module'], 'name' => 'B'],
+				['@self' => ['schema' => 'organization'], 'name' => 'C'],
+				['name' => 'no schema'],
+				['@self' => ['schema' => ''], 'name' => 'empty schema'],
+			]]])
+		);
+
+		$demo = $this->service()->listChoices()[1];
+
+		$this->assertSame(expected: 5, actual: $demo['objectCount']);
+		$this->assertSame(expected: ['module' => 2, 'organization' => 1], actual: $demo['objectsPerSchema']);
+	}
+
+	/**
+	 * A descriptor without objects carries no counts per schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
+	public function testADescriptorWithNoObjectsHasNoCountsPerSchema(): void {
+		file_put_contents($this->descriptor(), json_encode(['components' => ['schemas' => []]]));
+
+		$this->assertSame(expected: [], actual: $this->service()->listChoices()[1]['objectsPerSchema']);
+	}
+
 	public function testAMalformedDescriptorOffersNothingRatherThanAnImportThatCannotRun(): void {
 		file_put_contents($this->descriptor(), 'not json at all');
 

@@ -2568,6 +2568,35 @@
         "Brings the standards of every application in line with their compliance claims in one run": "Brings the standards of every application in line with their compliance claims in one run",
         "The catalogue register is not configured yet, so there is nothing to update.": "The catalogue register is not configured yet, so there is nothing to update.",
         "Compliance claims": "Compliance claims",
-        "Update all": "Update all"
+        "Update all": "Update all",
+        "ArchiMate import and export": "ArchiMate import and export",
+        "Open Group exchange format, opens in Archi and other modelling tools": "Open Group exchange format, opens in Archi and other modelling tools",
+        "{file} is being imported": "{file} is being imported",
+        "ArchiMate exchange file": "ArchiMate exchange file",
+        "_{count} application_::_{count} applications_": [
+            "{count} application",
+            "{count} applications"
+        ],
+        "_{count} organisation_::_{count} organisations_": [
+            "{count} organisation",
+            "{count} organisations"
+        ],
+        "_{count} connection_::_{count} connections_": [
+            "{count} connection",
+            "{count} connections"
+        ],
+        "_{count} contract_::_{count} contracts_": [
+            "{count} contract",
+            "{count} contracts"
+        ],
+        "Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.": "Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.",
+        "{count} application": "{count} application",
+        "{count} applications": "{count} applications",
+        "{count} organisation": "{count} organisation",
+        "{count} organisations": "{count} organisations",
+        "{count} connection": "{count} connection",
+        "{count} connections": "{count} connections",
+        "{count} contract": "{count} contract",
+        "{count} contracts": "{count} contracts"
     }
 }
