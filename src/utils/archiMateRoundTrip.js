@@ -135,7 +135,7 @@ export async function fetchLastRoundTrip() {
 }
 
 /**
- * The board's round-trip line (SkInstellingenGegevens) for the last check:
+ * The board's round-trip line (SkSettingsData) for the last check:
  * when it ran, how many elements and relationships came back unchanged, and
  * how many elements were lost.
  *

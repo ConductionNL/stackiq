@@ -43,7 +43,7 @@ test.afterAll(async () => {
 test('an admin checks a small model before importing it', async ({ page }) => {
 	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
 	await dismissSupportDialog(page)
-	// Board SkInstellingenGegevens: the picker sits behind Check round trip.
+	// Board SkSettingsData: the picker sits behind Check round trip.
 	await page.getByRole('button', { name: 'Check round trip' }).click({ timeout: 30000 })
 	await expect(page.getByRole('heading', { name: 'Check a model file' })).toBeVisible()
 

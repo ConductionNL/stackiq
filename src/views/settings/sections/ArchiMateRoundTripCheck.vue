@@ -6,7 +6,7 @@
   Check a model file: the admin picks an exchange file and a mode, and reads
   what the round trip through stackiq loses, per category.
 
-  The card's round-trip line (board SkInstellingenGegevens) names the last
+  The card's round-trip line (board SkSettingsData) names the last
   check; View report shows its report, Check round trip opens the check.
 
   @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-004-the-admin-settings-page-shall-show-the-round-trip-report
@@ -14,7 +14,7 @@
 -->
 <template>
 	<div class="round-trip-check">
-		<!-- Board SkInstellingenGegevens: under a rule, the last check's line with
+		<!-- Board SkSettingsData: under a rule, the last check's line with
 		     View report and Check round trip beside it. -->
 		<div class="round-trip-check__last" data-testid="round-trip-last">
 			<p class="round-trip-check__line" data-testid="round-trip-line">

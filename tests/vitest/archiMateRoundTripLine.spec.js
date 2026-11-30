@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 /**
- * The ArchiMate card's round-trip line (board SkInstellingenGegevens) and the
+ * The ArchiMate card's round-trip line (board SkSettingsData) and the
  * request for the last check.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check

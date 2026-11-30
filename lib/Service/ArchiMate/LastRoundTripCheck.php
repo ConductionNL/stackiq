@@ -5,7 +5,7 @@
  *
  * Keeps the report of the last round-trip check in stackiq's app configuration,
  * so the Data tab's ArchiMate card can say when the model was last checked and
- * what came back (board SkInstellingenGegevens). Only the report is kept: the
+ * what came back (board SkSettingsData). Only the report is kept: the
  * AMEF register is never written.
  *
  * @category  Service
