@@ -66,12 +66,16 @@
 		     Herkomst line (fetched objects carry the name of their catalogue). -->
 		<dl class="federation-facts">
 			<dt>{{ t('stackiq', 'Announced') }}</dt>
-			<dd
-				class="federation-registration"
-				:class="{ 'federation-registration--failed': status.registration.state === 'failed' }"
-				data-testid="federation-registration"
-				role="status">
-				{{ registrationText }}
+			<dd>
+				<!-- The live region is a span: a dd with a role is no longer a dd
+				     for assistive technology (axe definition-list). -->
+				<span
+					class="federation-registration"
+					:class="{ 'federation-registration--failed': status.registration.state === 'failed' }"
+					data-testid="federation-registration"
+					role="status">
+					{{ registrationText }}
+				</span>
 			</dd>
 			<dt>{{ t('stackiq', 'Origin') }}</dt>
 			<dd data-testid="federation-origin">
