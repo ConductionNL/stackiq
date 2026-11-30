@@ -1,5 +1,9 @@
 {
     "translations": {
+        "Remove peer?": "Remove peer?",
+        "Peer": "Peer",
+        "Consequence": "Consequence",
+        "Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.": "Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.",
         "Origin": "Origin",
         "Fetched objects show the catalogue they came from": "Fetched objects show the catalogue they came from",
         "Fetched objects show their source, for example \"From: {name}\"": "Fetched objects show their source, for example \"From: {name}\"",

@@ -59,6 +59,9 @@ const stubs = {
 		emits: ['update:modelValue'],
 		template: '<input data-testid="peer-url" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
+	NcActions: { template: '<div><slot /></div>' },
+	NcActionButton: { emits: ['click'], template: '<button class="action" @click="$emit(\'click\')"><slot /></button>' },
+	NcDialog: { props: ['name'], emits: ['closing'], template: '<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: true,
 	Sync: true,
 	Plus: true,
@@ -179,11 +182,28 @@ describe('FederationSettings mounted', () => {
 		expect(addButton(wrapper).attributes('disabled')).toBeUndefined()
 	})
 
+	it('asks before removing, and Cancel removes nothing', async () => {
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		await wrapper.findAll('tr.peer-item')[1].find('button.action').trigger('click')
+		const dialog = wrapper.find('[data-testid="peer-remove-dialog"]')
+		expect(dialog.find('h2').text()).toBe('Remove peer?')
+		expect(dialog.text()).toContain('https://stale.example')
+		expect(dialog.text()).toContain('Objects already fetched from it stay in your catalogue')
+
+		await wrapper.find('[data-testid="peer-remove-cancel"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="peer-remove-dialog"]').exists()).toBe(false)
+		expect(api.calls.slice(1)).toEqual([])
+	})
+
 	it('removes the clicked peer and reloads', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
-		await wrapper.findAll('tr.peer-item')[1].find('button').trigger('click')
+		await wrapper.findAll('tr.peer-item')[1].find('button.action').trigger('click')
+		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
 		await flushPromises()
+		expect(wrapper.find('[data-testid="peer-remove-dialog"]').exists()).toBe(false)
 
 		expect(api.calls.slice(1)).toEqual([
 			['federation/peers', { method: 'DELETE', body: { peerUrl: 'https://stale.example' } }],

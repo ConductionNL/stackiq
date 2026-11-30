@@ -207,18 +207,22 @@
 								{{ n('stackiq', '{count} object', '{count} objects', peer.objectCount, { count: peer.objectCount }) }}
 							</td>
 							<td class="peer-actions-cell">
-								<NcButton
-									variant="tertiary"
-									:aria-label="t('stackiq', 'Remove peer')"
-									:disabled="removingUrl === peer.url"
-									@click="removePeer(peer.url)">
-									<template #icon>
-										<NcLoadingIcon
-											v-if="removingUrl === peer.url"
-											:size="20" />
-										<Delete v-else :size="20" />
-									</template>
-								</NcButton>
+								<!-- Board SkInstellingenUitwisseling: the peer's action menu;
+								     Remove peer asks first. -->
+								<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: peer.name || peer.url })">
+									<NcActionButton
+										class="peer-remove"
+										:disabled="removingUrl === peer.url"
+										@click="confirmRemove(peer)">
+										<template #icon>
+											<NcLoadingIcon
+												v-if="removingUrl === peer.url"
+												:size="20" />
+											<Delete v-else :size="20" />
+										</template>
+										{{ t('stackiq', 'Remove peer') }}
+									</NcActionButton>
+								</NcActions>
 							</td>
 						</tr>
 					</tbody>
@@ -255,6 +259,31 @@
 			</NcButton>
 		</template>
 
+		<!-- Board SkInstellingenUitwisseling: the confirmation before a peer goes. -->
+		<NcDialog
+			v-if="confirmPeer"
+			:name="t('stackiq', 'Remove peer?')"
+			size="small"
+			data-testid="peer-remove-dialog"
+			@closing="confirmPeer = null">
+			<dl class="federation-facts">
+				<dt>{{ t('stackiq', 'Peer') }}</dt>
+				<dd>{{ (confirmPeer.name ? confirmPeer.name + ' · ' : '') + confirmPeer.url }}</dd>
+				<dt>{{ t('stackiq', 'Consequence') }}</dt>
+				<dd>
+					{{ t('stackiq', 'Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.') }}
+				</dd>
+			</dl>
+			<template #actions>
+				<NcButton variant="secondary" data-testid="peer-remove-cancel" @click="confirmPeer = null">
+					{{ t('stackiq', 'Cancel') }}
+				</NcButton>
+				<NcButton variant="error" data-testid="peer-remove-confirm" @click="removeConfirmed">
+					{{ t('stackiq', 'Remove peer') }}
+				</NcButton>
+			</template>
+		</NcDialog>
+
 		<!-- Last manual-pull result. -->
 		<NcNoteCard v-if="pullSummary" type="success">
 			{{ pullSummary }}
@@ -266,8 +295,11 @@
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import {
+	NcActionButton,
+	NcActions,
 	NcButton,
 	NcCheckboxRadioSwitch,
+	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -290,8 +322,11 @@ export default defineComponent({
 	name: 'FederationSettings',
 	components: {
 		AlwaysVisibleSection,
+		NcActionButton,
+		NcActions,
 		NcButton,
 		NcCheckboxRadioSwitch,
+		NcDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,
@@ -312,6 +347,7 @@ export default defineComponent({
 			pulling: false,
 			switching: false,
 			removingUrl: null,
+			confirmPeer: null,
 			newPeerUrl: '',
 			addOpen: false,
 			pullSummary: '',
@@ -491,6 +527,32 @@ export default defineComponent({
 				showError(t('stackiq', 'Could not add peer') + ': ' + error.message)
 			} finally {
 				this.adding = false
+			}
+		},
+
+		/**
+		 * Ask before a peer goes: Remove peer in its action menu opens the
+		 * confirmation (board SkInstellingenUitwisseling).
+		 *
+		 * @param {object} peer - The peer row.
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		confirmRemove(peer) {
+			this.confirmPeer = peer
+		},
+
+		/**
+		 * Remove the peer the confirmation names, and close it.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		async removeConfirmed() {
+			const peer = this.confirmPeer
+			this.confirmPeer = null
+			if (peer) {
+				await this.removePeer(peer.url)
 			}
 		},
 
