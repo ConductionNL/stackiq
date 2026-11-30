@@ -12,7 +12,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/application-hosting-model/spec.md#requirement-an-application-run-by-a-hosting-party-records-it-as-iaas-or-paas-req-clr-020
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/application-hosting-model/spec.md#requirement-an-application-run-by-a-hosting-party-records-it-as-iaas-or-paas-req-clr-020
  */
 
 declare(strict_types=1);

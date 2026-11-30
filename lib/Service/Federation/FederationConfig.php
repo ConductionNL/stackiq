@@ -67,7 +67,7 @@ class FederationConfig implements FederationConfigInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $enabled is the value the setter stores, not a mode
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	public function setEnabled(bool $enabled): void {
 		$this->appConfig->setValueBool(AppIdentity::APP_ID, 'federation_enabled', $enabled);
@@ -82,7 +82,7 @@ class FederationConfig implements FederationConfigInterface {
 	 * @return array{state: string, reason: string, at: string|null} The registration.
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	public function getRegistration(): array {
 		$decoded = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, 'federation_registration', ''), true);
@@ -107,7 +107,7 @@ class FederationConfig implements FederationConfigInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
-	 * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
 	public function setRegistration(string $state, string $reason, ?string $at): void {
 		$this->appConfig->setValueString(

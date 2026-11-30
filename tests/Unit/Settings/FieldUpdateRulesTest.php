@@ -11,7 +11,7 @@
  * @version   GIT: <git_id>
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules/spec.md#requirement-a-field-can-carry-its-own-rule-for-who-may-change-it-req-clr-017
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules/spec.md#requirement-a-field-can-carry-its-own-rule-for-who-may-change-it-req-clr-017
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ use ReflectionMethod;
 /**
  * A schema property declares who may update it; the rest of the record keeps its own rules.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules/spec.md#requirement-a-field-can-carry-its-own-rule-for-who-may-change-it-req-clr-017
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/publication-field-rules/spec.md#requirement-a-field-can-carry-its-own-rule-for-who-may-change-it-req-clr-017
  */
 class FieldUpdateRulesTest extends TestCase {
 

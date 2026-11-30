@@ -16,7 +16,7 @@ use ReflectionMethod;
 /**
  * REQ-CLR-019: a generic create cannot skip the intake; the organisation schema grants no public create.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
  */
 final class OrganisationCreateRuleTest extends TestCase {
 	/**

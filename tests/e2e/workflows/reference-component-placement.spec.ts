@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
- * Spec coverage: openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md
  * (REQ-CLR-007, a supplier picks the reference components an application fulfils on its form).
  *
  * Seeds one GEMMA reference component in the vng-gemma register and one
@@ -49,7 +49,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
-// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#scenario-a-supplier-places-an-application-on-a-reference-component
+// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#scenario-a-supplier-places-an-application-on-a-reference-component
 test('an application is placed on a reference component from its own form', async ({ page }) => {
 	await gotoAppRoute(page, `/modules?_search=${encodeURIComponent(APPLICATION)}`)
 	await dismissSupportDialog(page)

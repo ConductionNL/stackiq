@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md
  * (REQ-CLR-022, a claim reads verified only after a reviewer outside the supplier checks it).
  *
  * The admin context seeds a supplier organisation, its application and an
@@ -64,7 +64,7 @@ test.describe('compliance claim verification', () => {
 		await admin.dispose()
 	})
 
-	// @e2e openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#scenario-a-supplier-s-own-evidence-stays-claimed-until-a-reviewer-verifies-it
+	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#scenario-a-supplier-s-own-evidence-stays-claimed-until-a-reviewer-verifies-it
 	test('evidence alone stays claimed; a reviewer outside the supplier verifies it; new evidence resets it', async () => {
 		const claim = async (): Promise<Record<string, unknown>> => {
 			const res = await admin.get(`/index.php/apps/openregister/api/objects/${register}/compliancy/${claimId}`)

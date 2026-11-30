@@ -163,7 +163,7 @@ export function hasEvidence(record) {
  * @param {object} record A compliancy object's data.
  * @return {boolean} True when the record is verified by a reviewer.
  *
- * @spec openspec/changes/capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+ * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
  */
 export function isReviewerVerified(record) {
 	if (!record || typeof record !== 'object') {
