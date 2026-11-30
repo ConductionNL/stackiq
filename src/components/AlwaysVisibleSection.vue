@@ -76,8 +76,8 @@
 
 					<!-- The card's own actions below its content (the boards' "Sync now"
 					     row), and Save alone in a right-aligned footer under them. -->
-					<div v-if="$slots['body-actions']" class="section-body-actions">
-						<slot name="body-actions" />
+					<div v-if="$slots.bodyActions" class="section-body-actions">
+						<slot name="bodyActions" />
 					</div>
 					<div v-if="showSaveButton && saveInFooter" class="section-footer">
 						<NcButton

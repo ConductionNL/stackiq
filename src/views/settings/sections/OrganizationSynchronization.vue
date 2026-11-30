@@ -34,7 +34,7 @@
 		@save="saveConfiguration">
 		<!-- Board SkInstellingenGegevens: the sync button in the card body, Save in
 		     the footer; the status refreshes from the card's own buttons. -->
-		<template #body-actions>
+		<template #bodyActions>
 			<NcButton
 				variant="secondary"
 				:disabled="loading || performingSync"

@@ -38,7 +38,7 @@ const stubs = {
 	AlwaysVisibleSection: {
 		props: ['showRefreshButton', 'saveInFooter'],
 		emits: ['save', 'refresh'],
-		template: '<section :data-refresh="String(!!showRefreshButton)" :data-footer-save="String(!!saveInFooter)"><button data-testid="save" @click="$emit(\'save\')" /><slot /><div data-testid="body-actions"><slot name="body-actions" /></div></section>',
+		template: '<section :data-refresh="String(!!showRefreshButton)" :data-footer-save="String(!!saveInFooter)"><button data-testid="save" @click="$emit(\'save\')" /><slot /><div data-testid="body-actions"><slot name="bodyActions" /></div></section>',
 	},
 	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
 	NcButton: {

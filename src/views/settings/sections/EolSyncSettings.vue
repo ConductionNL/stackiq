@@ -38,7 +38,7 @@
 		:saveInFooter="true"
 		@save="saveConfig">
 		<!-- Board SkInstellingenGegevens: "Sync now" in the card body, Save in the footer. -->
-		<template #body-actions>
+		<template #bodyActions>
 			<NcButton variant="secondary" :disabled="syncing" @click="triggerSync">
 				<template #icon>
 					<NcLoadingIcon v-if="syncing" :size="20" />

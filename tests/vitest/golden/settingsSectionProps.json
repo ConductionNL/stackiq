@@ -50,6 +50,11 @@
 			"default": "Save",
 			"required": false
 		},
+		"saveInFooter": {
+			"type": "Boolean",
+			"default": false,
+			"required": false
+		},
 		"saving": {
 			"type": "Boolean",
 			"default": false,

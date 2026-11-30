@@ -41,7 +41,7 @@ describe('AlwaysVisibleSection header actions', () => {
 	it('render body actions under the content and Save in a footer, not in the title row, when saveInFooter is set', async () => {
 		const wrapper = mount(AlwaysVisibleSection, {
 			props: { name: 'Organisation sync', showSaveButton: true, saveInFooter: true, canSave: true, saveButtonText: 'Save' },
-			slots: { default: '<p class="probe-content">Status</p>', 'body-actions': '<button class="probe-sync">Sync now</button>' },
+			slots: { default: '<p class="probe-content">Status</p>', bodyActions: '<button class="probe-sync">Sync now</button>' },
 		})
 		const content = wrapper.find('.section-content')
 		const body = content.find('.section-body-actions')
