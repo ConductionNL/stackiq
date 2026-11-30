@@ -338,6 +338,28 @@ class FederationServiceTest extends TestCase {
 	}//end testPullAllPeersRefusesWhenDisabled()
 
 	/**
+	 * Pulling one peer refuses while off, without OpenCatalogi, or for a peer
+	 * that is not subscribed, and never reports to integriq.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 *
+	 * @return void
+	 */
+	public function testPullOnePeerRefusesWhatItMayNotFetch(): void {
+		$this->appManager->method('getInstalledApps')->willReturn([]);
+		$this->store['federation_peers'] = json_encode([self::PEER]);
+		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports->expects($this->never())->method('federationPulled');
+		$service = $this->service(reports: $reports);
+		$this->container->expects($this->never())->method('get');
+
+		$this->assertSame(expected: ['ok' => false, 'reason' => 'federation disabled', 'peers' => []], actual: $service->pullOnePeer(peerUrl: self::PEER));
+
+		$this->store['federation_enabled'] = true;
+		$this->assertSame(expected: ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []], actual: $service->pullOnePeer(peerUrl: self::PEER));
+	}//end testPullOnePeerRefusesWhatItMayNotFetch()
+
+	/**
 	 * A blocked peer host is refused before anything is fetched.
 	 *
 	 * @return void

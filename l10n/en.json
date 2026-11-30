@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Pulled {address}": "Pulled {address}",
+        "Could not pull {address}": "Could not pull {address}",
         "Announced": "Announced",
         "Remove peer?": "Remove peer?",
         "Peer": "Peer",
