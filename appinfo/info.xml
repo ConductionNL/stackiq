@@ -404,6 +404,11 @@ Vrij en open source onder de EUPL-licentie.
 		     saved without. Writes only link properties that differ; a second run
 		     writes nothing. dry-run reports without writing. -->
 		<command>OCA\Stackiq\Command\GemmaStandardLinksCommand</command>
+		<!-- Copy each organisation's own catalogue facts onto its organisation
+		     profile (catalogOrganization), before openregister:organisations:adopt
+		     moves the identity onto the shared organisation. Dry run by default;
+		     only fills empty profile values. -->
+		<command>OCA\Stackiq\Command\OrganisationProfilesCommand</command>
 	</commands>
 
 	<settings>
