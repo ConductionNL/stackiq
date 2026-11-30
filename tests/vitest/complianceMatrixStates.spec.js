@@ -7,7 +7,7 @@
  * task 4): verified, claimed, does not meet and unknown, the summary counts, and
  * the compliance list's Result column.
  *
- * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
+ * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
  */
 
 import { describe, expect, it } from 'vitest'

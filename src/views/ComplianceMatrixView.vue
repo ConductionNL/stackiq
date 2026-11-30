@@ -603,7 +603,7 @@ export default {
 		 * How many cells are in each state, for the summary under the legend.
 		 *
 		 * @return {{verified: number, claimed: number, notMet: number, none: number}} The counts.
-		 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
+		 * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
 		 */
 		cellCounts() {
 			return countCellStates(this.matrix)
