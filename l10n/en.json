@@ -2564,6 +2564,10 @@
         "Brings the standards of every application in line with their compliance claims in one run": "Brings the standards of every application in line with their compliance claims in one run",
         "The catalogue register is not configured yet, so there is nothing to update.": "The catalogue register is not configured yet, so there is nothing to update.",
         "Compliance claims": "Compliance claims",
-        "Update all": "Update all"
+        "Update all": "Update all",
+        "ArchiMate import and export": "ArchiMate import and export",
+        "Open Group exchange format, opens in Archi and other modelling tools": "Open Group exchange format, opens in Archi and other modelling tools",
+        "{file} is being imported": "{file} is being imported",
+        "ArchiMate exchange file": "ArchiMate exchange file"
     }
 }

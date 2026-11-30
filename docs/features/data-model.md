@@ -47,4 +47,4 @@ Open **Applications**, then **Applications in use**, and open the application. E
 
 ## Importing a newer GGM
 
-The GGM arrives with the GEMMA release: its 503 entities and the relations between them are part of the GEMMA architecture model. To use a newer GGM, download its AMEFF file and ask a Nextcloud admin to import it in the stackiq admin settings, under **ArchiMate Import/Export**, as they would import a GEMMA release. The import updates the GGM entities and leaves the entities your organisation added alone. The AMEFF file carries entities and relations but no attributes, so GGM entities show none.
+The GGM arrives with the GEMMA release: its 503 entities and the relations between them are part of the GEMMA architecture model. To use a newer GGM, download its AMEFF file and ask a Nextcloud admin to import it in the stackiq admin settings, on the **Data** tab, under **ArchiMate import and export** (Import file), as they would import a GEMMA release. The import updates the GGM entities and leaves the entities your organisation added alone. The AMEFF file carries entities and relations but no attributes, so GGM entities show none.

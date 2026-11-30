@@ -1953,7 +1953,7 @@ OC.L10N.register(
         "Objects successfully migrated!": "Objecten gemigreerd!",
         "Or manually configure each schema ID in the register settings": "Of stel elk schema-ID handmatig in bij de registerinstellingen",
         "Organization ArchiMate file exported for {organization}": "ArchiMate-bestand van de organisatie geëxporteerd voor {organization}",
-        "Organization Export": "Organisatie-export",
+        "Organization Export": "Organisatie exporteren",
         "Organization export failed": "Organisatie-export mislukt",
         "Organization export failed: {message}": "Organisatie-export mislukt: {message}",
         "Organization:": "Organisatie:",
@@ -2584,7 +2584,11 @@ OC.L10N.register(
         "Update standards in bulk": "Standaarden in bulk bijwerken",
         "Brings the standards of every application in line with their compliance claims in one run": "Brengt de standaarden van alle applicaties in één keer in lijn met hun compliance-claims",
         "The catalogue register is not configured yet, so there is nothing to update.": "Het catalogusregister is nog niet ingesteld, dus er is niets bij te werken.",
-        "Update all": "Alles bijwerken"
+        "Update all": "Alles bijwerken",
+        "ArchiMate import and export": "ArchiMate importeren en exporteren",
+        "Open Group exchange format, opens in Archi and other modelling tools": "Open Group exchange format, te openen in Archi en andere modelleertools",
+        "{file} is being imported": "{file} wordt geïmporteerd",
+        "ArchiMate exchange file": "ArchiMate-uitwisselbestand"
     },
     "nplurals=2; plural=(n != 1);"
 )
