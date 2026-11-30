@@ -43,7 +43,7 @@ final class ConceptOrganisatiesWidgetPanelTest extends TestCase {
 
 		$widget = new ConceptOrganisatiesWidget($l10n, $this->createMock(IURLGenerator::class));
 
-		self::assertSame('Concept organisaties', $widget->getTitle());
+		self::assertSame(expected: 'Concept organisaties', actual: $widget->getTitle());
 	}//end testTheTitleIsTranslated()
 
 	/**
