@@ -39,7 +39,7 @@ vi.mock('../../src/utils/adminApi.js', async (importOriginal) => ({
 const { default: FederationSettings } = await import('../../src/views/settings/sections/FederationSettings.vue')
 
 const stubs = {
-	AlwaysVisibleSection: { template: '<section><slot name="header-actions" /><slot /></section>' },
+	AlwaysVisibleSection: { template: '<section><slot name="header-actions" /><slot /><slot name="bodyActions" /></section>' },
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcEmptyContent: { props: ['name'], template: '<div data-testid="empty"><slot name="icon" />{{ name }}</div>' },
 	NcButton: {
@@ -66,6 +66,7 @@ async function mountSettings(status) {
 	return wrapper
 }
 
+const pullButton = (wrapper) => wrapper.find('[data-testid="federation-pull"]')
 const button = (wrapper, variant) => wrapper.find(`button[data-variant="${variant}"]`)
 
 /**
@@ -90,14 +91,14 @@ describe('FederationSettings while a request runs', () => {
 
 	it('spins Pull now until the pull answers', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: [{ url: 'https://a.example', failures: 0 }] })
-		expect(button(wrapper, 'primary').find('.sync').exists()).toBe(true)
+		expect(pullButton(wrapper).find('.sync').exists()).toBe(true)
 
-		await button(wrapper, 'primary').trigger('click')
-		expect(button(wrapper, 'primary').find('.spinner').exists()).toBe(true)
-		expect(button(wrapper, 'primary').attributes('disabled')).toBe('')
+		await pullButton(wrapper).trigger('click')
+		expect(pullButton(wrapper).find('.spinner').exists()).toBe(true)
+		expect(pullButton(wrapper).attributes('disabled')).toBe('')
 
 		await releaseAll()
-		expect(button(wrapper, 'primary').find('.sync').exists()).toBe(true)
+		expect(pullButton(wrapper).find('.sync').exists()).toBe(true)
 	})
 
 	it('spins Add until the peer is stored', async () => {

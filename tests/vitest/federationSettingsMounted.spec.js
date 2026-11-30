@@ -45,7 +45,7 @@ const { default: FederationSettings } = await import('../../src/views/settings/s
 const stubs = {
 	AlwaysVisibleSection: {
 		emits: ['refresh'],
-		template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /></section>',
+		template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /><div v-if="$slots.bodyActions" data-testid="footer"><slot name="bodyActions" /></div></section>',
 	},
 	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
 	NcEmptyContent: { props: ['name'], template: '<div data-testid="empty">{{ name }}</div>' },
@@ -79,7 +79,7 @@ async function mountSettings(status) {
 	return wrapper
 }
 
-const pullButton = (wrapper) => wrapper.find('[data-testid="header"] button')
+const pullButton = (wrapper) => wrapper.find('[data-testid="footer"] [data-testid="federation-pull"]')
 const addButton = (wrapper) => wrapper.find('[data-variant="secondary"]')
 
 beforeEach(() => {
@@ -93,7 +93,7 @@ describe('FederationSettings mounted', () => {
 		const wrapper = await mountSettings({ available: false, peers: PEERS })
 
 		expect(wrapper.find('[data-note="warning"]').text()).toContain('Federation is unavailable')
-		expect(pullButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(pullButton(wrapper).exists()).toBe(false)
 		expect(wrapper.text()).toContain('No directory configured')
 	})
 

@@ -31,24 +31,6 @@
 		:refreshing="loading"
 		:refreshButtonText="t('stackiq', 'Refresh status')"
 		@refresh="loadStatus">
-		<template #header-actions>
-			<NcButton
-				variant="primary"
-				:disabled="
-					!status.available
-					|| !status.enabled
-					|| pulling
-					|| status.peers.length === 0
-				"
-				@click="triggerPull">
-				<template #icon>
-					<NcLoadingIcon v-if="pulling" :size="20" />
-					<Sync v-else :size="20" />
-				</template>
-				{{ t('stackiq', 'Pull now') }}
-			</NcButton>
-		</template>
-
 		<!-- Availability banner. -->
 		<NcNoteCard v-if="!status.available" type="warning">
 			{{
@@ -86,6 +68,15 @@
 			</p>
 		</div>
 
+		<!-- Board SkInstellingenUitwisseling: the Herkomst line, fetched objects
+		     carry the name of the catalogue they came from. -->
+		<dl class="federation-facts">
+			<dt>{{ t('stackiq', 'Origin') }}</dt>
+			<dd data-testid="federation-origin">
+				{{ originText }}
+			</dd>
+		</dl>
+
 		<div class="federation-directory">
 			<h3>{{ t('stackiq', 'Directory') }}</h3>
 			<p class="help-text">
@@ -93,8 +84,9 @@
 			</p>
 		</div>
 
-		<!-- Add-peer control. -->
-		<div class="federation-add-peer">
+		<!-- Add-peer control: open from Add peer under the table (board
+		     SkInstellingenUitwisseling), and always open while no peer is subscribed. -->
+		<div v-if="addFormShown" class="federation-add-peer" data-testid="federation-add-peer">
 			<h3>{{ t('stackiq', 'Add a federation peer') }}</h3>
 			<p class="help-text">
 				{{
@@ -234,6 +226,35 @@
 			</div>
 		</div>
 
+		<!-- Board SkInstellingenUitwisseling: Add peer and Pull now under the table. -->
+		<template v-if="status.available" #bodyActions>
+			<NcButton
+				variant="secondary"
+				data-testid="federation-open-add"
+				:disabled="addFormShown"
+				@click="openAddPeer">
+				<template #icon>
+					<Plus :size="20" />
+				</template>
+				{{ t('stackiq', 'Add peer') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				data-testid="federation-pull"
+				:disabled="
+					!status.enabled
+					|| pulling
+					|| status.peers.length === 0
+				"
+				@click="triggerPull">
+				<template #icon>
+					<NcLoadingIcon v-if="pulling" :size="20" />
+					<Sync v-else :size="20" />
+				</template>
+				{{ t('stackiq', 'Pull now') }}
+			</NcButton>
+		</template>
+
 		<!-- Last manual-pull result. -->
 		<NcNoteCard v-if="pullSummary" type="success">
 			{{ pullSummary }}
@@ -292,6 +313,7 @@ export default defineComponent({
 			switching: false,
 			removingUrl: null,
 			newPeerUrl: '',
+			addOpen: false,
 			pullSummary: '',
 			status: {
 				available: false,
@@ -306,6 +328,32 @@ export default defineComponent({
 	},
 
 	computed: {
+		/**
+		 * Whether the add-peer field shows: opened from Add peer, or while no
+		 * peer is subscribed yet.
+		 *
+		 * @return {boolean} True when the field shows.
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		addFormShown() {
+			return this.addOpen || this.status.peers.length === 0
+		},
+
+		/**
+		 * The board's Herkomst line: fetched objects show their source, named
+		 * after the first subscribed peer when there is one.
+		 *
+		 * @return {string} The line.
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		originText() {
+			const peer = this.status.peers.find((p) => p && p.name)
+			if (!peer) {
+				return t('stackiq', 'Fetched objects show the catalogue they came from')
+			}
+			return t('stackiq', 'Fetched objects show their source, for example "From: {name}"', { name: peer.name })
+		},
+
 		/**
 		 * Whether this catalog is registered with the directory, and if not why.
 		 *
@@ -409,6 +457,16 @@ export default defineComponent({
 		},
 
 		/**
+		 * Open the add-peer field from the Add peer button under the table.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		openAddPeer() {
+			this.addOpen = true
+		},
+
+		/**
 		 * Add the entered peer URL to the federation allowlist.
 		 *
 		 * @return {Promise<void>}
@@ -427,6 +485,7 @@ export default defineComponent({
 				})
 				showSuccess(t('stackiq', 'Peer added'))
 				this.newPeerUrl = ''
+				this.addOpen = false
 				await this.loadStatus()
 			} catch (error) {
 				showError(t('stackiq', 'Could not add peer') + ': ' + error.message)
@@ -500,6 +559,21 @@ export default defineComponent({
 
 .federation-switch {
 	margin-bottom: calc(var(--default-grid-baseline) * 4);
+}
+
+.federation-facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 8px 16px;
+	margin: 0 0 calc(var(--default-grid-baseline) * 4);
+}
+
+.federation-facts dt {
+	color: var(--color-text-maxcontrast);
+}
+
+.federation-facts dd {
+	margin: 0;
 }
 
 .federation-registration--failed {
