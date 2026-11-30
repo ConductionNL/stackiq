@@ -1,0 +1,1593 @@
+{
+  "x-stackiq-fragment": {
+    "change": "bio-measures-shipped-and-not-met",
+    "source": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid (docs/maatregelen/index.md, BIO2 v2.0 working version, commit 7d97e0ee515d2923a4a120425c806442954e15db)",
+    "note": "Every overheidsmaatregel of BIO2 v2.0: code, category theme, measure text and source URL (attribution kept). name is the code; BIO2 has no BBN levels. Controls without an overheidsmaatregel and moved, merged and withdrawn numbers (Verplaatst, Zie, ondergebracht, Vervallen) are not measures and are left out. Seeds are matched on code: a measure an administrator entered with the same code is kept (OCA\\Stackiq\\Service\\Settings\\SeedNaturalKeys)."
+  },
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-01-01",
+          "version": "1.0.0"
+        },
+        "code": "5.01.01",
+        "name": "5.01.01",
+        "omschrijving": "De entiteit heeft een informatiebeveiligingsbeleid opgesteld en vastgesteld door het bestuur van de entiteit.\n\nDit beleid bevat ten minste de volgende punten:\n\n- De strategische uitgangspunten en randvoorwaarden die de entiteit hanteert voor informatiebeveiliging en in het bijzonder de inbedding in en afstemming op het algemene beveiligingsbeleid en het informatievoorzieningsbeleid.\n- De organisatie van de informatiebeveiligingsfunctie, waaronder verantwoordelijkheden, taken en bevoegdheden.\n- De toewijzing van de verantwoordelijkheden en samenhang van informatiebeveiliging voor ketens van informatiesystemen, de beveiliging van OT, privacybescherming en de verantwoordelijkheden voor de continuïteit van de taakuitvoering van entiteit (BCM) aan lijnmanagers.\n- De gemeenschappelijke betrouwbaarheidseisen en normen die op de entiteit van toepassing zijn.\n- De frequentie waarmee het informatiebeveiligingsbeleid wordt geëvalueerd.\n- De bevordering van het beveiligingsbewustzijn.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50101"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-01-02",
+          "version": "1.0.0"
+        },
+        "code": "5.01.02",
+        "name": "5.01.02",
+        "omschrijving": "Het informatiebeveiligingsbeleid wordt minimaal jaarlijks en in aansluiting bij de bestuurs- en Planning & Control (P&C)cycli en externe ontwikkelingen beoordeeld en zo nodig bijgesteld.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-02-01",
+          "version": "1.0.0"
+        },
+        "code": "5.02.01",
+        "name": "5.02.01",
+        "omschrijving": "Het bestuur van de entiteit heeft vastgelegd en vastgesteld:\n\n-  wat de verantwoordelijkheden en rollen zijn voor informatiebeveiliging, privacybescherming, operationele technologie (OT), bedrijfscontinuïteitsmanagement (BCM) binnen haar entiteit;\n-  de samenhang voor informatiebeveiliging, de beveiliging van OT, de continuïteit van de taakuitvoering en BCM van de entiteit.\n\nBij het definiëren en toewijzen van rollen en verantwoordelijkheden is specifieke aandacht voor het adequaat afhandelen van incidenten.\n\nLijnmanagers en proceseigenaren die verantwoordelijk zijn voor bedrijfsmiddelen zijn ook verantwoordelijk voor de behandeling van risico’s die op die bedrijfsmiddelen van toepassing zijn.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-02-02",
+          "version": "1.0.0"
+        },
+        "code": "5.02.02",
+        "name": "5.02.02",
+        "omschrijving": "Er is een CISO aangesteld die bevoegd is om zelfstandig en onafhankelijk te adviseren en te rapporteren aan het bestuur over de staat van informatiebeveiliging.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50202"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-04-01",
+          "version": "1.0.0"
+        },
+        "code": "5.04.01",
+        "name": "5.04.01",
+        "omschrijving": "Het bestuur en de werknemers volgen regelmatig scholing, om cyberbeveiligingsrisico’s te herkennen en te voorkomen en te weten wat men moet doen als er een informatiebeveiligingsincident is.\n\nDaarbij tonen bestuurders aan dat zij voldoende kennis en vaardigheden hebben om de gevolgen van informatiebeveiligingsrisico’s te beoordelen op de diensten en/of producten die de entiteit levert.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50401"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-05-01",
+          "version": "1.0.0"
+        },
+        "code": "5.05.01",
+        "name": "5.05.01",
+        "omschrijving": "De entiteit heeft uitgewerkt welke functionarissen met welke (overheids)instanties en toezichthouders formele contacten hebben over informatiebeveiliging.\n\nDit overzicht wordt ten minste jaarlijks geactualiseerd.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50501"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-08-01",
+          "version": "1.0.0"
+        },
+        "code": "5.08.01",
+        "name": "5.08.01",
+        "omschrijving": "Bij nieuwe informatiesystemen en bij significante wijzigingen op bestaande informatiesystemen wordt een expliciete risicoafweging op basis van een vastgestelde risicomanagementmethodiek uitgevoerd, om risico’s te identificeren en in voldoende mate te beheersen en ook voor het vaststellen van de beveiligingseisen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-09-01",
+          "version": "1.0.0"
+        },
+        "code": "5.09.01",
+        "name": "5.09.01",
+        "omschrijving": "Er is een inventaris van bedrijfsmiddelen die van belang zijn voor informatieverwerking, met inbegrip van OT.\n\nDe inventaris omvat alle eigenschappen die nodig zijn voor het beheer en onderhoud.\nIn de inventaris zijn ook opgenomen: bedrijfsmiddelen op afstand, cloud-omgevingen en bedrijfsmiddelen die regelmatig zijn verbonden met de netwerkinfrastructuur maar niet onder controle van de entiteit staan.\n\nDe volledigheid en actualiteit van de inventaris wordt periodiek gecontroleerd met tussenpozen die passend zijn voor de frequentie waarmee wijzigingen optreden.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#50901"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-10-02",
+          "version": "1.0.0"
+        },
+        "code": "5.10.02",
+        "name": "5.10.02",
+        "omschrijving": "De gedragsregels voor het gebruik van bedrijfsmiddelen zijn voor extern personeel en vrijwilligers in het contract vastgelegd volgens de huisregels of interne gedragsregels.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51002"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-10-03",
+          "version": "1.0.0"
+        },
+        "code": "5.10.03",
+        "name": "5.10.03",
+        "omschrijving": "Alle medewerkers zijn aantoonbaar gewezen op de gedragsregels voor het gebruik van bedrijfsmiddelen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51003"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-12-01",
+          "version": "1.0.0"
+        },
+        "code": "5.12.01",
+        "name": "5.12.01",
+        "omschrijving": "Informatie in alle informatiesystemen wordt met een expliciete risicoafweging geclassificeerd.\n\nHierbij wordt gebruik gemaakt van een vastgestelde impactclassificatiemethodiek die onderdeel is van de vastgestelde risicomanagementmethodiek.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-14-01",
+          "version": "1.0.0"
+        },
+        "code": "5.14.01",
+        "name": "5.14.01",
+        "omschrijving": "De entiteit voldoet aan de voor de overheid verplichte open standaarden, in elk geval voor internetfacing-informatiesystemen, e-mailberichtenverkeer en geavanceerde en gekwalificeerde elektronische handtekeningen.\n\nVoor internetfacing-informatiesystemen en e-mailberichtenverkeer wordt hierop gestuurd met de metingen van internet.nl. Daarbij dienen alle onderdelen te worden ingesteld zodat een optimale beveiliging wordt bereikt zonder afbreuk te doen aan de functionaliteit van de geboden dienst.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51401"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-14-02",
+          "version": "1.0.0"
+        },
+        "code": "5.14.02",
+        "name": "5.14.02",
+        "omschrijving": "Bij publiek toegankelijke websites wordt gebruikgemaakt van publiek vertrouwde TLS-certificaten.\n\nDeze certificaten worden tijdig en geautomatiseerd aangevraagd, beheerd, vernieuwd en ingetrokken.\n\nUit een risicoanalyse kan blijken dat een hoger validatieniveau (OV of EV) nodig is. (Zie ook overheidsmaatregelen 8.24.01 t/m 8.24.05).",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51402"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-14-04",
+          "version": "1.0.0"
+        },
+        "code": "5.14.04",
+        "name": "5.14.04",
+        "omschrijving": "Van alle internetfacing-informatiesystemen, websites, IP-adressen, domeinnamen en API's wordt een actuele registratie bijgehouden.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51404"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-14-05",
+          "version": "1.0.0"
+        },
+        "code": "5.14.05",
+        "name": "5.14.05",
+        "omschrijving": "Publiek toegankelijke websites worden bekend gemaakt via het Register Internetdomeinen Overheid (RIO).\n\nDeze informatie wordt ten minste iedere zes maanden geactualiseerd.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51405"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-15-01",
+          "version": "1.0.0"
+        },
+        "code": "5.15.01",
+        "name": "5.15.01",
+        "omschrijving": "Toegang tot een vertrouwde zone is toegestaan in twee situaties:\n\n1. vanaf geauthentiseerde apparatuur of;\n2. vanuit programmatuur die draait binnen een veilige schil.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51501"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-16-01",
+          "version": "1.0.0"
+        },
+        "code": "5.16.01",
+        "name": "5.16.01",
+        "omschrijving": "Er is een sluitende formele registratie- en afmeldprocedure voor het beheren van gebruikersidentificaties.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51601"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-16-02",
+          "version": "1.0.0"
+        },
+        "code": "5.16.02",
+        "name": "5.16.02",
+        "omschrijving": "Het gebruiken van groepsaccounts is niet toegestaan, tenzij de proceseigenaar dit motiveert, vastlegt en afstemt met de CISO.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51602"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-17-01",
+          "version": "1.0.0"
+        },
+        "code": "5.17.01",
+        "name": "5.17.01",
+        "omschrijving": "De entiteit past multi-factorauthenticatie (MFA) ten minste toe voor het primaire aanloggen op de digitale werkomgeving, bij accounts voor via het internet bereikbare voorzieningen en accounts die beheerrechten hebben en in andere situaties waar uit de risicoanalyse blijkt dat dit een passende oplossing is.\n\nDe entiteit past MFA toe in deze twee vormen:\n\n1. Wachtwoordloze toegang, zoals een pincode in combinatie met een hardware token of persoonlijk uniek certificaat (passkey).\n2. Wachtwoordtoegang in combinatie met minimaal een tweede factor.\n\nIndien MFA niet mogelijk is voor deze accounts, worden andere mitigerende maatregelen genomen.\n\nBij het nemen van mitigerende maatregelen wordt de CISO betrokken.\n\nDe proceseigenaar keurt de mitigerende maatregelen goed.\n\nWaar mogelijk en veilig wordt MFA gecombineerd toegepast met federatieve authenticatievoorzieningen, zoals Single Sign On en een Stepping Stone-oplossing.\n\nVoor beheer en monitoring van authenticatiegegevens:\n\n- wordt authenticatie-informatie uitgegeven met formele vastgestelde procedures, nadat de identiteit van de gebruiker met voldoende zekerheid is vastgesteld;\n- worden Use Cases voor misbruik van authenticatiegegevens gedefinieerd, worden deze gemonitord en wordt passende actie ondernomen bij het optreden ervan. Deze Use Cases omvatten in ieder geval inlogpogingen van ongebruikelijke plekken en pieken in mislukte inlogpogingen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51701"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-17-02",
+          "version": "1.0.0"
+        },
+        "code": "5.17.02",
+        "name": "5.17.02",
+        "omschrijving": "De entiteit biedt aan alle medewerkers een wachtwoordmanager of vergelijkbare oplossing aan.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51702"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-17-03",
+          "version": "1.0.0"
+        },
+        "code": "5.17.03",
+        "name": "5.17.03",
+        "omschrijving": "Eisen aan wachtwoorden worden geautomatiseerd afgedwongen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51703"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-18-01",
+          "version": "1.0.0"
+        },
+        "code": "5.18.01",
+        "name": "5.18.01",
+        "omschrijving": "Het maken en aanpassen van accounts met bijzondere rechten wordt gemonitord.\nIndien deze wijzigingen ongeautoriseerd zijn, is dit een informatiebeveiligingsincident en wordt dat als zodanig vastgelegd en afgehandeld.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-18-02",
+          "version": "1.0.0"
+        },
+        "code": "5.18.02",
+        "name": "5.18.02",
+        "omschrijving": "Alle uitgegeven toegangsrechten worden minimaal eenmaal per jaar beoordeeld. Een risicoafweging bepaalt of dit sneller moet.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51802"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-19-01",
+          "version": "1.0.0"
+        },
+        "code": "5.19.01",
+        "name": "5.19.01",
+        "omschrijving": "Bij offerteaanvragen waar informatie(voorziening) een rol speelt, zijn informatiebeveiligingseisen waaronder de beschikbaarheid, integriteit en vertrouwelijkheid, onderdeel van het hele pakket aan inkoopeisen.\n\nDe informatiebeveiligingseisen zijn gebaseerd op een expliciete risicoafweging.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#51901"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-01",
+          "version": "1.0.0"
+        },
+        "code": "5.20.01",
+        "name": "5.20.01",
+        "omschrijving": "De beveiligingseisen uit de offerteaanvraag worden expliciet opgenomen in (inkoop)contracten waar de verwerking van informatie een rol speelt.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52001"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-02",
+          "version": "1.0.0"
+        },
+        "code": "5.20.02",
+        "name": "5.20.02",
+        "omschrijving": "Waar mogelijk worden algemene voorwaarden van leveranciers expliciet uitgesloten en worden eventueel aanvullende voorwaarden opgenomen.\nAls uitsluiten niet mogelijk is, worden risico’s beoordeeld.\n\nExpliciet is gemaakt welke consequenties geaccepteerd worden, welke gemitigeerd zijn en welke voorwaarden niet of nooit geaccepteerd worden bij het aangaan van de overeenkomst.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52002"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-03",
+          "version": "1.0.0"
+        },
+        "code": "5.20.03",
+        "name": "5.20.03",
+        "omschrijving": "In het inkoopcontract wordt opgenomen dat de leverancier aantoont dat hij aan alle gestelde eisen voldoet in opzet, bestaan en werking, op basis van onderzoeken van onafhankelijke derden.\n\nDeze onderzoeken hebben een scope die dekkend is voor de gecontracteerde dienstverlening. Hierbij is expliciet aandacht voor de toeleveringsketen en hoe de leverancier zijn leveranciersmanagement ingeregeld heeft, zie overheidsmaatregel 5.21.01.\n\nDit toont de leverancier jaarlijks opnieuw aan.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52003"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-04",
+          "version": "1.0.0"
+        },
+        "code": "5.20.04",
+        "name": "5.20.04",
+        "omschrijving": "De entiteit voert zelfstandig onderzoek uit, ook ter validatie van de rapportages die de leverancier aanlevert.\n\nOm dit mogelijk te maken, wordt expliciet opgenomen dat er een mogelijkheid is voor een externe audit.\n\nIndien uit het voorgaande restrisico’s volgen, beheerst de entiteit deze door het toepassen van zijn vastgestelde risicomanagementmethodiek.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52004"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-05",
+          "version": "1.0.0"
+        },
+        "code": "5.20.05",
+        "name": "5.20.05",
+        "omschrijving": "Onderdeel van de afspraken is dat de leverancier transparant is over kwetsbaarheden in de dienstverlening en informatiebeveiligingsincidenten waaronder datalekken.\nDit stelt de entiteit in staat om passend te reageren onder meer door te rapporteren en mitigerende maatregelen te nemen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52005"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-20-06",
+          "version": "1.0.0"
+        },
+        "code": "5.20.06",
+        "name": "5.20.06",
+        "omschrijving": "Voordat een contract wordt afgesloten, wordt in een risicoafweging bepaald of de afhankelijkheid van een leverancier beheersbaar is.\n\nEen vast onderdeel van het contract is een expliciete uitwerking van de exit-strategie.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52006"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-21-02",
+          "version": "1.0.0"
+        },
+        "code": "5.21.02",
+        "name": "5.21.02",
+        "omschrijving": "Voorafgaand aan het afsluiten van de overeenkomst geeft de leverancier inzicht in de keten van toeleveranciers en eventuele risico’s daarin.\nDe entiteit beoordeelt of de risico’s acceptabel zijn.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-21-03",
+          "version": "1.0.0"
+        },
+        "code": "5.21.03",
+        "name": "5.21.03",
+        "omschrijving": "De entiteit borgt dat de beveiligingseisen aan de leverancier onverminderd van toepassing zijn op de keten van toeleveranciers, tenzij die eisen niet relevant zijn gezien de aard van de dienstverlening door de toeleverancier.\n\nIndien informatiebeveiligingseisen zijn uitgesloten, maakt de leverancier dat inzichtelijk, inclusief een onderbouwing.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52103"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-21-04",
+          "version": "1.0.0"
+        },
+        "code": "5.21.04",
+        "name": "5.21.04",
+        "omschrijving": "Gedurende de looptijd geeft de leverancier veranderingen in de keten van toeleveranciers door, inclusief risico’s daarin. Dit omvat minimaal kwetsbaarheden en informatiebeveiligingsincidenten die de dienstverlening aan de entiteit kunnen raken.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52104"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-21-05",
+          "version": "1.0.0"
+        },
+        "code": "5.21.05",
+        "name": "5.21.05",
+        "omschrijving": "De beveiliging van toeleveringsketens is onderdeel van de risicoanalyse voor de entiteit. In de risicoanalyse wordt rekening gehouden met:\n\n- specifieke kwetsbaarheden van elke rechtstreekse leverancier en dienstverlener;\n- de algemene kwaliteit van de producten;\n- de cyberbeveiligingspraktijken van hun leveranciers en dienstverleners, met inbegrip van hun veilige ontwikkelingsprocedures.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52105"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-22-01",
+          "version": "1.0.0"
+        },
+        "code": "5.22.01",
+        "name": "5.22.01",
+        "omschrijving": "Op basis van het door de leverancier aangeleverde bewijsmateriaal, zie overheidsmaatregel 5.20.03, is de proceseigenaar verantwoordelijk voor:\n\n- het jaarlijks beoordelen dat de leverancier voldoet aan de gestelde informatiebeveiligingseisen;\n- het vaststellen van eventuele beveiligingsrisico’s;\n- het (laten) nemen van mitigerende maatregelen en het accepteren van rest-risico’s.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-22-02",
+          "version": "1.0.0"
+        },
+        "code": "5.22.02",
+        "name": "5.22.02",
+        "omschrijving": "De entiteit heeft een actuele registratie van leveranciers en afgesloten contracten.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52202"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-23-01",
+          "version": "1.0.0"
+        },
+        "code": "5.23.01",
+        "name": "5.23.01",
+        "omschrijving": "De entiteit stelt beleid op dat toeziet op het inventariseren, classificeren, selecteren, beoordelen en managen van Cloud Service Providers (CSP) en het beëindigen van dienstverlening door CSP’s en past dat toe.\n\nIn de inkoopcontracten wordt opgenomen welke situaties aanleiding kunnen geven tot ontbinding van het contract.\n\nWanneer zich belangrijke wijzigingen bij de leverancier optreden, beoordeel de risico’s daarvan en neem passende maatregelen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52301"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-01",
+          "version": "1.0.0"
+        },
+        "code": "5.24.01",
+        "name": "5.24.01",
+        "omschrijving": "Er is voor alle interne en externe medewerkers een toegankelijk meldloket waar informatiebeveiligingsincidenten kunnen worden gemeld en geregistreerd.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52401"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-02",
+          "version": "1.0.0"
+        },
+        "code": "5.24.02",
+        "name": "5.24.02",
+        "omschrijving": "Er is een meldprocedure waarin de taken en verantwoordelijkheden van het meldloket staan beschreven.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52402"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-03",
+          "version": "1.0.0"
+        },
+        "code": "5.24.03",
+        "name": "5.24.03",
+        "omschrijving": "De proceseigenaar is verantwoordelijk voor het (laten) oplossen van informatiebeveiligingsincidenten. De incidentmanagementfunctie coördineert bij domeinoverstijgende incidenten.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52403"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-04",
+          "version": "1.0.0"
+        },
+        "code": "5.24.04",
+        "name": "5.24.04",
+        "omschrijving": "De proceseigenaar rapporteert maandelijks de opvolging van informatiebeveiligingsincidenten aan de eindverantwoordelijke voor de bedrijfsvoering.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52404"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-05",
+          "version": "1.0.0"
+        },
+        "code": "5.24.05",
+        "name": "5.24.05",
+        "omschrijving": "In de procedure voor informatiebeveiligingsincidenten is er een verwijzing gemaakt naar de procedure voor crisisbeheersing.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52405"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-07",
+          "version": "1.0.0"
+        },
+        "code": "5.24.07",
+        "name": "5.24.07",
+        "omschrijving": "De incidentprocedure bevat ten minste:\n\n- dat wordt vastgesteld of voor een incident een wettelijke meldplicht geldt;\n- dat meldplichtige incidenten binnen de daarvoor geldende wettelijke termijnen worden gemeld bij de op grond van toepasselijke wet- en regelgeving aangewezen instanties, zoals het CSIRT en de AP;\n- dat relevante informatie die naar aanleiding van een melding wordt ontvangen, wordt beoordeeld en waar nodig wordt betrokken bij de risicobehandeling;\n- dat betrokkenen worden geïnformeerd indien en voor zover dit wettelijk is vereist.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52407"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-24-08",
+          "version": "1.0.0"
+        },
+        "code": "5.24.08",
+        "name": "5.24.08",
+        "omschrijving": "Een Coordinated Vulnerability Disclosure (CVD)-procedure is ingericht en gepubliceerd volgens de NCSC-leidraad of NEN-EN-ISO/IEC 29147:2020 Vulnerability disclosure.\n\nInformatie afkomstig uit de Coordinated Vulnerability Disclosure (CVD)-meldingen is onderdeel van de incidentrapportage.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52408"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-27-01",
+          "version": "1.0.0"
+        },
+        "code": "5.27.01",
+        "name": "5.27.01",
+        "omschrijving": "Informatiebeveiligingsincidenten worden geanalyseerd om achterliggende oorzaken vast te stellen, verbeteringen te realiseren, om zo toekomstige incidenten te voorkomen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52701"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-27-02",
+          "version": "1.0.0"
+        },
+        "code": "5.27.02",
+        "name": "5.27.02",
+        "omschrijving": "De analyses van informatiebeveiligingsincidenten, inclusief de achterliggende oorzaken en de verbeteringen worden breed gedeeld met relevante partners om herhaling en toekomstige incidenten te voorkomen.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52702"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-28-01",
+          "version": "1.0.0"
+        },
+        "code": "5.28.01",
+        "name": "5.28.01",
+        "omschrijving": "De bewaartermijn van een (vermoedelijk) informatiebeveiligingsincident en alle informatie om het incident te analyseren en op te lossen, is minimaal drie jaar.\nDit betreft onder meer de informatie benodigd voor de analyse waaronder logging, de oplossing en het advies.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#52801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-30-01",
+          "version": "1.0.0"
+        },
+        "code": "5.30.01",
+        "name": "5.30.01",
+        "omschrijving": "De proceseigenaar test jaarlijks continuïteitsplannen op werking, volledigheid en actualiteit, om de plannen te verbeteren.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#53001"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-30-02",
+          "version": "1.0.0"
+        },
+        "code": "5.30.02",
+        "name": "5.30.02",
+        "omschrijving": "Binnen de inventarisatie van beheersmaatregel 5.12 uit NEN-EN-ISO/IEC 27002:2022, identificeert de proceseigenaar kritieke systemen op basis van de vastgestelde risicomanagementmethodiek en een expliciete risicoafweging.\nDe proceseigenaar actualiseert dit overzicht ten minste eens per drie jaar.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#53002"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-33-01",
+          "version": "1.0.0"
+        },
+        "code": "5.33.01",
+        "name": "5.33.01",
+        "omschrijving": "De proceseigenaar heeft voor informatie(systemen) bewaartermijnen vastgesteld en ingericht, zodanig dat gegevens niet langer beschikbaar en toegankelijk zijn dan noodzakelijk voor het beperken van het aanvalsoppervlak en het beheersen van risico's bij datalekken\n\nDe proceseigenaar heeft deze termijnen ook praktisch ingeregeld en toetst periodiek de werking hiervan.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#53301"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-35-02",
+          "version": "1.0.0"
+        },
+        "code": "5.35.02",
+        "name": "5.35.02",
+        "omschrijving": "Er is een vastgesteld auditplan waarin jaarlijks keuzes worden gemaakt voor welke systemen welk soort beveiligingsaudits worden uitgevoerd.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#53502"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-5-36-01",
+          "version": "1.0.0"
+        },
+        "code": "5.36.01",
+        "name": "5.36.01",
+        "omschrijving": "In de P&C-cyclus en als onderdeel van de plan-do-check-act (PDCA)-cyclus wordt gerapporteerd over informatiebeveiliging onder coördinatie van de CISO.\nDit resulteert in een jaarlijks af te geven In Control Verklaring (ICV), of een vergelijkbaar instrument, over de gehele informatiebeveiliging van de entiteit.\nDe ICV of het vergelijkbare instrument kan ook onderdeel zijn van de formele verantwoording.",
+        "thema": "Organisatorische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#53601"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-01-01",
+          "version": "1.0.0"
+        },
+        "code": "6.01.01",
+        "name": "6.01.01",
+        "omschrijving": "Elke entiteit heeft een vastgesteld screeningsbeleid.\n\nBij indiensttreding en bij functiewijziging kan op basis van een risicoafweging een Verklaring Omtrent het Gedrag (VOG) gevraagd worden.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60101"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-02-01",
+          "version": "1.0.0"
+        },
+        "code": "6.02.01",
+        "name": "6.02.01",
+        "omschrijving": "Alle medewerkers (intern en extern) zijn bij hun aanstelling of functiewisseling gewezen op hun verantwoordelijkheden voor informatiebeveiliging.\n\nDe voor hen geldende regelingen en instructies voor informatiebeveiliging zijn eenvoudig toegankelijk.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-03-01",
+          "version": "1.0.0"
+        },
+        "code": "6.03.01",
+        "name": "6.03.01",
+        "omschrijving": "Alle medewerkers, lijnmanagers en bestuurders hebben de verantwoordelijkheid bedrijfsinformatie te beschermen.\nIedereen kent de regels van en verplichtingen voor informatiebeveiliging en daar waar relevant de speciale eisen voor gerubriceerde omgevingen.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60301"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-03-02",
+          "version": "1.0.0"
+        },
+        "code": "6.03.02",
+        "name": "6.03.02",
+        "omschrijving": "Alle medewerkers en contractanten die gebruikmaken van informatiesystemen en -diensten hebben binnen drie maanden na indiensttreding aantoonbaar een training I-bewustzijn succesvol gevolgd.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60302"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-03-03",
+          "version": "1.0.0"
+        },
+        "code": "6.03.03",
+        "name": "6.03.03",
+        "omschrijving": "Het management benadrukt bij aanstelling en interne overplaatsing en bijvoorbeeld in werkoverleggen of in personeelsgesprekken bij zijn medewerkers en contractanten\nhet belang van opleiding en training voor informatiebeveiliging.\nHet management stimuleert hen actief deze periodiek te volgen.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60303"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-03-04",
+          "version": "1.0.0"
+        },
+        "code": "6.03.04",
+        "name": "6.03.04",
+        "omschrijving": "In bewustwordingsprogramma’s komen gedragsaspecten van veilig mobiel werken aan de orde.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60304"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-03-05",
+          "version": "1.0.0"
+        },
+        "code": "6.03.05",
+        "name": "6.03.05",
+        "omschrijving": "Gebruikers zijn voorgelicht over de risico’s van surfgedrag en het klikken op onbekende links.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60305"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-6-08-01",
+          "version": "1.0.0"
+        },
+        "code": "6.08.01",
+        "name": "6.08.01",
+        "omschrijving": "Alle medewerkers (intern en extern) hebben aantoonbaar kennisgenomen van de meldingsprocedure van informatiebeveiligingsincidenten.",
+        "thema": "Mensgerichte maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#60801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-7-01-02",
+          "version": "1.0.0"
+        },
+        "code": "7.01.02",
+        "name": "7.01.02",
+        "omschrijving": "Kritieke informatie of informatiesystemen zijn alleen bereikbaar via ten minste twee opeenvolgende beveiligde zones.\n\n   Zie: Was-Wordt",
+        "thema": "Fysieke maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#70102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-7-07-01",
+          "version": "1.0.0"
+        },
+        "code": "7.07.01",
+        "name": "7.07.01",
+        "omschrijving": "Werkplekken en sessies worden automatisch vergrendeld wanneer de gebruiker de werkplek verlaat of na een ingestelde periode van inactiviteit.",
+        "thema": "Fysieke maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#70701"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-7-10-01",
+          "version": "1.0.0"
+        },
+        "code": "7.10.01",
+        "name": "7.10.01",
+        "omschrijving": "In de verwijderinstructie is opgenomen dat van verwijderbare media, die herbruikbaar zijn en de entiteit verlaten, de bedrijfsgevoelige inhoud onherstelbaar verwijderd is.",
+        "thema": "Fysieke maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#71001"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-7-10-02",
+          "version": "1.0.0"
+        },
+        "code": "7.10.02",
+        "name": "7.10.02",
+        "omschrijving": "Er wordt gecontroleerd of alle data op het medium onherstelbaar verwijderd is.\n\nHiervan wordt verslag gemaakt.\n\nEr wordt waar mogelijk gebruik gemaakt van producten waarvoor de Unit Weerbaarheid van het Nationaal Bureau voor Verbindingsbeveiliging (NBV) van de Algemene Inlichtingen- en Veiligheidsdienst (AIVD) een positief inzetadvies afgegeven heeft.",
+        "thema": "Fysieke maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#71002"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-7-10-03",
+          "version": "1.0.0"
+        },
+        "code": "7.10.03",
+        "name": "7.10.03",
+        "omschrijving": "Het gebruik van koeriers of transporteurs voor transport van geclassificeerde informatie voldoet aan vooraf opgestelde betrouwbaarheidseisen.",
+        "thema": "Fysieke maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#71003"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-01-01",
+          "version": "1.0.0"
+        },
+        "code": "8.01.01",
+        "name": "8.01.01",
+        "omschrijving": "Mobiele apparatuur is zo ingericht dat bedrijfsinformatie niet standaard op het gebruikersdevice wordt opgeslagen (‘zero footprint’). Als (near) zero footprint (nog) niet realiseerbaar is, biedt een mobiel apparaat de mogelijkheid om de toegang te beschermen met een toegangsbeveiligingsmechanisme met minimaal versleuteling van de gegevens.\n\nOp mobiele apparatuur is ‘wissen op afstand’ mogelijk.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80101"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-01-02",
+          "version": "1.0.0"
+        },
+        "code": "8.01.02",
+        "name": "8.01.02",
+        "omschrijving": "Bij de inzet van mobiele apparatuur zijn minimaal de volgende aspecten geïmplementeerd:\n\n- Het verbonden apparaat maakt deel uit van patchmanagement en hardening.\n- Er wordt gebruik gemaakt van Mobile Device Management (MDM)- of Mobile Application Management (MAM)-oplossingen. Het organisatiebeleid wordt op ieder verbonden apparaat blijvend afgedwongen.\n- Gebruikers tekenen een gebruikersovereenkomst voor mobiel werken, waarmee zij verklaren zich bewust te zijn van de gevaren van mobiel werken en verklaren dit veilig te zullen doen. Deze verklaring heeft betrekking op alle mobiele apparatuur die de medewerker zakelijk gebruikt.\n\nTen minste jaarlijks en bij significante wijzigingen wordt getoetst of deze drie aspecten worden nageleefd.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-02-01",
+          "version": "1.0.0"
+        },
+        "code": "8.02.01",
+        "name": "8.02.01",
+        "omschrijving": "De toegewezen of gebruikte speciale bevoegdheden worden in opzet, bestaan en werking minimaal ieder kwartaal beoordeeld.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-03-01",
+          "version": "1.0.0"
+        },
+        "code": "8.03.01",
+        "name": "8.03.01",
+        "omschrijving": "Er zijn maatregelen genomen die het fysiek en/of logisch isoleren van informatie met specifiek belang waarborgen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80301"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-03-02",
+          "version": "1.0.0"
+        },
+        "code": "8.03.02",
+        "name": "8.03.02",
+        "omschrijving": "Gebruikers kunnen alleen die informatie met specifiek belang inzien en verwerken die ze nodig hebben voor de uitoefening van hun taak.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80302"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-05-01",
+          "version": "1.0.0"
+        },
+        "code": "8.05.01",
+        "name": "8.05.01",
+        "omschrijving": "Voor het verlenen van toegang tot het netwerk aan externe leveranciers wordt vooraf een risicoafweging gemaakt.\nDe risicoafweging bepaalt onder welke voorwaarden en voor hoelang de leveranciers toegang krijgen. Uit een registratie blijkt hoe de rechten zijn toegekend.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80501"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-07-01",
+          "version": "1.0.0"
+        },
+        "code": "8.07.01",
+        "name": "8.07.01",
+        "omschrijving": "Het downloaden van bestanden is beheerst en beperkt op basis van het risico en need-of-use.\n\nDe antimalware-software beoordeelt altijd alle downloads.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80701"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-07-02",
+          "version": "1.0.0"
+        },
+        "code": "8.07.02",
+        "name": "8.07.02",
+        "omschrijving": "De gebruikte antimalware-software en bijbehorende herstelsoftware zijn actueel en wordt ondersteund door periodieke updates.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80702"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-07-03",
+          "version": "1.0.0"
+        },
+        "code": "8.07.03",
+        "name": "8.07.03",
+        "omschrijving": "De malwarescan wordt uitgevoerd op:\n\n- alle omgevingen, bijvoorbeeld op (mail)servers, (desktop)computers en bij de toegangsverlening tot het netwerk van de entiteit;\n- alle gedownloade content voorafgaand aan executie of opslag;\n- alle bestanden die via netwerken of via elke vorm van opslagmedium zijn ontvangen, vóór gebruik of opslag in de eigen omgeving.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80703"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-08-01",
+          "version": "1.0.0"
+        },
+        "code": "8.08.01",
+        "name": "8.08.01",
+        "omschrijving": "Als van een kwetsbaarheidswaarschuwing de kans op misbruik en de verwachte schade beide hoog zijn, worden passende mitigerende maatregelen onmiddellijk getroffen. Indien volledige mitigatie niet direct mogelijk is, worden op basis van een expliciete risicoafweging tijdelijke mitigerende maatregelen getroffen.\n\nIndien voor de kwetsbaarheid indicators of compromise beschikbaar zijn, wordt hierop gemonitord. Is er betrouwbare informatie dat de kwetsbaarheid actief wordt misbruikt en is het kwetsbare informatiesysteem bereikbaar vanuit een onvertrouwde zone, dan wordt onmiddellijk onderzocht of sprake is van mogelijke compromittering in de periode tot de volledige mitigatie.\n\nWorden indicators of compromise of andere sporen van misbruik in de eigen omgeving aangetroffen, dan vindt nader onderzoek plaats en wordt dit afgehandeld via het incidentbeheerproces.\n\nDe uitgevoerde risicoafwegingen en onderzoeksresultaten worden geëvalueerd en vastgelegd, inclusief wat op basis van de beschikbare informatie niet kon worden uitgesloten.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-08-02",
+          "version": "1.0.0"
+        },
+        "code": "8.08.02",
+        "name": "8.08.02",
+        "omschrijving": "Voor kwetsbaarheden die niet onder 8.08.01 vallen, heeft de entiteit beleid vastgesteld voor risicogestuurde prioritering en behandeling. Op basis van de inschaling van de kans op misbruik en de verwachte schade wordt bepaald welke mitigerende maatregelen, monitoring en onderzoek nodig zijn en binnen welke termijn deze worden getroffen. Hierbij wordt aangesloten bij een erkende inschalingsmethodiek.\n\nIndien volledige mitigatie niet direct mogelijk is, worden op basis van een expliciete risicoafweging tijdelijke mitigerende maatregelen getroffen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80802"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-08-03",
+          "version": "1.0.0"
+        },
+        "code": "8.08.03",
+        "name": "8.08.03",
+        "omschrijving": "De normtekst van 8.08.03 vervalt. De functie van deze maatregel, tijdelijke mitigatie op basis van een expliciete risicoafweging, is opgenomen in 8.08.01 en 8.08.02. Het nummer wordt niet opnieuw gebruikt.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80803"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-08-04",
+          "version": "1.0.0"
+        },
+        "code": "8.08.04",
+        "name": "8.08.04",
+        "omschrijving": "Informatiesystemen worden periodiek en ten minste jaarlijks gecontroleerd op technische naleving van beveiligingsnormen en de feitelijke veiligheidsstatus. De wijze en frequentie van controleren worden bepaald op basis van een risicoafweging, passend bij de classificatie, het dreigingsbeeld en het belang van het informatiesysteem.\n\nDe overweging welke methodiek wordt ingezet, van scans tot red teaming, maakt expliciet onderdeel uit van deze risicoafweging. Internetfacing-informatiesystemen worden continu automatisch gescand of getest op zwakheden en kwetsbaarheden.\n\nDe controle wordt aantoonbaar uitgevoerd; ten minste methode, bevindingen, beoordeling en opvolging worden vastgelegd. Onderdeel van de beoordeling is tevens de analyse van de root-cause en de verificatie of de kwetsbaarheid ook op andere systemen aanwezig is.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80804"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-08-05",
+          "version": "1.0.0"
+        },
+        "code": "8.08.05",
+        "name": "8.08.05",
+        "omschrijving": "Voor internetfacing-informatiesystemen wordt een penetratietest uitgevoerd bij ingebruikname of bij een majeure wijziging.\n\nAls uit de penetratietest bevindingen met een hoog risico komen die niet op een andere manier zijn gemitigeerd, mag het systeem niet in productie worden genomen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#80805"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-13-01",
+          "version": "1.0.0"
+        },
+        "code": "8.13.01",
+        "name": "8.13.01",
+        "omschrijving": "Er is een back-upbeleid waarin de eisen voor het bewaren en beschermen zijn gedefinieerd en vastgesteld.\nEr is speciale aandacht voor het beschermen van de back-up tegen ransomware-aanvallen en genomen maatregelen om de integriteit van de back-up te behouden.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81301"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-13-02",
+          "version": "1.0.0"
+        },
+        "code": "8.13.02",
+        "name": "8.13.02",
+        "omschrijving": "Op basis van een expliciete risicoafweging is bepaald wat het maximaal toegestane dataverlies is en wat de maximale hersteltijd is na een incident.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81302"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-13-03",
+          "version": "1.0.0"
+        },
+        "code": "8.13.03",
+        "name": "8.13.03",
+        "omschrijving": "Het back-upproces voorziet in de opslag van de back-up op een locatie, waarbij een incident op de ene locatie niet kan leiden tot schade op de andere.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81303"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-13-04",
+          "version": "1.0.0"
+        },
+        "code": "8.13.04",
+        "name": "8.13.04",
+        "omschrijving": "De herstelprocedure wordt minimaal jaarlijks getest of na een grote wijziging, om de goede werking te waarborgen als deze in noodgevallen uitgevoerd wordt.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81304"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-01",
+          "version": "1.0.0"
+        },
+        "code": "8.15.01",
+        "name": "8.15.01",
+        "omschrijving": "Een logregel bevat minimaal:\n\n- Actie: de gebeurtenis of handeling die heeft plaatsgevonden.\n- Object: waarop de gebeurtenis of handeling effect had (bijvoorbeeld welk bestand, proces of systeem).\n- Resultaat: het resultaat van de gebeurtenis of handeling.\n- Oorsprong: het apparaat of de netwerklocatie van waaruit de gebeurtenis of handeling in gang is gezet.\n- Actor: identificatie van de persoon die of het proces dat de gebeurtenis in gang heeft gezet.\n- Tijdstempel: datum en tijdstip waarop de gebeurtenis of handeling plaatsvond.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81501"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-02",
+          "version": "1.0.0"
+        },
+        "code": "8.15.02",
+        "name": "8.15.02",
+        "omschrijving": "Een logregel bevat nooit gegevens die tot het doorbreken van de beveiliging kunnen leiden.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81502"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-03",
+          "version": "1.0.0"
+        },
+        "code": "8.15.03",
+        "name": "8.15.03",
+        "omschrijving": "Er is een overzicht van logbestanden die worden gegenereerd.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81503"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-04",
+          "version": "1.0.0"
+        },
+        "code": "8.15.04",
+        "name": "8.15.04",
+        "omschrijving": "De bewaartermijn van logbestanden en gegevens in het Security Incident en Event Monitoring (SIEM) worden risicogericht bepaald, rekening houdend met het scenario dat aanvallers langdurig binnen zijn.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81504"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-05",
+          "version": "1.0.0"
+        },
+        "code": "8.15.05",
+        "name": "8.15.05",
+        "omschrijving": "Oneigenlijk wijzigen, verwijderen of pogingen daartoe van loggegevens worden zo snel mogelijk gemeld als informatiebeveiligingsincident via de procedure voor informatiebeveiligingsincidenten volgens beheersmaatregel 5.24 uit NEN-EN-ISO/IEC 27002:2022.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81505"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-15-06",
+          "version": "1.0.0"
+        },
+        "code": "8.15.06",
+        "name": "8.15.06",
+        "omschrijving": "Op basis van een expliciete risicoafweging bepaalt de entiteit de periodieke toetsing op het ongewijzigd bestaan van logbestanden gedurende de bewaartermijn.\n\nToetsing wordt uitgevoerd door een ten opzichte van de uitvoering onafhankelijke functionaris.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81506"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-16-01",
+          "version": "1.0.0"
+        },
+        "code": "8.16.01",
+        "name": "8.16.01",
+        "omschrijving": "Bij ontdekte dreigingen en/of aanvallen via overheidsmaatregel 8.16.03 of 8.21.02, en bij andere concrete beveiligingsrisico’s, wordt relevante informatie daarover gedeeld:\n- met het voor de entiteit aangewezen Cyber Security Incident Response Team (CSIRT);\n- conform afspraken met de relevante partijen binnen het beveiligingsdomein van de overheid.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81601"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-16-02",
+          "version": "1.0.0"
+        },
+        "code": "8.16.02",
+        "name": "8.16.02",
+        "omschrijving": "Het SIEM- en/of het SOC-monitoringsproces hebben eenduidige regels over wanneer een incident wordt gerapporteerd aan het verantwoordelijke management.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81602"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-16-03",
+          "version": "1.0.0"
+        },
+        "code": "8.16.03",
+        "name": "8.16.03",
+        "omschrijving": "De informatieverwerkende omgeving wordt gemonitord met een detectie- en response-oplossing, waarmee aanvallen kunnen worden gedetecteerd en afwijkingen adequaat en tijdig worden behandeld.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81603"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-16-04",
+          "version": "1.0.0"
+        },
+        "code": "8.16.04",
+        "name": "8.16.04",
+        "omschrijving": "Actieve netwerkcomponenten zijn voorzien van logging en monitoring van die logging om afwijkende gebeurtenissen te kunnen waarnemen en daarop te reageren. De bewaartermijn van deze logging wordt bepaald overeenkomstig de risicogerichte uitgangspunten voor de bewaartermijn van logging als bedoeld in 8.15.04.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81604"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-18-01",
+          "version": "1.0.0"
+        },
+        "code": "8.18.01",
+        "name": "8.18.01",
+        "omschrijving": "Alleen bevoegd personeel heeft op die momenten dat toegang strikt noodzakelijk is toegang tot systeemhulpmiddelen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81801"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-18-02",
+          "version": "1.0.0"
+        },
+        "code": "8.18.02",
+        "name": "8.18.02",
+        "omschrijving": "Het gebruik van systeemhulpmiddelen wordt gelogd.\n\nDe logging is een halfjaar beschikbaar voor onderzoek.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81802"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-19-01",
+          "version": "1.0.0"
+        },
+        "code": "8.19.01",
+        "name": "8.19.01",
+        "omschrijving": "Het risico van installatie door gebruikers van niet geautoriseerde software wordt beheerst.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#81901"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-20-01",
+          "version": "1.0.0"
+        },
+        "code": "8.20.01",
+        "name": "8.20.01",
+        "omschrijving": "Netwerkcomponenten voldoen minimaal aan het beveiligingsniveau van het netwerk waarvan ze onderdeel zijn.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82001"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-20-02",
+          "version": "1.0.0"
+        },
+        "code": "8.20.02",
+        "name": "8.20.02",
+        "omschrijving": "Toegang tot beheerinterfaces van netwerkcomponenten zijn zo veel als mogelijk gescheiden van het gebruikersnetwerk.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82002"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-21-01",
+          "version": "1.0.0"
+        },
+        "code": "8.21.01",
+        "name": "8.21.01",
+        "omschrijving": "In koppelpunten met externe of onvertrouwde zones en vanwege netwerksegmentatie zijn maatregelen getroffen om mogelijke aanvallen die de beschikbaarheid van de informatievoorziening negatief beïnvloeden te signaleren en te mitigeren.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82101"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-21-02",
+          "version": "1.0.0"
+        },
+        "code": "8.21.02",
+        "name": "8.21.02",
+        "omschrijving": "Het dataverkeer van of naar de vertrouwde omgeving, wordt bewaakt en geanalyseerd op verdacht verkeer met detectievoorzieningen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-21-04",
+          "version": "1.0.0"
+        },
+        "code": "8.21.04",
+        "name": "8.21.04",
+        "omschrijving": "Bij transport van gegevens over draadloze verbindingen zoals wifi en bij bedrade verbindingen buiten het gecontroleerd gebied worden gegevens versleuteld met uitzondering van metagegevens die noodzakelijk zijn om het transport tot stand te laten komen.\n\nDe inrichting van de versleuteling is risicogericht en houdt rekening met de noodzakelijke beschermingstermijn en het noodzakelijke beschermingsniveau.\n\nHierbij wordt waar mogelijk gebruik gemaakt van encryptiemiddelen waarvoor de Unit Weerbaarheid van het NBV van de AIVD een positief inzetadvies heeft afgegeven.\n\nAls de Unit Weerbaarheid geen encryptiemiddelen heeft geadviseerd, wordt in overleg met de CISO een andere geschikte versleutelingsmethodiek gekozen en ingericht.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82104"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-22-01",
+          "version": "1.0.0"
+        },
+        "code": "8.22.01",
+        "name": "8.22.01",
+        "omschrijving": "Alle gescheiden groepen hebben een gedefinieerd beveiligingsniveau.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-24-01",
+          "version": "1.0.0"
+        },
+        "code": "8.24.01",
+        "name": "8.24.01",
+        "omschrijving": "In het cryptografiebeleid zijn minimaal de volgende onderwerpen uitgewerkt:\n\n- Wanneer cryptografie ingezet wordt.\n- Wie verantwoordelijk is voor de implementatie.\n- Wie verantwoordelijk is voor het sleutelbeheer.\n- Hoe geregistreerd wordt waar welke cryptografie toegepast wordt.\n- Welke normen als basis dienen voor cryptografie en de wijze waarop de passende normen van het Forum Standaardisatie worden toegepast.\n- De wijze waarop het beschermingsniveau vastgesteld wordt.\n- Bij communicatie tussen entiteiten wordt het beleid onderling vastgesteld.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82401"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-24-02",
+          "version": "1.0.0"
+        },
+        "code": "8.24.02",
+        "name": "8.24.02",
+        "omschrijving": "Cryptografische beheersmaatregelen zijn opgenomen in de inventaris van de bedrijfsmiddelen.\n\nVoor alle cryptografische beheersmaatregelen is vastgesteld waar ze worden ingezet, wie ervoor verantwoordelijk is en hoe ze actueel worden gehouden.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82402"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-24-04",
+          "version": "1.0.0"
+        },
+        "code": "8.24.04",
+        "name": "8.24.04",
+        "omschrijving": "De sterkte van de cryptografie wordt gebaseerd op de actuele adviezen van het NCSC en de Unit Weerbaarheid van het NBV van de AIVD.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82404"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-24-05",
+          "version": "1.0.0"
+        },
+        "code": "8.24.05",
+        "name": "8.24.05",
+        "omschrijving": "De entiteit heeft maatregelen getroffen om bij uitval, intrekking of verlies van vertrouwen in een certificaatleverancier tijdig te kunnen overschakelen op een passend alternatief. De aard van deze maatregelen volgt uit een risicoafweging. De overweging of een reservecertificaat noodzakelijk is, maakt expliciet onderdeel uit van deze risicoafweging.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82405"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-27-01",
+          "version": "1.0.0"
+        },
+        "code": "8.27.01",
+        "name": "8.27.01",
+        "omschrijving": "Bij het ontwerpen en ontwikkelen van informatiesystemen worden passende informatiebeveiligingsprincipes voor beveiligde systeemarchitectuur en engineering vastgesteld, gedocumenteerd, onderhouden en toegepast. Daarbij worden de informatiebeveiligingsprincipes uit hoofdstuk 14 betrokken, waaronder security by design en security by default.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82701"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-29-01",
+          "version": "1.0.0"
+        },
+        "code": "8.29.01",
+        "name": "8.29.01",
+        "omschrijving": "Voor acceptatietesten van systemen worden gestructureerde testmethodieken gebruikt.\nDe testen worden waar mogelijk geautomatiseerd uitgevoerd.\n\nVan de resultaten van de testen wordt verslag gemaakt.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#82901"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-30-01",
+          "version": "1.0.0"
+        },
+        "code": "8.30.01",
+        "name": "8.30.01",
+        "omschrijving": "Bij uitbestede systeemontwikkeling worden relevante informatiebeveiligingseisen voor systeemontwikkeling op basis van risico’s vastgelegd in afspraken met de leverancier. De naleving van deze afspraken wordt bewaakt. Daarbij worden ook relevante risico’s in de ICT-toeleveringsketen betrokken, zoals bedoeld in maatregel 5.21.05.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#83001"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-31-01",
+          "version": "1.0.0"
+        },
+        "code": "8.31.01",
+        "name": "8.31.01",
+        "omschrijving": "In de productieomgeving wordt niet getest. Alleen met voorafgaande goedkeuring door de proceseigenaar kan hiervan worden afgeweken.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#83101"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-31-02",
+          "version": "1.0.0"
+        },
+        "code": "8.31.02",
+        "name": "8.31.02",
+        "omschrijving": "Significante wijzigingen in de productieomgeving worden altijd getest voordat zij in productie gebracht worden. Alleen met voorafgaande goedkeuring door de proceseigenaar kan hiervan worden afgeweken.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#83102"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-32-01",
+          "version": "1.0.0"
+        },
+        "code": "8.32.01",
+        "name": "8.32.01",
+        "omschrijving": "In het wijzigingsbeheerproces is minimaal aandacht besteed aan:\n\n- het administreren van wijzigingen, met de resultaten van het testplan;\n- een risicoafweging van mogelijke gevolgen van de wijzigingen, inclusief een beschreven rollback-plan;\n- de goedkeuringsprocedure voor wijzigingen.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#83201"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "bioMeasure",
+          "slug": "bio2-8-32-02",
+          "version": "1.0.0"
+        },
+        "code": "8.32.02",
+        "name": "8.32.02",
+        "omschrijving": "Wijzigingsbeheer vindt plaats op basis van een algemeen geaccepteerd beheerraamwerk.",
+        "thema": "Technologische maatregelen",
+        "bioVersion": "BIO 2.0",
+        "bron": "https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#83202"
+      }
+    ]
+  }
+}

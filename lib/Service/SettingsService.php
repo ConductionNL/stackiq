@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\EmailTemplateDefaults;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
+use OCA\Stackiq\Service\Settings\SeedNaturalKeys;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
 use OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer;
 use OCP\App\IAppManager;
@@ -1124,6 +1125,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 							$fragmentSig .= basename($fragmentFile) . ':' . md5($fragmentContent) . ';';
 						}
 					}//end if
+
+					// A shipped seed whose natural key (a BIO measure's code) an
+					// administrator already entered under another slug is left out.
+					$seedNaturalKeys = $this->container->get(SeedNaturalKeys::class);
+					if ($seedNaturalKeys instanceof SeedNaturalKeys) {
+						$softwareCatalogSettings = $seedNaturalKeys->withoutHeldSeeds(config: $softwareCatalogSettings);
+					}
 
 					$results['stackiq'] = $softwareCatalogSettings;
 
