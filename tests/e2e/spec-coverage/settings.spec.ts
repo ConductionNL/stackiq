@@ -57,6 +57,9 @@ test('settings: all major sections render', async ({ page }) => {
 		'Object Statistics',
 		'General Settings',
 		'OpenRegister Integration',
+		// The group lists and the mail transport moved to General (board SkBeheerToegang).
+		'User groups',
+		'Email Configuration',
 	]) {
 		await expect(
 			main.getByRole('heading', { name: heading }).first(),
@@ -65,7 +68,7 @@ test('settings: all major sections render', async ({ page }) => {
 
 	// The other sections sit on their own tab (admin-settings-tabs), each a fragment.
 	for (const [tab, heading] of [
-		['access', 'User Groups Configuration'],
+		['access', 'Roles and groups'],
 		['data', 'Organization Synchronization'],
 	]) {
 		const onTab = await gotoSettings(page, tab)

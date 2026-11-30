@@ -22,11 +22,11 @@
 
 <template>
 	<AlwaysVisibleSection
-		id="section-email"
-		name="Email Configuration"
-		description="Configure email settings for notifications and user management"
+		:id="part === 'templates' ? 'section-email-templates' : 'section-email'"
+		:name="sectionName"
+		:description="sectionDescription"
 		:loading="loading"
-		:showSaveButton="true"
+		:showSaveButton="part !== 'templates'"
 		:canSave="canSave"
 		:saving="saving"
 		saveButtonText="Save Email Settings"
@@ -37,20 +37,22 @@
 			type="warning"
 			data-testid="email-transport-warning">
 			<p>{{ t('stackiq', 'No mail transport is set, so registration, activation and account mails are not sent.') }}</p>
-			<NcButton variant="tertiary" @click="activeTab = 'settings'">
+			<!-- On the Access tab (templates only) the transport lives on the General tab. -->
+			<a v-if="part === 'templates'" href="#general" data-testid="email-transport-link">
+				{{ t('stackiq', 'Set up the mail transport') }}
+			</a>
+			<NcButton v-else variant="tertiary" @click="activeTab = 'settings'">
 				{{ t('stackiq', 'Set up the mail transport') }}
 			</NcButton>
 		</NcNoteCard>
-		<StandardTabs
-			:tabs="[
-				{ key: 'settings', title: 'Settings' },
-				{ key: 'email-types', title: 'Email Types' },
-				{ key: 'testing', title: 'Testing' },
-				{ key: 'templates', title: 'Templates' },
-			]"
-			:activeTab="activeTab"
+		<!-- Board SkBeheerToegang: the Access tab draws only 'E-mailsjablonen'
+		     (part="templates", no sub-tabs); sending, types and testing sit on
+		     the General tab (part="transport"). part="all" keeps all four. -->
+		<component
+			:is="part === 'templates' ? 'div' : 'StandardTabs'"
+			v-bind="part === 'templates' ? {} : { tabs: subTabs, activeTab }"
 			@update:activeTab="activeTab = $event">
-			<div v-show="activeTab === 'settings'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'settings'" class="tab-panel">
 				<div class="email-settings-section">
 					<h3>Email Settings</h3>
 					<p>
@@ -224,7 +226,7 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'email-types'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'email-types'" class="tab-panel">
 				<div class="email-types-section">
 					<h3>Email Types</h3>
 					<p>Configure which types of emails are automatically sent</p>
@@ -279,7 +281,7 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'testing'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'testing'" class="tab-panel">
 				<div class="email-testing-section">
 					<h3>Email Testing</h3>
 					<p>
@@ -351,9 +353,15 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'templates'" class="tab-panel">
+			<div
+				v-if="showsTemplates"
+				v-show="part === 'templates' || activeTab === 'templates'"
+				class="tab-panel"
+				data-testid="email-templates-panel">
 				<div class="email-templates-section">
-					<h3>Email Templates</h3>
+					<h3 v-if="part !== 'templates'">
+						Email Templates
+					</h3>
 					<p>
 						Customize email templates for different types of
 						notifications
@@ -443,7 +451,7 @@
 					</div>
 				</div>
 			</div>
-		</StandardTabs>
+		</component>
 
 		<!-- Info Content Slot -->
 		<template #info-content>
@@ -685,6 +693,19 @@ export default {
 		StandardTabs,
 	},
 
+	props: {
+		/**
+		 * Which part of the section to draw: `templates` (the Access tab's
+		 * E-mailsjablonen, board SkBeheerToegang), `transport` (sending, types
+		 * and testing, General tab) or `all` (the four sub-tabs).
+		 */
+		part: {
+			type: String,
+			default: 'all',
+			validator: (value) => ['all', 'transport', 'templates'].includes(value),
+		},
+	},
+
 	/**
 	 * @spec openspec/specs/fe-settings-ui/spec.md
 	 */
@@ -697,6 +718,7 @@ export default {
 	data() {
 		return {
 			...INITIAL_STATE,
+			activeTab: this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
 			availableTemplates: structuredClone(AVAILABLE_TEMPLATES),
 
 			templates: {},
@@ -737,6 +759,53 @@ export default {
 		},
 
 		/**
+		 * @return {boolean} Whether this part draws sending, types and testing.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsTransport() {
+			return this.part !== 'templates'
+		},
+
+		/**
+		 * @return {boolean} Whether this part draws the template editor.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsTemplates() {
+			return this.part !== 'transport'
+		},
+
+		/**
+		 * @return {Array<{key: string, title: string}>} The sub-tabs of this part.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		subTabs() {
+			const tabs = [
+				{ key: 'settings', title: 'Settings' },
+				{ key: 'email-types', title: 'Email Types' },
+				{ key: 'testing', title: 'Testing' },
+			]
+			return this.showsTemplates ? [...tabs, { key: 'templates', title: 'Templates' }] : tabs
+		},
+
+		/**
+		 * @return {string} The card title: the board's E-mailsjablonen on Access.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionName() {
+			return this.part === 'templates' ? t('stackiq', 'Email templates') : 'Email Configuration'
+		},
+
+		/**
+		 * @return {string} The card subtitle.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionDescription() {
+			return this.part === 'templates'
+				? t('stackiq', 'The mails for registration, activation, new accounts and password reset.')
+				: 'Configure email settings for notifications and user management'
+		},
+
+		/**
 		 * @return {boolean} Whether no transport is set, so no mail goes out.
 		 * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-the-settings-say-when-mail-is-not-being-sent-req-011
 		 */
@@ -745,8 +814,15 @@ export default {
 		},
 	},
 
+	/**
+	 * Load the templates, only where the template editor is drawn.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
 	async created() {
-		await this.loadTemplates()
+		if (this.showsTemplates) {
+			await this.loadTemplates()
+		}
 	},
 
 	methods: {

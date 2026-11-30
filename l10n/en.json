@@ -2597,6 +2597,19 @@
         "{count} connection": "{count} connection",
         "{count} connections": "{count} connections",
         "{count} contract": "{count} contract",
-        "{count} contracts": "{count} contracts"
+        "{count} contracts": "{count} contracts",
+        "Roles and groups": "Roles and groups",
+        "User groups": "User groups",
+        "Which of your groups grant each catalogue role, and what the role may do.": "Which of your groups grant each catalogue role, and what the role may do.",
+        "The groups new users, organisation administrators and super users are put in.": "The groups new users, organisation administrators and super users are put in.",
+        "May": "May",
+        "Maintain the applications and services the organisation offers.": "Maintain the applications and services the organisation offers.",
+        "Maintain the organisation's application landscape: what it uses, its connections and contracts.": "Maintain the organisation's application landscape: what it uses, its connections and contracts.",
+        "Read the organisation's application landscape.": "Read the organisation's application landscape.",
+        "Review the organisation's access and follow its synchronisations.": "Review the organisation's access and follow its synchronisations.",
+        "Maintain the organisation and review who has access.": "Maintain the organisation and review who has access.",
+        "Read the catalogue for VNG.": "Read the catalogue for VNG.",
+        "Email templates": "Email templates",
+        "The mails for registration, activation, new accounts and password reset.": "The mails for registration, activation, new accounts and password reset."
     }
 }

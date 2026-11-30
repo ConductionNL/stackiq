@@ -22,8 +22,8 @@
 
 <template>
 	<AlwaysVisibleSection
-		name="User Groups Configuration"
-		description="Configure user groups for different access levels and permissions"
+		:name="sectionName"
+		:description="sectionDescription"
 		:loading="loading"
 		loadingText="Loading user groups..."
 		:showSaveButton="true"
@@ -31,11 +31,12 @@
 		:canSave="hasChanges"
 		:saving="savingGroups"
 		saveButtonText="Save User Groups"
-		:hasInfoContent="true"
+		:hasInfoContent="showsGroups"
+		:data-testid="'usergroups-part-' + part"
 		@save="saveAllGroups"
 		@refresh="loadAllGroups">
 		<NcNoteCard
-			v-if="transportUnset"
+			v-if="transportUnset && showsGroups"
 			type="warning"
 			data-testid="usergroups-transport-warning">
 			<p>
@@ -43,20 +44,15 @@
 				<a href="#section-email">{{ t('stackiq', 'Set up the mail transport') }}</a>
 			</p>
 		</NcNoteCard>
-		<StandardTabs
-			:tabs="[
-				{ key: 'generic-groups', title: 'Generic Groups' },
-				{
-					key: 'organization-admin-groups',
-					title: 'Organization Admin Groups',
-				},
-				{ key: 'super-user-groups', title: 'Super User Groups' },
-				{ key: 'role-mapping', title: t('stackiq', 'Role mapping') },
-			]"
-			:activeTab="activeTab"
+		<!-- Board SkBeheerToegang: the Access tab draws only 'Rollen en groepen'
+		     (part="roles", no sub-tabs); the three group lists sit on the General
+		     tab (part="groups"). part="all" keeps the four sub-tabs together. -->
+		<component
+			:is="tabbed ? 'StandardTabs' : 'div'"
+			v-bind="tabbed ? { tabs: subTabs, activeTab } : {}"
 			@update:activeTab="activeTab = $event">
 			<!-- Generic Groups Tab -->
-			<div v-show="activeTab === 'generic-groups'" class="tab-panel">
+			<div v-if="showsGroups" v-show="activeTab === 'generic-groups'" class="tab-panel">
 				<h3>Generic User Groups</h3>
 				<p>
 					Define the list of generic user groups that can be assigned to
@@ -160,6 +156,7 @@
 
 			<!-- Organization Admin Groups Tab -->
 			<div
+				v-if="showsGroups"
 				v-show="activeTab === 'organization-admin-groups'"
 				class="tab-panel">
 				<h3>Organization Admin Groups</h3>
@@ -243,7 +240,7 @@
 			</div>
 
 			<!-- Super User Groups Tab -->
-			<div v-show="activeTab === 'super-user-groups'" class="tab-panel">
+			<div v-if="showsGroups" v-show="activeTab === 'super-user-groups'" class="tab-panel">
 				<h3>Super User Groups</h3>
 				<p>
 					Define groups that super users (system administrators) are
@@ -322,10 +319,13 @@
 
 			<!-- Role Mapping Tab (organisations-role-mapping-and-access-review) -->
 			<div
-				v-show="activeTab === 'role-mapping'"
+				v-if="showsRoles"
+				v-show="!tabbed || activeTab === 'role-mapping'"
 				class="tab-panel"
 				data-testid="usergroups-role-mapping">
-				<h3>{{ t('stackiq', 'Role mapping') }}</h3>
+				<h3 v-if="tabbed">
+					{{ t('stackiq', 'Role mapping') }}
+				</h3>
 				<p>
 					{{ t('stackiq', 'Choose, per catalogue role, which of your own groups grant it. Members of those groups are kept in the role group the access rules use.') }}
 				</p>
@@ -341,7 +341,7 @@
 								{{ t('stackiq', 'Role') }}
 							</th>
 							<th scope="col">
-								{{ t('stackiq', 'Role group') }}
+								{{ t('stackiq', 'May') }}
 							</th>
 							<th scope="col">
 								{{ t('stackiq', 'Groups that grant this role') }}
@@ -355,9 +355,10 @@
 							:data-testid="'role-mapping-row-' + role">
 							<th scope="row">
 								{{ role }}
+								<code class="role-mapping-table__group">{{ store.roleMapping[role].group }}</code>
 							</th>
-							<td>
-								<code>{{ store.roleMapping[role].group }}</code>
+							<td :data-testid="'role-mapping-may-' + role">
+								{{ roleMay(role) }}
 							</td>
 							<td>
 								<NcSelect
@@ -400,7 +401,7 @@
 					data-testid="access-review-interval"
 					@update:modelValue="setReviewInterval($event)" />
 			</div>
-		</StandardTabs>
+		</component>
 
 		<!-- Info Content Slot -->
 		<template #info-content>
@@ -518,6 +519,19 @@ export default {
 		Alert,
 	},
 
+	props: {
+		/**
+		 * Which part of the section to draw: `roles` (the Access tab's Rollen en
+		 * groepen table, board SkBeheerToegang), `groups` (the three group lists,
+		 * General tab) or `all` (both, as sub-tabs).
+		 */
+		part: {
+			type: String,
+			default: 'all',
+			validator: (value) => ['all', 'roles', 'groups'].includes(value),
+		},
+	},
+
 	/**
 	 * Component setup function for Composition API
 	 * Provides access to the settings store
@@ -545,11 +559,72 @@ export default {
 			groupsSaveResult: null,
 			organizationAdminGroupsSaveResult: null,
 			superUserGroupsSaveResult: null,
-			activeTab: 'generic-groups', // Default active tab
+			activeTab: this.part === 'roles' ? 'role-mapping' : 'generic-groups', // Default active tab
 		}
 	},
 
 	computed: {
+		/**
+		 * @return {boolean} Whether this part draws the three group lists.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsGroups() {
+			return this.part !== 'roles'
+		},
+
+		/**
+		 * @return {boolean} Whether this part draws the role mapping.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsRoles() {
+			return this.part !== 'groups'
+		},
+
+		/**
+		 * @return {boolean} Whether this part needs sub-tabs (more than one panel).
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		tabbed() {
+			return this.part !== 'roles'
+		},
+
+		/**
+		 * @return {Array<{key: string, title: string}>} The sub-tabs of this part.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		subTabs() {
+			const tabs = [
+				{ key: 'generic-groups', title: 'Generic Groups' },
+				{ key: 'organization-admin-groups', title: 'Organization Admin Groups' },
+				{ key: 'super-user-groups', title: 'Super User Groups' },
+			]
+			return this.showsRoles ? [...tabs, { key: 'role-mapping', title: t('stackiq', 'Role mapping') }] : tabs
+		},
+
+		/**
+		 * @return {string} The card title: the board's Rollen en groepen on Access.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionName() {
+			const names = {
+				roles: t('stackiq', 'Roles and groups'),
+				groups: t('stackiq', 'User groups'),
+			}
+			return names[this.part] || 'User Groups Configuration'
+		},
+
+		/**
+		 * @return {string} The card subtitle.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionDescription() {
+			const descriptions = {
+				roles: t('stackiq', 'Which of your groups grant each catalogue role, and what the role may do.'),
+				groups: t('stackiq', 'The groups new users, organisation administrators and super users are put in.'),
+			}
+			return descriptions[this.part] || 'Configure user groups for different access levels and permissions'
+		},
+
 		/**
 		 * @return {boolean} Whether no mail transport is set, so no mail goes out.
 		 * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-the-settings-say-when-mail-is-not-being-sent-req-011
@@ -677,6 +752,25 @@ export default {
 
 	methods: {
 		t,
+		/**
+		 * What a catalogue role may do, for the table's May column.
+		 *
+		 * @param {string} role The catalogue role.
+		 * @return {string} The sentence, or '' for a role this page does not know.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		roleMay(role) {
+			const may = {
+				'Aanbod-beheerder': t('stackiq', 'Maintain the applications and services the organisation offers.'),
+				'Gebruik-beheerder': t('stackiq', 'Maintain the organisation\'s application landscape: what it uses, its connections and contracts.'),
+				'Gebruik-raadpleger': t('stackiq', 'Read the organisation\'s application landscape.'),
+				'Functioneel-beheerder': t('stackiq', 'Review the organisation\'s access and follow its synchronisations.'),
+				'Organisatie-beheerder': t('stackiq', 'Maintain the organisation and review who has access.'),
+				'VNG-raadpleger': t('stackiq', 'Read the catalogue for VNG.'),
+			}
+			return may[role] || ''
+		},
+
 		/**
 		 * Set the groups that grant a role.
 		 *
@@ -907,6 +1001,12 @@ export default {
 	text-align: start;
 	vertical-align: middle;
 	border-bottom: 1px solid var(--color-border);
+}
+
+.role-mapping-table__group {
+	display: block;
+	font-weight: normal;
+	color: var(--color-text-maxcontrast);
 }
 
 .role-mapping-table td:last-child {

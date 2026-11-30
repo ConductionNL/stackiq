@@ -86,10 +86,7 @@ test.afterAll(async () => {
 // @e2e role-mapping-and-access-review::an-admin-makes-the-inkoop-group-buyers
 test('mapping Gebruik-beheerder onto the Inkoop group puts its member in gebruik-beheerder', async ({ page }) => {
 	await page.goto('/settings/admin/stackiq#access', { waitUntil: 'domcontentloaded' })
-	// The settings section renders its tabs as buttons (no tab role); the table sits in a hidden panel until chosen.
-	const tab = page.getByRole('button', { name: 'Role mapping', exact: true })
-	await expect(tab).toBeVisible({ timeout: 30000 })
-	await tab.click()
+	// The Access tab draws the board's Rollen en groepen: the role table, no sub-tabs.
 	const table = page.getByTestId('role-mapping-table')
 	await expect(table).toBeVisible({ timeout: 30000 })
 

@@ -919,9 +919,7 @@ test.describe('documentation screenshots: role mapping and access review', () =>
 		await page.setViewportSize({ width: 1600, height: 900 })
 		const clearToasts = (): Promise<void> => page.locator('.toastify').evaluateAll((toasts) => toasts.forEach((toast) => toast.remove()))
 		await page.goto('/settings/admin/stackiq#access', { waitUntil: 'domcontentloaded' })
-		const tab = page.getByRole('button', { name: 'Role mapping', exact: true })
-		await expect(tab).toBeVisible({ timeout: 30_000 })
-		await tab.click()
+		// The Access tab draws the board's Rollen en groepen: the role table, no sub-tabs.
 		const mapping = page.getByTestId('role-mapping-table')
 		await expect(mapping).toBeVisible({ timeout: 30_000 })
 		// The section toasts once its groups have loaded; wait for it, then clear it off the table.

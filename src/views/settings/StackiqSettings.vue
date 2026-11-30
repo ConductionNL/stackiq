@@ -93,6 +93,12 @@
 		<!-- Background Jobs Configuration Section -->
 		<CronjobConfiguration />
 
+		<!-- The group lists and the mail transport, moved off the Access tab
+		     (board SkBeheerToegang draws only Rollen en groepen and E-mailsjablonen). -->
+		<UserGroupsConfiguration part="groups" class="cn-settings-section--wide" />
+
+		<EmailConfiguration part="transport" class="cn-settings-section--wide" />
+
 		<template #tab-data>
 			<DataTab />
 		</template>
@@ -118,8 +124,10 @@ import { defineComponent } from 'vue'
 import Web from 'vue-material-design-icons/Web.vue'
 import AlwaysVisibleSection from '../../components/AlwaysVisibleSection.vue'
 import CronjobConfiguration from './sections/CronjobConfiguration.vue'
+import EmailConfiguration from './sections/EmailConfiguration.vue'
 import OpenRegisterIntegration from './sections/OpenRegisterIntegration.vue'
 import StatisticsOverview from './sections/StatisticsOverview.vue'
+import UserGroupsConfiguration from './sections/UserGroupsConfiguration.vue'
 import AccessTab from './tabs/AccessTab.vue'
 import DataTab from './tabs/DataTab.vue'
 import ExchangeTab from './tabs/ExchangeTab.vue'
@@ -147,6 +155,8 @@ export default defineComponent({
 		OpenRegisterIntegration,
 		StatisticsOverview,
 		CronjobConfiguration,
+		EmailConfiguration,
+		UserGroupsConfiguration,
 		AlwaysVisibleSection,
 		DataTab,
 		ExchangeTab,
@@ -196,7 +206,7 @@ export default defineComponent({
 		 */
 		tabs() {
 			return [
-				{ id: 'general', label: t('stackiq', 'General'), count: 3 },
+				{ id: 'general', label: t('stackiq', 'General'), count: 5 },
 				{ id: 'data', label: t('stackiq', 'Data'), count: 6 },
 				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: 4 },
 				{ id: 'access', label: t('stackiq', 'Access'), count: 4 },
