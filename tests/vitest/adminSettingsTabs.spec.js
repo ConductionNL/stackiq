@@ -62,7 +62,7 @@ const SECTIONS = [
 function sectionStubs() {
 	const stubs = {}
 	for (const name of SECTIONS) {
-		stubs[name] = { props: ['type'], template: `<i data-section="${name}" :data-type="type" />` }
+		stubs[name] = { props: ['type', 'part'], template: `<i data-section="${name}" :data-type="type || part" />` }
 	}
 	return stubs
 }
@@ -71,7 +71,7 @@ function sectionStubs() {
  * The section markers a wrapper renders, in order.
  *
  * @param {object} wrapper A mounted wrapper.
- * @return {Array<string>} Component names, a parameterised queue as `ModerationQueue:<type>`.
+ * @return {Array<string>} Component names, a parameterised queue as `ModerationQueue:<type>`, a split section as `<name>:<part>`.
  */
 function sectionsOf(wrapper) {
 	return wrapper.findAll('[data-section]').map((el) => {
@@ -176,7 +176,7 @@ describe('the admin page is one shell with tabs', () => {
 
 	it('keeps the sections no board draws on the first tab, and gives each other tab its component', async () => {
 		const { wrapper } = await mountRoot()
-		expect(sectionsOf(wrapper.find('[data-panel="first"]'))).toEqual(['StatisticsOverview', 'OpenRegisterIntegration', 'CronjobConfiguration'])
+		expect(sectionsOf(wrapper.find('[data-panel="first"]'))).toEqual(['StatisticsOverview', 'OpenRegisterIntegration', 'CronjobConfiguration', 'UserGroupsConfiguration:groups', 'EmailConfiguration:transport'])
 		for (const id of ['data', 'exchange', 'access']) {
 			expect(wrapper.find(`[data-panel="${id}"] [data-tab="${id}"]`).exists()).toBe(true)
 		}
@@ -195,9 +195,9 @@ describe('each tab holds the sections its board draws', () => {
 		expect(sectionsOf(wrapper)).toEqual(['FederationSettings', 'IntegrationsOverview', 'ItsmExchange', 'CatalogueWebhooks'])
 	})
 
-	it('Access (SkBeheerToegang): roles and groups, registration and review moderation, mail', () => {
+	it('Access (SkBeheerToegang): roles and groups, registration and review moderation, mail templates', () => {
 		const wrapper = mount(AccessTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['UserGroupsConfiguration', 'ModerationQueue', 'ModerationQueue:software-review', 'EmailConfiguration'])
+		expect(sectionsOf(wrapper)).toEqual(['UserGroupsConfiguration:roles', 'ModerationQueue', 'ModerationQueue:software-review', 'EmailConfiguration:templates'])
 	})
 
 	it('spans the cards the boards draw full width, and leaves the paired cards half width', () => {

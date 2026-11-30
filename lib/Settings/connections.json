@@ -6,7 +6,7 @@
             "title": "Email",
             "description": "Sends registration, activation and account mails to organisations and their users.",
             "order": 10,
-            "settingsUrl": "/settings/admin/stackiq#access",
+            "settingsUrl": "/settings/admin/stackiq#general",
             "adapter": {
                 "configKey": "email_transport_type",
                 "simulatedValues": ["null"],

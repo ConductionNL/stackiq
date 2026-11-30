@@ -260,12 +260,13 @@ class ConnectionsDeclarationTest extends TestCase {
 
 		// The tab component that holds each connection's section.
 		$tabs = [
-			'email'      => ['access', 'EmailConfiguration'],
+			// The mail transport is on General; Access keeps only the templates (board SkBeheerToegang).
+			'email'      => ['general', 'EmailConfiguration part="transport"'],
 			'federation' => ['exchange', 'FederationSettings'],
 			'eol-feed'   => ['data', 'EolSyncSettings'],
 			'itsm'       => ['exchange', 'ItsmExchange'],
 		];
-		$components = ['data' => 'DataTab', 'exchange' => 'ExchangeTab', 'access' => 'AccessTab'];
+		$components = ['general' => '../StackiqSettings', 'data' => 'DataTab', 'exchange' => 'ExchangeTab', 'access' => 'AccessTab'];
 
 		foreach ($this->declaration()['connections'] as $connection) {
 			$url = (string) ($connection['settingsUrl'] ?? '');
@@ -288,7 +289,7 @@ class ConnectionsDeclarationTest extends TestCase {
 
 			$holder = (string) file_get_contents($this->root() . '/src/views/settings/tabs/' . $components[$tab] . '.vue');
 			$this->assertStringContainsString(
-				needle: '<' . $section . ' />',
+				needle: '<' . $section . ' ',
 				haystack: $holder,
 				message: $connection['key'] . ' links to #' . $tab . ', and that tab does not hold ' . $section
 			);

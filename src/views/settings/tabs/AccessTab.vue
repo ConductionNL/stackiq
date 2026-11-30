@@ -3,9 +3,11 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Tab Toegang (board SkBeheerToegang): who may do what, and what waits for a moderator. -->
+	<!-- Tab Toegang (board SkBeheerToegang): Rollen en groepen, what waits for a
+	     moderator, and E-mailsjablonen. The group lists and the mail transport
+	     are on the General tab (decision 30 Nov 2026 07:41Z, option a). -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-access">
-		<UserGroupsConfiguration class="cn-settings-section--wide" />
+		<UserGroupsConfiguration part="roles" class="cn-settings-section--wide" />
 
 		<!-- Registration moderation queue -->
 		<ModerationQueue />
@@ -28,7 +30,7 @@
 				t('stackiq', 'There are no pending reviews right now.')
 			" />
 
-		<EmailConfiguration class="cn-settings-section--wide" />
+		<EmailConfiguration part="templates" class="cn-settings-section--wide" />
 	</div>
 </template>
 
@@ -40,8 +42,8 @@ import ModerationQueue from '../sections/ModerationQueue.vue'
 import UserGroupsConfiguration from '../sections/UserGroupsConfiguration.vue'
 
 /**
- * The admin page's Access tab: roles and groups, registration and review
- * moderation, and the mail templates, in the board's order.
+ * The admin page's Access tab: roles and groups (the role mapping), registration
+ * and review moderation, and the mail templates, in the board's order.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */

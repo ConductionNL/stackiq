@@ -2604,7 +2604,20 @@ OC.L10N.register(
         "{count} connection": "{count} koppeling",
         "{count} connections": "{count} koppelingen",
         "{count} contract": "{count} contract",
-        "{count} contracts": "{count} contracten"
+        "{count} contracts": "{count} contracten",
+        "Roles and groups": "Rollen en groepen",
+        "User groups": "Gebruikersgroepen",
+        "Which of your groups grant each catalogue role, and what the role may do.": "Welke van uw groepen elke catalogusrol geven, en wat de rol mag.",
+        "The groups new users, organisation administrators and super users are put in.": "De groepen waarin nieuwe gebruikers, organisatiebeheerders en supergebruikers komen.",
+        "May": "Mag",
+        "Maintain the applications and services the organisation offers.": "De applicaties en diensten beheren die de organisatie aanbiedt.",
+        "Maintain the organisation's application landscape: what it uses, its connections and contracts.": "Het applicatielandschap van de organisatie beheren: wat zij gebruikt, haar koppelingen en contracten.",
+        "Read the organisation's application landscape.": "Het applicatielandschap van de organisatie inzien.",
+        "Review the organisation's access and follow its synchronisations.": "De toegang van de organisatie beoordelen en haar synchronisaties volgen.",
+        "Maintain the organisation and review who has access.": "De organisatie beheren en beoordelen wie toegang heeft.",
+        "Read the catalogue for VNG.": "De catalogus inzien voor VNG.",
+        "Email templates": "E-mailsjablonen",
+        "The mails for registration, activation, new accounts and password reset.": "De mails voor registratie, activering, nieuwe accounts en wachtwoordherstel."
     },
     "nplurals=2; plural=(n != 1);"
 )
