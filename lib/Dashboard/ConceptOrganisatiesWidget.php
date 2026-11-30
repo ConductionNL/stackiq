@@ -60,9 +60,11 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 * Returns the widget title.
 	 *
 	 * @return string The translated widget title
+	 *
+	 * @spec openspec/specs/concept-organizations-widget/spec.md
 	 */
 	public function getTitle(): string {
-		return $this->l10n->t('Concept organisaties');
+		return $this->l10n->t('Draft organisations');
 	}//end getTitle()
 
 	/**
