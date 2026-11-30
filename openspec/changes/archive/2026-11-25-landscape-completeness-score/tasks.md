@@ -20,7 +20,7 @@
 - [x] Implement
 - [x] Test (Playwright `tests/e2e/workflows/data-quality.spec.ts`) (e2e written, runs in nightly; not verified on a live instance)
 
-### Task 3: Data quality page (board SkDatakwaliteit)
+### Task 3: Data quality page (board SkDataQuality)
 - **spec_ref**: openspec/changes/landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
 - **files**: `lib/Service/DataQualityDerivation.php`, `lib/Service/DataQualityReportService.php`, `lib/Service/OrganisationReportAccess.php`, `lib/Controller/DataQualityReportController.php`, `lib/Controller/PortfolioReportController.php`, `appinfo/routes.php`, `src/views/organisaties/DataQualityReport.vue`, `src/manifest.d/data-quality.json`, `src/customComponents.js`
 - **acceptance_criteria**:

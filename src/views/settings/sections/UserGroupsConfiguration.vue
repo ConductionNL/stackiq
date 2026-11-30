@@ -44,7 +44,7 @@
 				<a href="#section-email">{{ t('stackiq', 'Set up the mail transport') }}</a>
 			</p>
 		</NcNoteCard>
-		<!-- Board SkBeheerToegang: the Access tab draws only 'Rollen en groepen'
+		<!-- Board SkAdminAccess: the Access tab draws only 'Rollen en groepen'
 		     (part="roles", no sub-tabs); the three group lists sit on the General
 		     tab (part="groups"). part="all" keeps the four sub-tabs together. -->
 		<component
@@ -522,7 +522,7 @@ export default {
 	props: {
 		/**
 		 * Which part of the section to draw: `roles` (the Access tab's Rollen en
-		 * groepen table, board SkBeheerToegang), `groups` (the three group lists,
+		 * groepen table, board SkAdminAccess), `groups` (the three group lists,
 		 * General tab) or `all` (both, as sub-tabs).
 		 */
 		part: {

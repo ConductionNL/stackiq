@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-A cooperation of municipalities (for example Samenwerking Drechtsteden-Zuid) runs applications and connections for its members. The owning organisation can name participants on a usage (`usage.participants`, on the Applications in use page), but a participant cannot see that usage or its connections in stackiq: the usage read rules only match `_organisation` and `consumer`, and only `GET /api/gebruik/deelnemer` and the view enrichment answer for participants, with no page calling them. Boards SkInGebruik ("31 gedeeld via een samenwerking", column Gedeeld), SkGebruikDetail (Deelnemers card), SkKoppelingen (column "Gedeeld met") and SkOrganisaties (a cooperation with its participant count) draw the participant's view. The board is the canon (decision 130), so the two rows move from built to building with this plan.
+A cooperation of municipalities (for example Samenwerking Drechtsteden-Zuid) runs applications and connections for its members. The owning organisation can name participants on a usage (`usage.participants`, on the Applications in use page), but a participant cannot see that usage or its connections in stackiq: the usage read rules only match `_organisation` and `consumer`, and only `GET /api/gebruik/deelnemer` and the view enrichment answer for participants, with no page calling them. Boards SkInUse ("31 gedeeld via een samenwerking", column Gedeeld), SkUsageDetail (Deelnemers card), SkConnections (column "Gedeeld met") and SkOrganisations (a cooperation with its participant count) draw the participant's view. The board is the canon (decision 130), so the two rows move from built to building with this plan.
 
 ## Rows
 

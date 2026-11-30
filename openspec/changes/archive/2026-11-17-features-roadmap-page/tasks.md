@@ -2,7 +2,7 @@
 
 ## Implementation tasks
 
-### Task 1: Tabs on the Features and roadmap page (board SkFunctiesRoadmap)
+### Task 1: Tabs on the Features and roadmap page (board SkFeaturesRoadmap)
 - **spec_ref**: openspec/changes/features-roadmap-page/specs/features-roadmap/spec.md#requirement-the-uitbreidingen-tab-lists-the-extensions-from-the-store-req-frm-002
 - **files**: `src/manifest.json`, `src/views/FeaturesRoadmapTabs.vue`, `src/customComponents.js`, `tests/vitest/featuresRoadmapTabs.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:

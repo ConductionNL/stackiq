@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
- * GEMMA plate (board SkGemmaPlaat): two reference components, two
+ * GEMMA plate (board SkGemmaMap): two reference components, two
  * applications in use for the first, and the plate that shows the overlap
  * and the gap.
  *

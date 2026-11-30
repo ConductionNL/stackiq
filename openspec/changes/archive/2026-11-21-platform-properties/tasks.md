@@ -36,7 +36,7 @@
 - [x] Test (`npm run stylelint`)
   > Built 21 Nov: the built-in `color-no-hex` also refuses a hex inside a `var()` fallback, which the requirement allows, so the rule is `stackiq/color-no-hex-outside-var` (`scripts/stylelint/color-no-hex-outside-var.js`), on for `src/**/*.vue` in `stylelint.config.js`. It reports a hex outside a var() fallback as an error and leaves custom property definitions alone. The four files still carrying bare hex colours on development (`ContactpersonenList.vue`, `OrganisatieCard.vue`, `MigrationObject.vue`, `ArchiMateImportExport.vue`) now read Nextcloud theme variables (`--color-success-text`, `--color-warning-text`, `--color-error-text`, `--color-info-text`, `--color-primary-element-light`, `--color-background-hover`, `--color-border`, ...) with the old hex as fallback; the other six of the ten had been fixed already. Test: `tests/vitest/stylelintThemeColours.spec.js` (8), including a stylelint run over every `.vue` under `src/`.
 
-### Task 4: Lifecycle threshold on the service desk exchange (board SkInstellingenUitwisseling)
+### Task 4: Lifecycle threshold on the service desk exchange (board SkSettingsExchange)
 - **spec_ref**: openspec/changes/platform-properties/specs/platform-properties/spec.md#requirement-entries-go-to-outside-systems-only-from-a-chosen-lifecycle-state-req-plat-004
 - **files**: `src/views/settings/sections/ItsmExchange.vue`, `lib/Service/ItsmExchangeService.php`, `lib/Controller/ItsmExchangeController.php`, `lib/Settings/flows/itsm-outbound-applications.json`, `tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
@@ -47,7 +47,7 @@
 - [x] Test (PHPUnit `ItsmExchangeLifecycleThresholdTest`)
   > Built 20 Nov: the usage schema's lifecycle (`status`: Acquisition, Planned, In production, To be phased out, Phased out) gives the order (`lib/Service/Itsm/ItsmSendFrom.php`). The chosen state is an app setting (`itsm_exchange_send_from`, default "In production"): `ItsmExchangeService::chooseSendFrom()` stores it, an unknown state is refused, and `ItsmExchangeController::setUp(sendFrom:)` chooses it before the set-up runs, answering 422 for an unknown state. `buildFlows()` writes the chosen state and every later one into an `in` condition on `json.status` in the outbound template's `ours` filter (`%SEND_STATES%`), so the stored config keeps it and the next set-up publishes it. `status()` returns `sendFrom` and `lifecycleStates`, and the exchange section has the select "Send only from lifecycle state". The spec's examples name "Gepland", "In gebruik" and "Concept"; the schema's English states take their place (Planned, In production), and there is no Concept state. Tests: `ItsmExchangeLifecycleThresholdTest` (5), `ItsmExchangeControllerTest`, `itsmExchangeSendFrom.spec.js`.
 
-### Task 5: Webhooks section in the exchange settings (board SkInstellingenUitwisseling)
+### Task 5: Webhooks section in the exchange settings (board SkSettingsExchange)
 - **spec_ref**: openspec/changes/platform-properties/specs/platform-properties/spec.md#requirement-another-system-is-notified-when-a-catalogue-entry-changes-req-plat-005
 - **files**: `src/views/settings/sections/CatalogueWebhooks.vue`, `src/modals/webhook/EditWebhookModal.vue`, `src/views/settings/StackiqSettings.vue`, `tests/vitest/catalogueWebhooks.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
   -
   - PublicationAction — the publication state badge and the Publish / Withdraw
-  - actions of a catalogue entry's page (REQ-ODP-011, board SkApplicatie).
+  - actions of a catalogue entry's page (REQ-ODP-011, board SkApplication).
   - Mounted as the detail page's `actionsComponent`: CnDetailPage hands it the
   - record and whether the page lets the user edit it.
   -

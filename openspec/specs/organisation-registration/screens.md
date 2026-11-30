@@ -1,4 +1,4 @@
 # Screens
 
-- SkPubliek https://identity.conduction.nl/screens/board?id=stackiq/SkPubliek
-- SkBeheerToegang https://identity.conduction.nl/screens/board?id=stackiq/SkBeheerToegang
+- SkPublic https://identity.conduction.nl/screens/board?id=stackiq/SkPublic
+- SkAdminAccess https://identity.conduction.nl/screens/board?id=stackiq/SkAdminAccess

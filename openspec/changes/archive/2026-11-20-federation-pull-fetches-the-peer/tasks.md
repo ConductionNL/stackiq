@@ -13,7 +13,7 @@
 - [x] Test (PHPUnit `PeerCatalogClientTest`, `FederationServiceTest`)
   > Built 20 Nov: `PeerCatalogClient` GETs `<peer>/index.php/apps/opencatalogi/api/publications` (`_page`, `_limit` 100) with the peer timeout, `http_errors` off and a private address allowed only for a `local_federation_hosts` host, until the peer has no more pages or `federation_max_entries` (default 10000) is reached. A transport error, a status outside 2xx or a body that is no listing fails the whole fetch. `FederationService::fetchPeerCatalog()` uses it; `DirectoryService` is no longer called for a pull. Tests: `PeerCatalogClientTest` (7), `FederationServiceTest` (both files), `FederationServiceOpenCatalogiTest`, `FederationConfigTest`, `ServiceFactoriesTest`.
 
-### Task 2: Peer status in the table (board SkInstellingenUitwisseling)
+### Task 2: Peer status in the table (board SkSettingsExchange)
 - **spec_ref**: openspec/changes/federation-pull-fetches-the-peer/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 - **files**: `lib/Service/Federation/FederationService.php`, `src/views/settings/sections/FederationSettings.vue`, `tests/vitest/federationSettingsPeers.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:

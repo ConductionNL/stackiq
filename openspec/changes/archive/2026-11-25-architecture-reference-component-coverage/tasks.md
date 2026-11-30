@@ -32,7 +32,7 @@
 - [x] Implement
 - [x] Test (PHPUnit `ReferenceComponentCoverageControllerTest`, `ReferenceComponentCoverageServiceTest`)
 
-### Task 4: GEMMA plate page (board SkGemmaPlaat)
+### Task 4: GEMMA plate page (board SkGemmaMap)
 - **spec_ref**: openspec/changes/architecture-reference-component-coverage/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
 - **files**: `src/manifest.d/reference-component-coverage.json` (menu child of Reports & Compliance), `src/views/organisaties/GemmaPlate.vue`, `src/utils/referenceComponentCoverage.js`, `tests/vitest/referenceComponentCoverage.spec.js`, `src/customComponents.js`, `tests/e2e/workflows/reference-component-coverage.spec.ts`
 - **acceptance_criteria**:

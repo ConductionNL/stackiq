@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Tab Uitwisseling (board SkInstellingenUitwisseling): what the catalogue exchanges with other systems. -->
+	<!-- Tab Uitwisseling (board SkSettingsExchange): what the catalogue exchanges with other systems. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-exchange">
 		<FederationSettings class="cn-settings-section--wide" />
 		<IntegrationsOverview />

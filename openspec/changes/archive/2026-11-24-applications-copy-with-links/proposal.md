@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-A user who starts a new application entry from an existing one gets the fields, but not the links that make it useful: the connections, the services that cover it, the reference components and the documents. nextcloud-vue's change `index-copy-with-relations` (all ten tasks ticked) adds a copy dialog that lists the source's links and lets the user tick what the copy takes along, switched on per page with `config.copy.include`. Nothing switches it on in stackiq: the Applications page is a custom page (`FacetedCatalogIndexView`) that embeds `CnIndexPage`, and its manifest entry has no `copy` config. Board SkApplicaties draws "Kopiëren" in the selection bar and the copy with its links. This change adopts the library feature on the Applications and Services pages.
+A user who starts a new application entry from an existing one gets the fields, but not the links that make it useful: the connections, the services that cover it, the reference components and the documents. nextcloud-vue's change `index-copy-with-relations` (all ten tasks ticked) adds a copy dialog that lists the source's links and lets the user tick what the copy takes along, switched on per page with `config.copy.include`. Nothing switches it on in stackiq: the Applications page is a custom page (`FacetedCatalogIndexView`) that embeds `CnIndexPage`, and its manifest entry has no `copy` config. Board SkApplications draws "Kopiëren" in the selection bar and the copy with its links. This change adopts the library feature on the Applications and Services pages.
 
 ## Rows
 
@@ -20,4 +20,4 @@ A user who starts a new application entry from an existing one gets the fields, 
 
 ## Screens
 
-See `screens.md`: SkApplicaties.
+See `screens.md`: SkApplications.

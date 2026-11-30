@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The Data tab's example data card (board SkInstellingenGegevens, card
+ * The Data tab's example data card (board SkSettingsData, card
  * "Voorbeeldgegevens"): it reads the datasets the setup status offers, says
  * how many objects the shipped one carries, loads it through the setup
  * action the wizard posts, and offers nothing when no dataset ships.

@@ -1,7 +1,7 @@
 # Screens
 
-- SkApplicatie https://identity.conduction.nl/screens/board?id=stackiq/SkApplicatie
-- SkApplicaties https://identity.conduction.nl/screens/board?id=stackiq/SkApplicaties
+- SkApplication https://identity.conduction.nl/screens/board?id=stackiq/SkApplication
+- SkApplications https://identity.conduction.nl/screens/board?id=stackiq/SkApplications
 - SkComplianceMatrix https://identity.conduction.nl/screens/board?id=stackiq/SkComplianceMatrix
-- SkInstellingenGegevens https://identity.conduction.nl/screens/board?id=stackiq/SkInstellingenGegevens
-- SkStandaarden https://identity.conduction.nl/screens/board?id=stackiq/SkStandaarden
+- SkSettingsData https://identity.conduction.nl/screens/board?id=stackiq/SkSettingsData
+- SkStandards https://identity.conduction.nl/screens/board?id=stackiq/SkStandards

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
- * Data quality (board SkDatakwaliteit): an organisation with one complete and
+ * Data quality (board SkDataQuality): an organisation with one complete and
  * one incomplete application in use, and the page that names what to fix.
  *
  * Seeds an organisation, two applications, a contact person and two usages

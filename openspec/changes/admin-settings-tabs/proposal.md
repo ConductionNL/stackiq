@@ -10,14 +10,14 @@ Stackiq's admin page (`/settings/admin/stackiq`) stacks fourteen sections on one
 
 ## The tabs
 
-The boards decide. SkInstellingenGegevens, SkInstellingenUitwisseling and SkBeheerToegang already draw the strip (Gegevens, Uitwisseling, Toegang). General comes first, because the fleet rule puts the version card on the first tab, and it holds the sections no board draws.
+The boards decide. SkSettingsData, SkSettingsExchange and SkAdminAccess already draw the strip (Gegevens, Uitwisseling, Toegang). General comes first, because the fleet rule puts the version card on the first tab, and it holds the sections no board draws.
 
 | id | Label (nl) | Sections |
 |---|---|---|
 | `general` | Algemeen | version card, Object statistics, General settings, OpenRegister integration, Background jobs |
-| `data` | Gegevens | ArchiMate import and export, End-of-life feed, Organisation synchronisation, CMDB import (board SkInstellingenGegevens) |
-| `exchange` | Uitwisseling | Catalogue federation, Service desk exchange, Webhooks (board SkInstellingenUitwisseling) |
-| `access` | Toegang | Roles and groups, Registration moderation, Review moderation, Mail (board SkBeheerToegang) |
+| `data` | Gegevens | ArchiMate import and export, End-of-life feed, Organisation synchronisation, CMDB import (board SkSettingsData) |
+| `exchange` | Uitwisseling | Catalogue federation, Service desk exchange, Webhooks (board SkSettingsExchange) |
+| `access` | Toegang | Roles and groups, Registration moderation, Review moderation, Mail (board SkAdminAccess) |
 
 The ids are the fragment (`/settings/admin/stackiq#exchange`); they stay once shipped. Links into the page (the connections declaration `lib/Settings/connections.json`, the CMDB page's settings button) name the tab that holds their section, because a fragment that names no tab opens the first tab, where that section is not mounted.
 

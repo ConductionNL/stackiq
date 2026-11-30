@@ -196,7 +196,7 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 					@view="openDetail"
 					@quickFilterChange="onQuickFilterChange">
 					<!-- Publish, Withdraw and Lock next to the built-in Delete in
-					     the selection strip (REQ-ODP-010, board SkApplicaties). -->
+					     the selection strip (REQ-ODP-010, board SkApplications). -->
 					<template #selection-actions="{ selectedIds }">
 						<NcButton
 							variant="secondary"

@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-Municipalities have registered their applications, versions, suppliers and connections in the VNG GEMMA Softwarecatalogus for years. Moving to stackiq should not mean typing that again. Board SkApplicaties draws the entry point: "Overnemen uit de vorige Softwarecatalogus" in the actions menu of the Applications page. Nothing in stackiq does it today: row `land-migrate-legacy` has state none, no spec and no change.
+Municipalities have registered their applications, versions, suppliers and connections in the VNG GEMMA Softwarecatalogus for years. Moving to stackiq should not mean typing that again. Board SkApplications draws the entry point: "Overnemen uit de vorige Softwarecatalogus" in the actions menu of the Applications page. Nothing in stackiq does it today: row `land-migrate-legacy` has state none, no spec and no change.
 
 stackiq already has a profile-driven workbook import (`lib/Service/Cmdb/`, `POST /api/cmdb-import`, profile `lib/Settings/cmdb-import/topdesk-profile.json` with packs per target), used for the TOPdesk CMDB export. This change adds a second profile for the previous catalogue's export, a preview step before anything is written, and a result step. It reuses the reader, the bounds, the owner identity and the report.
 
@@ -28,4 +28,4 @@ stackiq already has a profile-driven workbook import (`lib/Service/Cmdb/`, `POST
 
 ## Screens
 
-See `screens.md`: SkApplicaties. The board draws the entry only; a board lane draws the mapping and result steps (matrix gap list (b)).
+See `screens.md`: SkApplications. The board draws the entry only; a board lane draws the mapping and result steps (matrix gap list (b)).

@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-The BIO measures page exists, but its level column reads `bbnNiveau` while the schema property is `bbnLevel`, so the column is empty (the level only shows on the detail page). The BIO 2.0 measures themselves are not shipped: only the mock register holds a few, so an administrator has to type them in. On the assessment side, a compliance claim can only say an application meets a measure. There is no way to record that it does not, so "does not meet" cannot be told apart from "not assessed", and the compliance column `bioMaatregel` differs from the property `bioMeasure`. Boards SkStandaarden and SkComplianceMatrix draw the level, and the states Geverifieerd, Geclaimd, Voldoet niet and Onbekend. The board is the canon (decision 130), so the two rows move from built to building with this plan.
+The BIO measures page exists, but its level column reads `bbnNiveau` while the schema property is `bbnLevel`, so the column is empty (the level only shows on the detail page). The BIO 2.0 measures themselves are not shipped: only the mock register holds a few, so an administrator has to type them in. On the assessment side, a compliance claim can only say an application meets a measure. There is no way to record that it does not, so "does not meet" cannot be told apart from "not assessed", and the compliance column `bioMaatregel` differs from the property `bioMeasure`. Boards SkStandards and SkComplianceMatrix draw the level, and the states Geverifieerd, Geclaimd, Voldoet niet and Onbekend. The board is the canon (decision 130), so the two rows move from built to building with this plan.
 
 ## Rows
 
@@ -23,4 +23,4 @@ The BIO measures page exists, but its level column reads `bbnNiveau` while the s
 
 ## Screens
 
-See `screens.md`: SkStandaarden, SkComplianceMatrix.
+See `screens.md`: SkStandards, SkComplianceMatrix.

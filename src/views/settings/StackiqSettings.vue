@@ -94,7 +94,7 @@
 		<CronjobConfiguration />
 
 		<!-- The group lists and the mail transport, moved off the Access tab
-		     (board SkBeheerToegang draws only Rollen en groepen and E-mailsjablonen). -->
+		     (board SkAdminAccess draws only Rollen en groepen and E-mailsjablonen). -->
 		<UserGroupsConfiguration part="groups" class="cn-settings-section--wide" />
 
 		<EmailConfiguration part="transport" class="cn-settings-section--wide" />
@@ -192,8 +192,8 @@ export default defineComponent({
 
 	computed: {
 		/**
-		 * The admin page's tab strip. The boards SkInstellingenGegevens,
-		 * SkInstellingenUitwisseling and SkBeheerToegang draw Data, Exchange and
+		 * The admin page's tab strip. The boards SkSettingsData,
+		 * SkSettingsExchange and SkAdminAccess draw Data, Exchange and
 		 * Access; General comes first and holds the version card and the
 		 * sections no board draws (ADR-004 Settings, admin-settings-tabs). The
 		 * ids are the address fragment (`#exchange`), keep them once shipped.

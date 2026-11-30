@@ -213,7 +213,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * How many objects a decoded descriptor carries per schema slug.
 	 *
 	 * The Data tab's example data card names what loading puts in place
-	 * (board SkInstellingenGegevens: so many applications, organisations,
+	 * (board SkSettingsData: so many applications, organisations,
 	 * connections and contracts), so the counts travel per schema, read from
 	 * each object's `@self.schema`. An object without a schema is not counted.
 	 *

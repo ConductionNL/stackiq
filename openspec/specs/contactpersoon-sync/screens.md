@@ -1,4 +1,4 @@
 # Screens
 
-- SkInstellingenGegevens https://identity.conduction.nl/screens/board?id=stackiq/SkInstellingenGegevens
-- SkOrganisatie https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisatie
+- SkSettingsData https://identity.conduction.nl/screens/board?id=stackiq/SkSettingsData
+- SkOrganisation https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisation

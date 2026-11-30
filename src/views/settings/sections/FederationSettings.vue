@@ -61,7 +61,7 @@
 			</NcCheckboxRadioSwitch>
 		</div>
 
-		<!-- Board SkInstellingenUitwisseling: the Aangekondigd line (whether this
+		<!-- Board SkSettingsExchange: the Aangekondigd line (whether this
 		     catalogue is registered with the directory, and if not why) and the
 		     Herkomst line (fetched objects carry the name of their catalogue). -->
 		<dl class="federation-facts">
@@ -88,7 +88,7 @@
 		</dl>
 
 		<!-- Add-peer control: open from Add peer under the table (board
-		     SkInstellingenUitwisseling), and always open while no peer is subscribed. -->
+		     SkSettingsExchange), and always open while no peer is subscribed. -->
 		<div v-if="addFormShown" class="federation-add-peer" data-testid="federation-add-peer">
 			<h3>{{ t('stackiq', 'Add a federation peer') }}</h3>
 			<p class="help-text">
@@ -134,7 +134,7 @@
 				</template>
 			</NcEmptyContent>
 
-			<!-- Board SkInstellingenUitwisseling: the peers as a table (catalogue,
+			<!-- Board SkSettingsExchange: the peers as a table (catalogue,
 			     address, last pulled, objects, actions). -->
 			<div v-else class="peer-table">
 				<table>
@@ -210,7 +210,7 @@
 								{{ n('stackiq', '{count} object', '{count} objects', peer.objectCount, { count: peer.objectCount }) }}
 							</td>
 							<td class="peer-actions-cell">
-								<!-- Board SkInstellingenUitwisseling: the peer's action menu;
+								<!-- Board SkSettingsExchange: the peer's action menu;
 								     Pull now fetches this peer alone, Remove peer asks first. -->
 								<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: peer.name || peer.url })">
 									<NcActionButton
@@ -245,7 +245,7 @@
 			</div>
 		</div>
 
-		<!-- Board SkInstellingenUitwisseling: Add peer and Pull now under the table. -->
+		<!-- Board SkSettingsExchange: Add peer and Pull now under the table. -->
 		<template v-if="status.available" #bodyActions>
 			<NcButton
 				variant="secondary"
@@ -274,7 +274,7 @@
 			</NcButton>
 		</template>
 
-		<!-- Board SkInstellingenUitwisseling: the confirmation before a peer goes. -->
+		<!-- Board SkSettingsExchange: the confirmation before a peer goes. -->
 		<RemovePeerDialog
 			v-if="confirmPeer"
 			:peer="confirmPeer"
@@ -530,7 +530,7 @@ export default defineComponent({
 
 		/**
 		 * Ask before a peer goes: Remove peer in its action menu opens the
-		 * confirmation (board SkInstellingenUitwisseling).
+		 * confirmation (board SkSettingsExchange).
 		 *
 		 * @param {object} peer - The peer row.
 		 * @return {void}
@@ -650,7 +650,7 @@ export default defineComponent({
 	margin-bottom: calc(var(--default-grid-baseline) * 4);
 }
 
-/* Board SkInstellingenUitwisseling: a compact fact list, labels left and muted. */
+/* Board SkSettingsExchange: a compact fact list, labels left and muted. */
 .federation-facts {
 	display: grid;
 	grid-template-columns: max-content 1fr;
