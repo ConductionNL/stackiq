@@ -30,13 +30,13 @@ The catalogue index pages SHALL let a user select several entries and delete the
 
 ### Requirement: A new organisation signs itself up on a public form (REQ-CLR-019)
 
-Stackiq SHALL offer a public sign-up form that posts to the intake endpoint without an account. The registration SHALL land in the moderation queue as pending. The organisation schema SHALL NOT grant public create outside the intake.
+The public sign-up form is the one board SkPubliek draws on the portal site; it SHALL post to stackiq's intake endpoint (`POST /api/intake/register`, rate limited, duplicate checked) without an account, and the intake SHALL store the registration without depending on RBAC. The registration SHALL land in the moderation queue as pending. The organisation schema SHALL NOT grant public create outside the intake (decision 29 Nov 2026, option b).
 
 #### Scenario: A supplier signs up without an account
 @e2e tests/e2e/workflows/self-registration.spec.ts
 
 - **GIVEN** a visitor who is not signed in
-- **WHEN** they fill in the sign-up form for Leverancier B.V. and send it
+- **WHEN** they fill in the portal's sign-up form for Leverancier B.V. and send it, which posts to the intake
 - **THEN** Leverancier B.V. SHALL appear as pending in the admin's moderation queue
 
 #### Scenario: A generic create cannot skip the intake
