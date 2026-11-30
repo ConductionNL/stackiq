@@ -22,8 +22,8 @@
 
 <template>
 	<AlwaysVisibleSection
-		name="Organization Synchronization"
-		description="Synchronize organization data between OpenRegister and external systems"
+		:name="t('stackiq', 'Organisation synchronisation')"
+		:description="t('stackiq', 'Organisations, contact persons and users from the national catalogue')"
 		:loading="loading"
 		:showSaveButton="true"
 		:saveInFooter="true"
@@ -51,6 +51,12 @@
 			</NcButton>
 		</template>
 		<div>
+			<!-- Board SkSettingsData: the schedule, the last run, the next run and
+			     the last run's result; the status grid, the time window and the
+			     voorzieningen sync stay one click away. -->
+			<OrganizationSyncFacts ref="facts" />
+			<details class="sync-advanced" data-testid="org-sync-advanced">
+				<summary>{{ t('stackiq', 'Sync details and tools') }}</summary>
 			<div class="sync-section">
 				<p>
 					Monitor the status of organization and contact person
@@ -503,6 +509,7 @@
 					</p>
 				</div>
 			</div>
+			</details>
 		</div>
 
 		<!-- Info Content Slot -->
@@ -600,6 +607,7 @@
  */
 
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
 // Nextcloud Vue components
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import Alert from 'vue-material-design-icons/Alert.vue'
@@ -609,6 +617,7 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
 // Components
 import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
+import OrganizationSyncFacts from './OrganizationSyncFacts.vue'
 import { settingsStore } from '../../../store/store.js'
 import { withHeartbeat } from '../../../utils/heartbeat.js'
 
@@ -673,6 +682,7 @@ export default {
 		Sync,
 		CheckCircle,
 		Alert,
+		OrganizationSyncFacts,
 	},
 
 	/**
@@ -797,6 +807,8 @@ export default {
 	},
 
 	methods: {
+		t,
+
 		/**
 		 * Load saved time window configuration
 		 *
@@ -889,6 +901,8 @@ export default {
 			showSuccess('Manual synchronization completed successfully')
 			// Reload sync status to reflect changes
 			await this.loadSyncStatus()
+			// The card's facts name the new last run (board SkSettingsData).
+			await this.$refs?.facts?.load?.()
 		},
 
 		/**
@@ -1093,6 +1107,12 @@ export default {
 </script>
 
 <style scoped>
+.sync-advanced > summary {
+	cursor: pointer;
+	font-weight: bold;
+	padding: 8px 0;
+}
+
 .sync-section {
 	margin-top: 16px;
 }
