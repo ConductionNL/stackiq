@@ -1116,8 +1116,10 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+/* The card sits in a half-width column of the Data tab: wrap, never overflow. */
 .time-window-row {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: flex-start;
 	margin-bottom: 12px;
@@ -1125,11 +1127,13 @@ export default {
 
 .time-window-selector {
 	flex: 1;
+	min-width: 200px;
 	max-width: 300px;
 }
 
 .sync-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 }
 
@@ -1318,6 +1322,7 @@ export default {
 
 .voorzieningen-sync-controls {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: flex-start;
 	margin-bottom: 16px;
