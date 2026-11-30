@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use OCA\Stackiq\Kernel\AppIdentity;
+use OCP\IConfig;
 use OCP\IUser;
 
 /**
@@ -28,12 +30,22 @@ use OCP\IUser;
  * (the menu filter), when the organisations are known `organisations`
  * (the switcher and OpenRegister's organisation header), and when the
  * catalogue register is readable `catalogue` (the register and schemas the
- * Dashboard's catalogue tables count). With them on the page the shell sends
- * no request of its own before the page's content.
+ * Dashboard's catalogue tables count), and for a signed-in user
+ * `walkthrough_preferences` (`{seen, progress}`, the two walkthrough
+ * preferences nextcloud-vue's CnAppRoot otherwise asks `GET
+ * /api/preferences/{key}` for). With them on the page the shell sends no
+ * request of its own before the page's content.
  *
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
  */
 final class ShellState {
+
+	/**
+	 * The walkthrough's `completionConfigKey` in `src/manifest.json`; its progress is this key plus `-progress`.
+	 *
+	 * @var string
+	 */
+	public const WALKTHROUGH_KEY = 'walkthrough_completed_version';
 
 	/**
 	 * Constructor.
@@ -41,11 +53,13 @@ final class ShellState {
 	 * @param ShellPermissions        $permissions   Works out the menu permissions
 	 * @param ShellOrganisations|null $organisations Lists the user's organisations
 	 * @param ShellCatalogue|null     $catalogue     Describes the catalogue register
+	 * @param IConfig|null            $config        Holds the per-user preferences
 	 */
 	public function __construct(
 		private readonly ShellPermissions $permissions,
 		private readonly ?ShellOrganisations $organisations = null,
 		private readonly ?ShellCatalogue $catalogue = null,
+		private readonly ?IConfig $config = null,
 	) {
 	}//end __construct()
 
@@ -70,6 +84,36 @@ final class ShellState {
 			$state['catalogue'] = $this->catalogue->describe();
 		}
 
+		if ($this->config !== null && $user !== null) {
+			$state['walkthrough_preferences'] = [
+				'seen'     => $this->preference(user: $user, key: self::WALKTHROUGH_KEY),
+				'progress' => $this->preference(user: $user, key: self::WALKTHROUGH_KEY.'-progress'),
+			];
+		}
+
 		return $state;
 	}//end forUser()
+
+	/**
+	 * A stored preference as `GET /api/preferences/{key}` answers it: the value, or null when unset.
+	 *
+	 * The endpoint (PreferencesController) keeps a preference as the user value
+	 * `pref_` plus the key in lower case with only a-z, 0-9 and `-` kept.
+	 *
+	 * @param IUser  $user The signed-in user.
+	 * @param string $key  The preference key.
+	 *
+	 * @return string|null The stored value, or null.
+	 *
+	 * @spec openspec/specs/fe-shell-navigation/spec.md
+	 */
+	private function preference(IUser $user, string $key): ?string {
+		$safeKey = substr((string)preg_replace(pattern: '/[^a-z0-9-]/', replacement: '', subject: strtolower($key)), offset: 0, length: 64);
+		$value   = (string)$this->config?->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: 'pref_'.$safeKey, default: '');
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end preference()
 }//end class
