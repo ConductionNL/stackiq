@@ -239,8 +239,11 @@ class IntakeModerationTest extends TestCase {
 			$objectService->method('searchObjects')->willReturnCallback(
 				function (array $query) use (&$asked, $field): array {
 					$asked[] = $query;
-					$pending = $this->entity(data: ['id' => 'p-1', 'registrationStatus' => 'pending']);
-					return array_key_exists($field, $query) === true ? [$pending] : [];
+					if (array_key_exists($field, $query) === false) {
+						return [];
+					}
+
+					return [$this->entity(data: ['id' => 'p-1', 'registrationStatus' => 'pending'])];
 				}
 			);
 			$objectService->method('saveObject')->willReturnCallback(

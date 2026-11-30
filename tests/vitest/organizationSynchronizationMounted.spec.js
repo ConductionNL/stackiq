@@ -27,7 +27,7 @@ const { default: OrganizationSynchronization } = await import('../../src/views/s
 const stubs = {
 	AlwaysVisibleSection: {
 		props: ['loading'],
-		template: '<section :data-loading="String(loading)"><slot name="header-actions" /><slot /></section>',
+		template: '<section :data-loading="String(loading)"><slot name="bodyActions" /><slot /></section>',
 	},
 	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot name="icon" /><slot /></div>' },
 	NcButton: {

@@ -132,7 +132,8 @@ class IntakeService implements IntakeServiceInterface {
 	 *
 	 * @param array<string,mixed> $payload The anonymous registration payload.
 	 *
-	 * @return array{ok:bool, reason:string, uuid:?string, status:?string, duplicate?:bool} Result; duplicate is true for a duplicate of a pending registration.
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string, duplicate?:bool} Result;
+	 *         duplicate is true for a duplicate of a pending registration.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
