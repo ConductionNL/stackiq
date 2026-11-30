@@ -36,9 +36,11 @@ function matrixOf(compliancy) {
 }
 
 describe('compliance matrix states', () => {
+	// Verified needs evidence AND a reviewer outside the supplier (verifiedBy,
+	// REQ-CLR-022); evidence alone stays claimed.
 	it('shows verified, claimed, does not meet and unknown apart', () => {
 		const { rows } = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest', result: 'meets' },
+			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest', result: 'meets', verifiedBy: 'auditor' },
 			{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' },
 			{ module: 'mB', bioMeasure: 'b941' },
 		])
@@ -58,7 +60,7 @@ describe('compliance matrix states', () => {
 		expect(entryState({ evidenced: true, meets: false })).toBe(CELL.NOT_MET)
 
 		const { rows } = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/report' },
+			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/report', verifiedBy: 'auditor' },
 			{ module: 'mB', bioMeasure: 'b941' },
 		])
 		expect(rows[0].cells.b941.state).toBe(CELL.VERIFIED)
@@ -78,7 +80,7 @@ describe('compliance matrix states', () => {
 
 	it('counts every state for the summary, does not meet included', () => {
 		const matrix = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest' },
+			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest', verifiedBy: 'auditor' },
 			{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' },
 			{ module: 'mB', bioMeasure: 'b941' },
 			{ module: 'mC', bioMeasure: 'b1011', result: 'does-not-meet' },

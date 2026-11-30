@@ -61,8 +61,13 @@ describe('the Views page and the Architecture group', () => {
 		expect(group.children.map((child) => child.id)).toEqual(expect.arrayContaining(['Standaarden', 'Views']))
 		expect(merged.menu.find((entry) => entry.id === 'Standaarden')).toBeUndefined()
 
-		// The data model fragment adds its own entry to the group; leave it out too, so only this change's effect is counted.
-		const without = buildManifest(base, load(['architecture-views.json', 'architecture-data-model.json']), { ...menuLayout, relocations: { ...menuLayout.relocations, Standaarden: undefined, Views: undefined, Gegevensmodel: undefined } })
+		// The data model, decision register and future-state fragments add their own
+		// entries to the group; leave them out too, so only this change's effect is counted.
+		const without = buildManifest(
+			base,
+			load(['architecture-views.json', 'architecture-data-model.json', 'architecture-decision-register.json', 'architecture-future-state-scenarios.json']),
+			{ ...menuLayout, relocations: { ...menuLayout.relocations, Standaarden: undefined, Views: undefined, Gegevensmodel: undefined, Architectuurbesluiten: undefined, Scenarios: undefined } },
+		)
 		expect(merged.menu.length).toBe(without.menu.length)
 	})
 
