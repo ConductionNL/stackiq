@@ -77,18 +77,15 @@
 					{{ registrationText }}
 				</span>
 			</dd>
+			<dt>{{ t('stackiq', 'Directory') }}</dt>
+			<dd class="federation-directory">
+				{{ status.directoryUrl || t('stackiq', 'No directory configured') }}
+			</dd>
 			<dt>{{ t('stackiq', 'Origin') }}</dt>
 			<dd data-testid="federation-origin">
 				{{ originText }}
 			</dd>
 		</dl>
-
-		<div class="federation-directory">
-			<h3>{{ t('stackiq', 'Directory') }}</h3>
-			<p class="help-text">
-				{{ status.directoryUrl || t('stackiq', 'No directory configured') }}
-			</p>
-		</div>
 
 		<!-- Add-peer control: open from Add peer under the table (board
 		     SkInstellingenUitwisseling), and always open while no peer is subscribed. -->
@@ -611,26 +608,42 @@ export default defineComponent({
 	margin-bottom: calc(var(--default-grid-baseline) * 4);
 }
 
+/* Board SkInstellingenUitwisseling: a compact fact list, labels left and muted. */
 .federation-facts {
 	display: grid;
 	grid-template-columns: max-content 1fr;
-	gap: 8px 16px;
+	gap: 4px 16px;
 	margin: 0 0 calc(var(--default-grid-baseline) * 4);
+	font-size: 14px;
+}
+
+.federation-facts dt,
+.federation-facts dd {
+	margin: 0;
+	padding: 0;
+	text-align: start;
 }
 
 .federation-facts dt {
 	color: var(--color-text-maxcontrast);
 }
 
-.federation-facts dd {
-	margin: 0;
+.federation-directory {
+	word-break: break-all;
+}
+
+/* The sub-headings stay for screen readers and the e2e, at the card's text size. */
+.federation-add-peer h3,
+.federation-peers h3 {
+	margin: 0 0 4px;
+	font-size: 15px;
+	font-weight: 600;
 }
 
 .federation-registration--failed {
 	color: var(--color-error-text);
 }
 
-.federation-directory,
 .federation-add-peer {
 	margin-bottom: 1.5rem;
 	max-width: 640px;
