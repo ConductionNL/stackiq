@@ -52,6 +52,13 @@ const stubs = {
 		emits: ['update:modelValue'],
 		template: '<input data-testid="peer-url" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
+	NcActions: { template: '<div><slot /></div>' },
+	NcActionButton: {
+		props: ['disabled'],
+		emits: ['click'],
+		template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+	NcDialog: { template: '<div class="dialog"><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: { template: '<i class="spinner" />' },
 	Sync: { template: '<i class="sync" />' },
 	Plus: { template: '<i class="plus" />' },
@@ -120,9 +127,10 @@ describe('FederationSettings while a request runs', () => {
 			enabled: true,
 			peers: [{ url: 'https://a.example', failures: 0 }, { url: 'https://b.example', failures: 0 }],
 		})
-		const removes = () => wrapper.findAll('button[data-variant="tertiary"]')
+		const removes = () => wrapper.findAll('tr.peer-item button.action')
 
 		await removes()[1].trigger('click')
+		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
 		expect(removes().map((b) => b.find('.spinner').exists())).toEqual([false, true])
 		expect(removes().map((b) => b.attributes('disabled'))).toEqual([undefined, ''])
 
