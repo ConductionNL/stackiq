@@ -198,7 +198,7 @@ export default defineComponent({
 			return [
 				{ id: 'general', label: t('stackiq', 'General'), count: 3 },
 				{ id: 'data', label: t('stackiq', 'Data'), count: 5 },
-				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: 3 },
+				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: 4 },
 				{ id: 'access', label: t('stackiq', 'Access'), count: 4 },
 			]
 		},
