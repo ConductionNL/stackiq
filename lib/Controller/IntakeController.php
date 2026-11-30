@@ -18,7 +18,8 @@
  * loopback, so every portal visitor arrives from this server's own address;
  * that forward (from this server, carrying the portal's X-Portal-Subject
  * header) shares a larger budget of its own, after the portal has applied its
- * per-visitor limit. `#[NoCSRFRequired]` because an anonymous client has no
+ * per-visitor limit. `#[AnonRateLimit]` stays as the outer ceiling (ADR-082) at
+ * the portal budget, per address. `#[NoCSRFRequired]` because an anonymous client has no
  * CSRF token.
  *
  * @category  Controller
@@ -42,6 +43,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\IntakeServiceInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
@@ -97,6 +99,7 @@ class IntakeController extends Controller {
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: self::PORTAL_LIMIT, period: 3600)]
 	public function submit(array $organisation = []): JSONResponse {
 		if ($this->withinRateLimit() === false) {
 			return new JSONResponse(
