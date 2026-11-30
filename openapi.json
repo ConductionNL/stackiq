@@ -3667,6 +3667,52 @@
                 ]
             }
         },
+        "/federation/peers/pull": {
+            "post": {
+                "operationId": "federation-pull-peer",
+                "summary": "Pull one subscribed peer",
+                "description": "Pull one subscribed peer (Pull now in the peer's action menu). Refused while federation is off, when OpenCatalogi is missing, or for an address that is not subscribed.",
+                "tags": [
+                    "federation"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{ok, reason, peers}` with this one peer, or a 400 with the reason.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    }
+                },
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "peerUrl": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/federation/pull": {
             "post": {
                 "operationId": "federation-pull",
