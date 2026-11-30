@@ -109,7 +109,7 @@ class DemoDataServiceTest extends TestCase {
 	 */
 	public function testTheShippedDatasetCarriesItsCountPerSchema(): void {
 		// The Data tab's example data card names what loading puts in place
-		// (board SkInstellingenGegevens), so the count travels per schema slug.
+		// (board SkSettingsData), so the count travels per schema slug.
 		// An object without a schema is not counted under any.
 		file_put_contents(
 			$this->descriptor(),

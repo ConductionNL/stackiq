@@ -1,3 +1,3 @@
 # Screens
 
-- SkDatakwaliteit https://identity.conduction.nl/screens/board?id=stackiq/SkDatakwaliteit
+- SkDataQuality https://identity.conduction.nl/screens/board?id=stackiq/SkDataQuality

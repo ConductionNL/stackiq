@@ -31,7 +31,7 @@
 		<div class="operations-section">
 			<!-- Import Section -->
 			<div class="import-section">
-				<!-- The exchange file: board SkInstellingenGegevens has no drop zone, the
+				<!-- The exchange file: board SkSettingsData has no drop zone, the
 				     "Import file" button opens this picker and the import starts on the pick. -->
 				<div
 					v-if="!importResult && !importError"

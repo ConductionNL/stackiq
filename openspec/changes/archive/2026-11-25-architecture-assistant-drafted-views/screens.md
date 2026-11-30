@@ -1,3 +1,3 @@
 # Screens
 
-- SkModelleren https://identity.conduction.nl/screens/board?id=stackiq/SkModelleren
+- SkModelling https://identity.conduction.nl/screens/board?id=stackiq/SkModelling

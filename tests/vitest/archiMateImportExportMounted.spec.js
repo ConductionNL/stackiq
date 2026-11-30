@@ -101,7 +101,7 @@ beforeEach(() => {
 })
 
 describe('ArchiMateImportExport mounted', () => {
-	it('opens the file picker from Import file and imports the picked file at once (board SkInstellingenGegevens)', async () => {
+	it('opens the file picker from Import file and imports the picked file at once (board SkSettingsData)', async () => {
 		const wrapper = await mountSection()
 		expect(wrapper.find('.file-upload-container').exists()).toBe(true)
 		expect(wrapper.find('.import-results-section').exists()).toBe(false)

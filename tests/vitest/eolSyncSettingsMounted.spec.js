@@ -128,7 +128,7 @@ describe('EolSyncSettings mounted', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('EOL sync settings saved')
 	})
 
-	it('syncs from the button in the card body and saves from the footer, with no refresh button (board SkInstellingenGegevens)', async () => {
+	it('syncs from the button in the card body and saves from the footer, with no refresh button (board SkSettingsData)', async () => {
 		const wrapper = await mountSettings()
 
 		expect(wrapper.find('section').attributes('data-refresh')).toBe('false')

@@ -1,5 +1,5 @@
 # Screens
 
-- SkApplicatie https://identity.conduction.nl/screens/board?id=stackiq/SkApplicatie
-- SkGebruikDetail https://identity.conduction.nl/screens/board?id=stackiq/SkGebruikDetail
-- SkModuleversie https://identity.conduction.nl/screens/board?id=stackiq/SkModuleversie
+- SkApplication https://identity.conduction.nl/screens/board?id=stackiq/SkApplication
+- SkUsageDetail https://identity.conduction.nl/screens/board?id=stackiq/SkUsageDetail
+- SkModuleVersion https://identity.conduction.nl/screens/board?id=stackiq/SkModuleVersion

@@ -65,7 +65,7 @@ describe('GEMMA plate filters', () => {
 	})
 })
 
-describe('GEMMA plate page (board SkGemmaPlaat)', () => {
+describe('GEMMA plate page (board SkGemmaMap)', () => {
 	const dir = path.resolve(__dirname, '../../src/manifest.d')
 	const merged = buildManifest(
 		base,

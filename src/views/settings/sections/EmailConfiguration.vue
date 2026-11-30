@@ -45,7 +45,7 @@
 				{{ t('stackiq', 'Set up the mail transport') }}
 			</NcButton>
 		</NcNoteCard>
-		<!-- Board SkBeheerToegang: the Access tab draws only 'E-mailsjablonen'
+		<!-- Board SkAdminAccess: the Access tab draws only 'E-mailsjablonen'
 		     (part="templates", no sub-tabs); sending, types and testing sit on
 		     the General tab (part="transport"). part="all" keeps all four. -->
 		<component
@@ -696,7 +696,7 @@ export default {
 	props: {
 		/**
 		 * Which part of the section to draw: `templates` (the Access tab's
-		 * E-mailsjablonen, board SkBeheerToegang), `transport` (sending, types
+		 * E-mailsjablonen, board SkAdminAccess), `transport` (sending, types
 		 * and testing, General tab) or `all` (the four sub-tabs).
 		 */
 		part: {

@@ -1,7 +1,7 @@
 # Screens
 
-- SkApplicatie https://identity.conduction.nl/screens/board?id=stackiq/SkApplicatie
+- SkApplication https://identity.conduction.nl/screens/board?id=stackiq/SkApplication
 - SkContract https://identity.conduction.nl/screens/board?id=stackiq/SkContract
-- SkContracten https://identity.conduction.nl/screens/board?id=stackiq/SkContracten
-- SkLicenties https://identity.conduction.nl/screens/board?id=stackiq/SkLicenties
-- SkRapportages https://identity.conduction.nl/screens/board?id=stackiq/SkRapportages
+- SkContracts https://identity.conduction.nl/screens/board?id=stackiq/SkContracts
+- SkLicences https://identity.conduction.nl/screens/board?id=stackiq/SkLicences
+- SkReports https://identity.conduction.nl/screens/board?id=stackiq/SkReports

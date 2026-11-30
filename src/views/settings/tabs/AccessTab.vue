@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Tab Toegang (board SkBeheerToegang): Rollen en groepen, what waits for a
+	<!-- Tab Toegang (board SkAdminAccess): Rollen en groepen, what waits for a
 	     moderator, and E-mailsjablonen. The group lists and the mail transport
 	     are on the General tab (decision 30 Nov 2026 07:41Z, option a). -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-access">

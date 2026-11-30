@@ -6,7 +6,7 @@ kind: code
 
 ## Summary
 
-Board SkPubliek draws the software catalogue as a page of the municipality's
+Board SkPublic draws the software catalogue as a page of the municipality's
 own website: anyone can search which software suppliers offer to government,
 without signing in. The decision (coordinator, 23 Oct) is that this page is a
 portaliq page, placed through portaliq's site configuration, and that stackiq
@@ -38,4 +38,4 @@ site stays in one place (ADR-108, ADR-109).
 
 ## Board
 
-SkPubliek.
+SkPublic.

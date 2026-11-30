@@ -7,8 +7,8 @@
  * The admin page is one CnAdminSettingsShell with tabs (fleet rule
  * admin-settings-tabs, ADR-004 Settings): the board look, an underline strip,
  * the open tab in the address fragment and only the open tab mounted. The
- * strip is General, then the three tabs the boards draw (SkInstellingenGegevens,
- * SkInstellingenUitwisseling, SkBeheerToegang), and each tab holds the
+ * strip is General, then the three tabs the boards draw (SkSettingsData,
+ * SkSettingsExchange, SkAdminAccess), and each tab holds the
  * sections its board draws.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
@@ -185,17 +185,17 @@ describe('the admin page is one shell with tabs', () => {
 })
 
 describe('each tab holds the sections its board draws', () => {
-	it('Data (SkInstellingenGegevens): ArchiMate, end-of-life feed, organisation sync, standards bulk update, example data, CMDB import', () => {
+	it('Data (SkSettingsData): ArchiMate, end-of-life feed, organisation sync, standards bulk update, example data, CMDB import', () => {
 		const wrapper = mount(DataTab, { global: { stubs: sectionStubs() } })
 		expect(sectionsOf(wrapper)).toEqual(['ArchiMateImportExport', 'EolSyncSettings', 'OrganizationSynchronization', 'StandardsBulkUpdate', 'ExampleData', 'CmdbImport'])
 	})
 
-	it('Exchange (SkInstellingenUitwisseling): federation, integrations, service desk exchange, webhooks', () => {
+	it('Exchange (SkSettingsExchange): federation, integrations, service desk exchange, webhooks', () => {
 		const wrapper = mount(ExchangeTab, { global: { stubs: sectionStubs() } })
 		expect(sectionsOf(wrapper)).toEqual(['FederationSettings', 'IntegrationsOverview', 'ItsmExchange', 'CatalogueWebhooks'])
 	})
 
-	it('Access (SkBeheerToegang): roles and groups, registration and review moderation, mail templates', () => {
+	it('Access (SkAdminAccess): roles and groups, registration and review moderation, mail templates', () => {
 		const wrapper = mount(AccessTab, { global: { stubs: sectionStubs() } })
 		expect(sectionsOf(wrapper)).toEqual(['UserGroupsConfiguration:roles', 'ModerationQueue', 'ModerationQueue:software-review', 'EmailConfiguration:templates'])
 	})

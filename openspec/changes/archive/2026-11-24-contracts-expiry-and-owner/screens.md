@@ -1,4 +1,4 @@
 # Screens
 
 - SkContract https://identity.conduction.nl/screens/board?id=stackiq/SkContract
-- SkContracten https://identity.conduction.nl/screens/board?id=stackiq/SkContracten
+- SkContracts https://identity.conduction.nl/screens/board?id=stackiq/SkContracts

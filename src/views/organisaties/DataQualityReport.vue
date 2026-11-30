@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
- Data quality of one organisation's applications in use (board SkDatakwaliteit).
+ Data quality of one organisation's applications in use (board SkDataQuality).
 
  A thin renderer over the bounded, organisation-scoped `GET /api/data-quality`:
  the register score, average completeness and entries not confirmed, the

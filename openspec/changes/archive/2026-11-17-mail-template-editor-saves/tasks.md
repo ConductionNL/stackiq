@@ -2,7 +2,7 @@
 
 ## Implementation tasks
 
-### Task 1: Save and reset call the backend (board SkBeheerToegang)
+### Task 1: Save and reset call the backend (board SkAdminAccess)
 - **spec_ref**: openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-an-administrator-edits-and-saves-a-mail-template-req-010
 - **files**: `src/views/settings/sections/EmailConfiguration.vue`, `tests/vitest/emailTemplateSave.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
  * Bringing over what an organisation registered in the previous
- * Softwarecatalogus (board SkApplicaties; REQ-LCM-001 to REQ-LCM-003): the
+ * Softwarecatalogus (board SkApplications; REQ-LCM-001 to REQ-LCM-003): the
  * Applications actions menu opens a three-step dialog (file, preview, result)
  * that reads the previous catalogue's export, shows per row whether supplier,
  * product and usage are matched or created, writes nothing before the user

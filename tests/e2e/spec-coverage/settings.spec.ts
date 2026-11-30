@@ -57,7 +57,7 @@ test('settings: all major sections render', async ({ page }) => {
 		'Object Statistics',
 		'General Settings',
 		'OpenRegister Integration',
-		// The group lists and the mail transport moved to General (board SkBeheerToegang).
+		// The group lists and the mail transport moved to General (board SkAdminAccess).
 		'User groups',
 		'Email Configuration',
 	]) {

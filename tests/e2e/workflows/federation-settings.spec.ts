@@ -82,7 +82,7 @@ test('an admin removes a peer and it is gone from the list and from the next pul
 	page,
 }) => {
 	await gotoFederationSettings(page)
-	// Board SkInstellingenUitwisseling: the peers are table rows, Remove peer
+	// Board SkSettingsExchange: the peers are table rows, Remove peer
 	// sits in the row's action menu and asks first.
 	const peer = page.locator('tr.peer-item', { hasText: peerUrl })
 	await expect(peer).toBeVisible({ timeout: 30000 })

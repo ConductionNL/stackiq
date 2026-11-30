@@ -1,5 +1,5 @@
 # Screens
 
-- SkApplicaties https://identity.conduction.nl/screens/board?id=stackiq/SkApplicaties
+- SkApplications https://identity.conduction.nl/screens/board?id=stackiq/SkApplications
 - SkComplianceMatrix https://identity.conduction.nl/screens/board?id=stackiq/SkComplianceMatrix
-- SkDatakwaliteit https://identity.conduction.nl/screens/board?id=stackiq/SkDatakwaliteit
+- SkDataQuality https://identity.conduction.nl/screens/board?id=stackiq/SkDataQuality

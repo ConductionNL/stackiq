@@ -1,5 +1,5 @@
 # Screens
 
-- SkApplicaties https://identity.conduction.nl/screens/board?id=stackiq/SkApplicaties
-- SkBeheerToegang https://identity.conduction.nl/screens/board?id=stackiq/SkBeheerToegang
-- SkPubliek https://identity.conduction.nl/screens/board?id=stackiq/SkPubliek
+- SkApplications https://identity.conduction.nl/screens/board?id=stackiq/SkApplications
+- SkAdminAccess https://identity.conduction.nl/screens/board?id=stackiq/SkAdminAccess
+- SkPublic https://identity.conduction.nl/screens/board?id=stackiq/SkPublic

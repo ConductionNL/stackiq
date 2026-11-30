@@ -43,7 +43,7 @@ Rejected: computing coverage in the browser from OpenRegister facets on `usage.u
 
 ### D3. The page: the GEMMA plate
 
-The board (SkGemmaPlaat) draws the coverage as a plate: the reference components
+The board (SkGemmaMap) draws the coverage as a plate: the reference components
 grouped as the GEMMA model groups them (the element's `grouping`), each tile with
 the applications that cover it and its state in words, and a border colour that
 repeats the state, so colour is never the only signal. `GemmaPlate.vue` has the

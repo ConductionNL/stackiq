@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Board SkInstellingenGegevens, card "Voorbeeldgegevens": what loading puts
+	<!-- Board SkSettingsData, card "Voorbeeldgegevens": what loading puts
 	     in place, and one button that loads it. -->
 	<NcSettingsSection
 		:name="t('stackiq', 'Example data')"

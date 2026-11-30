@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
  * The GEMMA plate layer "What comparable organisations use" (board
- * SkGemmaPlaat, REQ-GPL-002): per reference component the organisation's own
+ * SkGemmaMap, REQ-GPL-002): per reference component the organisation's own
  * applications and what organisations of the same type and inhabitants band
  * use, with counts, never naming an organisation, and "fewer than 3" for a
  * count below three.

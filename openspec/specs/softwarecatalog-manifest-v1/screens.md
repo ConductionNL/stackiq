@@ -1,7 +1,7 @@
 # Screens
 
-- SkApplicatie https://identity.conduction.nl/screens/board?id=stackiq/SkApplicatie
-- SkApplicaties https://identity.conduction.nl/screens/board?id=stackiq/SkApplicaties
-- SkGemmaPlaat https://identity.conduction.nl/screens/board?id=stackiq/SkGemmaPlaat
-- SkModuleversie https://identity.conduction.nl/screens/board?id=stackiq/SkModuleversie
-- SkStandaarden https://identity.conduction.nl/screens/board?id=stackiq/SkStandaarden
+- SkApplication https://identity.conduction.nl/screens/board?id=stackiq/SkApplication
+- SkApplications https://identity.conduction.nl/screens/board?id=stackiq/SkApplications
+- SkGemmaMap https://identity.conduction.nl/screens/board?id=stackiq/SkGemmaMap
+- SkModuleVersion https://identity.conduction.nl/screens/board?id=stackiq/SkModuleVersion
+- SkStandards https://identity.conduction.nl/screens/board?id=stackiq/SkStandards

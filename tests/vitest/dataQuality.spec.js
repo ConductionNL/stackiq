@@ -27,7 +27,7 @@ const merged = buildManifest(
 	menuLayout,
 )
 
-describe('Data quality page (board SkDatakwaliteit)', () => {
+describe('Data quality page (board SkDataQuality)', () => {
 	it('is a custom page on /datakwaliteit rendered by DataQualityReportView', () => {
 		const page = merged.pages.find((p) => p.id === 'DataQuality')
 		expect(page).toMatchObject({

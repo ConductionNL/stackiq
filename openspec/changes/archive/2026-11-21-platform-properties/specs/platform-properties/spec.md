@@ -50,7 +50,7 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 
 ### Requirement: Entries go to outside systems only from a chosen lifecycle state (REQ-PLAT-004)
 
-An administrator SHALL be able to choose, per outside system, the lifecycle state from which stackiq sends an application ("Pas versturen vanaf levenscyclusstatus" on board SkInstellingenUitwisseling). Applications in an earlier state SHALL stay in stackiq. Provider: OpenRegister flows (an `object.updated` trigger and a filter node on the lifecycle status) and integriq's source call; stackiq ships the outbound flow template and writes the chosen state into its filter.
+An administrator SHALL be able to choose, per outside system, the lifecycle state from which stackiq sends an application ("Pas versturen vanaf levenscyclusstatus" on board SkSettingsExchange). Applications in an earlier state SHALL stay in stackiq. Provider: OpenRegister flows (an `object.updated` trigger and a filter node on the lifecycle status) and integriq's source call; stackiq ships the outbound flow template and writes the chosen state into its filter.
 
 #### Scenario: An application in planning is not sent
 - GIVEN the service desk exchange is set up with threshold "In gebruik"

@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-`FederationService::pullPeer()` is meant to mirror a peer catalogue's published entries. Its fetch (`fetchPeerCatalog()`, `lib/Service/Federation/FederationService.php:428`) calls OpenCatalogi's `DirectoryService::getDirectory(['url' => $peerUrl])`, and OpenCatalogi ignores that parameter, so what gets mirrored is the local directory listing, not the peer. Mirrors are stamped with `_source.instance`, but no page shows it. Board SkInstellingenUitwisseling draws the peers table (catalogue, address, last pulled, objects, an error state "Fout: niet bereikbaar", Nu ophalen) and the provenance line "Uit: Softwarecatalogus Drechtsteden". The board is the canon (decision 130), so the row moves from built to building with this plan.
+`FederationService::pullPeer()` is meant to mirror a peer catalogue's published entries. Its fetch (`fetchPeerCatalog()`, `lib/Service/Federation/FederationService.php:428`) calls OpenCatalogi's `DirectoryService::getDirectory(['url' => $peerUrl])`, and OpenCatalogi ignores that parameter, so what gets mirrored is the local directory listing, not the peer. Mirrors are stamped with `_source.instance`, but no page shows it. Board SkSettingsExchange draws the peers table (catalogue, address, last pulled, objects, an error state "Fout: niet bereikbaar", Nu ophalen) and the provenance line "Uit: Softwarecatalogus Drechtsteden". The board is the canon (decision 130), so the row moves from built to building with this plan.
 
 ## Rows
 
@@ -21,4 +21,4 @@ depends_on: []
 
 ## Screens
 
-See `screens.md`: SkInstellingenUitwisseling, SkApplicatie.
+See `screens.md`: SkSettingsExchange, SkApplication.

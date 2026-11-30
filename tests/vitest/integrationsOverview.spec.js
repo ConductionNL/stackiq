@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The Exchange tab's Integrations card (board SkInstellingenUitwisseling):
+ * The Exchange tab's Integrations card (board SkSettingsExchange):
  * stackiq's integriq connection rows in their declared order, each with why
  * and when, a three-tone chip; Add integration opens integriq; without
  * integriq the card says so and its buttons stay off.

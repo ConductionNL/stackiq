@@ -1,4 +1,4 @@
 # Screens
 
-- SkDatakwaliteit https://identity.conduction.nl/screens/board?id=stackiq/SkDatakwaliteit
-- SkOrganisatie https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisatie
+- SkDataQuality https://identity.conduction.nl/screens/board?id=stackiq/SkDataQuality
+- SkOrganisation https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisation

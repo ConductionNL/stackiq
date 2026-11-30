@@ -2,7 +2,7 @@
 
 ## Implementation tasks
 
-### Task 1: Switch the copy with links on (board SkApplicaties)
+### Task 1: Switch the copy with links on (board SkApplications)
 - **spec_ref**: openspec/changes/applications-copy-with-links/specs/application-copy/spec.md#requirement-an-application-is-copied-with-the-links-the-user-picks-req-acp-001
 - **files**: `src/manifest.json`, `src/views/FacetedCatalogIndexView.vue`, `package.json`, `package-lock.json`, `tests/vitest/facetedIndexCopy.spec.js`
 - **acceptance_criteria**:
