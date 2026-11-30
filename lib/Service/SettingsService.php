@@ -1082,7 +1082,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @return array{0: array<string, mixed>, 1: string} The merged configuration and the `filename:md5;` signature.
 	 *
-	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
+	 * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
 	 */
 	private function mergeRegisterFragments(array $settings): array {
 		$fragmentDir = __DIR__ . '/../Settings/register.d';
