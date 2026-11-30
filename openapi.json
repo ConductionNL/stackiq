@@ -1292,6 +1292,40 @@
                 }
             }
         },
+        "/archimate/round-trip-check/last": {
+            "get": {
+                "operationId": "archi-mate-round-trip-last",
+                "summary": "The last round-trip check",
+                "description": "The report of the last ArchiMate round-trip check (the Data tab's round-trip line): mode, modelIdentifier, imported, lossless, the categories with up to 10 examples each, fileName and checkedAt. `last` is null when no check has run. Admins only.",
+                "tags": [
+                    "settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{success, last}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
         "/archimate/status": {
             "get": {
                 "operationId": "settings-get-archi-mate-config-get-archimate-status",

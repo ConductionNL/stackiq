@@ -2610,6 +2610,21 @@
         "Maintain the organisation and review who has access.": "Maintain the organisation and review who has access.",
         "Read the catalogue for VNG.": "Read the catalogue for VNG.",
         "Email templates": "Email templates",
-        "The mails for registration, activation, new accounts and password reset.": "The mails for registration, activation, new accounts and password reset."
+        "The mails for registration, activation, new accounts and password reset.": "The mails for registration, activation, new accounts and password reset.",
+        "View report": "View report",
+        "Hide report": "Hide report",
+        "Check round trip": "Check round trip",
+        "No round-trip check has run yet.": "No round-trip check has run yet.",
+        "Round-trip check of {date}: the model was not imported.": "Round-trip check of {date}: the model was not imported.",
+        "all {total} relationships": "all {total} relationships",
+        "{unchanged} of {total} relationships": "{unchanged} of {total} relationships",
+        "Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.": "Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.",
+        "%n element was lost.": "%n element was lost.",
+        "%n elements were lost.": "%n elements were lost.",
+        "The last check could not be read": "The last check could not be read",
+        "_%n element was lost._::_%n elements were lost._": [
+            "%n element was lost.",
+            "%n elements were lost."
+        ]
     }
 }
