@@ -31,7 +31,7 @@ No tender, feature request or roadmap row names these rows.
 2. Hidden `qualityScore` and `qualityStatus` fields on both schemas, so OpenRegister's statistics and listing work.
 3. A Data quality column on the Applications list and on Applications in use, and a score tile on the application page.
 4. A "Confirm this entry is current" action on the application and usage pages that sets `lastConfirmedAt`.
-5. A Data quality page (board SkDatakwaliteit) per organisation: the register score, average completeness, entries not confirmed, the score per declared rule and the entries with the lowest completeness first, with what is missing.
+5. A Data quality page (board SkDataQuality) per organisation: the register score, average completeness, entries not confirmed, the score per declared rule and the entries with the lowest completeness first, with what is missing.
 
 ## Out of scope
 

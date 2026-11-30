@@ -38,7 +38,7 @@ The application page and the usage page SHALL offer "Confirm this entry is curre
 
 ### Requirement: REQ-CDQ-003 A Data quality page shows how complete and current an organisation's register is
 
-The app SHALL offer a Data quality page (board SkDatakwaliteit) for one organisation's applications in use. Its figures SHALL be computed on the server from the rules the usage schema declares, over a bounded, organisation-scoped set of usages, and a user SHALL only see an organisation they may see the portfolio report of.
+The app SHALL offer a Data quality page (board SkDataQuality) for one organisation's applications in use. Its figures SHALL be computed on the server from the rules the usage schema declares, over a bounded, organisation-scoped set of usages, and a user SHALL only see an organisation they may see the portfolio report of.
 
 #### Scenario: The page shows the score, the completeness, the confirmations and the rules
 

@@ -260,7 +260,7 @@ class ConnectionsDeclarationTest extends TestCase {
 
 		// The tab component that holds each connection's section.
 		$tabs = [
-			// The mail transport is on General; Access keeps only the templates (board SkBeheerToegang).
+			// The mail transport is on General; Access keeps only the templates (board SkAdminAccess).
 			'email'      => ['general', 'EmailConfiguration part="transport"'],
 			'federation' => ['exchange', 'FederationSettings'],
 			'eol-feed'   => ['data', 'EolSyncSettings'],

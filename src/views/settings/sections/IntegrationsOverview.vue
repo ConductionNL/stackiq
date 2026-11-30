@@ -2,7 +2,7 @@
   - SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
   - SPDX-License-Identifier: EUPL-1.2
   -
-  - Integrations card of the Exchange tab (board SkInstellingenUitwisseling,
+  - Integrations card of the Exchange tab (board SkSettingsExchange,
   - card "Integraties"): stackiq's outside connections as integriq last worked
   - them out, each with why and when, and a status chip; Add integration opens
   - integriq's Connections overview, All integrations the Integrations page.

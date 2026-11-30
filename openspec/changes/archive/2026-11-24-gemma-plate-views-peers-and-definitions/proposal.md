@@ -8,7 +8,7 @@ depends_on:
 
 ## Summary
 
-The GEMMA plate page (`src/views/organisaties/GemmaPlate.vue`, from `architecture-reference-component-coverage`) shows one organisation's applications per reference component with gaps and overlap, and shows the GEMMA definition of the component a user selects. Board SkGemmaPlaat draws three things the page does not do yet: choose which GEMMA view (plate) to look at, a layer and table "Wat vergelijkbare gemeenten gebruiken", and the definition of a GEMMA term everywhere it appears, including the reference component facet on the Applications page (board SkApplicaties: "Zaaksysteem, uit GEMMA", the definition, "Meer in GEMMA Online"). Three rows say built while their own evidence says the visible half is missing. The board is the canon (decision 130), so this change writes their requirements and the build tasks, and the rows move to building.
+The GEMMA plate page (`src/views/organisaties/GemmaPlate.vue`, from `architecture-reference-component-coverage`) shows one organisation's applications per reference component with gaps and overlap, and shows the GEMMA definition of the component a user selects. Board SkGemmaMap draws three things the page does not do yet: choose which GEMMA view (plate) to look at, a layer and table "Wat vergelijkbare gemeenten gebruiken", and the definition of a GEMMA term everywhere it appears, including the reference component facet on the Applications page (board SkApplications: "Zaaksysteem, uit GEMMA", the definition, "Meer in GEMMA Online"). Three rows say built while their own evidence says the visible half is missing. The board is the canon (decision 130), so this change writes their requirements and the build tasks, and the rows move to building.
 
 ## Rows
 
@@ -28,4 +28,4 @@ The GEMMA plate page (`src/views/organisaties/GemmaPlate.vue`, from `architectur
 
 ## Screens
 
-See `screens.md`: SkGemmaPlaat, SkApplicaties, SkStandaarden.
+See `screens.md`: SkGemmaMap, SkApplications, SkStandards.

@@ -32,7 +32,7 @@
 		saveButtonText="Save Configuration"
 		:hasInfoContent="true"
 		@save="saveConfiguration">
-		<!-- Board SkInstellingenGegevens: the sync button in the card body, Save in
+		<!-- Board SkSettingsData: the sync button in the card body, Save in
 		     the footer; the status refreshes from the card's own buttons. -->
 		<template #bodyActions>
 			<NcButton

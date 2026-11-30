@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Conduction B.V.
 
 /**
- * The Exchange tab's Integrations card (board SkInstellingenUitwisseling):
+ * The Exchange tab's Integrations card (board SkSettingsExchange):
  * stackiq's outside connections as integriq last worked them out, each with
  * the line under its name and a three-tone status chip.
  *

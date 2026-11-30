@@ -1,6 +1,6 @@
 # Screens
 
-- SkGebruikDetail https://identity.conduction.nl/screens/board?id=stackiq/SkGebruikDetail
-- SkInGebruik https://identity.conduction.nl/screens/board?id=stackiq/SkInGebruik
-- SkLicenties https://identity.conduction.nl/screens/board?id=stackiq/SkLicenties
-- SkRapportages https://identity.conduction.nl/screens/board?id=stackiq/SkRapportages
+- SkUsageDetail https://identity.conduction.nl/screens/board?id=stackiq/SkUsageDetail
+- SkInUse https://identity.conduction.nl/screens/board?id=stackiq/SkInUse
+- SkLicences https://identity.conduction.nl/screens/board?id=stackiq/SkLicences
+- SkReports https://identity.conduction.nl/screens/board?id=stackiq/SkReports

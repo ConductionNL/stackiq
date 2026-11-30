@@ -1,5 +1,5 @@
 {
-  "_comment": "operations-record-reconciliation (boards SkDatakwaliteit, SkOrganisatie). OpenRegister finds duplicate applications and services from x-openregister-dedup and merges them reversibly from x-openregister-merge (ADR-045); stackiq declares the rules, re-points its own references after a merge (CatalogueMergeRelinker) and leaves Merged records out of its lists.",
+  "_comment": "operations-record-reconciliation (boards SkDataQuality, SkOrganisation). OpenRegister finds duplicate applications and services from x-openregister-dedup and merges them reversibly from x-openregister-merge (ADR-045); stackiq declares the rules, re-points its own references after a merge (CatalogueMergeRelinker) and leaves Merged records out of its lists.",
   "components": {
     "schemas": {
       "module": {

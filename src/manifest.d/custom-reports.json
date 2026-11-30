@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "insight-exports-and-custom-reports (board SkRapportages): the Custom reports page, reached from its card on the Reports page (no menu entry, ADR-097). A custom page because a report is the caller's OpenRegister export profile over one catalogue schema: listed, defined in a CnFormDialog, run as OpenRegister's download and deleted. OpenRegister owns the profiles, their owner and the export right.",
+	"_note": "insight-exports-and-custom-reports (board SkReports): the Custom reports page, reached from its card on the Reports page (no menu entry, ADR-097). A custom page because a report is the caller's OpenRegister export profile over one catalogue schema: listed, defined in a CnFormDialog, run as OpenRegister's download and deleted. OpenRegister owns the profiles, their owner and the export right.",
 	"pages": [
 		{
 			"id": "CustomReports",

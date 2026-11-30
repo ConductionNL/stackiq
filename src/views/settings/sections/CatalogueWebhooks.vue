@@ -38,7 +38,7 @@
 			</template>
 		</NcEmptyContent>
 
-		<!-- Board SkInstellingenUitwisseling: the webhooks as a table (address,
+		<!-- Board SkSettingsExchange: the webhooks as a table (address,
 		     events, last delivery, actions) with Add webhook under it. -->
 		<div v-else-if="webhooks.length > 0" class="webhook-table">
 			<table>

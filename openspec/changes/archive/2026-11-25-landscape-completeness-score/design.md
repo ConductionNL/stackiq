@@ -44,7 +44,7 @@ A header action on `ModuleDetail` and on the usage detail page that saves `lastC
 
 ## D4. The page
 
-The board (SkDatakwaliteit) makes the report a page of its own under Reports &
+The board (SkDataQuality) makes the report a page of its own under Reports &
 Compliance, per organisation, rather than a card with an applications-and-usages
 spread. `GET /api/data-quality?organisation=` (`DataQualityReportController`,
 `DataQualityReportService`) reads the usage schema's declared rules and one

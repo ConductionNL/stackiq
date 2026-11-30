@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
- GEMMA plate (board SkGemmaPlaat): the GEMMA reference components, grouped as
+ GEMMA plate (board SkGemmaMap): the GEMMA reference components, grouped as
  the GEMMA model groups them, each with the applications one organisation uses
  for it and its state: covered, gap (fillable when an application already in
  use offers it) or overlap. A thin renderer over the bounded,

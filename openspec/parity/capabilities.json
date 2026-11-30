@@ -863,8 +863,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
-					"SkInGebruik"
+					"SkApplication",
+					"SkInUse"
 				]
 			}
 		},
@@ -906,7 +906,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
+					"SkApplication",
 					"SkSuiteWizard"
 				]
 			}
@@ -947,7 +947,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModuleversie"
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -1003,7 +1003,7 @@
 			"stackiq": "yes",
 			"built": {
 				"state": "built",
-				"evidence": "src/manifest.json:682 Diensten page (FacetedCatalogIndexView, schema catalogService, columns name, provider, type, publicationDate) with the CnIndexPage create form; :423 org-diensten list on the organisation page; register.json catalogService requires name, provider and type (enum Functional/Application/Technical management, Implementation support, Training, Licence reseller), modules[]. Re-read 30 Oct against board SkApplicaties: the board draws services as the Diensten tab with its count, no service detail page and no hosting type, so the missing detail page and hosting type named before are not gaps against the canon.",
+				"evidence": "src/manifest.json:682 Diensten page (FacetedCatalogIndexView, schema catalogService, columns name, provider, type, publicationDate) with the CnIndexPage create form; :423 org-diensten list on the organisation page; register.json catalogService requires name, provider and type (enum Functional/Application/Technical management, Implementation support, Training, Licence reseller), modules[]. Re-read 30 Oct against board SkApplications: the board draws services as the Diensten tab with its count, no service detail page and no hosting type, so the missing detail page and hosting type named before are not gaps against the canon.",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-11-20-landscape-services-and-module-versions",
 				"requirement": "openspec/specs/catalogue-services :: A supplier's service is registered over one or more applications (REQ-CSV-001)",
@@ -1026,7 +1026,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -1099,8 +1099,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInGebruik",
-					"SkGebruikDetail"
+					"SkInUse",
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -1139,7 +1139,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1180,7 +1180,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -1225,7 +1225,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1270,7 +1270,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -1308,8 +1308,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkDatakwaliteit",
-					"SkOrganisatie"
+					"SkDataQuality",
+					"SkOrganisation"
 				]
 			}
 		},
@@ -1350,7 +1350,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkDatakwaliteit"
+					"SkDataQuality"
 				]
 			}
 		},
@@ -1391,8 +1391,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkDatakwaliteit"
+					"SkApplications",
+					"SkDataQuality"
 				]
 			}
 		},
@@ -1434,7 +1434,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -1511,7 +1511,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModuleversie"
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -1553,7 +1553,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1595,7 +1595,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -1634,7 +1634,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -1673,7 +1673,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1715,7 +1715,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -1756,7 +1756,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1794,7 +1794,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -1835,7 +1835,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -1874,7 +1874,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -1916,7 +1916,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -1955,7 +1955,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -1994,7 +1994,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -2036,7 +2036,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -2078,7 +2078,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -2120,7 +2120,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -2137,7 +2137,7 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "building",
-				"evidence": "src/manifest.json StandaardDetail /standaarden/:id st-data widget shows documentation and gemmaNotes of a standard; src/views/organisaties/GemmaPlate.vue:121 shows element.documentation of the selected reference component in the side panel (re-read 30 Oct). Missing against board SkApplicaties: FacetedCatalogIndexView.vue shows reference components by name only, no definition popover; planned in gemma-plate-views-peers-and-definitions task 5.",
+				"evidence": "src/manifest.json StandaardDetail /standaarden/:id st-data widget shows documentation and gemmaNotes of a standard; src/views/organisaties/GemmaPlate.vue:121 shows element.documentation of the selected reference component in the side panel (re-read 30 Oct). Missing against board SkApplications: FacetedCatalogIndexView.vue shows reference components by name only, no definition popover; planned in gemma-plate-views-peers-and-definitions task 5.",
 				"owner": "ConductionNL/stackiq",
 				"change": "openspec/changes/gemma-plate-views-peers-and-definitions",
 				"requirement": "openspec/changes/gemma-plate-views-peers-and-definitions/specs/gemma-plate :: GEMMA terms show their definition where they appear (REQ-GPL-003)",
@@ -2160,9 +2160,9 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkGemmaPlaat",
-					"SkStandaarden"
+					"SkApplications",
+					"SkGemmaMap",
+					"SkStandards"
 				]
 			}
 		},
@@ -2204,7 +2204,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -2242,7 +2242,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -2283,7 +2283,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -2324,7 +2324,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -2365,7 +2365,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -2403,7 +2403,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -2442,7 +2442,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkStandaarden"
+					"SkStandards"
 				]
 			}
 		},
@@ -2605,7 +2605,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -2645,7 +2645,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkStandaarden"
+					"SkStandards"
 				]
 			}
 		},
@@ -2724,8 +2724,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkApplicatie"
+					"SkApplications",
+					"SkApplication"
 				]
 			}
 		},
@@ -2801,7 +2801,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkComplianceMatrix",
-					"SkDatakwaliteit"
+					"SkDataQuality"
 				]
 			}
 		},
@@ -2877,7 +2877,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -2919,7 +2919,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -2957,7 +2957,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisaties"
+					"SkOrganisations"
 				]
 			}
 		},
@@ -3030,8 +3030,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
-					"SkModuleversie"
+					"SkApplication",
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -3073,7 +3073,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -3112,7 +3112,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -3150,7 +3150,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -3191,8 +3191,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisaties",
-					"SkOrganisatie"
+					"SkOrganisations",
+					"SkOrganisation"
 				]
 			}
 		},
@@ -3308,8 +3308,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat",
-					"SkRapportages"
+					"SkGemmaMap",
+					"SkReports"
 				]
 			}
 		},
@@ -3350,7 +3350,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages"
+					"SkReports"
 				]
 			}
 		},
@@ -3392,8 +3392,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInGebruik",
-					"SkGebruikDetail"
+					"SkInUse",
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -3437,7 +3437,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkModuleversie"
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -3478,8 +3478,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
-					"SkModuleversie"
+					"SkUsageDetail",
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -3553,7 +3553,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -3595,7 +3595,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkContracten",
+					"SkContracts",
 					"SkContract"
 				]
 			}
@@ -3679,7 +3679,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
+					"SkApplication",
 					"SkContract"
 				]
 			}
@@ -3722,8 +3722,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages",
-					"SkLicenties"
+					"SkReports",
+					"SkLicences"
 				]
 			}
 		},
@@ -3766,7 +3766,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkContract",
-					"SkLicenties"
+					"SkLicences"
 				]
 			}
 		},
@@ -3804,7 +3804,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkLicenties"
+					"SkLicences"
 				]
 			}
 		},
@@ -3847,7 +3847,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkContract",
-					"SkLicenties"
+					"SkLicences"
 				]
 			}
 		},
@@ -4031,8 +4031,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages",
-					"SkLicenties"
+					"SkReports",
+					"SkLicences"
 				]
 			}
 		},
@@ -4073,7 +4073,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKwetsbaarheden"
+					"SkVulnerabilities"
 				]
 			}
 		},
@@ -4115,8 +4115,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModuleversie",
-					"SkKwetsbaarheden"
+					"SkModuleVersion",
+					"SkVulnerabilities"
 				]
 			}
 		},
@@ -4157,7 +4157,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModuleversie"
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -4301,7 +4301,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKwetsbaarheden"
+					"SkVulnerabilities"
 				]
 			}
 		},
@@ -4340,7 +4340,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisaties"
+					"SkOrganisations"
 				]
 			}
 		},
@@ -4383,7 +4383,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkBeheerToegang"
+					"SkAdminAccess"
 				]
 			}
 		},
@@ -4455,7 +4455,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -4497,7 +4497,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -4539,7 +4539,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -4578,7 +4578,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -4616,7 +4616,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -4654,7 +4654,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkBeheerToegang"
+					"SkAdminAccess"
 				]
 			}
 		},
@@ -4798,7 +4798,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkBeheerToegang"
+					"SkAdminAccess"
 				]
 			}
 		},
@@ -4841,7 +4841,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -4915,7 +4915,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -4958,7 +4958,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -5000,7 +5000,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -5075,7 +5075,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApiDocumentatie"
+					"SkApiDocumentation"
 				]
 			}
 		},
@@ -5117,8 +5117,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkRapportages"
+					"SkApplications",
+					"SkReports"
 				]
 			}
 		},
@@ -5159,7 +5159,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -5237,7 +5237,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -5275,7 +5275,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -5390,7 +5390,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages"
+					"SkReports"
 				]
 			}
 		},
@@ -5429,7 +5429,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages"
+					"SkReports"
 				]
 			}
 		},
@@ -5471,8 +5471,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkRapportages"
+					"SkApplications",
+					"SkReports"
 				]
 			}
 		},
@@ -5548,8 +5548,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkRapportages",
-					"SkLicenties"
+					"SkReports",
+					"SkLicences"
 				]
 			}
 		},
@@ -5588,7 +5588,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkFunctiesRoadmap"
+					"SkFeaturesRoadmap"
 				]
 			}
 		},
@@ -5630,7 +5630,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -5671,7 +5671,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -5852,7 +5852,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
+					"SkApplication",
 					"SkCmdb"
 				]
 			}
@@ -5896,8 +5896,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkDatakwaliteit",
-					"SkOrganisatie"
+					"SkDataQuality",
+					"SkOrganisation"
 				]
 			}
 		},
@@ -6109,7 +6109,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -6148,8 +6148,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat",
-					"SkGebruikDetail"
+					"SkGemmaMap",
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -6188,7 +6188,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -6230,7 +6230,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -6272,7 +6272,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkBeheerToegang"
+					"SkAdminAccess"
 				]
 			}
 		},
@@ -6311,7 +6311,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -6389,8 +6389,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
-					"SkRapportages"
+					"SkUsageDetail",
+					"SkReports"
 				]
 			}
 		},
@@ -6537,7 +6537,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
+					"SkApplication",
 					"SkComplianceMatrix"
 				]
 			}
@@ -6577,8 +6577,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
-					"SkApplicatie"
+					"SkApplications",
+					"SkApplication"
 				]
 			}
 		},
@@ -6722,8 +6722,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
-					"SkModuleversie"
+					"SkUsageDetail",
+					"SkModuleVersion"
 				]
 			}
 		},
@@ -6800,7 +6800,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -6839,7 +6839,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -6882,7 +6882,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkAssistentActies"
+					"SkAssistantActions"
 				]
 			}
 		},
@@ -7026,7 +7026,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -7103,7 +7103,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkContracten",
+					"SkContracts",
 					"SkContract"
 				]
 			}
@@ -7251,7 +7251,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -7295,7 +7295,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -7338,7 +7338,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -7420,7 +7420,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -7494,7 +7494,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -7534,7 +7534,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -7608,7 +7608,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -7638,7 +7638,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties",
+					"SkApplications",
 					"SkCmdb"
 				]
 			}
@@ -7678,7 +7678,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -7717,7 +7717,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkModelleren"
+					"SkModelling"
 				]
 			}
 		},
@@ -7762,9 +7762,9 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
-					"SkInGebruik",
-					"SkGebruikDetail"
+					"SkApplication",
+					"SkInUse",
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -7808,7 +7808,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicaties"
+					"SkApplications"
 				]
 			}
 		},
@@ -7854,7 +7854,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkKoppelingen"
+					"SkConnections"
 				]
 			}
 		},
@@ -7896,7 +7896,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail"
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -7938,8 +7938,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
-					"SkKoppelingen"
+					"SkUsageDetail",
+					"SkConnections"
 				]
 			}
 		},
@@ -7985,7 +7985,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail"
+					"SkUsageDetail"
 				]
 			}
 		},
@@ -8002,7 +8002,7 @@
 			"stackiq": "partial",
 			"built": {
 				"state": "building",
-				"evidence": "appinfo/routes.php GET /api/views, /api/views/{viewId}; lib/Service/ViewService.php enrichViewNodes adds the org's usages per node; lib/Service/ArchiMateExportService.php copyAndEnrichViews for the org export. Re-read 30 Oct: src/views/organisaties/GemmaPlate.vue (architecture-reference-component-coverage) now draws the organisation's reference components with gap and overlap states, but has no view picker and does not draw a chosen GEMMA view; src/store/modules/view.js useViewStore is still imported by nothing. Board SkGemmaPlaat draws the picker; planned in gemma-plate-views-peers-and-definitions task 1.",
+				"evidence": "appinfo/routes.php GET /api/views, /api/views/{viewId}; lib/Service/ViewService.php enrichViewNodes adds the org's usages per node; lib/Service/ArchiMateExportService.php copyAndEnrichViews for the org export. Re-read 30 Oct: src/views/organisaties/GemmaPlate.vue (architecture-reference-component-coverage) now draws the organisation's reference components with gap and overlap states, but has no view picker and does not draw a chosen GEMMA view; src/store/modules/view.js useViewStore is still imported by nothing. Board SkGemmaMap draws the picker; planned in gemma-plate-views-peers-and-definitions task 1.",
 				"owner": "ConductionNL/stackiq",
 				"change": "openspec/changes/gemma-plate-views-peers-and-definitions",
 				"readOn": "2026-10-30",
@@ -8027,7 +8027,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -8072,7 +8072,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -8201,7 +8201,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -8243,7 +8243,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGemmaPlaat"
+					"SkGemmaMap"
 				]
 			}
 		},
@@ -8286,7 +8286,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -8335,7 +8335,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkBeheerToegang"
+					"SkAdminAccess"
 				]
 			}
 		},
@@ -8459,8 +8459,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInGebruik",
-					"SkGebruikDetail",
+					"SkInUse",
+					"SkUsageDetail",
 					"SkRoadmap"
 				]
 			}
@@ -8506,7 +8506,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -8548,7 +8548,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
+					"SkUsageDetail",
 					"SkRoadmap"
 				]
 			}
@@ -8590,9 +8590,9 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInGebruik",
-					"SkGebruikDetail",
-					"SkRapportages"
+					"SkInUse",
+					"SkUsageDetail",
+					"SkReports"
 				]
 			}
 		},
@@ -8634,7 +8634,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkContracten"
+					"SkContracts"
 				]
 			}
 		},
@@ -8681,7 +8681,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkContracten"
+					"SkContracts"
 				]
 			}
 		},
@@ -8772,8 +8772,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkGebruikDetail",
-					"SkKwetsbaarheden"
+					"SkUsageDetail",
+					"SkVulnerabilities"
 				]
 			}
 		},
@@ -8820,7 +8820,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkKwetsbaarheden"
+					"SkVulnerabilities"
 				]
 			}
 		},
@@ -8866,7 +8866,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkPubliek"
+					"SkPublic"
 				]
 			}
 		},
@@ -8908,7 +8908,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -8953,9 +8953,9 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInGebruik",
-					"SkGebruikDetail",
-					"SkOrganisaties"
+					"SkInUse",
+					"SkUsageDetail",
+					"SkOrganisations"
 				]
 			}
 		},
@@ -9085,7 +9085,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkPubliek"
+					"SkPublic"
 				]
 			}
 		},
@@ -9253,7 +9253,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenUitwisseling"
+					"SkSettingsExchange"
 				]
 			}
 		},
@@ -9295,7 +9295,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie"
+					"SkApplication"
 				]
 			}
 		},
@@ -9338,7 +9338,7 @@
 				"canvas": "design-system",
 				"board": [
 					"SkDashboard",
-					"SkKwetsbaarheden",
+					"SkVulnerabilities",
 					"SkRoadmap"
 				]
 			}
@@ -9422,7 +9422,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkFunctiesRoadmap"
+					"SkFeaturesRoadmap"
 				]
 			}
 		},
@@ -9502,7 +9502,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkInstellingenGegevens"
+					"SkSettingsData"
 				]
 			}
 		},
@@ -9536,7 +9536,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkOrganisatie"
+					"SkOrganisation"
 				]
 			}
 		},
@@ -9575,7 +9575,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"SkApplicatie",
+					"SkApplication",
 					"SkContract"
 				]
 			}
@@ -9620,19 +9620,19 @@
 	"specScreens": {
 		"aanbod-listings": {
 			"board": [
-				"SkApplicaties",
-				"SkOrganisatie"
+				"SkApplications",
+				"SkOrganisation"
 			]
 		},
 		"aangeboden-gebruik-api": {
 			"board": [
-				"SkOrganisatie",
-				"SkGebruikDetail"
+				"SkOrganisation",
+				"SkUsageDetail"
 			]
 		},
 		"ai-system-inventory": {
 			"board": [
-				"SkApplicatie"
+				"SkApplication"
 			]
 		},
 		"app-id-rename": {
@@ -9641,45 +9641,45 @@
 		},
 		"application-hosting-model": {
 			"board": [
-				"SkApplicatie"
+				"SkApplication"
 			]
 		},
 		"application-lifecycle-tracking": {
 			"board": [
 				"SkRoadmap",
-				"SkGebruikDetail"
+				"SkUsageDetail"
 			]
 		},
 		"application-page": {
 			"board": [
-				"SkApplicatie"
+				"SkApplication"
 			]
 		},
 		"application-usage-pages": {
 			"board": [
-				"SkInGebruik",
-				"SkGebruikDetail"
+				"SkInUse",
+				"SkUsageDetail"
 			]
 		},
 		"application-value-assessment": {
 			"board": [
-				"SkGebruikDetail",
-				"SkRapportages"
+				"SkUsageDetail",
+				"SkReports"
 			]
 		},
 		"archimate-export": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"archimate-import": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"archimate-import-progress": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"beta-alignment": {
@@ -9688,25 +9688,25 @@
 		},
 		"bio-compliance-assessment": {
 			"board": [
-				"SkStandaarden",
+				"SkStandards",
 				"SkComplianceMatrix"
 			]
 		},
 		"catalog-ratings": {
 			"board": [
-				"SkApplicatie"
+				"SkApplication"
 			]
 		},
 		"catalogue-connection-pages": {
 			"board": [
-				"SkKoppelingen",
-				"SkApplicatie"
+				"SkConnections",
+				"SkApplication"
 			]
 		},
 		"cmdb-export-import": {
 			"board": [
 				"SkCmdb",
-				"SkApplicaties"
+				"SkApplications"
 			]
 		},
 		"concept-organizations-widget": {
@@ -9716,22 +9716,22 @@
 		},
 		"contactpersonen-api": {
 			"board": [
-				"SkOrganisatie"
+				"SkOrganisation"
 			]
 		},
 		"contactpersoon-sync": {
 			"board": [
-				"SkOrganisatie",
-				"SkInstellingenGegevens"
+				"SkOrganisation",
+				"SkSettingsData"
 			]
 		},
 		"contract-administration": {
 			"board": [
-				"SkApplicatie",
+				"SkApplication",
 				"SkContract",
-				"SkContracten",
-				"SkLicenties",
-				"SkRapportages"
+				"SkContracts",
+				"SkLicences",
+				"SkReports"
 			]
 		},
 		"contract-decision-delegation": {
@@ -9746,18 +9746,18 @@
 		"dashboard-views-api": {
 			"board": [
 				"SkDashboard",
-				"SkApplicaties"
+				"SkApplications"
 			]
 		},
 		"deelnames-gebruik": {
 			"board": [
-				"SkGebruikDetail",
-				"SkGemmaPlaat"
+				"SkUsageDetail",
+				"SkGemmaMap"
 			]
 		},
 		"email-delivery": {
 			"board": [
-				"SkBeheerToegang"
+				"SkAdminAccess"
 			]
 		},
 		"english-vocabulary-migration": {
@@ -9766,27 +9766,27 @@
 		},
 		"eol-feed-integration": {
 			"board": [
-				"SkInstellingenGegevens",
+				"SkSettingsData",
 				"SkRoadmap"
 			]
 		},
 		"fe-object-modals": {
 			"board": [
-				"SkApplicaties",
-				"SkKwetsbaarheden"
+				"SkApplications",
+				"SkVulnerabilities"
 			]
 		},
 		"fe-organizations": {
 			"board": [
-				"SkOrganisaties",
-				"SkOrganisatie"
+				"SkOrganisations",
+				"SkOrganisation"
 			]
 		},
 		"fe-settings-ui": {
 			"board": [
-				"SkInstellingenGegevens",
-				"SkInstellingenUitwisseling",
-				"SkBeheerToegang"
+				"SkSettingsData",
+				"SkSettingsExchange",
+				"SkAdminAccess"
 			]
 		},
 		"fe-shell-navigation": {
@@ -9800,12 +9800,12 @@
 		},
 		"federated-catalog-sync": {
 			"board": [
-				"SkInstellingenUitwisseling"
+				"SkSettingsExchange"
 			]
 		},
 		"first-time-setup": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"gebruik-services": {
@@ -9814,7 +9814,7 @@
 		},
 		"gemma-faceted-search": {
 			"board": [
-				"SkApplicaties"
+				"SkApplications"
 			]
 		},
 		"licence-declaration": {
@@ -9824,14 +9824,14 @@
 		"licence-seats": {
 			"board": [
 				"SkContract",
-				"SkLicenties"
+				"SkLicences"
 			]
 		},
 		"maintenance-and-supplier-roadmap": {
 			"board": [
-				"SkApplicatie",
+				"SkApplication",
 				"SkDashboard",
-				"SkModuleversie"
+				"SkModuleVersion"
 			]
 		},
 		"method-decomposition": {
@@ -9845,29 +9845,29 @@
 		},
 		"module-overlay-rendering": {
 			"board": [
-				"SkGemmaPlaat"
+				"SkGemmaMap"
 			]
 		},
 		"module-vulnerability-tracking": {
 			"board": [
-				"SkKwetsbaarheden",
-				"SkModuleversie"
+				"SkVulnerabilities",
+				"SkModuleVersion"
 			]
 		},
 		"multi-org-membership": {
 			"board": [
-				"SkOrganisatie"
+				"SkOrganisation"
 			]
 		},
 		"open-data-publishing": {
 			"board": [
-				"SkApplicaties",
-				"SkPubliek"
+				"SkApplications",
+				"SkPublic"
 			]
 		},
 		"org-archimate-export": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"organisatie-service": {
@@ -9876,12 +9876,12 @@
 		},
 		"organisation-merge": {
 			"board": [
-				"SkOrganisatie"
+				"SkOrganisation"
 			]
 		},
 		"organization-sync": {
 			"board": [
-				"SkInstellingenGegevens"
+				"SkSettingsData"
 			]
 		},
 		"portal-contribution": {
@@ -9890,8 +9890,8 @@
 		},
 		"portfolio-rationalization-time": {
 			"board": [
-				"SkRapportages",
-				"SkInGebruik"
+				"SkReports",
+				"SkInUse"
 			]
 		},
 		"progress-tracking": {
@@ -9904,7 +9904,7 @@
 		},
 		"realtime-updates-ui": {
 			"board": [
-				"SkKwetsbaarheden",
+				"SkVulnerabilities",
 				"SkRoadmap"
 			]
 		},
@@ -9914,7 +9914,7 @@
 		},
 		"sbom-import": {
 			"board": [
-				"SkModuleversie"
+				"SkModuleVersion"
 			]
 		},
 		"sc-handlers": {
@@ -9935,7 +9935,7 @@
 		},
 		"software-license-posture": {
 			"board": [
-				"SkLicenties"
+				"SkLicences"
 			]
 		},
 		"softwarecatalog-adopt-or-abstractions": {
@@ -9944,7 +9944,7 @@
 		},
 		"softwarecatalog-contacts-to-nc": {
 			"board": [
-				"SkOrganisatie"
+				"SkOrganisation"
 			]
 		},
 		"softwarecatalog-manifest-v1": {
@@ -9971,8 +9971,8 @@
 		},
 		"vendor-product-master-data": {
 			"board": [
-				"SkOrganisaties",
-				"SkOrganisatie"
+				"SkOrganisations",
+				"SkOrganisation"
 			]
 		},
 		"vendor-visibility-rbac": {
@@ -9981,7 +9981,7 @@
 		},
 		"view-enrichment-api": {
 			"board": [
-				"SkGemmaPlaat"
+				"SkGemmaMap"
 			]
 		}
 	}

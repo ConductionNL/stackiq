@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * Board SkBeheerToegang draws only 'Rollen en groepen' and 'E-mailsjablonen' on
+ * Board SkAdminAccess draws only 'Rollen en groepen' and 'E-mailsjablonen' on
  * the Access tab (decision 30 Nov 2026 07:41Z, option a). The user groups and
  * mail sections each draw one part: on Access the role table with its May
  * column and the template editor, without sub-tabs; on General the three group

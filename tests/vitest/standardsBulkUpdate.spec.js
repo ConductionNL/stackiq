@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The Data tab's standards bulk update card (board SkInstellingenGegevens):
+ * The Data tab's standards bulk update card (board SkSettingsData):
  * it shows the compliance claims the run reads, opens the bulk sync dialog
  * from "Update all", reloads the counts after a run, loads them only when no
  * other section has, and says so when the register is not configured.

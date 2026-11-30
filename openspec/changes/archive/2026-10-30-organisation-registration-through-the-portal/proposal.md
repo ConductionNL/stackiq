@@ -6,7 +6,7 @@ kind: code
 
 ## Summary
 
-Board SkPubliek has, beside the public catalogue, a form "Uw organisatie
+Board SkPublic has, beside the public catalogue, a form "Uw organisatie
 aanmelden": a supplier or a government organisation registers without an
 account, an administrator reviews it, and only then is the organisation active.
 The decision (coordinator, 23 Oct) is that this form is portaliq's: a form on
@@ -36,4 +36,4 @@ the portal page that saves into stackiq's organisation schema with
 
 ## Board
 
-SkPubliek.
+SkPublic.

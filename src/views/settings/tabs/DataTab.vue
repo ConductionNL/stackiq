@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Tab Gegevens (board SkInstellingenGegevens): what comes into the catalogue from files and feeds. -->
+	<!-- Tab Gegevens (board SkSettingsData): what comes into the catalogue from files and feeds. -->
 	<div class="stackiq-settings-tab" data-testid="stackiq-settings-tab-data">
 		<ArchiMateImportExport class="cn-settings-section--wide" />
 		<EolSyncSettings />

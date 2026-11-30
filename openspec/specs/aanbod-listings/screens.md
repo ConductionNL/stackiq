@@ -1,4 +1,4 @@
 # Screens
 
-- SkApplicaties https://identity.conduction.nl/screens/board?id=stackiq/SkApplicaties
-- SkOrganisatie https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisatie
+- SkApplications https://identity.conduction.nl/screens/board?id=stackiq/SkApplications
+- SkOrganisation https://identity.conduction.nl/screens/board?id=stackiq/SkOrganisation

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Board SkInstellingenGegevens, card "Standaarden in bulk bijwerken": what the
+	<!-- Board SkSettingsData, card "Standaarden in bulk bijwerken": what the
 	     run reads, and one button that brings every application's standards in line. -->
 	<NcSettingsSection
 		:name="t('stackiq', 'Update standards in bulk')"

@@ -1,7 +1,7 @@
 # organisation-registration Specification
 
 ## Purpose
-How an organisation that registers itself through the public portal (board SkPubliek, "Uw organisatie aanmelden") is stored and reviewed: it stays pending without a publication date until an administrator approves it, and the registration number the form asks is kept. Created by the change organisation-registration-through-the-portal (archived 2026-10-30); holds REQ-ORR-001 and REQ-ORR-002. REQ-ORR-003 keeps a registration from binding to an organisation that is not its own.
+How an organisation that registers itself through the public portal (board SkPublic, "Uw organisatie aanmelden") is stored and reviewed: it stays pending without a publication date until an administrator approves it, and the registration number the form asks is kept. Created by the change organisation-registration-through-the-portal (archived 2026-10-30); holds REQ-ORR-001 and REQ-ORR-002. REQ-ORR-003 keeps a registration from binding to an organisation that is not its own.
 
 ## Requirements
 

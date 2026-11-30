@@ -12,7 +12,7 @@
 - [x] Implement
 - [x] Test (PHPUnit `AanbodServiceClaimedUsageTest`, `AanbodControllerClaimedUsageTest`)
 
-### Task 2: The list on the supplier's page (board SkOrganisatie)
+### Task 2: The list on the supplier's page (board SkOrganisation)
 - **spec_ref**: openspec/changes/supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
 - **files**: `src/manifest.json`, `src/components/organisation/ClaimedUsageList.vue`, `src/customComponents.js`, `tests/vitest/claimedUsageList.spec.js`, `tests/e2e/spec-coverage/claimed-usage.spec.ts`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:

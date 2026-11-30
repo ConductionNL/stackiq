@@ -7,7 +7,7 @@
  * The peers table: each peer shows its catalogue, its address, the last
  * successful pull, the number of mirrored objects and, when the last pull
  * failed, the error; Add peer and Pull now sit under the table (board
- * SkInstellingenUitwisseling), with the board's Herkomst line above it.
+ * SkSettingsExchange), with the board's Herkomst line above it.
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
  */

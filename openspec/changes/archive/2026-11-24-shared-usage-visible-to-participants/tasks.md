@@ -25,7 +25,7 @@
   - PUT and DELETE: stackiq has no usage write endpoint; writes go to OpenRegister, whose `update` and `delete` rules on the usage schema have no participant entry (task 1, pinned by `UsageParticipantReadRuleTest`), so OpenRegister refuses them before any write.
 - [x] Test (PHPUnit `GebruikControllerParticipantTest`, `SharedUsageScopeTest`, `GebruikServiceSharedTest`)
 
-### Task 3: Applications in use and usage detail (boards SkInGebruik, SkGebruikDetail)
+### Task 3: Applications in use and usage detail (boards SkInUse, SkUsageDetail)
 - **spec_ref**: openspec/changes/shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 - **files**: `src/manifest.d/usages.json`, `src/components/usage/UsageParticipantsCard.vue`, `src/customComponents.js`, `tests/vitest/usageParticipantsCard.spec.js`, `tests/e2e/spec-coverage/shared-usage-participants.spec.ts`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
@@ -36,7 +36,7 @@
   - GebruikDetail: body widget `UsageParticipantsCard` (in `src/components/usages/`, the folder the other usage widgets use): the owner, how many organisations share it, each participant linked to its organisation with the date it joined when the record carries one (`since`/`joinedAt`; the usage schema has no join date yet, so it reads "Not recorded"), and a note when `@self.can.update` is false. `permissions: true` on the page withdraws Edit while the record's update right is false.
 - [x] Test (vitest `usageParticipantsCard.spec.js` and `sharedUsage.spec.js` pass; Playwright `shared-usage-participants.spec.ts` written, not yet run on a live instance) (e2e written, runs in nightly; not verified on a live instance)
 
-### Task 4: Shared with on Connections (board SkKoppelingen)
+### Task 4: Shared with on Connections (board SkConnections)
 - **spec_ref**: openspec/changes/shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 - **files**: `src/manifest.d/connections.json`, `src/components/connections/SharedWithCell.vue`, `tests/vitest/sharedWithCell.spec.js`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
@@ -47,7 +47,7 @@
   - A participant lists and opens a shared connection: OpenRegister cannot match a rule through `usage.koppelingen`, so the connection carries a derived `sharedWithOrganisations` (the participants of every usage with participants that lists it). `ConnectionShareSubscriber` recomputes it on every usage create, update and delete (`ConnectionShareSync`, RBAC off, only that field written), `BackfillConnectionSharing` fills it for usages shared before it existed (after the register import), and `register.d/shared-usage-visible-to-participants-connections.json` (connection 0.3.7) adds read rules for gebruik-beheerder and gebruik-raadpleger matching `sharedWithOrganisations` `$contains` `$organisation`. Update and delete get no participant rule, so the detail opens read only. Whether OpenRegister's `koppelingen` filter matches a usage listing the connection needs a check on a live instance.
 - [x] Test (vitest `sharedWithCell.spec.js`)
 
-### Task 5: Cooperation participants on Organisations (board SkOrganisaties)
+### Task 5: Cooperation participants on Organisations (board SkOrganisations)
 - **spec_ref**: openspec/changes/shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-cooperation-shows-its-participants-req-dlg-012
 - **files**: `src/manifest.json`, `src/components/cards/OrganisatieCard.vue`, `tests/vitest/organisatieCardParticipants.spec.js`
 - **acceptance_criteria**:

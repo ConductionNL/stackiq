@@ -1,3 +1,3 @@
 # Screens
 
-- SkInstellingenUitwisseling https://identity.conduction.nl/screens/board?id=stackiq/SkInstellingenUitwisseling
+- SkSettingsExchange https://identity.conduction.nl/screens/board?id=stackiq/SkSettingsExchange

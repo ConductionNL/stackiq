@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
   -
   - The confirmation before a federation peer is removed (board
-  - SkInstellingenUitwisseling): the peer, and what happens. Own file per
+  - SkSettingsExchange): the peer, and what happens. Own file per
   - ADR-012; the federation section removes the peer on `confirm`.
   -
   - @spec openspec/changes/admin-settings-tabs/tasks.md#2-1

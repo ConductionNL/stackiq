@@ -5,7 +5,7 @@
  * through the public sign-up form, and the registration lands in the admin's
  * moderation queue as pending (REQ in open-data-publishing, task 12).
  *
- * The sign-up form is the portal's (board SkPubliek; decision 29 Nov 2026,
+ * The sign-up form is the portal's (board SkPublic; decision 29 Nov 2026,
  * option b): it posts to stackiq's intake endpoint (`POST /api/intake/register`)
  * server to server. This spec posts to that endpoint as a caller with no
  * session, the way the portal's form does, and checks the moderation queue.

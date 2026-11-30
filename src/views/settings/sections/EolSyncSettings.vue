@@ -37,7 +37,7 @@
 		:saveButtonText="t('stackiq', 'Save EOL sync settings')"
 		:saveInFooter="true"
 		@save="saveConfig">
-		<!-- Board SkInstellingenGegevens: "Sync now" in the card body, Save in the footer. -->
+		<!-- Board SkSettingsData: "Sync now" in the card body, Save in the footer. -->
 		<template #bodyActions>
 			<NcButton variant="secondary" :disabled="syncing" @click="triggerSync">
 				<template #icon>
