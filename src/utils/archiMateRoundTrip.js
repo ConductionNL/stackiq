@@ -11,7 +11,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import { getCanonicalLocale, translate as t, translatePlural as n } from '@nextcloud/l10n'
+import { getLanguage, translate as t, translatePlural as n } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
 /** Convert the file and generate it back; nothing is written. */
@@ -140,12 +140,12 @@ export async function fetchLastRoundTrip() {
  * how many elements were lost.
  *
  * @param {object|null} report The last check's report, with `checkedAt`.
- * @param {string} [locale] The locale for the date and the numbers; the user's by default.
+ * @param {string} [locale] The locale for the date and the numbers; the user's language by default.
  * @return {string}
  *
  * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
  */
-export function roundTripLine(report, locale = getCanonicalLocale()) {
+export function roundTripLine(report, locale = getLanguage()) {
 	if (!report?.checkedAt) {
 		return t('stackiq', 'No round-trip check has run yet.')
 	}
