@@ -8,6 +8,7 @@
 		<ArchiMateImportExport class="cn-settings-section--wide" />
 		<EolSyncSettings />
 		<OrganizationSynchronization />
+		<StandardsBulkUpdate />
 		<CmdbImport class="cn-settings-section--wide" />
 	</div>
 </template>
@@ -18,10 +19,12 @@ import ArchiMateImportExport from '../sections/ArchiMateImportExport.vue'
 import CmdbImport from '../sections/CmdbImport.vue'
 import EolSyncSettings from '../sections/EolSyncSettings.vue'
 import OrganizationSynchronization from '../sections/OrganizationSynchronization.vue'
+import StandardsBulkUpdate from '../sections/StandardsBulkUpdate.vue'
 
 /**
  * The admin page's Data tab: ArchiMate import and export, the end-of-life
- * feed, organisation synchronisation and the CMDB import, in the board's order.
+ * feed, organisation synchronisation, the standards bulk update and the CMDB
+ * import, in the board's order.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
@@ -32,6 +35,7 @@ export default defineComponent({
 		CmdbImport,
 		EolSyncSettings,
 		OrganizationSynchronization,
+		StandardsBulkUpdate,
 	},
 })
 </script>

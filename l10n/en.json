@@ -2520,6 +2520,11 @@
         "The supplier could not be loaded.": "The supplier could not be loaded.",
         "Through the service": "Through the service",
         "The service of this contract names no supplier.": "The service of this contract names no supplier.",
-        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known."
+        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known.",
+        "Update standards in bulk": "Update standards in bulk",
+        "Brings the standards of every application in line with their compliance claims in one run": "Brings the standards of every application in line with their compliance claims in one run",
+        "The catalogue register is not configured yet, so there is nothing to update.": "The catalogue register is not configured yet, so there is nothing to update.",
+        "Compliance claims": "Compliance claims",
+        "Update all": "Update all"
     }
 }
