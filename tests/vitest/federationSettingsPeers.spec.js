@@ -123,3 +123,11 @@ describe('the add-peer field', () => {
 		expect(wrapper.find('[data-testid="federation-origin"]').text()).toBe('Fetched objects show the catalogue they came from')
 	})
 })
+
+describe('the board facts', () => {
+	it('lists Announced before Origin, the registration under Announced', async () => {
+		const { wrapper } = await rows([{ url: 'https://a.example', name: 'A', failures: 0 }])
+		expect(wrapper.findAll('.federation-facts dt').map((dt) => dt.text())).toEqual(['Announced', 'Origin'])
+		expect(wrapper.find('.federation-facts [data-testid="federation-registration"]').text()).toBe('Not registered with the directory yet.')
+	})
+})
