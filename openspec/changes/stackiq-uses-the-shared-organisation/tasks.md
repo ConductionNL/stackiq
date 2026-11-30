@@ -36,8 +36,16 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `update()` writes the projected fields for an organisation admin,
       > `remove()` refuses. 4.2 to 4.4 are the data migration (rows move off the
       > local schema, then `prune-retired` removes it) and wait for Ruben.
-- [ ] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
+- [x] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
       column for, `$ref`-ing `nc-organisation` for the identity facet.
+      > `catalogOrganization` (register.d/stackiq-uses-the-shared-organisation.json,
+      > REQ-SSO-102), additive per the 30 Nov 10:08Z decision (option a). It
+      > carries 17 properties, not 10: the fragments added `inhabitants`,
+      > `legacyId`, `website` and the three registration-contact fields after the
+      > count was made. `deelnames`/`participants` reference `nc-organisation`.
+      > The public read rules that match on `type` stay on `organization` (type is
+      > identity facet); 4.3 settles how the public listing reads it.
+      > Test: `CatalogOrganizationRegisterShapeTest`.
 - [ ] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
       gate, the RBAC grants and the contact-sync job.
 - [ ] 4.4 `occ openregister:organisations:adopt --register stackiq --apply`,
