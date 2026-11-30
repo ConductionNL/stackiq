@@ -179,8 +179,12 @@ class SeedNaturalKeys {
 			_multitenancy: false
 		);
 
+		if (is_array($rows) === false) {
+			return [];
+		}
+
 		$held = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($rows as $row) {
 			$data  = self::rowData(row: $row);
 			$value = self::normalise(value: $data[$key] ?? null);
 			if ($value !== '' && array_key_exists($value, $held) === false) {
