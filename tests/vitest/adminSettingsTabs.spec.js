@@ -47,6 +47,7 @@ const SECTIONS = [
 	'ModerationQueue',
 	'FederationSettings',
 	'EolSyncSettings',
+	'IntegrationsOverview',
 	'ItsmExchange',
 	'CatalogueWebhooks',
 	'StandardsBulkUpdate',
@@ -188,9 +189,9 @@ describe('each tab holds the sections its board draws', () => {
 		expect(sectionsOf(wrapper)).toEqual(['ArchiMateImportExport', 'EolSyncSettings', 'OrganizationSynchronization', 'StandardsBulkUpdate', 'CmdbImport'])
 	})
 
-	it('Exchange (SkInstellingenUitwisseling): federation, service desk exchange, webhooks', () => {
+	it('Exchange (SkInstellingenUitwisseling): federation, integrations, service desk exchange, webhooks', () => {
 		const wrapper = mount(ExchangeTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['FederationSettings', 'ItsmExchange', 'CatalogueWebhooks'])
+		expect(sectionsOf(wrapper)).toEqual(['FederationSettings', 'IntegrationsOverview', 'ItsmExchange', 'CatalogueWebhooks'])
 	})
 
 	it('Access (SkBeheerToegang): roles and groups, registration and review moderation, mail', () => {
