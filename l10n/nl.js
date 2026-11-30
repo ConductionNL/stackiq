@@ -2588,7 +2588,20 @@ OC.L10N.register(
         "ArchiMate import and export": "ArchiMate importeren en exporteren",
         "Open Group exchange format, opens in Archi and other modelling tools": "Open Group exchange format, te openen in Archi en andere modelleertools",
         "{file} is being imported": "{file} wordt geïmporteerd",
-        "ArchiMate exchange file": "ArchiMate-uitwisselbestand"
+        "ArchiMate exchange file": "ArchiMate-uitwisselbestand",
+        "_{count} application_::_{count} applications_": ["{count} applicatie","{count} applicaties"],
+        "_{count} organisation_::_{count} organisations_": ["{count} organisatie","{count} organisaties"],
+        "_{count} connection_::_{count} connections_": ["{count} koppeling","{count} koppelingen"],
+        "_{count} contract_::_{count} contracts_": ["{count} contract","{count} contracten"],
+        "Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.": "Laadt {applications}, {organisations}, {connections} en {contracts}, samen {total} voorbeeldobjecten. Kan vaker worden uitgevoerd.",
+        "{count} application": "{count} applicatie",
+        "{count} applications": "{count} applicaties",
+        "{count} organisation": "{count} organisatie",
+        "{count} organisations": "{count} organisaties",
+        "{count} connection": "{count} koppeling",
+        "{count} connections": "{count} koppelingen",
+        "{count} contract": "{count} contract",
+        "{count} contracts": "{count} contracten"
     },
     "nplurals=2; plural=(n != 1);"
 )

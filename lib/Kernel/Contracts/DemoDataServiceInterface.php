@@ -81,7 +81,10 @@ interface DemoDataServiceInterface {
 	 * actually be imported. A manifest that restated them could disagree with
 	 * what lands, and nothing would notice.
 	 *
-	 * @return array<int, array{id: string, label: string, description: string, objectCount: integer, icon: string}> The answers.
+	 * A dataset on offer also carries `objectsPerSchema`: its object count per
+	 * schema slug, so a card can name what loading puts in place.
+	 *
+	 * @return array<int, array<string, mixed>> The answers: id, label, description, objectCount, icon.
 	 *
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
