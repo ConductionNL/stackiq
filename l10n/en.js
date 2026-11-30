@@ -2,6 +2,7 @@ OC.L10N.register(
     "stackiq",
     {
         "_Choose the destination register and schema for the {count} selected object:_::_Choose the destination register and schema for the {count} selected objects:_": ["Choose the destination register and schema for the {count} selected object:","Choose the destination register and schema for the {count} selected objects:"],
+        "_Loads {count} example object for every schema this app supplies. Safe to run more than once._::_Loads {count} example objects for every schema this app supplies. Safe to run more than once._": ["Loads {count} example object for every schema this app supplies. Safe to run more than once.","Loads {count} example objects for every schema this app supplies. Safe to run more than once."],
         "_Delete {count} file_::_Delete {count} files_": ["Delete {count} file","Delete {count} files"],
         "_Depublish {count} file_::_Depublish {count} files_": ["Depublish {count} file","Depublish {count} files"],
         "_Migrate {count} object_::_Migrate {count} objects_": ["Migrate {count} object","Migrate {count} objects"],

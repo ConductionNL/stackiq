@@ -51,6 +51,7 @@ const SECTIONS = [
 	'ItsmExchange',
 	'CatalogueWebhooks',
 	'StandardsBulkUpdate',
+	'ExampleData',
 ]
 
 /**
@@ -184,9 +185,9 @@ describe('the admin page is one shell with tabs', () => {
 })
 
 describe('each tab holds the sections its board draws', () => {
-	it('Data (SkInstellingenGegevens): ArchiMate, end-of-life feed, organisation sync, standards bulk update, CMDB import', () => {
+	it('Data (SkInstellingenGegevens): ArchiMate, end-of-life feed, organisation sync, standards bulk update, example data, CMDB import', () => {
 		const wrapper = mount(DataTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['ArchiMateImportExport', 'EolSyncSettings', 'OrganizationSynchronization', 'StandardsBulkUpdate', 'CmdbImport'])
+		expect(sectionsOf(wrapper)).toEqual(['ArchiMateImportExport', 'EolSyncSettings', 'OrganizationSynchronization', 'StandardsBulkUpdate', 'ExampleData', 'CmdbImport'])
 	})
 
 	it('Exchange (SkInstellingenUitwisseling): federation, integrations, service desk exchange, webhooks', () => {

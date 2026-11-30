@@ -197,7 +197,7 @@ export default defineComponent({
 		tabs() {
 			return [
 				{ id: 'general', label: t('stackiq', 'General'), count: 3 },
-				{ id: 'data', label: t('stackiq', 'Data'), count: 5 },
+				{ id: 'data', label: t('stackiq', 'Data'), count: 6 },
 				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: 4 },
 				{ id: 'access', label: t('stackiq', 'Access'), count: 4 },
 			]

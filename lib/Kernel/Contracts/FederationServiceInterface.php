@@ -112,6 +112,19 @@ interface FederationServiceInterface {
 	public function pullAllPeers(): array;
 
 	/**
+	 * Pull one subscribed peer; refuses while federation is off, OpenCatalogi
+	 * is missing, or the peer is not subscribed.
+	 *
+	 * @param string $peerUrl The subscribed peer's base URL.
+	 *
+	 * @return array{ok:bool, reason:string, peers:array<int,array<string,mixed>>}
+	 *
+	 * @spec openspec/specs/federated-catalog-sync/spec.md
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 */
+	public function pullOnePeer(string $peerUrl): array;
+
+	/**
 	 * Remove a peer from the federation allowlist and clear its failure streak.
 	 *
 	 * @param string $peerUrl The peer base URL.

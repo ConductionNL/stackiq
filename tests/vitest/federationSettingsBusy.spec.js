@@ -127,7 +127,7 @@ describe('FederationSettings while a request runs', () => {
 			enabled: true,
 			peers: [{ url: 'https://a.example', failures: 0 }, { url: 'https://b.example', failures: 0 }],
 		})
-		const removes = () => wrapper.findAll('tr.peer-item button.action')
+		const removes = () => wrapper.findAll('tr.peer-item button.peer-remove')
 
 		await removes()[1].trigger('click')
 		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
