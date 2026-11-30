@@ -67,6 +67,12 @@ export default defineComponent({
 		SyncIcon,
 	},
 
+	/**
+	 * The shared settings store, which holds the object counts.
+	 *
+	 * @return {{store: object}} The store.
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
 	setup() {
 		return { store: useSettingsStore() }
 	},
