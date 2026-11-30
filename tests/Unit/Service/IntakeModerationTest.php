@@ -216,10 +216,90 @@ class IntakeModerationTest extends TestCase {
 		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
 
 		$result = $intake->submit(['name' => 'Dup BV']);
-		$this->assertFalse($result['ok']);
-		$this->assertStringContainsString('already exists', $result['reason']);
-		$this->assertSame([], $this->saved);
+		$this->assertFalse(condition: $result['ok']);
+		$this->assertTrue(condition: $result['duplicate'] ?? false);
+		$this->assertSame(expected: IntakeService::DUPLICATE_REASON, actual: $result['reason']);
+		$this->assertSame(expected: [], actual: $this->saved);
 	}//end testDuplicatePendingRefused()
+
+	/**
+	 * A second sign-up under another name with the same KvK number or contact e-mail is a duplicate.
+	 *
+	 * @return void
+	 */
+	public function testTheSameKvkNumberOrContactEmailIsADuplicate(): void {
+		$cases = [
+			'registrationNumber' => ['name' => 'Other BV', 'registrationNumber' => '12345678'],
+			'registrationContactEmail' => ['name' => 'Other BV', 'registrationContactEmail' => 'info@example.org'],
+		];
+		foreach ($cases as $field => $payload) {
+			$this->saved = [];
+			$asked = [];
+			$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+			$objectService->method('searchObjects')->willReturnCallback(
+				function (array $query) use (&$asked, $field): array {
+					$asked[] = $query;
+					if (array_key_exists($field, $query) === false) {
+						return [];
+					}
+
+					return [$this->entity(data: ['id' => 'p-1', 'registrationStatus' => 'pending'])];
+				}
+			);
+			$objectService->method('saveObject')->willReturnCallback(
+				function (array $object) {
+					$this->saved[] = $object;
+					return $this->entity(data: $object);
+				}
+			);
+			$intake = new IntakeService(
+				container: $this->container(objectService: $objectService),
+				settingsService: $this->settings(),
+				logger: $this->logger()
+			);
+
+			$result = $intake->submit($payload);
+
+			$this->assertTrue(condition: $result['duplicate'] ?? false, message: $field);
+			$this->assertSame(expected: [], actual: $this->saved, message: $field);
+			$last = end($asked);
+			$this->assertSame(expected: $payload[$field], actual: $last[$field], message: $field);
+			$this->assertSame(expected: 'pending', actual: $last['registrationStatus'], message: $field);
+		}
+	}//end testTheSameKvkNumberOrContactEmailIsADuplicate()
+
+	/**
+	 * No match on any duplicate field saves the registration; empty fields are not matched.
+	 *
+	 * @return void
+	 */
+	public function testANewOrganisationIsNotADuplicate(): void {
+		$asked = [];
+		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturnCallback(
+			function (array $query) use (&$asked): array {
+				$asked[] = $query;
+				return [];
+			}
+		);
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array $object) {
+				$this->saved[] = $object;
+				return $this->entity(data: ['id' => 'n-1'] + $object);
+			}
+		);
+		$intake = new IntakeService(
+			container: $this->container(objectService: $objectService),
+			settingsService: $this->settings(),
+			logger: $this->logger()
+		);
+
+		$result = $intake->submit(['name' => 'New BV', 'registrationNumber' => '87654321', 'registrationContactEmail' => '']);
+
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertFalse(condition: $result['duplicate'] ?? false);
+		$this->assertCount(expectedCount: 2, haystack: $asked, message: 'name and KvK number are matched, the empty e-mail is not');
+	}//end testANewOrganisationIsNotADuplicate()
 
 	/**
 	 * Approval sets active + publicatiedatum (anonymously visible via RBAC).

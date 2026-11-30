@@ -2546,6 +2546,7 @@ OC.L10N.register(
         "Through the service": "Via de dienst",
         "The service of this contract names no supplier.": "De dienst van dit contract noemt geen leverancier.",
         "This contract names no service, so its supplier is not known.": "Dit contract noemt geen dienst, dus de leverancier is niet bekend.",
+        "This organisation has already registered and is waiting for review": "Deze organisatie is al aangemeld en wacht op beoordeling",
         "Update standards in bulk": "Standaarden in bulk bijwerken",
         "Brings the standards of every application in line with their compliance claims in one run": "Brengt de standaarden van alle applicaties in één keer in lijn met hun compliance-claims",
         "The catalogue register is not configured yet, so there is nothing to update.": "Het catalogusregister is nog niet ingesteld, dus er is niets bij te werken.",
