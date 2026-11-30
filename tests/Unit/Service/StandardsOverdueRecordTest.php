@@ -72,7 +72,10 @@ final class StandardsOverdueRecordTest extends TestCase {
 
 		$this->assertNull(actual: $record->read());
 
-		$stored = $record->record(results: ['modulesUpdated' => 17, 'errors' => []], dryRun: true, checkedAt: new DateTimeImmutable('2026-11-30T03:00:00+00:00'));
+		$stored = $record->recordPreview(
+			results: ['modulesUpdated' => 17, 'errors' => []],
+			checkedAt: new DateTimeImmutable('2026-11-30T03:00:00+00:00')
+		);
 
 		$this->assertSame(expected: ['overdue' => 17, 'checkedAt' => '2026-11-30T03:00:00+00:00'], actual: $stored);
 		$this->assertSame(expected: $stored, actual: $record->read());
@@ -86,7 +89,10 @@ final class StandardsOverdueRecordTest extends TestCase {
 	public function testARealRunKeepsOnlyTheFailures(): void {
 		$record = $this->record();
 
-		$record->record(results: ['modulesUpdated' => 17, 'errors' => ['Failed to process module m-1: down']], dryRun: false, checkedAt: new DateTimeImmutable('2026-11-30T14:00:00+00:00'));
+		$record->recordRun(
+			results: ['modulesUpdated' => 17, 'errors' => ['Failed to process module m-1: down']],
+			checkedAt: new DateTimeImmutable('2026-11-30T14:00:00+00:00')
+		);
 
 		$this->assertSame(expected: 1, actual: $record->read()['overdue']);
 	}//end testARealRunKeepsOnlyTheFailures()

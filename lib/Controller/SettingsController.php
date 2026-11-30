@@ -3266,9 +3266,9 @@ class SettingsController extends Controller {
 	 *
 	 * @NoCSRFRequired
 	 * @spec           openspec/specs/settings-admin-controller/spec.md
+	 * @spec           openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function bulkSyncStandards(): JSONResponse {
 		$refusal = $this->adminRefusal();
@@ -3286,11 +3286,7 @@ class SettingsController extends Controller {
 			$results = $moduleComplianceService->bulkSyncModuleStandards();
 
 			// The bulk update card's overdue count follows the run (board SkSettingsData).
-			(new StandardsOverdueRecord(config: $this->config))->record(
-				results: $results,
-				dryRun: false,
-				checkedAt: new DateTimeImmutable()
-			);
+			(new StandardsOverdueRecord(config: $this->config))->recordRun(results: $results, checkedAt: new DateTimeImmutable());
 
 			$this->logger->info(
 				'SettingsController: Bulk sync completed successfully',

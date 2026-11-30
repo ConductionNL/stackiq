@@ -14,9 +14,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\Stackiq\BackgroundJob\StandardsOverdueJob;
-use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
+use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\StandardsOverdueRecord;
-use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
@@ -37,15 +36,14 @@ final class StandardsOverdueJobTest extends TestCase {
 	private array $written = [];
 
 	/**
-	 * Run the job's protected run() over a compliance service and the installed apps.
+	 * Run the job's protected run() over a preview.
 	 *
-	 * @param ModuleComplianceServiceInterface $compliance The bulk sync.
-	 * @param array<string>                    $apps       The installed apps.
-	 * @param LoggerInterface                  $logger     The logger.
+	 * @param ModuleStandardsPreview $preview The bulk sync as a dry run.
+	 * @param LoggerInterface        $logger  The logger.
 	 *
 	 * @return StandardsOverdueJob
 	 */
-	private function runJob(ModuleComplianceServiceInterface $compliance, array $apps, LoggerInterface $logger): StandardsOverdueJob {
+	private function runJob(ModuleStandardsPreview $preview, LoggerInterface $logger): StandardsOverdueJob {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
@@ -53,14 +51,10 @@ final class StandardsOverdueJobTest extends TestCase {
 				return true;
 			}
 		);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
-		$appManager->method('getInstalledApps')->willReturn($apps);
-
 		$job = new StandardsOverdueJob(
 			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
-			compliance: $compliance,
+			preview: $preview,
 			record: new StandardsOverdueRecord(config: $config),
-			appManager: $appManager,
 			logger: $logger
 		);
 		(new ReflectionMethod(objectOrMethod: $job, method: 'run'))->invoke($job, null);
@@ -74,31 +68,28 @@ final class StandardsOverdueJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheDailyDryRunKeepsTheCount(): void {
-		$compliance = $this->createMock(originalClassName: ModuleComplianceServiceInterface::class);
-		$compliance->expects($this->once())->method('bulkSyncModuleStandards')->with(true)->willReturn(['modulesUpdated' => 17, 'errors' => []]);
+		$preview = $this->createMock(originalClassName: ModuleStandardsPreview::class);
+		$preview->expects($this->once())->method('bulkSyncModuleStandards')->willReturn(['modulesUpdated' => 17, 'errors' => []]);
 
-		$job = $this->runJob(compliance: $compliance, apps: ['openregister', 'stackiq'], logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$job = $this->runJob(preview: $preview, logger: $this->createMock(originalClassName: LoggerInterface::class));
 
 		$this->assertSame(expected: 86400, actual: $job->getInterval());
 		$this->assertSame(expected: 17, actual: json_decode($this->written[StandardsOverdueRecord::CONFIG_KEY], true)['overdue']);
 	}//end testTheDailyDryRunKeepsTheCount()
 
 	/**
-	 * Without OpenRegister nothing runs; a failure is logged and keeps the last count.
+	 * A failure (no OpenRegister, no register) is logged and keeps the last count.
 	 *
 	 * @return void
 	 */
-	public function testNoOpenRegisterOrAFailureWritesNothing(): void {
-		$never = $this->createMock(originalClassName: ModuleComplianceServiceInterface::class);
-		$never->expects($this->never())->method('bulkSyncModuleStandards');
-		$this->runJob(compliance: $never, apps: ['stackiq'], logger: $this->createMock(originalClassName: LoggerInterface::class));
-
-		$failing = $this->createMock(originalClassName: ModuleComplianceServiceInterface::class);
-		$failing->method('bulkSyncModuleStandards')->willThrowException(new RuntimeException('register down'));
+	public function testAFailureWritesNothing(): void {
+		$failing = $this->createMock(originalClassName: ModuleStandardsPreview::class);
+		$failing->method('bulkSyncModuleStandards')->willThrowException(new RuntimeException('ObjectService not available'));
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
-		$this->runJob(compliance: $failing, apps: ['openregister'], logger: $logger);
+
+		$this->runJob(preview: $failing, logger: $logger);
 
 		$this->assertSame(expected: [], actual: $this->written);
-	}//end testNoOpenRegisterOrAFailureWritesNothing()
+	}//end testAFailureWritesNothing()
 }//end class

@@ -21,15 +21,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\BackgroundJob;
 
 use DateTimeImmutable;
-use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
+use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\StandardsOverdueRecord;
-use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use Psr\Log\LoggerInterface;
 
 /**
- * Runs the standards bulk sync as a dry run and keeps its overdue count.
+ * Runs the standards bulk sync as a dry run (ModuleStandardsPreview) and keeps its overdue count.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
  */
@@ -43,17 +42,15 @@ class StandardsOverdueJob extends TimedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory                     $timeFactory The clock.
-	 * @param ModuleComplianceServiceInterface $compliance  The bulk sync.
-	 * @param StandardsOverdueRecord           $record      Keeps the count.
-	 * @param IAppManager                      $appManager  Whether OpenRegister is there.
-	 * @param LoggerInterface                  $logger      The logger.
+	 * @param ITimeFactory           $timeFactory The clock.
+	 * @param ModuleStandardsPreview $preview     The bulk sync as a dry run.
+	 * @param StandardsOverdueRecord $record      Keeps the count.
+	 * @param LoggerInterface        $logger      The logger.
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
-		private readonly ModuleComplianceServiceInterface $compliance,
+		private readonly ModuleStandardsPreview $preview,
 		private readonly StandardsOverdueRecord $record,
-		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $timeFactory);
@@ -61,22 +58,21 @@ class StandardsOverdueJob extends TimedJob {
 	}//end __construct()
 
 	/**
-	 * Count the overdue applications; a failure is logged and keeps the last count.
+	 * Count the overdue applications; a failure (no OpenRegister, no register)
+	 * is logged and keeps the last count.
 	 *
 	 * @param mixed $argument Unused.
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	protected function run($argument): void {
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			return;
-		}
-
 		try {
-			$results = $this->compliance->bulkSyncModuleStandards(dryRun: true);
-			$this->record->record(results: $results, dryRun: true, checkedAt: new DateTimeImmutable());
+			$results = $this->preview->bulkSyncModuleStandards();
+			$this->record->recordPreview(results: $results, checkedAt: new DateTimeImmutable());
 		} catch (\Throwable $e) {
 			$this->logger->warning('[StandardsOverdueJob] Could not count the overdue applications: ' . $e->getMessage());
 		}

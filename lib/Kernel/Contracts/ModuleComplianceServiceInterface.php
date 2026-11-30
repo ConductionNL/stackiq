@@ -54,14 +54,11 @@ interface ModuleComplianceServiceInterface {
 	/**
 	 * Perform bulk sync of module standards from all compliance objects
 	 *
-	 * @param bool $dryRun Count what would change (as `modulesUpdated`) without saving.
-	 *
 	 * @return array Results of the bulk sync operation
 	 *
 	 * @throws \Exception If the bulk sync fails
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
-	public function bulkSyncModuleStandards(bool $dryRun = false): array;
+	public function bulkSyncModuleStandards(): array;
 }//end interface

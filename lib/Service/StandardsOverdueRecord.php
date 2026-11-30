@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use DateTimeInterface;
-use JsonException;
 use OCP\IAppConfig;
 
 /**
@@ -52,39 +51,37 @@ class StandardsOverdueRecord {
 	}//end __construct()
 
 	/**
-	 * Keep the overdue count of a bulk sync result.
+	 * Keep a dry run's count: the modules it would update are overdue.
 	 *
-	 * A dry run's `modulesUpdated` are the overdue applications. After a real
-	 * run those are up to date, so only the modules that failed stay overdue.
-	 *
-	 * @param array<string, mixed> $results   The bulk sync's results.
-	 * @param bool                 $dryRun    Whether the run saved nothing.
+	 * @param array<string, mixed> $results   The dry run's results (ModuleStandardsPreview).
 	 * @param DateTimeInterface    $checkedAt When it ran.
 	 *
 	 * @return array{overdue: int, checkedAt: string} The count as stored.
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
-	public function record(array $results, bool $dryRun, DateTimeInterface $checkedAt): array {
-		$overdue = 0;
-		if ($dryRun === true) {
-			$overdue = (int) ($results['modulesUpdated'] ?? 0);
-		}
+	public function recordPreview(array $results, DateTimeInterface $checkedAt): array {
+		return $this->write(overdue: (int) ($results['modulesUpdated'] ?? 0), checkedAt: $checkedAt);
+	}//end recordPreview()
 
-		if ($dryRun === false && is_array($results['errors'] ?? null) === true) {
+	/**
+	 * Keep the count after Update all: only the modules that failed stay overdue.
+	 *
+	 * @param array<string, mixed> $results   The bulk sync's results.
+	 * @param DateTimeInterface    $checkedAt When it ran.
+	 *
+	 * @return array{overdue: int, checkedAt: string} The count as stored.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+	 */
+	public function recordRun(array $results, DateTimeInterface $checkedAt): array {
+		$overdue = 0;
+		if (is_array($results['errors'] ?? null) === true) {
 			$overdue = count($results['errors']);
 		}
 
-		$stored = ['overdue' => $overdue, 'checkedAt' => $checkedAt->format(DateTimeInterface::ATOM)];
-		$this->config->setValueString(
-			app: 'stackiq',
-			key: self::CONFIG_KEY,
-			value: json_encode($stored, JSON_THROW_ON_ERROR),
-			lazy: true
-		);
-
-		return $stored;
-	}//end record()
+		return $this->write(overdue: $overdue, checkedAt: $checkedAt);
+	}//end recordRun()
 
 	/**
 	 * The stored count, or null when nothing has counted yet.
@@ -94,21 +91,26 @@ class StandardsOverdueRecord {
 	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function read(): ?array {
-		$raw = $this->config->getValueString(app: 'stackiq', key: self::CONFIG_KEY, default: '', lazy: true);
-		if ($raw === '') {
-			return null;
-		}
-
-		try {
-			$decoded = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
-		} catch (JsonException) {
-			return null;
-		}
-
-		if (is_array($decoded) === false || isset($decoded['overdue'], $decoded['checkedAt']) === false) {
+		$decoded = (new AppConfigJson(config: $this->config, key: self::CONFIG_KEY))->read();
+		if ($decoded === null || isset($decoded['overdue'], $decoded['checkedAt']) === false) {
 			return null;
 		}
 
 		return ['overdue' => (int) $decoded['overdue'], 'checkedAt' => (string) $decoded['checkedAt']];
 	}//end read()
+
+	/**
+	 * Store one count.
+	 *
+	 * @param int               $overdue   The overdue applications.
+	 * @param DateTimeInterface $checkedAt When it was counted.
+	 *
+	 * @return array{overdue: int, checkedAt: string} The count as stored.
+	 */
+	private function write(int $overdue, DateTimeInterface $checkedAt): array {
+		$stored = ['overdue' => $overdue, 'checkedAt' => $checkedAt->format(DateTimeInterface::ATOM)];
+		(new AppConfigJson(config: $this->config, key: self::CONFIG_KEY))->write(value: $stored);
+
+		return $stored;
+	}//end write()
 }//end class

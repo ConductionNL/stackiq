@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service\ArchiMate;
 
 use DateTimeInterface;
-use JsonException;
+use OCA\Stackiq\Service\AppConfigJson;
 use OCP\IAppConfig;
 
 /**
@@ -72,12 +72,7 @@ class LastRoundTripCheck {
 		$stored['fileName'] = $fileName;
 		$stored['checkedAt'] = $checkedAt->format(DateTimeInterface::ATOM);
 
-		$this->config->setValueString(
-			app: 'stackiq',
-			key: self::CONFIG_KEY,
-			value: json_encode($stored, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-			lazy: true
-		);
+		$this->store()->write(value: $stored);
 
 		return $stored;
 	}//end record()
@@ -90,23 +85,22 @@ class LastRoundTripCheck {
 	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
 	 */
 	public function read(): ?array {
-		$raw = $this->config->getValueString(app: 'stackiq', key: self::CONFIG_KEY, default: '', lazy: true);
-		if ($raw === '') {
-			return null;
-		}
-
-		try {
-			$decoded = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
-		} catch (JsonException) {
-			return null;
-		}
-
-		if (is_array($decoded) === false || isset($decoded['checkedAt']) === false) {
+		$decoded = $this->store()->read();
+		if ($decoded === null || isset($decoded['checkedAt']) === false) {
 			return null;
 		}
 
 		return $decoded;
 	}//end read()
+
+	/**
+	 * The app config value the report lives in.
+	 *
+	 * @return AppConfigJson
+	 */
+	private function store(): AppConfigJson {
+		return new AppConfigJson(config: $this->config, key: self::CONFIG_KEY);
+	}//end store()
 
 	/**
 	 * The report without the success flag and with at most MAX_EXAMPLES examples per category.
