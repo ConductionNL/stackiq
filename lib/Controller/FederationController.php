@@ -131,6 +131,27 @@ class FederationController extends Controller {
 	}//end pull()
 
 	/**
+	 * Pull one subscribed peer (Pull now in the peer's action menu).
+	 *
+	 * @param string $peerUrl The subscribed peer's base URL.
+	 *
+	 * @return JSONResponse `{ok, reason, peers}` or a 400 with the reason.
+	 *
+	 * @AuthorizedAdminSetting(settings=OCA\Stackiq\Settings\StackiqAdmin)
+	 * @spec                                                                               openspec/specs/federated-catalog-sync/spec.md
+	 * @spec                                                                               openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 */
+	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
+	public function pullPeer(string $peerUrl = ''): JSONResponse {
+		$result = $this->federation->pullOnePeer($peerUrl);
+		if ($result['ok'] === false) {
+			return new JSONResponse(data: ['message' => $result['reason']], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		return new JSONResponse(data: $result);
+	}//end pullPeer()
+
+	/**
 	 * Switch federation on or off; switching it on announces the instance.
 	 *
 	 * @param bool $enabled Whether federation is on.

@@ -15,7 +15,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ status: {}, calls: [], fail: null }))
+const api = vi.hoisted(() => ({ status: {}, calls: [], fail: null, onePeer: { ok: true } }))
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/dialogs', () => dialogs)
@@ -35,6 +35,9 @@ vi.mock('../../src/utils/adminApi.js', async (importOriginal) => ({
 		}
 		if (route === 'federation/pull') {
 			return { peers: ['a', 'b'] }
+		}
+		if (route === 'federation/peers/pull') {
+			return { ok: true, peers: [{ peer: init.body.peerUrl, ...api.onePeer }] }
 		}
 		return route === 'federation/status' ? api.status : {}
 	},
@@ -60,7 +63,7 @@ const stubs = {
 		template: '<input data-testid="peer-url" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
 	NcActions: { template: '<div><slot /></div>' },
-	NcActionButton: { emits: ['click'], template: '<button class="action" @click="$emit(\'click\')"><slot /></button>' },
+	NcActionButton: { props: ['disabled'], emits: ['click'], template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
 	NcDialog: { props: ['name'], emits: ['closing'], template: '<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: true,
 	Sync: true,
@@ -88,6 +91,7 @@ const addButton = (wrapper) => wrapper.find('[data-variant="secondary"]')
 beforeEach(() => {
 	api.calls = []
 	api.fail = null
+	api.onePeer = { ok: true }
 	vi.clearAllMocks()
 })
 
@@ -185,7 +189,7 @@ describe('FederationSettings mounted', () => {
 	it('asks before removing, and Cancel removes nothing', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
-		await wrapper.findAll('tr.peer-item')[1].find('button.action').trigger('click')
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-remove').trigger('click')
 		const dialog = wrapper.find('[data-testid="peer-remove-dialog"]')
 		expect(dialog.find('h2').text()).toBe('Remove peer?')
 		expect(dialog.text()).toContain('https://stale.example')
@@ -200,7 +204,7 @@ describe('FederationSettings mounted', () => {
 	it('removes the clicked peer and reloads', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
-		await wrapper.findAll('tr.peer-item')[1].find('button.action').trigger('click')
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-remove').trigger('click')
 		await wrapper.find('[data-testid="peer-remove-confirm"]').trigger('click')
 		await flushPromises()
 		expect(wrapper.find('[data-testid="peer-remove-dialog"]').exists()).toBe(false)
@@ -221,5 +225,34 @@ describe('FederationSettings mounted', () => {
 		expect(api.calls.slice(1)).toEqual([['federation/pull', { method: 'POST' }], ['federation/status']])
 		expect(wrapper.find('[data-note="success"]').text()).toBe('Pulled 2 peer(s).')
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Federation pull completed')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	it('pulls one peer from its action menu and reloads', async () => {
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		const menu = wrapper.findAll('tr.peer-item')[1].findAll('button.action').map((b) => b.text())
+		expect(menu).toEqual(['Pull now', 'Remove peer'])
+		await wrapper.findAll('tr.peer-item')[1].find('button.peer-pull').trigger('click')
+		await flushPromises()
+
+		expect(api.calls.slice(1)).toEqual([
+			['federation/peers/pull', { method: 'POST', body: { peerUrl: 'https://stale.example' } }],
+			['federation/status'],
+		])
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('Pulled https://stale.example')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	it('says why when the one peer did not answer, and offers no pull while disabled', async () => {
+		api.onePeer = { ok: false, reason: 'timeout' }
+		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
+
+		await wrapper.findAll('tr.peer-item')[0].find('button.peer-pull').trigger('click')
+		await flushPromises()
+		expect(dialogs.showError).toHaveBeenCalledWith('Could not pull https://ok.example: timeout')
+
+		const off = await mountSettings({ available: true, enabled: false, peers: PEERS })
+		expect(off.find('button.peer-pull').attributes('disabled')).toBeDefined()
 	})
 })

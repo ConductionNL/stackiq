@@ -211,8 +211,20 @@
 							</td>
 							<td class="peer-actions-cell">
 								<!-- Board SkInstellingenUitwisseling: the peer's action menu;
-								     Remove peer asks first. -->
+								     Pull now fetches this peer alone, Remove peer asks first. -->
 								<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: peer.name || peer.url })">
+									<NcActionButton
+										class="peer-pull"
+										:disabled="!status.enabled || pulling || pullingUrl === peer.url"
+										@click="pullOne(peer)">
+										<template #icon>
+											<NcLoadingIcon
+												v-if="pullingUrl === peer.url"
+												:size="20" />
+											<Sync v-else :size="20" />
+										</template>
+										{{ t('stackiq', 'Pull now') }}
+									</NcActionButton>
 									<NcActionButton
 										class="peer-remove"
 										:disabled="removingUrl === peer.url"
@@ -332,6 +344,7 @@ export default defineComponent({
 			pulling: false,
 			switching: false,
 			removingUrl: null,
+			pullingUrl: null,
 			confirmPeer: null,
 			newPeerUrl: '',
 			addOpen: false,
@@ -563,6 +576,35 @@ export default defineComponent({
 				)
 			} finally {
 				this.removingUrl = null
+			}
+		},
+
+		/**
+		 * Pull one peer from its action menu, then reload the table so its
+		 * last pull, objects and error show the outcome.
+		 *
+		 * @param {object} peer - The peer row.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 */
+		async pullOne(peer) {
+			this.pullingUrl = peer.url
+			try {
+				const result = await apiRequest('federation/peers/pull', {
+					method: 'POST',
+					body: { peerUrl: peer.url },
+				})
+				const answer = Array.isArray(result.peers) && result.peers.length > 0 ? result.peers[0] : {}
+				if (answer.ok === false) {
+					showError(t('stackiq', 'Could not pull {address}', { address: peer.name || peer.url }) + ': ' + (answer.reason || ''))
+				} else {
+					showSuccess(t('stackiq', 'Pulled {address}', { address: peer.name || peer.url }))
+				}
+				await this.loadStatus()
+			} catch (error) {
+				showError(t('stackiq', 'Could not pull {address}', { address: peer.name || peer.url }) + ': ' + error.message)
+			} finally {
+				this.pullingUrl = null
 			}
 		},
 
