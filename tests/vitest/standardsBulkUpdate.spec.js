@@ -6,9 +6,11 @@
  * The Data tab's standards bulk update card (board SkSettingsData):
  * it shows the compliance claims the run reads, opens the bulk sync dialog
  * from "Update all", reloads the counts after a run, loads them only when no
- * other section has, and says so when the register is not configured.
+ * other section has, and says so when the register is not configured; the
+ * overdue count, read again after a run.
  *
  * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -16,6 +18,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, reactive } from 'vue'
 
 const settings = vi.hoisted(() => ({ store: null }))
+const axios = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('@nextcloud/axios', () => ({ default: axios }))
+vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('../../src/store/modules/settings.js', () => ({ useSettingsStore: () => settings.store }))
 vi.mock('../../src/modals/BulkSyncDialog.vue', () => ({
 	default: {
@@ -42,7 +47,9 @@ const ROWS = [
  * @param {object} state The store state.
  * @return {Promise<object>} The wrapper.
  */
-async function mountCard(state) {
+async function mountCard(state, overdue = { overdue: 17, checkedAt: '2026-11-30T03:00:00+00:00' }) {
+	axios.get.mockReset()
+	axios.get.mockResolvedValue({ data: { success: true, overdue } })
 	settings.store = reactive({
 		statistics: LOADED,
 		formattedStatistics: ROWS,
@@ -114,5 +121,29 @@ describe('StandardsBulkUpdate', () => {
 		expect(wrapper.text()).toContain('The catalogue register is not configured yet')
 		expect(wrapper.find('[data-testid="standards-bulk-update-count"]').exists()).toBe(false)
 		expect(wrapper.find('button').attributes('disabled')).toBeDefined()
+	})
+
+	it('names the overdue applications from the stored count, and reads it again after a run', async () => {
+		const wrapper = await mountCard({})
+
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/stackiq/api/standards/overdue')
+		expect(wrapper.get('[data-testid="standards-bulk-update-overdue"]').text()).toBe('17 applications whose standards are out of step with their compliance claims')
+
+		axios.get.mockResolvedValueOnce({ data: { success: true, overdue: { overdue: 1, checkedAt: '2026-11-30T14:00:00+00:00' } } })
+		wrapper.findComponent({ name: 'BulkSyncDialog' }).vm.$emit('synced')
+		await flushPromises()
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(wrapper.get('[data-testid="standards-bulk-update-overdue"]').text()).toBe('1 application whose standards are out of step with its compliance claims')
+	})
+
+	it('says the count has not run yet, also when it cannot be read', async () => {
+		let wrapper = await mountCard({}, null)
+		expect(wrapper.get('[data-testid="standards-bulk-update-overdue"]').text()).toBe('Not counted yet')
+
+		axios.get.mockReset()
+		axios.get.mockRejectedValue(new Error('403'))
+		wrapper = mount(StandardsBulkUpdate, { global: { stubs: { NcSettingsSection: { render() { return h('section', this.$slots.default?.()) } }, NcButton: true, NcLoadingIcon: true, SyncIcon: true } } })
+		await flushPromises()
+		expect(wrapper.get('[data-testid="standards-bulk-update-overdue"]').text()).toBe('Not counted yet')
 	})
 })

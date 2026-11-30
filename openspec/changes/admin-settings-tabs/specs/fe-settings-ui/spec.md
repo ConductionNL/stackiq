@@ -39,3 +39,15 @@ The Integrations card on the Exchange tab SHALL offer Check all beside Add integ
 - WHEN an admin chooses Check all
 - THEN integriq SHALL probe stackiq's linked connections
 - AND the card SHALL say how many were checked and list the rows again
+
+### Requirement: The bulk update card names the overdue applications (REQ-FE-314)
+
+The standards bulk update card on the Data tab SHALL show, beside the compliance claims, how many applications' standards are out of step with their compliance claims (board SkSettingsData, Achterstallig): "<n> applications whose standards are out of step with their compliance claims", or "Not counted yet". The count SHALL be what the bulk sync would change: a daily background job runs the bulk sync as a dry run, which saves nothing and counts those modules, and keeps the count in the app configuration; Update all keeps the modules it could not update as the new count. `GET /api/standards/overdue` SHALL answer the stored count to an admin (`overdue: null` before the first count) without running the sync, and the card SHALL read it again after Update all.
+
+#### Scenario: The card names the overdue applications
+@e2e tests/e2e/spec-coverage/settings.spec.ts
+
+- GIVEN the daily count found 17 applications whose standards differ from their compliance claims
+- WHEN an admin opens the Data tab
+- THEN the bulk update card SHALL read "17 applications whose standards are out of step with their compliance claims"
+- AND after Update all the card SHALL read the count again

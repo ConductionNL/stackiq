@@ -347,6 +347,8 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 
         // Bulk sync module standards from compliance objects
         ['name' => 'settings#bulkSyncStandards', 'url' => '/api/bulk-sync-standards', 'verb' => 'POST'],
+        // @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+        ['name' => 'standardsOverdue#show', 'url' => '/api/standards/overdue', 'verb' => 'GET'],
 
         // ========================================================================
         // CRONJOB CONFIGURATION API ENDPOINTS

@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Controller;
 use DateTimeImmutable;
 use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCA\Stackiq\Service\ArchiMateRoundTripService;
+use OCA\Stackiq\Service\StandardsOverdueRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCA\Stackiq\Exception\CmdbImportException;
@@ -3267,6 +3268,7 @@ class SettingsController extends Controller {
 	 * @spec           openspec/specs/settings-admin-controller/spec.md
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function bulkSyncStandards(): JSONResponse {
 		$refusal = $this->adminRefusal();
@@ -3282,6 +3284,13 @@ class SettingsController extends Controller {
 
 			// Perform the bulk sync.
 			$results = $moduleComplianceService->bulkSyncModuleStandards();
+
+			// The bulk update card's overdue count follows the run (board SkSettingsData).
+			(new StandardsOverdueRecord(config: $this->config))->record(
+				results: $results,
+				dryRun: false,
+				checkedAt: new DateTimeImmutable()
+			);
 
 			$this->logger->info(
 				'SettingsController: Bulk sync completed successfully',

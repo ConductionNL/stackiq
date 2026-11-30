@@ -2703,6 +2703,13 @@
         "No integration has a linked source to check.": "Geen integratie heeft een gekoppelde bron om te controleren.",
         "Checked {count} integrations.": "{count} integraties gecontroleerd.",
         "This version of integriq cannot check the integrations yet.": "Deze versie van integriq kan de integraties nog niet controleren.",
-        "Could not check the integrations: {message}": "Kon de integraties niet controleren: {message}"
+        "Could not check the integrations: {message}": "Kon de integraties niet controleren: {message}",
+        "Not counted yet": "Nog niet geteld",
+        "%n application whose standards are out of step with its compliance claims": "%n applicatie waarvan de standaarden niet bij de compliance-claims passen",
+        "%n applications whose standards are out of step with their compliance claims": "%n applicaties waarvan de standaarden niet bij de compliance-claims passen",
+        "_%n application whose standards are out of step with its compliance claims_::_%n applications whose standards are out of step with their compliance claims_": [
+            "%n applicatie waarvan de standaarden niet bij de compliance-claims passen",
+            "%n applicaties waarvan de standaarden niet bij de compliance-claims passen"
+        ]
     }
 }

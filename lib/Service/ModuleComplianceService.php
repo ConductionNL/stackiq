@@ -618,13 +618,20 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	/**
 	 * Perform bulk sync of module standards from all compliance objects
 	 *
+	 * In a dry run nothing is saved: the modules whose standards differ
+	 * from their compliance claims are counted as `modulesUpdated`, which is
+	 * the overdue count the Data tab's bulk update card shows.
+	 *
+	 * @param bool $dryRun Count what would change without saving.
+	 *
 	 * @return array Results of the bulk sync operation
 	 *
 	 * @throws \Exception If the bulk sync fails
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
-	public function bulkSyncModuleStandards(): array {
+	public function bulkSyncModuleStandards(bool $dryRun = false): array {
 		$startTime = microtime(true);
 
 		$this->logger->info('ModuleComplianceService: Starting bulk sync of module standards');
@@ -633,6 +640,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 		try {
 			$target = $this->bulkSyncTarget();
+			$target['dryRun'] = $dryRun;
 
 			// Get all compliance objects (both schema AND register are required).
 			// Bulk sync structurally needs "all matching" — bounded at a
@@ -877,7 +885,11 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 				return;
 			}
 
-			$this->updateModuleStandards(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
+			// A dry run counts the module as overdue and saves nothing.
+			if (($target['dryRun'] ?? false) === false) {
+				$this->updateModuleStandards(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
+			}
+
 			$this->recordModuleUpdated(module: $module, standards: [$currentStandards, $standaardversieUuids], results: $results);
 		} catch (\Exception $e) {
 			$results['errors'][] = 'Failed to process module ' . $moduleUuid . ': ' . $e->getMessage();
