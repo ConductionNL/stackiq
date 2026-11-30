@@ -101,6 +101,10 @@ class DemoDataServiceTest extends TestCase {
 	}
 
 	/**
+	 * The offered dataset carries its object count per schema slug.
+	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	public function testTheShippedDatasetCarriesItsCountPerSchema(): void {
@@ -124,6 +128,13 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertSame(expected: ['module' => 2, 'organization' => 1], actual: $demo['objectsPerSchema']);
 	}
 
+	/**
+	 * A descriptor without objects carries no counts per schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
 	public function testADescriptorWithNoObjectsHasNoCountsPerSchema(): void {
 		file_put_contents($this->descriptor(), json_encode(['components' => ['schemas' => []]]));
 
