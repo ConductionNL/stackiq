@@ -12,6 +12,9 @@
 		<p v-if="loading" class="example-data__loading">
 			<NcLoadingIcon :size="20" />
 		</p>
+		<NcNoteCard v-else-if="dataset && contents" type="info" data-testid="example-data-contents">
+			{{ contents }}
+		</NcNoteCard>
 		<NcNoteCard v-else-if="dataset" type="info" data-testid="example-data-contents">
 			{{ n('stackiq', 'Loads {count} example object for every schema this app supplies. Safe to run more than once.', 'Loads {count} example objects for every schema this app supplies. Safe to run more than once.', dataset.objectCount, { count: dataset.objectCount }) }}
 		</NcNoteCard>
@@ -45,6 +48,9 @@ import { apiRequest } from '../../../utils/adminApi.js'
 /** The dataset id that means "load nothing" (DemoDataServiceInterface::NONE_DATASET). */
 const NONE_DATASET = 'none'
 
+/** The schema slugs the board's card names, in its order: applications, organisations, connections, contracts. */
+const NAMED_SCHEMAS = ['module', 'organization', 'connection', 'catalogContract']
+
 /**
  * The Data tab's example data card: it reads the datasets the setup wizard
  * offers, says how many objects the shipped one carries, and loads it through
@@ -72,6 +78,31 @@ export default defineComponent({
 			installing: false,
 			dataset: null,
 		}
+	},
+
+	computed: {
+		/**
+		 * The board's sentence naming what loading puts in place (so many
+		 * applications, organisations, connections and contracts), or null when
+		 * the dataset does not carry all four, so the card falls back to the total.
+		 *
+		 * @return {string|null} The sentence.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		contents() {
+			const perSchema = (this.dataset && this.dataset.objectsPerSchema) || {}
+			const [modules, organisations, connections, contracts] = NAMED_SCHEMAS.map((slug) => Number(perSchema[slug]) || 0)
+			if (!modules || !organisations || !connections || !contracts) {
+				return null
+			}
+			return t('stackiq', 'Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.', {
+				applications: n('stackiq', '{count} application', '{count} applications', modules, { count: modules }),
+				organisations: n('stackiq', '{count} organisation', '{count} organisations', organisations, { count: organisations }),
+				connections: n('stackiq', '{count} connection', '{count} connections', connections, { count: connections }),
+				contracts: n('stackiq', '{count} contract', '{count} contracts', contracts, { count: contracts }),
+				total: this.dataset.objectCount,
+			})
+		},
 	},
 
 	/**

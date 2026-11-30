@@ -87,6 +87,20 @@ describe('the example data card', () => {
 		expect(api.calls).toEqual([['setup/status']])
 	})
 
+	it('names the applications, organisations, connections and contracts it loads, as the board draws', async () => {
+		api.datasets = [SHIPPED[0], { ...SHIPPED[1], objectsPerSchema: { module: 10, organization: 7, connection: 6, catalogContract: 1, usage: 8 } }]
+		const wrapper = await mountCard()
+
+		expect(wrapper.find('[data-note="info"]').text()).toBe('Loads 10 applications, 7 organisations, 6 connections and 1 contract, among 76 example objects. Safe to run more than once.')
+	})
+
+	it('falls back to the total when the dataset lacks one of the four named types', async () => {
+		api.datasets = [SHIPPED[0], { ...SHIPPED[1], objectsPerSchema: { module: 10, organization: 7, connection: 6 } }]
+		const wrapper = await mountCard()
+
+		expect(wrapper.find('[data-note="info"]').text()).toBe('Loads 76 example objects for every schema this app supplies. Safe to run more than once.')
+	})
+
 	it('loads the shipped dataset through the setup action', async () => {
 		const wrapper = await mountCard()
 

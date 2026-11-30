@@ -102,7 +102,10 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * actually be imported. A manifest that restated them could disagree with
 	 * what lands, and nothing would notice.
 	 *
-	 * @return array<int, array{id: string, label: string, description: string, objectCount: integer, icon: string}> The answers.
+	 * A dataset on offer also carries `objectsPerSchema`: its object count per
+	 * schema slug, so a card can name what loading puts in place.
+	 *
+	 * @return array<int, array<string, mixed>> The answers: id, label, description, objectCount, icon.
 	 *
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
@@ -117,25 +120,26 @@ class DemoDataService implements DemoDataServiceInterface {
 			],
 		];
 
-		$objects = $this->shippedObjectCount();
-		if ($objects !== null) {
+		$descriptor = $this->shippedDescriptor();
+		if ($descriptor !== null) {
 			$choices[] = [
-				'id'    => self::DEMO_DATASET,
-				'label' => 'Example data',
+				'id'               => self::DEMO_DATASET,
+				'label'            => 'Example data',
 				// 🔴 NO NUMBER IN THIS SENTENCE. The wizard runs a card's
 				// description through the app's translation function, which is a
 				// literal lookup, so an interpolated count would make the string
 				// untranslatable and leave a Dutch operator reading English. The
 				// count travels as `objectCount` and the card renders it as a
 				// stat, with a label the library translates.
-				'description' => (
+				'description'      => (
 					'Sample values for every schema this app supplies, generated from the schemas '
 					. 'themselves. It shows the lists, detail pages and dashboards working rather '
 					. 'than telling a story. Safe to run more than once, and you can delete it '
 					. 'afterwards.'
 				),
-				'objectCount' => $objects,
-				'icon'        => 'DatabaseOutline',
+				'objectCount'      => self::objectCount(data: $descriptor),
+				'objectsPerSchema' => self::objectsPerSchema(data: $descriptor),
+				'icon'             => 'DatabaseOutline',
 			];
 		}
 
@@ -144,22 +148,22 @@ class DemoDataService implements DemoDataServiceInterface {
 	}//end listChoices()
 
 	/**
-	 * How many objects the shipped descriptor carries, or null when it ships none.
+	 * The shipped descriptor, decoded, or null when it ships none.
 	 *
 	 * Counted from the FILE, so the card promises the number that will actually
 	 * be imported. A missing or malformed descriptor returns null and the app
 	 * then offers only "None" — honest, rather than an import that cannot run.
 	 *
-	 * @return integer|null The object count, or null when there is no usable descriptor.
+	 * @return array<string, mixed>|null The decoded descriptor, or null when there is no usable descriptor.
 	 */
-	private function shippedObjectCount(): ?int {
+	private function shippedDescriptor(): ?array {
 		try {
-			return self::objectCount(data: $this->readDescriptor());
+			return $this->readDescriptor();
 		} catch (RuntimeException) {
 			return null;
 		}
 
-	}//end shippedObjectCount()
+	}//end shippedDescriptor()
 
 	/**
 	 * Read and decode the shipped demo descriptor.
@@ -204,6 +208,40 @@ class DemoDataService implements DemoDataServiceInterface {
 		return count($components['objects']);
 
 	}//end objectCount()
+
+	/**
+	 * How many objects a decoded descriptor carries per schema slug.
+	 *
+	 * The Data tab's example data card names what loading puts in place
+	 * (board SkInstellingenGegevens: so many applications, organisations,
+	 * connections and contracts), so the counts travel per schema, read from
+	 * each object's `@self.schema`. An object without a schema is not counted.
+	 *
+	 * @param array<string, mixed> $data The decoded descriptor.
+	 *
+	 * @return array<string, integer> The number of objects per schema slug, empty when there are none.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
+	private static function objectsPerSchema(array $data): array {
+		$objects = ($data['components']['objects'] ?? null);
+		if (is_array($objects) === false) {
+			return [];
+		}
+
+		$counts = [];
+		foreach ($objects as $object) {
+			$schema = ($object['@self']['schema'] ?? null);
+			if (is_string($schema) === false || $schema === '') {
+				continue;
+			}
+
+			$counts[$schema] = (($counts[$schema] ?? 0) + 1);
+		}
+
+		return $counts;
+
+	}//end objectsPerSchema()
 
 	/**
 	 * Import the demo dataset.

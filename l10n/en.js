@@ -15,7 +15,11 @@ OC.L10N.register(
         "_{count} occurrence_::_{count} occurrences_": ["{count} occurrence","{count} occurrences"],
         "_Run by {owner} for {count} organisation_::_Run by {owner} for {count} organisations_": ["Run by {owner} for {count} organisation","Run by {owner} for {count} organisations"],
         "_Shared by {count} organisation_::_Shared by {count} organisations_": ["Shared by {count} organisation","Shared by {count} organisations"],
-        "_Cooperation · %n participant_::_Cooperation · %n participants_": ["Cooperation · %n participant","Cooperation · %n participants"]
+        "_Cooperation · %n participant_::_Cooperation · %n participants_": ["Cooperation · %n participant","Cooperation · %n participants"],
+        "_{count} application_::_{count} applications_": ["{count} application","{count} applications"],
+        "_{count} organisation_::_{count} organisations_": ["{count} organisation","{count} organisations"],
+        "_{count} connection_::_{count} connections_": ["{count} connection","{count} connections"],
+        "_{count} contract_::_{count} contracts_": ["{count} contract","{count} contracts"]
     },
     "nplurals=2; plural=(n != 1);"
 )
