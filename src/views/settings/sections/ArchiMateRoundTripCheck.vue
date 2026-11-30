@@ -178,25 +178,6 @@ export default {
 		}
 	},
 
-	/**
-	 * Read the last check for the card's round-trip line.
-	 *
-	 * @return {Promise<void>}
-	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
-	 */
-	async mounted() {
-		try {
-			const last = await fetchLastRoundTrip()
-			// A check that answered while the request ran wins.
-			if (this.report === null) {
-				this.report = last
-			}
-		} catch (error) {
-			this.error = error.message
-		}
-	},
-
 	computed: {
 		/**
 		 * The board's round-trip line for the last check.
@@ -255,6 +236,25 @@ export default {
 			}
 			return this.rows.some((row) => row.lossy) ? 'warning' : 'success'
 		},
+	},
+
+	/**
+	 * Read the last check for the card's round-trip line.
+	 *
+	 * @return {Promise<void>}
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+	 */
+	async mounted() {
+		try {
+			const last = await fetchLastRoundTrip()
+			// A check that answered while the request ran wins.
+			if (this.report === null) {
+				this.report = last
+			}
+		} catch (error) {
+			this.error = error.message
+		}
 	},
 
 	methods: {

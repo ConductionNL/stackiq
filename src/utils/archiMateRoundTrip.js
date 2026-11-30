@@ -11,7 +11,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import { getLanguage, translate as t, translatePlural as n } from '@nextcloud/l10n'
+import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
 /** Convert the file and generate it back; nothing is written. */
