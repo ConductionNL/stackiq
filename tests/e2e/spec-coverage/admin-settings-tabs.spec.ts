@@ -51,3 +51,31 @@ test('admin settings tabs: picking a tab puts it in the fragment, Back returns',
 	await expect(strip.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
 	await expect(page.getByTestId('stackiq-settings-tab-access')).toHaveCount(0)
 })
+
+// @e2e fe-settings-ui::check-all-checks-the-integrations-and-shows-the-new-state
+test('admin settings tabs: Check all on the Integrations card asks integriq to check the integrations', async ({ page }) => {
+	const bag = collectAppErrors(page)
+	const rows = await page.request.get('/index.php/apps/openregister/api/objects/integriq/app_connection?app=stackiq&_limit=50', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
+	await page.goto(ADMIN + '#exchange', { waitUntil: 'domcontentloaded' })
+	const card = page.locator('#section-integrations')
+	const checkAll = card.getByTestId('integrations-check-all')
+	await expect(checkAll).toBeVisible({ timeout: 30000 })
+
+	if (rows.status() === 404) {
+		// Integriq is not installed: the card says so and Check all stays off.
+		await expect(checkAll).toBeDisabled()
+		expectNoAppErrors(bag)
+		return
+	}
+
+	const results = (await rows.json()).results ?? []
+	test.skip(results.length === 0, 'integriq lists no stackiq connections on this instance')
+	const probe = page.waitForResponse((response) => response.url().includes('/apps/integriq/api/connections/probe'))
+	await checkAll.click()
+	expect((await probe).status()).toBe(200)
+	await expect(card.getByTestId('integrations-check-result')).toHaveText(/^(Checked \d+ integrations\.|No integration has a linked source to check\.)$/)
+
+	expectNoAppErrors(bag)
+})

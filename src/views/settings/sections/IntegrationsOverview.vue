@@ -5,7 +5,8 @@
   - Integrations card of the Exchange tab (board SkSettingsExchange,
   - card "Integraties"): stackiq's outside connections as integriq last worked
   - them out, each with why and when, and a status chip; Add integration opens
-  - integriq's Connections overview, All integrations the Integrations page.
+  - integriq's Connections overview, Check all has integriq probe them now,
+  - All integrations opens the Integrations page.
   -->
 <template>
 	<AlwaysVisibleSection
@@ -16,6 +17,9 @@
 		:loadingText="t('stackiq', 'Loading integrations…')">
 		<NcNoteCard v-if="error" type="warning">
 			{{ error }}
+		</NcNoteCard>
+		<NcNoteCard v-if="checkMessage" :type="checkFailed ? 'error' : 'success'" data-testid="integrations-check-result">
+			{{ checkMessage }}
 		</NcNoteCard>
 
 		<p v-else-if="rows.length === 0" class="integrations-empty" data-testid="integrations-empty">
@@ -50,6 +54,17 @@
 				{{ t('stackiq', 'Add integration') }}
 			</NcButton>
 			<NcButton
+				variant="secondary"
+				:disabled="unavailable || checking || rows.length === 0"
+				data-testid="integrations-check-all"
+				@click="checkAll">
+				<template #icon>
+					<NcLoadingIcon v-if="checking" :size="20" />
+					<Refresh v-else :size="20" />
+				</template>
+				{{ t('stackiq', 'Check all') }}
+			</NcButton>
+			<NcButton
 				variant="tertiary"
 				:disabled="unavailable"
 				:href="integrationsPageUrl"
@@ -67,14 +82,16 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import PowerPlugOutline from 'vue-material-design-icons/PowerPlugOutline.vue'
+import Refresh from 'vue-material-design-icons/Refresh.vue'
 import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
 import { createConnectionHandlers } from '../../../services/connectionRegistry.js'
 import {
 	APP_CONNECTIONS_PATH,
+	CHECK_ALL_PATH,
 	connectionLine,
 	connectionRows,
 	INTEGRATIONS_PAGE_PATH,
@@ -92,9 +109,11 @@ export default defineComponent({
 	components: {
 		AlwaysVisibleSection,
 		NcButton,
+		NcLoadingIcon,
 		NcNoteCard,
 		Plus,
 		PowerPlugOutline,
+		Refresh,
 	},
 
 	data() {
@@ -103,6 +122,9 @@ export default defineComponent({
 			error: '',
 			unavailable: false,
 			rows: [],
+			checking: false,
+			checkMessage: '',
+			checkFailed: false,
 		}
 	},
 
@@ -176,6 +198,35 @@ export default defineComponent({
 		 */
 		label(row) {
 			return toneLabel(statusTone(row.status), (text) => t('stackiq', text))
+		},
+
+		/**
+		 * Check all (board SkSettingsExchange, Alles controleren): integriq
+		 * probes stackiq's linked connections now, then the card reads its
+		 * rows again. An integriq without the route answers 404.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+		 */
+		async checkAll() {
+			this.checking = true
+			this.checkMessage = ''
+			this.checkFailed = false
+			try {
+				const { data } = await axios.post(generateUrl(CHECK_ALL_PATH), { app: 'stackiq' })
+				const probed = Number(data?.probed ?? 0)
+				this.checkMessage = probed === 0
+					? t('stackiq', 'No integration has a linked source to check.')
+					: t('stackiq', 'Checked {count} integrations.', { count: probed })
+				await this.load()
+			} catch (error) {
+				this.checkFailed = true
+				this.checkMessage = error?.response?.status === 404
+					? t('stackiq', 'This version of integriq cannot check the integrations yet.')
+					: t('stackiq', 'Could not check the integrations: {message}', { message: error?.response?.data?.error || error.message })
+			} finally {
+				this.checking = false
+			}
 		},
 
 		/**

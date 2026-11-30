@@ -27,3 +27,15 @@ The organisation synchronisation card on the Data tab SHALL follow board SkSetti
 - WHEN an admin opens `/settings/admin/stackiq#data`
 - THEN the Organisation synchronisation card MUST show the schedule, the last run with its organisations and contact persons, the next run and the result line
 - AND the status grid MUST sit behind "Sync details and tools"
+
+### Requirement: Check all probes stackiq's connections now (REQ-FE-313)
+
+The Integrations card on the Exchange tab SHALL offer Check all beside Add integration (board SkSettingsExchange, Alles controleren). Check all SHALL post `app=stackiq` to integriq's `POST /apps/integriq/api/connections/probe` (integriq REQ-CONN-008), say how many integrations were checked ("No integration has a linked source to check." when none), and read the rows again so their chips and lines show the new probe. An integriq without the route (404) SHALL be named as such; any other failure SHALL show its reason. Check all SHALL be off while integriq is missing or the card lists no rows.
+
+#### Scenario: Check all checks the integrations and shows the new state
+@e2e tests/e2e/spec-coverage/admin-settings-tabs.spec.ts
+
+- GIVEN integriq lists stackiq's connections on the Exchange tab
+- WHEN an admin chooses Check all
+- THEN integriq SHALL probe stackiq's linked connections
+- AND the card SHALL say how many were checked and list the rows again
