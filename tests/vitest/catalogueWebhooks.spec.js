@@ -37,7 +37,7 @@ vi.mock('@nextcloud/vue', () => ({
 }))
 
 vi.mock('../../src/components/AlwaysVisibleSection.vue', () => ({
-	default: { name: 'AlwaysVisibleSection', template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /></section>' },
+	default: { name: 'AlwaysVisibleSection', template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /><div v-if="$slots.bodyActions" data-testid="body-actions"><slot name="bodyActions" /></div></section>' },
 }))
 
 const { default: CatalogueWebhooks } = await import('../../src/views/settings/sections/CatalogueWebhooks.vue')
@@ -49,7 +49,7 @@ const OTHER = { id: 2, url: 'https://elsewhere.example', filters: { register: 99
 const UNFILTERED = { id: 3, url: 'https://all.example', filters: [] }
 
 const stubs = {
-	AlwaysVisibleSection: { template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /></section>' },
+	AlwaysVisibleSection: { template: '<section><div data-testid="header"><slot name="header-actions" /></div><slot /><div v-if="$slots.bodyActions" data-testid="body-actions"><slot name="bodyActions" /></div></section>' },
 	Plus: true,
 	Pencil: true,
 	Delete: true,
@@ -99,11 +99,32 @@ describe('catalogue webhooks', () => {
 		answer([OURS, OTHER, UNFILTERED])
 		const wrapper = await mountSection()
 
-		expect(wrapper.findAll('li.webhook-item')).toHaveLength(1)
+		expect(wrapper.findAll('tr.webhook-item')).toHaveLength(1)
+		expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual(['Address', 'Events', 'Last delivery', 'Actions'])
 		const row = wrapper.find('[data-testid="webhook-1"]')
 		expect(row.find('.webhook-url').text()).toBe('https://cmdb.example.nl/hook')
 		expect(row.find('.webhook-events').text()).toBe('Application changed, Contract changed')
 		expect(row.find('.webhook-delivery').text()).toContain('Last delivered')
+		expect(row.find('.webhook-delivery').classes()).toContain('webhook-delivery--ok')
+	})
+
+	it('puts Add webhook under the table, not in the title row, as the board draws it', async () => {
+		answer([OURS])
+		const wrapper = await mountSection()
+
+		expect(wrapper.find('[data-testid="header"] [data-testid="webhook-add"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="body-actions"] [data-testid="webhook-add"]').exists()).toBe(true)
+		await wrapper.find('[data-testid="webhook-add"]').trigger('click')
+		expect(wrapper.find('form').exists()).toBe(true)
+	})
+
+	it('colours the last delivery: none yet, delivered or failed', async () => {
+		answer([OURS])
+		const wrapper = await mountSection()
+
+		expect(wrapper.vm.deliveryClass({})).toBe('webhook-delivery--none')
+		expect(wrapper.vm.deliveryClass(OURS)).toBe('webhook-delivery--ok')
+		expect(wrapper.vm.deliveryClass({ lastFailureAt: '2026-11-20T10:00:00Z' })).toBe('webhook-delivery--failed')
 	})
 
 	it('shows an empty state with Add webhook, and adds one through OpenRegister', async () => {
@@ -112,6 +133,7 @@ describe('catalogue webhooks', () => {
 		const wrapper = await mountSection()
 
 		expect(wrapper.find('[data-testid="empty"]').text()).toContain('No webhooks')
+		expect(wrapper.find('[data-testid="body-actions"]').exists()).toBe(false)
 		await wrapper.find('[data-testid="webhook-add"]').trigger('click')
 		await wrapper.find('[data-label="Address"]').setValue('https://cmdb.example.nl/hook')
 		expect(wrapper.find('[data-testid="webhook-save"]').attributes('disabled')).toBeDefined()

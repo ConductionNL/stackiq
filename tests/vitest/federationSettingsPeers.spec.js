@@ -50,12 +50,12 @@ async function rows(peers) {
 	await flushPromises()
 	return {
 		wrapper,
-		rows: wrapper.findAll('li.peer-item').map((li) => ({
-			name: li.find('.peer-name').text(),
-			url: li.find('.peer-url').text(),
-			pulled: li.find('.peer-last-pulled').text(),
-			objects: li.find('.peer-objects').text(),
-			error: li.find('.peer-error').exists() ? li.find('.peer-error').text() : null,
+		rows: wrapper.findAll('tr.peer-item').map((row) => ({
+			name: row.find('.peer-name').text(),
+			url: row.find('.peer-url').text(),
+			pulled: row.find('.peer-last-pulled').text(),
+			objects: row.find('.peer-objects').text(),
+			error: row.find('.peer-error').exists() ? row.find('.peer-error').text() : null,
 		})),
 	}
 }
@@ -74,6 +74,8 @@ describe('the peers table', () => {
 			error: null,
 		})
 		expect(wrapper.find('[data-testid="header"] button').text()).toContain('Pull now')
+		expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual(['Catalogue', 'Address', 'Last pulled', 'Objects', 'Actions'])
+		expect(wrapper.findAll('tr.peer-item')[0].findAll('td')).toHaveLength(5)
 	})
 
 	it('shows the error state of a peer that did not answer', async () => {

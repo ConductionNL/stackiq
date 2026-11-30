@@ -139,68 +139,99 @@
 				</template>
 			</NcEmptyContent>
 
-			<ul v-else class="peer-list">
-				<li v-for="peer in status.peers" :key="peer.url" class="peer-item">
-					<div class="peer-info">
-						<span class="peer-name">{{ peer.name }}</span>
-						<span class="peer-url">{{ peer.url }}</span>
-						<span class="peer-badges">
-							<span
-								v-if="peer.stale"
-								class="peer-badge peer-badge--stale">
-								{{ t('stackiq', 'Stale') }}
-							</span>
-							<span
-								v-else-if="!peer.allowed"
-								class="peer-badge peer-badge--blocked">
-								{{ t('stackiq', 'Blocked by SSRF guard') }}
-							</span>
-							<span v-else class="peer-badge peer-badge--ok">
-								{{ t('stackiq', 'Healthy') }}
-							</span>
-						</span>
-						<span class="peer-last-pulled help-text">
-							{{
-								peer.lastPulledAt
-									? t('stackiq', 'Last pulled {date}', { date: pulledAt(peer.lastPulledAt) })
-									: t('stackiq', 'Never pulled')
-							}}
-						</span>
-						<span class="peer-objects help-text">
-							{{ n('stackiq', '{count} object', '{count} objects', peer.objectCount, { count: peer.objectCount }) }}
-						</span>
-						<span v-if="peer.lastError" class="peer-error" role="status">
-							{{ t('stackiq', 'Error: {reason}', { reason: errorReason(peer.lastError) }) }}
-						</span>
-						<span class="peer-failures help-text">
-							{{
-								n(
-									'stackiq',
-									'{count} consecutive failure (stale after {threshold})',
-									'{count} consecutive failures (stale after {threshold})',
-									peer.failures,
-									{
-										count: peer.failures,
-										threshold: status.staleAfter,
-									},
-								)
-							}}
-						</span>
-					</div>
-					<NcButton
-						variant="tertiary"
-						:aria-label="t('stackiq', 'Remove peer')"
-						:disabled="removingUrl === peer.url"
-						@click="removePeer(peer.url)">
-						<template #icon>
-							<NcLoadingIcon
-								v-if="removingUrl === peer.url"
-								:size="20" />
-							<Delete v-else :size="20" />
-						</template>
-					</NcButton>
-				</li>
-			</ul>
+			<!-- Board SkInstellingenUitwisseling: the peers as a table (catalogue,
+			     address, last pulled, objects, actions). -->
+			<div v-else class="peer-table">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">
+								{{ t('stackiq', 'Catalogue') }}
+							</th>
+							<th scope="col">
+								{{ t('stackiq', 'Address') }}
+							</th>
+							<th scope="col">
+								{{ t('stackiq', 'Last pulled') }}
+							</th>
+							<th scope="col">
+								{{ t('stackiq', 'Objects') }}
+							</th>
+							<th scope="col" class="peer-actions-cell">
+								{{ t('stackiq', 'Actions') }}
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="peer in status.peers" :key="peer.url" class="peer-item">
+							<td>
+								<span class="peer-name">{{ peer.name }}</span>
+								<span class="peer-badges">
+									<span
+										v-if="peer.stale"
+										class="peer-badge peer-badge--stale">
+										{{ t('stackiq', 'Stale') }}
+									</span>
+									<span
+										v-else-if="!peer.allowed"
+										class="peer-badge peer-badge--blocked">
+										{{ t('stackiq', 'Blocked by SSRF guard') }}
+									</span>
+									<span v-else class="peer-badge peer-badge--ok">
+										{{ t('stackiq', 'Healthy') }}
+									</span>
+								</span>
+							</td>
+							<td class="peer-url">
+								{{ peer.url }}
+							</td>
+							<td>
+								<span v-if="peer.lastError" class="peer-error" role="status">
+									{{ t('stackiq', 'Error: {reason}', { reason: errorReason(peer.lastError) }) }}
+								</span>
+								<span class="peer-last-pulled" :class="{ 'help-text': peer.lastError }">
+									{{
+										peer.lastPulledAt
+											? t('stackiq', 'Last pulled {date}', { date: pulledAt(peer.lastPulledAt) })
+											: t('stackiq', 'Never pulled')
+									}}
+								</span>
+								<span class="peer-failures help-text">
+									{{
+										n(
+											'stackiq',
+											'{count} consecutive failure (stale after {threshold})',
+											'{count} consecutive failures (stale after {threshold})',
+											peer.failures,
+											{
+												count: peer.failures,
+												threshold: status.staleAfter,
+											},
+										)
+									}}
+								</span>
+							</td>
+							<td class="peer-objects">
+								{{ n('stackiq', '{count} object', '{count} objects', peer.objectCount, { count: peer.objectCount }) }}
+							</td>
+							<td class="peer-actions-cell">
+								<NcButton
+									variant="tertiary"
+									:aria-label="t('stackiq', 'Remove peer')"
+									:disabled="removingUrl === peer.url"
+									@click="removePeer(peer.url)">
+									<template #icon>
+										<NcLoadingIcon
+											v-if="removingUrl === peer.url"
+											:size="20" />
+										<Delete v-else :size="20" />
+									</template>
+								</NcButton>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</div>
 
 		<!-- Last manual-pull result. -->
@@ -476,10 +507,13 @@ export default defineComponent({
 }
 
 .federation-directory,
-.federation-add-peer,
-.federation-peers {
+.federation-add-peer {
 	margin-bottom: 1.5rem;
 	max-width: 640px;
+}
+
+.federation-peers {
+	margin-bottom: 1.5rem;
 }
 
 .federation-add-row {
@@ -493,26 +527,40 @@ export default defineComponent({
 	flex: 1;
 }
 
-.peer-list {
-	list-style: none;
-	margin: 0.5rem 0 0;
-	padding: 0;
+.peer-table {
+	overflow-x: auto;
+	margin-top: 0.5rem;
 }
 
-.peer-item {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-	padding: 0.5rem 0;
+.peer-table table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.peer-table th,
+.peer-table td {
+	padding: 8px 12px;
+	text-align: start;
+	vertical-align: top;
 	border-bottom: 1px solid var(--color-border);
 }
 
-.peer-info {
-	display: flex;
-	flex-direction: column;
-	gap: 0.15rem;
-	min-width: 0;
+.peer-table th {
+	font-weight: 600;
+	color: var(--color-text-maxcontrast);
+}
+
+.peer-table td > span {
+	display: block;
+}
+
+.peer-table td > .peer-badges {
+	margin-top: 2px;
+}
+
+.peer-actions-cell {
+	width: 1%;
+	text-align: end;
 }
 
 .peer-name {

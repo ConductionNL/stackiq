@@ -122,10 +122,10 @@ describe('FederationSettings mounted', () => {
 		})
 
 		expect(wrapper.text()).toContain('https://directory.example')
-		const rows = wrapper.findAll('li.peer-item').map((li) => ({
-			url: li.find('.peer-url').text(),
-			badge: li.find('.peer-badge').text(),
-			failures: li.find('.peer-failures').text(),
+		const rows = wrapper.findAll('tr.peer-item').map((row) => ({
+			url: row.find('.peer-url').text(),
+			badge: row.find('.peer-badge').text(),
+			failures: row.find('.peer-failures').text(),
 		}))
 		expect(rows).toEqual([
 			{ url: 'https://ok.example', badge: 'Healthy', failures: '0 consecutive failures (stale after 5)' },
@@ -182,7 +182,7 @@ describe('FederationSettings mounted', () => {
 	it('removes the clicked peer and reloads', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
-		await wrapper.findAll('li.peer-item')[1].find('button').trigger('click')
+		await wrapper.findAll('tr.peer-item')[1].find('button').trigger('click')
 		await flushPromises()
 
 		expect(api.calls.slice(1)).toEqual([
