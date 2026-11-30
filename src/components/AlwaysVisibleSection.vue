@@ -27,18 +27,13 @@
 		     they wrap instead of overlapping the title in a half-width card. -->
 		<div class="section-header-actions cn-settings-section__actions">
 			<div class="header-buttons">
-				<NcButton
+				<SectionSaveButton
 					v-if="showSaveButton && !saveInFooter"
-					variant="primary"
 					:disabled="loading || saving || !canSave"
+					:saving="saving"
+					:text="saveButtonText"
 					class="title-save-button"
-					@click="handleSave">
-					<template #icon>
-						<NcLoadingIcon v-if="saving" :size="20" />
-						<Save v-else :size="20" />
-					</template>
-					{{ saveButtonText }}
-				</NcButton>
+					@click="handleSave" />
 
 				<NcButton
 					v-if="showRefreshButton"
@@ -80,17 +75,12 @@
 						<slot name="bodyActions" />
 					</div>
 					<div v-if="showSaveButton && saveInFooter" class="section-footer">
-						<NcButton
-							variant="primary"
+						<SectionSaveButton
 							:disabled="saving || !canSave"
+							:saving="saving"
+							:text="saveButtonText"
 							class="footer-save-button"
-							@click="handleSave">
-							<template #icon>
-								<NcLoadingIcon v-if="saving" :size="20" />
-								<Save v-else :size="20" />
-							</template>
-							{{ saveButtonText }}
-						</NcButton>
+							@click="handleSave" />
 					</div>
 				</div>
 
@@ -132,10 +122,10 @@
 <script>
 import { NcButton, NcLoadingIcon, NcSettingsSection } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
-import Save from 'vue-material-design-icons/ContentSave.vue'
 import Information from 'vue-material-design-icons/Information.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import AlwaysVisibleSectionInfoModal from '../modals/AlwaysVisibleSectionInfoModal.vue'
+import SectionSaveButton from './SectionSaveButton.vue'
 import { settingsSectionProps } from './settingsSectionProps.js'
 
 /**
@@ -153,7 +143,7 @@ export default defineComponent({
 		NcSettingsSection,
 		NcButton,
 		NcLoadingIcon,
-		Save,
+		SectionSaveButton,
 		Refresh,
 		Information,
 		AlwaysVisibleSectionInfoModal,
