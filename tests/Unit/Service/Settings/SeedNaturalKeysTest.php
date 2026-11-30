@@ -95,7 +95,8 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function filtered(array $config, RegisterConfigReaderInterface $reader): array {
-		return (new SeedNaturalKeys(logger: $this->createMock(originalClassName: LoggerInterface::class)))->withoutHeldSeeds(config: $config, reader: $reader);
+		$filter = new SeedNaturalKeys(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return $filter->withoutHeldSeeds(config: $config, reader: $reader);
 	}//end filtered()
 
 	/**
