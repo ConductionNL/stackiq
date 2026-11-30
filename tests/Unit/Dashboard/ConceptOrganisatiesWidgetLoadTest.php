@@ -88,11 +88,12 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * The four scripts go in as runtime, shared vendor, shared nc-vue, then the widget entry.
+	 * Only the webpack runtime and the widget's registrar go in; the shared chunks load
+	 * when the Dashboard draws the widget (dashboard-widgets-on-demand).
 	 *
 	 * @return void
 	 */
-	public function testItRegistersTheChunksInLoadOrder(): void {
+	public function testItRegistersOnlyTheRuntimeAndTheRegistrar(): void {
 		$this->widget()->load();
 
 		$scripts = $this->registry('scripts');
@@ -103,13 +104,11 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 		self::assertSame(
 			[
 				'stackiq/js/stackiq-runtime',
-				'stackiq/js/stackiq-shared-vendor',
-				'stackiq/js/stackiq-shared-nc-vue',
 				'stackiq/js/stackiq-conceptOrganisatiesWidget',
 			],
 			$jsOnly
 		);
-	}//end testItRegistersTheChunksInLoadOrder()
+	}//end testItRegistersOnlyTheRuntimeAndTheRegistrar()
 
 	/**
 	 * Every script is filed under the app id, loads after core, and pulls in the app's translations.
@@ -123,8 +122,8 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 		self::assertSame(['stackiq'], array_keys($scripts));
 
 		$translations = array_filter($scripts['stackiq'], static fn (string $path): bool => str_starts_with($path, 'stackiq/l10n/'));
-		self::assertCount(4, $translations);
-		self::assertCount(8, $scripts['stackiq']);
+		self::assertCount(expectedCount: 2, haystack: $translations);
+		self::assertCount(expectedCount: 4, haystack: $scripts['stackiq']);
 
 		$deps = $this->registry('scriptDeps');
 		self::assertSame(['stackiq'], array_keys($deps));
