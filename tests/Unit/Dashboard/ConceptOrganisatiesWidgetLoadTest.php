@@ -122,8 +122,8 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 		self::assertSame(['stackiq'], array_keys($scripts));
 
 		$translations = array_filter($scripts['stackiq'], static fn (string $path): bool => str_starts_with($path, 'stackiq/l10n/'));
-		self::assertCount(2, $translations);
-		self::assertCount(4, $scripts['stackiq']);
+		self::assertCount(expectedCount: 2, haystack: $translations);
+		self::assertCount(expectedCount: 4, haystack: $scripts['stackiq']);
 
 		$deps = $this->registry('scriptDeps');
 		self::assertSame(['stackiq'], array_keys($deps));
