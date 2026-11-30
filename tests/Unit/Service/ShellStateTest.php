@@ -24,6 +24,7 @@ use OCA\Stackiq\Service\ShellCatalogue;
 use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
 use OCA\Stackiq\Service\ShellState;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use PHPUnit\Framework\TestCase;
@@ -115,4 +116,37 @@ class ShellStateTest extends TestCase {
 		$this->assertSame(expected: ['permissions' => []], actual: $state->forUser(user: null));
 
 	}//end testTheCatalogueForASignedInUserOnly()
+	/**
+	 * A signed-in user's page carries the two walkthrough preferences, as the preferences endpoint stores them.
+	 *
+	 * @return void
+	 */
+	public function testASignedInUserCarriesTheWalkthroughPreferences(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('beheerder');
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturnMap(
+			[
+				['beheerder', 'stackiq', 'pref_walkthroughcompletedversion', '', '0.2.0'],
+				['beheerder', 'stackiq', 'pref_walkthroughcompletedversion-progress', '', ''],
+			]
+		);
+		$permissions = new ShellPermissions(groupManager: $this->createMock(IGroupManager::class));
+
+		$state = (new ShellState(permissions: $permissions, config: $config))->forUser(user: $user);
+
+		$this->assertSame(['seen' => '0.2.0', 'progress' => null], $state['walkthrough_preferences']);
+	}//end testASignedInUserCarriesTheWalkthroughPreferences()
+
+	/**
+	 * Signed out, or without the config, the page carries no preferences and the shell asks as before.
+	 *
+	 * @return void
+	 */
+	public function testNoUserCarriesNoWalkthroughPreferences(): void {
+		$permissions = new ShellPermissions(groupManager: $this->createMock(IGroupManager::class));
+
+		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions, config: $this->createMock(IConfig::class)))->forUser(user: null));
+		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions))->forUser(user: $this->createMock(IUser::class)));
+	}//end testNoUserCarriesNoWalkthroughPreferences()
 }//end class
