@@ -2635,6 +2635,11 @@
         "{organisations} organisations, {contacts} contact persons": "{organisations} organisations, {contacts} contact persons",
         "At the next cron run": "At the next cron run",
         "Last run completed: {created} new, {updated} updated, {errors} errors": "Last run completed: {created} new, {updated} updated, {errors} errors",
-        "Next run": "Next run"
+        "Next run": "Next run",
+        "Check all": "Check all",
+        "No integration has a linked source to check.": "No integration has a linked source to check.",
+        "Checked {count} integrations.": "Checked {count} integrations.",
+        "This version of integriq cannot check the integrations yet.": "This version of integriq cannot check the integrations yet.",
+        "Could not check the integrations: {message}": "Could not check the integrations: {message}"
     }
 }

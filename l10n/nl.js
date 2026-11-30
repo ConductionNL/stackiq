@@ -2639,7 +2639,12 @@ OC.L10N.register(
         "{organisations} organisations, {contacts} contact persons": "{organisations} organisaties, {contacts} contactpersonen",
         "At the next cron run": "Bij de volgende cronrun",
         "Last run completed: {created} new, {updated} updated, {errors} errors": "Laatste run voltooid: {created} nieuw, {updated} bijgewerkt, {errors} fouten",
-        "Next run": "Volgende run"
+        "Next run": "Volgende run",
+        "Check all": "Alles controleren",
+        "No integration has a linked source to check.": "Geen integratie heeft een gekoppelde bron om te controleren.",
+        "Checked {count} integrations.": "{count} integraties gecontroleerd.",
+        "This version of integriq cannot check the integrations yet.": "Deze versie van integriq kan de integraties nog niet controleren.",
+        "Could not check the integrations: {message}": "Kon de integraties niet controleren: {message}"
     },
     "nplurals=2; plural=(n != 1);"
 )

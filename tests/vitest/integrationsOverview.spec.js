@@ -15,16 +15,17 @@ import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { APP_CONNECTIONS_PATH, connectionLine, connectionRows, statusTone, toneLabel } from '../../src/utils/integrationsOverview.js'
+import { APP_CONNECTIONS_PATH, CHECK_ALL_PATH, connectionLine, connectionRows, statusTone, toneLabel } from '../../src/utils/integrationsOverview.js'
 
-vi.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => '/index.php' + url }))
 vi.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { inheritAttrs: false, props: ['disabled', 'href'], emits: ['click'], render() { return h('button', { ...this.$attrs, 'data-href': this.href, disabled: this.disabled, onClick: () => this.$emit('click') }, this.$slots.default?.()) } },
-	NcNoteCard: { props: ['type'], render() { return h('p', { 'data-note': this.type }, this.$slots.default?.()) } },
+	NcNoteCard: { props: ['type'], render() { return h('p', { ...this.$attrs, 'data-note': this.type }, this.$slots.default?.()) } },
+	NcLoadingIcon: { render() { return h('i') } },
 }))
 
 vi.mock('../../src/components/AlwaysVisibleSection.vue', () => ({
@@ -37,6 +38,7 @@ const stubs = {
 	AlwaysVisibleSection: { template: '<section><slot /><div v-if="$slots.bodyActions" data-testid="body-actions"><slot name="bodyActions" /></div></section>' },
 	Plus: true,
 	PowerPlugOutline: true,
+	Refresh: true,
 }
 
 const EMAIL = { id: 'a', app: 'stackiq', key: 'email', title: 'Email', description: 'Sends account mail', status: 'configured', checkedAt: '2026-11-30T08:12:00Z', order: 1 }
@@ -122,5 +124,54 @@ describe('the integrations card', () => {
 		axios.get.mockResolvedValueOnce({ data: { results: [OTHER] } })
 		wrapper = await mountCard()
 		expect(wrapper.find('[data-testid="integrations-empty"]').exists()).toBe(true)
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	it('checks all through integriq, says how many and reads the rows again', async () => {
+		axios.get.mockResolvedValueOnce({ data: { results: [EMAIL, FEDERATION] } })
+		const wrapper = await mountCard()
+		axios.post.mockResolvedValueOnce({ data: { app: 'stackiq', probed: 2 } })
+		axios.get.mockResolvedValueOnce({ data: { results: [{ ...FEDERATION, status: 'configured' }, EMAIL] } })
+
+		await wrapper.get('[data-testid="integrations-check-all"]').trigger('click')
+		await flushPromises()
+
+		expect(axios.post).toHaveBeenCalledWith('/index.php' + CHECK_ALL_PATH, { app: 'stackiq' })
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(wrapper.get('[data-testid="integrations-check-result"]').text()).toBe('Checked 2 integrations.')
+		expect(wrapper.get('[data-testid="integrations-check-result"]').attributes('data-note')).toBe('success')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	it('says when nothing had a source, and names an integriq without the route', async () => {
+		axios.get.mockResolvedValue({ data: { results: [EMAIL] } })
+		const wrapper = await mountCard()
+
+		axios.post.mockResolvedValueOnce({ data: { app: 'stackiq', probed: 0 } })
+		await wrapper.get('[data-testid="integrations-check-all"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.get('[data-testid="integrations-check-result"]').text()).toBe('No integration has a linked source to check.')
+
+		axios.post.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
+		await wrapper.get('[data-testid="integrations-check-all"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.get('[data-testid="integrations-check-result"]').text()).toBe('This version of integriq cannot check the integrations yet.')
+		expect(wrapper.get('[data-testid="integrations-check-result"]').attributes('data-note')).toBe('error')
+
+		axios.post.mockRejectedValueOnce(Object.assign(new Error('Request failed'), { response: { status: 500, data: { error: 'store down' } } }))
+		await wrapper.get('[data-testid="integrations-check-all"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.get('[data-testid="integrations-check-result"]').text()).toBe('Could not check the integrations: store down')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	it('keeps Check all off without integriq or without rows', async () => {
+		axios.get.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
+		let wrapper = await mountCard()
+		expect(wrapper.get('[data-testid="integrations-check-all"]').attributes('disabled')).toBeDefined()
+
+		axios.get.mockResolvedValueOnce({ data: { results: [OTHER] } })
+		wrapper = await mountCard()
+		expect(wrapper.get('[data-testid="integrations-check-all"]').attributes('disabled')).toBeDefined()
 	})
 })

@@ -19,6 +19,13 @@
 /** OpenRegister's objects path for integriq's connection rows. */
 export const APP_CONNECTIONS_PATH = '/apps/openregister/api/objects/integriq/app_connection'
 
+/**
+ * Integriq's Check all route: probes one app's linked connections now.
+ *
+ * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+ */
+export const CHECK_ALL_PATH = '/apps/integriq/api/connections/probe'
+
 /** The Integrations page of this app, preset to stackiq's own rows. */
 export const INTEGRATIONS_PAGE_PATH = '/apps/stackiq/settings/integrations?app=stackiq'
 
