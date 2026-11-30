@@ -6,8 +6,8 @@
 /**
  * EolSyncSettings as rendered: the last-run or feed-unavailable banner, the
  * enable switch gating the source and schedule fields, the interval field
- * writing whole minutes back as seconds, and the section's save, refresh
- * and Sync now wiring.
+ * writing whole minutes back as seconds, and the section's save and Sync
+ * now wiring (Sync now in the card body, Save in the footer).
  *
  * @spec openspec/specs/fe-settings-ui/spec.md
  */
@@ -36,8 +36,9 @@ const { default: EolSyncSettings } = await import('../../src/views/settings/sect
 
 const stubs = {
 	AlwaysVisibleSection: {
+		props: ['showRefreshButton', 'saveInFooter'],
 		emits: ['save', 'refresh'],
-		template: '<section><button data-testid="save" @click="$emit(\'save\')" /><button data-testid="refresh" @click="$emit(\'refresh\')" /><div data-testid="header"><slot name="header-actions" /></div><slot /></section>',
+		template: '<section :data-refresh="String(!!showRefreshButton)" :data-footer-save="String(!!saveInFooter)"><button data-testid="save" @click="$emit(\'save\')" /><slot /><div data-testid="body-actions"><slot name="body-actions" /></div></section>',
 	},
 	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
 	NcButton: {
@@ -127,21 +128,19 @@ describe('EolSyncSettings mounted', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('EOL sync settings saved')
 	})
 
-	it('reloads both on refresh, and syncs from the header button', async () => {
+	it('syncs from the button in the card body and saves from the footer, with no refresh button (board SkInstellingenGegevens)', async () => {
 		const wrapper = await mountSettings()
 
-		await wrapper.find('[data-testid="refresh"]').trigger('click')
-		await flushPromises()
+		expect(wrapper.find('section').attributes('data-refresh')).toBe('false')
+		expect(wrapper.find('section').attributes('data-footer-save')).toBe('true')
 		api.status = { available: true, matched: 4, skipped: 0 }
-		await wrapper.find('[data-testid="header"] button').trigger('click')
+		await wrapper.find('[data-testid="body-actions"] button').trigger('click')
 		await flushPromises()
 
 		expect(api.calls.slice(2)).toEqual([
-			['eol-sync/config'],
-			['eol-sync/status'],
 			['eol-sync/trigger', { method: 'POST' }],
 		])
 		expect(wrapper.find('[data-note="success"]').text()).toContain('Last run: 4 matched, 0 skipped')
-		expect(wrapper.find('[data-testid="header"] button').attributes('disabled')).toBeUndefined()
+		expect(wrapper.find('[data-testid="body-actions"] button').attributes('disabled')).toBeUndefined()
 	})
 })

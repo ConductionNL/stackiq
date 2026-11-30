@@ -39,7 +39,7 @@ const { default: EolSyncSettings } = await import('../../src/views/settings/sect
 const stubs = {
 	AlwaysVisibleSection: {
 		emits: ['save'],
-		template: '<section><button data-testid="save" @click="$emit(\'save\')" /><slot name="header-actions" /><slot /></section>',
+		template: '<section><button data-testid="save" @click="$emit(\'save\')" /><slot name="body-actions" /><slot /></section>',
 	},
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcButton: {

@@ -37,4 +37,31 @@ describe('AlwaysVisibleSection header actions', () => {
 		expect(wrapper.classes()).toContain('cn-settings-section--wide')
 		expect(wrapper.classes()).toContain('settings-section')
 	})
+
+	it('render body actions under the content and Save in a footer, not in the title row, when saveInFooter is set', async () => {
+		const wrapper = mount(AlwaysVisibleSection, {
+			props: { name: 'Organisation sync', showSaveButton: true, saveInFooter: true, canSave: true, saveButtonText: 'Save' },
+			slots: { default: '<p class="probe-content">Status</p>', 'body-actions': '<button class="probe-sync">Sync now</button>' },
+		})
+		const content = wrapper.find('.section-content')
+		const body = content.find('.section-body-actions')
+		const footer = content.find('.section-footer')
+		expect(body.find('.probe-sync').exists()).toBe(true)
+		expect(footer.find('.footer-save-button').exists()).toBe(true)
+		expect(wrapper.find('.cn-settings-section__actions .title-save-button').exists()).toBe(false)
+		const order = [...content.element.querySelectorAll('.probe-content, .section-body-actions, .section-footer')].map((el) => el.className)
+		expect(order).toEqual(['probe-content', 'section-body-actions', 'section-footer'])
+
+		await footer.find('button').trigger('click')
+		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+
+	it('keep Save in the title row and draw no body row by default', () => {
+		const wrapper = mount(AlwaysVisibleSection, {
+			props: { name: 'Mail', showSaveButton: true },
+		})
+		expect(wrapper.find('.cn-settings-section__actions .title-save-button').exists()).toBe(true)
+		expect(wrapper.find('.section-footer').exists()).toBe(false)
+		expect(wrapper.find('.section-body-actions').exists()).toBe(false)
+	})
 })

@@ -28,7 +28,7 @@
 		<div class="section-header-actions cn-settings-section__actions">
 			<div class="header-buttons">
 				<NcButton
-					v-if="showSaveButton"
+					v-if="showSaveButton && !saveInFooter"
 					variant="primary"
 					:disabled="loading || saving || !canSave"
 					class="title-save-button"
@@ -73,6 +73,25 @@
 			<div class="section-content">
 				<div v-if="!loading">
 					<slot />
+
+					<!-- The card's own actions below its content (the boards' "Sync now"
+					     row), and Save alone in a right-aligned footer under them. -->
+					<div v-if="$slots['body-actions']" class="section-body-actions">
+						<slot name="body-actions" />
+					</div>
+					<div v-if="showSaveButton && saveInFooter" class="section-footer">
+						<NcButton
+							variant="primary"
+							:disabled="saving || !canSave"
+							class="footer-save-button"
+							@click="handleSave">
+							<template #icon>
+								<NcLoadingIcon v-if="saving" :size="20" />
+								<Save v-else :size="20" />
+							</template>
+							{{ saveButtonText }}
+						</NcButton>
+					</div>
 				</div>
 
 				<!-- Loading State -->
@@ -150,6 +169,15 @@ export default defineComponent({
 			type: String,
 			default: 'Loading...',
 		},
+
+		/**
+		 * Put Save in a right-aligned footer under the content instead of in the
+		 * title row, as the admin boards draw it.
+		 */
+		saveInFooter: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	data() {
@@ -221,6 +249,20 @@ export default defineComponent({
 
 .section-content {
 	margin-top: 1rem;
+}
+
+.section-body-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.section-footer {
+	display: flex;
+	justify-content: flex-end;
+	padding-top: 4px;
+	margin-top: 12px;
 }
 
 .loading-icon {

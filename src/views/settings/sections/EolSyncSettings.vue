@@ -35,13 +35,11 @@
 		:canSave="!saving"
 		:saving="saving"
 		:saveButtonText="t('stackiq', 'Save EOL sync settings')"
-		:showRefreshButton="true"
-		:refreshing="loading"
-		:refreshButtonText="t('stackiq', 'Refresh status')"
-		@save="saveConfig"
-		@refresh="loadAll">
-		<template #header-actions>
-			<NcButton variant="primary" :disabled="syncing" @click="triggerSync">
+		:saveInFooter="true"
+		@save="saveConfig">
+		<!-- Board SkInstellingenGegevens: "Sync now" in the card body, Save in the footer. -->
+		<template #body-actions>
+			<NcButton variant="secondary" :disabled="syncing" @click="triggerSync">
 				<template #icon>
 					<NcLoadingIcon v-if="syncing" :size="20" />
 					<Sync v-else :size="20" />
