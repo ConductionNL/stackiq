@@ -13,7 +13,7 @@ After a round-trip check answers, the server SHALL keep its report as the last c
 - **AND** View report SHALL show the report table of that check
 
 #### Scenario: Only an admin reads the last check
-@e2e exclude The route test covers it without a second user; tests/Unit/Controller/ArchiMateRoundTripControllerTest.php asserts a 403 for a non-admin before the store is read.
+@e2e exclude The route test covers it without a second user; tests/Unit/Controller/ArchiMateRoundTripControllerTest.php asserts the route carries neither NoAdminRequired nor PublicPage, so Nextcloud's security middleware refuses a non-admin before the controller runs.
 
 - **GIVEN** a signed-in user who is not an admin
 - **WHEN** they request `/api/archimate/round-trip-check/last`

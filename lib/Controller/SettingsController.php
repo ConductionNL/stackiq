@@ -24,6 +24,7 @@
 
 namespace OCA\Stackiq\Controller;
 
+use DateTimeImmutable;
 use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCA\Stackiq\Service\ArchiMateRoundTripService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -1688,7 +1689,7 @@ class SettingsController extends Controller {
 			$stored = (new LastRoundTripCheck(config: $this->config))->record(
 				report: $report,
 				fileName: (string) $options['fileName'],
-				checkedAt: new \DateTimeImmutable()
+				checkedAt: new DateTimeImmutable()
 			);
 			return new JSONResponse(['success' => true] + $stored);
 		} catch (\Exception $e) {

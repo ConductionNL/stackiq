@@ -23,12 +23,12 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 use OCA\Stackiq\Controller\ArchiMateRoundTripController;
 use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IAppConfig;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUser;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 /**
  * @covers \OCA\Stackiq\Controller\ArchiMateRoundTripController
@@ -36,57 +36,36 @@ use PHPUnit\Framework\TestCase;
 final class ArchiMateRoundTripControllerTest extends TestCase {
 
 	/**
-	 * The controller for a user, an admin or not, over a stored value.
+	 * The controller over a stored value.
 	 *
-	 * @param bool|null $isAdmin Whether the user is an admin; null for no signed-in user.
-	 * @param string    $stored  The stored last check.
-	 * @param bool      $read    Whether the store may be read.
+	 * @param string $stored The stored last check.
 	 *
 	 * @return ArchiMateRoundTripController
 	 */
-	private function controller(?bool $isAdmin, string $stored = '', bool $read = true): ArchiMateRoundTripController {
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		if ($isAdmin !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
-			$user->method('getUID')->willReturn('someone');
-			$userSession->method('getUser')->willReturn($user);
-			$groupManager->method('isAdmin')->willReturn($isAdmin);
-		}
-
+	private function controller(string $stored = ''): ArchiMateRoundTripController {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
-		$config->expects($read === true ? $this->any() : $this->never())->method('getValueString')->willReturn($stored);
+		$config->method('getValueString')->willReturn($stored);
 
 		return new ArchiMateRoundTripController(
 			appName: 'stackiq',
 			request: $this->createMock(originalClassName: IRequest::class),
-			lastCheck: new LastRoundTripCheck(config: $config),
-			userSession: $userSession,
-			groupManager: $groupManager
+			lastCheck: new LastRoundTripCheck(config: $config)
 		);
 	}//end controller()
 
 	/**
-	 * A user who is not an admin gets 403 before the store is read.
+	 * The route is admin-only: no attribute or annotation lets anyone else in.
 	 *
 	 * @return void
 	 */
-	public function testANonAdminIsRefusedBeforeTheStoreIsRead(): void {
-		$response = $this->controller(isAdmin: false, read: false)->last();
+	public function testOnlyAnAdminMayReadTheLastCheck(): void {
+		$method = new ReflectionMethod(objectOrMethod: ArchiMateRoundTripController::class, method: 'last');
 
-		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
-	}//end testANonAdminIsRefusedBeforeTheStoreIsRead()
-
-	/**
-	 * Without a signed-in user the answer is 401.
-	 *
-	 * @return void
-	 */
-	public function testNoUserIsRefused(): void {
-		$response = $this->controller(isAdmin: null, read: false)->last();
-
-		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $response->getStatus());
-	}//end testNoUserIsRefused()
+		$this->assertSame(expected: [], actual: $method->getAttributes(name: NoAdminRequired::class));
+		$this->assertSame(expected: [], actual: $method->getAttributes(name: PublicPage::class));
+		$this->assertStringNotContainsString(needle: '@NoAdminRequired', haystack: (string) $method->getDocComment());
+		$this->assertStringNotContainsString(needle: '@PublicPage', haystack: (string) $method->getDocComment());
+	}//end testOnlyAnAdminMayReadTheLastCheck()
 
 	/**
 	 * Before any check an admin reads `last: null`.
@@ -94,7 +73,7 @@ final class ArchiMateRoundTripControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAdminReadsNullBeforeAnyCheck(): void {
-		$response = $this->controller(isAdmin: true)->last();
+		$response = $this->controller()->last();
 
 		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 		$this->assertSame(expected: ['success' => true, 'last' => null], actual: $response->getData());
@@ -108,7 +87,7 @@ final class ArchiMateRoundTripControllerTest extends TestCase {
 	public function testAnAdminReadsTheLastCheck(): void {
 		$stored = '{"imported":true,"lossless":true,"categories":{},"fileName":"model.xml","checkedAt":"2026-10-02T09:41:00+00:00"}';
 
-		$data = $this->controller(isAdmin: true, stored: $stored)->last()->getData();
+		$data = $this->controller(stored: $stored)->last()->getData();
 
 		$this->assertSame(expected: 'model.xml', actual: $data['last']['fileName']);
 		$this->assertSame(expected: '2026-10-02T09:41:00+00:00', actual: $data['last']['checkedAt']);

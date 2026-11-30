@@ -74,7 +74,7 @@ final class LastRoundTripCheckTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoCheckReadsNull(): void {
-		$this->assertNull((new LastRoundTripCheck(config: $this->config))->read());
+		$this->assertNull(actual: (new LastRoundTripCheck(config: $this->config))->read());
 	}//end testNoCheckReadsNull()
 
 	/**
@@ -136,7 +136,7 @@ final class LastRoundTripCheckTest extends TestCase {
 			checkedAt: new DateTimeImmutable('2026-11-30T12:00:00+00:00')
 		);
 
-		$this->assertFalse($store->read()['imported']);
+		$this->assertFalse(condition: $store->read()['imported']);
 	}//end testANotImportedAnswerIsKept()
 
 	/**
@@ -148,9 +148,9 @@ final class LastRoundTripCheckTest extends TestCase {
 		$store = new LastRoundTripCheck(config: $this->config);
 
 		$this->stored = '{not json';
-		$this->assertNull($store->read());
+		$this->assertNull(actual: $store->read());
 
 		$this->stored = '{"imported":true}';
-		$this->assertNull($store->read());
+		$this->assertNull(actual: $store->read());
 	}//end testABrokenValueReadsNull()
 }//end class
