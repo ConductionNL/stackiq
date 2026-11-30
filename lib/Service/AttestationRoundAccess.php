@@ -89,6 +89,8 @@ class AttestationRoundAccess implements AttestationRoundAccessInterface {
 	 * @param string $organisationUuid The organisation.
 	 *
 	 * @return bool False as well when the memberships cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
 	private function isMember(IUser $user, string $organisationUuid): bool {
 		try {
@@ -103,7 +105,9 @@ class AttestationRoundAccess implements AttestationRoundAccessInterface {
 		}
 
 		foreach ($organisations as $organisation) {
-			if (is_object($organisation) === true && method_exists($organisation, 'getUuid') === true
+			// OpenRegister's Organisation serves getUuid() through Entity::__call, so
+			// method_exists() is false for it: ask whether the call works instead.
+			if (is_object($organisation) === true && is_callable([$organisation, 'getUuid']) === true
 				&& (string) $organisation->getUuid() === $organisationUuid
 			) {
 				return true;
