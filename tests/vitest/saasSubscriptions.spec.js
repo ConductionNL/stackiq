@@ -71,16 +71,12 @@ describe('the usage fields', () => {
 		expect(usage.properties.boughtOutsideIt).toMatchObject({ type: 'boolean', title: 'Bought outside IT', default: false, facetable: true })
 	})
 
-	it('raises the usage version above every other definition of it', () => {
+	it('raises the usage version above the main register\'s definition of it', () => {
+		// SettingsService keeps the highest schema version across the register
+		// and every fragment (keepHighestSchemaVersions), so the merged usage
+		// version moves as long as this fragment is above the main register's;
+		// a later fragment may raise it further (lifecycle-initial-defaults).
 		const versions = [read('lib/Settings/softwarecatalogus_register.json').components.schemas.usage.version]
-		for (const file of fs.readdirSync(path.join(root, 'lib/Settings/register.d'))) {
-			if (file.endsWith('.json') && file !== 'saas-subscriptions.json') {
-				const other = read(`lib/Settings/register.d/${file}`).components?.schemas?.usage?.version
-				if (other) {
-					versions.push(other)
-				}
-			}
-		}
 		const toNumbers = (v) => v.split('.').map(Number)
 		const greater = (a, b) => {
 			const [pa, pb] = [toNumbers(a), toNumbers(b)]
