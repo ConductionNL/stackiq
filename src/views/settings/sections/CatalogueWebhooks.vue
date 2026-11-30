@@ -16,20 +16,6 @@
 		:description="t('stackiq', 'Notify another system when an application or a contract in the catalogue changes.')"
 		:loading="loading"
 		:loadingText="t('stackiq', 'Loading webhooks…')">
-		<template #header-actions>
-			<NcButton
-				v-if="webhooks.length > 0"
-				variant="primary"
-				:disabled="!target"
-				data-testid="webhook-add"
-				@click="openEditor(null)">
-				<template #icon>
-					<Plus :size="20" />
-				</template>
-				{{ t('stackiq', 'Add webhook') }}
-			</NcButton>
-		</template>
-
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}
 		</NcNoteCard>
@@ -52,33 +38,74 @@
 			</template>
 		</NcEmptyContent>
 
-		<ul v-else-if="webhooks.length > 0" class="webhook-list">
-			<li
-				v-for="webhook in webhooks"
-				:key="webhook.id"
-				class="webhook-item"
-				:data-testid="'webhook-' + webhook.id">
-				<div class="webhook-info">
-					<span class="webhook-url">{{ webhook.url }}</span>
-					<span class="webhook-events help-text">{{ eventLabels(webhook) }}</span>
-					<span class="webhook-delivery help-text">{{ deliveryText(webhook) }}</span>
-				</div>
-				<NcActions :aria-label="t('stackiq', 'Webhook actions')">
-					<NcActionButton :data-testid="'webhook-edit-' + webhook.id" @click="openEditor(webhook)">
-						<template #icon>
-							<Pencil :size="20" />
-						</template>
-						{{ t('stackiq', 'Edit') }}
-					</NcActionButton>
-					<NcActionButton :data-testid="'webhook-remove-' + webhook.id" @click="remove(webhook)">
-						<template #icon>
-							<Delete :size="20" />
-						</template>
-						{{ t('stackiq', 'Remove') }}
-					</NcActionButton>
-				</NcActions>
-			</li>
-		</ul>
+		<!-- Board SkInstellingenUitwisseling: the webhooks as a table (address,
+		     events, last delivery, actions) with Add webhook under it. -->
+		<div v-else-if="webhooks.length > 0" class="webhook-table">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ t('stackiq', 'Address') }}
+						</th>
+						<th scope="col">
+							{{ t('stackiq', 'Events') }}
+						</th>
+						<th scope="col">
+							{{ t('stackiq', 'Last delivery') }}
+						</th>
+						<th scope="col" class="webhook-actions-cell">
+							{{ t('stackiq', 'Actions') }}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="webhook in webhooks"
+						:key="webhook.id"
+						class="webhook-item"
+						:data-testid="'webhook-' + webhook.id">
+						<td class="webhook-url">
+							{{ webhook.url }}
+						</td>
+						<td class="webhook-events">
+							{{ eventLabels(webhook) }}
+						</td>
+						<td>
+							<span class="webhook-delivery" :class="deliveryClass(webhook)">{{ deliveryText(webhook) }}</span>
+						</td>
+						<td class="webhook-actions-cell">
+							<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: webhook.url })">
+								<NcActionButton :data-testid="'webhook-edit-' + webhook.id" @click="openEditor(webhook)">
+									<template #icon>
+										<Pencil :size="20" />
+									</template>
+									{{ t('stackiq', 'Edit') }}
+								</NcActionButton>
+								<NcActionButton :data-testid="'webhook-remove-' + webhook.id" @click="remove(webhook)">
+									<template #icon>
+										<Delete :size="20" />
+									</template>
+									{{ t('stackiq', 'Remove') }}
+								</NcActionButton>
+							</NcActions>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<template v-if="!error && webhooks.length > 0" #bodyActions>
+			<NcButton
+				variant="secondary"
+				:disabled="!target"
+				data-testid="webhook-add"
+				@click="openEditor(null)">
+				<template #icon>
+					<Plus :size="20" />
+				</template>
+				{{ t('stackiq', 'Add webhook') }}
+			</NcButton>
+		</template>
 
 		<EditWebhookModal
 			v-if="editing"
@@ -199,6 +226,21 @@ export default {
 		},
 
 		/**
+		 * The last delivery's chip colour: none yet, delivered or failed.
+		 *
+		 * @param {object} webhook A catalogue webhook.
+		 * @return {string} The chip's modifier class.
+		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		deliveryClass(webhook) {
+			const last = lastDelivery(webhook)
+			if (!last) {
+				return 'webhook-delivery--none'
+			}
+			return last.ok ? 'webhook-delivery--ok' : 'webhook-delivery--failed'
+		},
+
+		/**
 		 * Open the editor for a webhook, or for a new one.
 		 *
 		 * @param {object|null} webhook The webhook, or null.
@@ -254,36 +296,54 @@ export default {
 </script>
 
 <style scoped>
-.help-text {
-	font-size: 12px;
+.webhook-table {
+	overflow-x: auto;
+}
+
+.webhook-table table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.webhook-table th,
+.webhook-table td {
+	padding: 8px 12px;
+	text-align: start;
+	border-bottom: 1px solid var(--color-border);
+	vertical-align: middle;
+}
+
+.webhook-table th {
+	font-weight: 600;
 	color: var(--color-text-maxcontrast);
 }
 
-.webhook-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	max-width: 640px;
-}
-
-.webhook-item {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	padding: 8px 0;
-	border-bottom: 1px solid var(--color-border);
-}
-
-.webhook-info {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 0;
-}
-
 .webhook-url {
-	font-weight: 600;
 	word-break: break-all;
+}
+
+.webhook-actions-cell {
+	width: 1%;
+	text-align: end;
+}
+
+.webhook-delivery {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: var(--border-radius-pill, 999px);
+	font-size: 12px;
+	white-space: nowrap;
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
+}
+
+.webhook-delivery--ok {
+	background: var(--color-success, #2d7b41);
+	color: var(--color-primary-element-text, #fff);
+}
+
+.webhook-delivery--failed {
+	background: var(--color-error, #c9302c);
+	color: var(--color-primary-element-text, #fff);
 }
 </style>
