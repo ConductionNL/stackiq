@@ -26,18 +26,17 @@
 		description="Synchronize organization data between OpenRegister and external systems"
 		:loading="loading"
 		:showSaveButton="true"
-		:showRefreshButton="true"
+		:saveInFooter="true"
 		:canSave="hasTimeWindowChanges"
 		:saving="savingConfig"
 		saveButtonText="Save Configuration"
-		:refreshing="loadingSyncStatus"
-		refreshButtonText="Refresh Status"
 		:hasInfoContent="true"
-		@save="saveConfiguration"
-		@refresh="refreshConfiguration">
-		<template #header-actions>
+		@save="saveConfiguration">
+		<!-- Board SkInstellingenGegevens: the sync button in the card body, Save in
+		     the footer; the status refreshes from the card's own buttons. -->
+		<template #bodyActions>
 			<NcButton
-				variant="primary"
+				variant="secondary"
 				:disabled="loading || performingSync"
 				@click="performManualSync">
 				<template #icon>
