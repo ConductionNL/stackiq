@@ -260,29 +260,11 @@
 		</template>
 
 		<!-- Board SkInstellingenUitwisseling: the confirmation before a peer goes. -->
-		<NcDialog
+		<RemovePeerDialog
 			v-if="confirmPeer"
-			:name="t('stackiq', 'Remove peer?')"
-			size="small"
-			data-testid="peer-remove-dialog"
-			@closing="confirmPeer = null">
-			<dl class="federation-facts">
-				<dt>{{ t('stackiq', 'Peer') }}</dt>
-				<dd>{{ (confirmPeer.name ? confirmPeer.name + ' · ' : '') + confirmPeer.url }}</dd>
-				<dt>{{ t('stackiq', 'Consequence') }}</dt>
-				<dd>
-					{{ t('stackiq', 'Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.') }}
-				</dd>
-			</dl>
-			<template #actions>
-				<NcButton variant="secondary" data-testid="peer-remove-cancel" @click="confirmPeer = null">
-					{{ t('stackiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="error" data-testid="peer-remove-confirm" @click="removeConfirmed">
-					{{ t('stackiq', 'Remove peer') }}
-				</NcButton>
-			</template>
-		</NcDialog>
+			:peer="confirmPeer"
+			@close="confirmPeer = null"
+			@confirm="removeConfirmed" />
 
 		<!-- Last manual-pull result. -->
 		<NcNoteCard v-if="pullSummary" type="success">
@@ -299,7 +281,6 @@ import {
 	NcActions,
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -311,6 +292,7 @@ import LanDisconnect from 'vue-material-design-icons/LanDisconnect.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
 import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
+import RemovePeerDialog from '../../../modals/federation/RemovePeerDialog.vue'
 import { apiRequest, federationRegistrationText, normaliseFederationStatus } from '../../../utils/adminApi.js'
 
 /**
@@ -326,11 +308,11 @@ export default defineComponent({
 		NcActions,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcTextField,
+		RemovePeerDialog,
 		Sync,
 		Plus,
 		Delete,
