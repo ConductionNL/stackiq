@@ -252,7 +252,11 @@ class IntakeModerationTest extends TestCase {
 					return $this->entity(data: $object);
 				}
 			);
-			$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
+			$intake = new IntakeService(
+				container: $this->container(objectService: $objectService),
+				settingsService: $this->settings(),
+				logger: $this->logger()
+			);
 
 			$result = $intake->submit($payload);
 
@@ -284,7 +288,11 @@ class IntakeModerationTest extends TestCase {
 				return $this->entity(data: ['id' => 'n-1'] + $object);
 			}
 		);
-		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
+		$intake = new IntakeService(
+			container: $this->container(objectService: $objectService),
+			settingsService: $this->settings(),
+			logger: $this->logger()
+		);
 
 		$result = $intake->submit(['name' => 'New BV', 'registrationNumber' => '87654321', 'registrationContactEmail' => '']);
 
