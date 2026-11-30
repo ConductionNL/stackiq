@@ -53,6 +53,8 @@ use OCP\Security\RateLimiting\IRateLimitExceededException;
 
 /**
  * Public, write-only anonymous registration intake.
+ *
+ * @spec openspec/specs/open-data-publishing/spec.md
  */
 class IntakeController extends Controller {
 	/**
