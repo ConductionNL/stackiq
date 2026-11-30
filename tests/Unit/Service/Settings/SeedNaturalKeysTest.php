@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\Stackiq\Service\Settings\CatalogueLocator;
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Settings\SeedNaturalKeys;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,41 +45,58 @@ class SeedNaturalKeysTest extends TestCase {
 	 */
 	private static function seed(string $code): array {
 		return [
-			'@self' => ['register' => 'stackiq', 'schema' => 'bioMeasure', 'slug' => 'bio2-' . str_replace('.', '-', $code), 'version' => '1.0.0'],
+			'@self' => [
+				'register' => 'stackiq',
+				'schema'   => 'bioMeasure',
+				'slug'     => 'bio2-' . str_replace(search: '.', replace: '-', subject: $code),
+				'version'  => '1.0.0',
+			],
 			'code'  => $code,
 			'name'  => $code,
 		];
 	}//end seed()
 
 	/**
-	 * The filter over a locator whose object service returns the given stored rows.
+	 * A reader whose object service returns the given stored rows.
 	 *
 	 * @param array<int, mixed>|null $stored The stored rows, or null for no OpenRegister.
 	 * @param \Throwable|null        $fails  What the search throws, if anything.
 	 *
-	 * @return SeedNaturalKeys
+	 * @return RegisterConfigReaderInterface
 	 */
-	private function filter(?array $stored, ?\Throwable $fails=null): SeedNaturalKeys {
-		$catalogue = $this->createMock(CatalogueLocator::class);
-		$catalogue->method('getRegisterIdForObjectType')->willReturn(7);
-		$catalogue->method('getSchemaIdForObjectType')->willReturn(42);
+	private function reader(?array $stored, ?\Throwable $fails=null): RegisterConfigReaderInterface {
+		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader->method('getRegisterIdForObjectType')->willReturn(7);
+		$reader->method('getSchemaIdForObjectType')->willReturn(42);
 		if ($stored === null && $fails === null) {
-			$catalogue->method('getObjectService')->willReturn(null);
-		} else {
-			$objects = $this->createMock(ObjectServiceInterface::class);
-			if ($fails !== null) {
-				$objects->method('searchObjects')->willThrowException($fails);
-			} else {
-				$objects->expects($this->once())->method('searchObjects')
-					->with($this->callback(static fn (array $q): bool => $q['@self'] === ['register' => 7, 'schema' => 42]))
-					->willReturn($stored);
-			}
-
-			$catalogue->method('getObjectService')->willReturn($objects);
+			$reader->method('getObjectService')->willReturn(null);
+			return $reader;
 		}
 
-		return new SeedNaturalKeys(catalogue: $catalogue, logger: $this->createMock(LoggerInterface::class));
-	}//end filter()
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		if ($fails !== null) {
+			$objects->method('searchObjects')->willThrowException(exception: $fails);
+		} else {
+			$objects->expects($this->once())->method('searchObjects')
+				->with($this->callback(callback: static fn (array $q): bool => $q['@self'] === ['register' => 7, 'schema' => 42]))
+				->willReturn($stored);
+		}
+
+		$reader->method('getObjectService')->willReturn($objects);
+		return $reader;
+	}//end reader()
+
+	/**
+	 * The configuration filtered against a reader.
+	 *
+	 * @param array<string, mixed>          $config The configuration.
+	 * @param RegisterConfigReaderInterface $reader The reader.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function filtered(array $config, RegisterConfigReaderInterface $reader): array {
+		return SeedNaturalKeys::withoutHeldSeeds(config: $config, reader: $reader, logger: $this->createMock(originalClassName: LoggerInterface::class));
+	}//end filtered()
 
 	/**
 	 * The configuration with these objects.
@@ -99,12 +116,13 @@ class SeedNaturalKeysTest extends TestCase {
 	 */
 	public function testASeedWhoseCodeIsHeldUnderAnotherSlugIsLeftOut(): void {
 		$organisation = ['@self' => ['register' => 'stackiq', 'schema' => 'organization', 'slug' => 'x'], 'code' => '5.01.01'];
-		$config       = self::config([self::seed('5.01.01'), self::seed('5.01.02'), $organisation]);
+		$config       = self::config(objects: [self::seed(code: '5.01.01'), self::seed(code: '5.01.02'), $organisation]);
+		$stored       = [['code' => ' 5.01.01 ', '@self' => ['slug' => 'informatiebeveiligingsbeleid']]];
 
-		$result = $this->filter([['code' => ' 5.01.01 ', '@self' => ['slug' => 'informatiebeveiligingsbeleid']]])->withoutHeldSeeds(config: $config);
+		$result = $this->filtered(config: $config, reader: $this->reader(stored: $stored));
 
-		$this->assertSame([self::seed('5.01.02'), $organisation], $result['components']['objects']);
-		$this->assertSame($config['components']['schemas'], $result['components']['schemas']);
+		$this->assertSame(expected: [self::seed(code: '5.01.02'), $organisation], actual: $result['components']['objects']);
+		$this->assertSame(expected: $config['components']['schemas'], actual: $result['components']['schemas']);
 	}//end testASeedWhoseCodeIsHeldUnderAnotherSlugIsLeftOut()
 
 	/**
@@ -113,7 +131,7 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return void
 	 */
 	public function testAStoredSeedStaysListed(): void {
-		$config = self::config([self::seed('5.01.01')]);
+		$config = self::config(objects: [self::seed(code: '5.01.01')]);
 		$stored = new class implements \JsonSerializable {
 			/**
 			 * The stored row.
@@ -125,7 +143,7 @@ class SeedNaturalKeysTest extends TestCase {
 			}//end jsonSerialize()
 		};
 
-		$this->assertSame($config, $this->filter([$stored])->withoutHeldSeeds(config: $config));
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $this->reader(stored: [$stored])));
 	}//end testAStoredSeedStaysListed()
 
 	/**
@@ -134,11 +152,12 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutHeldKeysEverySeedShips(): void {
-		$config = self::config([self::seed('5.01.01'), self::seed('5.01.02')]);
+		$config = self::config(objects: [self::seed(code: '5.01.01'), self::seed(code: '5.01.02')]);
 
-		$this->assertSame($config, $this->filter([])->withoutHeldSeeds(config: $config));
-		$this->assertSame($config, $this->filter(null)->withoutHeldSeeds(config: $config));
-		$this->assertSame($config, $this->filter(null, new \RuntimeException('down'))->withoutHeldSeeds(config: $config));
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $this->reader(stored: [])));
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $this->reader(stored: null)));
+		$failing = $this->reader(stored: null, fails: new \RuntimeException(message: 'down'));
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $failing));
 	}//end testWithoutHeldKeysEverySeedShips()
 
 	/**
@@ -147,11 +166,10 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoObjectsNoRead(): void {
-		$catalogue = $this->createMock(CatalogueLocator::class);
-		$catalogue->expects($this->never())->method('getObjectService');
-		$filter = new SeedNaturalKeys(catalogue: $catalogue, logger: $this->createMock(LoggerInterface::class));
+		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader->expects($this->never())->method('getObjectService');
 
-		$this->assertSame(['components' => []], $filter->withoutHeldSeeds(config: ['components' => []]));
+		$this->assertSame(expected: ['components' => []], actual: $this->filtered(config: ['components' => []], reader: $reader));
 	}//end testNoObjectsNoRead()
 
 	/**
@@ -164,8 +182,13 @@ class SeedNaturalKeysTest extends TestCase {
 		$other  = ['@self' => ['schema' => 'standard', 'slug' => 's'], 'code' => '5.01.01'];
 
 		$this->assertSame(
-			[$noCode, $other],
-			SeedNaturalKeys::dropHeld(objects: [$noCode, $other, self::seed('5.01.01')], schema: 'bioMeasure', key: 'code', held: ['5.01.01' => 'hand'])
+			expected: [$noCode, $other],
+			actual: SeedNaturalKeys::dropHeld(
+				objects: [$noCode, $other, self::seed(code: '5.01.01')],
+				schema: 'bioMeasure',
+				key: 'code',
+				held: ['5.01.01' => 'hand']
+			)
 		);
 	}//end testDropHeldOnlyTouchesKeyedSeedsOfItsSchema()
 }//end class

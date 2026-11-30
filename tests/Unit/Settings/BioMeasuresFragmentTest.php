@@ -35,19 +35,24 @@ use ReflectionMethod;
 class BioMeasuresFragmentTest extends TestCase {
 
 	/**
+	 * The published source the measures are taken from.
+	 */
+	private const SOURCE = 'https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md';
+
+	/**
 	 * The register configuration after every fragment is merged in, as loadSettings() merges them.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private static function merged(): array {
 		$dir    = __DIR__ . '/../../../lib/Settings';
-		$merged = json_decode((string) file_get_contents($dir . '/softwarecatalogus_register.json'), true);
+		$merged = json_decode(json: (string) file_get_contents($dir . '/softwarecatalogus_register.json'), associative: true);
 		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
 
 		$files = glob($dir . '/register.d/*.json');
 		sort($files);
 		foreach ($files as $file) {
-			$merged = $merge->invoke(null, $merged, json_decode((string) file_get_contents($file), true));
+			$merged = $merge->invoke(null, $merged, json_decode(json: (string) file_get_contents($file), associative: true));
 		}
 
 		return $merged;
@@ -74,28 +79,26 @@ class BioMeasuresFragmentTest extends TestCase {
 	 */
 	public function testEveryMeasureHasCodeNameThemeVersionAndSource(): void {
 		$measures = self::measures();
-		$this->assertGreaterThanOrEqual(100, count($measures));
+		$this->assertGreaterThanOrEqual(expected: 100, actual: count($measures));
 
 		$themes = [];
 		foreach ($measures as $measure) {
-			$this->assertMatchesRegularExpression('/^[5-8]\.\d{2}\.\d{2}$/', $measure['code']);
-			$this->assertSame($measure['code'], $measure['name']);
-			$this->assertSame('BIO 2.0', $measure['bioVersion']);
-			$this->assertNotSame('', trim($measure['omschrijving']));
-			$this->assertLessThanOrEqual(5000, mb_strlen($measure['omschrijving']));
-			$this->assertStringNotContainsString('<', $measure['omschrijving'], $measure['code']);
-			$this->assertStringStartsWith(
-				'https://github.com/MinBZK/Baseline-Informatiebeveiliging-Overheid/blob/main/docs/maatregelen/index.md#',
-				$measure['bron']
-			);
-			$this->assertArrayNotHasKey('bbnLevel', $measure, 'BIO2 has no BBN levels');
-			$this->assertSame('stackiq', $measure['@self']['register']);
+			$code = $measure['code'];
+			$this->assertMatchesRegularExpression(pattern: '/^[5-8]\.\d{2}\.\d{2}$/', string: $code);
+			$this->assertSame(expected: $code, actual: $measure['name']);
+			$this->assertSame(expected: 'BIO 2.0', actual: $measure['bioVersion']);
+			$this->assertNotSame(expected: '', actual: trim($measure['omschrijving']));
+			$this->assertLessThanOrEqual(expected: 5000, actual: mb_strlen($measure['omschrijving']));
+			$this->assertStringNotContainsString(needle: '<', haystack: $measure['omschrijving'], message: $code);
+			$this->assertStringStartsWith(prefix: self::SOURCE . '#', string: $measure['bron']);
+			$this->assertArrayNotHasKey(key: 'bbnLevel', array: $measure, message: 'BIO2 has no BBN levels');
+			$this->assertSame(expected: 'stackiq', actual: $measure['@self']['register']);
 			$themes[$measure['thema']] = true;
 		}
 
 		$this->assertSame(
-			['Fysieke maatregelen', 'Mensgerichte maatregelen', 'Organisatorische maatregelen', 'Technologische maatregelen'],
-			self::sortedKeys(map: $themes)
+			expected: ['Fysieke maatregelen', 'Mensgerichte maatregelen', 'Organisatorische maatregelen', 'Technologische maatregelen'],
+			actual: self::sortedKeys(map: $themes)
 		);
 	}//end testEveryMeasureHasCodeNameThemeVersionAndSource()
 
@@ -118,12 +121,10 @@ class BioMeasuresFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoPlaceholderIsShipped(): void {
+		$placeholder = '/^(Verplaatst naar|Geen overheidsmaatregel|Vervallen|Vervalt|Zie overheidsmaatregel'
+			. '|Dit maatregelnummer is vervallen|Deze maatregel is ondergebracht in)/';
 		foreach (self::measures() as $measure) {
-			$this->assertDoesNotMatchRegularExpression(
-				'/^(Verplaatst naar|Geen overheidsmaatregel|Vervallen|Vervalt|Zie overheidsmaatregel|Dit maatregelnummer is vervallen|Deze maatregel is ondergebracht in)/',
-				$measure['omschrijving'],
-				$measure['code']
-			);
+			$this->assertDoesNotMatchRegularExpression(pattern: $placeholder, string: $measure['omschrijving'], message: $measure['code']);
 		}
 	}//end testNoPlaceholderIsShipped()
 
@@ -137,10 +138,10 @@ class BioMeasuresFragmentTest extends TestCase {
 		$codes    = array_column($measures, 'code');
 		$slugs    = array_map(static fn (array $m): string => $m['@self']['slug'], $measures);
 
-		$this->assertSame($codes, array_values(array_unique($codes)));
-		$this->assertSame($slugs, array_values(array_unique($slugs)));
+		$this->assertSame(expected: $codes, actual: array_values(array_unique($codes)));
+		$this->assertSame(expected: $slugs, actual: array_values(array_unique($slugs)));
 		foreach ($measures as $measure) {
-			$this->assertSame('bio2-' . str_replace('.', '-', $measure['code']), $measure['@self']['slug']);
+			$this->assertSame(expected: 'bio2-' . str_replace(search: '.', replace: '-', subject: $measure['code']), actual: $measure['@self']['slug']);
 		}
 	}//end testCodesAndSlugsAreUniqueAndStable()
 
@@ -152,7 +153,8 @@ class BioMeasuresFragmentTest extends TestCase {
 	public function testOnlyDeclaredPropertiesAreShipped(): void {
 		$declared = array_keys(self::merged()['components']['schemas']['bioMeasure']['properties']);
 		foreach (self::measures() as $measure) {
-			$this->assertSame([], array_diff(array_keys(array_diff_key($measure, ['@self' => true])), $declared), $measure['code']);
+			$shipped = array_keys(array_diff_key($measure, ['@self' => true]));
+			$this->assertSame(expected: [], actual: array_values(array_diff($shipped, $declared)), message: $measure['code']);
 		}
 	}//end testOnlyDeclaredPropertiesAreShipped()
 
@@ -162,6 +164,6 @@ class BioMeasuresFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testMeasuresAreKeyedOnCode(): void {
-		$this->assertSame('code', SeedNaturalKeys::KEYS['bioMeasure']);
+		$this->assertSame(expected: 'code', actual: SeedNaturalKeys::KEYS['bioMeasure']);
 	}//end testMeasuresAreKeyedOnCode()
 }//end class

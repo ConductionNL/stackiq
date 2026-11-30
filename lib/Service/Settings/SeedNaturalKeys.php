@@ -51,32 +51,20 @@ class SeedNaturalKeys {
 	private const MAX_HELD = 5000;
 
 	/**
-	 * Constructor.
-	 *
-	 * @param CatalogueLocator $catalogue Where the catalogue lives in OpenRegister.
-	 * @param LoggerInterface  $logger    Logger.
-	 *
-	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
-	 */
-	public function __construct(
-		private readonly CatalogueLocator $catalogue,
-		private readonly LoggerInterface $logger,
-	) {
-	}//end __construct()
-
-	/**
 	 * The register configuration without the seeds whose natural key is already held under another slug.
 	 *
 	 * A failed read leaves the configuration as it is: the import then
 	 * behaves as before, matching on slug alone.
 	 *
-	 * @param array<string, mixed> $config The merged register configuration.
+	 * @param array<string, mixed>          $config The merged register configuration.
+	 * @param RegisterConfigReaderInterface $reader Where the stored objects are read.
+	 * @param LoggerInterface               $logger Logger.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
 	 */
-	public function withoutHeldSeeds(array $config): array {
+	public static function withoutHeldSeeds(array $config, RegisterConfigReaderInterface $reader, LoggerInterface $logger): array {
 		$objects = $config['components']['objects'] ?? null;
 		if (is_array($objects) === false || $objects === []) {
 			return $config;
@@ -84,9 +72,9 @@ class SeedNaturalKeys {
 
 		foreach (self::KEYS as $schema => $key) {
 			try {
-				$held = $this->heldKeys(schema: $schema, key: $key);
+				$held = self::heldKeys(reader: $reader, schema: $schema, key: $key);
 			} catch (\Throwable $e) {
-				$this->logger->warning(
+				$logger->warning(
 					'SeedNaturalKeys: could not read the stored ' . $schema . ' objects; seeds are matched on slug only',
 					['exception' => $e]
 				);
@@ -157,15 +145,16 @@ class SeedNaturalKeys {
 	/**
 	 * The key values the stored objects of a schema hold, each with the slug of its object.
 	 *
-	 * @param string $schema The schema slug.
-	 * @param string $key    The identifying property.
+	 * @param RegisterConfigReaderInterface $reader Where the stored objects are read.
+	 * @param string                        $schema The schema slug.
+	 * @param string                        $key    The identifying property.
 	 *
 	 * @return array<string, string>
 	 */
-	private function heldKeys(string $schema, string $key): array {
-		$objectService = $this->catalogue->getObjectService();
-		$registerId    = $this->catalogue->getRegisterIdForObjectType($schema);
-		$schemaId      = $this->catalogue->getSchemaIdForObjectType($schema);
+	private static function heldKeys(RegisterConfigReaderInterface $reader, string $schema, string $key): array {
+		$objectService = $reader->getObjectService();
+		$registerId    = $reader->getRegisterIdForObjectType($schema);
+		$schemaId      = $reader->getSchemaIdForObjectType($schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
 			return [];
 		}

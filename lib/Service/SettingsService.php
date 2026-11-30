@@ -1071,6 +1071,56 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end initialize()
 
 	/**
+	 * The register configuration with every ADR-037 fragment merged in, and the fragments' signature.
+	 *
+	 * Each OpenSpec change drops its own fragment file in Settings/register.d
+	 * instead of editing the monolith, so concurrent builds touch disjoint
+	 * files. Shipped seeds whose natural key an administrator already holds
+	 * under another slug are left out ({@see SeedNaturalKeys}).
+	 *
+	 * @param array<string, mixed> $settings The monolith's configuration.
+	 *
+	 * @return array{0: array<string, mixed>, 1: string} The merged configuration and the `filename:md5;` signature.
+	 *
+	 * @spec openspec/changes/bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-the-bio-20-measures-ship-with-the-app-and-show-their-level-req-bio-010
+	 */
+	private function mergeRegisterFragments(array $settings): array {
+		$fragmentDir = __DIR__ . '/../Settings/register.d';
+		$fragmentSig = '';
+		if (is_dir($fragmentDir) === true) {
+			$fragmentFiles = glob($fragmentDir . '/*.json');
+			sort($fragmentFiles);
+			foreach ($fragmentFiles as $fragmentFile) {
+				$fragmentContent = file_get_contents($fragmentFile);
+				if ($fragmentContent === false) {
+					continue;
+				}
+
+				$fragmentData = json_decode($fragmentContent, true);
+				if (json_last_error() !== JSON_ERROR_NONE) {
+					$this->logger->warning(
+						'SettingsService: skipping malformed register fragment ' . basename($fragmentFile)
+						. ': ' . json_last_error_msg()
+					);
+					continue;
+				}
+
+				$settings = self::keepHighestSchemaVersions(
+					before: $settings,
+					after: self::deepMergeConfig(base: $settings, overlay: $fragmentData)
+				);
+				$fragmentSig .= basename($fragmentFile) . ':' . md5($fragmentContent) . ';';
+			}
+		}//end if
+
+		// A shipped seed whose natural key (a BIO measure's code) an
+		// administrator already entered under another slug is left out.
+		$settings = SeedNaturalKeys::withoutHeldSeeds(config: $settings, reader: $this, logger: $this->logger);
+
+		return [$settings, $fragmentSig];
+	}//end mergeRegisterFragments()
+
+	/**
 	 * Load settings from register configuration files
 	 *
 	 * @param bool $force Whether to force the import regardless of version checks.
@@ -1098,40 +1148,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					// monolith, so concurrent builds touch disjoint files (no merge conflicts).
 					// OpenAPI `components.schemas` / `paths` are keyed objects, so disjoint
 					// fragments union cleanly by key.
-					$fragmentDir = __DIR__ . '/../Settings/register.d';
-					$fragmentSig = '';
-					if (is_dir($fragmentDir) === true) {
-						$fragmentFiles = glob($fragmentDir . '/*.json');
-						sort($fragmentFiles);
-						foreach ($fragmentFiles as $fragmentFile) {
-							$fragmentContent = file_get_contents($fragmentFile);
-							if ($fragmentContent === false) {
-								continue;
-							}
-
-							$fragmentData = json_decode($fragmentContent, true);
-							if (json_last_error() !== JSON_ERROR_NONE) {
-								$this->logger->warning(
-									'SettingsService: skipping malformed register fragment ' . basename($fragmentFile)
-									. ': ' . json_last_error_msg()
-								);
-								continue;
-							}
-
-							$softwareCatalogSettings = self::keepHighestSchemaVersions(
-								before: $softwareCatalogSettings,
-								after: self::deepMergeConfig(base: $softwareCatalogSettings, overlay: $fragmentData)
-							);
-							$fragmentSig .= basename($fragmentFile) . ':' . md5($fragmentContent) . ';';
-						}
-					}//end if
-
-					// A shipped seed whose natural key (a BIO measure's code) an
-					// administrator already entered under another slug is left out.
-					$seedNaturalKeys = $this->container->get(SeedNaturalKeys::class);
-					if ($seedNaturalKeys instanceof SeedNaturalKeys) {
-						$softwareCatalogSettings = $seedNaturalKeys->withoutHeldSeeds(config: $softwareCatalogSettings);
-					}
+					[$softwareCatalogSettings, $fragmentSig] = $this->mergeRegisterFragments(settings: $softwareCatalogSettings);
 
 					$results['stackiq'] = $softwareCatalogSettings;
 
