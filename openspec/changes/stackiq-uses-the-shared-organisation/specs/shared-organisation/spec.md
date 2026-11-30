@@ -68,3 +68,48 @@ the local `organization` schema: the readers move in a later step.
 - **GIVEN** a profile without a `publicationDate`
 - **WHEN** an anonymous reader asks for it
 - **THEN** the public publication gate does not admit it.
+
+### Requirement: The catalogue's own facts are copied onto the profile before the move (REQ-SSO-103)
+
+`openregister:organisations:adopt` keeps an organisation's uuid but reports,
+and does not move, every property OpenRegister's Organisation does not declare.
+An administrator MUST therefore be able to copy each local organisation's own
+facts onto its `catalogOrganization` profile, keyed by the same uuid, before
+running adopt: `occ stackiq:organisations:profiles`.
+
+The command MUST be a dry run unless `--apply` is given, MUST only add (create a
+missing profile, fill a profile property that is empty) and never overwrite a
+profile value or touch the local organisation, and MUST refuse when the
+organisation lookup no longer resolves to a local schema or the profile schema
+is not imported.
+
+#### Scenario: An organisation without a profile gets one
+
+- **GIVEN** a local organisation with a status and a Contacts entry and no profile
+- **WHEN** `stackiq:organisations:profiles --apply` runs
+- **THEN** a profile is created with `organization` set to its uuid and those facts
+- **AND** no identity-facet property is copied.
+
+#### Scenario: A profile value is never overwritten
+
+- **GIVEN** a profile whose status differs from the local organisation's
+- **WHEN** the command runs with `--apply`
+- **THEN** the profile keeps its status and only its empty properties are filled.
+
+#### Scenario: A second run writes nothing
+
+- **GIVEN** the command has run with `--apply`
+- **WHEN** it runs again
+- **THEN** it plans no writes.
+
+#### Scenario: A dry run writes nothing
+
+- **GIVEN** organisations that need profiles
+- **WHEN** the command runs without `--apply`
+- **THEN** it reports how many profiles it would create and fill, and saves none.
+
+#### Scenario: A migrated instance has nothing to copy
+
+- **GIVEN** an instance whose organisation lookup resolves to `nc-organisation`
+- **WHEN** the command runs
+- **THEN** it refuses, saying there is no local organisation schema.

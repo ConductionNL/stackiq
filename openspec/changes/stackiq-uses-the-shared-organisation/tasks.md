@@ -48,7 +48,13 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > Test: `CatalogOrganizationRegisterShapeTest`.
 - [ ] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
       gate, the RBAC grants and the contact-sync job.
-- [ ] 4.4 `occ openregister:organisations:adopt --register stackiq --apply`,
+      > Step 1 built (REQ-SSO-103): `occ stackiq:organisations:profiles [--apply]`
+      > copies each local organisation's own facts onto its profile, keyed by the
+      > same uuid adopt keeps (OrganisationProfilePlan, fill-only, dry run by
+      > default). Open: the readers themselves (profile + projection behind the
+      > fallback), the manifest pages, publish gate, RBAC and contact sync.
+- [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
+      `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
       organization --apply`. The descriptor change alone removes nothing:
       `ImportHandler` unions schema ids.
