@@ -75,9 +75,9 @@ import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
 import { createConnectionHandlers } from '../../../services/connectionRegistry.js'
 import {
 	APP_CONNECTIONS_PATH,
-	INTEGRATIONS_PAGE_PATH,
 	connectionLine,
 	connectionRows,
+	INTEGRATIONS_PAGE_PATH,
 	statusTone,
 	toneLabel,
 } from '../../../utils/integrationsOverview.js'
