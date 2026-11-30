@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\SettingsController;
+use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\OrganizationSyncService;
@@ -67,6 +68,13 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 	private array $params = [];
 
 	/**
+	 * What the controller wrote to the app configuration.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $written = [];
+
+	/**
 	 * Fresh doubles, and no upload left in the superglobal.
 	 *
 	 * @return void
@@ -75,6 +83,7 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 		parent::setUp();
 
 		$this->archiMate = $this->createMock(originalClassName: ArchiMateService::class);
+		$this->written = [];
 		unset($_FILES['archiMateFile']);
 	}//end setUp()
 
@@ -110,10 +119,18 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 			}
 		);
 
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value): bool {
+				$this->written[$key] = $value;
+				return true;
+			}
+		);
+
 		return new SettingsController(
 			appName: 'stackiq',
 			request: $request,
-			config: $this->createMock(originalClassName: IAppConfig::class),
+			config: $config,
 			container: $this->createMock(originalClassName: ContainerInterface::class),
 			appManager: $this->createMock(originalClassName: IAppManager::class),
 			groupManager: $groupManager,
@@ -201,11 +218,34 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 		$response = $this->controller(upload: self::UPLOAD)->checkArchiMateRoundTrip();
 
 		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
-		$this->assertSame(
-			expected: ['success' => true, 'mode' => 'before-import', 'imported' => true, 'lossless' => true, 'categories' => []],
-			actual: $response->getData()
-		);
+		$data = $response->getData();
+		$this->assertSame(expected: true, actual: $data['success']);
+		$this->assertSame(expected: 'before-import', actual: $data['mode']);
+		$this->assertSame(expected: true, actual: $data['lossless']);
+		$this->assertSame(expected: [], actual: $data['categories']);
+		$this->assertSame(expected: 'model.xml', actual: $data['fileName']);
+		$this->assertMatchesRegularExpression(pattern: '/^\d{4}-\d{2}-\d{2}T/', string: $data['checkedAt']);
 	}//end testAnUploadIsCheckedBeforeImportByDefault()
+
+	/**
+	 * A check is kept as the last check, with the file's name; a refused one is not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+	 */
+	public function testACheckIsKeptAsTheLastCheck(): void {
+		$this->archiMate->method('checkRoundTrip')
+			->willReturn(['mode' => 'before-import', 'imported' => true, 'lossless' => true, 'categories' => []]);
+
+		$this->controller(upload: self::UPLOAD, isAdmin: false)->checkArchiMateRoundTrip();
+		$this->assertSame(expected: [], actual: $this->written);
+
+		$this->controller(upload: self::UPLOAD)->checkArchiMateRoundTrip();
+		$stored = json_decode($this->written[LastRoundTripCheck::CONFIG_KEY], true);
+		$this->assertSame(expected: 'model.xml', actual: $stored['fileName']);
+		$this->assertArrayNotHasKey(key: 'success', array: $stored);
+	}//end testACheckIsKeptAsTheLastCheck()
 
 	/**
 	 * The against-imported mode is passed on.

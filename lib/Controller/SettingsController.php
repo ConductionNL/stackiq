@@ -24,6 +24,8 @@
 
 namespace OCA\Stackiq\Controller;
 
+use DateTimeImmutable;
+use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCA\Stackiq\Service\ArchiMateRoundTripService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\ConfigurationService;
@@ -1641,11 +1643,14 @@ class SettingsController extends Controller {
 	 *
 	 * Admins only, refused before the service runs. Accepts only a multipart
 	 * upload: a `file_path` parameter is refused with 400. The mode is
-	 * `before-import` (the default) or `against-imported`. Nothing is written.
+	 * `before-import` (the default) or `against-imported`. The register is
+	 * not written; the report is kept as the last check, with when it ran and
+	 * the file's name, for the Data tab's round-trip line.
 	 *
 	 * @return JSONResponse The report, or the refusal.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-003-only-an-admin-shall-run-the-check-and-the-old-round-trip-endpoint-shall-be-removed
+	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only, and adminRefusal() checks again.
 	 */
@@ -1681,7 +1686,12 @@ class SettingsController extends Controller {
 
 		try {
 			$report = $this->archiMateService->checkRoundTrip(filePath: $options['filePath'], mode: $mode);
-			return new JSONResponse(['success' => true] + $report);
+			$stored = (new LastRoundTripCheck(config: $this->config))->record(
+				report: $report,
+				fileName: (string) $options['fileName'],
+				checkedAt: new DateTimeImmutable()
+			);
+			return new JSONResponse(['success' => true] + $stored);
 		} catch (\Exception $e) {
 			$this->logger->error('ArchiMate round-trip check failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(

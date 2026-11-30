@@ -2617,7 +2617,19 @@ OC.L10N.register(
         "Maintain the organisation and review who has access.": "De organisatie beheren en beoordelen wie toegang heeft.",
         "Read the catalogue for VNG.": "De catalogus inzien voor VNG.",
         "Email templates": "E-mailsjablonen",
-        "The mails for registration, activation, new accounts and password reset.": "De mails voor registratie, activering, nieuwe accounts en wachtwoordherstel."
+        "The mails for registration, activation, new accounts and password reset.": "De mails voor registratie, activering, nieuwe accounts en wachtwoordherstel.",
+        "View report": "Verslag bekijken",
+        "Hide report": "Verslag verbergen",
+        "Check round trip": "Round-trip controleren",
+        "No round-trip check has run yet.": "Er is nog geen round-trip-controle uitgevoerd.",
+        "Round-trip check of {date}: the model was not imported.": "Round-trip-controle van {date}: het model was niet geïmporteerd.",
+        "all {total} relationships": "alle {total} relaties",
+        "{unchanged} of {total} relationships": "{unchanged} van {total} relaties",
+        "Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.": "Round-trip-controle van {date}: {unchanged} van {total} elementen en {relationships} kwamen ongewijzigd terug.",
+        "%n element was lost.": "%n element viel weg.",
+        "%n elements were lost.": "%n elementen vielen weg.",
+        "The last check could not be read": "De laatste controle kon niet worden gelezen",
+        "_%n element was lost._::_%n elements were lost._": ["%n element viel weg.","%n elementen vielen weg."]
     },
     "nplurals=2; plural=(n != 1);"
 )

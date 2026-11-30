@@ -6,54 +6,86 @@
   Check a model file: the admin picks an exchange file and a mode, and reads
   what the round trip through stackiq loses, per category.
 
+  The card's round-trip line (board SkSettingsData) names the last
+  check; View report shows its report, Check round trip opens the check.
+
   @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-004-the-admin-settings-page-shall-show-the-round-trip-report
+  @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
 -->
 <template>
 	<div class="round-trip-check">
-		<h4>{{ t('stackiq', 'Check a model file') }}</h4>
-		<p class="round-trip-check__hint">
-			{{ t('stackiq', 'See what an exchange file loses on its way through the import and the export.') }}
-		</p>
-
-		<input
-			type="file"
-			accept=".xml,.archimate"
-			data-testid="round-trip-file"
-			:aria-label="t('stackiq', 'Model file to check')"
-			@change="onFileChange">
-
-		<div class="round-trip-check__modes" role="radiogroup" :aria-label="t('stackiq', 'Check mode')">
-			<NcCheckboxRadioSwitch
-				v-model="mode"
-				type="radio"
-				name="round-trip-mode"
-				:value="modes.before">
-				{{ t('stackiq', 'Before import (nothing is written)') }}
-			</NcCheckboxRadioSwitch>
-			<NcCheckboxRadioSwitch
-				v-model="mode"
-				type="radio"
-				name="round-trip-mode"
-				:value="modes.against">
-				{{ t('stackiq', 'Against the imported model') }}
-			</NcCheckboxRadioSwitch>
+		<!-- Board SkSettingsData: under a rule, the last check's line with
+		     View report and Check round trip beside it. -->
+		<div class="round-trip-check__last" data-testid="round-trip-last">
+			<p class="round-trip-check__line" data-testid="round-trip-line">
+				{{ line }}
+			</p>
+			<div class="round-trip-check__actions">
+				<NcButton
+					v-if="report"
+					variant="tertiary"
+					data-testid="round-trip-view-report"
+					:aria-expanded="showReport ? 'true' : 'false'"
+					@click="showReport = !showReport">
+					{{ showReport ? t('stackiq', 'Hide report') : t('stackiq', 'View report') }}
+				</NcButton>
+				<NcButton
+					variant="secondary"
+					data-testid="round-trip-open-check"
+					:aria-expanded="showForm ? 'true' : 'false'"
+					@click="showForm = !showForm">
+					{{ t('stackiq', 'Check round trip') }}
+				</NcButton>
+			</div>
 		</div>
 
-		<NcButton
-			variant="secondary"
-			:disabled="!file || checking"
-			@click="runCheck">
-			<template #icon>
-				<NcLoadingIcon v-if="checking" :size="20" />
-			</template>
-			{{ checking ? t('stackiq', 'Checking…') : t('stackiq', 'Check') }}
-		</NcButton>
+		<div v-if="showForm" class="round-trip-check__form" data-testid="round-trip-form">
+			<h4>{{ t('stackiq', 'Check a model file') }}</h4>
+			<p class="round-trip-check__hint">
+				{{ t('stackiq', 'See what an exchange file loses on its way through the import and the export.') }}
+			</p>
+
+			<input
+				type="file"
+				accept=".xml,.archimate"
+				data-testid="round-trip-file"
+				:aria-label="t('stackiq', 'Model file to check')"
+				@change="onFileChange">
+
+			<div class="round-trip-check__modes" role="radiogroup" :aria-label="t('stackiq', 'Check mode')">
+				<NcCheckboxRadioSwitch
+					v-model="mode"
+					type="radio"
+					name="round-trip-mode"
+					:value="modes.before">
+					{{ t('stackiq', 'Before import (nothing is written)') }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch
+					v-model="mode"
+					type="radio"
+					name="round-trip-mode"
+					:value="modes.against">
+					{{ t('stackiq', 'Against the imported model') }}
+				</NcCheckboxRadioSwitch>
+			</div>
+
+			<NcButton
+				variant="secondary"
+				data-testid="check"
+				:disabled="!file || checking"
+				@click="runCheck">
+				<template #icon>
+					<NcLoadingIcon v-if="checking" :size="20" />
+				</template>
+				{{ checking ? t('stackiq', 'Checking…') : t('stackiq', 'Check') }}
+			</NcButton>
+		</div>
 
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}
 		</NcNoteCard>
 
-		<div v-if="report" class="round-trip-check__result" data-testid="round-trip-result">
+		<div v-if="report && showReport" class="round-trip-check__result" data-testid="round-trip-result">
 			<NcNoteCard :type="summaryType">
 				{{ summary }}
 			</NcNoteCard>
@@ -115,8 +147,10 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import {
 	checkRoundTrip,
+	fetchLastRoundTrip,
 	MODE_AGAINST_IMPORTED,
 	MODE_BEFORE_IMPORT,
+	roundTripLine,
 	roundTripRows,
 	roundTripSummary,
 } from '../../../utils/archiMateRoundTrip.js'
@@ -139,10 +173,23 @@ export default {
 			checking: false,
 			report: null,
 			error: null,
+			showForm: false,
+			showReport: false,
 		}
 	},
 
 	computed: {
+		/**
+		 * The board's round-trip line for the last check.
+		 *
+		 * @return {string}
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+		 */
+		line() {
+			return roundTripLine(this.report)
+		},
+
 		/**
 		 * One row per category of the report.
 		 *
@@ -191,6 +238,25 @@ export default {
 		},
 	},
 
+	/**
+	 * Read the last check for the card's round-trip line.
+	 *
+	 * @return {Promise<void>}
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+	 */
+	async mounted() {
+		try {
+			const last = await fetchLastRoundTrip()
+			// A check that answered while the request ran wins.
+			if (this.report === null) {
+				this.report = last
+			}
+		} catch (error) {
+			this.error = error.message
+		}
+	},
+
 	methods: {
 		t,
 
@@ -204,7 +270,6 @@ export default {
 		 */
 		onFileChange(event) {
 			this.file = event.target.files?.[0] ?? null
-			this.report = null
 			this.error = null
 		},
 
@@ -221,9 +286,9 @@ export default {
 			}
 			this.checking = true
 			this.error = null
-			this.report = null
 			try {
 				this.report = await checkRoundTrip(this.file, this.mode)
+				this.showReport = true
 			} catch (error) {
 				this.error = error.message
 			} finally {
@@ -256,6 +321,33 @@ export default {
 <style scoped>
 .round-trip-check {
 	margin-top: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.round-trip-check__last {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border);
+}
+
+.round-trip-check__line {
+	flex: 1 1 320px;
+	margin: 0;
+}
+
+.round-trip-check__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.round-trip-check__form {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;

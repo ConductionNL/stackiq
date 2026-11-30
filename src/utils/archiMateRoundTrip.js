@@ -11,7 +11,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
 /** Convert the file and generate it back; nothing is written. */
@@ -115,4 +115,64 @@ export async function checkRoundTrip(file, mode) {
 	} catch (error) {
 		throw new Error(error?.response?.data?.message || t('stackiq', 'The check failed'), { cause: error })
 	}
+}
+
+/**
+ * The report of the last round-trip check, or null when none has run.
+ *
+ * @return {Promise<object|null>}
+ * @throws {Error} With the server's message when the request fails.
+ *
+ * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+ */
+export async function fetchLastRoundTrip() {
+	try {
+		const response = await axios.get(generateUrl('/apps/stackiq/api/archimate/round-trip-check/last'))
+		return response.data?.last ?? null
+	} catch (error) {
+		throw new Error(error?.response?.data?.message || t('stackiq', 'The last check could not be read'), { cause: error })
+	}
+}
+
+/**
+ * The board's round-trip line (SkSettingsData) for the last check:
+ * when it ran, how many elements and relationships came back unchanged, and
+ * how many elements were lost.
+ *
+ * @param {object|null} report The last check's report, with `checkedAt`.
+ * @param {string} [locale] The locale for the date and the numbers; the user's language by default.
+ * @return {string}
+ *
+ * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+ */
+export function roundTripLine(report, locale = getLanguage()) {
+	if (!report?.checkedAt) {
+		return t('stackiq', 'No round-trip check has run yet.')
+	}
+	const date = new Date(report.checkedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+	if (report.imported === false) {
+		return t('stackiq', 'Round-trip check of {date}: the model was not imported.', { date })
+	}
+	const number = (value) => Number(value).toLocaleString(locale)
+	const counts = (category) => {
+		const source = Number(category?.source ?? 0)
+		const missing = Number(category?.missing ?? 0)
+		const changed = Number(category?.changed ?? 0)
+		return { source, missing, unchanged: Math.max(0, source - missing - changed) }
+	}
+	const elements = counts(report.categories?.elements)
+	const relationships = counts(report.categories?.relationships)
+	const relationshipPart = relationships.unchanged === relationships.source
+		? t('stackiq', 'all {total} relationships', { total: number(relationships.source) })
+		: t('stackiq', '{unchanged} of {total} relationships', { unchanged: number(relationships.unchanged), total: number(relationships.source) })
+	let line = t('stackiq', 'Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.', {
+		date,
+		unchanged: number(elements.unchanged),
+		total: number(elements.source),
+		relationships: relationshipPart,
+	})
+	if (elements.missing > 0) {
+		line += ' ' + n('stackiq', '%n element was lost.', '%n elements were lost.', elements.missing)
+	}
+	return line
 }
