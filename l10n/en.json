@@ -2520,6 +2520,7 @@
         "The supplier could not be loaded.": "The supplier could not be loaded.",
         "Through the service": "Through the service",
         "The service of this contract names no supplier.": "The service of this contract names no supplier.",
-        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known."
+        "This contract names no service, so its supplier is not known.": "This contract names no service, so its supplier is not known.",
+        "This organisation has already registered and is waiting for review": "This organisation has already registered and is waiting for review"
     }
 }

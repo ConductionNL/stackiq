@@ -47,6 +47,7 @@ use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\Security\RateLimiting\ILimiter;
 use OCP\Security\RateLimiting\IRateLimitExceededException;
@@ -78,11 +79,13 @@ class IntakeController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param IntakeServiceInterface $intake The intake service.
 	 * @param ILimiter $limiter The rate limiter.
+	 * @param IL10N $l10n Translates the duplicate message.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly IntakeServiceInterface $intake,
 		private readonly ILimiter $limiter,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -92,7 +95,7 @@ class IntakeController extends Controller {
 	 *
 	 * @param array<string,mixed> $organisation The registration payload.
 	 *
-	 * @return JSONResponse `{ok, uuid, status}` (202 Accepted) or a 400/429.
+	 * @return JSONResponse `{ok, uuid, status}` (202 Accepted), 409 for a duplicate of a pending registration, or a 400/429.
 	 *
 	 * @PublicPage
 	 * @NoCSRFRequired
@@ -111,6 +114,14 @@ class IntakeController extends Controller {
 		}
 
 		$result = $this->intake->submit($organisation);
+		if (($result['duplicate'] ?? false) === true) {
+			// 409: a duplicate of a still-pending registration. The portal shows this message to the visitor.
+			return new JSONResponse(
+				data: ['message' => $this->l10n->t('This organisation has already registered and is waiting for review')],
+				statusCode: Http::STATUS_CONFLICT
+			);
+		}
+
 		if ($result['ok'] === false) {
 			return new JSONResponse(
 				data: ['message' => $result['reason']],
