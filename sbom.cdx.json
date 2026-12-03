@@ -25440,8 +25440,8 @@
     {
       "type": "library",
       "name": "sass-loader",
-      "version": "17.1.0",
-      "bom-ref": "stackiq@1.0.0|sass-loader@17.1.0",
+      "version": "17.1.1",
+      "bom-ref": "stackiq@1.0.0|sass-loader@17.1.1",
       "licenses": [
         {
           "license": {
@@ -25449,15 +25449,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/sass-loader@17.1.0",
+      "purl": "pkg:npm/sass-loader@17.1.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/sass-loader/-/sass-loader-17.1.0.tgz",
+          "url": "https://registry.npmjs.org/sass-loader/-/sass-loader-17.1.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "119feefdb2e4004ad32af22afdff35073ead80bff906bb7c85638005d4ec55d3be9d7d0f5b1dab42147a7f2c55304f8c86742baf079c303966d86d72d3b861a5"
+              "content": "ff40ea80efb9b53b1761d6e712bb795f33db450a83fb8f5bad9f3ebca9f33932116eb80f94f24682119516aeb18008eff697f64cb1ef2ddae011860f10a1ad19"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
