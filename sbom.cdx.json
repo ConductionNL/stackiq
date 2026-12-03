@@ -10704,8 +10704,8 @@
     {
       "type": "library",
       "name": "axe-core",
-      "version": "4.14.0",
-      "bom-ref": "stackiq@1.0.0|axe-core@4.14.0",
+      "version": "4.14.1",
+      "bom-ref": "stackiq@1.0.0|axe-core@4.14.1",
       "licenses": [
         {
           "license": {
@@ -10713,15 +10713,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/axe-core@4.14.0",
+      "purl": "pkg:npm/axe-core@4.14.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.0.tgz",
+          "url": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "f564d9c448ec67b6f5dd31fc24f99b576cfc0876e5f34ff6866dd73c41b826035d40b2bcd480515e64b11df3003a44aa41e4714ffd1dc0d0f3d863a6df3ce971"
+              "content": "1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -25440,8 +25440,8 @@
     {
       "type": "library",
       "name": "sass-loader",
-      "version": "17.1.0",
-      "bom-ref": "stackiq@1.0.0|sass-loader@17.1.0",
+      "version": "17.1.1",
+      "bom-ref": "stackiq@1.0.0|sass-loader@17.1.1",
       "licenses": [
         {
           "license": {
@@ -25449,15 +25449,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/sass-loader@17.1.0",
+      "purl": "pkg:npm/sass-loader@17.1.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/sass-loader/-/sass-loader-17.1.0.tgz",
+          "url": "https://registry.npmjs.org/sass-loader/-/sass-loader-17.1.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "119feefdb2e4004ad32af22afdff35073ead80bff906bb7c85638005d4ec55d3be9d7d0f5b1dab42147a7f2c55304f8c86742baf079c303966d86d72d3b861a5"
+              "content": "ff40ea80efb9b53b1761d6e712bb795f33db450a83fb8f5bad9f3ebca9f33932116eb80f94f24682119516aeb18008eff697f64cb1ef2ddae011860f10a1ad19"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
