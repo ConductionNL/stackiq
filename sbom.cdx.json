@@ -11748,8 +11748,8 @@
     {
       "type": "library",
       "name": "caniuse-lite",
-      "version": "1.0.30001826",
-      "bom-ref": "stackiq@1.0.0|caniuse-lite@1.0.30001826",
+      "version": "1.0.30001829",
+      "bom-ref": "stackiq@1.0.0|caniuse-lite@1.0.30001829",
       "licenses": [
         {
           "license": {
@@ -11757,15 +11757,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/caniuse-lite@1.0.30001826",
+      "purl": "pkg:npm/caniuse-lite@1.0.30001829",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001826.tgz",
+          "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001829.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "c1307ef6d21b2eba3f0425f02ee355d667871382fd752e9d02b303c2061f3413cc61272a0a51f21ae9e1902483b4785effaf57974b0794a801559f9f36c62d58"
+              "content": "15e56f95a56bdebf9c7472185f2661b5592aae84988d86a837122dc50363bacbab504f88a8e0dac03b1bce4d361c9822d9174a89a186166f8429b5e4bbec884e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
