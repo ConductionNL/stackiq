@@ -358,12 +358,14 @@ class Application extends App implements IBootstrap {
 	}//end resolveVoorzieningenRegisterId()
 
 	/**
-	 * Register StackIQ's MCP tool provider under the key OpenRegister enumerates.
+	 * Announce StackIQ's MCP tool provider to OpenRegister.
 	 *
-	 * OpenRegister looks a provider up as `'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::' . $appId`,
-	 * so the suffix must stay this app's id. Both sides are strings: nothing is
-	 * autoloaded at registration, so an instance without OpenRegister boots as
-	 * before and never resolves it (mcp-full-action-surface task 2.2).
+	 * An OpenRegister that dispatches RegisterMcpToolProvidersEvent collects the
+	 * provider from the listener (or-mcp-registration-event); an older one only
+	 * scans the key `'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::' . $appId`.
+	 * Every name here is a string, so an instance without OpenRegister
+	 * registers the alias, which nothing ever resolves, and boots as before
+	 * (mcp-full-action-surface task 2.2).
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
@@ -372,6 +374,12 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/specs/mcp-tool-surface/spec.md
 	 */
 	private function registerMcpToolProvider(IRegistrationContext $context): void {
+		$mcpEvent = 'OCA\\OpenRegister\\Mcp\\RegisterMcpToolProvidersEvent';
+		if (class_exists($mcpEvent) === true) {
+			$context->registerEventListener($mcpEvent, 'OCA\\Stackiq\\Mcp\\McpProviderListener');
+			return;
+		}
+
 		$context->registerServiceAlias(
 			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::stackiq',
 			'OCA\\Stackiq\\Mcp\\StackiqToolProvider'
