@@ -53,6 +53,10 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > same uuid adopt keeps (OrganisationProfilePlan, fill-only, dry run by
       > default). Open: the readers themselves (profile + projection behind the
       > fallback), the manifest pages, publish gate, RBAC and contact sync.
+      > Step 2 built (REQ-SSO-104): `OrganisationProfileOverlay` joins a shared
+      > organisation with its profile for reading (profile authoritative for the
+      > catalogue facts, never for identity) and splits a record back for writing.
+      > Test: `OrganisationProfileOverlayTest`. Open: wiring the readers onto it.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
