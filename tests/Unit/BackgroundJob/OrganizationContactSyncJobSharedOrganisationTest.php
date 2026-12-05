@@ -110,7 +110,13 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 		$settings->method('getVoorzieningenRegisterId')->willReturn(2);
 		$settings->method('getObjectService')->willReturn($this->objects);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
-			fn (string $objectType): ?int => ($objectType === 'organization' ? 30 : null)
+			function (string $objectType): ?int {
+				if ($objectType === 'organization') {
+					return 30;
+				}
+
+				return null;
+			}
 		);
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 

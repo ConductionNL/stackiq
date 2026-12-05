@@ -22,12 +22,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\BackgroundJob;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
@@ -77,6 +76,13 @@ class OrganizationContactSyncJob extends TimedJob {
 	private OrganizationSyncServiceInterface $orgSyncService;
 
 	/**
+	 * Where a record's contactsUid link is read from and written to.
+	 *
+	 * @var ContactsUidLink
+	 */
+	private ContactsUidLink $links;
+
+	/**
 	 * Constructor for OrganizationContactSyncJob
 	 *
 	 * @param ITimeFactory $timeFactory The time factory for job scheduling
@@ -99,11 +105,12 @@ class OrganizationContactSyncJob extends TimedJob {
 		private readonly CronjobSettingsInterface $cronjobSettings,
 		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
-		private readonly ?OrganisationProfileWriter $profiles = null,
+		?OrganisationProfileWriter $profiles = null,
 	) {
 		parent::__construct(time: $timeFactory);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
 		$this->orgSyncService = $orgSyncService;
+		$this->links          = new ContactsUidLink(profiles: $profiles);
 	}//end __construct()
 
 	/**
@@ -219,7 +226,7 @@ class OrganizationContactSyncJob extends TimedJob {
 			}
 
 			$typeRegisterId = $this->registerIdFor(objectType: $objectType, catalogueRegisterId: $registerId);
-			$onProfile      = ($objectType === 'organization' && $this->profiles?->isOnProfile() === true);
+			$onProfile      = ($objectType === 'organization' && $this->links->organisationsOnProfile() === true);
 
 			$objects = $objectService->setRegister($typeRegisterId)
 				->setSchema($schemaId)
@@ -263,8 +270,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @param object $objectService The OpenRegister ObjectService.
 	 * @param mixed $object The OpenRegister object entity.
-	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives, and whether
-	 *                                                                    its link lives on its profile.
+	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives, and whether its link lives on its profile.
 	 * @param string $objectType The object type.
 	 *
 	 * @return void
@@ -297,10 +303,7 @@ class OrganizationContactSyncJob extends TimedJob {
 				$uuid = (string)$object->getUuid();
 			}
 
-			if ($target['onProfile'] === true && $uuid !== '' && $this->profiles !== null) {
-				$data = $this->profiles->read(organisationUuid: $uuid, record: $data);
-			}
-
+			$data    = $this->links->read(data: $data, uuid: $uuid, target: $target);
 			$current = trim((string)($data['contactsUid'] ?? ''));
 			if ($current !== '' && $this->contactSync->findContactByUid($current) !== null) {
 				// Link already fresh.
@@ -314,7 +317,7 @@ class OrganizationContactSyncJob extends TimedJob {
 
 			$data['contactsUid'] = $resolved;
 
-			$this->writeLink(objectService: $objectService, data: $data, uuid: $uuid, target: $target);
+			$this->links->save(objectService: $objectService, data: $data, uuid: $uuid, target: $target);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[OrganizationContactSyncJob] Could not refresh contactsUid link — record left intact',
@@ -322,38 +325,4 @@ class OrganizationContactSyncJob extends TimedJob {
 			);
 		}//end try
 	}//end refreshOne()
-
-	/**
-	 * Save a record with its refreshed link, to its profile when the link lives there.
-	 *
-	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param array<string, mixed> $data The record with its new contactsUid.
-	 * @param string $uuid The record's uuid, or '' for none.
-	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function writeLink(object $objectService, array $data, string $uuid, array $target): void {
-		if ($target['onProfile'] === true && $uuid !== '' && $this->profiles !== null) {
-			$this->profiles->save(organisationUuid: $uuid, record: $data);
-			return;
-		}
-
-		$uuidArg = null;
-		if ($uuid !== '') {
-			$uuidArg = $uuid;
-		}
-
-		$objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-				uuid: $uuidArg
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end writeLink()
 }//end class
