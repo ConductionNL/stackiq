@@ -232,7 +232,7 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
 	 */
 	public function testACheckIsKeptAsTheLastCheck(): void {
 		$this->archiMate->method('checkRoundTrip')

@@ -763,7 +763,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether this part draws sending, types and testing.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		showsTransport() {
 			return this.part !== 'templates'
@@ -771,7 +771,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether this part draws the template editor.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		showsTemplates() {
 			return this.part !== 'transport'
@@ -779,7 +779,7 @@ export default {
 
 		/**
 		 * @return {Array<{key: string, title: string}>} The sub-tabs of this part.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		subTabs() {
 			const tabs = [
@@ -792,7 +792,7 @@ export default {
 
 		/**
 		 * @return {string} The card title: the board's E-mailsjablonen on Access.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		sectionName() {
 			return this.part === 'templates' ? t('stackiq', 'Email templates') : 'Email Configuration'
@@ -800,7 +800,7 @@ export default {
 
 		/**
 		 * @return {string} The card subtitle.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		sectionDescription() {
 			return this.part === 'templates'
@@ -820,7 +820,7 @@ export default {
 	/**
 	 * Load the templates, only where the template editor is drawn.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	async created() {
 		if (this.showsTemplates) {

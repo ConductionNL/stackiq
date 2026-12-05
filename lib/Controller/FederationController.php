@@ -139,7 +139,7 @@ class FederationController extends Controller {
 	 *
 	 * @AuthorizedAdminSetting(settings=OCA\Stackiq\Settings\StackiqAdmin)
 	 * @spec                                                                               openspec/specs/federated-catalog-sync/spec.md
-	 * @spec                                                                               openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 * @spec                                                                               openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 */
 	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
 	public function pullPeer(string $peerUrl = ''): JSONResponse {

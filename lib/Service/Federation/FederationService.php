@@ -398,7 +398,7 @@ class FederationService implements FederationServiceInterface {
 	 * @return array{ok:bool, reason:string, peers:array<int,array<string,mixed>>}
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 */
 	public function pullOnePeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);

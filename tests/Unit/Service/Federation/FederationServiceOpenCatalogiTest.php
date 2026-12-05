@@ -354,7 +354,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 	 * Pulling one peer fetches that subscribed peer only, refuses an address
 	 * nobody subscribed, and reports nothing to integriq.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 *
 	 * @return void
 	 */

@@ -60,7 +60,7 @@ import { useSettingsStore } from '../../../store/modules/settings.js'
  * the object counts the settings store already holds and loads them only when
  * nothing has loaded them yet.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'StandardsBulkUpdate',
@@ -77,7 +77,7 @@ export default defineComponent({
 	 * The shared settings store, which holds the object counts.
 	 *
 	 * @return {{store: object}} The store.
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	setup() {
 		return { store: useSettingsStore() }
@@ -97,7 +97,7 @@ export default defineComponent({
 		 * The Compliancy row of the object statistics, or null.
 		 *
 		 * @return {object|null} The row.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		complianceRow() {
 			return (this.store.formattedStatistics || []).find((row) => row.type === 'Compliancy') || null
@@ -107,7 +107,7 @@ export default defineComponent({
 		 * Whether the catalogue register is configured, so there is something to update.
 		 *
 		 * @return {boolean} True when configured.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		configured() {
 			return this.complianceRow !== null && this.complianceRow.configured === true
@@ -117,7 +117,7 @@ export default defineComponent({
 		 * The number of compliance claims the run reads.
 		 *
 		 * @return {number} The count, 0 when unknown.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		complianceCount() {
 			return this.complianceRow ? this.complianceRow.count : 0
@@ -129,7 +129,7 @@ export default defineComponent({
 		 * claims, as the daily count or the last Update all left it.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 		 */
 		overdueLine() {
 			if (this.overdueLoading) {
@@ -150,7 +150,7 @@ export default defineComponent({
 		 * Whether the object counts are loading.
 		 *
 		 * @return {boolean} True while loading.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		loading() {
 			return this.store.loadingStatistics === true
@@ -161,7 +161,7 @@ export default defineComponent({
 	 * Load the object counts when no other section has: the statistics are
 	 * shared, so a tab opened after General adds no request.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	mounted() {
 		if (!this.loading && !(this.store.statistics && this.store.statistics.timestamp)) {
@@ -178,7 +178,7 @@ export default defineComponent({
 		 * Reload the object counts, after a run or when none are loaded.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		async refresh() {
 			await this.store.loadStatistics()
@@ -188,7 +188,7 @@ export default defineComponent({
 		 * Read the stored overdue count; a failure leaves it uncounted.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 		 */
 		async loadOverdue() {
 			this.overdueLoading = true
@@ -206,7 +206,7 @@ export default defineComponent({
 		 * After Update all: the object counts and the overdue count again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 		 */
 		async refreshAll() {
 			await Promise.all([this.refresh(), this.loadOverdue()])

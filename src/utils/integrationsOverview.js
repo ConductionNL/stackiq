@@ -13,7 +13,7 @@
  * Pure: the translator is passed in, so the module runs under vitest's node
  * environment with nothing mocked.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 
 /** OpenRegister's objects path for integriq's connection rows. */
@@ -22,7 +22,7 @@ export const APP_CONNECTIONS_PATH = '/apps/openregister/api/objects/integriq/app
 /**
  * Integriq's Check all route: probes one app's linked connections now.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
  */
 export const CHECK_ALL_PATH = '/apps/integriq/api/connections/probe'
 
@@ -49,7 +49,7 @@ const TONES = {
  *
  * @param {string|null|undefined} status An app_connection status.
  * @return {'ok'|'warning'|'error'|'off'} The tone; an unknown status reads as needing attention.
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export function statusTone(status) {
 	return Object.hasOwn(TONES, status) ? TONES[status] : 'warning'
@@ -61,7 +61,7 @@ export function statusTone(status) {
  * @param {string} tone A tone from statusTone.
  * @param {function(string): string} t Translates a stackiq string.
  * @return {string} The label.
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export function toneLabel(tone, t) {
 	const labels = {
@@ -78,7 +78,7 @@ export function toneLabel(tone, t) {
  *
  * @param {object|Array|null} data The answer body.
  * @return {object[]} The app_connection rows for stackiq.
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export function connectionRows(data) {
 	const rows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
@@ -96,7 +96,7 @@ export function connectionRows(data) {
  * @param {function(string, object=): string} t Translates a stackiq string with placeholders.
  * @param {function(string): string} [formatDate] Formats an ISO moment.
  * @return {string} The line.
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export function connectionLine(row, t, formatDate = (iso) => new Date(iso).toLocaleString()) {
 	const what = row.statusMessage || row.description || ''

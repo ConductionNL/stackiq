@@ -7,7 +7,7 @@
  * The organisation sync card's facts (board SkSettingsData): the schedule,
  * the last run, the next run and the result line, as lines and as rendered.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

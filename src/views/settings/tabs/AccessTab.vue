@@ -45,7 +45,7 @@ import UserGroupsConfiguration from '../sections/UserGroupsConfiguration.vue'
  * The admin page's Access tab: roles and groups (the role mapping), registration
  * and review moderation, and the mail templates, in the board's order.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'AccessTab',

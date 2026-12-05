@@ -8,7 +8,7 @@
  * and when, a three-tone chip; Add integration opens integriq; without
  * integriq the card says so and its buttons stay off.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 
 import axios from '@nextcloud/axios'
@@ -126,7 +126,7 @@ describe('the integrations card', () => {
 		expect(wrapper.find('[data-testid="integrations-empty"]').exists()).toBe(true)
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	// @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
 	it('checks all through integriq, says how many and reads the rows again', async () => {
 		axios.get.mockResolvedValueOnce({ data: { results: [EMAIL, FEDERATION] } })
 		const wrapper = await mountCard()
@@ -142,7 +142,7 @@ describe('the integrations card', () => {
 		expect(wrapper.get('[data-testid="integrations-check-result"]').attributes('data-note')).toBe('success')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	// @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
 	it('says when nothing had a source, and names an integriq without the route', async () => {
 		axios.get.mockResolvedValue({ data: { results: [EMAIL] } })
 		const wrapper = await mountCard()
@@ -164,7 +164,7 @@ describe('the integrations card', () => {
 		expect(wrapper.get('[data-testid="integrations-check-result"]').text()).toBe('Could not check the integrations: store down')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+	// @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
 	it('keeps Check all off without integriq or without rows', async () => {
 		axios.get.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
 		let wrapper = await mountCard()

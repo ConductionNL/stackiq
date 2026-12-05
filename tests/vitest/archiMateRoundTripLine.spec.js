@@ -6,7 +6,7 @@
  * The ArchiMate card's round-trip line (board SkSettingsData) and the
  * request for the last check.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'

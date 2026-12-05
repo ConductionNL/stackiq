@@ -9,7 +9,7 @@
  * column and the template editor, without sub-tabs; on General the three group
  * lists and the mail transport. part="all" keeps every sub-tab.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

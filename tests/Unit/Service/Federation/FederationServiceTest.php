@@ -341,7 +341,7 @@ class FederationServiceTest extends TestCase {
 	 * Pulling one peer refuses while off, without OpenCatalogi, or for a peer
 	 * that is not subscribed, and never reports to integriq.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 *
 	 * @return void
 	 */

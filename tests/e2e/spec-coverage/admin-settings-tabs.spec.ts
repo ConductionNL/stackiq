@@ -7,7 +7,7 @@
  * only the open tab mounted. Written from the change's scenarios; the live
  * run is task 2.1.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 import { expect, test } from '@playwright/test'
 import { collectAppErrors, expectNoAppErrors } from './_helpers.ts'

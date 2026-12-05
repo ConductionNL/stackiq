@@ -28,7 +28,7 @@ import StandardsBulkUpdate from '../sections/StandardsBulkUpdate.vue'
  * feed, organisation synchronisation, the standards bulk update, the example
  * data and the CMDB import, in the board's order.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'DataTab',
