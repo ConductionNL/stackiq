@@ -86,6 +86,11 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	public const PACK_CHANGED_CLASS = 'OCA\OpenRegister\Exception\PackChangedException';
 
 	/**
+	 * OpenRegister's update request (definition plus the `updatedAt` it was read with), on an OpenRegister that has it.
+	 */
+	public const REVISION_CLASS = 'OCA\OpenRegister\Service\MigrationPack\PackRevision';
+
+	/**
 	 * Decides whether OpenRegister's store may be used, and hands out its service.
 	 *
 	 * @var CmdbImportPackStoreProbe
@@ -297,7 +302,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 				$entity = $this->write(
 					slug: $slug,
 					action: 'seeded',
-					call: fn (): object => $service->create(definition: $this->marker->seed(shipped: $shipped), ownerUid: null, builtin: true)
+					call: fn (): object => $this->seedBuiltin(service: $service, definition: $this->marker->seed(shipped: $shipped))
 				);
 				$outcome = self::SEEDED;
 			} catch (CmdbImportException $e) {
@@ -341,7 +346,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 			$updated = $this->write(
 				slug: $slug,
 				action: 'updated',
-				call: fn (): object => $service->update(id: $id, definition: $this->marker->seed(shipped: $shipped), expectedUpdatedAt: $readAt)
+				call: fn (): object => $this->revise(service: $service, id: $id, definition: $this->marker->seed(shipped: $shipped), readAt: $readAt)
 			);
 			return [$updated, self::UPDATED];
 		} catch (CmdbImportException $e) {
@@ -494,6 +499,51 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 			details: ['pack' => $slug, 'packId' => $id]
 		);
 	}//end assertNotRenamed()
+
+	/**
+	 * Store a shipped pack as a built-in pack.
+	 *
+	 * OpenRegister main seeds a built-in pack through seedBuiltin(); an older
+	 * one took a `builtin` flag on create().
+	 *
+	 * @param object $service OpenRegister's service.
+	 * @param array<string, mixed> $definition The pack with the marker.
+	 *
+	 * @return object The stored entity.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	private function seedBuiltin(object $service, array $definition): object {
+		if (method_exists($service, 'seedBuiltin') === true) {
+			return $service->seedBuiltin(definition: $definition);
+		}
+
+		return $service->create(definition: $definition, ownerUid: null, builtin: true);
+	}//end seedBuiltin()
+
+	/**
+	 * Replace a stored pack, refused by OpenRegister when it was saved after `$readAt`.
+	 *
+	 * OpenRegister main takes the definition and the read time as a
+	 * PackRevision on revise(); an older one took both on update().
+	 *
+	 * @param object $service OpenRegister's service.
+	 * @param int $id The row id.
+	 * @param array<string, mixed> $definition The pack with the marker.
+	 * @param int|null $readAt The `updatedAt` the pack was read with, as a Unix time.
+	 *
+	 * @return object The stored entity.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	private function revise(object $service, int $id, array $definition, ?int $readAt): object {
+		if (method_exists($service, 'revise') === true && class_exists(self::REVISION_CLASS) === true) {
+			$class = self::REVISION_CLASS;
+			return $service->revise(id: $id, revision: new $class(definition: $definition, expectedUpdatedAt: $readAt));
+		}
+
+		return $service->update(id: $id, definition: $definition, expectedUpdatedAt: $readAt);
+	}//end revise()
 
 	/**
 	 * Create or update a stored pack, turning a failure into MAPPING_UNAVAILABLE.
