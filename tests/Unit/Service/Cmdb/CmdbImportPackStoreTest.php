@@ -24,11 +24,13 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 require_once __DIR__ . '/../../Support/FakeMigrationPackService.php';
+require_once __DIR__ . '/../../Support/FakeCurrentMigrationPackService.php';
 
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackMarker;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackStore;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
+use OCA\Stackiq\Tests\Unit\Support\FakeCurrentMigrationPackService;
 use OCA\Stackiq\Tests\Unit\Support\FakeMigrationPackService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -477,6 +479,80 @@ class CmdbImportPackStoreTest extends TestCase {
 			$this->assertStringContainsString('could not be updated: OCP\\AppFramework\\Db\\DoesNotExistException', $e->getMessage());
 		}
 	}//end testAPackDeletedBetweenTheReadAndTheUpdateIsMappingUnavailable()
+
+	/**
+	 * The store over OpenRegister main's API: seedBuiltin() and revise(id, PackRevision).
+	 *
+	 * @param FakeCurrentMigrationPackService $current The wrapper with that API.
+	 *
+	 * @return CmdbImportPackStore
+	 */
+	private function currentStore(FakeCurrentMigrationPackService $current): CmdbImportPackStore {
+		return new CmdbImportPackStore(
+			container: $this->service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $this->config), service: $current)
+		);
+	}//end currentStore()
+
+	/**
+	 * On OpenRegister main, whose create() has no `builtin` flag, a missing pack is seeded through seedBuiltin().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAMissingPackIsSeededBuiltIn(): void {
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->shippedUsage());
+
+		$this->assertSame(CmdbImportPackStore::SEEDED, $stored['outcome']);
+		$this->assertSame(['seedBuiltin'], $current->calls);
+		$this->assertTrue($this->service->rows[$stored['id']]['builtin']);
+		$this->assertFalse((new CmdbImportPackMarker())->isEdited(definition: $this->service->definition(id: $stored['id'])));
+	}//end testOnTheCurrentOpenRegisterAMissingPackIsSeededBuiltIn()
+
+	/**
+	 * On OpenRegister main an unedited pack follows a newer shipped one through revise(), with the read time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAnUneditedPackIsRevised(): void {
+		$id = $this->service->put(definition: (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage()));
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->newerUsage());
+
+		$this->assertSame(CmdbImportPackStore::UPDATED, $stored['outcome']);
+		$this->assertSame(['revise'], $current->calls);
+		$this->assertSame('1.1.0', $this->service->definition(id: $id)[CmdbImportPackMarker::KEY]['shippedVersion']);
+	}//end testOnTheCurrentOpenRegisterAnUneditedPackIsRevised()
+
+	/**
+	 * On OpenRegister main an edit saved between the read and the revise is refused by OpenRegister and kept.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAnEditSavedInBetweenIsKept(): void {
+		$seeded = (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage());
+		$id = $this->service->put(definition: $seeded);
+		$edited = $seeded;
+		$edited['description'] = 'Edited by the administrator';
+		$this->service->beforeUpdate = function (int $updateId) use ($edited): void {
+			$this->service->beforeUpdate = null;
+			$this->service->edit(id: $updateId, definition: $edited);
+		};
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->newerUsage());
+
+		$this->assertSame(CmdbImportPackStore::FOUND, $stored['outcome']);
+		$this->assertSame(['revise'], $current->calls);
+		$this->assertSame('Edited by the administrator', $this->service->definition(id: $id)['description']);
+	}//end testOnTheCurrentOpenRegisterAnEditSavedInBetweenIsKept()
 
 	/**
 	 * The fake refuses an update read at another time, as OpenRegister does; without a time it overwrites.
