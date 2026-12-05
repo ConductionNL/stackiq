@@ -29,7 +29,6 @@ use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
-use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Log\LoggerInterface;
@@ -69,7 +68,7 @@ final class JobRegistrar {
 					cronjobSettings: $container->get(CronjobSettingsInterface::class),
 					appManager: $container->get(IAppManager::class),
 					logger: $container->get(LoggerInterface::class),
-					profiles: $container->get(OrganisationProfileWriter::class)
+					profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter')
 				);
 			}
 		);
