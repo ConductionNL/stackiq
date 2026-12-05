@@ -40,6 +40,8 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
+use OCA\Stackiq\Listener\McpToolProvidersListener;
+use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 
 /**
  * Main Application class for Stackiq
@@ -358,12 +360,12 @@ class Application extends App implements IBootstrap {
 	}//end resolveVoorzieningenRegisterId()
 
 	/**
-	 * Register StackIQ's MCP tool provider under the key OpenRegister enumerates.
+	 * Announce this app's MCP tool provider to OpenRegister.
 	 *
-	 * OpenRegister looks a provider up as `'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::' . $appId`,
-	 * so the suffix must stay this app's id. Both sides are strings: nothing is
-	 * autoloaded at registration, so an instance without OpenRegister boots as
-	 * before and never resolves it (mcp-full-action-surface task 2.2).
+	 * OpenRegister dispatches RegisterMcpToolProvidersEvent when it builds its
+	 * tool catalogue; the listener registers the provider on it. The event class
+	 * is only named, never autoloaded, so an instance without OpenRegister boots
+	 * as before and the listener never runs.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
@@ -372,9 +374,9 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/specs/mcp-tool-surface/spec.md
 	 */
 	private function registerMcpToolProvider(IRegistrationContext $context): void {
-		$context->registerServiceAlias(
-			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::stackiq',
-			'OCA\\Stackiq\\Mcp\\StackiqToolProvider'
+		$context->registerEventListener(
+			event: RegisterMcpToolProvidersEvent::class,
+			listener: McpToolProvidersListener::class
 		);
 	}//end registerMcpToolProvider()
 }//end class
