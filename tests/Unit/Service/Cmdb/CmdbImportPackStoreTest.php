@@ -12,7 +12,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -24,11 +24,13 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 require_once __DIR__ . '/../../Support/FakeMigrationPackService.php';
+require_once __DIR__ . '/../../Support/FakeCurrentMigrationPackService.php';
 
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackMarker;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackStore;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
+use OCA\Stackiq\Tests\Unit\Support\FakeCurrentMigrationPackService;
 use OCA\Stackiq\Tests\Unit\Support\FakeMigrationPackService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -122,7 +124,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testAnOpenRegisterWithoutTheHardenedStoreIsNotAvailable(): void {
 		$this->service->failure = new \RuntimeException('an unhardened store must not be asked');
@@ -146,7 +148,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testTheHardenedStoreIsMarkedByTheSlugLock(): void {
 		$this->assertSame('OCA\\OpenRegister\\Exception\\BuiltinPackSlugLockedException', CmdbImportPackStore::HARDENED_CLASS);
@@ -158,7 +160,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testASeedThatLosesARaceUsesThePackTheOtherRequestStored(): void {
 		$this->service->beforeCreate = function (array $definition): void {
@@ -180,7 +182,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testAFailingSeedWithNoPackStoredIsMappingUnavailable(): void {
 		$this->service->beforeCreate = static function (array $definition): void {
@@ -374,6 +376,28 @@ class CmdbImportPackStoreTest extends TestCase {
 	}//end testARenamedPackFailsClosed()
 
 	/**
+	 * A recorded row that cannot be read is MAPPING_UNAVAILABLE naming the pack and the row, and nothing is seeded.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRecordedPackFailsClosed(): void {
+		$this->config[CmdbImportPackStore::CONFIG_KEY] = (string)json_encode(['stackiq-topdesk-usage' => 7]);
+		$this->service->findFailure = new RuntimeException('connection reset');
+
+		try {
+			$this->store()->resolve(shipped: $this->shippedUsage());
+			$this->fail('MAPPING_UNAVAILABLE expected');
+		} catch (CmdbImportException $e) {
+			$this->assertSame('MAPPING_UNAVAILABLE', $e->getErrorCode());
+			$this->assertSame('OpenRegister migration pack stackiq-topdesk-usage (id 7) could not be read: RuntimeException', $e->getMessage());
+			$this->assertSame(['pack' => 'stackiq-topdesk-usage', 'packId' => 7], $e->getDetails());
+			$this->assertInstanceOf(RuntimeException::class, $e->getPrevious());
+		}
+
+		$this->assertSame([], $this->service->writes, 'nothing seeded while the recorded row is unknown');
+	}//end testAnUnreadableRecordedPackFailsClosed()
+
+	/**
 	 * A pack whose recorded row was deleted is seeded again, and the new row id is recorded.
 	 *
 	 * @return void
@@ -412,7 +436,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testAnEditSavedBetweenTheReadAndTheUpdateIsKept(): void {
 		$seeded = (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage());
@@ -439,7 +463,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testAPackDeletedBetweenTheReadAndTheUpdateIsMappingUnavailable(): void {
 		$this->service->put(definition: (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage()));
@@ -455,6 +479,80 @@ class CmdbImportPackStoreTest extends TestCase {
 			$this->assertStringContainsString('could not be updated: OCP\\AppFramework\\Db\\DoesNotExistException', $e->getMessage());
 		}
 	}//end testAPackDeletedBetweenTheReadAndTheUpdateIsMappingUnavailable()
+
+	/**
+	 * The store over OpenRegister main's API: seedBuiltin() and revise(id, PackRevision).
+	 *
+	 * @param FakeCurrentMigrationPackService $current The wrapper with that API.
+	 *
+	 * @return CmdbImportPackStore
+	 */
+	private function currentStore(FakeCurrentMigrationPackService $current): CmdbImportPackStore {
+		return new CmdbImportPackStore(
+			container: $this->service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $this->config), service: $current)
+		);
+	}//end currentStore()
+
+	/**
+	 * On OpenRegister main, whose create() has no `builtin` flag, a missing pack is seeded through seedBuiltin().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAMissingPackIsSeededBuiltIn(): void {
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->shippedUsage());
+
+		$this->assertSame(CmdbImportPackStore::SEEDED, $stored['outcome']);
+		$this->assertSame(['seedBuiltin'], $current->calls);
+		$this->assertTrue($this->service->rows[$stored['id']]['builtin']);
+		$this->assertFalse((new CmdbImportPackMarker())->isEdited(definition: $this->service->definition(id: $stored['id'])));
+	}//end testOnTheCurrentOpenRegisterAMissingPackIsSeededBuiltIn()
+
+	/**
+	 * On OpenRegister main an unedited pack follows a newer shipped one through revise(), with the read time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAnUneditedPackIsRevised(): void {
+		$id = $this->service->put(definition: (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage()));
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->newerUsage());
+
+		$this->assertSame(CmdbImportPackStore::UPDATED, $stored['outcome']);
+		$this->assertSame(['revise'], $current->calls);
+		$this->assertSame('1.1.0', $this->service->definition(id: $id)[CmdbImportPackMarker::KEY]['shippedVersion']);
+	}//end testOnTheCurrentOpenRegisterAnUneditedPackIsRevised()
+
+	/**
+	 * On OpenRegister main an edit saved between the read and the revise is refused by OpenRegister and kept.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	public function testOnTheCurrentOpenRegisterAnEditSavedInBetweenIsKept(): void {
+		$seeded = (new CmdbImportPackMarker())->seed(shipped: $this->shippedUsage());
+		$id = $this->service->put(definition: $seeded);
+		$edited = $seeded;
+		$edited['description'] = 'Edited by the administrator';
+		$this->service->beforeUpdate = function (int $updateId) use ($edited): void {
+			$this->service->beforeUpdate = null;
+			$this->service->edit(id: $updateId, definition: $edited);
+		};
+		$current = new FakeCurrentMigrationPackService(inner: $this->service);
+
+		$stored = $this->currentStore(current: $current)->resolve(shipped: $this->newerUsage());
+
+		$this->assertSame(CmdbImportPackStore::FOUND, $stored['outcome']);
+		$this->assertSame(['revise'], $current->calls);
+		$this->assertSame('Edited by the administrator', $this->service->definition(id: $id)['description']);
+	}//end testOnTheCurrentOpenRegisterAnEditSavedInBetweenIsKept()
 
 	/**
 	 * The fake refuses an update read at another time, as OpenRegister does; without a time it overwrites.
@@ -482,7 +580,7 @@ class CmdbImportPackStoreTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	public function testAnOpenedWriteRouteMakesTheStoreUnavailable(): void {
 		$support = __DIR__ . '/../../Support/OpenRegister/';

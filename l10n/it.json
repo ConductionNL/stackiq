@@ -264,7 +264,6 @@
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",
@@ -281,7 +280,7 @@
         "Reports": "Rapporti",
         "Pick a report to open it.": "Scegli un rapporto per aprirlo.",
         "Overlapping and ageing software across the portfolio.": "Software sovrapposto e datato nel portfolio.",
-        "Store": "Store",
+        "Marketplace": "Store",
         "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Installa registri, schemi e flussi pubblicati da altre organizzazioni."
     }
 }

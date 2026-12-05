@@ -27,15 +27,84 @@ shape, a catalog-value migration and the moderation field. See the proposal.
 
 ## 4. The migration, not in this change
 
-- [ ] 4.1 OpenRegister: make `OrganisationObjectSourceProvider` writable, so an
+- [x] 4.1 OpenRegister: make `OrganisationObjectSourceProvider` writable, so an
       app can register an organisation through the object API. Stackiq's
       walkthrough creates one with a New button; a read-only projection retires
       that flow. This blocks everything below.
-- [ ] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
+      > Landed in OpenRegister main (change `the-organisation-projection-is-writable`,
+      > openregister#3421): `insert()` goes through `createOrganisation()`,
+      > `update()` writes the projected fields for an organisation admin,
+      > `remove()` refuses. 4.2 to 4.4 are the data migration (rows move off the
+      > local schema, then `prune-retired` removes it) and wait for Ruben.
+- [x] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
       column for, `$ref`-ing `nc-organisation` for the identity facet.
+      > `catalogOrganization` (register.d/stackiq-uses-the-shared-organisation.json,
+      > REQ-SSO-102), additive per the 30 Nov 10:08Z decision (option a). It
+      > carries 17 properties, not 10: the fragments added `inhabitants`,
+      > `legacyId`, `website` and the three registration-contact fields after the
+      > count was made. `deelnames`/`participants` reference `nc-organisation`.
+      > The public read rules that match on `type` stay on `organization` (type is
+      > identity facet); 4.3 settles how the public listing reads it.
+      > Test: `CatalogOrganizationRegisterShapeTest`.
 - [ ] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
       gate, the RBAC grants and the contact-sync job.
-- [ ] 4.4 `occ openregister:organisations:adopt --register stackiq --apply`,
+      > Step 1 built (REQ-SSO-103): `occ stackiq:organisations:profiles [--apply]`
+      > copies each local organisation's own facts onto its profile, keyed by the
+      > same uuid adopt keeps (OrganisationProfilePlan, fill-only, dry run by
+      > default). Open: the readers themselves (profile + projection behind the
+      > fallback), the manifest pages, publish gate, RBAC and contact sync.
+      > Step 2 built (REQ-SSO-104): `OrganisationProfileOverlay` joins a shared
+      > organisation with its profile for reading (profile authoritative for the
+      > catalogue facts, never for identity) and splits a record back for writing.
+      > Test: `OrganisationProfileOverlayTest`. Open: wiring the readers onto it.
+      > Step 3 built (REQ-SSO-104): the organisation's register follows its
+      > schema. On the shared projection `getRegisterIdForObjectType('organization')`
+      > answers OpenRegister's `directory` register, which serves it; this app's
+      > register paired with the projection's schema found nothing, so every
+      > single-organisation reader (the role-group sync's and Access review's
+      > organisation type among them) came back empty. Test:
+      > `CatalogueLocatorSharedOrganisationTest`. Open: joining the profile on
+      > in the readers, the manifest pages, publish gate, RBAC and contact sync.
+      > Step 4 built (REQ-SSO-104): `OrganisationProfileReader` reads the
+      > `catalogOrganization` profiles of a set of organisations from the
+      > catalogue register and joins them on through the overlay, only once
+      > organisations resolve to `nc-organisation` (local organisations come
+      > back as they are, a failed read fails open). `RegisteredByFromOrganisation`
+      > now reads the organisation from the register its schema lives in.
+      > Tests: `OrganisationProfileReaderTest`, `RegisteredByFromOrganisationTest`.
+      > Open: calling the reader from the list and detail readers, the manifest
+      > pages, publish gate, RBAC and contact sync.
+      > Step 5 built (REQ-SSO-104): the publish gate. `PublicationService` reads
+      > a shared organisation's publication dates from its profile and writes
+      > them back there through `OrganisationProfileWriter` (the identity half is
+      > never written; a missing profile is created referencing the
+      > organisation). Tests: `PublicationServiceSharedOrganisationTest`,
+      > `OrganisationProfileWriterTest`. Open: the list and detail readers, the
+      > manifest pages, RBAC and contact sync.
+      > Step 6 built (REQ-SSO-104): the contact-sync job. Its `contactsUid` link
+      > refresh reads organisations from the register their schema lives in and,
+      > on the shared organisation, reads and writes the link on the profile.
+      > Test: `OrganizationContactSyncJobSharedOrganisationTest`. Open: the list
+      > and detail readers, the manifest pages and RBAC.
+      > Step 7 built (REQ-SSO-104): the single-organisation lookups follow the
+      > schema's register too: the organisation group (`GroupHandler`), the
+      > contact person's organisation group, creation mail and membership
+      > (`ContactPersonHandler`) and the merge's organisation lookup
+      > (`MergeOrganisatieService`). Tests: the existing suites now pin the
+      > organisation register apart from the catalogue register. Open: the list
+      > and detail readers, the manifest pages, RBAC, and the organisation
+      > writes (`OrganizationHandler` saving the group, the ArchiMate lookup).
+      > Step 8 built (REQ-SSO-104): the organisation writes follow the schema's
+      > register too: `OrganizationHandler::ensureOrganizationGroup` saves the
+      > group onto the organisation in the register its schema lives in, and the
+      > ArchiMate organisation export falls back to that register when the
+      > voorzieningen config names none. Tests:
+      > `OrganizationHandlerGroupAndContactsTest`, `ArchiMateServiceDecompositionTest`,
+      > `ArchiMateOrgExportGoldenTest` (recording updated for the lookup). Open:
+      > the list and detail readers, the manifest pages and RBAC (these wait on
+      > the DECISION of 5 Dec 08:55Z: an OpenRegister public-read capability).
+- [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
+      `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
       organization --apply`. The descriptor change alone removes nothing:
       `ImportHandler` unions schema ids.

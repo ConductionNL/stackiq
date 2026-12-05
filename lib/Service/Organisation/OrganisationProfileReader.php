@@ -1,0 +1,223 @@
+<?php
+
+/**
+ * Stackiq Organisation Profile Reader
+ *
+ * Reads the organisation profiles of a set of organisations and joins their
+ * catalogue facts onto them, once organisations resolve to OpenRegister's
+ * shared organisation.
+ *
+ * @category Service
+ * @package  OCA\Stackiq\Service\Organisation
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Service\Organisation;
+
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Join the catalogue facts of each organisation's profile onto it, for a reader.
+ *
+ * The I/O half of OrganisationProfileOverlay. While organisations resolve to
+ * this app's own `organization` schema the catalogue facts are on the
+ * organisation itself, so the organisations are returned as they are. Once
+ * they resolve to OpenRegister's `nc-organisation`, the facts live on the
+ * `catalogOrganization` profiles in this app's catalogue register; those
+ * referencing the given organisations are read and joined on.
+ *
+ * Failing open: when the profiles cannot be read, the organisations are
+ * returned without their catalogue facts rather than not at all, and the
+ * failure is logged.
+ *
+ * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ */
+class OrganisationProfileReader {
+
+	/**
+	 * The slug of OpenRegister's shared organisation projection.
+	 */
+	public const SHARED_SCHEMA = 'nc-organisation';
+
+	/**
+	 * The slug of this app's organisation profile schema.
+	 */
+	public const PROFILE_SCHEMA = 'catalogOrganization';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param RegisterConfigReaderInterface $registerConfig The register and schema lookups and the object service.
+	 * @param ContainerInterface            $container      Resolves OpenRegister's schema mapper lazily.
+	 * @param LoggerInterface               $logger         Logs a profile read that failed.
+	 */
+	public function __construct(
+		private readonly RegisterConfigReaderInterface $registerConfig,
+		private readonly ContainerInterface $container,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * The organisations, each with its profile's catalogue facts joined on.
+	 *
+	 * @param array<int, array<string, mixed>> $organisations The organisations, as read from the organisation schema.
+	 *
+	 * @return array<int, array<string, mixed>> The organisations, in their order.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function join(array $organisations): array {
+		$uuids = $this->uuidsOf(organisations: $organisations);
+		if ($uuids === []) {
+			return $organisations;
+		}
+
+		$target = $this->profileTarget();
+		if ($target === null) {
+			return $organisations;
+		}
+
+		$profiles = $this->profilesOf(uuids: $uuids, target: $target);
+
+		return (new OrganisationProfileOverlay())->overlay(organisations: $organisations, profiles: $profiles);
+	}//end join()
+
+	/**
+	 * One organisation with its profile's catalogue facts joined on.
+	 *
+	 * @param array<string, mixed> $organisation The organisation, as read from the organisation schema.
+	 *
+	 * @return array<string, mixed> The organisation.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function joinOne(array $organisation): array {
+		return ($this->join(organisations: [$organisation])[0] ?? $organisation);
+	}//end joinOne()
+
+	/**
+	 * The profile of one organisation, or null when it has none or organisations are local.
+	 *
+	 * @param string $organisationUuid The organisation's uuid.
+	 *
+	 * @return array<string, mixed>|null The profile, with its `@self`.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function profileOf(string $organisationUuid): ?array {
+		$target = $this->profileTarget();
+		if ($target === null || $organisationUuid === '') {
+			return null;
+		}
+
+		$profiles = $this->profilesOf(uuids: [$organisationUuid], target: $target);
+
+		return ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles)[$organisationUuid] ?? null);
+	}//end profileOf()
+
+	/**
+	 * The uuids of the organisations, without duplicates.
+	 *
+	 * @param array<int, array<string, mixed>> $organisations The organisations.
+	 *
+	 * @return array<int, string> The uuids.
+	 */
+	private function uuidsOf(array $organisations): array {
+		$plan  = new OrganisationProfilePlan();
+		$uuids = [];
+		foreach ($organisations as $organisation) {
+			$uuid = $plan->idOf(object: $organisation);
+			if ($uuid !== null) {
+				$uuids[$uuid] = $uuid;
+			}
+		}
+
+		return array_values($uuids);
+	}//end uuidsOf()
+
+	/**
+	 * Where the profiles live, when organisations resolve to the shared organisation.
+	 *
+	 * @return array{register: int, schema: int}|null The catalogue register and the profile schema,
+	 *                                                or null while organisations are local or either is missing.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function profileTarget(): ?array {
+		try {
+			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
+			$shared       = (int) $schemaMapper->find(self::SHARED_SCHEMA)->getId();
+			if ($this->registerConfig->getSchemaIdForObjectType('organization') !== $shared) {
+				return null;
+			}
+
+			$profile  = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
+			$register = $this->registerConfig->getVoorzieningenRegisterId();
+		} catch (Throwable $e) {
+			$this->logger->debug('Organisation profiles: no profile schema to read', ['error' => $e->getMessage()]);
+			return null;
+		}
+
+		if ($register === null || $register === 0 || $profile === 0) {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $profile];
+	}//end profileTarget()
+
+	/**
+	 * The profiles referencing the organisations, as arrays.
+	 *
+	 * @param array<int, string>                $uuids  The organisation uuids.
+	 * @param array{register: int, schema: int} $target The catalogue register and the profile schema.
+	 *
+	 * @return array<int, array<string, mixed>> The profiles; empty when they cannot be read.
+	 */
+	private function profilesOf(array $uuids, array $target): array {
+		try {
+			$found = $this->registerConfig->getObjectService()?->searchObjects(
+				query: [
+					'@self'        => ['register' => $target['register'], 'schema' => $target['schema']],
+					'organization' => $uuids,
+					'_limit'       => max(count($uuids), 1) * 2,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('Organisation profiles could not be read', ['error' => $e->getMessage()]);
+			return [];
+		}
+
+		if (is_array($found) === false) {
+			return [];
+		}
+
+		$profiles = [];
+		foreach ($found as $profile) {
+			if (is_object($profile) === true && method_exists($profile, 'jsonSerialize') === true) {
+				$profile = $profile->jsonSerialize();
+			}
+
+			if (is_array($profile) === true) {
+				$profiles[] = $profile;
+			}
+		}
+
+		return $profiles;
+	}//end profilesOf()
+}//end class

@@ -265,7 +265,6 @@ OC.L10N.register(
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",
@@ -282,8 +281,10 @@ OC.L10N.register(
         "Reports": "Berichte",
         "Pick a report to open it.": "Wählen Sie einen Bericht, um ihn zu öffnen.",
         "Overlapping and ageing software across the portfolio.": "Überlappende und veraltete Software im Portfolio.",
-        "Store": "Store",
-        "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Installieren Sie Register, Schemata und Flows, die andere Organisationen veröffentlicht haben."
+        "Marketplace": "Store",
+        "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Installieren Sie Register, Schemata und Flows, die andere Organisationen veröffentlicht haben.",
+        "Anyone can read this pentest report, also without an account. Publish it publicly?": "Jeder kann diesen Pentest-Bericht lesen, auch ohne Konto. Öffentlich veröffentlichen?",
+        "Publish publicly": "Öffentlich veröffentlichen"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -38,6 +38,16 @@ class Organisation {
 	private ?string $parent = null;
 
 	/**
+	 * @var string|null
+	 */
+	private ?string $name = null;
+
+	/**
+	 * @var string|null
+	 */
+	private ?string $slug = null;
+
+	/**
 	 * @var bool
 	 */
 	private bool $active = true;
@@ -75,6 +85,38 @@ class Organisation {
 	}//end getUuid()
 
 	/**
+	 * @param string|null $name The name.
+	 *
+	 * @return void
+	 */
+	public function setName(?string $name): void {
+		$this->name = $name;
+	}//end setName()
+
+	/**
+	 * @return string|null
+	 */
+	public function getName(): ?string {
+		return $this->name;
+	}//end getName()
+
+	/**
+	 * @param string|null $slug The slug.
+	 *
+	 * @return void
+	 */
+	public function setSlug(?string $slug): void {
+		$this->slug = $slug;
+	}//end setSlug()
+
+	/**
+	 * @return string|null
+	 */
+	public function getSlug(): ?string {
+		return $this->slug;
+	}//end getSlug()
+
+	/**
 	 * @param string|null $parent The parent uuid.
 	 *
 	 * @return static
@@ -106,5 +148,30 @@ class Organisation {
 	public function isActive(): bool {
 		return $this->active;
 	}//end isActive()
+
+	/**
+	 * @var array<int, string>
+	 */
+	private array $users = [];
+
+	/**
+	 * @param array<int, string> $users The member user ids.
+	 *
+	 * @return void
+	 */
+	public function setUsers(array $users): void {
+		$this->users = $users;
+	}//end setUsers()
+
+	/**
+	 * Same check as OpenRegister's Organisation::hasUser().
+	 *
+	 * @param string $userId The user id.
+	 *
+	 * @return bool
+	 */
+	public function hasUser(string $userId): bool {
+		return in_array($userId, $this->users);
+	}//end hasUser()
 
 }//end class

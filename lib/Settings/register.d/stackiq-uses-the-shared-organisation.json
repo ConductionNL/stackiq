@@ -1,0 +1,569 @@
+{
+  "x-stackiq-fragment": {
+    "change": "stackiq-uses-the-shared-organisation",
+    "task": "4.2",
+    "note": "Additive (decision 30 Nov 2026 10:08Z, option a): nothing reads this schema yet; 4.3 repoints the readers, and the local `organization` schema keeps answering through the CatalogueLocator fallback until an administrator runs 4.4 (organisations:adopt + schemas:prune-retired). Public read rules matching on `type` stay on `organization`: type is in the identity facet, so the profile cannot match on it; 4.3 decides how the public municipality/collaboration listing reads the projection's type."
+  },
+  "components": {
+    "registers": {
+      "stackiq": {
+        "schemas": [
+          "catalogOrganization"
+        ],
+        "configuration": {
+          "schemas": {
+            "catalogOrganization": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "catalogOrganization": {
+        "slug": "catalogOrganization",
+        "title": "Organisation profile",
+        "x-schema-org": "schema:Organization",
+        "description": "What the catalogue records about an organisation beyond its identity: its Contacts entry, contact persons, participations, collaboration type, catalogue status, publication dates, merge tombstone, registration details and ArchiMate round-trip XML. The identity facet is OpenRegister's shared organisation (nc-organisation), referenced by `organization`; this schema carries only the properties that projection has no column for.",
+        "version": "0.1.0",
+        "icon": "OfficeBuildingOutline",
+        "required": [
+          "organization"
+        ],
+        "archive": [],
+        "source": "internal",
+        "hardValidation": false,
+        "immutable": false,
+        "searchable": true,
+        "maxDepth": 0,
+        "exportable": true,
+        "authorization": {
+          "create": [
+            "vng-raadpleger",
+            "software-catalog-users",
+            "software-catalog-admins",
+            "organisaties-beheerder",
+            "organisatie-beheerder",
+            "gebruik-raadpleger",
+            "gebruik-beheerder",
+            "functioneel-beheerder",
+            "ambtenaar",
+            "aanbod-beheerder"
+          ],
+          "read": [
+            {
+              "group": "gebruik-beheerder",
+              "match": {
+                "_organisation": "$organisation"
+              }
+            },
+            {
+              "group": "public",
+              "match": {
+                "publicationDate": {
+                  "$lte": "$now"
+                }
+              },
+              "crossOrganisation": true
+            },
+            {
+              "group": "aanbod-beheerder",
+              "match": {
+                "_organisation": "$organisation"
+              }
+            },
+            {
+              "group": "public",
+              "match": {
+                "registeredBy": "Supplier",
+                "status": "Active"
+              },
+              "crossOrganisation": true
+            }
+          ],
+          "update": [
+            "aanbod-beheerder",
+            "ambtenaar",
+            "functioneel-beheerder",
+            "gebruik-beheerder",
+            "gebruik-raadpleger",
+            "organisatie-beheerder",
+            "organisaties-beheerder",
+            "software-catalog-admins",
+            "software-catalog-users",
+            "vng-raadpleger"
+          ],
+          "delete": [
+            "aanbod-beheerder",
+            "vng-raadpleger",
+            "software-catalog-users",
+            "software-catalog-admins",
+            "organisaties-beheerder",
+            "organisatie-beheerder",
+            "gebruik-raadpleger",
+            "gebruik-beheerder",
+            "functioneel-beheerder",
+            "ambtenaar"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "organization",
+          "allowFiles": true,
+          "allowedTags": [
+            "Verklaring betaling sociale premies",
+            "Verklaring betaling belastingen",
+            "Bestuurdersverklaring",
+            "Uittreksel KvK",
+            "BTW-nummer bevestiging",
+            "Compliance verklaring",
+            "Jaarrekening",
+            "ISO-certificaten",
+            "Privacy verklaring",
+            "AVG compliance document",
+            "ESPD (Europees aanbestedingsdocument)",
+            "Integriteitsverklaring",
+            "Financiële capaciteitsverklaring",
+            "Technische capaciteitsverklaring",
+            "Kwaliteitscertificaten",
+            "Milieucertificaten",
+            "Verzekeringsbewijs",
+            "Beroepsaansprakelijkheidsverzekering",
+            "Referentieprojecten",
+            "VCA-certificaat",
+            "BRL-certificaten",
+            "CE-markering documenten",
+            "Aanbestedingsdocumentatie"
+          ],
+          "autoPublish": true,
+          "x-openregister-dedup": {
+            "blockingKeys": [],
+            "matchRules": [
+              {
+                "field": "organization",
+                "method": "exact",
+                "weight": 1
+              }
+            ],
+            "threshold": 0.7
+          },
+          "x-openregister-quality": {
+            "field": "qualityScore",
+            "statusField": "qualityStatus",
+            "rules": [
+              {
+                "type": "required",
+                "field": "organization",
+                "weight": 3
+              },
+              {
+                "type": "required",
+                "field": "contactsUid",
+                "weight": 3
+              },
+              {
+                "type": "required",
+                "field": "status",
+                "weight": 1
+              }
+            ],
+            "thresholds": {
+              "good": 0.8,
+              "fair": 0.5
+            }
+          },
+          "$comment-lifecycle": "🔴 THE STATE NAMES HERE ARE THE ENUM'S VALUES, NOT LABELS. #520 translated the status enum (Concept/Actief/Deactief -> Draft/Active/Inactive) and migrated the stored rows, but left this block in Dutch, so `initial`, `final` and every `from`/`to` named a value no row can hold: the initial state wrote an out-of-enum value and no transition could ever match. Nothing errors — a transition whose `from` matches nothing is simply never offered — so it reads as a lifecycle nobody uses.",
+          "x-openregister-lifecycle": {
+            "field": "status",
+            "initial": "Draft",
+            "final": [
+              "Inactive"
+            ],
+            "transitions": {
+              "activate": {
+                "from": [
+                  "Draft"
+                ],
+                "to": "Active",
+                "description": "Activate the organisation."
+              },
+              "deactivate": {
+                "from": [
+                  "Active"
+                ],
+                "to": "Inactive",
+                "description": "Deactivate the organisation."
+              },
+              "reactivate": {
+                "from": [
+                  "Inactive"
+                ],
+                "to": "Active",
+                "description": "Re-activate a deactivated organisation."
+              }
+            }
+          },
+          "linkedTypes": [
+            "contacts"
+          ]
+        },
+        "properties": {
+          "organization": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Organisation",
+            "description": "The organisation this profile belongs to: OpenRegister's shared organisation (nc-organisation), which holds the identity facet (name, description, summary, OIN, TOOI, RSIN, KvK, PKI, image, type, registration status). One profile per organisation.",
+            "$ref": "nc-organisation",
+            "objectConfiguration": {
+              "handling": "related-object"
+            },
+            "visible": true,
+            "facetable": false,
+            "order": 0
+          },
+          "xml": {
+            "description": "Original ArchiMate XML structure, kept for round-trip export fidelity.",
+            "type": "object",
+            "visible": false,
+            "order": 61,
+            "facetable": false,
+            "title": "ArchiMate XML",
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "contactsUid": {
+            "description": "Verwijzing (UID) naar de Nextcloud-contactpersoon van het type organisatie in het adresboek (OCP\\Contacts\\IManager). Identiteit (naam, e-mail, website, logo, CBS/KvK-code) leeft in Nextcloud Contacts; dit record bewaart alleen de catalogus-specifieke relatie/rol.",
+            "type": "string",
+            "visible": true,
+            "order": 0,
+            "maxLength": 255,
+            "facetable": false,
+            "title": "Contact-UID",
+            "example": "Bijvoorbeeld: 3f2b0c5e-1234-4a9b-8c1d-9f0e1a2b3c4d",
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "contactpersonen": {
+            "description": "De contactpersoon van de organisatie",
+            "type": "array",
+            "visible": true,
+            "order": 4,
+            "inversedBy": "",
+            "$ref": "#/components/schemas/contactPerson",
+            "x-relation-filter": {
+              "organization": "@objectId"
+            },
+            "items": {
+              "cascadeDelete": false,
+              "$ref": "#/components/schemas/contactPerson",
+              "type": "object",
+              "objectConfiguration": {
+                "handling": "related-object"
+              },
+              "inversedBy": "organization"
+            },
+            "objectConfiguration": {
+              "handling": null,
+              "schema": ""
+            },
+            "fileConfiguration": {
+              "handling": "ignore",
+              "allowedMimeTypes": [],
+              "location": "",
+              "maxSize": 0
+            },
+            "oneOf": [],
+            "facetable": false,
+            "title": "Contact persons",
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "deelnames": {
+            "description": "Deelnames van deze organisatie in andere organisaties",
+            "type": "array",
+            "visible": true,
+            "order": 5,
+            "inversedBy": "",
+            "$ref": "nc-organisation",
+            "items": {
+              "cascadeDelete": false,
+              "$ref": "nc-organisation",
+              "type": "object",
+              "objectConfiguration": {
+                "handling": "related-object"
+              }
+            },
+            "objectConfiguration": {
+              "handling": "nested-object",
+              "schema": ""
+            },
+            "fileConfiguration": {
+              "handling": "ignore",
+              "allowedMimeTypes": [],
+              "location": "",
+              "maxSize": 0
+            },
+            "oneOf": [],
+            "facetable": false,
+            "title": "Participations"
+          },
+          "participants": {
+            "description": "Deelnemers in deze organisatie",
+            "type": "array",
+            "visible": true,
+            "order": 6,
+            "inversedBy": "",
+            "$ref": "nc-organisation",
+            "items": {
+              "cascadeDelete": false,
+              "$ref": "nc-organisation",
+              "type": "object",
+              "objectConfiguration": {
+                "handling": "related-object"
+              },
+              "inversedBy": "deelnames"
+            },
+            "objectConfiguration": {
+              "handling": "nested-object",
+              "schema": ""
+            },
+            "fileConfiguration": {
+              "handling": "ignore",
+              "allowedMimeTypes": [],
+              "location": "",
+              "maxSize": 0
+            },
+            "oneOf": [],
+            "facetable": false,
+            "title": "Participants",
+            "writeBack": true,
+            "removeAfterWriteBack": false
+          },
+          "status": {
+            "description": "Geeft aan of de VNG de organisatie positief beoordeeld heeft voor toegang tot de Softwarecatalogus",
+            "title": "Status",
+            "type": "string",
+            "default": "Draft",
+            "visible": false,
+            "hideOnCollection": true,
+            "facetable": false,
+            "order": 17,
+            "inversedBy": "",
+            "$ref": "",
+            "objectConfiguration": {
+              "handling": "nested-object",
+              "schema": ""
+            },
+            "fileConfiguration": {
+              "handling": "ignore",
+              "allowedMimeTypes": [],
+              "location": "",
+              "maxSize": 0
+            },
+            "oneOf": [],
+            "enum": [
+              "Draft",
+              "Active",
+              "Inactive",
+              "merged"
+            ]
+          },
+          "mergedInto": {
+            "description": "Organisation-merge tombstone: the target organisation UUID this organisation was merged into. Set only when status equals 'samengevoegd'; absent/null on every organisation that has never been a merge source.",
+            "title": "Merged with",
+            "type": "string",
+            "visible": false,
+            "hideOnCollection": true,
+            "hideOnForm": true,
+            "facetable": false,
+            "order": 52,
+            "maxLength": 255,
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "publicationDate": {
+            "description": "Publication date as open data. Anonymous (public) readers can see this organisation profile once publicatiedatum is set and not in the future. Set by the open-data publish action; cleared by depublish.",
+            "type": "string",
+            "format": "date-time",
+            "visible": true,
+            "order": 50,
+            "facetable": false,
+            "title": "Publication date"
+          },
+          "depublicationDate": {
+            "description": "Depublication date. When set (and not in the future) the organisation is withdrawn from the open-data surface. Set by the depublish action.",
+            "type": "string",
+            "format": "date-time",
+            "visible": true,
+            "order": 51,
+            "facetable": false,
+            "title": "Unpublication date"
+          },
+          "samenwerkingtype": {
+            "description": "Type samenwerking van de organisatie",
+            "title": "Collaboration type",
+            "type": "string",
+            "visible": false,
+            "facetable": true,
+            "order": 14,
+            "inversedBy": "",
+            "$ref": "",
+            "objectConfiguration": {
+              "handling": "nested-object",
+              "schema": ""
+            },
+            "fileConfiguration": {
+              "handling": "ignore",
+              "allowedMimeTypes": [],
+              "location": "",
+              "maxSize": 0
+            },
+            "oneOf": [],
+            "enum": [
+              "Implementing organisation",
+              "Social Domain collaboration",
+              "Shared Service Center",
+              "Environmental agency",
+              "ICT (for example Shared Service Center)",
+              "Municipal reorganisation (planned)",
+              "Joint Arrangement (collaboration across multiple domains)",
+              "Joint Arrangement",
+              "DVO",
+              "Central municipality arrangement",
+              "Tax collaboration",
+              "Operations organisation",
+              "Archive service (regional)",
+              "Administrative merger"
+            ],
+            "x-openregister-dependent-values": {
+              "controlledBy": "type",
+              "allowed": {
+                "Municipality": [],
+                "Supplier": [],
+                "Collaboration": [
+                  "Implementing organisation",
+                  "Social Domain collaboration",
+                  "Shared Service Center",
+                  "Environmental agency",
+                  "ICT (for example Shared Service Center)",
+                  "Municipal reorganisation (planned)",
+                  "Joint Arrangement (collaboration across multiple domains)",
+                  "Joint Arrangement",
+                  "DVO",
+                  "Central municipality arrangement",
+                  "Tax collaboration",
+                  "Operations organisation",
+                  "Archive service (regional)",
+                  "Administrative merger"
+                ],
+                "Community": []
+              }
+            }
+          },
+          "registeredBy": {
+            "description": "Technische property die wordt gebruikt voor RBAC-doeleinden (toegangsbeheer op basis van partijtype)",
+            "type": "string",
+            "order": 18,
+            "facetable": true,
+            "title": "Registered by",
+            "visible": false,
+            "hideOnForm": true,
+            "enum": [
+              "Municipality",
+              "Application",
+              "Collaboration",
+              "Supplier"
+            ]
+          },
+          "inhabitants": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Inhabitants",
+            "description": "The number of inhabitants the organisation serves, used to compare it with organisations of a similar size. Leave empty when it does not apply.",
+            "visible": true,
+            "order": 23
+          },
+          "legacyId": {
+            "type": "string",
+            "title": "Previous catalogue id",
+            "description": "The id this organisation had in the previous Softwarecatalogus. A repeated import of the same export matches on it. Set by the import; only a Nextcloud admin can change it.",
+            "maxLength": 100,
+            "visible": true,
+            "facetable": false,
+            "hideOnCollection": true,
+            "authorization": {
+              "update": [
+                "admin"
+              ]
+            },
+            "order": 90
+          },
+          "website": {
+            "type": "string",
+            "format": "url",
+            "title": "Website",
+            "description": "The organisation's website.",
+            "maxLength": 500,
+            "visible": true,
+            "order": 19
+          },
+          "registrationNumber": {
+            "type": "string",
+            "title": "KvK number or OIN",
+            "description": "The number the organisation registered with: a KvK number (8 digits) or an OIN (20 digits), for the reviewing administrator.",
+            "pattern": "^(\\d{8}|\\d{20})$",
+            "visible": true,
+            "hideOnCollection": true,
+            "order": 20,
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "registrationContactName": {
+            "type": "string",
+            "title": "Registered by",
+            "description": "The person who registered the organisation, for the reviewing administrator.",
+            "maxLength": 200,
+            "visible": true,
+            "hideOnCollection": true,
+            "order": 21,
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          },
+          "registrationContactEmail": {
+            "type": "string",
+            "format": "email",
+            "title": "E-mail of the registering person",
+            "description": "Where the reviewing administrator sends the activation. Not shown to anonymous readers.",
+            "maxLength": 320,
+            "visible": true,
+            "hideOnCollection": true,
+            "order": 22,
+            "authorization": {
+              "read": [
+                "authenticated"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

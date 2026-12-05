@@ -191,7 +191,7 @@ async function submitReview(
 
 /** Open the admin settings page and wait for the review moderation queue. */
 async function openReviewQueue(page: Page) {
-	await page.goto('/index.php/settings/admin/stackiq', {
+	await page.goto('/index.php/settings/admin/stackiq#access', {
 		waitUntil: 'domcontentloaded',
 	})
 	const queue = page
@@ -403,7 +403,7 @@ test('reviews: moderation reuses the ONE queue component, and the organisatie qu
 	page,
 }) => {
 	const bag = collectAppErrors(page)
-	await page.goto('/index.php/settings/admin/stackiq', {
+	await page.goto('/index.php/settings/admin/stackiq#access', {
 		waitUntil: 'domcontentloaded',
 	})
 
