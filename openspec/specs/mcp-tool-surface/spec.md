@@ -8,10 +8,12 @@ Stackiq exposes the software catalogue to AI clients over OpenRegister's MCP ser
 
 ### Requirement: Software Catalog MUST register a hand-written MCP tool provider
 The app SHALL ship `OCA\Stackiq\Mcp\StackiqToolProvider`
-implementing `OCA\OpenRegister\Mcp\IMcpToolProvider`, registered under the
-DI alias `OCA\OpenRegister\Mcp\IMcpToolProvider::stackiq`
-(mirroring decidesk's registrar at
-`decidesk/lib/AppInfo/Registrar/DomainServiceRegistrar.php:121`). The
+implementing `OCA\OpenRegister\Mcp\IMcpToolProvider`, announced on
+OpenRegister's `RegisterMcpToolProvidersEvent` by
+`OCA\Stackiq\Mcp\McpProviderListener` (OpenRegister change
+`or-mcp-registration-event`). Only when that event class is absent (an older
+OpenRegister) does the app register the DI alias
+`OCA\OpenRegister\Mcp\IMcpToolProvider::stackiq` instead. The
 provider MUST be a dispatcher only: it owns the tool catalogue (a constant
 descriptor table unit tests can assert as a fixture, per
 `DecideskToolProvider::TOOL_DESCRIPTORS`) and routes tool ids to handler
@@ -20,9 +22,8 @@ namespaced `stackiq.{toolName}`.
 
 #### Scenario: The provider is discoverable through OpenRegister
 - GIVEN this change applied and the app enabled
-- WHEN OpenRegister resolves registered `IMcpToolProvider` aliases
-- THEN `IMcpToolProvider::stackiq` MUST resolve to
-  `StackiqToolProvider`
+- WHEN OpenRegister dispatches `RegisterMcpToolProvidersEvent`
+- THEN the listener MUST register `StackiqToolProvider` on it
 - AND its listed tools MUST all carry ids starting with `stackiq.`
 - @e2e exclude DI-resolution assertion; asserted by PHPUnit bootstrapping
   the container
