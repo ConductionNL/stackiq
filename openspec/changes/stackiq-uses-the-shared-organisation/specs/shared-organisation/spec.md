@@ -143,6 +143,7 @@ the record that stores it.
 - **WHEN** a reader asks for the organisation's register
 - **THEN** it gets OpenRegister's `directory` register, which serves the projection, not this app's register
 - **AND** with a local organisation schema, or without a `directory` register, the register is the one it was before.
+- **AND** the voorzieningen register, which every catalogue object lives in, stays this app's register.
 
 #### Scenario: A write goes to where each property lives
 
