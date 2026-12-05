@@ -221,7 +221,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @return array<string, integer> The number of objects per schema slug, empty when there are none.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	private static function objectsPerSchema(array $data): array {
 		$objects = ($data['components']['objects'] ?? null);

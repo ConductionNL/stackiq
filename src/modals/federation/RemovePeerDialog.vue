@@ -6,7 +6,7 @@
   - SkSettingsExchange): the peer, and what happens. Own file per
   - ADR-012; the federation section removes the peer on `confirm`.
   -
-  - @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+  - @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
   -->
 <template>
 	<NcDialog
@@ -41,7 +41,7 @@ import { defineComponent } from 'vue'
 /**
  * Confirmation before a federation peer is removed.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
  */
 export default defineComponent({
 	name: 'RemovePeerDialog',

@@ -884,7 +884,7 @@ export default {
 		 * Open the exchange-file picker: the board's "Import file" button.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		openFilePicker() {
 			if (this.$refs.fileInput) {
@@ -898,7 +898,7 @@ export default {
 		 *
 		 * @param {Event} event - File input change event
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		async importPickedFile(event) {
 			this.handleFileSelect(event)

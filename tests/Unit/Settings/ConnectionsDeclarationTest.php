@@ -250,7 +250,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	public function testEverySettingsLinkPointsAtATabThatHoldsItsSection(): void {
 		$page = (string) file_get_contents($this->root() . '/src/views/settings/StackiqSettings.vue');

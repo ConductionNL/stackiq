@@ -8,7 +8,7 @@
  * how many objects the shipped one carries, loads it through the setup
  * action the wizard posts, and offers nothing when no dataset ships.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

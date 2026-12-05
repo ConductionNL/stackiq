@@ -7,7 +7,7 @@
  * SkSettingsData): the schedule, the last run, the next run and the last
  * run's result, from what `GET /api/sync/status` answers.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 
 import axios from '@nextcloud/axios'
@@ -20,7 +20,7 @@ import { generateUrl } from '@nextcloud/router'
  * @return {Promise<{interval: number, enabled: boolean, lastRun: object|null}>}
  * @throws {Error} With the server's message when the request fails.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 export async function fetchSyncFacts() {
 	try {
@@ -51,7 +51,7 @@ function parseServerTime(value) {
  * @param {number} seconds The interval.
  * @return {string}
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 export function scheduleLabel(seconds) {
 	const value = Number(seconds) || 0
@@ -74,7 +74,7 @@ export function scheduleLabel(seconds) {
  * @param {string} [locale] The locale for the time and the numbers.
  * @return {string}
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 export function lastRunLine(lastRun, locale = getLanguage()) {
 	const finished = parseServerTime(lastRun?.finishedAt)
@@ -105,7 +105,7 @@ export function lastRunLine(lastRun, locale = getLanguage()) {
  * @param {string} [locale] The locale for the time.
  * @return {string}
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 export function nextRunLine(facts, locale = getLanguage()) {
 	if (!facts?.enabled) {
@@ -125,7 +125,7 @@ export function nextRunLine(facts, locale = getLanguage()) {
  * @param {object|null} lastRun The last run record.
  * @return {string}
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
  */
 export function resultLine(lastRun) {
 	if (!lastRun || lastRun.entitiesCreated === undefined) {

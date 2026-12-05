@@ -123,7 +123,7 @@ export async function checkRoundTrip(file, mode) {
  * @return {Promise<object|null>}
  * @throws {Error} With the server's message when the request fails.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
  */
 export async function fetchLastRoundTrip() {
 	try {
@@ -143,7 +143,7 @@ export async function fetchLastRoundTrip() {
  * @param {string} [locale] The locale for the date and the numbers; the user's language by default.
  * @return {string}
  *
- * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
  */
 export function roundTripLine(report, locale = getLanguage()) {
 	if (!report?.checkedAt) {

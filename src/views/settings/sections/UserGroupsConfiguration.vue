@@ -565,7 +565,7 @@ export default {
 	computed: {
 		/**
 		 * @return {boolean} Whether this part draws the three group lists.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		showsGroups() {
 			return this.part !== 'roles'
@@ -573,7 +573,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether this part draws the role mapping.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		showsRoles() {
 			return this.part !== 'groups'
@@ -581,7 +581,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether this part needs sub-tabs (more than one panel).
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		tabbed() {
 			return this.part !== 'roles'
@@ -589,7 +589,7 @@ export default {
 
 		/**
 		 * @return {Array<{key: string, title: string}>} The sub-tabs of this part.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		subTabs() {
 			const tabs = [
@@ -602,7 +602,7 @@ export default {
 
 		/**
 		 * @return {string} The card title: the board's Rollen en groepen on Access.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		sectionName() {
 			const names = {
@@ -614,7 +614,7 @@ export default {
 
 		/**
 		 * @return {string} The card subtitle.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		sectionDescription() {
 			const descriptions = {
@@ -756,7 +756,7 @@ export default {
 		 *
 		 * @param {string} role The catalogue role.
 		 * @return {string} The sentence, or '' for a role this page does not know.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		roleMay(role) {
 			const may = {

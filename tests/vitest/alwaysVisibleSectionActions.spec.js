@@ -9,7 +9,7 @@
  * be placed absolutely at the card's top right, which in a half-width card of
  * the admin tabs ran them over the title and into the neighbouring card.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 
 import { mount } from '@vue/test-utils'

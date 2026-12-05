@@ -24,7 +24,7 @@ import Save from 'vue-material-design-icons/ContentSave.vue'
  * A settings section's Save button: primary, with a spinner while it saves.
  * One component, so a section can place it in its title row or its footer.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'SectionSaveButton',
