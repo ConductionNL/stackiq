@@ -111,6 +111,8 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$this->settings = $this->createMock(SettingsService::class);
 		$this->settings->method('getVoorzieningenConfig')->willReturn($config);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(20);
+		// The organisation lives in the register its schema resolves to (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(isset($config['register']) ? (int) $config['register'] : null);
 
 		return new AangebodenGebruikService(
 			config: $this->createMock(IAppConfig::class),
