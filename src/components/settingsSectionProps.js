@@ -8,6 +8,8 @@
  * @spec openspec/specs/fe-shell-navigation/spec.md
  */
 
+import { translate as t } from '@nextcloud/l10n'
+
 export const settingsSectionProps = {
 	/**
 	 * Section name
@@ -62,7 +64,7 @@ export const settingsSectionProps = {
 	 */
 	saveButtonText: {
 		type: String,
-		default: 'Save',
+		default: () => t('stackiq', 'Save'),
 	},
 
 	/**
@@ -70,7 +72,7 @@ export const settingsSectionProps = {
 	 */
 	refreshButtonText: {
 		type: String,
-		default: 'Refresh',
+		default: () => t('stackiq', 'Refresh'),
 	},
 
 	/**

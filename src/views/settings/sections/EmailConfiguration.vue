@@ -360,11 +360,10 @@
 				data-testid="email-templates-panel">
 				<div class="email-templates-section">
 					<h3 v-if="part !== 'templates'">
-						Email Templates
+						{{ t('stackiq', 'Email templates') }}
 					</h3>
 					<p>
-						Customize email templates for different types of
-						notifications
+						{{ t('stackiq', 'The mails for registration, activation, new accounts and password reset.') }}
 					</p>
 
 					<div class="template-tabs">
@@ -387,7 +386,7 @@
 								<h4>{{ getActiveTemplateName() }}</h4>
 								<p>{{ getActiveTemplateDescription() }}</p>
 								<div class="available-variables">
-									<h5>Available Variables:</h5>
+									<h5>{{ t('stackiq', 'Available variables') }}</h5>
 									<div class="variables-list">
 										<!-- A real button rather than a clickable span: this inserts a
 										     template variable into the editor, so it is a control, and
@@ -411,14 +410,14 @@
 
 							<NcTextArea
 								:modelValue="getActiveTemplateContent()"
-								placeholder="Enter your template content here..."
-								label="Template Content"
+								:placeholder="t('stackiq', 'Enter the template text here…')"
+								:label="t('stackiq', 'Template text')"
 								rows="15"
 								@update:modelValue="updateTemplateContent($event)" />
 
 							<div class="template-actions">
 								<NcButton variant="secondary" @click="resetTemplate">
-									Reset to Default
+									{{ t('stackiq', 'Reset to default') }}
 								</NcButton>
 								<NcButton
 									variant="primary"
@@ -430,7 +429,7 @@
 											:size="20" />
 										<Save v-else :size="20" />
 									</template>
-									Save Template
+									{{ t('stackiq', 'Save template') }}
 								</NcButton>
 							</div>
 
@@ -621,59 +620,63 @@ const INITIAL_STATE = {
 
 /**
  * The email templates an administrator can edit, with the variables each
- * one offers.
+ * one offers; the labels in the reader's language.
+ *
+ * @return {Array<{key: string, name: string, description: string, variables: object}>}
  */
-const AVAILABLE_TEMPLATES = [
-	{
-		key: 'organization_registration',
-		name: 'Organization Registration',
-		description: 'Email sent when a new organization is registered',
-		variables: {
-			'organization.name': 'Name of the organization',
-			'organization.email': 'Organization contact email',
-			'organization.website': 'Organization website',
-			'user.name': 'Name of the registering user',
-			'user.email': 'Email of the registering user',
-			activation_url: 'URL to activate the organization',
+function availableTemplateDefinitions() {
+	return [
+		{
+			key: 'organization_registration',
+			name: t('stackiq', 'Registration'),
+			description: t('stackiq', 'Email sent when a new organisation is registered'),
+			variables: {
+				'organization.name': t('stackiq', 'Name of the organisation'),
+				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'organization.website': t('stackiq', 'Website of the organisation'),
+				'user.name': t('stackiq', 'Name of the registering user'),
+				'user.email': t('stackiq', 'Email of the registering user'),
+				activation_url: t('stackiq', 'Address to activate the organisation'),
+			},
 		},
-	},
-	{
-		key: 'organization_activation',
-		name: 'Organization Activation',
-		description: 'Email sent when an organization is activated',
-		variables: {
-			'organization.name': 'Name of the organization',
-			'organization.email': 'Organization contact email',
-			'user.name': 'Name of the contact person',
-			'user.email': 'Email of the contact person',
-			login_url: 'URL to log into the system',
+		{
+			key: 'organization_activation',
+			name: t('stackiq', 'Activation'),
+			description: t('stackiq', 'Email sent when an organisation is activated'),
+			variables: {
+				'organization.name': t('stackiq', 'Name of the organisation'),
+				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'user.name': t('stackiq', 'Name of the contact person'),
+				'user.email': t('stackiq', 'Email of the contact person'),
+				login_url: t('stackiq', 'Address to log in'),
+			},
 		},
-	},
-	{
-		key: 'user_creation',
-		name: 'User Creation',
-		description: 'Email sent when a new user account is created',
-		variables: {
-			'user.name': 'Name of the new user',
-			'user.email': 'Email of the new user',
-			'user.username': 'Username for the new account',
-			'organization.name': "Name of the user's organization",
-			login_url: 'URL to log into the system',
-			password_reset_url: 'URL to set initial password',
+		{
+			key: 'user_creation',
+			name: t('stackiq', 'New account'),
+			description: t('stackiq', 'Email sent when a new user account is created'),
+			variables: {
+				'user.name': t('stackiq', 'Name of the new user'),
+				'user.email': t('stackiq', 'Email of the new user'),
+				'user.username': t('stackiq', 'Username of the new account'),
+				'organization.name': t('stackiq', 'Name of the user\'s organisation'),
+				login_url: t('stackiq', 'Address to log in'),
+				password_reset_url: t('stackiq', 'Address to set the first password'),
+			},
 		},
-	},
-	{
-		key: 'password_reset',
-		name: 'Password Reset',
-		description: 'Email sent for password reset requests',
-		variables: {
-			'user.name': 'Name of the user',
-			'user.email': 'Email of the user',
-			reset_url: 'URL to reset the password',
-			expiry_time: 'When the reset link expires',
+		{
+			key: 'password_reset',
+			name: t('stackiq', 'Forgotten password'),
+			description: t('stackiq', 'Email sent when someone asks to reset their password'),
+			variables: {
+				'user.name': t('stackiq', 'Name of the user'),
+				'user.email': t('stackiq', 'Email of the user'),
+				reset_url: t('stackiq', 'Address to reset the password'),
+				expiry_time: t('stackiq', 'When the reset link expires'),
+			},
 		},
-	},
-]
+	]
+}
 
 export default {
 	name: 'EmailConfiguration',
@@ -719,7 +722,7 @@ export default {
 		return {
 			...INITIAL_STATE,
 			activeTab: this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
-			availableTemplates: structuredClone(AVAILABLE_TEMPLATES),
+			availableTemplates: availableTemplateDefinitions(),
 
 			templates: {},
 		}

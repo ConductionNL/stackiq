@@ -254,11 +254,11 @@ describe('EmailConfiguration mounted', () => {
 		expect(wrapper.find('.template-info h4').text()).toBe(other.name)
 		expect(editor().props('modelValue')).toBe('')
 
-		await button(wrapper, 'Reset to Default').trigger('click')
+		await button(wrapper, 'Reset to default').trigger('click')
 		await flushPromises()
 		expect(editor().props('modelValue')).toBe('Standaardtekst')
 
-		await button(wrapper, 'Save Template').trigger('click')
+		await button(wrapper, 'Save template').trigger('click')
 		await flushPromises()
 		expect(http.post).toHaveBeenCalledWith(
 			expect.stringContaining('/apps/stackiq/api/email/templates/' + other.key),

@@ -101,13 +101,13 @@ describe('CronjobConfiguration mounted', () => {
 			.toEqual(['Gemeente A', 'Gemeente A,Gemeente B', undefined])
 		expect([sync.find('.config-status').classes('success'), sync.find('[data-testid="ok"]').exists(), sync.find('.status-text').text()])
 			.toEqual([true, true, 'Configured - Job will run with proper authorization'])
-		expect([button(sync, 'Save Configuration').attributes('disabled'), button(sync, 'Run Now').attributes('disabled')]).toEqual([undefined, undefined])
+		expect([button(sync, 'Save').attributes('disabled'), button(sync, 'Run Now').attributes('disabled')]).toEqual([undefined, undefined])
 
 		expect([mail.find('[data-testid="switch"]').text(), mail.find('[data-testid="org"]').attributes('disabled'), mail.find('[data-testid="org"]').attributes('data-value')])
 			.toEqual(['Disabled', '', ''])
 		expect([mail.find('.config-status').classes('warning'), mail.find('[data-testid="alert"]').exists(), mail.find('.status-text').text()])
 			.toEqual([true, true, 'Not configured - Job may encounter RBAC errors'])
-		expect([button(mail, 'Save Configuration').attributes('disabled'), button(mail, 'Run Now').attributes('disabled')]).toEqual(['', ''])
+		expect([button(mail, 'Save').attributes('disabled'), button(mail, 'Run Now').attributes('disabled')]).toEqual(['', ''])
 	})
 
 	it('saves the job with its switch flipped, and saves a newly chosen organisation', async () => {
@@ -120,8 +120,8 @@ describe('CronjobConfiguration mounted', () => {
 		expect(mail().find('[data-testid="org"]').attributes('disabled')).toBeUndefined()
 
 		await mail().find('[data-testid="org"]').setValue('1')
-		expect(button(mail(), 'Save Configuration').attributes('disabled')).toBeUndefined()
-		await button(mail(), 'Save Configuration').trigger('click')
+		expect(button(mail(), 'Save').attributes('disabled')).toBeUndefined()
+		await button(mail(), 'Save').trigger('click')
 		await flushPromises()
 		expect(http.post).toHaveBeenLastCalledWith('/index.php/apps/stackiq/api/settings/cronjobs', { jobId: 'mail', organisationUuid: 'u2', enabled: true })
 		expect(dialogs.showSuccess).toHaveBeenLastCalledWith('Cronjob configuration saved')
@@ -143,14 +143,14 @@ describe('CronjobConfiguration mounted', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Background job executed successfully')
 	})
 
-	it('shows Saving... on the card being saved', async () => {
+	it('shows Saving… on the card being saved', async () => {
 		const wrapper = await mountSection()
 		wrapper.vm.savingJob = 'sync'
 		await wrapper.vm.$nextTick()
 		const save = cards(wrapper)[0].findAll('button')[0]
 		expect([save.text(), save.attributes('disabled'), save.find('[data-testid="spinner"]').exists(), cards(wrapper)[0].find('[data-testid="org"]').attributes('disabled')])
-			.toEqual(['Saving...', '', true, ''])
-		expect(cards(wrapper)[1].findAll('button')[0].text()).toBe('Save Configuration')
+			.toEqual(['Saving…', '', true, ''])
+		expect(cards(wrapper)[1].findAll('button')[0].text()).toBe('Save')
 	})
 
 	it('shows the empty state without jobs, and reloads on refresh', async () => {

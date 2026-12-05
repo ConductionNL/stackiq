@@ -29,7 +29,6 @@
 		:saveInFooter="true"
 		:canSave="hasTimeWindowChanges"
 		:saving="savingConfig"
-		saveButtonText="Save Configuration"
 		:hasInfoContent="true"
 		@save="saveConfiguration">
 		<!-- Board SkSettingsData: the sync button in the card body, Save in
@@ -45,8 +44,8 @@
 				</template>
 				{{
 					selectedTimeWindow && selectedTimeWindow.value === 0
-						? 'Full Sync Now'
-						: 'Incremental Sync Now'
+						? t('stackiq', 'Full sync now')
+						: t('stackiq', 'Sync now')
 				}}
 			</NcButton>
 		</template>

@@ -31,7 +31,10 @@ function contract(component) {
 		const definition = component.props[name]
 		props[name] = {
 			type: definition.type.name,
-			default: definition.default ?? null,
+			// A factory default (a translated label) is recorded by its value.
+			default: typeof definition.default === 'function' && definition.type !== Function
+				? definition.default()
+				: definition.default ?? null,
 			required: definition.required === true,
 		}
 	}

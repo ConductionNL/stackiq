@@ -116,7 +116,7 @@ describe('OrganizationSynchronization mounted', () => {
 		const wrapper = await mountSection({ configured: true })
 		answer({ success: true, results: { entitiesCreated: 3, entitiesUpdated: 4, usersCreated: 1, usersUpdated: 2, duration: '2s', errors: [] } })
 		answer({ configured: true }) // the reload after a successful sync
-		await wrapper.findAll('button').find((b) => b.text().includes('Sync Now')).trigger('click')
+		await wrapper.findAll('button').find((b) => b.text().includes('Sync now')).trigger('click')
 		await flushPromises()
 		const result = wrapper.find('.sync-result')
 		expect([result.find('[data-note="success"]').exists(), result.find('[data-testid="ok"]').exists()]).toEqual([true, true])
@@ -130,7 +130,7 @@ describe('OrganizationSynchronization mounted', () => {
 		const wrapper = await mountSection({ configured: true })
 		answer({ success: true, results: { entitiesCreated: 0, entitiesUpdated: 0, usersCreated: 0, usersUpdated: 0, duration: '1s', errors: ['bad row 1', 'bad row 2'] } })
 		answer({ configured: true })
-		await wrapper.findAll('button').find((b) => b.text().includes('Sync Now')).trigger('click')
+		await wrapper.findAll('button').find((b) => b.text().includes('Sync now')).trigger('click')
 		await flushPromises()
 		const errors = wrapper.find('.sync-errors')
 		expect(errors.findAll('li').map((li) => li.text())).toEqual(['bad row 1', 'bad row 2'])
