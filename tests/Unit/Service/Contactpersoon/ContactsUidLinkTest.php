@@ -57,7 +57,10 @@ class ContactsUidLinkTest extends TestCase {
 		$link = new ContactsUidLink(profiles: $profiles);
 
 		self::assertTrue(condition: $link->organisationsOnProfile());
-		self::assertSame(expected: ['id' => 'org-1', 'contactsUid' => 'old'], actual: $link->read(data: ['id' => 'org-1'], uuid: 'org-1', target: self::ON_PROFILE));
+		self::assertSame(
+			expected: ['id' => 'org-1', 'contactsUid' => 'old'],
+			actual: $link->read(data: ['id' => 'org-1'], uuid: 'org-1', target: self::ON_PROFILE)
+		);
 		$link->save(objectService: $objects, data: ['contactsUid' => 'new'], uuid: 'org-1', target: self::ON_PROFILE);
 	}//end testOnTheProfileTheLinkIsReadAndWrittenThere()
 
@@ -74,7 +77,10 @@ class ContactsUidLinkTest extends TestCase {
 		$objects->expects($this->once())->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true): ObjectEntity {
 				self::assertSame(expected: ['contactsUid' => 'new'], actual: $object);
-				self::assertSame(expected: [2, 9, 'p-1', false, false], actual: [$options->target->register, $options->target->schema, $options->uuid, $_rbac, $_multitenancy]);
+				self::assertSame(
+					expected: [2, 9, 'p-1', false, false],
+					actual: [$options->target->register, $options->target->schema, $options->uuid, $_rbac, $_multitenancy]
+				);
 				return $this->createMock(originalClassName: ObjectEntity::class);
 			}
 		);
@@ -92,7 +98,7 @@ class ContactsUidLinkTest extends TestCase {
 	 */
 	public function testWithoutProfilesOrAUuidTheRecordIsSavedItself(): void {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$objects->expects($this->exactly(2))->method('saveObject')->willReturnCallback(
+		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				self::assertSame(expected: 7, actual: $options->target->register);
 				return $this->createMock(originalClassName: ObjectEntity::class);
