@@ -305,13 +305,15 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 	/**
 	 * An unknown organisation is reported without exporting; the register and
-	 * schema fall back to the configured voorzieningen ids.
+	 * schema fall back to the organisation schema's own register and id.
 	 *
 	 * @return void
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testOrganisationExportUnknownOrganisation(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(15);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(14);
+		$this->settings->method('getRegisterIdForObjectType')->willReturnMap([['organization', 15]]);
 		$this->objectService->expects($this->once())->method('find')
 			->with(...LegacyObjectArgs::with(method: 'find', expected: [
 				'id' => 'ghost',
@@ -337,7 +339,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 	 */
 	public function testOrganisationExportWithoutRegisterFails(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 
 		$this->assertSame(
 			['success' => false, 'error' => 'Organization register/schema not configured'],

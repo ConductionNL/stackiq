@@ -43,7 +43,8 @@
                 "settings.getVoorzieningenConfig"
             ],
             [
-                "settings.getVoorzieningenRegisterId"
+                "settings.getRegisterIdForObjectType",
+                "organization"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -80,7 +81,8 @@
                 "settings.getVoorzieningenConfig"
             ],
             [
-                "settings.getVoorzieningenRegisterId"
+                "settings.getRegisterIdForObjectType",
+                "organization"
             ],
             [
                 "settings.getSchemaIdForObjectType",

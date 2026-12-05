@@ -166,6 +166,7 @@ class OrganizationHandler {
 	 *
 	 * @return string|null The group ID or null if failed
 	 * @spec   openspec/specs/sc-handlers/spec.md
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function ensureOrganizationGroup(object $organizationObject, array &$objectData): ?string {
 		$groupProperty = $objectData['group'] ?? '';
@@ -188,7 +189,7 @@ class OrganizationHandler {
 				// Save the updated organization with correct register/schema IDs.
 				$objectService = $this->getObjectService();
 				$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-				$registerId = $settingsService->getVoorzieningenRegisterId();
+				$registerId = $settingsService->getRegisterIdForObjectType('organization');
 				$organizationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 				if ($registerId === null || $organizationSchemaId === null) {

@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Tests\Unit\Command;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Command\OrganisationProfilesCommand;
+use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -69,6 +70,13 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 * @var bool
 	 */
 	public bool $profileImported = true;
+
+	/**
+	 * Whether OpenRegister is installed.
+	 *
+	 * @var bool
+	 */
+	public bool $openRegisterInstalled = true;
 
 	/**
 	 * Seed one local organisation without a profile and one with a partial profile.
@@ -185,6 +193,23 @@ class OrganisationProfilesCommandTest extends TestCase {
 		self::assertStringContainsString(needle: 're-import the stackiq register first', haystack: $tester->getDisplay());
 		self::assertSame(expected: 1, actual: $tester->getStatusCode());
 	}//end testAMissingProfileSchemaIsRefused()
+
+	/**
+	 * Without OpenRegister the run refuses before it asks the container for anything.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 */
+	public function testWithoutOpenRegisterTheRunIsRefused(): void {
+		$this->openRegisterInstalled = false;
+		$tester = $this->tester();
+		$tester->execute(['--apply' => true]);
+
+		self::assertSame(expected: [], actual: $this->saves);
+		self::assertStringContainsString(needle: 'OpenRegister is not installed', haystack: $tester->getDisplay());
+		self::assertSame(expected: 1, actual: $tester->getStatusCode());
+	}//end testWithoutOpenRegisterTheRunIsRefused()
 
 	/**
 	 * The command over fakes of the settings service, the schema mapper and the object service.
@@ -345,9 +370,19 @@ class OrganisationProfilesCommandTest extends TestCase {
 		];
 
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
-		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use ($services): object {
+				if ($this->openRegisterInstalled === false) {
+					self::fail(message: 'The container was asked for ' . $id . ' without OpenRegister.');
+				}
 
-		return new CommandTester(command: new OrganisationProfilesCommand(container: $container, logger: new NullLogger()));
+				return $services[$id];
+			}
+		);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager->method('isInstalled')->with('openregister')->willReturnCallback(fn (): bool => $this->openRegisterInstalled);
+
+		return new CommandTester(command: new OrganisationProfilesCommand(container: $container, logger: new NullLogger(), appManager: $appManager));
 	}//end tester()
 }//end class
 
