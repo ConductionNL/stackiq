@@ -54,13 +54,17 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *                                   `nc-organisation`, or null for a mapper
 	 *                                   that throws (no such schema).
 	 * @param bool        $openRegister  Whether OpenRegister is installed.
+	 * @param int|null    $directoryId   The id of OpenRegister's `directory`
+	 *                                   register, or null for a register
+	 *                                   mapper that throws.
 	 *
 	 * @return CatalogueLocator The service under test.
 	 */
 	private function makeService(
 		?string $localSchemaId,
 		?int $projectionId,
-		bool $openRegister=true
+		bool $openRegister=true,
+		?int $directoryId=null
 	): CatalogueLocator {
 		$voorzieningen = ['register' => '11'];
 		if ($localSchemaId !== null) {
@@ -90,7 +94,11 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			function (string $id) use ($projectionId): object {
+			function (string $id) use ($projectionId, $directoryId): object {
+				if ($id === 'OCA\OpenRegister\Db\RegisterMapper') {
+					return $this->registerMapper(directoryId: $directoryId);
+				}
+
 				if ($id !== 'OCA\OpenRegister\Db\SchemaMapper') {
 					throw new \RuntimeException('unexpected service '.$id);
 				}
@@ -145,6 +153,110 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		);
 
 	}//end makeService()
+
+	/**
+	 * A register mapper that answers `directory` with an id, or throws.
+	 *
+	 * @param int|null $directoryId The id, or null to throw.
+	 *
+	 * @return object The mapper.
+	 */
+	private function registerMapper(?int $directoryId): object {
+		return new class($directoryId) {
+
+			/**
+			 * @param int|null $directoryId The id, or null to throw.
+			 */
+			public function __construct(private ?int $directoryId) {
+			}
+
+			/**
+			 * @param string $slug The slug looked up.
+			 *
+			 * @return object The register.
+			 */
+			public function find(string $slug): object {
+				if ($this->directoryId === null || $slug !== 'directory') {
+					throw new \RuntimeException('register not found');
+				}
+
+				return new class($this->directoryId) {
+
+					/**
+					 * @param int $id The register id.
+					 */
+					public function __construct(private int $id) {
+					}
+
+					/**
+					 * @return int The register id.
+					 */
+					public function getId(): int {
+						return $this->id;
+					}
+				};
+			}
+		};
+
+	}//end registerMapper()
+
+	/**
+	 * On the shared projection an organisation lives in OpenRegister's
+	 * `directory` register: pairing this app's register with the projection's
+	 * schema finds nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testOnTheProjectionTheRegisterIsTheDirectory(): void {
+		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+
+		$this->assertSame(5, $service->getRegisterIdForObjectType('organization'));
+
+	}//end testOnTheProjectionTheRegisterIsTheDirectory()
+
+	/**
+	 * With a local schema the register stays this app's.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testWithALocalSchemaTheRegisterStaysThisApps(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: 777, directoryId: 5);
+
+		$this->assertSame(11, $service->getRegisterIdForObjectType('organization'));
+
+	}//end testWithALocalSchemaTheRegisterStaysThisApps()
+
+	/**
+	 * Without a `directory` register the lookup answers as it did before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testWithoutTheDirectoryTheLookupAnswersAsBefore(): void {
+		$service = $this->makeService(localSchemaId: null, projectionId: 777);
+
+		$this->assertSame(11, $service->getRegisterIdForObjectType('organization'));
+
+	}//end testWithoutTheDirectoryTheLookupAnswersAsBefore()
+
+	/**
+	 * Another object type never gets the directory register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testAnotherTypeNeverGetsTheDirectory(): void {
+		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+
+		$this->assertNotSame(5, $service->getRegisterIdForObjectType('contactPerson'));
+
+	}//end testAnotherTypeNeverGetsTheDirectory()
 
 	/**
 	 * An instance that still has its own organisation schema keeps resolving to

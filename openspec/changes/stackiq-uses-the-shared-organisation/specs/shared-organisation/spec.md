@@ -137,6 +137,13 @@ the record that stores it.
 - **WHEN** it is joined
 - **THEN** it is returned unchanged, in its place in the list.
 
+#### Scenario: A reader finds a shared organisation in the register that serves it
+
+- **GIVEN** the organisation lookup resolves to `nc-organisation`
+- **WHEN** a reader asks for the organisation's register
+- **THEN** it gets OpenRegister's `directory` register, which serves the projection, not this app's register
+- **AND** with a local organisation schema, or without a `directory` register, the register is the one it was before.
+
 #### Scenario: A write goes to where each property lives
 
 - **GIVEN** a joined organisation record
