@@ -57,11 +57,12 @@ class OrganisationProfileOverlay {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function overlay(array $organisations, array $profiles): array {
-		$byOrganisation = OrganisationProfilePlan::profilesByOrganisation(profiles: $profiles);
+		$plan           = new OrganisationProfilePlan();
+		$byOrganisation = $plan->profilesByOrganisation(profiles: $profiles);
 		$joined         = [];
 
 		foreach ($organisations as $organisation) {
-			$uuid    = OrganisationProfilePlan::idOf(object: $organisation);
+			$uuid    = $plan->idOf(object: $organisation);
 			$profile = null;
 			if ($uuid !== null) {
 				$profile = ($byOrganisation[$uuid] ?? null);

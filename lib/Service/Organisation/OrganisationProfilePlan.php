@@ -82,11 +82,11 @@ class OrganisationProfilePlan {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function plan(array $organisations, array $profiles): array {
-		$existing = self::profilesByOrganisation(profiles: $profiles);
+		$existing = $this->profilesByOrganisation(profiles: $profiles);
 		$writes   = [];
 
 		foreach ($organisations as $organisation) {
-			$uuid = self::idOf(object: $organisation);
+			$uuid = $this->idOf(object: $organisation);
 			if ($uuid === null) {
 				continue;
 			}
@@ -99,7 +99,7 @@ class OrganisationProfilePlan {
 			}
 
 			if ($data !== []) {
-				$writes[] = ['organization' => $uuid, 'profile' => self::idOf(object: $profile), 'data' => $data];
+				$writes[] = ['organization' => $uuid, 'profile' => $this->idOf(object: $profile), 'data' => $data];
 			}
 		}
 
@@ -115,7 +115,7 @@ class OrganisationProfilePlan {
 	 *
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	public static function profilesByOrganisation(array $profiles): array {
+	public function profilesByOrganisation(array $profiles): array {
 		$byOrganisation = [];
 		foreach ($profiles as $profile) {
 			$organisation = ($profile['organization'] ?? null);
@@ -171,7 +171,7 @@ class OrganisationProfilePlan {
 	 *
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	public static function idOf(array $object): ?string {
+	public function idOf(array $object): ?string {
 		$id = ($object['@self']['id'] ?? $object['id'] ?? null);
 		if (is_string($id) === false || $id === '') {
 			return null;
