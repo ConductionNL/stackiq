@@ -872,10 +872,11 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @param string $uuid The organisation UUID.
 	 *
 	 * @return object|null The ObjectEntity, or null when not found/unresolvable.
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function findOrganisation(string $uuid): ?object {
 		$objectService = $this->getObjectService();
-		$registerId = $this->settingsService->getVoorzieningenRegisterId();
+		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 		$schemaId = $this->settingsService->getSchemaIdForObjectType(objectType: 'organization');
 
 		if ($objectService === null || $registerId === null || $schemaId === null) {

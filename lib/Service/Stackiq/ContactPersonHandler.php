@@ -1007,6 +1007,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param string $organizationId The organization ID
 	 *
 	 * @return \OCP\IGroup|null The organization group or null if not found
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
 		try {
@@ -1018,7 +1019,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get register and schema IDs dynamically from configuration.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {
@@ -1641,6 +1642,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param array $objectData The contact person data
 	 *
 	 * @return void
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 
@@ -1671,7 +1673,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					$objectService = $this->getObjectService();
 					// Get register and schema IDs dynamically from configuration.
 					$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-					$registerId = $settingsService->getVoorzieningenRegisterId();
+					$registerId = $settingsService->getRegisterIdForObjectType('organization');
 					$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 					if ($registerId === null || $organisationSchemaId === false) {
@@ -2061,6 +2063,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user should be added to the organization
 	 * @spec   openspec/specs/sc-handlers/spec.md
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function shouldAddContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
@@ -2079,7 +2082,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get the organization object.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {
@@ -2139,6 +2142,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user was successfully added
 	 * @spec   openspec/specs/sc-handlers/spec.md
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function addContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
@@ -2165,7 +2169,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get the organization object.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {

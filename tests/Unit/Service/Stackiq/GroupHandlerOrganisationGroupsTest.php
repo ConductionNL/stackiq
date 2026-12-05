@@ -173,7 +173,9 @@ class GroupHandlerOrganisationGroupsTest extends TestCase {
 	 * @return void
 	 */
 	private function organisationLookup(?array $organisation): void {
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(6);
 		$found = null;
 		if ($organisation !== null) {
@@ -265,6 +267,8 @@ class GroupHandlerOrganisationGroupsTest extends TestCase {
 	 */
 	public function testAMissingRegisterWarns(): void {
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objectService->expects($this->never())->method('find');
 
 		$this->handler()->updateOrganizationGroups($this->user(), ['organisation' => 'org-1']);
