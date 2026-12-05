@@ -1408,8 +1408,10 @@ XML;
 			}
 		}
 
-		// Add identifier directly if present.
-		if (isset($viewData['_identifier']) === true || isset($viewData['identifier']) === true) {
+		// Add identifier directly if present, unless the attributes above already set it.
+		if ((isset($viewData['_identifier']) === true || isset($viewData['identifier']) === true)
+			&& isset($viewNode['identifier']) === false
+		) {
 			$identifier = $viewData['_identifier'] ?? $viewData['identifier'];
 			$viewNode->addAttribute('identifier', (string)$identifier);
 		}

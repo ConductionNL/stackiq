@@ -319,6 +319,11 @@ class ItsmFileImportService implements ItsmFileImportServiceInterface {
 	 * @return \Generator<int, list<string>> The cells, row by row; the file closes when reading stops.
 	 */
 	private function readCsv(string $path): \Generator {
+		// Checked first, so a missing file is the exception below and not a PHP warning too.
+		if (is_readable($path) === false) {
+			throw new RuntimeException('cannot open the uploaded file');
+		}
+
 		$handle = fopen($path, 'r');
 		if ($handle === false) {
 			throw new RuntimeException('cannot open the uploaded file');

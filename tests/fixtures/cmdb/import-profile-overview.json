@@ -1387,7 +1387,7 @@
     },
     "invalid stored": {
         "code": "MAPPING_UNAVAILABLE",
-        "message": "OpenRegister migration pack stackiq-topdesk-usage (id 40) is invalid: fieldMappings[0].transform.type must be one of: trim, date, bool-map, concat, lookup, const (got 'uppercase')",
+        "message": "OpenRegister migration pack stackiq-topdesk-usage (id 40) is invalid: Mapping row 1: transform.type must be one of: trim, date, bool-map, concat, lookup, const (got 'uppercase')",
         "details": {
             "pack": "stackiq-topdesk-usage",
             "packId": 40
