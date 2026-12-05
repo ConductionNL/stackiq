@@ -102,7 +102,7 @@ import {
 /**
  * The Exchange tab's Integrations card.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'IntegrationsOverview',
@@ -131,7 +131,7 @@ export default defineComponent({
 	computed: {
 		/**
 		 * @return {string} The Integrations page, preset to stackiq's rows.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		integrationsPageUrl() {
 			return generateUrl(INTEGRATIONS_PAGE_PATH)
@@ -151,7 +151,7 @@ export default defineComponent({
 		 * its buttons stay off.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		async load() {
 			this.loading = true
@@ -176,7 +176,7 @@ export default defineComponent({
 		/**
 		 * @param {object} row An app_connection row.
 		 * @return {string} The line under its name.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		line(row) {
 			return connectionLine(row, (text, vars) => t('stackiq', text, vars))
@@ -185,7 +185,7 @@ export default defineComponent({
 		/**
 		 * @param {object} row An app_connection row.
 		 * @return {string} Its chip tone.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		tone(row) {
 			return statusTone(row.status)
@@ -194,7 +194,7 @@ export default defineComponent({
 		/**
 		 * @param {object} row An app_connection row.
 		 * @return {string} Its chip's words.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		label(row) {
 			return toneLabel(statusTone(row.status), (text) => t('stackiq', text))
@@ -206,7 +206,7 @@ export default defineComponent({
 		 * rows again. An integriq without the route answers 404.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-check-all-probes-stackiqs-connections-now-req-fe-313
 		 */
 		async checkAll() {
 			this.checking = true
@@ -233,7 +233,7 @@ export default defineComponent({
 		 * Open integriq's Connections overview on the link-a-source dialog.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		openIntegriq() {
 			createConnectionHandlers({ generateUrl, assign: (url) => window.location.assign(url) }).openIntegriqConnections()

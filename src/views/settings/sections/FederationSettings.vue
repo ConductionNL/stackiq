@@ -367,7 +367,7 @@ export default defineComponent({
 		 * peer is subscribed yet.
 		 *
 		 * @return {boolean} True when the field shows.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		addFormShown() {
 			return this.addOpen || this.status.peers.length === 0
@@ -378,7 +378,7 @@ export default defineComponent({
 		 * after the first subscribed peer when there is one.
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		originText() {
 			const peer = this.status.peers.find((p) => p && p.name)
@@ -494,7 +494,7 @@ export default defineComponent({
 		 * Open the add-peer field from the Add peer button under the table.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		openAddPeer() {
 			this.addOpen = true
@@ -534,7 +534,7 @@ export default defineComponent({
 		 *
 		 * @param {object} peer - The peer row.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		confirmRemove(peer) {
 			this.confirmPeer = peer
@@ -544,7 +544,7 @@ export default defineComponent({
 		 * Remove the peer the confirmation names, and close it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		async removeConfirmed() {
 			const peer = this.confirmPeer
@@ -585,7 +585,7 @@ export default defineComponent({
 		 *
 		 * @param {object} peer - The peer row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		async pullOne(peer) {
 			this.pullingUrl = peer.url

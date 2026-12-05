@@ -23,7 +23,7 @@ import ItsmExchange from '../sections/ItsmExchange.vue'
  * The admin page's Exchange tab: catalogue federation, the integrations,
  * the service desk exchange and the webhooks, in the board's order.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export default defineComponent({
 	name: 'ExchangeTab',

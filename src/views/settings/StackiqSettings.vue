@@ -202,7 +202,7 @@ export default defineComponent({
 		 * beside each label.
 		 *
 		 * @return {Array<{id: string, label: string, count: number}>} The tabs, in order.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		tabs() {
 			return [
@@ -218,7 +218,7 @@ export default defineComponent({
 		 * (linking to the admin settings), the app, then the open tab.
 		 *
 		 * @return {Array<{label: string, href?: string}>} The crumbs.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		breadcrumbs() {
 			const open = this.tabs.find((tab) => tab.id === this.activeTabId) || this.tabs[0]

@@ -6,7 +6,7 @@
  * has no WCAG 2.2 AA violation inside the app's settings host. Nextcloud's
  * own chrome around the page is not the app's and is left out.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'

@@ -56,7 +56,7 @@ const NAMED_SCHEMAS = ['module', 'organization', 'connection', 'catalogContract'
  * offers, says how many objects the shipped one carries, and loads it through
  * the same setup action the wizard's Load button posts.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
  * @spec openspec/specs/first-time-setup/spec.md
  */
 export default defineComponent({
@@ -87,7 +87,7 @@ export default defineComponent({
 		 * the dataset does not carry all four, so the card falls back to the total.
 		 *
 		 * @return {string|null} The sentence.
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		contents() {
 			const perSchema = (this.dataset && this.dataset.objectsPerSchema) || {}
@@ -123,7 +123,7 @@ export default defineComponent({
 		 * that loads something.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		async loadDatasets() {
 			this.loading = true
@@ -143,7 +143,7 @@ export default defineComponent({
 		 * Load the example dataset through the setup action.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 		 */
 		async load() {
 			if (!this.dataset) {

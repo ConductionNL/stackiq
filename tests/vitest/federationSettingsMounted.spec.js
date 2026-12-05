@@ -227,7 +227,7 @@ describe('FederationSettings mounted', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Federation pull completed')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	// @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	it('pulls one peer from its action menu and reloads', async () => {
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })
 
@@ -243,7 +243,7 @@ describe('FederationSettings mounted', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Pulled https://stale.example')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-1
+	// @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	it('says why when the one peer did not answer, and offers no pull while disabled', async () => {
 		api.onePeer = { ok: false, reason: 'timeout' }
 		const wrapper = await mountSettings({ available: true, enabled: true, peers: PEERS })

@@ -6,7 +6,7 @@
   The organisation sync card's facts (board SkSettingsData): the schedule,
   the last run, the next run and the last run's result line.
 
-  @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+  @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 -->
 <template>
 	<div class="org-sync-facts" data-testid="org-sync-facts">
@@ -64,7 +64,7 @@ export default {
 		 * The schedule as words.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 		 */
 		schedule() {
 			return scheduleLabel(this.facts?.interval)
@@ -74,7 +74,7 @@ export default {
 		 * The last run's line.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 		 */
 		lastRun() {
 			return lastRunLine(this.facts?.lastRun ?? null)
@@ -84,7 +84,7 @@ export default {
 		 * When the next run is due.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 		 */
 		nextRun() {
 			return nextRunLine(this.facts)
@@ -94,7 +94,7 @@ export default {
 		 * The last run's result line.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 		 */
 		result() {
 			return resultLine(this.facts?.lastRun ?? null)
@@ -112,7 +112,7 @@ export default {
 		 * Read the facts again, after a manual sync too.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-organisation-sync-card-shows-its-schedule-and-last-run-req-fe-312
 		 */
 		async load() {
 			this.loading = true

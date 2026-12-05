@@ -1651,7 +1651,7 @@ class SettingsController extends Controller {
 	 * @return JSONResponse The report, or the refusal.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-003-only-an-admin-shall-run-the-check-and-the-old-round-trip-endpoint-shall-be-removed
-	 * @spec openspec/changes/admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only, and adminRefusal() checks again.
 	 */
@@ -3266,7 +3266,7 @@ class SettingsController extends Controller {
 	 *
 	 * @NoCSRFRequired
 	 * @spec           openspec/specs/settings-admin-controller/spec.md
-	 * @spec           openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+	 * @spec           openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */

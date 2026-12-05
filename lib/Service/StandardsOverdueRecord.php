@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCP\IAppConfig;
 /**
  * Stores and reads the overdue count.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+ * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
  */
 class StandardsOverdueRecord {
 
@@ -58,7 +58,7 @@ class StandardsOverdueRecord {
 	 *
 	 * @return array{overdue: int, checkedAt: string} The count as stored.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function recordPreview(array $results, DateTimeInterface $checkedAt): array {
 		return $this->write(overdue: (int) ($results['modulesUpdated'] ?? 0), checkedAt: $checkedAt);
@@ -72,7 +72,7 @@ class StandardsOverdueRecord {
 	 *
 	 * @return array{overdue: int, checkedAt: string} The count as stored.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function recordRun(array $results, DateTimeInterface $checkedAt): array {
 		$overdue = 0;
@@ -88,7 +88,7 @@ class StandardsOverdueRecord {
 	 *
 	 * @return array{overdue: int, checkedAt: string}|null
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
 	public function read(): ?array {
 		$decoded = (new AppConfigJson(config: $this->config, key: self::CONFIG_KEY))->read();
