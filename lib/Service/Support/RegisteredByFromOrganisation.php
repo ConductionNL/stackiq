@@ -65,7 +65,10 @@ final class RegisteredByFromOrganisation {
 	 * Update registeredBy on object data based on the organisation's type.
 	 *
 	 * Looks up the organisation object by UUID, reads its type, and maps it
-	 * to the appropriate registeredBy value using TYPE_MAP.
+	 * to the appropriate registeredBy value using TYPE_MAP. The organisation
+	 * is read from the register its schema lives in: OpenRegister's
+	 * `directory` register once organisations resolve to the shared
+	 * organisation, this app's register before that.
 	 *
 	 * @param ObjectServiceInterface $objectService The OpenRegister object service
 	 * @param array $objectData The object data to update
@@ -74,6 +77,7 @@ final class RegisteredByFromOrganisation {
 	 * @return array The updated object data
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function apply(
 		ObjectServiceInterface $objectService,
@@ -82,8 +86,7 @@ final class RegisteredByFromOrganisation {
 	): array {
 		try {
 			$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
-			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$registerId = $voorzieningenConfig['register'] ?? null;
+			$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 
 			if ($organisationSchemaId === null || $registerId === null) {
 				return $objectData;

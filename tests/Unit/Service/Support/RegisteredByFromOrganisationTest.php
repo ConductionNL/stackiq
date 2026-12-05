@@ -52,7 +52,7 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	protected function setUp(): void {
 		$this->settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(20);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => 2]);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(2);
 		$this->logger  = $this->createMock(LoggerInterface::class);
 		$this->objects = $this->createMock(ObjectServiceInterface::class);
 	}//end setUp()
@@ -125,13 +125,43 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	public function testWithoutARegisterNothingIsLookedUp(): void {
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->willReturn(20);
-		$settings->method('getVoorzieningenConfig')->willReturn([]);
+		$settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objects->expects($this->never())->method('find');
 
 		$subject = new RegisteredByFromOrganisation(settingsService: $settings, logger: $this->logger);
 
 		$this->assertSame(['a' => 1], $subject->apply(objectService: $this->objects, objectData: ['a' => 1], organisationUuid: 'org-1'));
 	}//end testWithoutARegisterNothingIsLookedUp()
+
+	/**
+	 * On the shared organisation the organisation is read from the register that serves it.
+	 *
+	 * The voorzieningen register holds this app's catalogue objects, not the
+	 * shared organisation: pairing it with the projection's schema found nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheOrganisationIsReadFromTheRegisterItsSchemaLivesIn(): void {
+		$settings = $this->createMock(RegisterConfigReaderInterface::class);
+		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(30);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
+		$settings->method('getVoorzieningenConfig')->willReturn(['register' => 2]);
+		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation->method('getObject')->willReturn(['type' => 'Municipality']);
+		$this->objects->expects($this->once())->method('find')->willReturnCallback(
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation) {
+				$this->assertSame([7, 30], [$options?->register, $options?->schema]);
+				return $organisation;
+			}
+		);
+
+		$subject = new RegisteredByFromOrganisation(settingsService: $settings, logger: $this->logger);
+
+		$this->assertSame(
+			['registeredBy' => 'Municipality'],
+			$subject->apply(objectService: $this->objects, objectData: [], organisationUuid: 'org-1')
+		);
+	}//end testTheOrganisationIsReadFromTheRegisterItsSchemaLivesIn()
 
 	/**
 	 * A missing organisation leaves the data as it was.
