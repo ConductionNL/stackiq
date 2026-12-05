@@ -57,6 +57,14 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > organisation with its profile for reading (profile authoritative for the
       > catalogue facts, never for identity) and splits a record back for writing.
       > Test: `OrganisationProfileOverlayTest`. Open: wiring the readers onto it.
+      > Step 3 built (REQ-SSO-104): the organisation's register follows its
+      > schema. On the shared projection `getRegisterIdForObjectType('organization')`
+      > answers OpenRegister's `directory` register, which serves it; this app's
+      > register paired with the projection's schema found nothing, so every
+      > single-organisation reader (the role-group sync's and Access review's
+      > organisation type among them) came back empty. Test:
+      > `CatalogueLocatorSharedOrganisationTest`. Open: joining the profile on
+      > in the readers, the manifest pages, publish gate, RBAC and contact sync.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

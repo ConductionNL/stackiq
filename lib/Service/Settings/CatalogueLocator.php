@@ -57,6 +57,11 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	private const SHARED_ORGANISATION_SCHEMA = 'nc-organisation';
 
 	/**
+	 * The register OpenRegister serves the shared organisation projection from.
+	 */
+	private const SHARED_ORGANISATION_REGISTER = 'directory';
+
+	/**
 	 * Object type => key in the AMEF JSON config holding its schema id.
 	 *
 	 * Note relation vs relationship. Property definitions are root-level AMEF
@@ -574,6 +579,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
@@ -590,15 +596,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $cachedValue;
 		}
 
-		$result = null;
-
-		// Check AMEF register for organization.
-		if ($objectType === 'organization') {
-			$amefConfig = $this->getAmefConfig();
-			if (isset($amefConfig['register']) === true && empty($amefConfig['register']) === false) {
-				$result = (int)$amefConfig['register'];
-			}
-		}
+		$result = $this->organisationRegisterId(objectType: $objectType);
 
 		$voorzieningenRegisterId = $this->voorzieningenRegisterId(objectType: $objectType);
 		if ($result === null) {
@@ -624,6 +622,67 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return $result;
 	}//end getRegisterIdForObjectType()
+
+	/**
+	 * The register an organisation lives in, when the organisation has its own; null otherwise.
+	 *
+	 * The register follows the schema. When the organisation lookup resolves to
+	 * OpenRegister's shared projection, the organisation lives in the register
+	 * that serves the projection, not in this app's: pairing this app's register
+	 * with the projection's schema finds nothing, so every reader of an
+	 * organisation (its type for the role groups, Access review) came back empty.
+	 * Otherwise the AMEF register answers when one is configured.
+	 *
+	 * @param string $objectType The object type.
+	 *
+	 * @return int|null The register id, or null for any other type or when neither answers.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationRegisterId(string $objectType): ?int {
+		if ($objectType !== 'organization') {
+			return null;
+		}
+
+		$sharedRegisterId = $this->sharedOrganisationRegisterId();
+		if ($sharedRegisterId !== null) {
+			return $sharedRegisterId;
+		}
+
+		$amefConfig = $this->getAmefConfig();
+		if (empty($amefConfig['register']) === false) {
+			return (int)$amefConfig['register'];
+		}
+
+		return null;
+	}//end organisationRegisterId()
+
+	/**
+	 * The register serving OpenRegister's shared organisation projection, when organisations resolve to it.
+	 *
+	 * @return int|null The register id, or null when the organisation schema is a local one or the register cannot be resolved.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function sharedOrganisationRegisterId(): ?int {
+		$sharedSchemaId = $this->sharedOrganisationSchemaId();
+		if ($sharedSchemaId === null || $this->getSchemaIdForObjectType(objectType: 'organization') !== $sharedSchemaId) {
+			return null;
+		}
+
+		try {
+			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
+			$register = $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
+		} catch (\Throwable $e) {
+			$this->logger->debug(
+				'SettingsService: the shared organisation register is unavailable',
+				['error' => $e->getMessage()]
+			);
+			return null;
+		}
+
+		return (int)$register->getId();
+	}//end sharedOrganisationRegisterId()
 
 	/**
 	 * The voorzieningen register id for a catalog object type, or null.
