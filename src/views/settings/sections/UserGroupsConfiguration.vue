@@ -962,10 +962,10 @@ export default {
 			try {
 				// Use the settings store's centralized save method
 				await this.store.saveConfiguration()
-				showSuccess('All user groups saved successfully')
+				showSuccess(t('stackiq', 'All user groups saved successfully'))
 			} catch (error) {
 				console.error('Failed to save all groups:', error)
-				showError('Failed to save user groups: ' + error.message)
+				showError(t('stackiq', 'Failed to save user groups: {error}', { error: error.message }))
 			}
 		},
 
@@ -977,10 +977,10 @@ export default {
 		async loadAllGroups() {
 			try {
 				await this.store.loadUserGroupsOnly()
-				showSuccess('User groups reloaded successfully')
+				showSuccess(t('stackiq', 'User groups reloaded successfully'))
 			} catch (error) {
 				console.error('Failed to reload groups:', error)
-				showError('Failed to reload user groups: ' + error.message)
+				showError(t('stackiq', 'Failed to reload user groups: {error}', { error: error.message }))
 			}
 		},
 	},
@@ -997,6 +997,9 @@ export default {
 .role-mapping-table th,
 .role-mapping-table td {
 	padding: 8px;
+	/* The settings page sets nowrap; the May text has to wrap to keep the
+	   group select inside the card (board SkAdminAccess). */
+	white-space: normal;
 	text-align: start;
 	vertical-align: middle;
 	border-bottom: 1px solid var(--color-border);

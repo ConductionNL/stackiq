@@ -2683,7 +2683,11 @@ OC.L10N.register(
         "Website of the organisation": "Website van de organisatie",
         "When the reset link expires": "Wanneer de herstellink verloopt",
         "_Pulled {count} peer._::_Pulled {count} peers._": ["{count} peer opgehaald.","{count} peers opgehaald."],
-        "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.": "Uitgeschakeld leest of schrijft de matcher niets, net als wanneer de feed niet beschikbaar is."
+        "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.": "Uitgeschakeld leest of schrijft de matcher niets, net als wanneer de feed niet beschikbaar is.",
+        "All user groups saved successfully": "Alle gebruikersgroepen zijn opgeslagen",
+        "Failed to save user groups: {error}": "Gebruikersgroepen konden niet worden opgeslagen: {error}",
+        "User groups reloaded successfully": "Gebruikersgroepen zijn opnieuw geladen",
+        "Failed to reload user groups: {error}": "Gebruikersgroepen konden niet opnieuw worden geladen: {error}"
     },
     "nplurals=2; plural=(n != 1);"
 )

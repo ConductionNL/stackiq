@@ -2685,6 +2685,10 @@
             "Pulled {count} peer.",
             "Pulled {count} peers."
         ],
-        "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.": "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable."
+        "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.": "When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.",
+        "All user groups saved successfully": "All user groups saved successfully",
+        "Failed to reload user groups: {error}": "Failed to reload user groups: {error}",
+        "Failed to save user groups: {error}": "Failed to save user groups: {error}",
+        "User groups reloaded successfully": "User groups reloaded successfully"
     }
 }
