@@ -785,7 +785,7 @@ OC.L10N.register(
         "Pending": "Openstaand",
         "Confirmed": "Bevestigd",
         "Corrected": "Gecorrigeerd",
-        "Overdue": "Te laat",
+        "Overdue": "Achterstallig",
         "Round": "Ronde",
         "Owner": "Eigenaar",
         "No overdue requests": "Geen verzoeken te laat",
