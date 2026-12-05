@@ -113,3 +113,32 @@ is not imported.
 - **GIVEN** an instance whose organisation lookup resolves to `nc-organisation`
 - **WHEN** the command runs
 - **THEN** it refuses, saying there is no local organisation schema.
+
+### Requirement: Readers see one organisation across the shared organisation and its profile (REQ-SSO-104)
+
+Once the organisation lookup resolves to `nc-organisation`, a reader MUST be
+able to read an organisation as one record: its identity from the shared
+organisation and its catalogue facts from the `catalogOrganization` profile that
+references it. The profile MUST be authoritative for the catalogue facts and
+MUST NOT change an identity property. A writer MUST be able to split such a
+record back into the identity half and the catalogue-facts half, so each goes to
+the record that stores it.
+
+#### Scenario: A reader sees the identity and the catalogue facts together
+
+- **GIVEN** a shared organisation and a profile referencing it with a status and a Contacts entry
+- **WHEN** the two are joined
+- **THEN** the record carries the organisation's name and type and the profile's status and Contacts entry
+- **AND** a name on the profile does not replace the organisation's name.
+
+#### Scenario: An organisation without a profile reads as it is
+
+- **GIVEN** a shared organisation no profile references
+- **WHEN** it is joined
+- **THEN** it is returned unchanged, in its place in the list.
+
+#### Scenario: A write goes to where each property lives
+
+- **GIVEN** a joined organisation record
+- **WHEN** it is split
+- **THEN** the catalogue facts form the profile half, everything else the identity half, and the metadata is in neither.

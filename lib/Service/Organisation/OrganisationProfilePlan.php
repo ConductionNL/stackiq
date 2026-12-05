@@ -86,7 +86,7 @@ class OrganisationProfilePlan {
 		$writes   = [];
 
 		foreach ($organisations as $organisation) {
-			$uuid = self::idOf(object: $organisation);
+			$uuid = $this->idOf(object: $organisation);
 			if ($uuid === null) {
 				continue;
 			}
@@ -99,7 +99,7 @@ class OrganisationProfilePlan {
 			}
 
 			if ($data !== []) {
-				$writes[] = ['organization' => $uuid, 'profile' => self::idOf(object: $profile), 'data' => $data];
+				$writes[] = ['organization' => $uuid, 'profile' => $this->idOf(object: $profile), 'data' => $data];
 			}
 		}
 
@@ -112,8 +112,10 @@ class OrganisationProfilePlan {
 	 * @param array<int, array<string, mixed>> $profiles The profile objects.
 	 *
 	 * @return array<string, array<string, mixed>> The profiles by organisation uuid.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	private function profilesByOrganisation(array $profiles): array {
+	public function profilesByOrganisation(array $profiles): array {
 		$byOrganisation = [];
 		foreach ($profiles as $profile) {
 			$organisation = ($profile['organization'] ?? null);
@@ -166,8 +168,10 @@ class OrganisationProfilePlan {
 	 * @param array<string, mixed> $object The object.
 	 *
 	 * @return string|null The uuid, or null when it has none.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	private static function idOf(array $object): ?string {
+	public function idOf(array $object): ?string {
 		$id = ($object['@self']['id'] ?? $object['id'] ?? null);
 		if (is_string($id) === false || $id === '') {
 			return null;
