@@ -65,6 +65,15 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > organisation type among them) came back empty. Test:
       > `CatalogueLocatorSharedOrganisationTest`. Open: joining the profile on
       > in the readers, the manifest pages, publish gate, RBAC and contact sync.
+      > Step 4 built (REQ-SSO-104): `OrganisationProfileReader` reads the
+      > `catalogOrganization` profiles of a set of organisations from the
+      > catalogue register and joins them on through the overlay, only once
+      > organisations resolve to `nc-organisation` (local organisations come
+      > back as they are, a failed read fails open). `RegisteredByFromOrganisation`
+      > now reads the organisation from the register its schema lives in.
+      > Tests: `OrganisationProfileReaderTest`, `RegisteredByFromOrganisationTest`.
+      > Open: calling the reader from the list and detail readers, the manifest
+      > pages, publish gate, RBAC and contact sync.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
