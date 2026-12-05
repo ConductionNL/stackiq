@@ -33,7 +33,7 @@
 		:hasInfoContent="showsGroups"
 		:data-testid="'usergroups-part-' + part"
 		@save="saveAllGroups"
-		@refresh="loadAllGroups">
+		@refresh="loadAllGroups({ announce: true })">
 		<NcNoteCard
 			v-if="transportUnset && showsGroups"
 			type="warning"
@@ -974,10 +974,13 @@ export default {
 		 *
 		 * @spec openspec/specs/fe-settings-ui/spec.md
 		 */
-		async loadAllGroups() {
+		async loadAllGroups({ announce = false } = {}) {
 			try {
 				await this.store.loadUserGroupsOnly()
-				showSuccess(t('stackiq', 'User groups reloaded successfully'))
+				// Only the Refresh button says so; the load on opening the page stays quiet.
+				if (announce) {
+					showSuccess(t('stackiq', 'User groups reloaded successfully'))
+				}
 			} catch (error) {
 				console.error('Failed to reload groups:', error)
 				showError(t('stackiq', 'Failed to reload user groups: {error}', { error: error.message }))

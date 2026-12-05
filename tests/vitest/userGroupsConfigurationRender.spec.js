@@ -91,10 +91,19 @@ describe('UserGroupsConfiguration rendering', () => {
 		})
 
 		expect(store.settingsStore.loadUserGroupsOnly).toHaveBeenCalledTimes(1)
-		expect(toasts).toEqual([['success', 'User groups reloaded successfully']])
+		// The load on opening the page is quiet; only Refresh announces itself.
+		expect(toasts).toEqual([])
 		expect(values(wrapper, 0)).toEqual(['gebruiker', 'ambtenaar'])
 		expect(values(wrapper, 1)).toEqual(['organisatiebeheerder'])
 		expect(values(wrapper, 2)).toEqual([])
+	})
+
+	it('says the groups were reloaded only when Refresh is pressed', async () => {
+		const wrapper = await mountSection({ genericUserGroups: [], organizationAdminGroups: [], superUserGroups: null })
+		expect(toasts).toEqual([])
+		wrapper.findComponent({ name: 'AlwaysVisibleSection' }).vm.$emit('refresh')
+		await flushPromises()
+		expect(toasts).toEqual([['success', 'User groups reloaded successfully']])
 	})
 
 	it('describes each generic group, known or custom', async () => {
