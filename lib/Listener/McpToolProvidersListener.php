@@ -24,6 +24,7 @@ use OCA\Stackiq\Mcp\StackiqToolProvider;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Registers StackiqToolProvider on OpenRegister's RegisterMcpToolProvidersEvent.
@@ -51,7 +52,10 @@ class McpToolProvidersListener implements IEventListener {
 	 * @param Event $event The event to handle.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mcp-tool-surface/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof RegisterMcpToolProvidersEvent === false) {
 			return;

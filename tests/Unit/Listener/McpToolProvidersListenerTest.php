@@ -45,12 +45,12 @@ class McpToolProvidersListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheProviderIsRegisteredOnTheEvent(): void {
-		$provider = $this->createMock(StackiqToolProvider::class);
+		$provider = $this->createMock(originalClassName: StackiqToolProvider::class);
 		$event    = new RegisterMcpToolProvidersEvent();
 
-		(new McpToolProvidersListener($provider))->handle($event);
+		(new McpToolProvidersListener(provider: $provider))->handle($event);
 
-		$this->assertSame([$provider], $event->getProviders());
+		$this->assertSame(expected: [$provider], actual: $event->getProviders());
 	}//end testTheProviderIsRegisteredOnTheEvent()
 
 	/**
@@ -59,10 +59,10 @@ class McpToolProvidersListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnotherEventIsIgnored(): void {
-		$provider = $this->createMock(StackiqToolProvider::class);
+		$provider = $this->createMock(originalClassName: StackiqToolProvider::class);
 
-		(new McpToolProvidersListener($provider))->handle(new Event());
+		(new McpToolProvidersListener(provider: $provider))->handle(new Event());
 
-		$this->addToAssertionCount(1);
+		$this->addToAssertionCount(count: 1);
 	}//end testAnotherEventIsIgnored()
 }//end class

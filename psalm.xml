@@ -69,6 +69,9 @@
              implements (architecture-decision-register). Copies of openregister/lib/Lifecycle/. -->
         <file name="tests/Stubs/OpenRegister/Lifecycle/LifecycleGuardInterface.php" preloadClasses="true" />
         <file name="tests/Stubs/OpenRegister/Lifecycle/GuardResult.php" preloadClasses="true" />
+        <!-- OpenRegister's MCP provider registration event, which McpToolProvidersListener
+             handles (or-mcp-registration-event). Copy of openregister/lib/Mcp/. -->
+        <file name="tests/Stubs/OpenRegister/Mcp/RegisterMcpToolProvidersEvent.php" preloadClasses="true" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>
