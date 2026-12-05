@@ -67,7 +67,8 @@ final class JobRegistrar {
 					settingsService: $container->get(SettingsServiceInterface::class),
 					cronjobSettings: $container->get(CronjobSettingsInterface::class),
 					appManager: $container->get(IAppManager::class),
-					logger: $container->get(LoggerInterface::class)
+					logger: $container->get(LoggerInterface::class),
+					profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter')
 				);
 			}
 		);

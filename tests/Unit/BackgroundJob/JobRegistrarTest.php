@@ -30,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -132,6 +133,7 @@ class JobRegistrarTest extends TestCase {
 				CronjobSettingsInterface::class,
 				IAppManager::class,
 				LoggerInterface::class,
+				OrganisationProfileWriter::class,
 			],
 			$this->requested
 		);

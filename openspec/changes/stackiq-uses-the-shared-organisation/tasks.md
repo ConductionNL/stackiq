@@ -81,6 +81,11 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > organisation). Tests: `PublicationServiceSharedOrganisationTest`,
       > `OrganisationProfileWriterTest`. Open: the list and detail readers, the
       > manifest pages, RBAC and contact sync.
+      > Step 6 built (REQ-SSO-104): the contact-sync job. Its `contactsUid` link
+      > refresh reads organisations from the register their schema lives in and,
+      > on the shared organisation, reads and writes the link on the profile.
+      > Test: `OrganizationContactSyncJobSharedOrganisationTest`. Open: the list
+      > and detail readers, the manifest pages and RBAC.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
