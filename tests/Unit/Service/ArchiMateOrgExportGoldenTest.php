@@ -141,9 +141,9 @@ class ArchiMateOrgExportGoldenTest extends TestCase {
 				return ($this->plan['config'] ?? []);
 			}
 		);
-		$settings->method('getVoorzieningenRegisterId')->willReturnCallback(
-			function (): ?int {
-				$this->trace[] = ['settings.getVoorzieningenRegisterId'];
+		$settings->method('getRegisterIdForObjectType')->willReturnCallback(
+			function (string $type): ?int {
+				$this->trace[] = ['settings.getRegisterIdForObjectType', $type];
 				if (isset($this->plan['noFallback']) === true) {
 					return null;
 				}

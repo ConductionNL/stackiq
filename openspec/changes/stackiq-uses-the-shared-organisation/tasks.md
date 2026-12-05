@@ -94,6 +94,15 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > organisation register apart from the catalogue register. Open: the list
       > and detail readers, the manifest pages, RBAC, and the organisation
       > writes (`OrganizationHandler` saving the group, the ArchiMate lookup).
+      > Step 8 built (REQ-SSO-104): the organisation writes follow the schema's
+      > register too: `OrganizationHandler::ensureOrganizationGroup` saves the
+      > group onto the organisation in the register its schema lives in, and the
+      > ArchiMate organisation export falls back to that register when the
+      > voorzieningen config names none. Tests:
+      > `OrganizationHandlerGroupAndContactsTest`, `ArchiMateServiceDecompositionTest`,
+      > `ArchiMateOrgExportGoldenTest` (recording updated for the lookup). Open:
+      > the list and detail readers, the manifest pages and RBAC (these wait on
+      > the DECISION of 5 Dec 08:55Z: an OpenRegister public-read capability).
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
