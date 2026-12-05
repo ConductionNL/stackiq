@@ -42,8 +42,18 @@ use RuntimeException;
  */
 class OrganisationProfileReaderTest extends TestCase {
 
+	/**
+	 * The object service.
+	 *
+	 * @var ObjectServiceInterface&MockObject
+	 */
 	private ObjectServiceInterface&MockObject $objects;
 
+	/**
+	 * The logger.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
 	private LoggerInterface&MockObject $logger;
 
 	/**
@@ -52,8 +62,8 @@ class OrganisationProfileReaderTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(ObjectServiceInterface::class);
-		$this->logger  = $this->createMock(LoggerInterface::class);
+		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -66,7 +76,7 @@ class OrganisationProfileReaderTest extends TestCase {
 	 * @return OrganisationProfileReader
 	 */
 	private function reader(int $organisationSchema = 30, ?int $register = 2, bool $withProfileSchema = true): OrganisationProfileReader {
-		$config = $this->createMock(RegisterConfigReaderInterface::class);
+		$config = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$config->method('getSchemaIdForObjectType')->with('organization')->willReturn($organisationSchema);
 		$config->method('getVoorzieningenRegisterId')->willReturn($register);
 		$config->method('getObjectService')->willReturn($this->objects);
@@ -112,7 +122,7 @@ class OrganisationProfileReaderTest extends TestCase {
 				};
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Db\SchemaMapper')->willReturn($mapper);
 
 		return new OrganisationProfileReader(registerConfig: $config, container: $container, logger: $this->logger);
@@ -135,9 +145,9 @@ class OrganisationProfileReaderTest extends TestCase {
 		};
 		$this->objects->expects($this->once())->method('searchObjects')->willReturnCallback(
 			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true) use ($profile): array {
-				$this->assertSame(['register' => 2, 'schema' => 40], $query['@self']);
-				$this->assertSame(['org-1', 'org-2'], $query['organization']);
-				$this->assertSame([false, false], [$_rbac, $_multitenancy]);
+				$this->assertSame(expected: ['register' => 2, 'schema' => 40], actual: $query['@self']);
+				$this->assertSame(expected: ['org-1', 'org-2'], actual: $query['organization']);
+				$this->assertSame(expected: [false, false], actual: [$_rbac, $_multitenancy]);
 				return [$profile];
 			}
 		);
@@ -151,12 +161,12 @@ class OrganisationProfileReaderTest extends TestCase {
 		);
 
 		$this->assertSame(
-			[
+			expected: [
 				['@self' => ['id' => 'org-1'], 'name' => 'Gemeente A', 'status' => 'Actief'],
 				['@self' => ['id' => 'org-2'], 'name' => 'Gemeente B'],
 				['@self' => ['id' => 'org-1'], 'name' => 'Gemeente A', 'status' => 'Actief'],
 			],
-			$joined
+			actual: $joined
 		);
 	}//end testTheProfilesCatalogueFactsAreJoinedOn()
 
@@ -169,8 +179,8 @@ class OrganisationProfileReaderTest extends TestCase {
 		$this->objects->method('searchObjects')->willReturn([['organization' => 'org-1', 'website' => 'https://a.nl']]);
 
 		$this->assertSame(
-			['id' => 'org-1', 'name' => 'A', 'website' => 'https://a.nl'],
-			$this->reader()->joinOne(['id' => 'org-1', 'name' => 'A'])
+			expected: ['id' => 'org-1', 'name' => 'A', 'website' => 'https://a.nl'],
+			actual: $this->reader()->joinOne(['id' => 'org-1', 'name' => 'A'])
 		);
 	}//end testOneOrganisationIsJoined()
 
@@ -184,8 +194,8 @@ class OrganisationProfileReaderTest extends TestCase {
 
 		$reader = $this->reader(organisationSchema: 20);
 
-		$this->assertNull($reader->profileTarget());
-		$this->assertSame([['id' => 'org-1', 'status' => 'Concept']], $reader->join([['id' => 'org-1', 'status' => 'Concept']]));
+		$this->assertNull(actual: $reader->profileTarget());
+		$this->assertSame(expected: [['id' => 'org-1', 'status' => 'Concept']], actual: $reader->join([['id' => 'org-1', 'status' => 'Concept']]));
 	}//end testALocalOrganisationIsReturnedAsItIs()
 
 	/**
@@ -196,9 +206,9 @@ class OrganisationProfileReaderTest extends TestCase {
 	public function testWithoutAProfileSchemaOrRegisterNothingIsRead(): void {
 		$this->objects->expects($this->never())->method('searchObjects');
 
-		$this->assertNull($this->reader(withProfileSchema: false)->profileTarget());
-		$this->assertNull($this->reader(register: null)->profileTarget());
-		$this->assertSame([['id' => 'org-1']], $this->reader(register: null)->join([['id' => 'org-1']]));
+		$this->assertNull(actual: $this->reader(withProfileSchema: false)->profileTarget());
+		$this->assertNull(actual: $this->reader(register: null)->profileTarget());
+		$this->assertSame(expected: [['id' => 'org-1']], actual: $this->reader(register: null)->join([['id' => 'org-1']]));
 	}//end testWithoutAProfileSchemaOrRegisterNothingIsRead()
 
 	/**
@@ -209,8 +219,8 @@ class OrganisationProfileReaderTest extends TestCase {
 	public function testOrganisationsWithoutAUuidNeedNoLookup(): void {
 		$this->objects->expects($this->never())->method('searchObjects');
 
-		$this->assertSame([], $this->reader()->join([]));
-		$this->assertSame([['name' => 'No id']], $this->reader()->join([['name' => 'No id']]));
+		$this->assertSame(expected: [], actual: $this->reader()->join([]));
+		$this->assertSame(expected: [['name' => 'No id']], actual: $this->reader()->join([['name' => 'No id']]));
 	}//end testOrganisationsWithoutAUuidNeedNoLookup()
 
 	/**
@@ -225,7 +235,7 @@ class OrganisationProfileReaderTest extends TestCase {
 			['error' => 'down']
 		);
 
-		$this->assertSame([['id' => 'org-1']], $this->reader()->join([['id' => 'org-1']]));
+		$this->assertSame(expected: [['id' => 'org-1']], actual: $this->reader()->join([['id' => 'org-1']]));
 	}//end testAFailedReadReturnsTheOrganisations()
 
 	/**
@@ -236,6 +246,6 @@ class OrganisationProfileReaderTest extends TestCase {
 	public function testACountReadsAsNoProfiles(): void {
 		$this->objects->method('searchObjects')->willReturn(3);
 
-		$this->assertSame([['id' => 'org-1']], $this->reader()->join([['id' => 'org-1']]));
+		$this->assertSame(expected: [['id' => 'org-1']], actual: $this->reader()->join([['id' => 'org-1']]));
 	}//end testACountReadsAsNoProfiles()
 }//end class

@@ -50,11 +50,11 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->settings = $this->createMock(RegisterConfigReaderInterface::class);
+		$this->settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(20);
 		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(2);
-		$this->logger  = $this->createMock(LoggerInterface::class);
-		$this->objects = $this->createMock(ObjectServiceInterface::class);
+		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -65,7 +65,7 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	private function organisationOfType(?string $type): void {
-		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => $type]);
 		$this->objects->expects($this->once())->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($organisation) {
@@ -123,7 +123,7 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutARegisterNothingIsLookedUp(): void {
-		$settings = $this->createMock(RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->willReturn(20);
 		$settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objects->expects($this->never())->method('find');
@@ -142,15 +142,15 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOrganisationIsReadFromTheRegisterItsSchemaLivesIn(): void {
-		$settings = $this->createMock(RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(30);
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => 2]);
-		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => 'Municipality']);
 		$this->objects->expects($this->once())->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation) {
-				$this->assertSame([7, 30], [$options?->register, $options?->schema]);
+				$this->assertSame(expected: [7, 30], actual: [$options?->register, $options?->schema]);
 				return $organisation;
 			}
 		);
@@ -158,8 +158,8 @@ class RegisteredByFromOrganisationTest extends TestCase {
 		$subject = new RegisteredByFromOrganisation(settingsService: $settings, logger: $this->logger);
 
 		$this->assertSame(
-			['registeredBy' => 'Municipality'],
-			$subject->apply(objectService: $this->objects, objectData: [], organisationUuid: 'org-1')
+			expected: ['registeredBy' => 'Municipality'],
+			actual: $subject->apply(objectService: $this->objects, objectData: [], organisationUuid: 'org-1')
 		);
 	}//end testTheOrganisationIsReadFromTheRegisterItsSchemaLivesIn()
 
@@ -171,7 +171,10 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	public function testAMissingOrganisationLeavesTheDataAlone(): void {
 		$this->objects->expects($this->once())->method('find')->willReturn(null);
 
-		$this->assertSame(['a' => 1], $this->subject()->apply(objectService: $this->objects, objectData: ['a' => 1], organisationUuid: 'org-1'));
+		$this->assertSame(
+			expected: ['a' => 1],
+			actual: $this->subject()->apply(objectService: $this->objects, objectData: ['a' => 1], organisationUuid: 'org-1')
+		);
 	}//end testAMissingOrganisationLeavesTheDataAlone()
 
 	/**
@@ -186,6 +189,9 @@ class RegisteredByFromOrganisationTest extends TestCase {
 			['organisationUuid' => 'org-1', 'error' => 'down']
 		);
 
-		$this->assertSame(['a' => 1], $this->subject()->apply(objectService: $this->objects, objectData: ['a' => 1], organisationUuid: 'org-1'));
+		$this->assertSame(
+			expected: ['a' => 1],
+			actual: $this->subject()->apply(objectService: $this->objects, objectData: ['a' => 1], organisationUuid: 'org-1')
+		);
 	}//end testAFailedLookupIsLoggedAndSwallowed()
 }//end class
