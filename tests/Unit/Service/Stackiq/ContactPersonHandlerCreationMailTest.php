@@ -203,7 +203,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end loggedAt()
 
 	public function testTheMailCarriesTheOrganisationFromOpenRegister(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$sent = [];
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturnCallback(
@@ -242,7 +244,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testTheMailCarriesTheOrganisationFromOpenRegister()
 
 	public function testTheOrganisationIsLookedUpInTheConfiguredRegisterAndSchema(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$lookups = [];
 		$this->objects->method('find')->willReturnCallback(
 			function (...$args) use (&$lookups): ObjectEntityInterface {
@@ -265,7 +269,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testTheOrganisationIsLookedUpInTheConfiguredRegisterAndSchema()
 
 	public function testARefusedMailIsLoggedAndTheAccountKept(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturn(false);
 
@@ -278,7 +284,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testARefusedMailIsLoggedAndTheAccountKept()
 
 	public function testAnUnreadableOrganisationStillSendsTheMailWithoutIt(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willThrowException(new RuntimeException('register offline'));
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->with($this->anything(), [])->willReturn(true);
 
@@ -290,7 +298,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testAnUnreadableOrganisationStillSendsTheMailWithoutIt()
 
 	public function testAnUnknownOrganisationSendsTheMailWithoutIt(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn(null);
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->with($this->anything(), [])->willReturn(true);
 
@@ -301,6 +311,8 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 
 	public function testWithoutAConfiguredRegisterNoMailIsSent(): void {
 		$this->registers->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->expects($this->never())->method('sendUserCreationEmail');
 
@@ -310,7 +322,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testWithoutAConfiguredRegisterNoMailIsSent()
 
 	public function testAThrowingMailServiceIsLoggedAndTheAccountKept(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->method('sendUserCreationEmail')->willThrowException(new RuntimeException('smtp down'));
 

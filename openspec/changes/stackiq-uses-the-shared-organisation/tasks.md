@@ -86,6 +86,14 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > on the shared organisation, reads and writes the link on the profile.
       > Test: `OrganizationContactSyncJobSharedOrganisationTest`. Open: the list
       > and detail readers, the manifest pages and RBAC.
+      > Step 7 built (REQ-SSO-104): the single-organisation lookups follow the
+      > schema's register too: the organisation group (`GroupHandler`), the
+      > contact person's organisation group, creation mail and membership
+      > (`ContactPersonHandler`) and the merge's organisation lookup
+      > (`MergeOrganisatieService`). Tests: the existing suites now pin the
+      > organisation register apart from the catalogue register. Open: the list
+      > and detail readers, the manifest pages, RBAC, and the organisation
+      > writes (`OrganizationHandler` saving the group, the ArchiMate lookup).
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

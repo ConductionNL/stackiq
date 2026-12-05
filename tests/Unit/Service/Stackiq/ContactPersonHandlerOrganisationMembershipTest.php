@@ -131,7 +131,9 @@ class ContactPersonHandlerOrganisationMembershipTest extends TestCase {
 	 */
 	private function configured(): void {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister', 'stackiq']);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(4);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(4);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(5);
 	}//end configured()
 
@@ -201,6 +203,8 @@ class ContactPersonHandlerOrganisationMembershipTest extends TestCase {
 	public function testShouldAddNeedsAConfiguredRegister(): void {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objectService->expects($this->never())->method('find');
 
 		$this->assertFalse(
@@ -282,6 +286,8 @@ class ContactPersonHandlerOrganisationMembershipTest extends TestCase {
 	public function testAddRefusesWithoutAConfiguredRegister(): void {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->logger->expects($this->once())->method('error')->with('ContactPersonHandler: Register or schema not configured for organisatie');
 
 		$this->assertFalse(

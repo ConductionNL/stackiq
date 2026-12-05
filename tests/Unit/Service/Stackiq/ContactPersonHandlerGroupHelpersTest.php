@@ -252,7 +252,9 @@ class ContactPersonHandlerGroupHelpersTest extends TestCase {
 
 	public function testTheOrganisationGroupIsTheOneItsObjectNames(): void {
 		$group = $this->createMock(IGroup::class);
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(4);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(4);
 		$this->registers->method('getSchemaIdForObjectType')->with('organization')->willReturn(5);
 		$organisation = $this->createMock(ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['group' => 'gemeente-voorbeeld']);
@@ -269,7 +271,9 @@ class ContactPersonHandlerGroupHelpersTest extends TestCase {
 	}//end testTheOrganisationGroupIsTheOneItsObjectNames()
 
 	public function testAnOrganisationWithoutAGroupHasNone(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(4);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(4);
 		$this->registers->method('getSchemaIdForObjectType')->willReturn(5);
 		$organisation = $this->createMock(ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['name' => 'Gemeente Voorbeeld']);
@@ -281,6 +285,8 @@ class ContactPersonHandlerGroupHelpersTest extends TestCase {
 
 	public function testWithoutAConfiguredRegisterNoOrganisationIsLookedUp(): void {
 		$this->registers->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->registers->method('getSchemaIdForObjectType')->willReturn(5);
 		$this->objects->expects($this->never())->method('find');
 		$this->groups->expects($this->never())->method('get');
@@ -303,7 +309,7 @@ class ContactPersonHandlerGroupHelpersTest extends TestCase {
 
 	public function testAnUnresolvableObjectServiceFindsNoGroupSilently(): void {
 		$this->objectServiceResolves = false;
-		$this->registers->expects($this->never())->method('getVoorzieningenRegisterId');
+		$this->registers->expects($this->never())->method('getRegisterIdForObjectType');
 		$this->groups->expects($this->never())->method('get');
 
 		$this->assertNull($this->call('getOrganizationGroup', ['org-1']));
