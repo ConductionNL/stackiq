@@ -29,6 +29,7 @@ use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -85,6 +86,10 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * @param CronjobSettingsInterface $cronjobSettings The cronjob settings (whether this job is switched on)
 	 * @param IAppManager $appManager The Nextcloud app manager
 	 * @param LoggerInterface $logger The logger
+	 * @param OrganisationProfileWriter|null $profiles Where an organisation's contactsUid lives once organisations
+	 *                                                 resolve to the shared organisation; null keeps it on the organisation.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
@@ -94,6 +99,7 @@ class OrganizationContactSyncJob extends TimedJob {
 		private readonly CronjobSettingsInterface $cronjobSettings,
 		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
+		private readonly ?OrganisationProfileWriter $profiles = null,
 	) {
 		parent::__construct(time: $timeFactory);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
@@ -181,7 +187,13 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * never deletes a source object — a record that cannot be resolved is left
 	 * intact for a later pass.
 	 *
+	 * Once organisations resolve to the shared organisation they are read from
+	 * the register that serves it, and an organisation's link is read from and
+	 * written to its profile: the shared organisation holds only the identity.
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshContactsUidLinks(): void {
 		if ($this->contactSync->isAvailable() === false) {
@@ -206,7 +218,10 @@ class OrganizationContactSyncJob extends TimedJob {
 				continue;
 			}
 
-			$objects = $objectService->setRegister($registerId)
+			$typeRegisterId = $this->registerIdFor(objectType: $objectType, catalogueRegisterId: $registerId);
+			$onProfile      = ($objectType === 'organization' && $this->profiles?->isOnProfile() === true);
+
+			$objects = $objectService->setRegister($typeRegisterId)
 				->setSchema($schemaId)
 				->findAll(config: [], _rbac: false, _multitenancy: false);
 
@@ -214,21 +229,42 @@ class OrganizationContactSyncJob extends TimedJob {
 				$this->refreshOne(
 					objectService: $objectService,
 					object: $object,
-					registerId: $registerId,
-					schemaId: $schemaId,
+					target: ['register' => $typeRegisterId, 'schema' => $schemaId, 'onProfile' => $onProfile],
 					objectType: $objectType
 				);
 			}
-		}
+		}//end foreach
 	}//end refreshContactsUidLinks()
+
+	/**
+	 * The register an object type's records are read from.
+	 *
+	 * Contact persons live in the catalogue register; an organisation lives in
+	 * the register its schema resolves to, which is the register serving the
+	 * shared organisation once organisations resolve to it.
+	 *
+	 * @param string  $objectType          The object type.
+	 * @param integer $catalogueRegisterId The catalogue (voorzieningen) register.
+	 *
+	 * @return integer The register id.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function registerIdFor(string $objectType, int $catalogueRegisterId): int {
+		if ($objectType !== 'organization') {
+			return $catalogueRegisterId;
+		}
+
+		return ($this->settingsService->getRegisterIdForObjectType('organization') ?? $catalogueRegisterId);
+	}//end registerIdFor()
 
 	/**
 	 * Refresh the contactsUid link for a single record.
 	 *
 	 * @param object $objectService The OpenRegister ObjectService.
 	 * @param mixed $object The OpenRegister object entity.
-	 * @param integer $registerId The register id.
-	 * @param integer $schemaId The schema id.
+	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives, and whether
+	 *                                                                    its link lives on its profile.
 	 * @param string $objectType The object type.
 	 *
 	 * @return void
@@ -241,12 +277,13 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.NPathComplexity) See the CyclomaticComplexity note above — the 217
 	 * paths are the product of those same independent guard clauses, not real logic depth.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshOne(
 		object $objectService,
 		mixed $object,
-		int $registerId,
-		int $schemaId,
+		array $target,
 		string $objectType,
 	): void {
 		try {
@@ -258,6 +295,10 @@ class OrganizationContactSyncJob extends TimedJob {
 			$uuid = (string)($data['id'] ?? '');
 			if (is_object($object) === true && method_exists($object, 'getUuid') === true) {
 				$uuid = (string)$object->getUuid();
+			}
+
+			if ($target['onProfile'] === true && $uuid !== '' && $this->profiles !== null) {
+				$data = $this->profiles->read(organisationUuid: $uuid, record: $data);
 			}
 
 			$current = trim((string)($data['contactsUid'] ?? ''));
@@ -273,20 +314,7 @@ class OrganizationContactSyncJob extends TimedJob {
 
 			$data['contactsUid'] = $resolved;
 
-			$uuidArg = null;
-			if ($uuid !== '') {
-				$uuidArg = $uuid;
-			}
-
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $registerId, schema: $schemaId),
-					uuid: $uuidArg
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->writeLink(objectService: $objectService, data: $data, uuid: $uuid, target: $target);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[OrganizationContactSyncJob] Could not refresh contactsUid link — record left intact',
@@ -294,4 +322,38 @@ class OrganizationContactSyncJob extends TimedJob {
 			);
 		}//end try
 	}//end refreshOne()
+
+	/**
+	 * Save a record with its refreshed link, to its profile when the link lives there.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param array<string, mixed> $data The record with its new contactsUid.
+	 * @param string $uuid The record's uuid, or '' for none.
+	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function writeLink(object $objectService, array $data, string $uuid, array $target): void {
+		if ($target['onProfile'] === true && $uuid !== '' && $this->profiles !== null) {
+			$this->profiles->save(organisationUuid: $uuid, record: $data);
+			return;
+		}
+
+		$uuidArg = null;
+		if ($uuid !== '') {
+			$uuidArg = $uuid;
+		}
+
+		$objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+				uuid: $uuidArg
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end writeLink()
 }//end class
