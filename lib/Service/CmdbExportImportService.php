@@ -348,6 +348,11 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	private array $contactPersons = [];
 
 	/**
+	 * OpenRegister's contract for running a create that keeps the lifecycle state it carries.
+	 */
+	public const STATES_KEEPER = 'OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves OpenRegister services.
@@ -2463,7 +2468,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private function save(string $schemaKey, array $data, ?string $uuid): string {
 		$coordinates = $this->coordinates();
-		$entity = $coordinates['objectService']->saveObject(
+		$write = static fn (): object => $coordinates['objectService']->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $coordinates['register'], schema: $coordinates[$schemaKey]),
@@ -2472,9 +2477,66 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			_rbac: false,
 			_multitenancy: false
 		);
+		// A new object keeps the state the export gives it (a supplier is Active,
+		// a usage In production), not the lifecycle's initial one.
+		if ($uuid === null) {
+			$entity = $this->keepingStates(operation: $write);
+		} else {
+			$entity = $write();
+		}
 
 		return (string)$entity->getUuid();
 	}//end save()
+
+	/**
+	 * Run a create in OpenRegister's scope in which it keeps the lifecycle state it carries.
+	 *
+	 * The CMDB import is an administrator's import of what the service desk
+	 * records, so OpenRegister lets its creates start in the source's state.
+	 * An OpenRegister without that scope runs the create as it is.
+	 *
+	 * @param callable(): object $operation The create.
+	 *
+	 * @return object The stored entity.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-5
+	 */
+	private function keepingStates(callable $operation): object {
+		$keeper = $this->statesKeeper();
+		if ($keeper === null) {
+			return $operation();
+		}
+
+		return $keeper->keepingStates($operation);
+	}//end keepingStates()
+
+	/**
+	 * OpenRegister's states keeper, or null on an OpenRegister without one.
+	 *
+	 * Resolved with get(): the app container answers has() false for a
+	 * service another app registers, although get() finds it.
+	 *
+	 * @return object|null
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-5
+	 */
+	private function statesKeeper(): ?object {
+		if (interface_exists(self::STATES_KEEPER) === false) {
+			return null;
+		}
+
+		try {
+			$keeper = $this->container->get(self::STATES_KEEPER);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if (is_object($keeper) === false || method_exists($keeper, 'keepingStates') === false) {
+			return null;
+		}
+
+		return $keeper;
+	}//end statesKeeper()
 
 	/**
 	 * The `missingRecords` mode of an import: the option, or DEFAULT_MISSING_RECORDS.

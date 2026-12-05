@@ -264,13 +264,14 @@ final class FakeMigrationPackService {
 	 *
 	 * @param TestCase $test The test, to build the mock with.
 	 * @param IAppConfig|null $appConfig The app config, or null for none.
+	 * @param object|null $service The service to hand out instead of this one (a wrapper with another API).
 	 *
 	 * @return ContainerInterface
 	 */
-	public function container(TestCase $test, ?IAppConfig $appConfig = null): ContainerInterface {
+	public function container(TestCase $test, ?IAppConfig $appConfig = null, ?object $service = null): ContainerInterface {
 		$builder = new \ReflectionMethod(TestCase::class, 'createMock');
 		$container = $builder->invoke($test, ContainerInterface::class);
-		$known = ['OCA\OpenRegister\Service\MigrationPackService' => $this, \OCP\L10N\IFactory::class => CmdbTestSupport::translationFactory(test: $test)];
+		$known = ['OCA\OpenRegister\Service\MigrationPackService' => ($service ?? $this), \OCP\L10N\IFactory::class => CmdbTestSupport::translationFactory(test: $test)];
 		if ($appConfig !== null) {
 			$known[IAppConfig::class] = $appConfig;
 		}

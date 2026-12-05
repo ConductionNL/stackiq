@@ -88,6 +88,13 @@ class CmdbExportImportServiceTest extends TestCase {
 	private array $store = [];
 
 	/**
+	 * OpenRegister's states keeper the container hands out, or null for an OpenRegister without one.
+	 *
+	 * @var object|null
+	 */
+	private ?object $statesKeeper = null;
+
+	/**
 	 * Every saveObject() call: schema, uuid, data, create.
 	 *
 	 * @var array<int, array{schema: int, uuid: string, data: array<string, mixed>, create: bool}>
@@ -582,7 +589,12 @@ class CmdbExportImportServiceTest extends TestCase {
 
 				$object['id'] = $uuid;
 				$this->store[$schema][$uuid] = $object;
-				$this->saves[] = ['schema' => $schema, 'uuid' => $uuid, 'data' => $object, 'create' => $create];
+				$save = ['schema' => $schema, 'uuid' => $uuid, 'data' => $object, 'create' => $create];
+				if ($this->statesKeeper !== null) {
+					$save['keptState'] = $this->statesKeeper->depth > 0;
+				}
+
+				$this->saves[] = $save;
 				return $this->entity(uuid: $uuid, data: $object);
 			}
 		);
@@ -1210,6 +1222,10 @@ class CmdbExportImportServiceTest extends TestCase {
 					return $packs;
 				}
 
+				if ($this->statesKeeper !== null && $id === CmdbExportImportService::STATES_KEEPER) {
+					return $this->statesKeeper;
+				}
+
 				if ($this->archiveServicesAvailable === true && $id === CmdbExportImportService::ARCHIVE_HANDLER_CLASS) {
 					return $archiveHandler;
 				}
@@ -1334,6 +1350,60 @@ class CmdbExportImportServiceTest extends TestCase {
 	// ------------------------------------------------------------------
 	// Task 5: municipality, manufacturer, module upsert, usage
 	// ------------------------------------------------------------------
+
+	/**
+	 * Every create runs in OpenRegister's states keeper, so a supplier starts Active and a usage in the export's state; an update does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-5
+	 */
+	public function testCreatesKeepTheStateTheExportGivesThem(): void {
+		$this->statesKeeper = new class implements \OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface {
+			/**
+			 * How deep the keeper's scope is now.
+			 *
+			 * @var int
+			 */
+			public int $depth = 0;
+
+			/**
+			 * Run the operation in the scope.
+			 *
+			 * @param callable $operation The operation.
+			 *
+			 * @return mixed
+			 */
+			public function keepingStates(callable $operation): mixed {
+				$this->depth++;
+				try {
+					return $operation();
+				} finally {
+					$this->depth--;
+				}
+			}
+		};
+		$service = $this->service();
+		$service->import(path: $this->fixture(), options: ['municipalityName' => 'Gemeente Voorbeeldstad', 'operationId' => 'cmdb-test-keep']);
+
+		$creates = array_values(array_filter($this->saves, fn (array $save): bool => $save['create'] === true));
+		$this->assertNotSame([], $creates);
+		$this->assertSame(array_fill(0, count($creates), true), array_column($creates, 'keptState'), 'every create runs in the keeper');
+		$this->assertSame(0, $this->statesKeeper->depth);
+
+		$count = count($this->saves);
+		$fixture = $this->fixture();
+		$this->store[self::USAGE] = array_map(static fn (array $usage): array => ['status' => 'Acquisition'] + $usage, $this->store[self::USAGE]);
+		foreach (array_keys($this->store[self::USAGE]) as $uuid) {
+			$this->store[self::USAGE][$uuid]['status'] = 'Acquisition';
+		}
+
+		$service->import(path: $fixture, options: ['municipalityName' => 'Gemeente Voorbeeldstad', 'operationId' => 'cmdb-test-keep-2']);
+		$updates = array_slice($this->saves, $count);
+		$this->assertNotSame([], $updates, 'the changed usages are written again');
+		$this->assertSame([false], array_values(array_unique(array_column($updates, 'create'))), 'the second import only updates');
+		$this->assertSame([false], array_values(array_unique(array_column($updates, 'keptState'))), 'an update does not run in the keeper');
+	}//end testCreatesKeepTheStateTheExportGivesThem()
 
 	/**
 	 * The sanitised export creates two modules, two suppliers, two usages and the municipality.
