@@ -359,4 +359,14 @@ export default [
 			'@stylistic/exp-list-style': 'off',
 		},
 	},
+
+	{
+		// Golden fixtures record what the code produced, including the
+		// empty-key edge cases their PHPUnit tests pin.
+		name: 'conduction/golden-fixtures',
+		files: ['tests/fixtures/**/*.json'],
+		rules: {
+			'json/no-empty-keys': 'off',
+		},
+	},
 ]

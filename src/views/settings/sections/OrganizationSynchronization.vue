@@ -1,4 +1,8 @@
 <!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+<!--
  - @copyright Copyright (c) 2023 Ruben Linde <info@conduction.nl>
  - @license EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  -
@@ -18,22 +22,20 @@
 
 <template>
 	<AlwaysVisibleSection
-		name="Organization Synchronization"
-		description="Synchronize organization data between OpenRegister and external systems"
+		:name="t('stackiq', 'Organisation synchronisation')"
+		:description="t('stackiq', 'Organisations, contact persons and users from the national catalogue')"
 		:loading="loading"
 		:showSaveButton="true"
-		:showRefreshButton="true"
+		:saveInFooter="true"
 		:canSave="hasTimeWindowChanges"
 		:saving="savingConfig"
-		saveButtonText="Save Configuration"
-		:refreshing="loadingSyncStatus"
-		refreshButtonText="Refresh Status"
 		:hasInfoContent="true"
-		@save="saveConfiguration"
-		@refresh="refreshConfiguration">
-		<template #header-actions>
+		@save="saveConfiguration">
+		<!-- Board SkSettingsData: the sync button in the card body, Save in
+		     the footer; the status refreshes from the card's own buttons. -->
+		<template #bodyActions>
 			<NcButton
-				variant="primary"
+				variant="secondary"
 				:disabled="loading || performingSync"
 				@click="performManualSync">
 				<template #icon>
@@ -42,12 +44,18 @@
 				</template>
 				{{
 					selectedTimeWindow && selectedTimeWindow.value === 0
-						? 'Full Sync Now'
-						: 'Incremental Sync Now'
+						? t('stackiq', 'Full sync now')
+						: t('stackiq', 'Sync now')
 				}}
 			</NcButton>
 		</template>
 		<div>
+			<!-- Board SkSettingsData: the schedule, the last run, the next run and
+			     the last run's result; the status grid, the time window and the
+			     voorzieningen sync stay one click away. -->
+			<OrganizationSyncFacts ref="facts" />
+			<details class="sync-advanced" data-testid="org-sync-advanced">
+				<summary>{{ t('stackiq', 'Sync details and tools') }}</summary>
 			<div class="sync-section">
 				<p>
 					Monitor the status of organization and contact person
@@ -500,6 +508,7 @@
 					</p>
 				</div>
 			</div>
+			</details>
 		</div>
 
 		<!-- Info Content Slot -->
@@ -597,6 +606,7 @@
  */
 
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
 // Nextcloud Vue components
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import Alert from 'vue-material-design-icons/Alert.vue'
@@ -606,8 +616,57 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
 // Components
 import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
+import OrganizationSyncFacts from './OrganizationSyncFacts.vue'
 import { settingsStore } from '../../../store/store.js'
 import { withHeartbeat } from '../../../utils/heartbeat.js'
+
+/**
+ * Where the settings API lives.
+ */
+const SETTINGS_API = '/index.php/apps/stackiq/api/settings'
+
+/**
+ * The organisation sync request body.
+ *
+ * @param {{dryRun: boolean, batchSize: number}} options The sync options.
+ * @return {{dry_run: boolean, batch_size: number}} The request body.
+ */
+function syncPayload(options) {
+	return { dry_run: options.dryRun, batch_size: options.batchSize }
+}
+
+/**
+ * The JSON body of a reply, or an error naming the HTTP status.
+ *
+ * @param {Response} response The fetch reply.
+ * @return {Promise<object>} The parsed body.
+ */
+async function readJson(response) {
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+	}
+	return await response.json()
+}
+
+/**
+ * POST a JSON payload to a settings endpoint and read the JSON reply.
+ *
+ * @param {string} url The endpoint.
+ * @param {object} payload The request body.
+ * @return {Promise<object>} The parsed reply.
+ */
+async function postJson(url, payload) {
+	const response = await fetch(url, {
+		method: 'POST',
+		headers: {
+			requesttoken: OC.requestToken,
+			'Content-Type': 'application/json',
+			'X-Requested-With': 'XMLHttpRequest',
+		},
+		body: JSON.stringify(payload),
+	})
+	return readJson(response)
+}
 
 export default {
 	name: 'OrganizationSynchronization',
@@ -622,6 +681,7 @@ export default {
 		Sync,
 		CheckCircle,
 		Alert,
+		OrganizationSyncFacts,
 	},
 
 	/**
@@ -746,6 +806,8 @@ export default {
 	},
 
 	methods: {
+		t,
+
 		/**
 		 * Load saved time window configuration
 		 *
@@ -789,18 +851,8 @@ export default {
 			this.loadingSyncStatus = true
 			try {
 				const timeWindow = this.selectedTimeWindow?.value || 10
-				const response = await fetch(
-					`/index.php/apps/stackiq/api/settings/sync-status?timeWindow=${timeWindow}`,
-				)
-
-				if (!response.ok) {
-					throw new Error(
-						`HTTP ${response.status}: ${response.statusText}`,
-					)
-				}
-
-				const data = await response.json()
-				this.syncStatus = data
+				const url = `${SETTINGS_API}/sync-status?timeWindow=${timeWindow}`
+				this.syncStatus = await readJson(await fetch(url))
 			} catch (error) {
 				console.error('Failed to load sync status:', error)
 				showError('Failed to load synchronization status: ' + error.message)
@@ -821,52 +873,52 @@ export default {
 
 			try {
 				const timeWindow = this.selectedTimeWindow?.value || 10
-
 				// Wrap the sync operation with heartbeat to prevent 504 timeouts
-				const result = await withHeartbeat(async () => {
-					const response = await fetch(
-						'/index.php/apps/stackiq/api/settings/sync',
-						{
-							method: 'POST',
-							headers: {
-								'Content-Type': 'application/json',
-								'X-Requested-With': 'XMLHttpRequest',
-							},
-							body: JSON.stringify({ timeWindow }),
-						},
-					)
-
-					if (!response.ok) {
-						throw new Error(
-							`HTTP ${response.status}: ${response.statusText}`,
-						)
-					}
-
-					return await response.json()
-				}, 30000) // 30-second heartbeat interval
-
-				this.syncResult = result
-
-				if (result.success) {
-					showSuccess('Manual synchronization completed successfully')
-					// Reload sync status to reflect changes
-					await this.loadSyncStatus()
-				} else {
-					throw new Error(result.message || 'Synchronization failed')
-				}
-			} catch (error) {
-				console.error('Failed to perform manual sync:', error)
-				this.syncResult = {
-					success: false,
-					message:
-						'Failed to perform manual synchronization: ' + error.message,
-				}
-				showError(
-					'Failed to perform manual synchronization: ' + error.message,
+				this.syncResult = await withHeartbeat(
+					() => postJson(`${SETTINGS_API}/sync`, { timeWindow }),
+					30000, // 30-second heartbeat interval
 				)
+				await this.confirmManualSync(this.syncResult)
+			} catch (error) {
+				this.failManualSync(error)
 			} finally {
 				this.performingSync = false
 			}
+		},
+
+		/**
+		 * Confirm a finished manual sync and reload the status, or throw when it was refused.
+		 *
+		 * @param {object} result The sync endpoint's reply.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 */
+		async confirmManualSync(result) {
+			if (!result.success) {
+				throw new Error(result.message || 'Synchronization failed')
+			}
+			showSuccess('Manual synchronization completed successfully')
+			// Reload sync status to reflect changes
+			await this.loadSyncStatus()
+			// The card's facts name the new last run (board SkSettingsData).
+			await this.$refs?.facts?.load?.()
+		},
+
+		/**
+		 * Record and show a failed manual sync.
+		 *
+		 * @param {Error} error What went wrong.
+		 * @return {void}
+		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 */
+		failManualSync(error) {
+			console.error('Failed to perform manual sync:', error)
+			this.syncResult = {
+				success: false,
+				message:
+					'Failed to perform manual synchronization: ' + error.message,
+			}
+			showError('Failed to perform manual synchronization: ' + error.message)
 		},
 
 		/**
@@ -1006,54 +1058,60 @@ export default {
 			this.orgSyncResult = null
 
 			try {
-				const response = await fetch(
-					'/index.php/apps/stackiq/api/settings/sync/organisations',
-					{
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-							'X-Requested-With': 'XMLHttpRequest',
-						},
-						body: JSON.stringify({
-							dry_run: this.orgSyncOptions.dryRun,
-							batch_size: this.orgSyncOptions.batchSize,
-						}),
-					},
-				)
-
-				if (!response.ok) {
-					throw new Error(
-						`HTTP ${response.status}: ${response.statusText}`,
-					)
-				}
-
-				const result = await response.json()
-				this.orgSyncResult = result
-
-				if (result.success) {
-					const actionText = this.orgSyncOptions.dryRun
-						? 'Organisation sync preview completed'
-						: 'Organisation sync completed successfully'
-					showSuccess(actionText)
-				} else {
-					throw new Error(result.message || 'Organisation sync failed')
-				}
+				const payload = syncPayload(this.orgSyncOptions)
+				const url = `${SETTINGS_API}/sync/organisations`
+				this.orgSyncResult = await postJson(url, payload)
+				this.confirmOrganisationSync(this.orgSyncResult)
 			} catch (error) {
-				console.error('Failed to perform organisation sync:', error)
-				this.orgSyncResult = {
-					success: false,
-					message: 'Failed to perform organisation sync: ' + error.message,
-				}
-				showError('Failed to perform organisation sync: ' + error.message)
+				this.failOrganisationSync(error)
 			} finally {
 				this.performingOrgSync = false
 			}
+		},
+
+		/**
+		 * Confirm a finished organisation sync, or throw when it was refused.
+		 *
+		 * @param {object} result The sync endpoint's reply.
+		 * @return {void}
+		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 */
+		confirmOrganisationSync(result) {
+			if (!result.success) {
+				throw new Error(result.message || 'Organisation sync failed')
+			}
+			const actionText = this.orgSyncOptions.dryRun
+				? 'Organisation sync preview completed'
+				: 'Organisation sync completed successfully'
+			showSuccess(actionText)
+		},
+
+		/**
+		 * Record and show a failed organisation sync.
+		 *
+		 * @param {Error} error What went wrong.
+		 * @return {void}
+		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 */
+		failOrganisationSync(error) {
+			console.error('Failed to perform organisation sync:', error)
+			this.orgSyncResult = {
+				success: false,
+				message: 'Failed to perform organisation sync: ' + error.message,
+			}
+			showError('Failed to perform organisation sync: ' + error.message)
 		},
 	},
 }
 </script>
 
 <style scoped>
+.sync-advanced > summary {
+	cursor: pointer;
+	font-weight: bold;
+	padding: 8px 0;
+}
+
 .sync-section {
 	margin-top: 16px;
 }
@@ -1077,8 +1135,10 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+/* The card sits in a half-width column of the Data tab: wrap, never overflow. */
 .time-window-row {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: flex-start;
 	margin-bottom: 12px;
@@ -1086,11 +1146,13 @@ export default {
 
 .time-window-selector {
 	flex: 1;
+	min-width: 200px;
 	max-width: 300px;
 }
 
 .sync-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 }
 
@@ -1279,6 +1341,7 @@ export default {
 
 .voorzieningen-sync-controls {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: flex-start;
 	margin-bottom: 16px;

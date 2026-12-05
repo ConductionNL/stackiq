@@ -5,7 +5,7 @@
  *
  * Pure matching/stamping logic for `eol-feed-integration`. Compares a
  * `moduleVersie.versie` string against the `cycle` values of a mapped
- * module's `eolCycle` rows (already read from OpenRegister by the caller —
+ * module's `eol_cycle` rows (already read from OpenRegister by the caller —
  * this service performs no I/O of its own, OCP or otherwise) and decides,
  * conservatively, whether to stamp `datumEindeOndersteuning` from the
  * matched cycle. A stamp is only produced on an unambiguous single-candidate
@@ -34,7 +34,7 @@ namespace OCA\Stackiq\Service;
 
 /**
  * Conservative version-prefix matcher between `moduleVersie.versie` and
- * `eolCycle.cycle` values, plus PUT-semantic stamp construction.
+ * `eol_cycle.cycle` values, plus PUT-semantic stamp construction.
  *
  * Deliberately has zero OCP/OpenRegister dependencies: every method takes
  * and returns plain PHP arrays/scalars so it is unit-testable with fixture
@@ -57,7 +57,7 @@ class EolMatcherService {
 	 * one candidate remains at that depth.
 	 *
 	 * @param string $version The `moduleVersie.versie` string to match.
-	 * @param array $cycles The mapped module's `eolCycle` rows (each an
+	 * @param array $cycles The mapped module's `eol_cycle` rows (each an
 	 *                      array with at least a `cycle` key).
 	 *
 	 * @return array|null The single unambiguous matching cycle row, or null
@@ -72,29 +72,8 @@ class EolMatcherService {
 			return null;
 		}
 
-		$bestDepth = 0;
-		$candidates = [];
-
-		foreach ($cycles as $cycle) {
-			$cycleValue = trim((string)($cycle['cycle'] ?? ''));
-			if ($cycleValue === '') {
-				continue;
-			}
-
-			$depth = $this->matchDepth(version: $version, cycle: $cycleValue);
-			if ($depth === null) {
-				continue;
-			}
-
-			if ($depth > $bestDepth) {
-				$bestDepth = $depth;
-				$candidates = [$cycle];
-			} elseif ($depth === $bestDepth) {
-				$candidates[] = $cycle;
-			}
-		}//end foreach
-
-		if ($bestDepth === 0 || count($candidates) !== 1) {
+		$candidates = $this->deepestCandidates(version: $version, cycles: $cycles);
+		if (count($candidates) !== 1) {
 			// Zero candidates, or an ambiguous tie at the most-specific
 			// level — never guess (design.md Decision 2).
 			return null;
@@ -102,6 +81,48 @@ class EolMatcherService {
 
 		return $candidates[0];
 	}//end matchVersion()
+
+	/**
+	 * The cycles that match the version at the most specific level, in their order; none when no cycle matches beyond depth 0.
+	 *
+	 * @param string $version The trimmed, non-empty version.
+	 * @param array<int, array<string, mixed>> $cycles The cycles.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function deepestCandidates(string $version, array $cycles): array {
+		$scored = [];
+		foreach ($cycles as $cycle) {
+			$depth = $this->cycleDepth(version: $version, cycle: $cycle);
+			if ($depth !== null) {
+				$scored[] = [$depth, $cycle];
+			}
+		}
+
+		$bestDepth = max(array_merge([0], array_column($scored, 0)));
+		if ($bestDepth === 0) {
+			return [];
+		}
+
+		return array_values(array_column(array_filter($scored, static fn (array $entry): bool => $entry[0] === $bestDepth), 1));
+	}//end deepestCandidates()
+
+	/**
+	 * How deep a cycle matches the version, or null when it names no cycle or does not match.
+	 *
+	 * @param string $version The version.
+	 * @param array<string, mixed> $cycle The cycle.
+	 *
+	 * @return int|null
+	 */
+	private function cycleDepth(string $version, array $cycle): ?int {
+		$cycleValue = trim((string)($cycle['cycle'] ?? ''));
+		if ($cycleValue === '') {
+			return null;
+		}
+
+		return $this->matchDepth(version: $version, cycle: $cycleValue);
+	}//end cycleDepth()
 
 	/**
 	 * Compute the number of matching leading dot-separated segments between
@@ -132,17 +153,31 @@ class EolMatcherService {
 
 		$versionSegments = explode('.', $version);
 		$cycleSegments = explode('.', $cycle);
+		if (self::sharedSegmentsEqual(versionSegments: $versionSegments, cycleSegments: $cycleSegments) === false) {
+			return null;
+		}
 
+		return min(count($versionSegments), count($cycleSegments));
+	}//end matchDepth()
+
+	/**
+	 * Whether every segment the two lists share by index is equal.
+	 *
+	 * @param array<int, string> $versionSegments The module version's dot-separated segments.
+	 * @param array<int, string> $cycleSegments   The cycle label's dot-separated segments.
+	 *
+	 * @return bool
+	 */
+	private static function sharedSegmentsEqual(array $versionSegments, array $cycleSegments): bool {
 		$depth = min(count($versionSegments), count($cycleSegments));
-
 		for ($i = 0; $i < $depth; $i++) {
 			if ($versionSegments[$i] !== $cycleSegments[$i]) {
-				return null;
+				return false;
 			}
 		}
 
-		return $depth;
-	}//end matchDepth()
+		return true;
+	}//end sharedSegmentsEqual()
 
 	/**
 	 * Build the complete, PUT-semantic replacement object for a matched
@@ -154,7 +189,7 @@ class EolMatcherService {
 	 * omitted from the payload, so the full object must always be the base.
 	 *
 	 * @param array $moduleVersion The complete current `moduleVersie` object.
-	 * @param array $matchedCycle The matched `eolCycle` row (must carry an
+	 * @param array $matchedCycle The matched `eol_cycle` row (must carry an
 	 *                            `eol` date string).
 	 * @param string $source The provenance source identifier (e.g.
 	 *                       `endoflife.date`).
@@ -184,7 +219,7 @@ class EolMatcherService {
 	 * that cycle — nothing informative to stamp).
 	 *
 	 * @param array $moduleVersions The module's `moduleVersie` rows.
-	 * @param array $cycles The mapped module's `eolCycle` rows.
+	 * @param array $cycles The mapped module's `eol_cycle` rows.
 	 * @param string $source The provenance source identifier.
 	 * @param string $fetchedAt The sync run's timestamp (ISO 8601).
 	 *

@@ -160,3 +160,47 @@ this change.
 - **THEN** the evidence can be viewed or downloaded as before
 - **AND** editing the record offers NC Files linking without destroying the legacy evidence
 
+### Requirement: Standards are browsable on their own page with their compliance claims
+
+Stackiq SHALL list the GEMMA standards imported with the ArchiMate model on a Standards page. Each standard SHALL open a page that lists the compliance claims made against it.
+
+#### Scenario: A buyer browses the standards
+
+- **GIVEN** an imported GEMMA model with the standard StUF-ZKN
+- **WHEN** a municipal buyer opens Standards
+- **THEN** the list shows StUF-ZKN with its theme and status
+
+#### Scenario: A standard lists its claims
+
+- **GIVEN** two applications with a compliance claim on StUF-ZKN
+- **WHEN** the buyer opens StUF-ZKN
+- **THEN** the page lists both claims with their application
+
+### Requirement: An admin updates the standards of every application in one action
+
+Stackiq SHALL offer a Nextcloud admin one action that sets each application's standards from its compliance records. Only a Nextcloud admin SHALL run it.
+
+#### Scenario: An admin syncs the standards
+
+- **GIVEN** three applications whose compliance records name standards their `standaarden` list lacks
+- **WHEN** a Nextcloud admin runs Sync standards in the settings
+- **THEN** each application's standards list holds the standards of its compliance records
+- **AND** the dialog reports how many applications changed
+
+#### Scenario: A non-admin is refused
+
+- **GIVEN** a signed-in user who is not a Nextcloud admin
+- **WHEN** they call the bulk sync endpoint
+- **THEN** stackiq answers 403 and changes nothing
+
+### Requirement: A claim reads verified only after a reviewer outside the supplier checks it (REQ-CLR-022)
+
+Attaching evidence SHALL leave a compliance claim claimed. A user with review rights who is not of the supplier's organisation SHALL mark it verified. The matrix SHALL then show the claim as verified, with who verified it and when. Changing the evidence SHALL return the claim to claimed.
+
+#### Scenario: A supplier's own evidence stays claimed until a reviewer verifies it
+@e2e tests/e2e/workflows/compliance-matrix.spec.ts
+
+- **GIVEN** a supplier attaches its own test report to a compliance claim
+- **WHEN** a user opens the compliance matrix
+- **THEN** the cell reads claimed, not verified
+- **AND** after a reviewer of another organisation chooses Mark as verified, the cell reads verified with the reviewer's name and the date

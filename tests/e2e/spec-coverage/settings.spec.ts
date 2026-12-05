@@ -36,8 +36,8 @@ import { VersionInformation } from './page-components.ts'
  * so the network never goes idle (ADR-074 rule 4). The banner assertion below
  * is the real readiness signal.
  */
-async function gotoSettings(page) {
-	await page.goto('/settings/admin/stackiq', {
+async function gotoSettings(page, tab = '') {
+	await page.goto('/settings/admin/stackiq' + (tab ? '#' + tab : ''), {
 		waitUntil: 'domcontentloaded',
 	})
 	const main = page.locator('#stackiq-settings')
@@ -57,11 +57,23 @@ test('settings: all major sections render', async ({ page }) => {
 		'Object Statistics',
 		'General Settings',
 		'OpenRegister Integration',
-		'User Groups Configuration',
-		'Organization Synchronization',
+		// The group lists and the mail transport moved to General (board SkAdminAccess).
+		'User groups',
+		'Email Configuration',
 	]) {
 		await expect(
 			main.getByRole('heading', { name: heading }).first(),
+		).toBeVisible({ timeout: 30000 })
+	}
+
+	// The other sections sit on their own tab (admin-settings-tabs), each a fragment.
+	for (const [tab, heading] of [
+		['access', 'Roles and groups'],
+		['data', 'Organisation synchronisation'],
+	]) {
+		const onTab = await gotoSettings(page, tab)
+		await expect(
+			onTab.getByRole('heading', { name: heading }).first(),
 		).toBeVisible({ timeout: 30000 })
 	}
 
@@ -186,4 +198,54 @@ test('settings: Version Information shows application version status', async ({
 	).toBeVisible({ timeout: 15000 })
 
 	expectNoAppErrors(bag)
+})
+
+// @e2e fe-settings-ui::the-card-names-the-last-run
+test('settings: the organisation sync card shows its schedule, last run and next run first', async ({ page }) => {
+	const status = await page.request.get('/index.php/apps/stackiq/api/sync/status', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
+	expect(status.status()).toBe(200)
+	const { lastRun } = await status.json()
+
+	const main = await gotoSettings(page, 'data')
+	const facts = main.getByTestId('org-sync-facts')
+	await expect(facts).toBeVisible({ timeout: 30000 })
+	await expect(facts.locator('[data-fact="schedule"]')).toHaveText(/^Every /)
+	if (lastRun?.finishedAt) {
+		await expect(facts.locator('[data-fact="last-run"]')).not.toHaveText('The sync has not run yet.')
+	} else {
+		await expect(facts.locator('[data-fact="last-run"]')).toHaveText('The sync has not run yet.')
+	}
+	await expect(facts.locator('[data-fact="next-run"]')).not.toHaveText('…')
+	if (lastRun?.entitiesCreated !== undefined) {
+		await expect(facts.locator('[data-fact="result"]')).toHaveText(/^Last run completed: \d+ new, \d+ updated, \d+ errors$/)
+	}
+
+	// The status grid, the time window and the voorzieningen sync sit behind the fold.
+	const advanced = main.getByTestId('org-sync-advanced')
+	await expect(advanced.getByText('Incremental Sync Time Window')).toBeHidden()
+	await advanced.getByText('Sync details and tools').click()
+	await expect(advanced.getByText('Incremental Sync Time Window')).toBeVisible()
+})
+
+// @e2e fe-settings-ui::the-card-names-the-overdue-applications
+test('settings: the bulk update card names the overdue applications from the stored count', async ({ page }) => {
+	const res = await page.request.get('/index.php/apps/stackiq/api/standards/overdue', {
+		headers: { 'OCS-APIREQUEST': 'true' },
+	})
+	expect(res.status()).toBe(200)
+	const { overdue } = await res.json()
+
+	const main = await gotoSettings(page, 'data')
+	const fact = main.getByTestId('standards-bulk-update-overdue')
+	if ((await main.getByTestId('standards-bulk-update-count').count()) === 0) {
+		test.skip(true, 'the catalogue register is not configured on this instance')
+	}
+	await expect(fact).toBeVisible({ timeout: 30000 })
+	if (overdue === null) {
+		await expect(fact).toHaveText('Not counted yet')
+	} else {
+		await expect(fact).toHaveText(new RegExp(`^${overdue.overdue} applications? whose standards are out of step with`))
+	}
 })

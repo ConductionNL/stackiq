@@ -157,4 +157,43 @@ class SettingsRouteTableTest extends TestCase {
 		$this->assertNotNull($catchAllIndex, 'The SPA catch-all is missing — test premise is stale.');
 		$this->assertLessThan($catchAllIndex, $updateIndex);
 	}
+
+	/**
+	 * The old ArchiMate round-trip test is gone (#1075): it let any signed-in
+	 * user write a test model into the live register and could never succeed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/tasks.md#task-4
+	 */
+	public function testTheOldArchiMateRoundTripIsNotRoutedOrCallable(): void {
+		foreach ($this->routes() as $route) {
+			$this->assertNotSame('settings#testArchiMateRoundTrip', $route['name'] ?? null);
+			$this->assertNotSame('/api/archimate/test-round-trip', $route['url'] ?? null);
+		}
+
+		$this->assertFalse(method_exists(\OCA\Stackiq\Controller\SettingsController::class, 'testArchiMateRoundTrip'));
+		$this->assertFalse(method_exists(\OCA\Stackiq\Service\ArchiMateService::class, 'testRoundTrip'));
+		$store = (string)file_get_contents(__DIR__ . '/../../src/store/modules/settings.js');
+		$this->assertStringNotContainsString('test-round-trip', $store);
+	}
+
+	/**
+	 * The round-trip check is routed as an upload POST to the admin controller method.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-003-only-an-admin-shall-run-the-check-and-the-old-round-trip-endpoint-shall-be-removed
+	 */
+	public function testTheRoundTripCheckIsRouted(): void {
+		$found = $this->match(
+			routes: $this->routes(),
+			name: 'settings#checkArchiMateRoundTrip',
+			url: '/api/archimate/round-trip-check',
+			verb: 'POST'
+		);
+
+		$this->assertCount(expectedCount: 1, haystack: $found);
+		$this->assertTrue(
+			condition: method_exists(object_or_class: \OCA\Stackiq\Controller\SettingsController::class, method: 'checkArchiMateRoundTrip')
+		);
+	}
 }

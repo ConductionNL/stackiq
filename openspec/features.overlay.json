@@ -151,7 +151,7 @@
     "title_nl": "Licentie- en seatregistratie",
     "summary": "Track license models and seats next to your contracts.",
     "summary_nl": "Houd licentiemodellen en seats bij naast je contracten.",
-    "status": "soon"
+    "status": "stable"
   },
   {
     "slug": "maintenance-and-supplier-roadmap",
@@ -167,7 +167,7 @@
     "title_nl": "Instelbare portfoliorapportage",
     "summary": "Build and export your own reports over the whole portfolio.",
     "summary_nl": "Bouw en exporteer je eigen rapportages over de hele portfolio.",
-    "status": "soon"
+    "status": "beta"
   },
   {
     "slug": "audit-trail-view",

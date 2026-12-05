@@ -7391,7 +7391,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{openregister_api}}/objects/{{register_name}}/organisatie?organisatieType=Leverancier&_limit=1",
+							"raw": "{{openregister_api}}/objects/{{register_name}}/organization?organisatieType=Leverancier&_limit=1",
 							"host": [
 								"{{openregister_api}}"
 							],
@@ -7557,7 +7557,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/dienst?_limit=5",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/catalogService?_limit=5",
 							"host": [
 								"{{base_url}}"
 							],
@@ -7622,7 +7622,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organisatie?_search=Theekop",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organization?_search=Theekop",
 							"host": [
 								"{{base_url}}"
 							],
@@ -7687,7 +7687,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organisatie?_search=Theekop",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organization?_search=Theekop",
 							"host": [
 								"{{base_url}}"
 							],
@@ -13281,7 +13281,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organisatie?_limit=10",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/organization?_limit=10",
 							"host": [
 								"{{base_url}}"
 							],
@@ -16813,7 +16813,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{openregister_api}}/objects/{{register_name}}/contactpersoon?_limit=1&_fields=id,e-mailadres",
+							"raw": "{{openregister_api}}/objects/{{register_name}}/contactPerson?_limit=1&_fields=id,e-mailadres",
 							"host": [
 								"{{openregister_api}}"
 							],
@@ -16865,7 +16865,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{openregister_api}}/objects/{{register_name}}/contactpersoon?_limit=5&_fields=id,e-mailadres,@self",
+							"raw": "{{openregister_api}}/objects/{{register_name}}/contactPerson?_limit=5&_fields=id,e-mailadres,@self",
 							"host": [
 								"{{openregister_api}}"
 							],
@@ -18900,7 +18900,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/koppeling/{{test_koppeling_id}}",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/connection/{{test_koppeling_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -18999,7 +18999,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/koppeling/{{test_koppeling_no_usage_id}}",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/connection/{{test_koppeling_no_usage_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -19063,7 +19063,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/koppeling/{{test_koppeling_id}}",
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/stackiq/connection/{{test_koppeling_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -19107,6 +19107,335 @@
 								],
 								"type": "text/javascript"
 							}
+						}
+					]
+				},
+				{
+					"name": "Connection suggestions (connections-derived-dependencies)",
+					"item": [
+						{
+							"name": "Pick a usage for the suggestion requests",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "OCS-APIRequest",
+										"value": "true",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{openregister_api}}/objects/{{register_name}}/{{schema_gebruik}}?_limit=1",
+									"host": [
+										"{{openregister_api}}"
+									],
+									"path": [
+										"objects",
+										"{{register_name}}",
+										"{{schema_gebruik}}?_limit=1"
+									]
+								},
+								"auth": {
+									"type": "basic",
+									"basic": [
+										{
+											"key": "username",
+											"value": "{{admin_user}}"
+										},
+										{
+											"key": "password",
+											"value": "{{admin_pass}}"
+										}
+									]
+								}
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"A usage listing answers 200\", function() {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"const body = pm.response.json();",
+											"const first = (body.results || [])[0];",
+											"const id = first ? (first.id || (first['@self'] || {}).id || first.uuid) : '00000000-0000-0000-0000-000000000000';",
+											"pm.collectionVariables.set('suggestion_usage_id', id);"
+										],
+										"type": "text/javascript"
+									}
+								}
+							]
+						},
+						{
+							"name": "GET suggestions answers a list or refuses another organisation",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "OCS-APIRequest",
+										"value": "true",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{stackiq_api}}/usages/{{suggestion_usage_id}}/connection-suggestions",
+									"host": [
+										"{{stackiq_api}}"
+									],
+									"path": [
+										"usages",
+										"{{suggestion_usage_id}}",
+										"connection-suggestions"
+									]
+								},
+								"auth": {
+									"type": "basic",
+									"basic": [
+										{
+											"key": "username",
+											"value": "{{admin_user}}"
+										},
+										{
+											"key": "password",
+											"value": "{{admin_pass}}"
+										}
+									]
+								}
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"The listing is 200 for the owner or 403 for another organisation\", function() {",
+											"    pm.expect(pm.response.code).to.be.oneOf([200, 403, 404]);",
+											"});",
+											"if (pm.response.code === 200) {",
+											"    pm.test(\"Every suggestion has an id and a known reason\", function() {",
+											"        const results = pm.response.json().results;",
+											"        pm.expect(results).to.be.an('array');",
+											"        results.forEach(function (s) {",
+											"            pm.expect(s.id).to.be.a('string').and.not.empty;",
+											"            pm.expect(s.reason).to.be.oneOf(['shared-landscape', 'carry-over']);",
+											"        });",
+											"    });",
+											"}",
+											"if (pm.response.code === 403) {",
+											"    pm.test(\"A refusal says why\", function() {",
+											"        pm.expect(pm.response.json().error).to.be.a('string');",
+											"    });",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							]
+						},
+						{
+							"name": "POST dismiss with no ids changes nothing",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "OCS-APIRequest",
+										"value": "true",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{stackiq_api}}/usages/{{suggestion_usage_id}}/connection-suggestions/dismiss",
+									"host": [
+										"{{stackiq_api}}"
+									],
+									"path": [
+										"usages",
+										"{{suggestion_usage_id}}",
+										"connection-suggestions",
+										"dismiss"
+									]
+								},
+								"auth": {
+									"type": "basic",
+									"basic": [
+										{
+											"key": "username",
+											"value": "{{admin_user}}"
+										},
+										{
+											"key": "password",
+											"value": "{{admin_pass}}"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"ids\": []}"
+								}
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Dismiss is 200 for the owner or 403 for another organisation\", function() {",
+											"    pm.expect(pm.response.code).to.be.oneOf([200, 403, 404]);",
+											"});",
+											"if (pm.response.code === 200) {",
+											"    pm.test(\"Nothing is dismissed\", function() {",
+											"        pm.expect(pm.response.json().dismissed).to.eql([]);",
+											"    });",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							]
+						},
+						{
+							"name": "POST accept with no ids changes nothing",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "OCS-APIRequest",
+										"value": "true",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{stackiq_api}}/usages/{{suggestion_usage_id}}/connection-suggestions/accept",
+									"host": [
+										"{{stackiq_api}}"
+									],
+									"path": [
+										"usages",
+										"{{suggestion_usage_id}}",
+										"connection-suggestions",
+										"accept"
+									]
+								},
+								"auth": {
+									"type": "basic",
+									"basic": [
+										{
+											"key": "username",
+											"value": "{{admin_user}}"
+										},
+										{
+											"key": "password",
+											"value": "{{admin_pass}}"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"ids\": []}"
+								}
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Accept is 200 for the owner or 403 for another organisation\", function() {",
+											"    pm.expect(pm.response.code).to.be.oneOf([200, 403, 404]);",
+											"});",
+											"if (pm.response.code === 200) {",
+											"    pm.test(\"Nothing is accepted\", function() {",
+											"        pm.expect(pm.response.json().accepted).to.eql([]);",
+											"    });",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							]
+						},
+						{
+							"name": "POST accept for an unknown usage is 404",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "OCS-APIRequest",
+										"value": "true",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{stackiq_api}}/usages/00000000-0000-0000-0000-000000000000/connection-suggestions/accept",
+									"host": [
+										"{{stackiq_api}}"
+									],
+									"path": [
+										"usages",
+										"00000000-0000-0000-0000-000000000000",
+										"connection-suggestions",
+										"accept"
+									]
+								},
+								"auth": {
+									"type": "basic",
+									"basic": [
+										{
+											"key": "username",
+											"value": "{{admin_user}}"
+										},
+										{
+											"key": "password",
+											"value": "{{admin_pass}}"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"ids\": [\"x\"]}"
+								}
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"An unknown usage is not found\", function() {",
+											"    pm.response.to.have.status(404);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							]
 						}
 					]
 				}
@@ -21709,7 +22038,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{openregister_api}}/objects/{{register_name}}/koppeling?_limit=1&_fields=id,naam,moduleA,moduleB",
+							"raw": "{{openregister_api}}/objects/{{register_name}}/connection?_limit=1&_fields=id,naam,moduleA,moduleB",
 							"host": [
 								"{{openregister_api}}"
 							],
@@ -22543,6 +22872,1495 @@
 									}
 								}
 							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "12 - CMDB import",
+			"description": "openspec/changes/archive/2026-10-05-cmdb-export-import (contract.md). Run newman from the app root so the fixture path tests/fixtures/cmdb/ resolves.",
+			"item": [
+				{
+					"name": "CMDB import: 401 when not signed in",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"An anonymous request cannot import\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 403 for a user who is not a Nextcloud admin",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "mark.jansen@test.nl"
+								},
+								{
+									"key": "password",
+									"value": "{{test_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A non-admin cannot import\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 403 for a software-catalog-admins member",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "peter.vandijk@test.nl"
+								},
+								{
+									"key": "password",
+									"value": "{{test_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The catalogue admin group is not enough\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 412 without a CSRF token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// The collection adds OCS-APIRequest, which satisfies the CSRF check; this request must go without it.",
+									"pm.request.headers.remove(\"OCS-APIRequest\");"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Nextcloud refuses the request without a CSRF token\", function () {",
+									"    pm.response.to.have.status(412);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 400 NO_FILE_UPLOADED without cmdbFile",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A request without the file is refused\", function () {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().error).to.eql(\"NO_FILE_UPLOADED\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 400 NOT_XLSX for a file that is not a workbook",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "appinfo/info.xml"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A file that is not .xlsx is refused before it is read\", function () {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().error).to.eql(\"NOT_XLSX\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 413 for a file over 10 MB",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "{{cmdb_oversized_file}}"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								}
+							]
+						},
+						"description": "Set cmdb_oversized_file to a file of 10485761 bytes. When it is not set the request still runs and fails with that message, so a run without it cannot pass this check silently."
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Needs a file of 10 MB plus one byte, e.g. `head -c 10485761 /dev/zero > /tmp/cmdb-oversized.xlsx`,",
+									"// passed as --env-var cmdb_oversized_file=/tmp/cmdb-oversized.xlsx. Without it the request runs without a file",
+									"// and the first test below fails, naming the missing variable."
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"cmdb_oversized_file is set\", function () {",
+									"    pm.expect(pm.variables.get(\"cmdb_oversized_file\") || \"\", \"set --env-var cmdb_oversized_file to a file of 10485761 bytes\").to.not.eql(\"\");",
+									"});",
+									"pm.test(\"An oversized upload is refused before it is read\", function () {",
+									"    pm.response.to.have.status(413);",
+									"    pm.expect(pm.response.json().error).to.eql(\"FILE_TOO_LARGE\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 422 MISSING_RECORDS_UNSUPPORTED for missingRecords=remove",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								},
+								{
+									"key": "missingRecords",
+									"value": "remove",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Only missingRecords=keep or archive is accepted\", function () {",
+									"    pm.response.to.have.status(422);",
+									"    pm.expect(pm.response.json().error).to.eql(\"MISSING_RECORDS_UNSUPPORTED\");",
+									"    pm.expect(pm.response.json().details.accepted).to.eql([\"keep\", \"archive\"]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 400 FIELD_INVALID for updateExisting=flase",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								},
+								{
+									"key": "updateExisting",
+									"value": "flase",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"An unrecognised updateExisting is refused, not read as true\", function () {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().error).to.eql(\"FIELD_INVALID\");",
+									"});",
+									"pm.test(\"The refusal names the field and the accepted values\", function () {",
+									"    var details = pm.response.json().details;",
+									"    pm.expect(details.field).to.eql(\"updateExisting\");",
+									"    pm.expect(details.accepted).to.eql([\"true\", \"false\"]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 400 FIELD_INVALID for publish=maybe",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								},
+								{
+									"key": "publish",
+									"value": "maybe",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"An unrecognised publish is refused, not read as true\", function () {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().error).to.eql(\"FIELD_INVALID\");",
+									"});",
+									"pm.test(\"The refusal names the field and the accepted values\", function () {",
+									"    var details = pm.response.json().details;",
+									"    pm.expect(details.field).to.eql(\"publish\");",
+									"    pm.expect(details.accepted).to.eql([\"true\", \"false\"]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 422 MUNICIPALITY_REQUIRED without a municipality",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "  ",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A municipality is required\", function () {",
+									"    pm.response.to.have.status(422);",
+									"    pm.expect(pm.response.json().error).to.eql(\"MUNICIPALITY_REQUIRED\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 200 with the report for the anonymised export",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "cmdbFile",
+									"type": "file",
+									"src": "tests/fixtures/cmdb/topdesk-export-anonymised.xlsx"
+								},
+								{
+									"key": "municipalityName",
+									"value": "Gemeente Voorbeeldstad",
+									"type": "text"
+								},
+								{
+									"key": "updateExisting",
+									"value": "true",
+									"type": "text"
+								},
+								{
+									"key": "missingRecords",
+									"value": "keep",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The export is imported with a per-row report\", function () {",
+									"    pm.response.to.have.status(200);",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.success).to.eql(true);",
+									"    pm.expect(json.municipality.name).to.eql(\"Gemeente Voorbeeldstad\");",
+									"    pm.expect(json.summary.rowsRead).to.eql(2);",
+									"    pm.expect(json.summary.created + json.summary.unchanged + json.summary.updated).to.eql(2);",
+									"    pm.expect(json.summary.failed).to.eql(0);",
+									"    pm.expect(json.rows.map(function (r) { return r.appId; })).to.eql([\"1234\", \"2\"]);",
+									"    pm.expect(json.rows.map(function (r) { return r.sheet; })).to.eql([\"Onbeh Applicaties CMDB\", \"Beheerde Applicaties CMDB\"]);",
+									"    pm.environment.set(\"cmdb_operation_id\", json.operationId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: cancel answers 401 when not signed in",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import/cmdb-00000000-0000-4000-8000-000000000000/cancel",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import",
+								"cmdb-00000000-0000-4000-8000-000000000000",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"An anonymous request cannot cancel\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: cancel answers 403 for a user who is not a Nextcloud admin",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import/cmdb-00000000-0000-4000-8000-000000000000/cancel",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import",
+								"cmdb-00000000-0000-4000-8000-000000000000",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "mark.jansen@test.nl"
+								},
+								{
+									"key": "password",
+									"value": "{{test_password}}"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A non-admin cannot cancel an import\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: cancel answers 412 without a CSRF token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import/cmdb-00000000-0000-4000-8000-000000000000/cancel",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import",
+								"cmdb-00000000-0000-4000-8000-000000000000",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// The collection adds OCS-APIRequest, which satisfies the CSRF check; this request must go without it.",
+									"pm.request.headers.remove(\"OCS-APIRequest\");"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Nextcloud refuses the cancel without a CSRF token\", function () {",
+									"    pm.response.to.have.status(412);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: cancel answers 404 for the import that already finished",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import/{{cmdb_operation_id}}/cancel",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import",
+								"{{cmdb_operation_id}}",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						},
+						"description": "Uses the operationId the 200 request stored. A sequential collection cannot hold an import running while it cancels, so the cancel 200 is covered by the unit tests (CmdbImportControllerTest::testCancel, CmdbExportImportServiceTest::testACancelStopsBetweenRows)."
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The 200 request stored its operationId\", function () {",
+									"    pm.expect(pm.environment.get(\"cmdb_operation_id\"), \"cmdb_operation_id is unset: the 200 import request did not run or failed\").to.match(/^cmdb-[A-Za-z0-9-]{8,64}$/);",
+									"});",
+									"pm.test(\"A finished import cannot be cancelled\", function () {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().error).to.eql(\"OPERATION_NOT_FOUND\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "CMDB import: 404 OPERATION_NOT_FOUND when cancelling an unknown import",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/cmdb-import/cmdb-00000000-0000-4000-8000-000000000000/cancel",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"cmdb-import",
+								"cmdb-00000000-0000-4000-8000-000000000000",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_pass}}"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Cancel needs a running cmdb_import operation\", function () {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().error).to.eql(\"OPERATION_NOT_FOUND\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "13 - Move between organisations",
+			"description": "landscape-move-between-organisations REQ-MBO-002 and REQ-MBO-003: only an administrator of both organisations moves entries, a refused call changes nothing, and the dry run answers what moves and what stays behind without moving anything.",
+			"item": [
+				{
+					"name": "MBO setup: remember the application's owner",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{openregister_api}}/objects/{{register_name}}/{{schema_applicatie}}/{{lever_app_uuid}}",
+							"host": [
+								"{{openregister_api}}"
+							],
+							"path": [
+								"objects",
+								"{{register_name}}",
+								"{{schema_applicatie}}",
+								"{{lever_app_uuid}}"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The application can be read\", function() {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var self = pm.response.json()['@self'] || {};",
+									"var owner = JSON.stringify([self.organisation || null, pm.response.json().provider || null]);",
+									"pm.collectionVariables.set(\"mbo_owner_before\", owner);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO-002: an administrator of one organisation is refused the plan",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/ownership-transfers/plan",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"ownership-transfers",
+								"plan"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"objects\": [\n    {\n      \"schema\": \"module\",\n      \"id\": \"{{lever_app_uuid}}\"\n    }\n  ],\n  \"sourceOrganisation\": \"{{lever_nc_uuid}}\",\n  \"targetOrganisation\": \"{{lever2_nc_uuid}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "jan.pietersen@test.nl"
+								},
+								{
+									"key": "password",
+									"value": "{{test_password}}"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"MBO-002: 403 for an administrator of one side only\", function() {",
+									"    pm.response.to.have.status(403);",
+									"    pm.expect(pm.response.json().message).to.eql(\"Only an administrator of both organisations may move entries\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO-002: an administrator of one organisation is refused the move",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/ownership-transfers/execute",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"ownership-transfers",
+								"execute"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"objects\": [\n    {\n      \"schema\": \"module\",\n      \"id\": \"{{lever_app_uuid}}\"\n    }\n  ],\n  \"sourceOrganisation\": \"{{lever_nc_uuid}}\",\n  \"targetOrganisation\": \"{{lever2_nc_uuid}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "jan.pietersen@test.nl"
+								},
+								{
+									"key": "password",
+									"value": "{{test_password}}"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"MBO-002: 403 and no move\", function() {",
+									"    pm.response.to.have.status(403);",
+									"    pm.expect(pm.response.json()).to.not.have.property(\"moved\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO-002: the refused move changed nothing",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{openregister_api}}/objects/{{register_name}}/{{schema_applicatie}}/{{lever_app_uuid}}",
+							"host": [
+								"{{openregister_api}}"
+							],
+							"path": [
+								"objects",
+								"{{register_name}}",
+								"{{schema_applicatie}}",
+								"{{lever_app_uuid}}"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The application can be read\", function() {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var self = pm.response.json()['@self'] || {};",
+									"var owner = JSON.stringify([self.organisation || null, pm.response.json().provider || null]);",
+									"pm.test(\"MBO: the application's organisation and supplier are unchanged\", function() {",
+									"    pm.expect(owner).to.eql(pm.collectionVariables.get(\"mbo_owner_before\"));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO: a request without entries is rejected",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/ownership-transfers/plan",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"ownership-transfers",
+								"plan"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"objects\": [],\n  \"sourceOrganisation\": \"{{lever_nc_uuid}}\",\n  \"targetOrganisation\": \"{{lever2_nc_uuid}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"MBO: 400 without entries\", function() {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO-003: the administrator's dry run lists each entry and what stays behind",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{stackiq_api}}/ownership-transfers/plan",
+							"host": [
+								"{{stackiq_api}}"
+							],
+							"path": [
+								"ownership-transfers",
+								"plan"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"objects\": [\n    {\n      \"schema\": \"module\",\n      \"id\": \"{{lever_app_uuid}}\"\n    },\n    {\n      \"schema\": \"organization\",\n      \"id\": \"{{lever_reg_uuid}}\"\n    }\n  ],\n  \"sourceOrganisation\": \"{{lever_nc_uuid}}\",\n  \"targetOrganisation\": \"{{lever2_nc_uuid}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"MBO-003: the plan answers every entry with its action\", function() {",
+									"    pm.response.to.have.status(200);",
+									"    var plan = pm.response.json();",
+									"    pm.expect(plan.items).to.be.an(\"array\").with.lengthOf(2);",
+									"    pm.expect(plan.staysBehind).to.be.an(\"array\");",
+									"    plan.items.forEach(function (item) { pm.expect([\"move\", \"skip\"]).to.include(item.action); });",
+									"});",
+									"pm.test(\"MBO-003: an organisation itself is skipped with the reason\", function() {",
+									"    var org = pm.response.json().items[1];",
+									"    pm.expect(org.action).to.eql(\"skip\");",
+									"    pm.expect(org.reason).to.eql(\"This kind of entry cannot move between organisations\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "MBO-003: the dry run moved nothing",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{openregister_api}}/objects/{{register_name}}/{{schema_applicatie}}/{{lever_app_uuid}}",
+							"host": [
+								"{{openregister_api}}"
+							],
+							"path": [
+								"objects",
+								"{{register_name}}",
+								"{{schema_applicatie}}",
+								"{{lever_app_uuid}}"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"The application can be read\", function() {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var self = pm.response.json()['@self'] || {};",
+									"var owner = JSON.stringify([self.organisation || null, pm.response.json().provider || null]);",
+									"pm.test(\"MBO: the application's organisation and supplier are unchanged\", function() {",
+									"    pm.expect(owner).to.eql(pm.collectionVariables.get(\"mbo_owner_before\"));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
 						}
 					]
 				}

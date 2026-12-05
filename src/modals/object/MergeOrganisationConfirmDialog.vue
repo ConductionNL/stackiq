@@ -122,7 +122,7 @@ export default {
 			default: '',
 		},
 
-		/** Dry-run `counts` object: `{gebruik, contract, contactpersoon, aanbod, compliancy, groupMembers}`. */
+		/** Dry-run `counts` object, keyed as MergeOrganisatieService counts: `{usage, contactPerson, aanbod, module, catalogService, usageProvider, organizationDeelnames, organizationParticipants, catalogContractSupplier, modelOrganizations, aiSystemProvider, catalogContract, compliancy, moduleOwnership, catalogServiceOwnership, groupMembers}`. */
 		counts: {
 			type: Object,
 			default: () => ({}),
@@ -152,10 +152,21 @@ export default {
 		countRows() {
 			const labels = {
 				usage: t('stackiq', 'Usage records'),
-				contract: t('stackiq', 'Contracts'),
+				catalogContract: t('stackiq', 'Contracts'),
 				contactPerson: t('stackiq', 'Contact persons'),
 				aanbod: t('stackiq', 'Offerings'),
+				module: t('stackiq', 'Applications supplied'),
+				catalogService: t('stackiq', 'Services supplied'),
+				moduleOwnership: t('stackiq', 'Applications managed'),
+				catalogServiceOwnership: t('stackiq', 'Services managed'),
 				compliancy: t('stackiq', 'Compliance records'),
+				// operations-record-reconciliation REQ-RRC-005: the references the merge now also moves.
+				usageProvider: t('stackiq', 'Usage records as supplier'),
+				organizationDeelnames: t('stackiq', 'Participations'),
+				organizationParticipants: t('stackiq', 'Participants'),
+				catalogContractSupplier: t('stackiq', 'Contracts as supplier'),
+				modelOrganizations: t('stackiq', 'Models'),
+				aiSystemProvider: t('stackiq', 'AI systems supplied'),
 				groupMembers: t('stackiq', 'Group members'),
 			}
 

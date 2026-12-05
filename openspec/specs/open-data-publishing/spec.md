@@ -187,3 +187,93 @@ email address was provided.
 - **THEN** the registration's organisation and contact objects are removed and the disabled accounts are deleted
 - **AND** the rejection is recorded in the log
 
+### Requirement: Using the catalogue asks for no payment
+
+Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published catalogue and signing an organisation up SHALL ask for no payment, licence key or subscription.
+
+#### Scenario: A municipality uses the catalogue without paying
+
+- **GIVEN** an instance with stackiq installed from the app store
+- **WHEN** a municipality signs up and its users browse the catalogue
+- **THEN** no step asks for payment, a licence key or a subscription
+
+#### Scenario: The licence is EUPL-1.2
+
+- **GIVEN** the stackiq repository
+- **WHEN** a reader opens `LICENSE` and `appinfo/info.xml`
+- **THEN** both name EUPL-1.2
+
+### Requirement: Selected entries are published, withdrawn or locked together from the list (REQ-ODP-010)
+
+
+On the Applications and Services lists, a user who selects entries SHALL get a selection bar with the count and the actions Publish, Withdraw, Lock and Delete. Publish and Withdraw SHALL call the publication endpoint once per entry, so its ownership guard runs for each one. The bar SHALL report how many entries succeeded and list the ones refused with the reason. Lock SHALL lock the selected objects through OpenRegister's lock for the chosen duration.
+
+#### Scenario: A supplier publishes three entries
+- GIVEN a supplier selects three of its own applications
+- WHEN it chooses Publish in the selection bar and confirms
+- THEN all three get a publication date of now and show the Published badge
+
+#### Scenario: One entry belongs to someone else
+- GIVEN a selection of two own applications and one of another supplier
+- WHEN the user chooses Publish
+- THEN two are published, and the bar says one was refused because the user may not publish it
+
+#### Scenario: Locking for editing
+- GIVEN three selected applications
+- WHEN the user chooses Lock for 1 hour
+- THEN the three objects are locked and others see them as locked until it expires
+
+### Requirement: An entry's page publishes or withdraws that entry (REQ-ODP-011)
+
+
+An application's or service's detail page SHALL offer Publish when the entry is not published and Withdraw when it is, in its actions menu, for users the publication endpoint allows. Publish SHALL accept "now" or a date. The page SHALL show the publication state as a badge.
+
+#### Scenario: Withdrawing a published application
+- GIVEN a published application of the user's organisation
+- WHEN the user chooses Withdraw in the actions menu and confirms
+- THEN the endpoint sets the depublication date, the badge changes to Not published and the entry leaves the public catalogue
+
+#### Scenario: A reader without rights
+- GIVEN a user who may not publish the entry
+- WHEN they open its actions menu
+- THEN Publish and Withdraw are not offered
+
+### Requirement: Approving a self-registered organisation makes it active (REQ-CLR-010)
+
+Approving a pending registration SHALL set the organisation's registration status and its status to active in one save. User provisioning SHALL then treat the organisation as active.
+
+#### Scenario: An approved organisation can provision its users
+@e2e exclude The approval runs through ModerationService; tests/Unit/Service/ModerationServiceTest.php asserts both fields read active after approve.
+
+- **GIVEN** a pending self-registration of Gemeente Voorbeeld
+- **WHEN** an admin approves it in the moderation queue
+- **THEN** its registration status and its status SHALL both read active
+
+### Requirement: Selected entries are deleted together from the list (REQ-CLR-011)
+
+The catalogue index pages SHALL let a user select several entries and delete them in one action, after a confirmation that names how many entries go.
+
+#### Scenario: An information manager deletes three entries at once
+@e2e tests/e2e/workflows/bulk-actions.spec.ts
+
+- **GIVEN** three selected applications on the Applications page
+- **WHEN** an information manager chooses Delete and confirms
+- **THEN** the three applications SHALL be gone from the list
+
+### Requirement: A new organisation signs itself up on a public form (REQ-CLR-019)
+
+The public sign-up form is the one board SkPublic draws on the portal site; it SHALL post to stackiq's intake endpoint (`POST /api/intake/register`, rate limited, duplicate checked) without an account, and the intake SHALL store the registration without depending on RBAC. The registration SHALL land in the moderation queue as pending. The organisation schema SHALL NOT grant public create outside the intake (decision 29 Nov 2026, option b).
+
+#### Scenario: A supplier signs up without an account
+@e2e tests/e2e/workflows/self-registration.spec.ts
+
+- **GIVEN** a visitor who is not signed in
+- **WHEN** they fill in the portal's sign-up form for Leverancier B.V. and send it, which posts to the intake
+- **THEN** Leverancier B.V. SHALL appear as pending in the admin's moderation queue
+
+#### Scenario: A generic create cannot skip the intake
+@e2e exclude An authorisation rule held by OpenRegister; tests/Unit/Settings/OrganisationCreateRuleTest.php asserts the organisation schema grants no public create.
+
+- **GIVEN** an anonymous caller
+- **WHEN** it creates an organisation through the OpenRegister objects API
+- **THEN** the create SHALL be refused

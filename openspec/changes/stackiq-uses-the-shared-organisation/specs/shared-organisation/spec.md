@@ -32,3 +32,113 @@ projection, so the local schema still answers.
 - **GIVEN** an OpenRegister with no `nc-organisation`
 - **WHEN** an organisation lookup runs
 - **THEN** it falls through to the local schema rather than resolving to nothing.
+
+### Requirement: The catalogue's own facts sit on a profile of the shared organisation (REQ-SSO-102)
+
+The register MUST carry a `catalogOrganization` schema in the stackiq register
+that holds every property of the local `organization` schema the
+`nc-organisation` projection has no column for, and none of the properties the
+projection carries (name, description, summary, OIN, TOOI, RSIN, KvK, PKI,
+image, type, registration status).
+
+Its `organization` property MUST `$ref` `nc-organisation`, so the identity facet
+is read from the shared organisation and never copied. Organisation-to-organisation
+references on the profile (participations) MUST `$ref` `nc-organisation` too.
+
+The profile MUST keep the read grants of the local schema that match on fields
+it carries: the organisation-scoped `gebruik-beheerder` and `aanbod-beheerder`
+reads and the public `publicationDate <= $now` gate. Adding it MUST NOT change
+the local `organization` schema: the readers move in a later step.
+
+#### Scenario: The profile carries what the projection lacks
+
+- **GIVEN** the merged register configuration
+- **WHEN** the `catalogOrganization` schema is read
+- **THEN** every `organization` property outside the projection's identity facet is on it
+- **AND** no identity-facet property is on it.
+
+#### Scenario: The identity is referenced, not copied
+
+- **GIVEN** the `catalogOrganization` schema
+- **WHEN** its `organization` property is read
+- **THEN** it is required and `$ref`s `nc-organisation`.
+
+#### Scenario: An unpublished profile is not public
+
+- **GIVEN** a profile without a `publicationDate`
+- **WHEN** an anonymous reader asks for it
+- **THEN** the public publication gate does not admit it.
+
+### Requirement: The catalogue's own facts are copied onto the profile before the move (REQ-SSO-103)
+
+`openregister:organisations:adopt` keeps an organisation's uuid but reports,
+and does not move, every property OpenRegister's Organisation does not declare.
+An administrator MUST therefore be able to copy each local organisation's own
+facts onto its `catalogOrganization` profile, keyed by the same uuid, before
+running adopt: `occ stackiq:organisations:profiles`.
+
+The command MUST be a dry run unless `--apply` is given, MUST only add (create a
+missing profile, fill a profile property that is empty) and never overwrite a
+profile value or touch the local organisation, and MUST refuse when the
+organisation lookup no longer resolves to a local schema or the profile schema
+is not imported.
+
+#### Scenario: An organisation without a profile gets one
+
+- **GIVEN** a local organisation with a status and a Contacts entry and no profile
+- **WHEN** `stackiq:organisations:profiles --apply` runs
+- **THEN** a profile is created with `organization` set to its uuid and those facts
+- **AND** no identity-facet property is copied.
+
+#### Scenario: A profile value is never overwritten
+
+- **GIVEN** a profile whose status differs from the local organisation's
+- **WHEN** the command runs with `--apply`
+- **THEN** the profile keeps its status and only its empty properties are filled.
+
+#### Scenario: A second run writes nothing
+
+- **GIVEN** the command has run with `--apply`
+- **WHEN** it runs again
+- **THEN** it plans no writes.
+
+#### Scenario: A dry run writes nothing
+
+- **GIVEN** organisations that need profiles
+- **WHEN** the command runs without `--apply`
+- **THEN** it reports how many profiles it would create and fill, and saves none.
+
+#### Scenario: A migrated instance has nothing to copy
+
+- **GIVEN** an instance whose organisation lookup resolves to `nc-organisation`
+- **WHEN** the command runs
+- **THEN** it refuses, saying there is no local organisation schema.
+
+### Requirement: Readers see one organisation across the shared organisation and its profile (REQ-SSO-104)
+
+Once the organisation lookup resolves to `nc-organisation`, a reader MUST be
+able to read an organisation as one record: its identity from the shared
+organisation and its catalogue facts from the `catalogOrganization` profile that
+references it. The profile MUST be authoritative for the catalogue facts and
+MUST NOT change an identity property. A writer MUST be able to split such a
+record back into the identity half and the catalogue-facts half, so each goes to
+the record that stores it.
+
+#### Scenario: A reader sees the identity and the catalogue facts together
+
+- **GIVEN** a shared organisation and a profile referencing it with a status and a Contacts entry
+- **WHEN** the two are joined
+- **THEN** the record carries the organisation's name and type and the profile's status and Contacts entry
+- **AND** a name on the profile does not replace the organisation's name.
+
+#### Scenario: An organisation without a profile reads as it is
+
+- **GIVEN** a shared organisation no profile references
+- **WHEN** it is joined
+- **THEN** it is returned unchanged, in its place in the list.
+
+#### Scenario: A write goes to where each property lives
+
+- **GIVEN** a joined organisation record
+- **WHEN** it is split
+- **THEN** the catalogue facts form the profile half, everything else the identity half, and the metadata is in neither.
