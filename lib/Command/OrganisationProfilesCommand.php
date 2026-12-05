@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Command;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Organisation\OrganisationProfilePlan;
+use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -64,12 +65,16 @@ class OrganisationProfilesCommand extends Command {
 	/**
 	 * Build the command.
 	 *
-	 * @param ContainerInterface $container Container, for the lazy OpenRegister and settings resolves.
-	 * @param LoggerInterface    $logger    Logger, for the writes that fail.
+	 * @param ContainerInterface $container  Container, for the lazy OpenRegister and settings resolves.
+	 * @param LoggerInterface    $logger     Logger, for the writes that fail.
+	 * @param IAppManager        $appManager Says whether OpenRegister is there before the container is asked for it.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
+		private readonly IAppManager $appManager,
 	) {
 		parent::__construct();
 	}//end __construct()
@@ -98,6 +103,11 @@ class OrganisationProfilesCommand extends Command {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
+		if ($this->appManager->isInstalled('openregister') === false) {
+			$output->writeln('<error>OpenRegister is not installed: there are no organisations to copy.</error>');
+			return 1;
+		}
+
 		try {
 			$target = $this->target();
 		} catch (Throwable $e) {
