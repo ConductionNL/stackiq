@@ -373,13 +373,13 @@ class OrganisationProfilesCommandTest extends TestCase {
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($services): object {
 				if ($this->openRegisterInstalled === false) {
-					self::fail('The container was asked for ' . $id . ' without OpenRegister.');
+					self::fail(message: 'The container was asked for ' . $id . ' without OpenRegister.');
 				}
 
 				return $services[$id];
 			}
 		);
-		$appManager = $this->createMock(IAppManager::class);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
 		$appManager->method('isInstalled')->with('openregister')->willReturnCallback(fn (): bool => $this->openRegisterInstalled);
 
 		return new CommandTester(command: new OrganisationProfilesCommand(container: $container, logger: new NullLogger(), appManager: $appManager));
