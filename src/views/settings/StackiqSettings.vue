@@ -1,11 +1,25 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <template>
 	<CnAdminSettingsShell
 		appId="stackiq"
 		appName="Stackiq"
+		title="Stackiq"
+		:breadcrumbs="breadcrumbs"
+		:docUrl="docUrl"
 		:appVersion="versionInfo.appVersion || appVersion"
 		:configuredVersion="versionInfo.configuredVersion || ''"
 		:isUpToDate="versionInfo.versionsMatch !== false"
-		:showReimport="false">
+		:showReimport="false"
+		look="board"
+		:tabs="tabs"
+		tabsVariant="underline"
+		:sectionColumns="2"
+		tabInFragment
+		lazyTabs
+		@tabChange="activeTabId = $event">
 		<!-- Version-card maintenance actions (moved from the old VersionInformation section) -->
 		<template #actions>
 			<NcButton
@@ -73,74 +87,57 @@
 			</div>
 		</AlwaysVisibleSection>
 
-		<!-- OpenRegister Integration Section -->
+		<!-- Tab General (first tab, with the version card): the catalogue's own setup. -->
 		<OpenRegisterIntegration />
-
-		<!-- User Groups Configuration Section -->
-		<UserGroupsConfiguration />
-
-		<!-- Organization Synchronization Section -->
-		<OrganizationSynchronization />
-
-		<!-- ArchiMate Import/Export Section -->
-		<ArchiMateImportExport />
-
-		<!-- Email Configuration Section -->
-		<EmailConfiguration />
-
-		<!-- Registration Moderation Queue Section -->
-		<ModerationQueue />
-
-		<!-- Review Moderation Queue Section (stackiq#375) — the
-		     same ModerationQueue.vue component, parameterised for the
-		     beoordeeling type, per catalog-ratings spec's "reuse the
-		     pattern, don't invent a second mechanism" requirement. -->
-		<ModerationQueue
-			type="software-review"
-			entityLabel="review"
-			:name="t('stackiq', 'Review moderation')"
-			:description="
-				t(
-					'stackiq',
-					'Review pending ratings and testimonials. Approving a review publishes it; rejecting leaves it hidden.',
-				)
-			"
-			:loadingText="t('stackiq', 'Loading pending reviews…')"
-			:emptyDescription="
-				t('stackiq', 'There are no pending reviews right now.')
-			" />
-
-		<!-- Catalog Federation Section -->
-		<FederationSettings />
-
-		<!-- End-of-life Feed Sync Section -->
-		<EolSyncSettings />
 
 		<!-- Background Jobs Configuration Section -->
 		<CronjobConfiguration />
+
+		<!-- The group lists and the mail transport, moved off the Access tab
+		     (board SkAdminAccess draws only Rollen en groepen and E-mailsjablonen). -->
+		<UserGroupsConfiguration part="groups" class="cn-settings-section--wide" />
+
+		<EmailConfiguration part="transport" class="cn-settings-section--wide" />
+
+		<template #tab-data>
+			<DataTab />
+		</template>
+
+		<template #tab-exchange>
+			<ExchangeTab />
+		</template>
+
+		<template #tab-access>
+			<AccessTab />
+		</template>
 	</CnAdminSettingsShell>
 </template>
 
 <script>
 import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError } from '@nextcloud/dialogs'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import Web from 'vue-material-design-icons/Web.vue'
 import AlwaysVisibleSection from '../../components/AlwaysVisibleSection.vue'
-import ArchiMateImportExport from './sections/ArchiMateImportExport.vue'
 import CronjobConfiguration from './sections/CronjobConfiguration.vue'
 import EmailConfiguration from './sections/EmailConfiguration.vue'
-import EolSyncSettings from './sections/EolSyncSettings.vue'
-import FederationSettings from './sections/FederationSettings.vue'
-import ModerationQueue from './sections/ModerationQueue.vue'
 import OpenRegisterIntegration from './sections/OpenRegisterIntegration.vue'
-import OrganizationSynchronization from './sections/OrganizationSynchronization.vue'
 import StatisticsOverview from './sections/StatisticsOverview.vue'
 import UserGroupsConfiguration from './sections/UserGroupsConfiguration.vue'
+import AccessTab from './tabs/AccessTab.vue'
+import DataTab from './tabs/DataTab.vue'
+import ExchangeTab from './tabs/ExchangeTab.vue'
 import { settingsStore } from '../../store/store.js'
+import {
+	FORCE_UPDATE_TEXTS,
+	reportActionResult,
+	reportAutoConfigResult,
+	RESET_AUTO_CONFIG_TEXTS,
+} from './autoConfigFeedback.js'
 
 /**
  * Stackiq Settings component
@@ -157,15 +154,13 @@ export default defineComponent({
 		NcTextField,
 		OpenRegisterIntegration,
 		StatisticsOverview,
-		UserGroupsConfiguration,
-		OrganizationSynchronization,
-		ArchiMateImportExport,
-		EmailConfiguration,
 		CronjobConfiguration,
-		ModerationQueue,
-		FederationSettings,
-		EolSyncSettings,
+		EmailConfiguration,
+		UserGroupsConfiguration,
 		AlwaysVisibleSection,
+		DataTab,
+		ExchangeTab,
+		AccessTab,
 		Web,
 	},
 
@@ -190,10 +185,50 @@ export default defineComponent({
 			savingCatalogLocation: false,
 			catalogLocation: '',
 			autoConfiguring: false,
+			activeTabId: 'general',
+			docUrl: 'https://stackiq.conduction.nl/docs/intro',
 		}
 	},
 
 	computed: {
+		/**
+		 * The admin page's tab strip. The boards SkSettingsData,
+		 * SkSettingsExchange and SkAdminAccess draw Data, Exchange and
+		 * Access; General comes first and holds the version card and the
+		 * sections no board draws (ADR-004 Settings, admin-settings-tabs). The
+		 * ids are the address fragment (`#exchange`), keep them once shipped.
+		 *
+		 * Each tab carries the number of sections it draws, as the boards show
+		 * beside each label.
+		 *
+		 * @return {Array<{id: string, label: string, count: number}>} The tabs, in order.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		tabs() {
+			return [
+				{ id: 'general', label: t('stackiq', 'General'), count: 5 },
+				{ id: 'data', label: t('stackiq', 'Data'), count: 6 },
+				{ id: 'exchange', label: t('stackiq', 'Exchange'), count: 4 },
+				{ id: 'access', label: t('stackiq', 'Access'), count: 4 },
+			]
+		},
+
+		/**
+		 * The board header's path under the title: Administration settings
+		 * (linking to the admin settings), the app, then the open tab.
+		 *
+		 * @return {Array<{label: string, href?: string}>} The crumbs.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		breadcrumbs() {
+			const open = this.tabs.find((tab) => tab.id === this.activeTabId) || this.tabs[0]
+			return [
+				{ label: t('stackiq', 'Administration settings'), href: generateUrl('/settings/admin') },
+				{ label: 'Stackiq' },
+				{ label: open.label },
+			]
+		},
+
 		/**
 		 * Version info from the settings store, used to drive the shell's version card
 		 * (configured version + up-to-date badge) and the maintenance action buttons.
@@ -326,11 +361,7 @@ export default defineComponent({
 			this.autoConfiguring = true
 			try {
 				const result = await this.store.consolidatedAutoConfigure()
-				if (result && result.success) {
-					showSuccess('Auto configuration completed successfully')
-				} else if (result && result.message) {
-					showError('Auto configuration failed: ' + result.message)
-				}
+				reportAutoConfigResult(result)
 				await this.store.loadVersionInfo()
 			} catch (error) {
 				console.error('Failed to perform auto-configuration:', error)
@@ -351,13 +382,7 @@ export default defineComponent({
 			try {
 				const result = await this.store.forceUpdate()
 				await this.store.loadVersionInfo()
-				if (result && result.success) {
-					showSuccess(
-						result.message || 'Force update completed successfully',
-					)
-				} else if (result) {
-					showError(result.message || 'Force update failed')
-				}
+				reportActionResult(result, FORCE_UPDATE_TEXTS)
 			} finally {
 				this.autoConfiguring = false
 			}
@@ -374,11 +399,7 @@ export default defineComponent({
 			try {
 				const result = await this.store.resetAutoConfig()
 				await this.store.loadVersionInfo()
-				if (result && result.success) {
-					showSuccess(result.message || 'Auto-config reset successfully')
-				} else if (result) {
-					showError(result.message || 'Failed to reset auto-config')
-				}
+				reportActionResult(result, RESET_AUTO_CONFIG_TEXTS)
 			} finally {
 				this.autoConfiguring = false
 			}

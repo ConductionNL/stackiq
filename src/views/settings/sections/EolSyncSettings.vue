@@ -1,22 +1,27 @@
 <!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+<!--
  - @copyright Copyright (c) 2026 Conduction B.V. <info@conduction.nl>
  - @license EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  -
  - EOL feed sync admin section: configure the register/schema names the
- - matcher reads `eolProduct`/`eolCycle` from (provisioned by the sibling
- - openconnector `endoflife-date-source` change), enable/disable the feature,
+ - matcher reads `eol_product`/`eol_cycle` from (provisioned by the sibling
+ - Integriq `endoflife-date-source` change), enable/disable the feature,
  - and trigger a manual "sync now" run. Rendered inside the admin settings
  - panel — admin-gated by the IDelegatedSettings framework and by the default
  - admin-required posture of every SettingsController method (no
  - `@NoAdminRequired`); NOT registered in the in-app router. Shows
  - "unavailable" as a status, never an error, when the feed cannot be
- - resolved (openconnector not installed, disabled, or misconfigured) — per
+ - resolved (Integriq not installed, disabled, or misconfigured) — per
  - the graceful-degradation requirement, manual `datumEindeOndersteuning`
  - entry keeps working regardless of what this panel shows.
  -->
 
 <template>
 	<AlwaysVisibleSection
+		id="section-eol-sync"
 		:name="t('stackiq', 'End-of-life feed sync')"
 		:description="
 			t(
@@ -30,13 +35,11 @@
 		:canSave="!saving"
 		:saving="saving"
 		:saveButtonText="t('stackiq', 'Save EOL sync settings')"
-		:showRefreshButton="true"
-		:refreshing="loading"
-		:refreshButtonText="t('stackiq', 'Refresh status')"
-		@save="saveConfig"
-		@refresh="loadAll">
-		<template #header-actions>
-			<NcButton variant="primary" :disabled="syncing" @click="triggerSync">
+		:saveInFooter="true"
+		@save="saveConfig">
+		<!-- Board SkSettingsData: "Sync now" in the card body, Save in the footer. -->
+		<template #bodyActions>
+			<NcButton variant="secondary" :disabled="syncing" @click="triggerSync">
 				<template #icon>
 					<NcLoadingIcon v-if="syncing" :size="20" />
 					<Sync v-else :size="20" />
@@ -78,7 +81,7 @@
 					{{
 						t(
 							'stackiq',
-							'When disabled, the matcher never reads or writes anything — the same as the feed being unavailable.',
+							'When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.',
 						)
 					}}
 				</p>
@@ -90,7 +93,7 @@
 					{{
 						t(
 							'stackiq',
-							'Pre-filled with the names the openconnector endoflife-date-source change provisions. Change them if your instance uses different names — no code change required.',
+							'Pre-filled with the names the Integriq endoflife-date-source change provisions. Change them if your instance uses different names, no code change required.',
 						)
 					}}
 				</p>
@@ -100,11 +103,11 @@
 					:disabled="!config.enabled" />
 				<NcTextField
 					v-model="config.productSchema"
-					:label="t('stackiq', 'eolProduct schema slug')"
+					:label="t('stackiq', 'eol_product schema slug')"
 					:disabled="!config.enabled" />
 				<NcTextField
 					v-model="config.cycleSchema"
-					:label="t('stackiq', 'eolCycle schema slug')"
+					:label="t('stackiq', 'eol_cycle schema slug')"
 					:disabled="!config.enabled" />
 			</div>
 
@@ -162,7 +165,7 @@ const REASON_LABELS = {
 	'eol-register-or-schema-not-found': () =>
 		t(
 			'stackiq',
-			'the configured register or schema could not be found — is the openconnector endoflife-date-source change installed?',
+			'the configured register or schema could not be found. Is the Integriq endoflife-date-source change installed?',
 		),
 }
 
@@ -385,33 +388,71 @@ export default defineComponent({
 		async triggerSync() {
 			this.syncing = true
 			try {
-				const data = await apiRequest('eol-sync/trigger', { method: 'POST' })
-				if (data && data.status) {
-					this.status = { ...this.status, ...data.status }
-				}
-				if (this.status.available) {
-					showSuccess(
-						t(
-							'stackiq',
-							'EOL sync completed: {matched} matched, {skipped} skipped.',
-							{
-								matched: this.status.matched,
-								skipped: this.status.skipped,
-							},
-						),
-					)
-				} else {
-					showError(
-						t('stackiq', 'EOL sync did not run: {reason}', {
-							reason: this.unavailableReasonLabel,
-						}),
-					)
-				}
+				this.mergeSyncStatus(
+					await apiRequest('eol-sync/trigger', { method: 'POST' }),
+				)
+				this.reportSyncOutcome()
 			} catch (error) {
 				showError(t('stackiq', 'EOL sync failed') + ': ' + error.message)
 			} finally {
 				this.syncing = false
 			}
+		},
+
+		/**
+		 * Merge the status a sync run returned into the shown status.
+		 *
+		 * @param {object|null} data The trigger endpoint's reply.
+		 * @return {void}
+		 */
+		mergeSyncStatus(data) {
+			if (data && data.status) {
+				this.status = { ...this.status, ...data.status }
+			}
+		},
+
+		/**
+		 * Tell the administrator what the sync run did, or why it did not run.
+		 *
+		 * @return {void}
+		 */
+		reportSyncOutcome() {
+			if (!this.status.available) {
+				this.showSyncUnavailable()
+				return
+			}
+			this.showSyncCompleted()
+		},
+
+		/**
+		 * Say why the sync did not run.
+		 *
+		 * @return {void}
+		 */
+		showSyncUnavailable() {
+			showError(
+				t('stackiq', 'EOL sync did not run: {reason}', {
+					reason: this.unavailableReasonLabel,
+				}),
+			)
+		},
+
+		/**
+		 * Say how many products the sync matched and skipped.
+		 *
+		 * @return {void}
+		 */
+		showSyncCompleted() {
+			showSuccess(
+				t(
+					'stackiq',
+					'EOL sync completed: {matched} matched, {skipped} skipped.',
+					{
+						matched: this.status.matched,
+						skipped: this.status.skipped,
+					},
+				),
+			)
 		},
 	},
 })

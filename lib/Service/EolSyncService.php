@@ -4,7 +4,7 @@
  * EOL Sync Service.
  *
  * Orchestrates the `eol-feed-integration` matcher: resolves the configured
- * `eolProduct`/`eolCycle` register/schema (provisioned by the sibling
+ * `eol_product`/`eol_cycle` register/schema (provisioned by the sibling
  * openconnector `endoflife-date-source` change), reads only via
  * OpenRegister's `ObjectService` — never HTTP — finds every catalog module
  * with an `eolProductSlug` mapping, delegates the actual matching/stamping
@@ -34,6 +34,10 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
+use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 
@@ -41,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * Orchestrates config resolution, mapped-module discovery, and delegated
  * matching/stamping for the EOL feed integration.
  */
-class EolSyncService {
+class EolSyncService implements EolSyncServiceInterface {
 
 	/**
 	 * The provenance source identifier stamped on every matched field.
@@ -53,28 +57,36 @@ class EolSyncService {
 	/**
 	 * Constructor.
 	 *
-	 * @param SettingsService $settingsService The settings service (config/status/register-schema resolution).
+	 * @param SettingsService $settingsService The settings service (OpenRegister and register/schema resolution).
+	 * @param EolSyncSettings $eolSyncSettings The persisted EOL sync configuration and run status.
 	 * @param EolMatcherService $matcher The pure matching/stamping logic.
 	 * @param ITimeFactory $timeFactory The time factory (sync-run timestamp).
 	 * @param LoggerInterface $logger The logger.
+	 * @param ConnectionReportService|null $connectionReports Tells integriq what a save or a run met.
+	 * @param TechnologyComponentEolStamper|null $componentStamper Stamps a version's end of support on its technology components.
+	 *
+	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
 	public function __construct(
 		private readonly SettingsService $settingsService,
+		private readonly EolSyncSettings $eolSyncSettings,
 		private readonly EolMatcherService $matcher,
 		private readonly ITimeFactory $timeFactory,
 		private readonly LoggerInterface $logger,
+		private readonly ?ConnectionReportService $connectionReports = null,
+		private readonly ?TechnologyComponentEolStamper $componentStamper = null,
 	) {
 	}//end __construct()
 
 	/**
 	 * Get the current EOL sync configuration.
 	 *
-	 * @return array The configuration (see `SettingsService::getEolSyncConfig()`).
+	 * @return array The configuration (see `EolSyncSettings::getEolSyncConfig()`).
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
 	public function getConfig(): array {
-		return $this->settingsService->getEolSyncConfig();
+		return $this->eolSyncSettings->getEolSyncConfig();
 	}//end getConfig()
 
 	/**
@@ -82,23 +94,30 @@ class EolSyncService {
 	 *
 	 * @param array $data The submitted configuration fields.
 	 *
+	 * The save asks integriq to resolve the end-of-life feed connection again
+	 * (adopt-connection-registry).
+	 *
 	 * @return array The persisted configuration result.
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
+	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
 	public function updateConfig(array $data): array {
-		return $this->settingsService->updateEolSyncConfig($data);
+		$result = $this->eolSyncSettings->updateEolSyncConfig($data);
+		$this->connectionReports?->eolSyncConfigSaved();
+
+		return $result;
 	}//end updateConfig()
 
 	/**
 	 * Get the last-recorded sync status.
 	 *
-	 * @return array The status (see `SettingsService::getEolSyncStatus()`).
+	 * @return array The status (see `EolSyncSettings::getEolSyncStatus()`).
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-the-feature-degrades-gracefully-when-the-feed-is-unavailable
 	 */
 	public function getStatus(): array {
-		return $this->settingsService->getEolSyncStatus();
+		return $this->eolSyncSettings->getEolSyncStatus();
 	}//end getStatus()
 
 	/**
@@ -132,7 +151,7 @@ class EolSyncService {
 	 * the middle steps would mean threading that accumulator through helpers for no real gain.
 	 */
 	public function run(): array {
-		$config = $this->settingsService->getEolSyncConfig();
+		$config = $this->eolSyncSettings->getEolSyncConfig();
 
 		if ($config['enabled'] !== true) {
 			return $this->degrade(reason: 'disabled');
@@ -226,13 +245,13 @@ class EolSyncService {
 			'skipped' => $totalSkipped,
 			'lastRunAt' => $fetchedAt,
 		];
-		$this->settingsService->setEolSyncStatus($status);
+		$this->recordStatus(status: $status);
 
 		return $status;
 	}//end run()
 
 	/**
-	 * Resolve the configured EOL register + `eolProduct`/`eolCycle` schemas
+	 * Resolve the configured EOL register + `eol_product`/`eol_cycle` schemas
 	 * on the given `ObjectService` context. Returns false (never throws)
 	 * when the register or either schema cannot be found.
 	 *
@@ -266,7 +285,7 @@ class EolSyncService {
 	 * Find every module with a non-empty `eolProductSlug` mapping.
 	 *
 	 * Modules without the mapping are never read individually again after
-	 * this listing pass — the per-module `eolCycle` read and `moduleVersie`
+	 * this listing pass — the per-module `eol_cycle` read and `moduleVersie`
 	 * write only happen for mapped modules (design.md non-functional
 	 * performance note).
 	 *
@@ -302,7 +321,7 @@ class EolSyncService {
 	}//end findMappedModules()
 
 	/**
-	 * Fetch the `eolCycle` rows for one product slug, scoped to the
+	 * Fetch the `eol_cycle` rows for one product slug, scoped to the
 	 * configured EOL register/schema. Defensively re-filters on `product`
 	 * in PHP in case the underlying query filter is looser than an exact
 	 * match — matching must never cross into another product's cycles
@@ -312,7 +331,7 @@ class EolSyncService {
 	 * @param array $config The EOL sync configuration.
 	 * @param string $productSlug The mapped module's `eolProductSlug`.
 	 *
-	 * @return array The matching `eolCycle` rows (normalised arrays).
+	 * @return array The matching `eol_cycle` rows (normalised arrays).
 	 */
 	private function fetchCycles(ObjectServiceInterface $objectService, array $config, string $productSlug): array {
 		try {
@@ -328,7 +347,7 @@ class EolSyncService {
 			);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
-				'[EolSyncService] Failed to read eolCycle rows for product — module skipped this run',
+				'[EolSyncService] Failed to read eol_cycle rows for product — module skipped this run',
 				['product' => $productSlug, 'error' => $e->getMessage()]
 			);
 			return [];
@@ -404,6 +423,7 @@ class EolSyncService {
 	 * @return void
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-stamping-preserves-every-other-field-and-records-provenance
+	 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-004-the-end-of-life-sync-shall-stamp-a-components-end-of-support-from-the-software-version-it-is
 	 */
 	private function saveStampedVersion(
 		ObjectServiceInterface $objectService,
@@ -420,9 +440,10 @@ class EolSyncService {
 		try {
 			$objectService->saveObject(
 				object: $stampedVersion,
-				register: $moduleRegisterId,
-				schema: $versionSchemaId,
-				uuid: $uuid,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $moduleRegisterId, schema: $versionSchemaId),
+					uuid: $uuid
+				),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -431,7 +452,11 @@ class EolSyncService {
 				'[EolSyncService] Failed to save a stamped moduleVersie — left untouched',
 				['uuid' => $uuid, 'error' => $e->getMessage()]
 			);
+			return;
 		}
+
+		// Operations-technology-components REQ-TCO-004: the components that are this version get its date.
+		$this->componentStamper?->stamp(objectService: $objectService, stampedVersion: $stampedVersion);
 	}//end saveStampedVersion()
 
 	/**
@@ -476,8 +501,22 @@ class EolSyncService {
 			'skipped' => 0,
 			'lastRunAt' => $this->timeFactory->getDateTime()->format(\DateTimeInterface::ATOM),
 		];
-		$this->settingsService->setEolSyncStatus($status);
+		$this->recordStatus(status: $status);
 
 		return $status;
 	}//end degrade()
+
+	/**
+	 * Record a run's status, and tell integriq what the run met.
+	 *
+	 * @param array{available: bool, reason: string|null, matched: int, skipped: int, lastRunAt: string|null} $status The run status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
+	 */
+	private function recordStatus(array $status): void {
+		$this->eolSyncSettings->setEolSyncStatus($status);
+		$this->connectionReports?->eolSyncRan(runStatus: $status);
+	}//end recordStatus()
 }//end class

@@ -1,0 +1,64 @@
+{
+	"activeTab": "settings",
+	"saving": false,
+	"testingConnection": false,
+	"testingEmail": false,
+	"savingTemplate": false,
+	"testEmailAddress": "",
+	"connectionTestResult": null,
+	"testEmailResult": null,
+	"templateSaveResult": null,
+	"activeTemplate": "organization_registration",
+	"availableTemplates": [
+		{
+			"key": "organization_registration",
+			"name": "Registration",
+			"description": "Email sent when a new organisation is registered",
+			"variables": {
+				"organization.name": "Name of the organisation",
+				"organization.email": "Contact email of the organisation",
+				"organization.website": "Website of the organisation",
+				"user.name": "Name of the registering user",
+				"user.email": "Email of the registering user",
+				"activation_url": "Address to activate the organisation"
+			}
+		},
+		{
+			"key": "organization_activation",
+			"name": "Activation",
+			"description": "Email sent when an organisation is activated",
+			"variables": {
+				"organization.name": "Name of the organisation",
+				"organization.email": "Contact email of the organisation",
+				"user.name": "Name of the contact person",
+				"user.email": "Email of the contact person",
+				"login_url": "Address to log in"
+			}
+		},
+		{
+			"key": "user_creation",
+			"name": "New account",
+			"description": "Email sent when a new user account is created",
+			"variables": {
+				"user.name": "Name of the new user",
+				"user.email": "Email of the new user",
+				"user.username": "Username of the new account",
+				"organization.name": "Name of the user's organisation",
+				"login_url": "Address to log in",
+				"password_reset_url": "Address to set the first password"
+			}
+		},
+		{
+			"key": "password_reset",
+			"name": "Forgotten password",
+			"description": "Email sent when someone asks to reset their password",
+			"variables": {
+				"user.name": "Name of the user",
+				"user.email": "Email of the user",
+				"reset_url": "Address to reset the password",
+				"expiry_time": "When the reset link expires"
+			}
+		}
+	],
+	"templates": {}
+}

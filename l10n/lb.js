@@ -265,7 +265,6 @@ OC.L10N.register(
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",
@@ -282,7 +281,7 @@ OC.L10N.register(
         "Reports": "Berichter",
         "Pick a report to open it.": "Wielt e Bericht fir hien opzemaachen.",
         "Overlapping and ageing software across the portfolio.": "Iwwerlappend an al Software am Portfolio.",
-        "Store": "Buttek",
+        "Marketplace": "Buttek",
         "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Installéiert Registeren, Schemaen a Flows déi aner Organisatiounen publizéiert hunn."
     },
     "nplurals=2; plural=(n != 1);"

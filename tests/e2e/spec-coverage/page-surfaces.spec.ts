@@ -183,7 +183,7 @@ test('admin settings: EolSyncSettings renders its section and sync control', asy
 	const bag = collectAppErrors(page)
 	// `domcontentloaded`, not `networkidle`: Nextcloud keeps long-lived polls
 	// open so the network never goes idle (ADR-074 rule 4).
-	await page.goto('/settings/admin/stackiq', {
+	await page.goto('/settings/admin/stackiq#data', {
 		waitUntil: 'domcontentloaded',
 	})
 

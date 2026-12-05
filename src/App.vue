@@ -20,6 +20,8 @@
 			:aiCompanion="true"
 			:manifest="manifest"
 			:customComponents="customComponents"
+			:formatters="formatters"
+			:cellWidgets="cellWidgets"
 			:registry="registry"
 			:pageTypes="pageTypes"
 			appId="stackiq"
@@ -67,15 +69,27 @@
 </template>
 
 <script>
-import { CnAppRoot, CnObjectSidebar } from '@conduction/nextcloud-vue'
+import { CnAppRoot } from '@conduction/nextcloud-vue'
+import { loadState } from '@nextcloud/initial-state'
 import { translate as ncT } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { reactive } from 'vue'
+import { defineAsyncComponent, reactive } from 'vue'
 import OrganisationSwitcher from './components/organisations/OrganisationSwitcher.vue'
 import Dialogs from './dialogs/Dialogs.vue'
 import Modals from './modals/Modals.vue'
+import appCellWidgets from './cellWidgets.js'
 import { setActiveOrganisationUuid } from './composables/orClient.js'
-import { settingsStore } from './store/store.js'
+import appFormatters from './formatters.js'
+
+/**
+ * The object sidebar (files tab with webdav, notes tab with its rich editor
+ * and emoji data, audit trail) renders only while objectSidebarState.active,
+ * so it is loaded on first use instead of shipping in the first bundle. It is
+ * the same module CnAppRoot lazy-loads, so both share one chunk.
+ *
+ * @spec openspec/specs/frontend-bundle-hygiene/spec.md
+ */
+const CnObjectSidebar = defineAsyncComponent(() => import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js').then((m) => m.default))
 
 export default {
 	name: 'App',
@@ -148,6 +162,10 @@ export default {
 
 	data() {
 		return {
+			// App cell formatters for manifest columns (`columns[].formatter`).
+			formatters: appFormatters,
+			// App cell widgets for manifest columns (`columns[].widget`).
+			cellWidgets: appCellWidgets,
 			objectSidebarState: reactive({
 				active: false,
 				open: true,
@@ -176,10 +194,18 @@ export default {
 
 	computed: {
 		/**
-		 * @spec exclude pure passthrough getter of injected permissions — DI getter
+		 * The signed-in user's permission list, which the menu filters entries
+		 * against, from the initial state the page provides (ShellPermissions on
+		 * the server: `user`, `admin`, `access.review`, `sync.view`). Nextcloud
+		 * does not set `OC.currentUser.permissions`, so that is only a fallback.
+		 *
+		 * @return {string[]} The permission names.
+		 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-004-the-synchronisation-page-shall-show-the-schedule-the-last-run-and-a-running-sync-to-nextcloud-admins-and-functional-administrators
+		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		permissions() {
-			return window.OC?.currentUser?.permissions ?? []
+			const provided = loadState('stackiq', 'permissions', null)
+			return Array.isArray(provided) ? provided : (window.OC?.currentUser?.permissions ?? [])
 		},
 	},
 
@@ -187,29 +213,21 @@ export default {
 	 * @spec exclude Vue lifecycle hook — SPA shell bootstrap
 	 */
 	async created() {
-		// Stackiq stores still need to come up so legacy custom
-		// components (OrganisatieIndexView, StackiqSettingsPage)
-		// keep working through the transition. CnAppRoot itself doesn't
-		// depend on them — the openregister dependency check happens via
-		// `manifest.dependencies` + `useAppStatus()`.
-		try {
-			await settingsStore.loadSettings()
-		} catch (e) {
-			// eslint-disable-next-line no-console
-			console.warn(
-				'[stackiq] settingsStore.loadSettings() failed; continuing with defaults',
-				e,
-			)
-		}
-
+		// The shell reads no settings at boot: the settings page loads its
+		// own, and the one other reader (OrganisationMergePanel's admin
+		// gate) takes it from the `permissions` initial state. The
+		// organisations come with the page as initial state, so a page
+		// load sends no request of the shell's own; `/api/me` is only the
+		// fallback for a page that did not provide them.
 		await this.loadOrganisations()
 	},
 
 	methods: {
 		/**
-		 * Fetch the authenticated user's organisations and active
-		 * organisation from the already-shipped `/api/me` aggregate
-		 * endpoint (multi-org-membership). Seeds `CnAppRoot`'s tenant
+		 * Take the authenticated user's organisations and active
+		 * organisation (multi-org-membership) from the page's initial
+		 * state, or, when the page did not provide them, from the
+		 * `/api/me` aggregate endpoint. Seeds `CnAppRoot`'s tenant
 		 * context for first paint and the `orClient.js` write-header
 		 * getter; a failure leaves the app in its pre-existing
 		 * single-tenant behaviour (no switcher rendered, no header
@@ -219,21 +237,19 @@ export default {
 		 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
 		 */
 		async loadOrganisations() {
+			const provided = loadState('stackiq', 'organisations', null)
+			if (provided !== null && typeof provided === 'object') {
+				this.applyOrganisations({ organisations: provided, isBeheerder: provided.isBeheerder })
+				return
+			}
+
 			try {
 				const response = await fetch(generateUrl('/apps/stackiq/api/me'), {
 					headers: { requesttoken: OC.requestToken },
 				})
 				if (!response.ok) return
 
-				const data = await response.json()
-				const orgs = data?.organisations?.all ?? []
-				const active = data?.organisations?.active ?? null
-
-				this.organisations = orgs
-				this.activeOrganisation = active
-				this.activeOrganisationUuid = active?.uuid ?? null
-				this.isBeheerder = data?.isBeheerder === true
-				setActiveOrganisationUuid(this.activeOrganisationUuid)
+				this.applyOrganisations(await response.json())
 			} catch (e) {
 				// eslint-disable-next-line no-console
 				console.warn(
@@ -241,6 +257,25 @@ export default {
 					e,
 				)
 			}
+		},
+
+		/**
+		 * Record the organisations, the active one and `isBeheerder` from
+		 * an `/api/me`-shaped answer.
+		 *
+		 * @param {object} data `{ organisations: { all, active }, isBeheerder }`.
+		 * @return {void}
+		 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
+		 */
+		applyOrganisations(data) {
+			const orgs = data?.organisations?.all ?? []
+			const active = data?.organisations?.active ?? null
+
+			this.organisations = Array.isArray(orgs) ? orgs : []
+			this.activeOrganisation = active
+			this.activeOrganisationUuid = active?.uuid ?? null
+			this.isBeheerder = data?.isBeheerder === true
+			setActiveOrganisationUuid(this.activeOrganisationUuid)
 		},
 
 		/**

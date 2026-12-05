@@ -25,6 +25,9 @@
  *
  * @spec openspec/changes/open-data-publishing/specs/open-data-publishing/spec.md
  * @spec openspec/specs/catalog-ratings/spec.md#requirement-review-moderation-must-reuse-the-existing-moderation-queue-mechanism-not-a-second-one
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -81,6 +84,37 @@ class IntakeModerationTest extends TestCase {
 		$this->assertSame('pending', $stored['registrationStatus']);
 		$this->assertNull($stored['publicationDate']); // invisible to the public RBAC gate
 	}//end testAnonymousSubmissionLandsPendingAndUnpublished()
+
+	/**
+	 * The intake stores the registration without RBAC and without
+	 * multitenancy, so it keeps working once the organisation schema no longer
+	 * grants `public` create (REQ-CLR-019).
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
+	 *
+	 * @return void
+	 */
+	public function testTheIntakeSavesWithoutRbacOrMultitenancy(): void {
+		$flags = [];
+		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) use (&$flags) {
+				$flags = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return $this->createStub(originalClassName: ObjectEntity::class);
+			}
+		);
+		$intake = new IntakeService(
+			container: $this->container(objectService: $objectService),
+			settingsService: $this->settings(),
+			logger: $this->logger()
+		);
+
+		$result = $intake->submit(payload: ['name' => 'Leverancier B.V.']);
+
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertSame(expected: ['rbac' => false, 'multitenancy' => false], actual: $flags);
+	}//end testTheIntakeSavesWithoutRbacOrMultitenancy()
 
 	/**
 	 * A self-service submitter cannot set its own status / publication / id /
@@ -182,10 +216,90 @@ class IntakeModerationTest extends TestCase {
 		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
 
 		$result = $intake->submit(['name' => 'Dup BV']);
-		$this->assertFalse($result['ok']);
-		$this->assertStringContainsString('already exists', $result['reason']);
-		$this->assertSame([], $this->saved);
+		$this->assertFalse(condition: $result['ok']);
+		$this->assertTrue(condition: $result['duplicate'] ?? false);
+		$this->assertSame(expected: IntakeService::DUPLICATE_REASON, actual: $result['reason']);
+		$this->assertSame(expected: [], actual: $this->saved);
 	}//end testDuplicatePendingRefused()
+
+	/**
+	 * A second sign-up under another name with the same KvK number or contact e-mail is a duplicate.
+	 *
+	 * @return void
+	 */
+	public function testTheSameKvkNumberOrContactEmailIsADuplicate(): void {
+		$cases = [
+			'registrationNumber' => ['name' => 'Other BV', 'registrationNumber' => '12345678'],
+			'registrationContactEmail' => ['name' => 'Other BV', 'registrationContactEmail' => 'info@example.org'],
+		];
+		foreach ($cases as $field => $payload) {
+			$this->saved = [];
+			$asked = [];
+			$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+			$objectService->method('searchObjects')->willReturnCallback(
+				function (array $query) use (&$asked, $field): array {
+					$asked[] = $query;
+					if (array_key_exists($field, $query) === false) {
+						return [];
+					}
+
+					return [$this->entity(data: ['id' => 'p-1', 'registrationStatus' => 'pending'])];
+				}
+			);
+			$objectService->method('saveObject')->willReturnCallback(
+				function (array $object) {
+					$this->saved[] = $object;
+					return $this->entity(data: $object);
+				}
+			);
+			$intake = new IntakeService(
+				container: $this->container(objectService: $objectService),
+				settingsService: $this->settings(),
+				logger: $this->logger()
+			);
+
+			$result = $intake->submit($payload);
+
+			$this->assertTrue(condition: $result['duplicate'] ?? false, message: $field);
+			$this->assertSame(expected: [], actual: $this->saved, message: $field);
+			$last = end($asked);
+			$this->assertSame(expected: $payload[$field], actual: $last[$field], message: $field);
+			$this->assertSame(expected: 'pending', actual: $last['registrationStatus'], message: $field);
+		}
+	}//end testTheSameKvkNumberOrContactEmailIsADuplicate()
+
+	/**
+	 * No match on any duplicate field saves the registration; empty fields are not matched.
+	 *
+	 * @return void
+	 */
+	public function testANewOrganisationIsNotADuplicate(): void {
+		$asked = [];
+		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturnCallback(
+			function (array $query) use (&$asked): array {
+				$asked[] = $query;
+				return [];
+			}
+		);
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array $object) {
+				$this->saved[] = $object;
+				return $this->entity(data: ['id' => 'n-1'] + $object);
+			}
+		);
+		$intake = new IntakeService(
+			container: $this->container(objectService: $objectService),
+			settingsService: $this->settings(),
+			logger: $this->logger()
+		);
+
+		$result = $intake->submit(['name' => 'New BV', 'registrationNumber' => '87654321', 'registrationContactEmail' => '']);
+
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertFalse(condition: $result['duplicate'] ?? false);
+		$this->assertCount(expectedCount: 2, haystack: $asked, message: 'name and KvK number are matched, the empty e-mail is not');
+	}//end testANewOrganisationIsNotADuplicate()
 
 	/**
 	 * Approval sets active + publicatiedatum (anonymously visible via RBAC).

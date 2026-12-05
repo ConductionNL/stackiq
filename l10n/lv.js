@@ -265,7 +265,6 @@ OC.L10N.register(
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",
@@ -282,7 +281,7 @@ OC.L10N.register(
         "Reports": "Pārskati",
         "Pick a report to open it.": "Izvēlieties pārskatu, lai to atvērtu.",
         "Overlapping and ageing software across the portfolio.": "Pārklājoša un novecojoša programmatūra portfelī.",
-        "Store": "Veikals",
+        "Marketplace": "Veikals",
         "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Instalējiet reģistrus, shēmas un plūsmas, ko publicējušas citas organizācijas."
     },
     "nplurals=2; plural=(n != 1);"

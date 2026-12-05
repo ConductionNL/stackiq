@@ -1,0 +1,24 @@
+{
+  "$comment": "capability-rows-the-code-does-not-yet-meet, REQ-CLR-019 (decision 29 Nov 2026, option b): an organisation is no longer created anonymously through the objects API. A new organisation signs itself up on the portal's sign-up form, which posts to the intake (POST /api/intake/register: rate limited, duplicate checked), and the intake saves without RBAC into the moderation queue. So create drops 'public' and keeps every signed-in group it had. A fragment REPLACES an authorization list, so the whole create list is restated.",
+  "components": {
+    "schemas": {
+      "organization": {
+        "version": "0.5.8",
+        "authorization": {
+          "create": [
+            "vng-raadpleger",
+            "software-catalog-users",
+            "software-catalog-admins",
+            "organisaties-beheerder",
+            "organisatie-beheerder",
+            "gebruik-raadpleger",
+            "gebruik-beheerder",
+            "functioneel-beheerder",
+            "ambtenaar",
+            "aanbod-beheerder"
+          ]
+        }
+      }
+    }
+  }
+}

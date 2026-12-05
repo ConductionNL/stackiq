@@ -27,15 +27,38 @@ shape, a catalog-value migration and the moderation field. See the proposal.
 
 ## 4. The migration, not in this change
 
-- [ ] 4.1 OpenRegister: make `OrganisationObjectSourceProvider` writable, so an
+- [x] 4.1 OpenRegister: make `OrganisationObjectSourceProvider` writable, so an
       app can register an organisation through the object API. Stackiq's
       walkthrough creates one with a New button; a read-only projection retires
       that flow. This blocks everything below.
-- [ ] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
+      > Landed in OpenRegister main (change `the-organisation-projection-is-writable`,
+      > openregister#3421): `insert()` goes through `createOrganisation()`,
+      > `update()` writes the projected fields for an organisation admin,
+      > `remove()` refuses. 4.2 to 4.4 are the data migration (rows move off the
+      > local schema, then `prune-retired` removes it) and wait for Ruben.
+- [x] 4.2 Stackiq: a new schema carrying the 10 properties the projection has no
       column for, `$ref`-ing `nc-organisation` for the identity facet.
+      > `catalogOrganization` (register.d/stackiq-uses-the-shared-organisation.json,
+      > REQ-SSO-102), additive per the 30 Nov 10:08Z decision (option a). It
+      > carries 17 properties, not 10: the fragments added `inhabitants`,
+      > `legacyId`, `website` and the three registration-contact fields after the
+      > count was made. `deelnames`/`participants` reference `nc-organisation`.
+      > The public read rules that match on `type` stay on `organization` (type is
+      > identity facet); 4.3 settles how the public listing reads it.
+      > Test: `CatalogOrganizationRegisterShapeTest`.
 - [ ] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
       gate, the RBAC grants and the contact-sync job.
-- [ ] 4.4 `occ openregister:organisations:adopt --register stackiq --apply`,
+      > Step 1 built (REQ-SSO-103): `occ stackiq:organisations:profiles [--apply]`
+      > copies each local organisation's own facts onto its profile, keyed by the
+      > same uuid adopt keeps (OrganisationProfilePlan, fill-only, dry run by
+      > default). Open: the readers themselves (profile + projection behind the
+      > fallback), the manifest pages, publish gate, RBAC and contact sync.
+      > Step 2 built (REQ-SSO-104): `OrganisationProfileOverlay` joins a shared
+      > organisation with its profile for reading (profile authoritative for the
+      > catalogue facts, never for identity) and splits a record back for writing.
+      > Test: `OrganisationProfileOverlayTest`. Open: wiring the readers onto it.
+- [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
+      `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
       organization --apply`. The descriptor change alone removes nothing:
       `ImportHandler` unions schema ids.
