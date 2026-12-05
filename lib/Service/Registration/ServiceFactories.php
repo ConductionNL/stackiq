@@ -48,6 +48,7 @@ use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\PublicationService;
 use OCA\Stackiq\Service\ReviewAggregateService;
 use OCA\Stackiq\Service\ReviewService;
@@ -406,7 +407,8 @@ final class ServiceFactories {
 				return new PublicationService(
 					container: $container,
 					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
+					logger: $container->get('Psr\Log\LoggerInterface'),
+					profiles: $container->get(OrganisationProfileWriter::class)
 				);
 			}
 		);

@@ -239,6 +239,28 @@ class OrganisationProfileReaderTest extends TestCase {
 	}//end testAFailedReadReturnsTheOrganisations()
 
 	/**
+	 * One organisation's profile is found by its uuid; another organisation's is not taken for it.
+	 *
+	 * @return void
+	 */
+	public function testTheProfileOfOneOrganisation(): void {
+		$this->objects->method('searchObjects')->willReturn(
+			[
+				['@self' => ['id' => 'p-2'], 'organization' => 'org-2'],
+				['@self' => ['id' => 'p-1'], 'organization' => 'org-1', 'status' => 'Actief'],
+			]
+		);
+
+		$this->assertSame(
+			expected: ['@self' => ['id' => 'p-1'], 'organization' => 'org-1', 'status' => 'Actief'],
+			actual: $this->reader()->profileOf(organisationUuid: 'org-1')
+		);
+		$this->assertNull(actual: $this->reader()->profileOf(organisationUuid: 'org-3'));
+		$this->assertNull(actual: $this->reader()->profileOf(organisationUuid: ''));
+		$this->assertNull(actual: $this->reader(organisationSchema: 20)->profileOf(organisationUuid: 'org-1'));
+	}//end testTheProfileOfOneOrganisation()
+
+	/**
 	 * A count instead of a list reads as no profiles.
 	 *
 	 * @return void
