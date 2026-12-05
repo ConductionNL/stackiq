@@ -57,11 +57,11 @@ class OrganisationProfileOverlay {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function overlay(array $organisations, array $profiles): array {
-		$byOrganisation = $this->profilesByOrganisation(profiles: $profiles);
+		$byOrganisation = OrganisationProfilePlan::profilesByOrganisation(profiles: $profiles);
 		$joined         = [];
 
 		foreach ($organisations as $organisation) {
-			$uuid    = self::idOf(object: $organisation);
+			$uuid    = OrganisationProfilePlan::idOf(object: $organisation);
 			$profile = null;
 			if ($uuid !== null) {
 				$profile = ($byOrganisation[$uuid] ?? null);
@@ -109,41 +109,4 @@ class OrganisationProfileOverlay {
 
 		return ['identity' => $record, 'own' => $own];
 	}//end split()
-
-	/**
-	 * The profiles, keyed by the organisation they reference; the first one wins.
-	 *
-	 * @param array<int, array<string, mixed>> $profiles The profile objects.
-	 *
-	 * @return array<string, array<string, mixed>> The profiles by organisation uuid.
-	 */
-	private function profilesByOrganisation(array $profiles): array {
-		$byOrganisation = [];
-		foreach ($profiles as $profile) {
-			$organisation = ($profile['organization'] ?? null);
-			if (is_string($organisation) === false || $organisation === '' || isset($byOrganisation[$organisation]) === true) {
-				continue;
-			}
-
-			$byOrganisation[$organisation] = $profile;
-		}
-
-		return $byOrganisation;
-	}//end profilesByOrganisation()
-
-	/**
-	 * An object's uuid, from its metadata or its top level.
-	 *
-	 * @param array<string, mixed> $object The object.
-	 *
-	 * @return string|null The uuid, or null when it has none.
-	 */
-	private static function idOf(array $object): ?string {
-		$id = ($object['@self']['id'] ?? $object['id'] ?? null);
-		if (is_string($id) === false || $id === '') {
-			return null;
-		}
-
-		return $id;
-	}//end idOf()
 }//end class
