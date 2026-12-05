@@ -212,7 +212,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testOnTheProjectionTheRegisterIsTheDirectory(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
 
-		$this->assertSame(5, $service->getRegisterIdForObjectType('organization'));
+		$this->assertSame(expected: 5, actual: $service->getRegisterIdForObjectType(objectType: 'organization'));
 
 	}//end testOnTheProjectionTheRegisterIsTheDirectory()
 
@@ -226,7 +226,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testWithALocalSchemaTheRegisterStaysThisApps(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, directoryId: 5);
 
-		$this->assertSame(11, $service->getRegisterIdForObjectType('organization'));
+		$this->assertSame(expected: 11, actual: $service->getRegisterIdForObjectType(objectType: 'organization'));
 
 	}//end testWithALocalSchemaTheRegisterStaysThisApps()
 
@@ -240,7 +240,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testWithoutTheDirectoryTheLookupAnswersAsBefore(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777);
 
-		$this->assertSame(11, $service->getRegisterIdForObjectType('organization'));
+		$this->assertSame(expected: 11, actual: $service->getRegisterIdForObjectType(objectType: 'organization'));
 
 	}//end testWithoutTheDirectoryTheLookupAnswersAsBefore()
 
@@ -254,7 +254,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testAnotherTypeNeverGetsTheDirectory(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
 
-		$this->assertNotSame(5, $service->getRegisterIdForObjectType('contactPerson'));
+		$this->assertNotSame(expected: 5, actual: $service->getRegisterIdForObjectType(objectType: 'contactPerson'));
 
 	}//end testAnotherTypeNeverGetsTheDirectory()
 

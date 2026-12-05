@@ -666,7 +666,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 */
 	private function sharedOrganisationRegisterId(): ?int {
 		$sharedSchemaId = $this->sharedOrganisationSchemaId();
-		if ($sharedSchemaId === null || $this->getSchemaIdForObjectType('organization') !== $sharedSchemaId) {
+		if ($sharedSchemaId === null || $this->getSchemaIdForObjectType(objectType: 'organization') !== $sharedSchemaId) {
 			return null;
 		}
 
