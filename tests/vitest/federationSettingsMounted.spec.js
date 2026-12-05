@@ -223,7 +223,7 @@ describe('FederationSettings mounted', () => {
 		await flushPromises()
 
 		expect(api.calls.slice(1)).toEqual([['federation/pull', { method: 'POST' }], ['federation/status']])
-		expect(wrapper.find('[data-note="success"]').text()).toBe('Pulled 2 peer(s).')
+		expect(wrapper.find('[data-note="success"]').text()).toBe('Pulled 2 peers.')
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Federation pull completed')
 	})
 

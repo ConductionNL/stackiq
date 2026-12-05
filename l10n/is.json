@@ -264,7 +264,6 @@
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",

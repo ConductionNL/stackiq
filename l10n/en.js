@@ -19,7 +19,10 @@ OC.L10N.register(
         "_{count} application_::_{count} applications_": ["{count} application","{count} applications"],
         "_{count} organisation_::_{count} organisations_": ["{count} organisation","{count} organisations"],
         "_{count} connection_::_{count} connections_": ["{count} connection","{count} connections"],
-        "_{count} contract_::_{count} contracts_": ["{count} contract","{count} contracts"]
+        "_{count} contract_::_{count} contracts_": ["{count} contract","{count} contracts"],
+        "_%n element was lost._::_%n elements were lost._": ["%n element was lost.","%n elements were lost."],
+        "_%n application whose standards are out of step with its compliance claims_::_%n applications whose standards are out of step with their compliance claims_": ["%n application whose standards are out of step with its compliance claims","%n applications whose standards are out of step with their compliance claims"],
+        "_Pulled {count} peer._::_Pulled {count} peers._": ["Pulled {count} peer.","Pulled {count} peers."]
     },
     "nplurals=2; plural=(n != 1);"
 )

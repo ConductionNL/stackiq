@@ -81,7 +81,7 @@
 					{{
 						t(
 							'stackiq',
-							'When disabled, the matcher never reads or writes anything — the same as the feed being unavailable.',
+							'When disabled, the matcher never reads or writes anything, the same as when the feed is unavailable.',
 						)
 					}}
 				</p>

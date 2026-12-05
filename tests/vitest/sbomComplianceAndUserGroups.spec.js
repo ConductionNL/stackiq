@@ -280,15 +280,16 @@ describe('UserGroupsConfiguration', () => {
 		expect([s.getGroupDescription('ambtenaar'), s.getGroupDescription('superuser'), s.getGroupDescription('team-x')]).toEqual(['Government employee role (manual assignment only)', 'System administrator role', 'Custom user group'])
 	})
 
-	it('reloads the groups on mount and saves them, saying how it went', async () => {
+	it('reloads the groups on mount quietly, saves them and says how it went', async () => {
 		const s = section()
 		UserGroupsConfiguration.mounted.call(s)
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		await s.saveAllGroups()
 		settingsStore.saveConfiguration.mockRejectedValueOnce(new Error('denied'))
 		await s.saveAllGroups()
+		await s.loadAllGroups({ announce: true })
 		settingsStore.loadUserGroupsOnly.mockRejectedValueOnce(new Error('offline'))
 		await s.loadAllGroups()
-		expect(toasts).toEqual([['success', 'User groups reloaded successfully'], ['success', 'All user groups saved successfully'], ['error', 'Failed to save user groups: denied'], ['error', 'Failed to reload user groups: offline']])
+		expect(toasts).toEqual([['success', 'All user groups saved successfully'], ['error', 'Failed to save user groups: denied'], ['success', 'User groups reloaded successfully'], ['error', 'Failed to reload user groups: offline']])
 	})
 })

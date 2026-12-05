@@ -30,7 +30,6 @@
 		:showRefreshButton="true"
 		:canSave="canSave"
 		:saving="saving"
-		saveButtonText="Save Configuration"
 		@save="saveConfiguration"
 		@refresh="refreshSettings">
 		<div v-if="!loading">

@@ -326,12 +326,12 @@ describe('EmailConfiguration', () => {
 
 	it('describes the active template and inserts variables into it', () => {
 		const s = section()
-		expect([s.getActiveTemplateName(), s.getActiveTemplateDescription(), Object.keys(s.getActiveTemplateVariables())]).toEqual(['Organization Registration', 'Email sent when a new organization is registered', ['organization.name', 'organization.email', 'organization.website', 'user.name', 'user.email', 'activation_url']])
+		expect([s.getActiveTemplateName(), s.getActiveTemplateDescription(), Object.keys(s.getActiveTemplateVariables())]).toEqual(['Registration', 'Email sent when a new organisation is registered', ['organization.name', 'organization.email', 'organization.website', 'user.name', 'user.email', 'activation_url']])
 		s.insertVariable('user.name')
 		s.insertVariable('activation_url')
 		expect(s.getActiveTemplateContent()).toBe('{{ user.name }}{{ activation_url }}')
 		s.activeTemplate = 'password_reset'
-		expect([s.getActiveTemplateContent(), s.getActiveTemplateName()]).toEqual(['', 'Password Reset'])
+		expect([s.getActiveTemplateContent(), s.getActiveTemplateName()]).toEqual(['', 'Forgotten password'])
 		s.activeTemplate = 'gone'
 		expect([s.getActiveTemplateName(), s.getActiveTemplateDescription(), s.getActiveTemplateVariables()]).toEqual(['', '', {}])
 	})

@@ -91,8 +91,8 @@
 								</template>
 								{{
 									savingJob === job.id
-										? 'Saving...'
-										: 'Save Configuration'
+										? t('stackiq', 'Saving…')
+										: t('stackiq', 'Save')
 								}}
 							</NcButton>
 

@@ -622,7 +622,7 @@ export default defineComponent({
 					method: 'POST',
 				})
 				const peers = Array.isArray(result.peers) ? result.peers : []
-				this.pullSummary = t('stackiq', 'Pulled {count} peer(s).', {
+				this.pullSummary = n('stackiq', 'Pulled {count} peer.', 'Pulled {count} peers.', peers.length, {
 					count: peers.length,
 				})
 				showSuccess(t('stackiq', 'Federation pull completed'))
