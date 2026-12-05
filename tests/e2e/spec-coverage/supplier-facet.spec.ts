@@ -66,16 +66,6 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
 }
 
 /**
- * Escape a literal for use in a regular expression.
- *
- * @param text The literal.
- * @return The escaped text.
- */
-function escapeRegExp(text: string): string {
-	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-/**
  * Open a faceted list with the run's token as the search.
  *
  * @param page The page.

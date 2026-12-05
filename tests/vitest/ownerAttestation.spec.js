@@ -16,10 +16,10 @@ import { buildManifest } from '../../node_modules/@conduction/nextcloud-vue/src/
 import base from '../../src/manifest.json'
 import menuLayout from '../../src/menu-layout.json'
 import {
-	START_ROUND_DIALOG,
 	createAttestationHandlers,
 	organisationOptions,
 	roundBody,
+	START_ROUND_DIALOG,
 } from '../../src/services/attestation.js'
 
 const dir = path.resolve(__dirname, '../../src/manifest.d')

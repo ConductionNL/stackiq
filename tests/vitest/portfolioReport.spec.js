@@ -18,10 +18,10 @@
 import { describe, expect, it } from 'vitest'
 import {
 	buildCsvExportUrl,
-	overlapGroups,
 	cloudTransitionLabel,
 	formatCurrency,
 	groupRowsByQuadrant,
+	overlapGroups,
 	QUADRANT_ORDER,
 	quadrantColor,
 } from '../../src/utils/portfolioReport.js'
