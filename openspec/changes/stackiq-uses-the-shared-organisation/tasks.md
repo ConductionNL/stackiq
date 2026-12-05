@@ -74,6 +74,13 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > Tests: `OrganisationProfileReaderTest`, `RegisteredByFromOrganisationTest`.
       > Open: calling the reader from the list and detail readers, the manifest
       > pages, publish gate, RBAC and contact sync.
+      > Step 5 built (REQ-SSO-104): the publish gate. `PublicationService` reads
+      > a shared organisation's publication dates from its profile and writes
+      > them back there through `OrganisationProfileWriter` (the identity half is
+      > never written; a missing profile is created referencing the
+      > organisation). Tests: `PublicationServiceSharedOrganisationTest`,
+      > `OrganisationProfileWriterTest`. Open: the list and detail readers, the
+      > manifest pages, RBAC and contact sync.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

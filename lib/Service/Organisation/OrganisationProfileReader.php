@@ -110,6 +110,26 @@ class OrganisationProfileReader {
 	}//end joinOne()
 
 	/**
+	 * The profile of one organisation, or null when it has none or organisations are local.
+	 *
+	 * @param string $organisationUuid The organisation's uuid.
+	 *
+	 * @return array<string, mixed>|null The profile, with its `@self`.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function profileOf(string $organisationUuid): ?array {
+		$target = $this->profileTarget();
+		if ($target === null || $organisationUuid === '') {
+			return null;
+		}
+
+		$profiles = $this->profilesOf(uuids: [$organisationUuid], target: $target);
+
+		return ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles)[$organisationUuid] ?? null);
+	}//end profileOf()
+
+	/**
 	 * The uuids of the organisations, without duplicates.
 	 *
 	 * @param array<int, array<string, mixed>> $organisations The organisations.
