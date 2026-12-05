@@ -596,16 +596,9 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $cachedValue;
 		}
 
-		$result = $this->organisationRegisterId(objectType: $objectType);
-
-		$voorzieningenRegisterId = $this->voorzieningenRegisterId(objectType: $objectType);
+		$result = $this->sharedOrganisationRegisterIdFor(objectType: $objectType);
 		if ($result === null) {
-			$result = $voorzieningenRegisterId;
-		}
-
-		// Fallback to legacy per-object-type register config (see legacyConfiguredId).
-		if ($result === null) {
-			$result = $this->legacyConfiguredId(configKey: "{$objectType}_register");
+			$result = $this->catalogueRegisterIdFor(objectType: $objectType);
 		}
 
 		// Cache the result (even if null) to avoid repeated lookups.
@@ -624,38 +617,56 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	}//end getRegisterIdForObjectType()
 
 	/**
-	 * The register an organisation lives in, when the organisation has its own; null otherwise.
+	 * The register serving the shared organisation projection, for an organisation on it; null otherwise.
 	 *
 	 * The register follows the schema. When the organisation lookup resolves to
 	 * OpenRegister's shared projection, the organisation lives in the register
 	 * that serves the projection, not in this app's: pairing this app's register
 	 * with the projection's schema finds nothing, so every reader of an
 	 * organisation (its type for the role groups, Access review) came back empty.
-	 * Otherwise the AMEF register answers when one is configured.
 	 *
 	 * @param string $objectType The object type.
 	 *
-	 * @return int|null The register id, or null for any other type or when neither answers.
+	 * @return int|null The register id, or null for any other type or a local organisation schema.
 	 *
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	private function organisationRegisterId(string $objectType): ?int {
+	private function sharedOrganisationRegisterIdFor(string $objectType): ?int {
 		if ($objectType !== 'organization') {
 			return null;
 		}
 
-		$sharedRegisterId = $this->sharedOrganisationRegisterId();
-		if ($sharedRegisterId !== null) {
-			return $sharedRegisterId;
+		return $this->sharedOrganisationRegisterId();
+	}//end sharedOrganisationRegisterIdFor()
+
+	/**
+	 * The catalogue register an object type is configured in, or null.
+	 *
+	 * The AMEF register for organisations, then the voorzieningen register, then
+	 * the legacy per-type key. This is the register this app's own catalogue
+	 * objects live in, whatever the organisation schema resolves to: the
+	 * voorzieningen register falls back to it, and must never land on the
+	 * register that serves the shared organisation projection.
+	 *
+	 * @param string $objectType The object type.
+	 *
+	 * @return int|null The register id, or null when none is configured.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function catalogueRegisterIdFor(string $objectType): ?int {
+		$amefConfig = [];
+		if ($objectType === 'organization') {
+			$amefConfig = $this->getAmefConfig();
 		}
 
-		$amefConfig = $this->getAmefConfig();
 		if (empty($amefConfig['register']) === false) {
 			return (int)$amefConfig['register'];
 		}
 
-		return null;
-	}//end organisationRegisterId()
+		// Then the voorzieningen register, then the legacy per-object-type key (see legacyConfiguredId).
+		return ($this->voorzieningenRegisterId(objectType: $objectType) ?? $this->legacyConfiguredId(configKey: "{$objectType}_register"));
+	}//end catalogueRegisterIdFor()
 
 	/**
 	 * The register serving OpenRegister's shared organisation projection, when organisations resolve to it.
@@ -748,6 +759,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getVoorzieningenRegisterId(): ?int {
 		$startTime = microtime(true);
@@ -829,7 +841,8 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			]
 		);
 
-		$result = $this->getRegisterIdForObjectType(objectType: 'organization');
+		// The catalogue register, never the one serving the shared organisation projection.
+		$result = $this->catalogueRegisterIdFor(objectType: 'organization');
 
 		if ($result !== null) {
 			$this->logger->info(

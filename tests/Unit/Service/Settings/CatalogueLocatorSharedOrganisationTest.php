@@ -245,6 +245,36 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	}//end testWithoutTheDirectoryTheLookupAnswersAsBefore()
 
 	/**
+	 * The voorzieningen register falls back to the catalogue register, never to
+	 * the one serving the shared projection: every catalogue object lives there.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testTheVoorzieningenRegisterStaysTheCatalogueOne(): void {
+		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+
+		$this->assertSame(expected: 5, actual: $service->getRegisterIdForObjectType(objectType: 'organization'));
+		$this->assertSame(expected: 11, actual: $service->getVoorzieningenRegisterId());
+
+	}//end testTheVoorzieningenRegisterStaysTheCatalogueOne()
+
+	/**
+	 * The voorzieningen register asked first still answers the catalogue register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 */
+	public function testTheVoorzieningenRegisterAskedFirstIsTheCatalogueOne(): void {
+		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+
+		$this->assertSame(expected: 11, actual: $service->getVoorzieningenRegisterId());
+
+	}//end testTheVoorzieningenRegisterAskedFirstIsTheCatalogueOne()
+
+	/**
 	 * Another object type never gets the directory register.
 	 *
 	 * @return void
