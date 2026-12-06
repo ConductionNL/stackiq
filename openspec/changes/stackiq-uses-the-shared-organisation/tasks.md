@@ -119,7 +119,13 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > catalogue register, so on the shared organisation it found nothing and
       > left `registeredBy` unset. It now reads it in the register its schema
       > lives in. Test: `ModuleRegistrationServiceTest`
-      > (testSharedOrganisationIsReadInItsOwnRegister). Open: the four manifest
+      > (testSharedOrganisationIsReadInItsOwnRegister). Step 11 built (same
+      > run): moving entries to another organisation (`OwnershipTransferService`)
+      > checked that the target organisation exists in the catalogue register, so
+      > on the shared organisation every move was refused as an unknown target.
+      > An organisation is now looked up in the register its schema lives in.
+      > Test: `OwnershipTransferServiceTest` (testASharedOrganisationIsAKnownTarget).
+      > Open: the four manifest
       > pages (Dashboard organisation count, Organisaties, OrganisatieDetail and
       > the organisation lookups in the module usage and contract supplier
       > columns read `@resolve:voorzieningen_register` + `organization`; on the

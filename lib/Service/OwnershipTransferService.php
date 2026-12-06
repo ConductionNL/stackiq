@@ -294,7 +294,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 */
 	private function find(string $schema, string $id): ?object {
 		$objectService = $this->objectService();
-		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
+		$registerId = $this->registerIdFor(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
 			return null;
@@ -308,6 +308,26 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	}//end find()
 
 	/**
+	 * The register an object of a schema is read in.
+	 *
+	 * The catalogue register, except for an organisation: its register follows
+	 * its schema, OpenRegister's `directory` register once organisations are shared.
+	 *
+	 * @param string $schema The schema slug
+	 *
+	 * @return int|null The register id, or null when it is not configured.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function registerIdFor(string $schema): ?int {
+		if ($schema === 'organization') {
+			return $this->objectTypes->getRegisterIdForObjectType(objectType: 'organization');
+		}
+
+		return $this->registerConfig->getVoorzieningenRegisterId();
+	}//end registerIdFor()
+
+	/**
 	 * Save one object whole, under its own uuid.
 	 *
 	 * @param string               $schema The schema slug
@@ -318,7 +338,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 */
 	private function save(string $schema, string $id, array $data): void {
 		$objectService = $this->objectService();
-		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
+		$registerId = $this->registerIdFor(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
 			return;

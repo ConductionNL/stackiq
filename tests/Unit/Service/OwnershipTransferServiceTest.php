@@ -56,6 +56,13 @@ class OwnershipTransferServiceTest extends TestCase {
 	private array $saves = [];
 
 	/**
+	 * The register organisations are read in.
+	 *
+	 * @var integer
+	 */
+	private int $organisationRegister = 7;
+
+	/**
 	 * Two applications and a usage of A, a connection of A linked to the usage, and organisations A and B.
 	 *
 	 * @return void
@@ -154,6 +161,20 @@ class OwnershipTransferServiceTest extends TestCase {
 	}//end testAnUnknownOrSameTargetMovesNothing()
 
 	/**
+	 * A shared organisation is a known target: it is looked up in the register its schema lives in.
+	 *
+	 * @return void
+	 */
+	public function testASharedOrganisationIsAKnownTarget(): void {
+		$this->organisationRegister = 12;
+
+		$result = $this->service()->execute(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
+
+		$this->assertSame(1, $result['moved']);
+		$this->assertSame('org-b', $this->saves[0][2]['provider']);
+	}//end testASharedOrganisationIsAKnownTarget()
+
+	/**
 	 * An owning field that names another organisation is left alone; `@self` is always re-pointed.
 	 *
 	 * @return void
@@ -199,7 +220,13 @@ class OwnershipTransferServiceTest extends TestCase {
 				$files = $options?->files ?? false;
 				$register = $options?->register;
 				$schema = $options?->schema;
-				$row = $this->store[$schemaSlugs[$schema] ?? ''][(string) $id] ?? null;
+				$slug = $schemaSlugs[$schema] ?? '';
+				$expected = $slug === 'organization' ? $this->organisationRegister : 7;
+				if ($register !== $expected) {
+					return null;
+				}
+
+				$row = $this->store[$slug][(string) $id] ?? null;
 				return $row === null ? null : $this->entity(organisation: $row[0], data: $row[1]);
 			}
 		);
@@ -220,6 +247,7 @@ class OwnershipTransferServiceTest extends TestCase {
 		$registerConfig->method('getObjectService')->willReturn($objectService);
 		$objectTypes = $this->createMock(ObjectTypeLocatorInterface::class);
 		$objectTypes->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $schemaIds[$type] ?? null);
+		$objectTypes->method('getRegisterIdForObjectType')->with('organization')->willReturnCallback(fn (): int => $this->organisationRegister);
 
 		return new OwnershipTransferService($registerConfig, $objectTypes, new NullLogger());
 	}//end service()
