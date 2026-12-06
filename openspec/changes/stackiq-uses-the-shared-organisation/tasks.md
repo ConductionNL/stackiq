@@ -113,6 +113,20 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `OrganisationPublicationListenerTest`, `OrganisationProfileReaderTest`.
       > Open: the list and detail readers, the manifest pages and RBAC, now
       > unblocked once #13566 is on main.
+      > Step 10 built (REQ-SSO-104, or-x11 overflow, 6 Dec 2026): module
+      > registration (`ModuleRegistrationService`, which writes a module's
+      > `registeredBy` from its organisation's type) read the organisation in the
+      > catalogue register, so on the shared organisation it found nothing and
+      > left `registeredBy` unset. It now reads it in the register its schema
+      > lives in. Test: `ModuleRegistrationServiceTest`
+      > (testSharedOrganisationIsReadInItsOwnRegister). Open: the four manifest
+      > pages (Dashboard organisation count, Organisaties, OrganisatieDetail and
+      > the organisation lookups in the module usage and contract supplier
+      > columns read `@resolve:voorzieningen_register` + `organization`; on the
+      > shared organisation they need its register and slug, and the index's
+      > status filter and status/website columns are profile facts the
+      > projection does not carry, so the page needs the profile joined on),
+      > and RBAC.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
