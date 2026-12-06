@@ -20,7 +20,8 @@ import { defineComponent, h } from 'vue'
 
 // CnIndexPage stands in as a component that emits what the real one emits
 // when a quick-filter tab is chosen.
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnFacetSidebar: defineComponent({
 		name: 'CnFacetSidebar',
 		render: () => h('div'),

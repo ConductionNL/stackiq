@@ -106,7 +106,7 @@ function stub(name, tag, props, slotNames) {
 					attrs.onClick = () => emit('click')
 				}
 				const children = slotNames.map((slot) => h('section', { class: 'slot-' + slot }, slots[slot] ? slots[slot]() : []))
-				if (name === 'NcDialog') {
+				if (name === 'CnDialog') {
 					children.push(h('button', { class: 'dialog-close', onClick: () => emit('update:open', false) }))
 				}
 				return h(tag, attrs, children)
@@ -116,7 +116,7 @@ function stub(name, tag, props, slotNames) {
 }
 
 const stubs = {
-	NcDialog: stub('NcDialog', 'div', ['name', 'canClose', 'size'], ['default', 'actions']),
+	CnDialog: stub('CnDialog', 'div', ['name', 'canClose', 'size'], ['default', 'actions']),
 	NcButton: stub('NcButton', 'button', ['disabled', 'variant'], ['icon', 'default']),
 	NcNoteCard: stub('NcNoteCard', 'div', ['type'], ['default']),
 	NcLoadingIcon: stub('NcLoadingIcon', 'span', ['size'], []),

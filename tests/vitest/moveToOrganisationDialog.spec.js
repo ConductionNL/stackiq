@@ -30,7 +30,7 @@ vi.mock('@nextcloud/l10n', () => {
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
-		NcDialog: {
+		CnDialog: {
 			props: { name: { default: '' } },
 			emits: ['closing'],
 			render() {

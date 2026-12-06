@@ -34,7 +34,7 @@ vi.mock('@nextcloud/axios', () => ({
 		},
 	},
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: {}, CnStatusBadge: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: {}, CnStatusBadge: {} }))
 vi.mock('../../src/views/settings/sections/CmdbImportMapping.vue', () => ({ default: {} }))
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url, params) =>
