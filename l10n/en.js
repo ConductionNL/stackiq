@@ -22,11 +22,13 @@ OC.L10N.register(
         "_Run by {owner} for {count} organisation_::_Run by {owner} for {count} organisations_": ["Run by {owner} for {count} organisation","Run by {owner} for {count} organisations"],
         "_Shared by {count} organisation_::_Shared by {count} organisations_": ["Shared by {count} organisation","Shared by {count} organisations"],
         "_Cooperation · %n participant_::_Cooperation · %n participants_": ["Cooperation · %n participant","Cooperation · %n participants"],
+        "_{processed} of {total} item_::_{processed} of {total} items_": ["{processed} of {total} item","{processed} of {total} items"],
         "_{count} application_::_{count} applications_": ["{count} application","{count} applications"],
         "_{count} organisation_::_{count} organisations_": ["{count} organisation","{count} organisations"],
         "_{count} connection_::_{count} connections_": ["{count} connection","{count} connections"],
         "_{count} contract_::_{count} contracts_": ["{count} contract","{count} contracts"],
         "_%n element was lost._::_%n elements were lost._": ["%n element was lost.","%n elements were lost."],
+        "_Checked {count} integration._::_Checked {count} integrations._": ["Checked {count} integration.","Checked {count} integrations."],
         "_%n application whose standards are out of step with its compliance claims_::_%n applications whose standards are out of step with their compliance claims_": ["%n application whose standards are out of step with its compliance claims","%n applications whose standards are out of step with their compliance claims"],
         "_Pulled {count} peer._::_Pulled {count} peers._": ["Pulled {count} peer.","Pulled {count} peers."]
     },
