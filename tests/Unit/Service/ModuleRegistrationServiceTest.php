@@ -174,7 +174,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
 
-		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
 		$asked = [];
 		$this->objectService->method('find')->willReturnCallback(
@@ -184,11 +184,11 @@ class ModuleRegistrationServiceTest extends TestCase {
 			}
 		);
 		$this->objectService->expects($this->once())->method('saveObject')
-			->willReturn($this->createMock(ObjectEntity::class));
+			->willReturn($this->createMock(originalClassName: ObjectEntity::class));
 
-		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
+		$this->service->handleModuleRegistration($this->module(organisation: 'org-uuid', data: ['name' => 'Mod']));
 
-		$this->assertSame([[12, 40]], $asked);
+		$this->assertSame(expected: [[12, 40]], actual: $asked);
 
 	}//end testSharedOrganisationIsReadFromItsOwnRegister()
 

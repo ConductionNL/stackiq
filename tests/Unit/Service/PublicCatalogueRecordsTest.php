@@ -47,15 +47,17 @@ final class PublicCatalogueRecordsTest extends TestCase {
 	/**
 	 * A supplier on the shared organisation is named from the register serving it.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testASharedSupplierIsNamedFromTheRegisterServingIt(): void {
 		$entries = $this->records(organisationRegister: 12)->entries();
 
-		self::assertSame('Conduction · EUPL-1.2', $entries[0]['subtitle']);
+		self::assertSame(expected: 'Conduction · EUPL-1.2', actual: $entries[0]['subtitle']);
 		$supplierQueries = array_values(array_filter($this->queries, static fn (array $query): bool => $query['@self']['schema'] === 21));
-		self::assertCount(1, $supplierQueries);
-		self::assertSame(12, $supplierQueries[0]['@self']['register']);
+		self::assertCount(expectedCount: 1, haystack: $supplierQueries);
+		self::assertSame(expected: 12, actual: $supplierQueries[0]['@self']['register']);
 	}//end testASharedSupplierIsNamedFromTheRegisterServingIt()
 
 	public function testAnUnpublishedApplicationHasNoRecord(): void {
