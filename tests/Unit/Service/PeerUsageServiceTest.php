@@ -22,6 +22,7 @@ use Exception;
 use OCA\Stackiq\Service\PeerUsageService;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -94,6 +95,37 @@ final class PeerUsageServiceTest extends TestCase {
 		self::assertNotContains('unknown-size', $usageQuery['consumer']);
 		self::assertNotContains('vendor', $usageQuery['consumer']);
 	}//end testAMunicipalityComparesWithItsBand()
+
+	/**
+	 * On the shared organisation the organisations are read from the register serving it, and the
+	 * inhabitants come from each organisation's profile.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testSharedOrganisationsCompareByTheirProfilesInhabitants(): void {
+		$organisations = [
+			['id' => 'own', 'type' => 'Gemeente'],
+			['id' => 'a', 'type' => 'Gemeente'],
+			['id' => 'b', 'type' => 'Gemeente'],
+		];
+		$profiles = ['own' => ['inhabitants' => 45000], 'a' => ['inhabitants' => 40000], 'b' => ['inhabitants' => 900000]];
+		$usages = [['consumer' => 'a', 'module' => 'm'], ['consumer' => 'b', 'module' => 'm']];
+
+		$answer = $this->service(
+			organisations: $organisations,
+			usages: $usages,
+			modules: [['id' => 'm', 'name' => 'App', 'referenceComponents' => ['rc']]],
+			config: (self::CONFIG + ['organisationRegister' => 12]),
+			profiles: $profiles
+		)->build(organisationUuid: 'own');
+
+		self::assertSame(expected: ['type' => 'Gemeente', 'band' => ['min' => 30000, 'max' => 60000], 'organisations' => 1], actual: $answer['comparable']);
+		self::assertSame(expected: 12, actual: $this->queryFor(schema: 8)['@self']['register']);
+		self::assertSame(expected: 5, actual: $this->queryFor(schema: 6)['@self']['register']);
+		self::assertSame(expected: ['a'], actual: $this->queryFor(schema: 6)['consumer']);
+	}//end testSharedOrganisationsCompareByTheirProfilesInhabitants()
 
 	/**
 	 * Without an inhabitants value, comparable is the same type in any band.
@@ -211,11 +243,14 @@ final class PeerUsageServiceTest extends TestCase {
 	 * @param array<int, array<string, mixed>> $modules       Modules.
 	 * @param int|null                         $usageTotal    The usage total to report.
 	 * @param array<int, string>               $apps          Installed apps.
-	 * @param array<string, int>               $config        The voorzieningen configuration.
+	 * @param array<string, int>               $config        The voorzieningen configuration; `organisationRegister`
+	 *                                                        names the organisations' own register (default: `register`).
+	 * @param array<string, array>|null        $profiles      Catalogue facts per organisation id, joined on as the
+	 *                                                        profile reader does; null while organisations are local.
 	 *
 	 * @return PeerUsageService
 	 */
-	private function service(array $organisations, array $usages, array $modules, ?int $usageTotal = null, array $apps = ['openregister'], array $config = self::CONFIG): PeerUsageService {
+	private function service(array $organisations, array $usages, array $modules, ?int $usageTotal = null, array $apps = ['openregister'], array $config = self::CONFIG, ?array $profiles = null): PeerUsageService {
 		$this->queries = [];
 		$test = $this;
 		$objects = new class($organisations, $usages, $modules, $usageTotal, $test) {
@@ -264,13 +299,26 @@ final class PeerUsageServiceTest extends TestCase {
 		$appManager->method('getInstalledApps')->willReturn($apps);
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(($config['organisationRegister'] ?? $config['register'] ?? null));
+		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(($config['organisatie_schema'] ?? null));
+		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader->method('join')->willReturnCallback(
+			static function (array $organisations) use ($profiles): array {
+				if ($profiles === null) {
+					return $organisations;
+				}
+
+				return array_map(static fn (array $organisation): array => (($profiles[$organisation['id'] ?? ''] ?? []) + $organisation), $organisations);
+			}
+		);
 
 		return new PeerUsageService(
 			settingsService: $settings,
 			appManager: $appManager,
 			container: $container,
 			logger: $this->createMock(LoggerInterface::class),
-			relations: new PortfolioReportDerivation()
+			relations: new PortfolioReportDerivation(),
+			profiles: $reader
 		);
 	}//end service()
 

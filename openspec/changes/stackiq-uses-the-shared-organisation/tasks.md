@@ -128,6 +128,15 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > catalogue fact off the organisation itself (`OrganizationSyncService` and
       > the organisation events read `status`, `PeerUsageService` reads
       > `inhabitants`), which need the profile joined on.
+      > Step 11 built (REQ-SSO-104, helper-stackiq-2, 7 Dec 2026): the GEMMA
+      > plate's peer comparison (`PeerUsageService`) reads the organisations from
+      > their own register and schema (it read the local `organisatie_schema` key
+      > in the catalogue register) and joins each one's profile on through
+      > `OrganisationProfileReader`, so the inhabitants band comes from the
+      > profile on the shared organisation; usages and modules stay in the
+      > catalogue register. Test: `PeerUsageServiceTest::testSharedOrganisationsCompareByTheirProfilesInhabitants`.
+      > Open: the manifest pages, RBAC, and `OrganizationSyncService` and the
+      > organisation events, which read `status` off the organisation itself.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
