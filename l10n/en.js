@@ -1,6 +1,12 @@
 OC.L10N.register(
     "stackiq",
     {
+        "_Failed to delete {count} object_::_Failed to delete {count} objects_": ["Failed to delete {count} object","Failed to delete {count} objects"],
+        "_Failed to lock {count} object_::_Failed to lock {count} objects_": ["Failed to lock {count} object","Failed to lock {count} objects"],
+        "_Failed to unlock {count} object_::_Failed to unlock {count} objects_": ["Failed to unlock {count} object","Failed to unlock {count} objects"],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": ["Failed to publish {count} object","Failed to publish {count} objects"],
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": ["Failed to depublish {count} object","Failed to depublish {count} objects"],
+        "_Failed to validate {count} object_::_Failed to validate {count} objects_": ["Failed to validate {count} object","Failed to validate {count} objects"],
         "_Choose the destination register and schema for the {count} selected object:_::_Choose the destination register and schema for the {count} selected objects:_": ["Choose the destination register and schema for the {count} selected object:","Choose the destination register and schema for the {count} selected objects:"],
         "_Loads {count} example object for every schema this app supplies. Safe to run more than once._::_Loads {count} example objects for every schema this app supplies. Safe to run more than once._": ["Loads {count} example object for every schema this app supplies. Safe to run more than once.","Loads {count} example objects for every schema this app supplies. Safe to run more than once."],
         "_Delete {count} file_::_Delete {count} files_": ["Delete {count} file","Delete {count} files"],

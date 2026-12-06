@@ -499,6 +499,11 @@
         "Collectives": "Collectives",
         "Delete publication": "Publicatie verwijderen",
         "Delete {count} publications": "{count} publicaties verwijderen",
+        "_Failed to delete {count} object_::_Failed to delete {count} objects_": [
+            "Kon {count} object niet verwijderen",
+            "Kon {count} objecten niet verwijderen"
+        ],
+        "Failed to delete {count} object": "Kon {count} object niet verwijderen",
         "Failed to delete {count} objects": "Kon {count} objecten niet verwijderen",
         "An error occurred while deleting objects": "Er is een fout opgetreden bij het verwijderen van objecten",
         "Locking objects prevents other users from modifying them until they are unlocked. You can specify an optional process name to indicate why they're locked and a duration after which they will automatically unlock. Only the user who locked the objects or an administrator can unlock them before the duration expires.": "Het vergrendelen van objecten voorkomt dat andere gebruikers ze wijzigen totdat ze worden ontgrendeld. U kunt een optionele procesnaam opgeven om aan te geven waarom ze vergrendeld zijn en een duur waarna ze automatisch worden ontgrendeld. Alleen de gebruiker die de objecten heeft vergrendeld of een beheerder kan ze vóór het verstrijken van de duur ontgrendelen.",
@@ -510,6 +515,11 @@
         "Lock": "Vergrendelen",
         "Lock publication": "Publicatie vergrendelen",
         "Lock {count} publications": "{count} publicaties vergrendelen",
+        "_Failed to lock {count} object_::_Failed to lock {count} objects_": [
+            "Kon {count} object niet vergrendelen",
+            "Kon {count} objecten niet vergrendelen"
+        ],
+        "Failed to lock {count} object": "Kon {count} object niet vergrendelen",
         "Failed to lock {count} objects": "Kon {count} objecten niet vergrendelen",
         "An error occurred while locking objects": "Er is een fout opgetreden bij het vergrendelen van objecten",
         "Objects will be unlocked and made available for editing by other users. Only objects that are currently locked can be unlocked.": "Objecten worden ontgrendeld en beschikbaar gemaakt voor bewerking door andere gebruikers. Alleen objecten die momenteel vergrendeld zijn, kunnen worden ontgrendeld.",
@@ -519,6 +529,11 @@
         "Unlock": "Ontgrendelen",
         "Unlock publication": "Publicatie ontgrendelen",
         "Unlock {count} publications": "{count} publicaties ontgrendelen",
+        "_Failed to unlock {count} object_::_Failed to unlock {count} objects_": [
+            "Kon {count} object niet ontgrendelen",
+            "Kon {count} objecten niet ontgrendelen"
+        ],
+        "Failed to unlock {count} object": "Kon {count} object niet ontgrendelen",
         "Failed to unlock {count} objects": "Kon {count} objecten niet ontgrendelen",
         "An error occurred while unlocking objects": "Er is een fout opgetreden bij het ontgrendelen van objecten",
         "Objects will be published with the current date and time. If any objects have a depublication date set, it will be removed to make them fully published.": "Objecten worden gepubliceerd met de huidige datum en tijd. Als er objecten een depublicatiedatum hebben, wordt deze verwijderd om ze volledig te publiceren.",
@@ -528,6 +543,11 @@
         "Publish": "Publiceren",
         "Publish publication": "Publicatie publiceren",
         "Publish {count} publications": "{count} publicaties publiceren",
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Kon {count} object niet publiceren",
+            "Kon {count} objecten niet publiceren"
+        ],
+        "Failed to publish {count} object": "Kon {count} object niet publiceren",
         "Failed to publish {count} objects": "Kon {count} objecten niet publiceren",
         "An error occurred while publishing objects": "Er is een fout opgetreden bij het publiceren van objecten",
         "Objects will be depublished with the current date and time. This will make them unavailable to the public while keeping their published date intact.": "Objecten worden gedepubliceerd met de huidige datum en tijd. Hierdoor worden ze niet meer beschikbaar voor het publiek, terwijl hun publicatiedatum behouden blijft.",
@@ -537,6 +557,11 @@
         "Depublish": "Depubliceren",
         "Depublish publication": "Publicatie depubliceren",
         "Depublish {count} publications": "{count} publicaties depubliceren",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Kon {count} object niet depubliceren",
+            "Kon {count} objecten niet depubliceren"
+        ],
+        "Failed to depublish {count} object": "Kon {count} object niet depubliceren",
         "Failed to depublish {count} objects": "Kon {count} objecten niet depubliceren",
         "An error occurred while depublishing objects": "Er is een fout opgetreden bij het depubliceren van objecten",
         "When to use mass validation:": "Wanneer massavalidatie te gebruiken:",
@@ -551,6 +576,11 @@
         "Validate": "Valideren",
         "Validate publication": "Publicatie valideren",
         "Validate {count} publications": "{count} publicaties valideren",
+        "_Failed to validate {count} object_::_Failed to validate {count} objects_": [
+            "Kon {count} object niet valideren",
+            "Kon {count} objecten niet valideren"
+        ],
+        "Failed to validate {count} object": "Kon {count} object niet valideren",
         "Failed to validate {count} objects": "Kon {count} objecten niet valideren",
         "An error occurred while validating objects": "Er is een fout opgetreden bij het valideren van objecten",
         "Delete {name}": "{name} verwijderen",

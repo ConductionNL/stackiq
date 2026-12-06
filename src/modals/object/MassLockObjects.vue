@@ -110,7 +110,7 @@ export default {
 					),
 
 				failedText: (count) =>
-					this.t('stackiq', 'Failed to lock {count} objects', { count }),
+					this.n('stackiq', 'Failed to lock {count} object', 'Failed to lock {count} objects', count, { count }),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while locking objects'),
