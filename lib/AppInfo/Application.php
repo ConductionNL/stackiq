@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use OCA\Stackiq\Listener\McpToolProvidersListener;
+use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 
 /**
@@ -377,6 +378,11 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(
 			event: RegisterMcpToolProvidersEvent::class,
 			listener: McpToolProvidersListener::class
+		);
+		// OpenRegister asks which shared organisations this app publishes (REQ-ORP-108).
+		$context->registerEventListener(
+			event: 'OCA\\OpenRegister\\Event\\OrganisationPublicationRequestedEvent',
+			listener: OrganisationPublicationListener::class
 		);
 	}//end registerMcpToolProvider()
 }//end class

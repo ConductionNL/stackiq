@@ -103,6 +103,16 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `ArchiMateOrgExportGoldenTest` (recording updated for the lookup). Open:
       > the list and detail readers, the manifest pages and RBAC (these wait on
       > the DECISION of 5 Dec 08:55Z: an OpenRegister public-read capability).
+      > Step 9 built (REQ-SSO-104, dossiq-6 overflow, 6 Dec 2026): the public-read
+      > capability now exists in OpenRegister (openregister#13566, change
+      > `organisation-public-read`, REQ-ORP-108: the projection answers anyone for an
+      > organisation an app publishes). `OrganisationPublicationListener` publishes
+      > each shared organisation whose `catalogOrganization` profile is published
+      > (publicationDate come, depublicationDate not), through
+      > `OrganisationProfileReader::publishedOrganisations()`. Tests:
+      > `OrganisationPublicationListenerTest`, `OrganisationProfileReaderTest`.
+      > Open: the list and detail readers, the manifest pages and RBAC, now
+      > unblocked once #13566 is on main.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

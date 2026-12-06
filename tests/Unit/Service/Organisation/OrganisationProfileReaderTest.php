@@ -270,4 +270,52 @@ class OrganisationProfileReaderTest extends TestCase {
 
 		$this->assertSame(expected: [['id' => 'org-1']], actual: $this->reader()->join([['id' => 'org-1']]));
 	}//end testACountReadsAsNoProfiles()
+
+	/**
+	 * Only profiles whose publication date has come and whose depublication date has not publish their organisation.
+	 *
+	 * @return void
+	 */
+	public function testPublishedOrganisationsFollowTheProfilesPublicationDates(): void {
+		$this->objects->expects($this->exactly(2))->method('searchObjects')->willReturnCallback(
+			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->assertSame(expected: ['register' => 2, 'schema' => 40], actual: $query['@self']);
+				$this->assertSame(expected: [false, false], actual: [$_rbac, $_multitenancy]);
+				return [
+					['organization' => 'org-live', 'publicationDate' => '2026-01-01T00:00:00+00:00'],
+					['organization' => 'org-later', 'publicationDate' => '2027-01-01T00:00:00+00:00'],
+					['organization' => 'org-never'],
+					['organization' => 'org-gone', 'publicationDate' => '2026-01-01T00:00:00+00:00', 'depublicationDate' => '2026-06-01T00:00:00+00:00'],
+					['organization' => 'org-ending', 'publicationDate' => '2026-01-01T00:00:00+00:00', 'depublicationDate' => '2027-06-01T00:00:00+00:00'],
+				];
+			}
+		);
+
+		$now = '2026-12-06T12:00:00+00:00';
+		$this->assertSame(expected: ['org-live', 'org-ending'], actual: $this->reader()->publishedOrganisations(candidates: null, now: $now));
+		$this->assertSame(expected: ['org-live', 'org-ending'], actual: $this->reader()->publishedOrganisations(candidates: ['org-live', 'org-ending', 'org-gone'], now: $now));
+	}//end testPublishedOrganisationsFollowTheProfilesPublicationDates()
+
+	/**
+	 * A listing asks for every profile; a detail read asks for the candidates only; local organisations publish nothing.
+	 *
+	 * @return void
+	 */
+	public function testThePublicationQuestionReadsTheRightProfiles(): void {
+		$asked = [];
+		$this->objects->method('searchObjects')->willReturnCallback(
+			function (array $query = []) use (&$asked): array {
+				$asked[] = ($query['organization'] ?? null);
+				return [];
+			}
+		);
+
+		$this->reader()->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00');
+		$this->reader()->publishedOrganisations(candidates: ['org-1'], now: '2026-12-06T12:00:00+00:00');
+		$this->assertSame(expected: [null, ['org-1']], actual: $asked);
+
+		$this->assertSame(expected: [], actual: $this->reader()->publishedOrganisations(candidates: [], now: '2026-12-06T12:00:00+00:00'));
+		$this->assertSame(expected: [], actual: $this->reader(organisationSchema: 99)->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00'));
+		$this->assertCount(expectedCount: 2, haystack: $asked);
+	}//end testThePublicationQuestionReadsTheRightProfiles()
 }//end class
