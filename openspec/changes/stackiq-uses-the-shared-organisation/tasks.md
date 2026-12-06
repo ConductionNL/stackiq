@@ -113,6 +113,21 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `OrganisationPublicationListenerTest`, `OrganisationProfileReaderTest`.
       > Open: the list and detail readers, the manifest pages and RBAC, now
       > unblocked once #13566 is on main.
+      > Step 10 built (REQ-SSO-104, helper-stackiq-2, 7 Dec 2026): the last three
+      > organisation lookups that paired the catalogue register (or the local
+      > `organisatie_schema` key) with the organisation follow the schema's
+      > register: the owning organisation's type behind a module's `registeredBy`
+      > (`ModuleRegistrationService`), the move's target organisation
+      > (`OwnershipTransferService`; the moved entries stay in the catalogue
+      > register) and the supplier names on the public application list and record
+      > (`PublicCatalogueRecords`; a name is the identity facet). Tests:
+      > `ModuleRegistrationServiceTest`, `OwnershipTransferServiceTest`,
+      > `PublicCatalogueRecordsTest`, `PublicCatalogueRecordGoldenTest` (recording
+      > unchanged). Open: the manifest pages (list, detail, dashboard count, the
+      > frontend `organization` collections), RBAC, and the readers of a
+      > catalogue fact off the organisation itself (`OrganizationSyncService` and
+      > the organisation events read `status`, `PeerUsageService` reads
+      > `inhabitants`), which need the profile joined on.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

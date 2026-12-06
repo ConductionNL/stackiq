@@ -99,7 +99,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 			->with('OCA\OpenRegister\Service\ObjectService')
 			->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(5);
 
 		$organisation = null;
 		if ($organisationData !== null) {
@@ -159,6 +159,38 @@ class ModuleRegistrationServiceTest extends TestCase {
 		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
 
 	}//end testOrganisationTypeIsWrittenAsRegisteredBy()
+
+	/**
+	 * A shared organisation is read from the register serving it, not the catalogue register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testSharedOrganisationIsReadFromItsOwnRegister(): void {
+		$this->container->method('get')->willReturn($this->objectService);
+		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(40);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(12);
+		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+
+		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
+		$asked = [];
+		$this->objectService->method('find')->willReturnCallback(
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation, &$asked) {
+				$asked[] = [$options?->register, $options?->schema];
+				return $organisation;
+			}
+		);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->willReturn($this->createMock(ObjectEntity::class));
+
+		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
+
+		$this->assertSame([[12, 40]], $asked);
+
+	}//end testSharedOrganisationIsReadFromItsOwnRegister()
 
 	/**
 	 * An already correct registeredBy is not saved again.
@@ -227,7 +259,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 	public function testThrowingLookupIsTreatedAsNotFound(): void {
 		$this->container->method('get')->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => 5]);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objectService->method('find')->willThrowException(new RuntimeException('gone'));
 		$this->objectService->expects($this->never())->method('saveObject');
 		$this->logger->expects($this->never())->method('error');
@@ -244,7 +276,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 	public function testUnconfiguredRegisterStops(): void {
 		$this->container->method('get')->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objectService->expects($this->never())->method('find');
 		$this->logger->expects($this->once())->method('warning')
 			->with(

@@ -154,6 +154,21 @@ class OwnershipTransferServiceTest extends TestCase {
 	}//end testAnUnknownOrSameTargetMovesNothing()
 
 	/**
+	 * A shared organisation is found as the target in the register serving it; the entries stay in the catalogue register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testASharedOrganisationIsAKnownTarget(): void {
+		$result = $this->service(organisationRegister: 12)->execute(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
+
+		$this->assertSame(1, $result['moved']);
+		$this->assertSame(['app-1'], array_column($this->saves, 1));
+		$this->assertSame('org-b', $this->saves[0][2]['provider']);
+	}//end testASharedOrganisationIsAKnownTarget()
+
+	/**
 	 * An owning field that names another organisation is left alone; `@self` is always re-pointed.
 	 *
 	 * @return void
@@ -188,18 +203,23 @@ class OwnershipTransferServiceTest extends TestCase {
 	 *
 	 * @return OwnershipTransferService
 	 */
-	private function service(): OwnershipTransferService {
+	private function service(int $organisationRegister = 7): OwnershipTransferService {
 		$schemaIds = ['organization' => 1, 'module' => 2, 'usage' => 3, 'connection' => 4, 'catalogContract' => 5];
 		$schemaSlugs = array_flip($schemaIds);
 
 		$objectService = $this->createMock(ObjectServiceInterface::class);
 		$objectService->method('find')->willReturnCallback(
-			function (int|string $id, ?ObjectFindOptions $options = null) use ($schemaSlugs): ?ObjectEntityInterface {
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($schemaSlugs, $organisationRegister): ?ObjectEntityInterface {
 				$_extend = $options?->extend ?? [];
 				$files = $options?->files ?? false;
 				$register = $options?->register;
 				$schema = $options?->schema;
-				$row = $this->store[$schemaSlugs[$schema] ?? ''][(string) $id] ?? null;
+				$slug = ($schemaSlugs[$schema] ?? '');
+				if ($register !== ($slug === 'organization' ? $organisationRegister : 7)) {
+					return null;
+				}
+
+				$row = $this->store[$slug][(string) $id] ?? null;
 				return $row === null ? null : $this->entity(organisation: $row[0], data: $row[1]);
 			}
 		);
@@ -220,6 +240,7 @@ class OwnershipTransferServiceTest extends TestCase {
 		$registerConfig->method('getObjectService')->willReturn($objectService);
 		$objectTypes = $this->createMock(ObjectTypeLocatorInterface::class);
 		$objectTypes->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $schemaIds[$type] ?? null);
+		$objectTypes->method('getRegisterIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $type === 'organization' ? $organisationRegister : 7);
 
 		return new OwnershipTransferService($registerConfig, $objectTypes, new NullLogger());
 	}//end service()

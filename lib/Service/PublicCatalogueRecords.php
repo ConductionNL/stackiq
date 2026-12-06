@@ -76,7 +76,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 			fn (array $module): bool => $this->isPublished(module: $module, now: $now)
 		));
 		$supplierIds = array_map(fn (array $module): string => $this->relations->resolveRelationId(value: $module['provider'] ?? null), $modules);
-		$suppliers = $this->names(ids: $supplierIds, schemaKey: 'organisatie_schema', amef: false);
+		$suppliers = $this->supplierNames(ids: $supplierIds);
 
 		$entries = [];
 		foreach ($modules as $module) {
@@ -143,7 +143,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 */
 	private function recordSummary(array $module): array {
 		$supplierId = $this->relations->resolveRelationId(value: $module['provider'] ?? null);
-		$suppliers = $this->names(ids: [$supplierId], schemaKey: 'organisatie_schema', amef: false);
+		$suppliers = $this->supplierNames(ids: [$supplierId]);
 
 		return [
 			['label' => $this->l10n->t('Supplier'), 'value' => $suppliers[$supplierId] ?? ''],
@@ -164,7 +164,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 			fn (mixed $value): string => $this->relations->resolveRelationId(value: $value),
 			(array)($module['referenceComponents'] ?? [])
 		);
-		$components = $this->names(ids: $componentIds, schemaKey: 'element_schema', amef: true);
+		$components = $this->componentNames(ids: $componentIds);
 
 		$rows = [];
 		foreach ($componentIds as $componentId) {
@@ -216,23 +216,51 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	}//end modules()
 
 	/**
-	 * The names of related objects, by id.
+	 * The names of the suppliers, by id.
 	 *
-	 * @param array<int, string> $ids The ids.
-	 * @param string $schemaKey The config key of their schema.
-	 * @param bool $amef Whether they live in the GEMMA register.
+	 * A supplier is an organisation, read from the register its schema lives in:
+	 * the catalogue register while organisations are local, the register serving
+	 * OpenRegister's shared organisation once they resolve to it (its name is the
+	 * identity facet the shared organisation holds).
+	 *
+	 * @param array<int, string> $ids The organisation ids.
+	 *
+	 * @return array<string, string> Names by id.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function supplierNames(array $ids): array {
+		return $this->names(
+			ids: $ids,
+			registerId: (int)($this->settingsService->getRegisterIdForObjectType('organization') ?? 0),
+			schemaId: (int)($this->settingsService->getSchemaIdForObjectType('organization') ?? 0)
+		);
+	}//end supplierNames()
+
+	/**
+	 * The names of the GEMMA reference components, by id.
+	 *
+	 * @param array<int, string> $ids The component ids.
 	 *
 	 * @return array<string, string> Names by id.
 	 */
-	private function names(array $ids, string $schemaKey, bool $amef): array {
-		$ids = array_values(array_unique(array_filter($ids)));
-		$config = $this->settingsService->getVoorzieningenConfig();
-		if ($amef === true) {
-			$config = $this->settingsService->getAmefConfig();
-		}
+	private function componentNames(array $ids): array {
+		$config = $this->settingsService->getAmefConfig();
 
-		$registerId = (int)($config['register'] ?? 0);
-		$schemaId = (int)($config[$schemaKey] ?? 0);
+		return $this->names(ids: $ids, registerId: (int)($config['register'] ?? 0), schemaId: (int)($config['element_schema'] ?? 0));
+	}//end componentNames()
+
+	/**
+	 * The names of related objects, by id.
+	 *
+	 * @param array<int, string> $ids        The ids.
+	 * @param int                $registerId The register they live in, 0 when none is configured.
+	 * @param int                $schemaId   Their schema, 0 when none is configured.
+	 *
+	 * @return array<string, string> Names by id.
+	 */
+	private function names(array $ids, int $registerId, int $schemaId): array {
+		$ids = array_values(array_unique(array_filter($ids)));
 		if ($ids === [] || $registerId === 0 || $schemaId === 0) {
 			return [];
 		}
