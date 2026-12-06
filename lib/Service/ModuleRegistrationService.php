@@ -134,6 +134,8 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 * @param string $organisationUuid The organisation UUID to look up
 	 *
 	 * @return string|null The organisation type, or null when not resolvable
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationType($moduleId, string $organisationUuid): ?string {
 		$objectService = $this->getObjectService();
@@ -142,9 +144,9 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			return null;
 		}
 
+		// The organisation's register follows its schema: OpenRegister's `directory` register once organisations are shared.
 		$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$registerId = $voorzieningenConfig['register'] ?? null;
+		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 
 		if ($organisationSchemaId === null || $registerId === null) {
 			$this->logger->warning(
