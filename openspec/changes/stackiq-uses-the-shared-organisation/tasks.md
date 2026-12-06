@@ -125,6 +125,11 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > on the shared organisation every move was refused as an unknown target.
       > An organisation is now looked up in the register its schema lives in.
       > Test: `OwnershipTransferServiceTest` (testASharedOrganisationIsAKnownTarget).
+      > Step 12 built (same run): the service-desk exchange set-up
+      > (`ItsmExchangeService`) looked the organisation up in stackiq's register
+      > only and answered "does not exist in stackiq" for a shared one. It now
+      > falls back to OpenRegister's `directory` register and `nc-organisation`.
+      > Test: `ItsmExchangeServiceTest` (testThePreconditionsInOrder).
       > Open: the four manifest
       > pages (Dashboard organisation count, Organisaties, OrganisatieDetail and
       > the organisation lookups in the module usage and contract supplier
