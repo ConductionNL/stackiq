@@ -114,3 +114,23 @@ export const NcCheckboxRadioSwitch = passthrough(
 	'label',
 	'checkbox-stub',
 )
+
+// CnDialog (@conduction/nextcloud-vue) wraps NcDialog: same dialog-stub frame,
+// with its name as data-name and the #actions slot after the body.
+export const CnDialog = defineComponent({
+	name: 'CnDialog',
+	props: {
+		name: { type: String, default: '' },
+		open: { type: Boolean, default: true },
+	},
+	emits: ['closing', 'update:open'],
+	setup(props, { slots }) {
+		return () =>
+			props.open
+				? h('div', { class: 'dialog-stub', 'data-name': props.name }, [
+						slots.default ? slots.default() : [],
+						slots.actions ? slots.actions() : [],
+					])
+				: null
+	},
+})

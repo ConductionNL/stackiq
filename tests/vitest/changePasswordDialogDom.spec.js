@@ -25,7 +25,7 @@ vi.mock('vue-material-design-icons/CloseCircle.vue', () => ({ default: { render:
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
-		NcDialog: {
+		CnDialog: {
 			props: { name: { default: '' } },
 			emits: ['closing'],
 			render() {
@@ -125,7 +125,7 @@ describe('ChangePasswordDialog (mounted)', () => {
 		const wrapper = open()
 
 		await wrapper.find('button.secondary').trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})

@@ -55,8 +55,8 @@ function field(name, tag) {
 	})
 }
 
-const NcDialogStub = defineComponent({
-	name: 'NcDialog',
+const CnDialogStub = defineComponent({
+	name: 'CnDialog',
 	props: { name: { type: String, default: '' } },
 	emits: ['closing'],
 	setup(props, { slots }) {
@@ -91,7 +91,7 @@ function mountShown() {
 		props: { show: true, subjectType: 'module', subjectId: 'uuid-1' },
 		global: {
 			stubs: {
-				NcDialog: NcDialogStub,
+				CnDialog: CnDialogStub,
 				NcTextField: field('NcTextField', 'input'),
 				NcTextArea: field('NcTextArea', 'textarea'),
 				NcSelect: NcSelectStub,
@@ -182,7 +182,7 @@ describe('SubmitReviewModal', () => {
 		await wrapper.find('input').setValue('Draft')
 		await wrapper.findAll('button').find((b) => b.text().includes('Cancel')).trigger('click')
 		expect(wrapper.vm.formData.name).toBe('')
-		wrapper.findComponent(NcDialogStub).vm.$emit('closing')
+		wrapper.findComponent(CnDialogStub).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})
 })

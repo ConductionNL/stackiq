@@ -15,7 +15,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))

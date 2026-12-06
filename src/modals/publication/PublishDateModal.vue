@@ -7,7 +7,7 @@
   - REQ-ODP-011). Emits the chosen moment as an ISO-8601 string.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Publish on a date')"
 		:open="open"
 		size="small"
@@ -33,12 +33,13 @@
 				{{ t('stackiq', 'Publish') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * Asks for the moment a catalogue entry is published and emits it as an ISO-8601 string.
@@ -47,7 +48,7 @@ import { NcButton, NcDialog } from '@nextcloud/vue'
  */
 export default {
 	name: 'PublishDateModal',
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 	props: {
 		/** Whether the dialog is open. */
 		open: {

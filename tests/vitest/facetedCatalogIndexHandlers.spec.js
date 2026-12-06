@@ -21,7 +21,8 @@ vi.mock('@nextcloud/dialogs', () => dialogs)
 vi.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))

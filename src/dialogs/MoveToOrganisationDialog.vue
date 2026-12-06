@@ -15,7 +15,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Move to organisation')"
 		size="normal"
 		@closing="close">
@@ -99,14 +99,15 @@
 				{{ t('stackiq', 'Move') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import {
 	entryLabel,
 	splitPlan,
@@ -134,7 +135,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,

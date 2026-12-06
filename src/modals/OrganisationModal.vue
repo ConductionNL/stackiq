@@ -3,16 +3,12 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="show"
 		:name="modalTitle"
-		:title="modalTitle"
 		size="normal"
-		@close="closeModal">
+		@closing="closeModal">
 		<div class="organisation-modal">
-			<h2 class="modal-title">
-				{{ modalTitle }}
-			</h2>
 			<form @submit.prevent="saveOrganisation">
 				<div class="form-grid">
 					<div class="form-row">
@@ -119,15 +115,15 @@
 				</div>
 			</form>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError } from '@nextcloud/dialogs'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -142,7 +138,7 @@ import {
 export default {
 	name: 'OrganisationModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcTextField,
 		NcSelect,
 		NcButton,
@@ -507,14 +503,6 @@ export default {
 	padding: 20px;
 	max-width: 600px;
 	margin: 0 auto;
-}
-
-.modal-title {
-	margin: 0 0 20px 0;
-	font-size: 24px;
-	font-weight: 600;
-	color: var(--color-text-dark);
-	text-align: center;
 }
 
 .form-grid {

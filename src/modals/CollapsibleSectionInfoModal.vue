@@ -10,7 +10,7 @@
   - Deliberately NOT shared with AlwaysVisibleSectionInfoModal. This variant
   - paints its own <h2> header and a Close button inside the modal body and
   - carries its own :deep() typography rules for slotted content; the
-  - always-visible variant uses NcModal's built-in title chrome and has no
+  - always-visible variant uses CnDialog's built-in title chrome and has no
   - footer. See the note in AlwaysVisibleSectionInfoModal.vue.
   -
   - Presentation only: the section owns the `info-content` / `info` slot API and
@@ -21,30 +21,28 @@
   -->
 
 <template>
-	<NcModal @close="$emit('close')">
+	<CnDialog :name="name + ' - Information'" @closing="$emit('close')">
 		<div class="info-modal">
-			<div class="modal-header">
-				<h2>{{ name }} - Information</h2>
-			</div>
 			<div class="modal-content">
 				<slot />
 			</div>
-			<div class="modal-footer">
-				<NcButton @click="$emit('close')"> Close </NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="$emit('close')"> Close </NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'CollapsibleSectionInfoModal',
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -68,19 +66,6 @@ export default {
 	max-width: 600px;
 	max-height: 80vh;
 	overflow-y: auto;
-}
-
-.modal-header {
-	margin-bottom: 16px;
-	padding-bottom: 16px;
-	border-bottom: 1px solid var(--color-border);
-}
-
-.modal-header h2 {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-	color: var(--color-main-text);
 }
 
 .modal-content {
@@ -121,12 +106,5 @@ export default {
 	border-radius: 4px;
 	font-family: monospace;
 	font-size: 13px;
-}
-
-.modal-footer {
-	display: flex;
-	justify-content: flex-end;
-	padding-top: 16px;
-	border-top: 1px solid var(--color-border);
 }
 </style>

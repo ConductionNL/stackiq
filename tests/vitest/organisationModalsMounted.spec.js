@@ -81,7 +81,7 @@ const NcTextField = defineComponent({
 })
 
 const stubs = {
-	NcDialog: stub('NcDialog', 'section'),
+	CnDialog: stub('CnDialog', 'section'),
 	NcButton: stub('NcButton', 'button'),
 	NcSelectUsers: stub('NcSelectUsers'),
 	NcLoadingIcon: stub('NcLoadingIcon', 'span'),
@@ -126,7 +126,7 @@ afterEach(() => {
 describe('GrantOrganisationAccessModal mounted', () => {
 	it('titles the dialog after the organisation and lists the members once opened', async () => {
 		const wrapper = mountWith(GrantOrganisationAccessModal, { open: false, organisationUuid: 'org1', organisationName: 'Gemeente A' })
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Manage access to Gemeente A')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Manage access to Gemeente A')
 		expect(wrapper.find('.grant-organisation-access__empty').text()).toBe('No members yet.')
 
 		await wrapper.setProps({ open: true })
@@ -209,7 +209,7 @@ describe('AddContactpersoonModal mounted', () => {
 	}
 
 	it('renders nothing while hidden', () => {
-		expect(mountWith(AddContactpersoonModal, { show: false }).find('.NcDialog').exists()).toBe(false)
+		expect(mountWith(AddContactpersoonModal, { show: false }).find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('names the organisation, or Unknown, and labels the three fields', () => {

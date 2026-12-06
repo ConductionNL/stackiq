@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 vi.mock('@nextcloud/vue', () => Object.fromEntries([
 	'NcActionButton', 'NcActions', 'NcButton', 'NcCheckboxRadioSwitch',
-	'NcCounterBubble', 'NcDateTimePicker', 'NcDialog', 'NcEmptyContent',
+	'NcCounterBubble', 'NcDateTimePicker', 'CnDialog', 'NcEmptyContent',
 	'NcLoadingIcon', 'NcNoteCard', 'NcSelect', 'NcTextArea', 'NcTextField',
 ].map((name) => [name, { name }])))
 vi.mock('@toast-ui/editor', () => ({
@@ -103,7 +103,7 @@ function stub(name, tag = 'div') {
 }
 
 const NAMES = [
-	'NcDialog', 'NcButton', 'NcNoteCard', 'NcCounterBubble', 'NcTextField',
+	'CnDialog', 'NcButton', 'NcNoteCard', 'NcCounterBubble', 'NcTextField',
 	'NcTextArea', 'NcCheckboxRadioSwitch', 'NcLoadingIcon', 'NcActions',
 	'NcActionButton', 'NcDateTimePicker', 'NcEmptyContent', 'NcSelect',
 	'PaginationComponent', 'PublishedIcon',
@@ -789,10 +789,10 @@ describe('ViewObject mounted: an existing object', () => {
 		const wrapper = await mountView()
 		vm(wrapper).activeTab = 'files'
 		vm(wrapper).selectedAttachments = [5]
-		await wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', true)
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', true)
 		expect(navigationStore.setModal).not.toHaveBeenCalled()
 
-		await wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(navigationStore.setModal).toHaveBeenCalledWith(null)
 		expect(vm(wrapper).activeTab).toBe('properties')
 		expect(vm(wrapper).selectedAttachments).toEqual([])

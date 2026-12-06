@@ -15,7 +15,7 @@ free-text search, if any) on the module/dienst index pages, then emits
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="t('stackiq', 'Save as view')"
 		size="small"
@@ -53,17 +53,18 @@ free-text search, if any) on the module/dienst index pages, then emits
 				</div>
 			</form>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 
 export default {
 	name: 'SaveFacetViewModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcLoadingIcon,

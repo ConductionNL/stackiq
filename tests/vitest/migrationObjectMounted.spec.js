@@ -19,7 +19,7 @@ import { defineComponent, h } from 'vue'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 vi.mock('@nextcloud/vue', () => Object.fromEntries([
-	'NcButton', 'NcDialog', 'NcEmptyContent', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect',
+	'NcButton', 'CnDialog', 'NcEmptyContent', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect',
 ].map((name) => [name, { name }])))
 vi.mock('../../src/store/store.js', async () => {
 	const { reactive } = await import('vue')
@@ -69,7 +69,7 @@ function stub(name, tag = 'div') {
 }
 
 const stubs = Object.fromEntries([
-	['NcDialog', 'section'], ['NcButton', 'button'], ['NcEmptyContent', 'div'],
+	['CnDialog', 'section'], ['NcButton', 'button'], ['NcEmptyContent', 'div'],
 	['NcLoadingIcon', 'span'], ['NcNoteCard', 'div'], ['NcSelect', 'div'],
 ].map(([name, tag]) => [name, stub(name, tag)]))
 
@@ -175,7 +175,7 @@ afterEach(() => {
 describe('MigrationObject mounted', () => {
 	it('lists the selected objects with the source and an unset target', async () => {
 		const wrapper = await mountDialog()
-		expect(wrapper.find('section.NcDialog').attributes('data-name')).toBe('Migrate 2 objects')
+		expect(wrapper.find('section.CnDialog').attributes('data-name')).toBe('Migrate 2 objects')
 		expect(fetchMock).toHaveBeenCalledWith(`${API}/registers`)
 		expect(vm(wrapper).availableRegisters).toEqual([{ id: 2, title: 'Target Reg' }])
 		expect(wrapper.findAll('.card-value').map((v) => v.text())).toEqual(['Src Reg', 'Src Schema', 'Not selected', 'Not selected'])
@@ -189,7 +189,7 @@ describe('MigrationObject mounted', () => {
 		const remove = (label) => wrapper.findAll('button.NcButton').find((b) => b.attributes('data-aria') === label)
 
 		await remove('Remove One').trigger('click')
-		expect(wrapper.find('section.NcDialog').attributes('data-name')).toBe('Migrate 1 object')
+		expect(wrapper.find('section.CnDialog').attributes('data-name')).toBe('Migrate 1 object')
 		expect(navigationStore.setModal).not.toHaveBeenCalled()
 
 		await remove('Remove Two').trigger('click')
