@@ -58,6 +58,11 @@ class OrganisationProfileReader {
 	public const PROFILE_SCHEMA = 'catalogOrganization';
 
 	/**
+	 * The most profiles one "every published organisation" question reads.
+	 */
+	private const ALL_PROFILES = 5000;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param RegisterConfigReaderInterface $registerConfig The register and schema lookups and the object service.
@@ -130,6 +135,83 @@ class OrganisationProfileReader {
 	}//end profileOf()
 
 	/**
+	 * The shared organisations whose profile is published as open data at this moment.
+	 *
+	 * Published means a `publicationDate` that is set and not in the future, and no
+	 * `depublicationDate` that has passed: the same moment the profile's own public
+	 * read rule opens it. Answers OpenRegister's organisation publication question
+	 * (REQ-ORP-108), so the shared organisation is readable wherever its profile is.
+	 *
+	 * @param array<int, string>|null $candidates The organisation uuids asked about, or null for all.
+	 * @param string                  $now        The moment, ISO-8601.
+	 *
+	 * @return array<int, string> The published organisation uuids; none while organisations are local.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function publishedOrganisations(?array $candidates, string $now): array {
+		if ($candidates === []) {
+			return [];
+		}
+
+		$target = $this->profileTarget();
+		if ($target === null) {
+			return [];
+		}
+
+		$profiles  = $this->profilesOf(uuids: $candidates, target: $target);
+		$published = [];
+		foreach ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles) as $uuid => $profile) {
+			if (self::isPublished(profile: $profile, now: $now) === true) {
+				$published[] = (string) $uuid;
+			}
+		}
+
+		return $published;
+	}//end publishedOrganisations()
+
+	/**
+	 * Whether a profile is published at a moment.
+	 *
+	 * @param array<string, mixed> $profile The profile.
+	 * @param string               $now     The moment, ISO-8601.
+	 *
+	 * @return bool True when its publication date has come and no depublication date has.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public static function isPublished(array $profile, string $now): bool {
+		$from  = self::moment(value: ($profile['publicationDate'] ?? null));
+		$until = self::moment(value: ($profile['depublicationDate'] ?? null));
+		$at    = self::moment(value: $now);
+		if ($from === null || $at === null || $from > $at) {
+			return false;
+		}
+
+		return ($until === null || $until > $at);
+	}//end isPublished()
+
+	/**
+	 * A date value as a timestamp.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return int|null The timestamp, or null when it is not a readable date.
+	 */
+	private static function moment(mixed $value): ?int {
+		if (is_string($value) === false || $value === '') {
+			return null;
+		}
+
+		$time = strtotime($value);
+		if ($time === false) {
+			return null;
+		}
+
+		return $time;
+	}//end moment()
+
+	/**
 	 * The uuids of the organisations, without duplicates.
 	 *
 	 * @param array<int, array<string, mixed>> $organisations The organisations.
@@ -182,19 +264,21 @@ class OrganisationProfileReader {
 	/**
 	 * The profiles referencing the organisations, as arrays.
 	 *
-	 * @param array<int, string>                $uuids  The organisation uuids.
+	 * @param array<int, string>|null           $uuids  The organisation uuids, or null for every profile.
 	 * @param array{register: int, schema: int} $target The catalogue register and the profile schema.
 	 *
 	 * @return array<int, array<string, mixed>> The profiles; empty when they cannot be read.
 	 */
-	private function profilesOf(array $uuids, array $target): array {
+	private function profilesOf(?array $uuids, array $target): array {
+		$query = ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_limit' => self::ALL_PROFILES];
+		if ($uuids !== null) {
+			$query['organization'] = $uuids;
+			$query['_limit']       = max(count($uuids), 1) * 2;
+		}
+
 		try {
 			$found = $this->registerConfig->getObjectService()?->searchObjects(
-				query: [
-					'@self'        => ['register' => $target['register'], 'schema' => $target['schema']],
-					'organization' => $uuids,
-					'_limit'       => max(count($uuids), 1) * 2,
-				],
+				query: $query,
 				_rbac: false,
 				_multitenancy: false
 			);
