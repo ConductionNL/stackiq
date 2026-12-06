@@ -2314,6 +2314,11 @@
         "The sync has not run yet.": "The sync has not run yet.",
         "The synchronisation status could not be loaded.": "The synchronisation status could not be loaded.",
         "Users created": "Users created",
+        "_{processed} of {total} item_::_{processed} of {total} items_": [
+            "{processed} of {total} item",
+            "{processed} of {total} items"
+        ],
+        "{processed} of {total} item": "{processed} of {total} item",
         "{processed} of {total} items": "{processed} of {total} items",
         "Every hour": "Every hour",
         "Every minute": "Every minute",
@@ -2666,6 +2671,11 @@
         "Next run": "Next run",
         "Check all": "Check all",
         "No integration has a linked source to check.": "No integration has a linked source to check.",
+        "_Checked {count} integration._::_Checked {count} integrations._": [
+            "Checked {count} integration.",
+            "Checked {count} integrations."
+        ],
+        "Checked {count} integration.": "Checked {count} integration.",
         "Checked {count} integrations.": "Checked {count} integrations.",
         "This version of integriq cannot check the integrations yet.": "This version of integriq cannot check the integrations yet.",
         "Could not check the integrations: {message}": "Could not check the integrations: {message}",

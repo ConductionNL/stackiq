@@ -80,7 +80,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
@@ -217,7 +217,7 @@ export default defineComponent({
 				const probed = Number(data?.probed ?? 0)
 				this.checkMessage = probed === 0
 					? t('stackiq', 'No integration has a linked source to check.')
-					: t('stackiq', 'Checked {count} integrations.', { count: probed })
+					: n('stackiq', 'Checked {count} integration.', 'Checked {count} integrations.', probed, { count: probed })
 				await this.load()
 			} catch (error) {
 				this.checkFailed = true
