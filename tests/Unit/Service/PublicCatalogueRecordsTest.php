@@ -44,6 +44,22 @@ final class PublicCatalogueRecordsTest extends TestCase {
 		self::assertSame('EUPL-1.2', $record['summary'][1]['value']);
 	}//end testARecordNamesTheReferenceComponents()
 
+	/**
+	 * A supplier on the shared organisation is named from the register serving it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testASharedSupplierIsNamedFromTheRegisterServingIt(): void {
+		$entries = $this->records(organisationRegister: 12)->entries();
+
+		self::assertSame(expected: 'Conduction · EUPL-1.2', actual: $entries[0]['subtitle']);
+		$supplierQueries = array_values(array_filter($this->queries, static fn (array $query): bool => $query['@self']['schema'] === 21));
+		self::assertCount(expectedCount: 1, haystack: $supplierQueries);
+		self::assertSame(expected: 12, actual: $supplierQueries[0]['@self']['register']);
+	}//end testASharedSupplierIsNamedFromTheRegisterServingIt()
+
 	public function testAnUnpublishedApplicationHasNoRecord(): void {
 		self::assertNull($this->records()->record(id: 'draft'));
 		self::assertNull($this->records()->record(id: 'withdrawn'));
@@ -61,7 +77,7 @@ final class PublicCatalogueRecordsTest extends TestCase {
 		self::assertFalse($records->isPublished(module: [], now: $now));
 	}//end testPublishedMeansTheDateHasComeAndNoDepublicationHas()
 
-	private function records(): PublicCatalogueRecords {
+	private function records(int $organisationRegister = 1): PublicCatalogueRecords {
 		$modules = [
 			['id' => 'openzaak', 'name' => 'OpenZaak', 'provider' => 'conduction', 'licence' => 'EUPL-1.2', 'referenceComponents' => [['id' => 'zrc']], 'publicationDate' => '2026-01-01T00:00:00+00:00'],
 			['id' => 'draft', 'name' => 'Draft app', 'provider' => 'conduction'],
@@ -101,6 +117,8 @@ final class PublicCatalogueRecordsTest extends TestCase {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '1', 'module_schema' => '22', 'organisatie_schema' => '21']);
 		$settings->method('getAmefConfig')->willReturn(['register' => '2', 'element_schema' => '30']);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn($organisationRegister);
+		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(21);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 

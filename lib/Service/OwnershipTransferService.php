@@ -285,6 +285,28 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	}//end ownerOf()
 
 	/**
+	 * The register an entry of a schema lives in.
+	 *
+	 * Catalogue entries live in the catalogue register. An organisation lives in
+	 * the register its schema lives in: the catalogue register while
+	 * organisations are local, the register serving OpenRegister's shared
+	 * organisation once they resolve to it.
+	 *
+	 * @param string $schema The schema slug
+	 *
+	 * @return int|null The register id, or null when none is configured
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function registerOf(string $schema): ?int {
+		if ($schema === 'organization') {
+			return $this->objectTypes->getRegisterIdForObjectType(objectType: 'organization');
+		}
+
+		return $this->registerConfig->getVoorzieningenRegisterId();
+	}//end registerOf()
+
+	/**
 	 * One object, or null when it does not exist or cannot be read.
 	 *
 	 * @param string $schema The schema slug
@@ -294,7 +316,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 */
 	private function find(string $schema, string $id): ?object {
 		$objectService = $this->objectService();
-		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
+		$registerId = $this->registerOf(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
 			return null;
