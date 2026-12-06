@@ -12,6 +12,7 @@
 
 import {
 	buildManifest,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerDashboardWidget,
@@ -241,7 +242,8 @@ async function bootstrap() {
 		// /organisaties/abc-123 all return 200 with the app shell. Without
 		// that route a deep link 404s at the SERVER on reload, which is the
 		// reason apps fell back to hash mode (fleet #133).
-		history: createWebHistory(routerBase()),
+		// The lean history saves the scroll position without a forced layout when the page is left.
+		history: createLeanWebHistory(createWebHistory, routerBase()),
 		routes: routesFromManifest(resolvedManifest),
 	})
 
