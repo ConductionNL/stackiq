@@ -85,7 +85,7 @@ export default {
 				run: () => objectStore.massUnlockObjects([...this.objectsToUnlock]),
 
 				failedText: (count) =>
-					this.t('stackiq', 'Failed to unlock {count} objects', { count }),
+					this.n('stackiq', 'Failed to unlock {count} object', 'Failed to unlock {count} objects', count, { count }),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while unlocking objects'),

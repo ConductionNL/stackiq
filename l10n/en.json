@@ -487,6 +487,11 @@
         "Collectives": "Collectives",
         "Delete publication": "Delete publication",
         "Delete {count} publications": "Delete {count} publications",
+        "_Failed to delete {count} object_::_Failed to delete {count} objects_": [
+            "Failed to delete {count} object",
+            "Failed to delete {count} objects"
+        ],
+        "Failed to delete {count} object": "Failed to delete {count} object",
         "Failed to delete {count} objects": "Failed to delete {count} objects",
         "An error occurred while deleting objects": "An error occurred while deleting objects",
         "Locking objects prevents other users from modifying them until they are unlocked. You can specify an optional process name to indicate why they're locked and a duration after which they will automatically unlock. Only the user who locked the objects or an administrator can unlock them before the duration expires.": "Locking objects prevents other users from modifying them until they are unlocked. You can specify an optional process name to indicate why they're locked and a duration after which they will automatically unlock. Only the user who locked the objects or an administrator can unlock them before the duration expires.",
@@ -498,6 +503,11 @@
         "Lock": "Lock",
         "Lock publication": "Lock publication",
         "Lock {count} publications": "Lock {count} publications",
+        "_Failed to lock {count} object_::_Failed to lock {count} objects_": [
+            "Failed to lock {count} object",
+            "Failed to lock {count} objects"
+        ],
+        "Failed to lock {count} object": "Failed to lock {count} object",
         "Failed to lock {count} objects": "Failed to lock {count} objects",
         "An error occurred while locking objects": "An error occurred while locking objects",
         "Objects will be unlocked and made available for editing by other users. Only objects that are currently locked can be unlocked.": "Objects will be unlocked and made available for editing by other users. Only objects that are currently locked can be unlocked.",
@@ -507,6 +517,11 @@
         "Unlock": "Unlock",
         "Unlock publication": "Unlock publication",
         "Unlock {count} publications": "Unlock {count} publications",
+        "_Failed to unlock {count} object_::_Failed to unlock {count} objects_": [
+            "Failed to unlock {count} object",
+            "Failed to unlock {count} objects"
+        ],
+        "Failed to unlock {count} object": "Failed to unlock {count} object",
         "Failed to unlock {count} objects": "Failed to unlock {count} objects",
         "An error occurred while unlocking objects": "An error occurred while unlocking objects",
         "Objects will be published with the current date and time. If any objects have a depublication date set, it will be removed to make them fully published.": "Objects will be published with the current date and time. If any objects have a depublication date set, it will be removed to make them fully published.",
@@ -516,6 +531,11 @@
         "Publish": "Publish",
         "Publish publication": "Publish publication",
         "Publish {count} publications": "Publish {count} publications",
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Failed to publish {count} object",
+            "Failed to publish {count} objects"
+        ],
+        "Failed to publish {count} object": "Failed to publish {count} object",
         "Failed to publish {count} objects": "Failed to publish {count} objects",
         "An error occurred while publishing objects": "An error occurred while publishing objects",
         "Objects will be depublished with the current date and time. This will make them unavailable to the public while keeping their published date intact.": "Objects will be depublished with the current date and time. This will make them unavailable to the public while keeping their published date intact.",
@@ -525,6 +545,11 @@
         "Depublish": "Depublish",
         "Depublish publication": "Depublish publication",
         "Depublish {count} publications": "Depublish {count} publications",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Failed to depublish {count} object",
+            "Failed to depublish {count} objects"
+        ],
+        "Failed to depublish {count} object": "Failed to depublish {count} object",
         "Failed to depublish {count} objects": "Failed to depublish {count} objects",
         "An error occurred while depublishing objects": "An error occurred while depublishing objects",
         "When to use mass validation:": "When to use mass validation:",
@@ -539,6 +564,11 @@
         "Validate": "Validate",
         "Validate publication": "Validate publication",
         "Validate {count} publications": "Validate {count} publications",
+        "_Failed to validate {count} object_::_Failed to validate {count} objects_": [
+            "Failed to validate {count} object",
+            "Failed to validate {count} objects"
+        ],
+        "Failed to validate {count} object": "Failed to validate {count} object",
         "Failed to validate {count} objects": "Failed to validate {count} objects",
         "An error occurred while validating objects": "An error occurred while validating objects",
         "Delete {name}": "Delete {name}",
