@@ -16,7 +16,7 @@ Modal component for adding new contactpersoon to an organisation
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="t('stackiq', 'Add Contactpersoon')"
 		size="small"
@@ -77,19 +77,20 @@ Modal component for adding new contactpersoon to an organisation
 				</div>
 			</form>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcDialog, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { navigationStore, objectStore } from '../store/store.js'
 
 export default {
 	name: 'AddContactpersoonModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcLoadingIcon,

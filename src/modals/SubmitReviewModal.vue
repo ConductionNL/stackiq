@@ -13,7 +13,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="t('stackiq', 'Write a review')"
 		size="small"
@@ -83,15 +83,15 @@
 				</div>
 			</form>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -114,7 +114,7 @@ export default {
 	name: 'SubmitReviewModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcTextArea,

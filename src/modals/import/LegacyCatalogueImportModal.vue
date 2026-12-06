@@ -15,7 +15,7 @@ Nothing is written before the user presses Import.
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="title"
 		size="large"
@@ -104,13 +104,14 @@ Nothing is written before the user presses Import.
 				</div>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue'
 import {
 	decisionLabel,
 	leftOutIds,
@@ -129,7 +130,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 	},
 

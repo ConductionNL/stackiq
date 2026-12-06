@@ -7,7 +7,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcDialog :name="t('stackiq', 'Upload Object')" size="normal" :canClose="false">
+	<CnDialog :name="t('stackiq', 'Upload Object')" size="normal" :canClose="false">
 		<NcNoteCard v-if="success" type="success">
 			<p>{{ t('stackiq', 'Object successfully uploaded') }}</p>
 		</NcNoteCard>
@@ -120,15 +120,15 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				</div>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -143,7 +143,7 @@ import { getTheme } from '../../services/getTheme.js'
 export default {
 	name: 'UploadObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,
