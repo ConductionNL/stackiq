@@ -67,6 +67,10 @@ final class ComplianceVerificationServiceTest extends TestCase {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options) use ($stored) {
+				if ($id === 'unknown-to-openregister') {
+					throw new \OCP\AppFramework\Db\DoesNotExistException('Object not found');
+				}
+
 				if (isset($stored[$id]) === false) {
 					return null;
 				}
@@ -157,6 +161,32 @@ final class ComplianceVerificationServiceTest extends TestCase {
 
 		$this->assertSame(expected: 403, actual: $result['status']);
 		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * An id OpenRegister answers with DoesNotExistException is a missing claim (404), not a failed save (500).
+	 *
+	 * @return void
+	 */
+	public function testAnIdOpenRegisterDoesNotKnowIsNotFound(): void {
+		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', reviewer: 'R', groups: ['admin'], organisation: 'org-g', now: 'now');
+
+		$this->assertSame(expected: 404, actual: $result['status']);
+		$this->assertSame(expected: 'Claim not found', actual: $result['body']['message']);
+		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * A caller outside the review groups is refused before any lookup: the
+	 * id that would throw is never read, so the answer is 403, not 404.
+	 *
+	 * @return void
+	 */
+	public function testANonReviewerIsRefusedBeforeAnyLookup(): void {
+		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', reviewer: 'R', groups: ['users'], organisation: 'org-g', now: 'now');
+
+		$this->assertSame(expected: 403, actual: $result['status']);
+		$this->assertSame(expected: 'Only a reviewer may mark a claim verified', actual: $result['body']['message']);
 	}
 
 	/**

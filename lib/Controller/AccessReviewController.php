@@ -230,6 +230,11 @@ class AccessReviewController extends Controller {
 
 			return $decision($reviewer, $subject);
 		} catch (Throwable $e) {
+			// OpenRegister throws its DoesNotExistException for an unknown id: a missing record, not a failed save.
+			if (str_ends_with(get_class($e), 'DoesNotExistException') === true) {
+				return $this->refusal(message: $this->l10n->t('Contact person not found.'), status: Http::STATUS_NOT_FOUND);
+			}
+
 			$this->logger->error('AccessReviewController: decision failed', ['contactPerson' => $contactPersonId, 'exception' => $e]);
 			return $this->refusal(message: $this->l10n->t('The access review could not be saved.'), status: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try

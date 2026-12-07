@@ -94,6 +94,11 @@ class ComplianceVerificationService {
 			return ['status' => 503, 'body' => ['message' => 'The compliance register is not configured']];
 		}
 
+		// The role is checked before any lookup, so a caller who may not verify learns nothing about which claims exist.
+		if (array_intersect(ComplianceVerification::REVIEW_GROUPS, $groups) === []) {
+			return ['status' => 403, 'body' => ['message' => 'Only a reviewer may mark a claim verified']];
+		}
+
 		try {
 			$objects = $this->lookup->objectService();
 			$entity  = $objects->find(id: $id, options: new ObjectFindOptions(register: $compliancy['register'], schema: $compliancy['schema']));
@@ -125,6 +130,11 @@ class ComplianceVerificationService {
 				self::$writing = false;
 			}
 		} catch (Throwable $exception) {
+			// OpenRegister throws its DoesNotExistException for an unknown id: the claim is missing, not the save failed.
+			if (str_ends_with(get_class($exception), 'DoesNotExistException') === true) {
+				return ['status' => 404, 'body' => ['message' => 'Claim not found']];
+			}
+
 			$this->logger->error('ComplianceVerificationService: could not mark the claim verified', ['id' => $id, 'exception' => $exception->getMessage()]);
 			return ['status' => 500, 'body' => ['message' => 'Could not mark the claim verified']];
 		}//end try
