@@ -24,10 +24,10 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Covers the role branch of ContactPersonHandler::storeContactNameFields that
- * the profile suite does not reach: when the account has no role property yet,
- * the handler creates one (local scope, not verified) and saves the account
- * once; it also only writes the name fields that are present.
+ * Covers the parts of ContactPersonHandler the profile suite does not reach:
+ * storeContactNameFields only writes the name fields that are present, and the
+ * username generation falls back from the email to the name candidates and,
+ * with neither, to a timestamp username.
  *
  * @spec openspec/specs/contactpersoon-sync/spec.md
  */
@@ -107,5 +107,32 @@ class ContactPersonHandlerStoreRoleTest extends TestCase {
 		]);
 
 		self::assertSame('eva.dewit', $username);
+	}
+
+	/**
+	 * Without an email and with an incomplete name the username is 'user' plus a timestamp.
+	 *
+	 * @return void
+	 */
+	public function testWithoutEmailOrNamesTheUsernameFallsBackToATimestamp(): void {
+		$before = time();
+		$username = $this->handler->generateUsernameFromContactData(['voornaam' => '', 'achternaam' => 'Dijk']);
+
+		self::assertMatchesRegularExpression(pattern: '/^user\d+$/', string: $username);
+		self::assertGreaterThanOrEqual(expected: $before, actual: (int) substr(string: $username, offset: 4));
+	}
+
+	/**
+	 * An empty username or one with a space is rejected; a dotted name is accepted.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyUsernameIsNeverValid(): void {
+		$isValid = new \ReflectionMethod(ContactPersonHandler::class, 'isValidUsername');
+		$isValid->setAccessible(true);
+
+		self::assertFalse(condition: $isValid->invoke($this->handler, ''));
+		self::assertFalse(condition: $isValid->invoke($this->handler, 'anna dijk'));
+		self::assertTrue(condition: $isValid->invoke($this->handler, 'anna.dijk'));
 	}
 }

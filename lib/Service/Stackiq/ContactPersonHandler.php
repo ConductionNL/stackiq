@@ -185,15 +185,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			}
 		}
 
-		// Strategy 4: timestamp fallback.
-		$username = 'user' . time();
-		if ($this->isValidUsername(username: $username) === true) {
-			return $username;
-		}
-
-		// If all strategies fail, log error and return empty string.
-		$this->_logger->error('All username generation strategies failed', ['contactData' => $contactData]);
-		return '';
+		// Strategy 4: timestamp fallback ('user' plus digits is always a valid username).
+		return 'user' . time();
 	}//end generateUsernameFromContactData()
 
 	/**
@@ -285,16 +278,6 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 		if (strlen($sanitized) > 64) {
 			return "The email address \"{$email}\" is too long to be used as a username (maximum 64 characters).";
-		}
-
-		// Validate the sanitized result has no remaining invalid characters.
-		$invalidChars = preg_replace(pattern: '/[a-z0-9._@\-]/', replacement: '', subject: $sanitized);
-		if (empty($invalidChars) === false) {
-			$uniqueChars = implode(
-				separator: ' ',
-				array: array_unique(str_split($invalidChars)),
-			);
-			return "Invalid username characters: {$uniqueChars}.";
 		}
 
 		return null;
@@ -1216,23 +1199,11 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					$accountManager = $this->_container->get('OCP\Accounts\IAccountManager');
 					$account = $accountManager->getAccount($user);
 
-					// Try to set the role property.
+					// IAccount::getProperty() never returns null: a missing property
+					// throws PropertyDoesNotExistException, handled by the catch below.
 					$roleProperty = $account->getProperty(\OCP\Accounts\IAccountManager::PROPERTY_ROLE);
-					if ($roleProperty === null) {
-						// Property doesn't exist, create it.
-						$account->setProperty(
-							\OCP\Accounts\IAccountManager::PROPERTY_ROLE,
-							$role,
-							\OCP\Accounts\IAccountManager::SCOPE_LOCAL,
-							\OCP\Accounts\IAccountManager::NOT_VERIFIED
-						);
-						$accountManager->updateAccount($account);
-					}
-
-					if ($roleProperty !== null) {
-						$roleProperty->setValue($role);
-						$accountManager->updateAccount($account);
-					}
+					$roleProperty->setValue($role);
+					$accountManager->updateAccount($account);
 				} catch (\Exception $e) {
 					// Fallback: store functie in user config if AccountManager fails.
 					$this->config->setUserValue($userId, 'core', 'role', $role);
