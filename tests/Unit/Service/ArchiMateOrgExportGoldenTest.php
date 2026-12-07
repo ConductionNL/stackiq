@@ -89,6 +89,7 @@ class ArchiMateOrgExportGoldenTest extends TestCase {
 			'deelnames'                       => [['deelnames' => true], ['config' => $full]],
 			'deelnames without gebruik'       => [['deelnames' => true], ['config' => ['register' => 'reg-v', 'organisatie_schema' => 'schema-org', 'module_schema' => 'schema-module']]],
 			'deelnames, nothing found'        => [['deelnames' => true], ['config' => $full, 'noDeelnames' => true]],
+			'deelnames, other organisations'  => [['deelnames' => true], ['config' => $full, 'otherModules' => true]],
 			'organisation named in @self'     => [[], ['config' => $full, 'orgData' => ['@self' => ['name' => 'Self Naam']]]],
 			'organisation without a name'     => [[], ['config' => $full, 'orgData' => []]],
 			'export fails'                    => [[], ['config' => $full, 'exportThrows' => true]],
@@ -231,6 +232,11 @@ class ArchiMateOrgExportGoldenTest extends TestCase {
 					}
 
 					return [['id' => 'deelname-1']];
+				}
+
+				// Every module of the register: the organisation's own one again plus another organisation's.
+				if (isset($this->plan['otherModules']) === true && isset($query['@self']['organisation']) === false) {
+					return [['id' => 'found-' . $query['@self']['schema']], ['@self' => ['id' => 'other-module']]];
 				}
 
 				return [['id' => 'found-' . $query['@self']['schema']]];
