@@ -135,6 +135,27 @@ final class AccessReviewControllerTest extends TestCase {
 	private bool $groupsFail = false;
 
 	/**
+	 * Object types whose schema is not configured while the rest is.
+	 *
+	 * @var list<string>
+	 */
+	private array $unconfiguredTypes = [];
+
+	/**
+	 * Whether OpenRegister hands out an object service.
+	 *
+	 * @var boolean
+	 */
+	private bool $hasObjectService = true;
+
+	/**
+	 * The stored type of the reviewed organisation.
+	 *
+	 * @var mixed
+	 */
+	private mixed $organisationType = 'Municipality';
+
+	/**
 	 * OpenRegister's object service.
 	 *
 	 * @var ObjectServiceInterface&MockObject
@@ -224,7 +245,7 @@ final class AccessReviewControllerTest extends TestCase {
 		$this->objectService->method('find')->willReturnCallback(
 			function (int|string $id, ...$rest): ?ObjectEntityInterface {
 				if ($id === self::ORG) {
-					return $this->entity(id: self::ORG, data: ['type' => 'Municipality']);
+					return $this->entity(id: self::ORG, data: ['type' => $this->organisationType]);
 				}
 
 				if (isset($this->contactPersons[$id]) === true) {
@@ -251,10 +272,12 @@ final class AccessReviewControllerTest extends TestCase {
 		);
 
 		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
-		$registerConfig->method('getObjectService')->willReturn($this->objectService);
+		$registerConfig->method('getObjectService')->willReturnCallback(
+			fn (): ?ObjectServiceInterface => $this->hasObjectService === true ? $this->objectService : null
+		);
 		$registerConfig->method('getRegisterIdForObjectType')->willReturnCallback(fn (): ?int => $this->whenConfigured(id: 1));
 		$registerConfig->method('getSchemaIdForObjectType')->willReturnCallback(
-			fn (string $type): ?int => $this->whenConfigured(id: ['organization' => 2, 'contactPerson' => 3][$type])
+			fn (string $type): ?int => in_array($type, $this->unconfiguredTypes, true) === true ? null : $this->whenConfigured(id: ['organization' => 2, 'contactPerson' => 3][$type])
 		);
 
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
@@ -675,6 +698,81 @@ final class AccessReviewControllerTest extends TestCase {
 		$this->assertSame(expected: '/api/access-review/{contactPersonId}/confirm', actual: $names['accessReview#confirm']);
 		$this->assertSame(expected: '/api/access-review/{contactPersonId}/withdraw', actual: $names['accessReview#withdraw']);
 	}//end testTheAuthPostureAndRoutes()
+
+	/**
+	 * A blank contact person id is not found, and nothing is read or written.
+	 *
+	 * @return void
+	 */
+	public function testABlankContactPersonIdIsNotFound(): void {
+		$controller = $this->controller(uid: 'fa');
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $controller->confirm('   ')->getStatus());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testABlankContactPersonIdIsNotFound()
+
+	/**
+	 * Without OpenRegister a decision fails with 500 and says it was not saved.
+	 *
+	 * @return void
+	 */
+	public function testADecisionWithoutOpenRegisterIsAnError(): void {
+		$this->hasObjectService = false;
+
+		$response = $this->controller(uid: 'fa')->confirm('cp-colleague');
+
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
+		$this->assertSame(expected: 'The access review could not be saved.', actual: $response->getData()['message']);
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testADecisionWithoutOpenRegisterIsAnError()
+
+	/**
+	 * A missing contact person schema, or a missing organisation schema, fails the list with 500.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSchemaIsAnError(): void {
+		foreach (['contactPerson', 'organization'] as $type) {
+			$this->unconfiguredTypes = [$type];
+
+			$response = $this->controller(uid: 'fa')->index(self::ORG);
+
+			$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus(), message: $type);
+			$this->assertSame(expected: 'The access review could not be read.', actual: $response->getData()['message']);
+		}
+	}//end testAMissingSchemaIsAnError()
+
+	/**
+	 * An organisation type that is not a string derives no organisation-type role.
+	 *
+	 * @return void
+	 */
+	public function testAnOddOrganisationTypeDerivesNoRole(): void {
+		$this->organisationType = ['Municipality'];
+
+		$rows = $this->controller(uid: 'fa')->index(self::ORG)->getData()['results'];
+
+		$this->assertSame(
+			expected: [['type' => 'contactPerson']],
+			actual: $rows[0]['roles'][0]['sources'],
+			message: 'Gebruik-beheerder comes only from the contact person.'
+		);
+	}//end testAnOddOrganisationTypeDerivesNoRole()
+
+	/**
+	 * A review date that cannot be read counts as due.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableReviewDateIsDue(): void {
+		$this->contactPersons['cp-fa']['accessReviewedAt'] = 'not a date';
+
+		$rows = $this->controller(uid: 'fa')->index(self::ORG)->getData()['results'];
+
+		$this->assertSame(expected: 'cp-fa', actual: $rows[1]['id']);
+		$this->assertTrue(condition: $rows[1]['due']);
+	}//end testAnUnreadableReviewDateIsDue()
 
 	/**
 	 * The given id while the register is configured, otherwise none.
