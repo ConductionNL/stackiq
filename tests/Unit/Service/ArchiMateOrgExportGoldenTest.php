@@ -42,6 +42,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @spec openspec/specs/archimate-import/spec.md
  * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
  * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
+ * @uses \OCA\Stackiq\Service\SearchBounds
  */
 class ArchiMateOrgExportGoldenTest extends TestCase {
 
