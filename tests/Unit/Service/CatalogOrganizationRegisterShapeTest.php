@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -206,6 +207,34 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 		$this->assertContains(needle: 'aanbod-beheerder', haystack: $scoped);
 		$this->assertNotContains(needle: 'public', haystack: $profile['authorization']['create']);
 	}//end testReadGrantsMatchOnlyFieldsTheProfileCarries()
+
+	/**
+	 * The local schema's public rules per party read on the profile through registeredBy, and the publication
+	 * listener publishes exactly those parties.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testThePublicPartiesAreThoseOfTheLocalSchema(): void {
+		$parties = [];
+		foreach ($this->schema(slug: 'catalogOrganization')['authorization']['read'] as $rule) {
+			if ($rule['group'] === 'public' && ($rule['match']['status'] ?? null) === 'Active') {
+				$parties[] = $rule['match']['registeredBy'];
+				$this->assertTrue(condition: $rule['crossOrganisation']);
+			}
+		}
+
+		$local = [];
+		foreach ($this->schema(slug: 'organization')['authorization']['read'] as $rule) {
+			if (is_array($rule) === true && $rule['group'] === 'public' && ($rule['match']['status'] ?? null) === 'Active') {
+				$local[] = ($rule['match']['registeredBy'] ?? $rule['match']['type']);
+			}
+		}
+
+		$this->assertSame(expected: $local, actual: $parties);
+		$this->assertSame(expected: OrganisationProfileReader::PUBLIC_ACTIVE_PARTIES, actual: $parties);
+	}//end testThePublicPartiesAreThoseOfTheLocalSchema()
 
 	/**
 	 * The local organization schema is untouched by the profile.

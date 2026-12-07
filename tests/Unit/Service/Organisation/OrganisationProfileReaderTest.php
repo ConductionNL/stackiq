@@ -298,6 +298,31 @@ class OrganisationProfileReaderTest extends TestCase {
 	}//end testPublishedOrganisationsFollowTheProfilesPublicationDates()
 
 	/**
+	 * An active profile registered by a supplier, a municipality or a collaboration publishes its organisation
+	 * without a publication date, as the profile's public read rules do; any other party or status does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testActiveProfilesOfAPublicPartyPublishTheirOrganisation(): void {
+		$this->objects->method('searchObjects')->willReturn(
+			[
+				['organization' => 'org-sup', 'registeredBy' => 'Supplier', 'status' => 'Active'],
+				['organization' => 'org-gem', 'registeredBy' => 'Municipality', 'status' => 'Active'],
+				['organization' => 'org-sam', 'registeredBy' => 'Collaboration', 'status' => 'Active'],
+				['organization' => 'org-com', 'registeredBy' => 'Community', 'status' => 'Active'],
+				['organization' => 'org-draft', 'registeredBy' => 'Municipality', 'status' => 'Draft'],
+				['organization' => 'org-off', 'registeredBy' => 'Supplier', 'status' => 'Inactive'],
+				['organization' => 'org-none', 'status' => 'Active'],
+			]
+		);
+
+		$published = $this->reader()->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00');
+		$this->assertSame(expected: ['org-sup', 'org-gem', 'org-sam'], actual: $published);
+	}//end testActiveProfilesOfAPublicPartyPublishTheirOrganisation()
+
+	/**
 	 * A listing asks for every profile; a detail read asks for the candidates only; local organisations publish nothing.
 	 *
 	 * @return void
