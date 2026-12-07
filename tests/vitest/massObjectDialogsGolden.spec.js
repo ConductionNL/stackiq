@@ -160,7 +160,12 @@ async function run(dialog, input) {
 	const wrapper = mount(component, {
 		global: {
 			stubs,
-			mixins: [{ methods: { t: (app, text, vars) => `${app}:${text}:${JSON.stringify(vars ?? null)}` } }],
+			mixins: [{
+				methods: {
+					t: (app, text, vars) => `${app}:${text}:${JSON.stringify(vars ?? null)}`,
+					n: (app, one, other, count, vars) => `${app}:${count === 1 ? one : other}:${JSON.stringify(vars ?? null)}`,
+				},
+			}],
 		},
 	})
 	if (input.lockFields) {
