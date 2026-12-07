@@ -252,6 +252,10 @@ final class AccessReviewControllerTest extends TestCase {
 					return $this->entity(id: (string) $id, data: $this->contactPersons[$id]);
 				}
 
+				if ($id === 'cp-unknown-to-openregister') {
+					throw new \OCP\AppFramework\Db\DoesNotExistException('Object not found');
+				}
+
 				return null;
 			}
 		);
@@ -602,6 +606,21 @@ final class AccessReviewControllerTest extends TestCase {
 	public function testAnUnknownContactPersonIsNotFound(): void {
 		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $this->controller(uid: 'fa')->confirm('cp-missing')->getStatus());
 	}//end testAnUnknownContactPersonIsNotFound()
+
+	/**
+	 * An id OpenRegister answers with DoesNotExistException is 404 for confirm and withdraw, not a failed save (500).
+	 *
+	 * @return void
+	 */
+	public function testAnIdOpenRegisterDoesNotKnowIsNotFound(): void {
+		$confirm  = $this->controller(uid: 'root')->confirm('cp-unknown-to-openregister');
+		$withdraw = $this->controller(uid: 'root')->withdraw('cp-unknown-to-openregister');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $confirm->getStatus());
+		$this->assertSame(expected: 'Contact person not found.', actual: $confirm->getData()['message']);
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $withdraw->getStatus());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testAnIdOpenRegisterDoesNotKnowIsNotFound()
 
 	/**
 	 * Remove role takes the role off the contact person, records the review and empties its group.
