@@ -55,15 +55,19 @@ Every POST, PUT and DELETE route. It never calls a write that could succeed:
 A write without an id is not called as admin: with an empty body it could
 change settings for real.
 
-## Bugs found (clean NC34 + PG16, 7 Dec 2026)
+## Bugs found and fixed (clean NC34 + PG16, 7 Dec 2026)
 
-Their anonymous refusal is covered; add the admin error path once fixed:
+These answered 500 to a made-up id and now have their calls in
+`stackiq-api-write-guards`:
 
-| Route | Answer with a made-up id | Should be |
+| Route | Was | Now |
 |---|---|---|
-| `POST /api/compliancy/{id}/verify` | 500 "Could not mark the claim verified", for admin AND for a non-admin | 404, and 403 for a non-admin before any lookup |
-| `POST /api/access-review/{contactPersonId}/confirm` | 500 "The access review could not be saved." | 404 |
-| `POST /api/access-review/{contactPersonId}/withdraw` | 500 "The access review could not be saved." | 404 |
+| `POST /api/compliancy/{id}/verify` | 500 "Could not mark the claim verified", for admin AND for a non-admin | 404 "Claim not found" for admin; 403 for a non-reviewer, checked before any lookup |
+| `POST /api/access-review/{contactPersonId}/confirm` | 500 "The access review could not be saved." | 404 "Contact person not found." |
+| `POST /api/access-review/{contactPersonId}/withdraw` | 500 "The access review could not be saved." | 404 "Contact person not found." |
+
+OpenRegister throws its `DoesNotExistException` for an unknown id; both catch-alls
+now answer it as a missing record instead of a failed save.
 
 Also noted: `GET /api/aangeboden-gebruik/ambtenaar/{gebruikId}` answers 200 with an
 empty list for an unknown id instead of 404 (asserted as it behaves today).
