@@ -500,6 +500,37 @@ class FederationServiceTest extends TestCase {
 	}//end testPullPeerNeedsTheObjectService()
 
 	/**
+	 * A healthy pull leaves a withdrawn mirror stale: only surviving mirrors lose the flag.
+	 *
+	 * @return void
+	 */
+	public function testAHealthyPullLeavesAWithdrawnMirrorStale(): void {
+		$this->directoryReturning(listing: ['organisation' => 'Peer Gemeente', 'results' => []]);
+		$withdrawn = [
+			'id' => 'm-w',
+			'name' => 'Weg',
+			'_source' => [
+				'instance' => self::PEER,
+				'organisation' => 'Peer Gemeente',
+				'peerEntryId' => 'w',
+				'syncedAt' => '2026-01-01T00:00:00+00:00',
+				'stale' => true,
+				'withdrawn' => true,
+			],
+		];
+		$this->objects = new FakeFederationObjectService(stored: [$withdrawn]);
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertTrue(condition: $result['ok']);
+		$cleared = array_filter(
+			$this->objects->saved,
+			static fn (array $save): bool => ($save['uuid'] === 'm-w' && ($save['object']['_source']['stale'] ?? null) === false)
+		);
+		$this->assertSame(expected: [], actual: $cleared, message: 'a withdrawn mirror stays stale');
+	}//end testAHealthyPullLeavesAWithdrawnMirrorStale()
+
+	/**
 	 * A successful pull saves creates, updates and withdrawals, resets the
 	 * failure streak and clears staleness on surviving mirrors only.
 	 *
