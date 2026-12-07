@@ -31,6 +31,7 @@ use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Middleware\MiddlewareRegistrar;
 use OCA\Stackiq\Service\ServiceRegistrar;
+use OCA\Stackiq\Service\Settings\OrganisationPageSource;
 use OCA\Stackiq\Service\ViewDocumentGateway;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
@@ -268,8 +269,52 @@ class Application extends App implements IBootstrap {
 
 		$initialState->provideInitialState('amef_register', $amefProvisioned);
 
+		$this->provideOrganisationPageSource(
+			initialState: $initialState,
+			container: $container,
+			catalogueRegister: $provisioned
+		);
+
 		$this->provideViewDocumentExport(initialState: $initialState, container: $container);
 	}//end boot()
+
+	/**
+	 * Provide where the organisation pages read an organisation from.
+	 *
+	 * `organisation_register`, `organisation_schema` and
+	 * `organisation_index_filter`: this app's `organization` schema in the
+	 * catalogue register on an un-migrated instance, OpenRegister's shared
+	 * `nc-organisation` in the register serving it once organisations resolve
+	 * there. Lazy, so the lookup only runs when a page renders. The register is
+	 * the catalogue register's value on a local instance, so the two sentinels
+	 * cannot disagree there.
+	 *
+	 * @param IInitialState      $initialState      The initial state service.
+	 * @param ContainerInterface $container         The app container.
+	 * @param string|null        $catalogueRegister The `voorzieningen_register` value.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function provideOrganisationPageSource(
+		IInitialState $initialState,
+		ContainerInterface $container,
+		?string $catalogueRegister
+	): void {
+		$initialState->provideLazyInitialState(
+			'organisation_register',
+			static fn (): ?string => $container->get(OrganisationPageSource::class)->register(catalogueRegister: $catalogueRegister)
+		);
+		$initialState->provideLazyInitialState(
+			'organisation_schema',
+			static fn (): string => $container->get(OrganisationPageSource::class)->schema()
+		);
+		$initialState->provideLazyInitialState(
+			'organisation_index_filter',
+			static fn (): array|\stdClass => $container->get(OrganisationPageSource::class)->indexFilter()
+		);
+	}//end provideOrganisationPageSource()
 
 	/**
 	 * Provide `view_document_export`: whether filinq's document contract resolves.

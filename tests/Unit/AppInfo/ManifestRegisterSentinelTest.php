@@ -76,6 +76,20 @@ class ManifestRegisterSentinelTest extends TestCase {
 	private const SENTINEL_REGISTERS = [
 		'voorzieningen_register' => 'stackiq',
 		'amef_register' => 'vng-gemma',
+		// Where an organisation lives (stackiq-uses-the-shared-organisation 4.3,
+		// REQ-SSO-104): this app's register on an un-migrated instance, the one
+		// serving OpenRegister's nc-organisation once organisations resolve there.
+		'organisation_register' => 'stackiq',
+	];
+
+	/**
+	 * Schema sentinel key => the schema slug it answers on an un-migrated
+	 * instance (OrganisationPageSource). The attachment check judges that slug.
+	 *
+	 * @var array<string, string>
+	 */
+	private const SENTINEL_SCHEMAS = [
+		'organisation_schema' => 'organization',
 	];
 
 	/**
@@ -98,6 +112,13 @@ class ManifestRegisterSentinelTest extends TestCase {
 	 * @var array<string, mixed>
 	 */
 	private array $registerConfig;
+
+	/**
+	 * Schema sentinel keys met while collecting pairs.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $schemaSentinels = [];
 
 	/**
 	 * Source of `lib/AppInfo/Application.php`.
@@ -178,6 +199,12 @@ class ManifestRegisterSentinelTest extends TestCase {
 			&& str_starts_with($register, '@resolve:') === true
 			&& $schema !== ''
 		) {
+			if (str_starts_with($schema, '@resolve:') === true) {
+				$schemaKey = substr($schema, strlen('@resolve:'));
+				$this->schemaSentinels[] = $schemaKey;
+				$schema = (self::SENTINEL_SCHEMAS[$schemaKey] ?? $schema);
+			}
+
 			$out[] = [substr($register, strlen('@resolve:')), $schema];
 		}
 
@@ -207,9 +234,11 @@ class ManifestRegisterSentinelTest extends TestCase {
 			. 'collector is broken, not the manifest'
 		);
 
+		$keys = array_values(array_unique(array_merge($keys, $this->schemaSentinels)));
+
 		foreach ($keys as $key) {
-			$this->assertStringContainsString(
-				"provideInitialState('" . $key . "'",
+			$this->assertMatchesRegularExpression(
+				'/provide(Lazy)?InitialState\(\s*\'' . preg_quote($key, '/') . '\'/',
 				$this->applicationPhp,
 				sprintf(
 					'src/manifest.json uses "@resolve:%s" but '
@@ -282,6 +311,36 @@ class ManifestRegisterSentinelTest extends TestCase {
 			);
 		}
 	}//end testEveryPairNamesARegisterThatAttachesTheSchema()
+
+	/**
+	 * The organisation pages read through the organisation sentinels, never
+	 * the catalogue register paired with the local slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testTheOrganisationPagesReadThroughTheOrganisationSentinels(): void {
+		$pairs = [];
+		$this->collectPairs($this->manifest, $pairs);
+
+		$this->assertContains(
+			['organisation_register', 'organization'],
+			$pairs,
+			'no manifest page reads the organisation through @resolve:organisation_register '
+			. 'and @resolve:organisation_schema'
+		);
+		$this->assertNotContains(
+			['voorzieningen_register', 'organization'],
+			$pairs,
+			'a manifest page still reads "organization" from the catalogue register: on '
+			. 'OpenRegister\'s shared nc-organisation that page lists nothing'
+		);
+		foreach (array_keys(self::SENTINEL_SCHEMAS) as $schemaKey) {
+			$this->assertContains($schemaKey, $this->schemaSentinels);
+		}
+
+	}//end testTheOrganisationPagesReadThroughTheOrganisationSentinels()
 
 	/**
 	 * Positive control for the check above: the attachment assertion really

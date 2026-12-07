@@ -174,6 +174,30 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `CatalogOrganizationRegisterShapeTest::testThePublicPartiesAreThoseOfTheLocalSchema`.
       > Open: the manifest pages (list, detail, dashboard count, the frontend
       > `organization` collections).
+      > Step 15 built (REQ-SSO-104, b-stackiq, 7 Dec 2026): the manifest pages
+      > read the organisation where it lives. Three `@resolve:` sentinels,
+      > answered lazily by `OrganisationPageSource` (through
+      > `CatalogueLocator::getSharedOrganisationRegisterId()`):
+      > `organisation_register`, `organisation_schema` and
+      > `organisation_index_filter`. On an un-migrated instance they answer what
+      > the pages read before (the catalogue register, `organization`, the
+      > Draft/Active/Inactive status filter that hides merge tombstones); once
+      > organisations resolve to `nc-organisation` they answer the `directory`
+      > register, `nc-organisation` and no filter (status is a profile fact,
+      > and a filter on a property the record cannot hold lists nothing). The
+      > Organisations index, the organisation detail page, the dashboard count
+      > and every `fkResolve` cell naming an organisation (usages' consumer,
+      > applications' supplier, the data model's consumer, technology
+      > components' organisation) read through them. Tests:
+      > `OrganisationPageSourceTest`, `ManifestRegisterSentinelTest`
+      > (`testTheOrganisationPagesReadThroughTheOrganisationSentinels`),
+      > `CatalogueLocatorSharedOrganisationTest`, vitest
+      > `manifestFilterEnumParity` (judges the local list where it now lives).
+      > Open: the detail page's catalogue facts (`org-data` names profile
+      > fields, empty on the projection until the profile is joined on in the
+      > page), the walkthrough's `object-created` step (register `stackiq`,
+      > schema `organization`), and the frontend components that read
+      > `organization` by slug; the live check on a migrated instance.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

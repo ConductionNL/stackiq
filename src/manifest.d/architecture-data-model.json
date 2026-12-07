@@ -122,8 +122,8 @@
 									"label": "Organisation",
 									"widget": "fkResolve",
 									"widgetProps": {
-										"register": "@resolve:voorzieningen_register",
-										"schema": "organization",
+										"register": "@resolve:organisation_register",
+										"schema": "@resolve:organisation_schema",
 										"labelField": "name"
 									}
 								},

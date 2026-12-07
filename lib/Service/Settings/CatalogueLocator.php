@@ -669,6 +669,20 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	}//end catalogueRegisterIdFor()
 
 	/**
+	 * The register serving the shared organisation projection, when organisations resolve to it.
+	 *
+	 * The pages read this to know where an organisation lives: null means this
+	 * app's own `organization` schema still answers (an un-migrated instance).
+	 *
+	 * @return int|null The register id, or null when the organisation schema is a local one.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function getSharedOrganisationRegisterId(): ?int {
+		return $this->sharedOrganisationRegisterId();
+	}//end getSharedOrganisationRegisterId()
+
+	/**
 	 * The register serving OpenRegister's shared organisation projection, when organisations resolve to it.
 	 *
 	 * @return int|null The register id, or null when the organisation schema is a local one or the register cannot be resolved.

@@ -231,6 +231,23 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	}//end testWithALocalSchemaTheRegisterStaysThisApps()
 
 	/**
+	 * The pages ask for the shared register on its own: the directory on the
+	 * projection, null while a local schema answers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testTheSharedRegisterIsOnlyAnsweredOnTheProjection(): void {
+		$shared = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+		$local = $this->makeService(localSchemaId: '39', projectionId: 777, directoryId: 5);
+
+		$this->assertSame(expected: 5, actual: $shared->getSharedOrganisationRegisterId());
+		$this->assertNull($local->getSharedOrganisationRegisterId());
+
+	}//end testTheSharedRegisterIsOnlyAnsweredOnTheProjection()
+
+	/**
 	 * Without a `directory` register the lookup answers as it did before.
 	 *
 	 * @return void

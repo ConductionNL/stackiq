@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 /**
  * SPDX-FileCopyrightText: 2026 Conduction / Stackiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,6 +35,56 @@ import register from '../../lib/Settings/softwarecatalogus_register.json'
 import manifest from '../../src/manifest.json'
 
 const SCHEMAS = register?.components?.schemas ?? {}
+
+/**
+ * The statuses the Organisations index lists on the local schema.
+ *
+ * Since stackiq-uses-the-shared-organisation 4.3 (REQ-SSO-104) the index reads
+ * its filter from the `organisation_index_filter` sentinel, which
+ * lib/Service/Settings/OrganisationPageSource.php answers: this list on an
+ * un-migrated instance, none on the shared projection. Read from that file, so
+ * the list stays judged against the enum where it now lives.
+ */
+const LOCAL_LISTED_STATUSES = (() => {
+	const source = readFileSync(
+		fileURLToPath(new URL('../../lib/Service/Settings/OrganisationPageSource.php', import.meta.url)),
+		'utf8',
+	)
+	const match = source.match(/LOCAL_LISTED_STATUSES\s*=\s*\[([^\]]*)\]/)
+	return match ? [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : []
+})()
+
+/**
+ * What the organisation sentinels answer on an un-migrated instance.
+ */
+const LOCAL_SENTINELS = {
+	'@resolve:organisation_schema': 'organization',
+	'@resolve:organisation_index_filter': { status: LOCAL_LISTED_STATUSES },
+}
+
+/**
+ * The manifest as an un-migrated instance renders it: every page's
+ * organisation sentinels replaced by their local values.
+ *
+ * @param {object} man The app manifest.
+ * @return {object} The manifest with the local values in place.
+ */
+function withLocalSentinels(man) {
+	return {
+		...man,
+		pages: (man?.pages ?? []).map((page) => {
+			const config = { ...(page?.config ?? {}) }
+			for (const key of ['schema', 'filter']) {
+				if (typeof config[key] === 'string' && config[key] in LOCAL_SENTINELS) {
+					config[key] = LOCAL_SENTINELS[config[key]]
+				}
+			}
+			return { ...page, config }
+		}),
+	}
+}
+
+const LOCAL_MANIFEST = withLocalSentinels(manifest)
 
 /**
  * Collect every `config.filter` entry whose value is not a member of the
@@ -118,7 +170,7 @@ function staleValuesOf(page, filter, where, schemas) {
 describe('manifest filters address values the schema enums actually declare', () => {
 	it('finds at least one page with an enum-typed filter to judge', () => {
 		// A run that judged NOTHING prints the same "no problems" as a clean one.
-		const judged = (manifest?.pages ?? []).filter((page) => {
+		const judged = (LOCAL_MANIFEST?.pages ?? []).filter((page) => {
 			const filter = page?.config?.filter
 			const slug = page?.config?.schema
 			if (!filter || !slug) return false
@@ -131,7 +183,14 @@ describe('manifest filters address values the schema enums actually declare', ()
 	})
 
 	it('has no manifest filter value outside its schema enum', () => {
-		expect(staleFilterValues(manifest, SCHEMAS)).toEqual([])
+		expect(staleFilterValues(LOCAL_MANIFEST, SCHEMAS)).toEqual([])
+	})
+
+	it('reads the local status list the Organisations index lists', () => {
+		// An empty list would leave the index unfiltered AND judge nothing.
+		expect(LOCAL_LISTED_STATUSES).toEqual(['Draft', 'Active', 'Inactive'])
+		const page = LOCAL_MANIFEST.pages.find((p) => p.id === 'Organisaties')
+		expect(page.config.filter).toEqual({ status: LOCAL_LISTED_STATUSES })
 	})
 
 	it('POSITIVE CONTROL: the checker reports a filter left behind by a rename', () => {
