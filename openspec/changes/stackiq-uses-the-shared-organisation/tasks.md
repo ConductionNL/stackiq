@@ -160,6 +160,20 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > they are. Tests: `OrganizationSyncSharedOrganisationTest`,
       > `OrganisationProfileReaderTest`. Open: the manifest pages (list, detail,
       > dashboard count, the frontend `organization` collections) and RBAC.
+      > Step 14 built (REQ-SSO-104, b-pipelinq helping, 7 Dec 2026): RBAC, the
+      > public half. The local schema opens an organisation to the public by its
+      > party too (`registeredBy: Supplier`, `type: Municipality|Collaboration`,
+      > each with `status: Active`); `type` is the shared organisation's identity
+      > facet, and the profile's `registeredBy` mirrors it
+      > (`RegisteredByFromOrganisation`), so `catalogOrganization` (0.1.1) gains
+      > the Municipality and Collaboration rules on `registeredBy`, and
+      > `OrganisationProfileReader::publishedOrganisations()` publishes a shared
+      > organisation whose profile is active and registered by one of those
+      > parties, as well as one whose publication date has come. Tests:
+      > `OrganisationProfileReaderTest::testActiveProfilesOfAPublicPartyPublishTheirOrganisation`,
+      > `CatalogOrganizationRegisterShapeTest::testThePublicPartiesAreThoseOfTheLocalSchema`.
+      > Open: the manifest pages (list, detail, dashboard count, the frontend
+      > `organization` collections).
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

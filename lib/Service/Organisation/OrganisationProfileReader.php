@@ -58,6 +58,15 @@ class OrganisationProfileReader {
 	public const PROFILE_SCHEMA = 'catalogOrganization';
 
 	/**
+	 * The parties whose active profile is public, as the profile's read rules say.
+	 *
+	 * `registeredBy` mirrors the organisation's type (RegisteredByFromOrganisation),
+	 * so these stand in for the local schema's `type: Municipality|Collaboration`
+	 * rules, whose `type` is the shared organisation's identity facet.
+	 */
+	public const PUBLIC_ACTIVE_PARTIES = ['Supplier', 'Municipality', 'Collaboration'];
+
+	/**
 	 * The most profiles one "every published organisation" question reads.
 	 */
 	private const ALL_PROFILES = 5000;
@@ -165,10 +174,12 @@ class OrganisationProfileReader {
 	/**
 	 * The shared organisations whose profile is published as open data at this moment.
 	 *
-	 * Published means a `publicationDate` that is set and not in the future, and no
-	 * `depublicationDate` that has passed: the same moment the profile's own public
-	 * read rule opens it. Answers OpenRegister's organisation publication question
-	 * (REQ-ORP-108), so the shared organisation is readable wherever its profile is.
+	 * Published means what the profile's own public read rules open: a
+	 * `publicationDate` that is set and not in the future with no
+	 * `depublicationDate` that has passed, or an `Active` status registered by a
+	 * supplier, a municipality or a collaboration. Answers OpenRegister's
+	 * organisation publication question (REQ-ORP-108), so the shared organisation
+	 * is readable wherever its profile is.
 	 *
 	 * @param array<int, string>|null $candidates The organisation uuids asked about, or null for all.
 	 * @param string                  $now        The moment, ISO-8601.
@@ -190,7 +201,7 @@ class OrganisationProfileReader {
 		$profiles  = $this->profilesOf(uuids: $candidates, target: $target);
 		$published = [];
 		foreach ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles) as $uuid => $profile) {
-			if (self::isPublished(profile: $profile, now: $now) === true) {
+			if (self::isPublished(profile: $profile, now: $now) === true || self::isPublicParty(profile: $profile) === true) {
 				$published[] = (string) $uuid;
 			}
 		}
@@ -218,6 +229,23 @@ class OrganisationProfileReader {
 
 		return ($until === null || $until > $at);
 	}//end isPublished()
+
+	/**
+	 * Whether a profile is public by its party: active and registered by a public party.
+	 *
+	 * @param array<string, mixed> $profile The profile.
+	 *
+	 * @return bool True when its status is Active and its registeredBy is one of PUBLIC_ACTIVE_PARTIES.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public static function isPublicParty(array $profile): bool {
+		if (($profile['status'] ?? null) !== 'Active') {
+			return false;
+		}
+
+		return in_array(($profile['registeredBy'] ?? null), self::PUBLIC_ACTIVE_PARTIES, true);
+	}//end isPublicParty()
 
 	/**
 	 * A date value as a timestamp.
