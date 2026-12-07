@@ -115,4 +115,25 @@ class StackiqEventListenerDispatchTest extends TestCase {
 		$this->assertSame([], $this->dispatch(event: new Event()));
 
 	}//end testOtherEventsAreSilentlyPassedOver()
+	/**
+	 * A container that cannot give even the logger does not break the event system:
+	 * the listener asks for the logger once more to report it, and then gives up quietly.
+	 *
+	 * @return void
+	 */
+	public function testABrokenContainerDoesNotBreakTheEventSystem(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$asked     = [];
+		$container->expects($this->exactly(2))->method('get')->willReturnCallback(
+			function (string $id) use (&$asked): never {
+				$asked[] = $id;
+				throw new \RuntimeException('container broken');
+			}
+		);
+
+		(new StackiqEventListener($container))->handle(new Event());
+
+		$this->assertSame([\Psr\Log\LoggerInterface::class, \Psr\Log\LoggerInterface::class], $asked);
+	}//end testABrokenContainerDoesNotBreakTheEventSystem()
+
 }//end class
