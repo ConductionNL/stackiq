@@ -277,7 +277,7 @@ class OrganisationProfileReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testPublishedOrganisationsFollowTheProfilesPublicationDates(): void {
-		$this->objects->expects($this->exactly(2))->method('searchObjects')->willReturnCallback(
+		$this->objects->expects($this->exactly(count: 2))->method('searchObjects')->willReturnCallback(
 			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				$this->assertSame(expected: ['register' => 2, 'schema' => 40], actual: $query['@self']);
 				$this->assertSame(expected: [false, false], actual: [$_rbac, $_multitenancy]);
@@ -293,7 +293,8 @@ class OrganisationProfileReaderTest extends TestCase {
 
 		$now = '2026-12-06T12:00:00+00:00';
 		$this->assertSame(expected: ['org-live', 'org-ending'], actual: $this->reader()->publishedOrganisations(candidates: null, now: $now));
-		$this->assertSame(expected: ['org-live', 'org-ending'], actual: $this->reader()->publishedOrganisations(candidates: ['org-live', 'org-ending', 'org-gone'], now: $now));
+		$published = $this->reader()->publishedOrganisations(candidates: ['org-live', 'org-ending', 'org-gone'], now: $now);
+		$this->assertSame(expected: ['org-live', 'org-ending'], actual: $published);
 	}//end testPublishedOrganisationsFollowTheProfilesPublicationDates()
 
 	/**
@@ -315,7 +316,8 @@ class OrganisationProfileReaderTest extends TestCase {
 		$this->assertSame(expected: [null, ['org-1']], actual: $asked);
 
 		$this->assertSame(expected: [], actual: $this->reader()->publishedOrganisations(candidates: [], now: '2026-12-06T12:00:00+00:00'));
-		$this->assertSame(expected: [], actual: $this->reader(organisationSchema: 99)->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00'));
+		$local = $this->reader(organisationSchema: 99)->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00');
+		$this->assertSame(expected: [], actual: $local);
 		$this->assertCount(expectedCount: 2, haystack: $asked);
 	}//end testThePublicationQuestionReadsTheRightProfiles()
 	/**
