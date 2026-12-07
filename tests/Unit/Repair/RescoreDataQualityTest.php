@@ -48,6 +48,34 @@ final class RescoreDataQualityTest extends TestCase {
 	private ?int $currentSchema = null;
 
 	/**
+	 * The installed apps.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $installed = ['openregister', 'stackiq'];
+
+	/**
+	 * Whether the settings answer an object service.
+	 *
+	 * @var bool
+	 */
+	private bool $objectServiceAvailable = true;
+
+	/**
+	 * Whether reading a page throws.
+	 *
+	 * @var bool
+	 */
+	private bool $findAllFails = false;
+
+	/**
+	 * Warnings written to the upgrade output.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $warnings = [];
+
+	/**
 	 * The entry.
 	 *
 	 * @param string $uuid The uuid.
@@ -71,7 +99,7 @@ final class RescoreDataQualityTest extends TestCase {
 	 */
 	private function step(bool $saveFails = false): RescoreDataQuality {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
-		$apps->method('getInstalledApps')->willReturn(['openregister', 'stackiq']);
+		$apps->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 
 		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$this->objects->method('setRegister')->willReturnSelf();
@@ -82,7 +110,13 @@ final class RescoreDataQualityTest extends TestCase {
 			}
 		);
 		$this->objects->method('findAll')->willReturnCallback(
-			fn (array $config): array => array_slice($this->entries[$this->currentSchema] ?? [], $config['offset'], $config['limit'])
+			function (array $config): array {
+				if ($this->findAllFails === true) {
+					throw new \RuntimeException('register unreachable');
+				}
+
+				return array_slice($this->entries[$this->currentSchema] ?? [], $config['offset'], $config['limit']);
+			}
 		);
 		$this->objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($saveFails): ObjectEntityInterface {
@@ -109,7 +143,7 @@ final class RescoreDataQualityTest extends TestCase {
 				default => null,
 			}
 		);
-		$settings->method('getObjectService')->willReturn($this->objects);
+		$settings->method('getObjectService')->willReturnCallback(fn (): ?ObjectServiceInterface => $this->objectServiceAvailable === true ? $this->objects : null);
 
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueBool')->willReturnCallback(
@@ -134,6 +168,9 @@ final class RescoreDataQualityTest extends TestCase {
 		$output = $this->createMock(originalClassName: IOutput::class);
 		$output->method('info')->willReturnCallback(function (string $message): void {
 			$this->infos[] = $message;
+		});
+		$output->method('warning')->willReturnCallback(function (string $message): void {
+			$this->warnings[] = $message;
 		});
 		return $output;
 	}//end upgradeOutput()
@@ -252,4 +289,63 @@ final class RescoreDataQualityTest extends TestCase {
 		$install = array_map('strval', iterator_to_array($info->{'repair-steps'}->install->step, false));
 		$this->assertNotContains(needle: RescoreDataQuality::class, haystack: $install);
 	}//end testItIsRegisteredOnUpgradeAfterTheRegisterImport()
+
+	/**
+	 * Without OpenRegister nothing is read, the step says why and runs again next upgrade.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterNothingIsScored(): void {
+		$this->installed = ['stackiq'];
+		$step = $this->step();
+		$this->objects->expects($this->never())->method('findAll');
+
+		$step->run($this->upgradeOutput());
+
+		self::assertSame(expected: ['OpenRegister not installed, so there is nothing to score.'], actual: $this->infos);
+		self::assertArrayNotHasKey(key: RescoreDataQuality::DONE_CONFIG_KEY, array: $this->settings);
+	}//end testWithoutOpenRegisterNothingIsScored()
+
+	/**
+	 * Without an object service nothing is read, the step says why and runs again next upgrade.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAnObjectServiceNothingIsScored(): void {
+		$this->objectServiceAvailable = false;
+
+		$this->step()->run($this->upgradeOutput());
+
+		self::assertSame(expected: ['The object service is not available, so there is nothing to score.'], actual: $this->infos);
+		self::assertArrayNotHasKey(key: RescoreDataQuality::DONE_CONFIG_KEY, array: $this->settings);
+	}//end testWithoutAnObjectServiceNothingIsScored()
+
+	/**
+	 * A page that cannot be read counts as failed per type: warned, not marked done.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadablePageIsAFailureAndNotDone(): void {
+		$this->findAllFails = true;
+
+		$this->step()->run($this->upgradeOutput());
+
+		self::assertSame(expected: [], actual: $this->saves);
+		self::assertSame(expected: ['2 entries or pages failed; the next upgrade tries again.'], actual: $this->warnings);
+		self::assertArrayNotHasKey(key: RescoreDataQuality::DONE_CONFIG_KEY, array: $this->settings);
+	}//end testAnUnreadablePageIsAFailureAndNotDone()
+
+	/**
+	 * An entry that is not an object entity is passed over without counting.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryThatIsNotAnObjectIsPassedOver(): void {
+		$this->entries[43] = [['name' => 'raw array'], $this->entry(uuid: 'm-1', data: ['name' => 'Zaaksysteem'])];
+
+		$this->step()->run($this->upgradeOutput());
+
+		self::assertSame(expected: ['m-1'], actual: array_column($this->saves, 'uuid'));
+		self::assertContains(needle: '1 applications and usages now have a data quality score.', haystack: $this->infos);
+	}//end testAnEntryThatIsNotAnObjectIsPassedOver()
 }//end class
