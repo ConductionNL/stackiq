@@ -630,6 +630,23 @@
                 }
             ],
             [
+                "objects.searchObjects",
+                [
+                    {
+                        "@self": {
+                            "register": "reg-v",
+                            "schema": "schema-module"
+                        },
+                        "_limit": 10000
+                    },
+                    false,
+                    false,
+                    null,
+                    null,
+                    null
+                ]
+            ],
+            [
                 "export.exportOrganizationArchiMateXml",
                 [
                     12,
@@ -1322,6 +1339,191 @@
                 {
                     "error": "export down"
                 }
+            ]
+        ]
+    },
+    "[{\"deelnames\":true},{\"config\":{\"register\":\"reg-v\",\"organisatie_schema\":\"schema-org\",\"gebruik_schema\":\"schema-gebruik\",\"module_schema\":\"schema-module\"},\"otherModules\":true}]": {
+        "result": {
+            "success": true,
+            "xml": "<model/>",
+            "file_name": "DD-MM-YYYY_Stackiq_AMEFF_export_Gemeente_Test.xml",
+            "connections_skipped": 0
+        },
+        "calls": [
+            [
+                "log",
+                "info",
+                "Starting organization ArchiMate XML export",
+                {
+                    "organization_uuid": "org-uuid",
+                    "options": {
+                        "deelnames": true
+                    }
+                }
+            ],
+            [
+                "settings.getVoorzieningenConfig"
+            ],
+            [
+                "objects.find",
+                [
+                    "org-uuid",
+                    [],
+                    false,
+                    "reg-v",
+                    "schema-org",
+                    false,
+                    false,
+                    true,
+                    true
+                ]
+            ],
+            [
+                "settings.getAmefConfig"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "model"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "element"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "relationship"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "view"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "organization"
+            ],
+            [
+                "settings.getSchemaIdForObjectType",
+                "property_definition"
+            ],
+            [
+                "objects.searchObjects",
+                [
+                    {
+                        "@self": {
+                            "register": "reg-v",
+                            "schema": "schema-gebruik",
+                            "organisation": "org-uuid"
+                        },
+                        "_limit": 10000
+                    },
+                    false,
+                    false,
+                    null,
+                    null,
+                    null
+                ]
+            ],
+            [
+                "objects.searchObjects",
+                [
+                    {
+                        "@self": {
+                            "register": "reg-v",
+                            "schema": "schema-module",
+                            "organisation": "org-uuid"
+                        },
+                        "_limit": 10000
+                    },
+                    false,
+                    false,
+                    null,
+                    null,
+                    null
+                ]
+            ],
+            [
+                "objects.searchObjects",
+                [
+                    {
+                        "@self": {
+                            "register": "reg-v",
+                            "schema": "schema-gebruik"
+                        },
+                        "participants": "org-uuid",
+                        "_limit": 10000
+                    },
+                    false,
+                    false,
+                    null,
+                    null,
+                    null
+                ]
+            ],
+            [
+                "log",
+                "info",
+                "Retrieved deelname gebruik for org export",
+                {
+                    "deelnames_count": 1,
+                    "organization_uuid": "org-uuid"
+                }
+            ],
+            [
+                "objects.searchObjects",
+                [
+                    {
+                        "@self": {
+                            "register": "reg-v",
+                            "schema": "schema-module"
+                        },
+                        "_limit": 10000
+                    },
+                    false,
+                    false,
+                    null,
+                    null,
+                    null
+                ]
+            ],
+            [
+                "export.exportOrganizationArchiMateXml",
+                [
+                    12,
+                    {
+                        "15": "model",
+                        "65": "element",
+                        "34": "relationship",
+                        "80": "view",
+                        "94": "organization",
+                        "11": "property_definition"
+                    },
+                    "Gemeente Test",
+                    "org-uuid",
+                    [
+                        {
+                            "id": "found-schema-gebruik"
+                        }
+                    ],
+                    [
+                        {
+                            "id": "found-schema-module"
+                        },
+                        {
+                            "@self": {
+                                "id": "other-module"
+                            }
+                        }
+                    ],
+                    [
+                        {
+                            "id": "deelname-1"
+                        }
+                    ],
+                    {
+                        "deelnames": true
+                    },
+                    []
+                ]
             ]
         ]
     }
