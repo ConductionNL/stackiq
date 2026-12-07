@@ -68,8 +68,16 @@ class EntryTypeFakeObjects {
 	/** @var list<array<string, mixed>> */
 	public array $searches = [];
 
+	/**
+	 * The schema of every lookup, in order.
+	 *
+	 * @var list<int|string|null>
+	 */
+	public array $finds = [];
+
 	public function find(int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
 		$schema = $options?->schema;
+		$this->finds[] = $schema;
 		if (isset($this->stored[(int)$schema][(string)$id]) === false) {
 			throw new RuntimeException('Object not found');
 		}
@@ -193,6 +201,13 @@ class EntryTypeFakeMove {
 	public array $answer = ['moved' => true, 'errors' => []];
 
 	/**
+	 * Whether the move throws instead of answering.
+	 *
+	 * @var boolean
+	 */
+	public bool $throws = false;
+
+	/**
 	 * Record the move and answer with the canned outcome.
 	 *
 	 * @param \OCA\OpenRegister\Service\Object\ObjectMove $move The move.
@@ -200,6 +215,10 @@ class EntryTypeFakeMove {
 	 * @return array<string, mixed>
 	 */
 	public function perform(\OCA\OpenRegister\Service\Object\ObjectMove $move): array {
+		if ($this->throws === true) {
+			throw new RuntimeException('schema mapper offline');
+		}
+
 		$this->moves[] = [
 			'data' => $move->object->getObject(),
 			'from' => $move->source->schema->getSlug(),
@@ -235,6 +254,27 @@ class EntryTypeServiceTest extends TestCase {
 
 	private bool $permissionsResolvable = true;
 
+	/**
+	 * The schema ids the catalogue configures.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $schemaIds = ['module' => 1, 'catalogService' => 2];
+
+	/**
+	 * The installed apps.
+	 *
+	 * @var list<string>
+	 */
+	private array $installed = ['openregister'];
+
+	/**
+	 * Whether the container resolves OpenRegister's ObjectService.
+	 *
+	 * @var boolean
+	 */
+	private bool $objectsResolvable = true;
+
 	protected function setUp(): void {
 		$moduleRef = ['type' => 'object', '$ref' => '#/components/schemas/module'];
 		$this->schemas = new EntryTypeFakeMapper(
@@ -263,14 +303,14 @@ class EntryTypeServiceTest extends TestCase {
 		$catalogue = $this->createMock(ObjectTypeLocatorInterface::class);
 		$catalogue->method('getRegisterIdForObjectType')->willReturn(10);
 		$catalogue->method('getSchemaIdForObjectType')->willReturnCallback(
-			static fn (string $objectType): ?int => ['module' => 1, 'catalogService' => 2][$objectType] ?? null
+			fn (string $objectType): ?int => $this->schemaIds[$objectType] ?? null
 		);
 
 		$registers = new EntryTypeFakeMapper([10 => new EntryTypeFakeRegister([1, 2, 3, 4, 5])]);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
-				EntryTypeService::OBJECTS => $this->objects,
+				EntryTypeService::OBJECTS => $this->objectsResolvable ? $this->objects : throw new RuntimeException('no object service'),
 				EntryReferences::SCHEMA_MAPPER => $this->schemas,
 				EntryReferences::REGISTER_MAPPER => $registers,
 				EntryTypeService::MOVE => $this->mover,
@@ -280,7 +320,7 @@ class EntryTypeServiceTest extends TestCase {
 		);
 
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('getInstalledApps')->willReturn(['openregister']);
+		$apps->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('supplier');
 		$session = $this->createMock(IUserSession::class);
@@ -447,4 +487,54 @@ class EntryTypeServiceTest extends TestCase {
 		$this->assertSame([['schema' => '', 'field' => '', 'count' => -1]], $refusal->blockers);
 		$this->assertSame([], $this->mover->moves);
 	}//end testReferencesThatCannotBeScannedBlockTheChange()
+
+	/**
+	 * Without a service schema a service cannot be found, and nothing can become one.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredServiceSchemaFindsNoServiceAndOffersNone(): void {
+		unset($this->schemaIds['catalogService']);
+
+		$this->assertSame(404, $this->refusalOf(fn () => $this->service()->preview(uuid: self::SERVICE, targetType: 'application'))->status);
+		$this->assertSame([1], $this->objects->finds, 'no lookup without a schema, which would search every schema');
+
+		$refusal = $this->refusalOf(fn () => $this->service()->change(uuid: self::APP, targetType: 'service', serviceTypes: ['Training']));
+		$this->assertSame(422, $refusal->status);
+		$this->assertSame('The catalogue has no schema for that type.', $refusal->getMessage());
+		$this->assertSame([], $this->objects->saves);
+	}//end testAnUnconfiguredServiceSchemaFindsNoServiceAndOffersNone()
+
+	/**
+	 * A move that throws is refused with a plain reason and the original data is written back.
+	 *
+	 * @return void
+	 */
+	public function testAMoveThatThrowsRestoresTheOriginalData(): void {
+		$original = $this->objects->stored[1][self::APP];
+		$this->mover->throws = true;
+
+		$refusal = $this->refusalOf(fn () => $this->service()->change(uuid: self::APP, targetType: 'service', serviceTypes: ['Training']));
+
+		$this->assertSame(422, $refusal->status);
+		$this->assertSame('The move could not be performed.', $refusal->getMessage());
+		$this->assertSame($original, $this->objects->stored[1][self::APP]);
+	}//end testAMoveThatThrowsRestoresTheOriginalData()
+
+	/**
+	 * Without OpenRegister installed, or without its ObjectService, the change is 503 and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheChangeIsUnavailable(): void {
+		$this->installed = [];
+		$refusal = $this->refusalOf(fn () => $this->service()->preview(uuid: self::APP, targetType: 'systemSoftware'));
+		$this->assertSame(503, $refusal->status);
+		$this->assertSame('OpenRegister is not available.', $refusal->getMessage());
+
+		$this->installed = ['openregister'];
+		$this->objectsResolvable = false;
+		$this->assertSame(503, $this->refusalOf(fn () => $this->service()->change(uuid: self::APP, targetType: 'systemSoftware'))->status);
+		$this->assertSame([], $this->objects->saves);
+	}//end testWithoutOpenRegisterTheChangeIsUnavailable()
 }//end class
