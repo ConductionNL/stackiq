@@ -318,4 +318,38 @@ class OrganisationProfileReaderTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->reader(organisationSchema: 99)->publishedOrganisations(candidates: null, now: '2026-12-06T12:00:00+00:00'));
 		$this->assertCount(expectedCount: 2, haystack: $asked);
 	}//end testThePublicationQuestionReadsTheRightProfiles()
+	/**
+	 * An object's data without its id: the uuid is lent for the join and taken off again.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectsDataIsJoinedByItsUuid(): void {
+		$this->objects->method('searchObjects')->willReturnCallback(
+			function (array $query = []): array {
+				$this->assertSame(expected: ['org-1'], actual: $query['organization']);
+				return [['organization' => 'org-1', 'status' => 'Actief', 'contactpersonen' => ['c-1']]];
+			}
+		);
+
+		$this->assertSame(
+			expected: ['name' => 'A', 'contactpersonen' => ['c-1'], 'status' => 'Actief'],
+			actual: $this->reader()->joinObject(uuid: 'org-1', data: ['name' => 'A'])
+		);
+	}//end testAnObjectsDataIsJoinedByItsUuid()
+
+	/**
+	 * Data that carries an id keeps it; without a uuid nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectsOwnIdStaysAndNoUuidReadsNothing(): void {
+		$this->objects->expects($this->once())->method('searchObjects')->willReturn([['organization' => 'org-1', 'status' => 'Actief']]);
+
+		$reader = $this->reader();
+		$this->assertSame(
+			expected: ['id' => 'org-1', 'name' => 'A', 'status' => 'Actief'],
+			actual: $reader->joinObject(uuid: 'org-1', data: ['id' => 'org-1', 'name' => 'A'])
+		);
+		$this->assertSame(expected: ['name' => 'A'], actual: $reader->joinObject(uuid: '', data: ['name' => 'A']));
+	}//end testAnObjectsOwnIdStaysAndNoUuidReadsNothing()
 }//end class

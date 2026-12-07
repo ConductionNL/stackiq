@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -1197,14 +1198,19 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Add the organisatie object, its data and the configured register and schema to the ensure run.
 	 *
+	 * The data carries the profile's catalogue facts on a shared organisation, so the
+	 * entity's active flag, the mails and a new entity follow the profile's `status`.
+	 *
 	 * @param object $organisationObject The complete organisatie object.
 	 * @param array  $run                The ensure run, with the organisatie id.
 	 *
 	 * @return array The ensure run
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationEntityRun(object $organisationObject, array $run): array {
 		$run['organisationObject'] = $organisationObject;
-		$run['objectData'] = $organisationObject->getObject();
+		$run['objectData'] = $this->organisationDataWithProfile(organisationObject: $organisationObject);
 		$this->logEnsuringOrganisationEntity(run: $run);
 
 		// Get configuration for object updates.
@@ -1213,6 +1219,36 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$run['organizationSchema'] = ($voorzieningenConfig['organisatie_schema'] ?? '');
 		return $run;
 	}//end organisationEntityRun()
+
+	/**
+	 * An organisation's data with its profile's catalogue facts joined on.
+	 *
+	 * While organisations are this app's own the data comes back as it is. Once
+	 * they resolve to OpenRegister's shared organisation, `status`, the contact
+	 * persons and the other catalogue facts live on the organisation's profile:
+	 * read off the organisation alone, the status was missing and the entity was
+	 * treated as active by default.
+	 *
+	 * @param object $organisationObject The organisation object.
+	 *
+	 * @return array<string, mixed> The organisation's data.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationDataWithProfile(object $organisationObject): array {
+		$data = $organisationObject->getObject();
+		try {
+			$reader = $this->container->get(OrganisationProfileReader::class);
+		} catch (\Throwable $e) {
+			return $data;
+		}
+
+		if ($reader instanceof OrganisationProfileReader === false) {
+			return $data;
+		}
+
+		return $reader->joinObject(uuid: (string) $organisationObject->getUuid(), data: $data);
+	}//end organisationDataWithProfile()
 
 	/**
 	 * Log the organisatie whose organisation entity is ensured.
