@@ -25,6 +25,7 @@ require_once __DIR__ . '/../Support/BuildsArchiMateImportService.php';
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
+use OCA\Stackiq\Service\ProgressTracker;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -56,6 +57,13 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @var list<array<string, mixed>>
 	 */
 	private array $saved = [];
+
+	/**
+	 * The progress phases the conversion reported, in order.
+	 *
+	 * @var list<string>
+	 */
+	private array $phases = [];
 
 	/**
 	 * An object service that records the saves and finds nothing.
@@ -178,4 +186,54 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 
 		$this->assertSame(expected: $generated, actual: $exported);
 	}//end testTheExportGeneratesWithTheSharedGeneration()
+	/**
+	 * A cancel that arrives while the file is parsed stops the conversion before it transforms anything.
+	 *
+	 * @return void
+	 */
+	public function testACancelDuringParsingStopsTheConversion(): void {
+		$service = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [true]));
+		$service->startTracking(options: ['operationId' => 'archimate_import_abc12345']);
+
+		$this->assertNull(actual: $service->convertFileToObjects(filePath: self::FIXTURE));
+		$this->assertTrue(condition: $service->wasCancelled());
+		$this->assertSame(expected: ['parsing'], actual: $this->phases, message: 'it never reaches the analysis');
+	}//end testACancelDuringParsingStopsTheConversion()
+
+	/**
+	 * A cancel that arrives while the objects are built stops the conversion before it answers them.
+	 *
+	 * @return void
+	 */
+	public function testACancelDuringTheTransformStopsTheConversion(): void {
+		$service = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [false, true]));
+		$service->startTracking(options: ['operationId' => 'archimate_import_abc12345']);
+
+		$this->assertNull(actual: $service->convertFileToObjects(filePath: self::FIXTURE));
+		$this->assertTrue(condition: $service->wasCancelled());
+		$this->assertSame(expected: ['parsing', 'analyzing'], actual: $this->phases);
+	}//end testACancelDuringTheTransformStopsTheConversion()
+
+	/**
+	 * A tracker that starts the operation and answers the cancel checks in turn.
+	 *
+	 * @param list<bool> $answers What each cancel check answers, in order.
+	 *
+	 * @return ProgressTracker
+	 */
+	private function cancellingTracker(array $answers): ProgressTracker {
+		$tracker = $this->createMock(originalClassName: ProgressTracker::class);
+		$tracker->method('startOperation')->willReturn('archimate_import_abc12345');
+		$tracker->method('setPhase')->willReturnCallback(
+			function (string $phase, array $data = []): void {
+				$this->phases[] = $phase;
+			}
+		);
+		$tracker->expects($this->exactly(count($answers)))
+			->method('isCancelRequested')
+			->with('archimate_import_abc12345')
+			->willReturnOnConsecutiveCalls(...$answers);
+
+		return $tracker;
+	}//end cancellingTracker()
 }//end class

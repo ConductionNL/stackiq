@@ -58,10 +58,11 @@ trait BuildsArchiMateImportService {
 	 * The import service over the given object service.
 	 *
 	 * @param ObjectServiceInterface $objectService The object service the import saves through.
+	 * @param ProgressTracker|null   $tracker       The progress tracker; null is a mock nobody checks.
 	 *
 	 * @return ArchiMateImportService
 	 */
-	private function importService(ObjectServiceInterface $objectService): ArchiMateImportService {
+	private function importService(ObjectServiceInterface $objectService, ?ProgressTracker $tracker = null): ArchiMateImportService {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
@@ -120,7 +121,7 @@ trait BuildsArchiMateImportService {
 			settingsService: $settings,
 			organisationService: $organisations,
 			dbConnection: $database,
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class)
+			progressTracker: ($tracker ?? $this->createMock(originalClassName: ProgressTracker::class))
 		);
 	}//end importService()
 }//end trait
