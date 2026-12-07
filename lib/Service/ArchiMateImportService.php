@@ -816,7 +816,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$registerId = $this->getAmefRegisterId();
 			$schemaId = $this->getAmefSchemaIdForType(archiMateType: 'model');
 
-			if ($registerId === null || $schemaId === false) {
+			if ($registerId === null || $schemaId === null) {
 				$this->logger->warning(
 					'AMEF register or model schema not configured, assuming new model',
 					[
