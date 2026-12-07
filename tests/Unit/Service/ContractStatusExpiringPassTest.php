@@ -287,4 +287,36 @@ class ContractStatusExpiringPassTest extends TestCase {
 
 		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $service->updateContractStatuses($this->now()));
 	}//end testWithoutOpenRegisterNothingRuns()
+
+	/**
+	 * A window setting that cannot be read falls back to ninety days.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableWindowUsesNinetyDays(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueInt')->willThrowException(new \RuntimeException('app config locked'));
+		$service = new ContractStatusService($this->createMock(ContainerInterface::class), $this->createMock(ObjectTypeLocatorInterface::class), $this->logger, $config);
+
+		$this->assertSame(90, $service->windowDays());
+	}//end testAnUnreadableWindowUsesNinetyDays()
+
+	/**
+	 * Without a configured contract schema the run reads and writes nothing and says why.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredContractSchemaSkipsTheRun(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->objects);
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
+		$locator->method('getRegisterIdForObjectType')->willReturn(7);
+		$locator->method('getSchemaIdForObjectType')->willReturn(null);
+		$this->objects->expects($this->never())->method('searchObjects');
+		$this->logger->expects($this->once())->method('info')->with('ContractStatusService: contract register/schema not configured, skipping run');
+
+		$counts = (new ContractStatusService($container, $locator, $this->logger))->updateContractStatuses(now: $this->now());
+
+		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $counts);
+	}//end testAnUnconfiguredContractSchemaSkipsTheRun()
 }//end class
