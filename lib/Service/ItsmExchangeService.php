@@ -67,6 +67,20 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	public const REGISTER = 'stackiq';
 
 	/**
+	 * The register serving OpenRegister's shared organisation.
+	 *
+	 * @var string
+	 */
+	public const SHARED_ORGANISATION_REGISTER = 'directory';
+
+	/**
+	 * The slug of OpenRegister's shared organisation.
+	 *
+	 * @var string
+	 */
+	public const SHARED_ORGANISATION_SCHEMA = 'nc-organisation';
+
+	/**
 	 * The nightly import time, as a five-field cron expression.
 	 *
 	 * @var string
@@ -372,12 +386,20 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	/**
 	 * The uuid of the organisation given by uuid, id or slug, or '' when stackiq does not hold it.
 	 *
+	 * Read in stackiq's register first, then in OpenRegister's shared organisation.
+	 *
 	 * @param string $organisation The organisation's uuid, id or slug.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationUuid(string $organisation): string {
 		$found = $this->gateway->findObject(register: self::REGISTER, schema: 'organization', id: $organisation);
+		if (($found['uuid'] ?? '') === '') {
+			// Once organisations are shared they live in OpenRegister's own register, not in stackiq's.
+			$found = $this->gateway->findObject(register: self::SHARED_ORGANISATION_REGISTER, schema: self::SHARED_ORGANISATION_SCHEMA, id: $organisation);
+		}
 
 		return (string) ($found['uuid'] ?? '');
 	}//end organisationUuid()

@@ -110,6 +110,10 @@ class ItsmExchangeServiceTest extends TestCase {
 					return ['uuid' => self::ORG, 'name' => 'Gemeente Rotterdam'];
 				}
 
+				if ($register === 'directory' && $schema === 'nc-organisation' && $id === 'gemeente-delft') {
+					return ['uuid' => 'org-shared', 'name' => 'Gemeente Delft'];
+				}
+
 				if ($register === 'integriq' && $schema === 'source' && $id === 'topdesk') {
 					return ['uuid' => 'src-1', 'slug' => 'topdesk', 'location' => 'https://rotterdam.topdesk.net/tas/api'];
 				}
@@ -275,6 +279,12 @@ class ItsmExchangeServiceTest extends TestCase {
 		$this->assertSame(
 			['source' => ['uuid' => 'src-1', 'slug' => 'topdesk', 'location' => 'https://rotterdam.topdesk.net/tas/api'], 'organisation' => self::ORG],
 			$preconditions->invoke($service, 'topdesk', 'gemeente-rotterdam')
+		);
+
+		$this->assertSame(
+			['source' => ['uuid' => 'src-1', 'slug' => 'topdesk', 'location' => 'https://rotterdam.topdesk.net/tas/api'], 'organisation' => 'org-shared'],
+			$preconditions->invoke($service, 'topdesk', 'gemeente-delft'),
+			'a shared organisation is found in OpenRegister\'s register'
 		);
 
 		$this->gateway = $this->getMockBuilder(ItsmFlowGateway::class)

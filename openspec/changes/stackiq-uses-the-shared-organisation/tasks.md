@@ -137,6 +137,12 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > catalogue register. Test: `PeerUsageServiceTest::testSharedOrganisationsCompareByTheirProfilesInhabitants`.
       > Open: the manifest pages, RBAC, and `OrganizationSyncService` and the
       > organisation events, which read `status` off the organisation itself.
+      > Step 12 built (REQ-SSO-104, or-x11 overflow, 7 Dec 2026): the
+      > service-desk exchange set-up (`ItsmExchangeService`) looked the
+      > organisation up in stackiq's register only and answered "does not exist
+      > in stackiq" for a shared one. It now falls back to OpenRegister's
+      > `directory` register and `nc-organisation`. Test: `ItsmExchangeServiceTest`
+      > (testThePreconditionsInOrder).
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
