@@ -201,6 +201,44 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	}//end testThePreviewDecidesMatchOrCreatePerRow()
 
 	/**
+	 * A member's preview checks the upload is an xlsx, reads it with the previous
+	 * catalogue's profile, decides per row and passes the reader's warnings on as a list.
+	 *
+	 * @return void
+	 */
+	public function testThePreviewReadsTheUploadAndDecidesItsRows(): void {
+		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader->expects($this->once())->method('assertXlsx')->with('/tmp/upload-1', 'export.xlsx');
+		$reader->expects($this->once())->method('read')
+			->with('/tmp/upload-1', $this->callback(static fn (object $profile): bool => $profile->maxFileBytes() > 0))
+			->willReturn(
+				[
+					'rows' => [self::row(row: 4, cells: ['ID' => 'swc-3', 'Leverancier' => 'Ander Leverancier B.V.', 'Applicatie' => 'Burgerzaken'])],
+					'warnings' => ['Applicaties' => 'Sheet "Applicaties": 2 empty rows skipped'],
+				]
+			);
+
+		$preview = $this->service(options: ['reader' => $reader])->preview(path: '/tmp/upload-1', fileName: 'export.xlsx');
+
+		$this->assertSame(expected: ['Sheet "Applicaties": 2 empty rows skipped'], actual: $preview['warnings']);
+		$this->assertCount(expectedCount: 1, haystack: $preview['rows']);
+		$this->assertSame(expected: 'swc-3', actual: $preview['rows'][0]['legacyId']);
+		$this->assertSame(expected: 'create', actual: $preview['rows'][0]['supplier']['decision']);
+		$this->assertSame(expected: 1, actual: $preview['summary']['rows']);
+	}//end testThePreviewReadsTheUploadAndDecidesItsRows()
+
+	/**
+	 * The upload limit is the previous catalogue's profile limit.
+	 *
+	 * @return void
+	 */
+	public function testTheUploadLimitIsTheProfiles(): void {
+		$profile = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/cmdb-import/vng-swc-profile.json'), true);
+
+		$this->assertSame(expected: $profile['maxFileBytes'], actual: $this->service()->maxFileBytes());
+	}//end testTheUploadLimitIsTheProfiles()
+
+	/**
 	 * Without OpenRegister's object service the preview says the app is not configured.
 	 *
 	 * @return void
