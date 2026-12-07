@@ -143,6 +143,23 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > in stackiq" for a shared one. It now falls back to OpenRegister's
       > `directory` register and `nc-organisation`. Test: `ItsmExchangeServiceTest`
       > (testThePreconditionsInOrder).
+      > Step 13 built (REQ-SSO-104, helper-stackiq-1, 7 Dec 2026): an
+      > organisation's `status` follows its profile in the organisation sync.
+      > The ensure run (`OrganizationSyncService`, behind the scheduled full
+      > sync, the per-organisation sync and the contact persons' backup entity)
+      > joins the profile on through `OrganisationProfileReader::joinObject()`,
+      > so the entity's active flag, the registration and activation mails and
+      > a new entity follow the profile's status (read off the shared
+      > organisation alone it was missing and the entity counted as active).
+      > The scheduled batch (`performOrganizationsSync`) stops once
+      > organisations are shared: each is an OpenRegister organisation already,
+      > and its SQL named this app's organisation table, which the projection
+      > does not have. `StackiqEventListener` and `ModuleEventProcessor` also
+      > read `status` off the organisation, but neither is registered or called
+      > (ListenerRegistrar: the cron sync does the work), so they are left as
+      > they are. Tests: `OrganizationSyncSharedOrganisationTest`,
+      > `OrganisationProfileReaderTest`. Open: the manifest pages (list, detail,
+      > dashboard count, the frontend `organization` collections) and RBAC.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

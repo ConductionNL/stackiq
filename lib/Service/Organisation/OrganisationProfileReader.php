@@ -115,6 +115,34 @@ class OrganisationProfileReader {
 	}//end joinOne()
 
 	/**
+	 * One stored organisation's data with its profile's catalogue facts joined on.
+	 *
+	 * For readers that hold an object's data without its id (OpenRegister's
+	 * `getObject()`): the id is lent for the join and taken off again, so the
+	 * data comes back in the shape it went in, plus the profile's facts.
+	 *
+	 * @param string               $uuid The organisation's uuid.
+	 * @param array<string, mixed> $data The organisation's data.
+	 *
+	 * @return array<string, mixed> The data, with `status`, the contact persons and the
+	 *                              other catalogue facts from the profile when there is one.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function joinObject(string $uuid, array $data): array {
+		if ($uuid === '') {
+			return $data;
+		}
+
+		$joined = $this->joinOne(organisation: ['id' => $uuid] + $data);
+		if (array_key_exists('id', $data) === false) {
+			unset($joined['id']);
+		}
+
+		return $joined;
+	}//end joinObject()
+
+	/**
 	 * The profile of one organisation, or null when it has none or organisations are local.
 	 *
 	 * @param string $organisationUuid The organisation's uuid.
