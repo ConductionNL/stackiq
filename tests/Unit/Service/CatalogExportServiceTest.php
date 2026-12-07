@@ -50,6 +50,7 @@ use ZipArchive;
 #[UsesClass(CatalogExportRequest::class)]
 #[UsesClass(CatalogExportGate::class)]
 #[UsesClass(\OCA\Stackiq\Service\PortfolioReportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 class CatalogExportServiceTest extends TestCase {
 
 	/**

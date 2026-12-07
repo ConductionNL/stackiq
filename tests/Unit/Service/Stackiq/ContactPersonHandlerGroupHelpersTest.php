@@ -47,6 +47,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * OpenRegister or configuration, and a taken username gets a counter.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerGroupHelpersTest extends TestCase {
 

@@ -39,6 +39,7 @@ use RuntimeException;
  * the contact's details, writes the username back and sends the mail.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerCreateUserTest extends TestCase {
 

@@ -58,6 +58,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/settings-admin-controller/spec.md
  */
 #[CoversClass(SettingsController::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\StandardsOverdueRecord::class)]
 class SettingsControllerGeneralEndpointsTest extends TestCase {
 
 	/**

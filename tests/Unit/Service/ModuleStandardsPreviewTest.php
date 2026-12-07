@@ -25,6 +25,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\Stackiq\Service\ModuleStandardsPreview
+ * @uses \OCA\Stackiq\Service\ModuleComplianceService
  */
 final class ModuleStandardsPreviewTest extends TestCase {
 

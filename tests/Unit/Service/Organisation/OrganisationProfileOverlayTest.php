@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * One organisation read across the shared organisation and its profile.
  *
  * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
+ * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
 class OrganisationProfileOverlayTest extends TestCase {
 

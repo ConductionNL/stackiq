@@ -46,6 +46,7 @@ use RuntimeException;
  * Tests for ContactPersonHandler::handleContactpersoonUpdate() and updateUserGroupsFromContactData().
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 

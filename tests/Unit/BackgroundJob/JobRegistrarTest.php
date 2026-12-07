@@ -46,6 +46,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\BackgroundJob\ContractStatusJob
  * @uses   \OCA\Stackiq\BackgroundJob\FederationSyncJob
  * @uses   \OCA\Stackiq\BackgroundJob\EolSyncJob
+ * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  */
 class JobRegistrarTest extends TestCase {
 

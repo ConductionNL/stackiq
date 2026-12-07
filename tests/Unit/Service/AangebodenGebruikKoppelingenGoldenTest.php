@@ -46,6 +46,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\AangebodenGebruikService
  * @uses \OCA\Stackiq\Service\EmptyListing
  * @uses \OCA\Stackiq\Service\OpenRegisterLookup
+ * @uses \OCA\Stackiq\Service\SearchSelection
  *
  * @spec openspec/specs/aangeboden-gebruik-api/spec.md
  */

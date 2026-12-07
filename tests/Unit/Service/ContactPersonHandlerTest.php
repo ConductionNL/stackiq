@@ -35,6 +35,7 @@ use RuntimeException;
  * @version  1.0.0
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerTest extends TestCase {
 

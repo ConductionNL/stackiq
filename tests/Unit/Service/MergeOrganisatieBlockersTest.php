@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
  * @uses \OCA\Stackiq\Service\FieldRepoint
  * @uses \OCA\Stackiq\Service\MergeRun
+ * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
  */
 class MergeOrganisatieBlockersTest extends TestCase {
 
