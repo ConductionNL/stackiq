@@ -303,6 +303,12 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 				return $answer;
 			}
 		);
+		$objects->method('searchObjects')->willReturnCallback(
+			function (array $query=[], ...$rest) {
+				$this->trace[] = ['objects.searchObjects', $query];
+				return ($this->plan['contacts'] ?? []);
+			}
+		);
 		$objects->method('saveObject')->willReturnCallback(
 			function (...$args) {
 				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
@@ -637,6 +643,24 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 			public function getName(): string {
 				return 'Entity ' . $this->entityUuid;
 			}
+
+			/**
+			 * The organisation's users: none.
+			 *
+			 * @return array<int, string>
+			 */
+			public function getUsers(): array {
+				return [];
+			}
+
+			/**
+			 * @param array<int, string> $users The users.
+			 *
+			 * @return void
+			 */
+			public function setUsers(array $users): void {
+				$this->trace[] = ['entity.setUsers', $this->entityUuid, $users];
+			}
 		};
 
 	}//end orgEntity()
@@ -934,6 +958,38 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		self::assertSame([], $this->writes());
 		self::assertSame(['objects.find'], array_values(array_unique(array_column(array_filter($this->trace, fn (array $call) => str_starts_with($call[0], 'objects.')), 0))));
 	}//end testTheScheduledSyncProcessesNoContactPersonsOfARefusedOrganisatie()
+
+	/**
+	 * The scheduled sync takes an accepted organisatie through all its steps: it
+	 * looks up the organisatie's contact persons in the contact schema, and leaves
+	 * the organisation's users alone when nothing changed.
+	 *
+	 * @return void
+	 */
+	public function testTheScheduledSyncLooksUpTheContactPersonsOfAnAcceptedOrganisatie(): void {
+		$this->trace = [];
+		$this->plan  = ['find' => [null], 'save' => [], 'org' => [$this->orgEntity(uuid: 'o-1', active: true)], 'slug' => []];
+		$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0, 'usersUpdated' => 0];
+		$method      = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
+
+		// OpenRegister's getObject() puts the uuid first as 'id'.
+		$method->invokeArgs($this->service(), [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
+
+		self::assertArrayNotHasKey('organisationIdConflicts', $stats);
+		self::assertSame(0, $stats['entitiesUpdated'], 'the users did not change');
+		self::assertContains(
+			['objects.searchObjects', ['@self' => ['register' => 6, 'schema' => 45], 'organization' => 'o-1', '_limit' => 500]],
+			$this->trace
+		);
+		self::assertContains(
+			['log.debug', 'OrganizationSyncService: Found contact persons', ['organisatieId' => 'o-1', 'contactCount' => 0]],
+			$this->trace
+		);
+		self::assertContains(
+			['log.debug', 'OrganizationSyncService: Organisation entity users unchanged', ['organisationUuid' => 'o-1', 'userCount' => 0]],
+			$this->trace
+		);
+	}//end testTheScheduledSyncLooksUpTheContactPersonsOfAnAcceptedOrganisatie()
 
 	/**
 	 * Run the ensure with an organisation that has the organisatie's uuid.
