@@ -669,6 +669,23 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	}//end catalogueRegisterIdFor()
 
 	/**
+	 * The register and schema the organisation pages read, once organisations are the shared organisation.
+	 *
+	 * @return array{register: int, schema: int}|null The ids, or null while organisations are local.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function sharedOrganisationSource(): ?array {
+		$registerId = $this->sharedOrganisationRegisterId();
+		$schemaId   = $this->getSchemaIdForObjectType(objectType: 'organization');
+		if ($registerId === null || $schemaId === null) {
+			return null;
+		}
+
+		return ['register' => $registerId, 'schema' => $schemaId];
+	}//end sharedOrganisationSource()
+
+	/**
 	 * The register serving OpenRegister's shared organisation projection, when organisations resolve to it.
 	 *
 	 * @return int|null The register id, or null when the organisation schema is a local one or the register cannot be resolved.

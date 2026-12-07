@@ -46,7 +46,7 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > The public read rules that match on `type` stay on `organization` (type is
       > identity facet); 4.3 settles how the public listing reads it.
       > Test: `CatalogOrganizationRegisterShapeTest`.
-- [ ] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
+- [x] 4.3 Repoint the ~30 reading sites, the four manifest pages, the publish
       gate, the RBAC grants and the contact-sync job.
       > Step 1 built (REQ-SSO-103): `occ stackiq:organisations:profiles [--apply]`
       > copies each local organisation's own facts onto its profile, keyed by the
@@ -174,6 +174,22 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `CatalogOrganizationRegisterShapeTest::testThePublicPartiesAreThoseOfTheLocalSchema`.
       > Open: the manifest pages (list, detail, dashboard count, the frontend
       > `organization` collections).
+      > Step 15 built (REQ-SSO-104, helper-stackiq-1, 7 Dec 2026): the manifest
+      > pages. Once organisations resolve to the shared organisation the page
+      > hands its register and schema ids to the shell as `organisation_source`
+      > (`CatalogueLocator::sharedOrganisationSource()` through `ShellState`;
+      > absent while organisations are local, so an un-migrated instance renders
+      > exactly as before). `src/utils/organisationSource.js` then points every
+      > `{register, schema: organization}` pair in the manifest at it: the
+      > Organisations index, the organisation page, the Dashboard count and the
+      > organisation lookups in columns. The index drops its `status` filter and
+      > shows the projection's columns (the projection already leaves merged-away
+      > organisations out); the organisation page shows the identity facet with
+      > the `catalogOrganization` profile (status, registeredBy, publication
+      > dates) as an `Organisation profile` list beside it. The frontend
+      > `organization` collections resolve server-side (3.1). Tests:
+      > `tests/vitest/organisationSource.spec.js`, `ShellStateTest`,
+      > `CatalogueLocatorSharedOrganisationTest`.
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
