@@ -46,6 +46,12 @@ final class AttestationAnswerServiceTest extends TestCase {
 	/** @var array<int, string> Uuids the caller may not read. */
 	private array $hidden = [];
 
+	/** @var bool Whether saving a round fails. */
+	private bool $roundSaveFails = false;
+
+	/** @var array<int, string> Warnings the service logged. */
+	private array $warnings = [];
+
 	/**
 	 * An object entity double.
 	 *
@@ -103,6 +109,10 @@ final class AttestationAnswerServiceTest extends TestCase {
 			function (array $object, ObjectSaveOptions $options, bool $_rbac = true): ObjectEntityInterface {
 				$schema = $options->target->schema;
 				$uuid   = $options->uuid;
+				if ($schema === self::SCHEMAS['attestationRound'] && $this->roundSaveFails === true) {
+					throw new \RuntimeException('round store offline');
+				}
+
 				$this->saves[] = ['uuid' => (string) $uuid, 'schema' => $schema, 'rbac' => $_rbac];
 				$this->store[(string) $uuid] = ['schema' => $schema, 'data' => $object];
 				return $this->entity((string) $uuid, $object);
@@ -119,7 +129,14 @@ final class AttestationAnswerServiceTest extends TestCase {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-11-14T10:00:00+00:00'));
 
-		return new AttestationAnswerService($locator, $container, $time, $this->createMock(LoggerInterface::class));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				$this->warnings[] = (string) $message;
+			}
+		);
+
+		return new AttestationAnswerService($locator, $container, $time, $logger);
 	}//end service()
 
 	/**
@@ -276,4 +293,68 @@ final class AttestationAnswerServiceTest extends TestCase {
 		self::assertTrue(AttestationAnswerService::changedByHand($before, ['version' => '2.0'] + $before));
 		self::assertTrue(AttestationAnswerService::changedByHand($before, $before + ['businessOwner' => 'c-anna']));
 	}//end testChangedByHandIgnoresTheDerivedFields()
+
+	/**
+	 * The public wrapper answers the same as the static check.
+	 *
+	 * @return void
+	 */
+	public function testIsChangedByHandWrapsTheStaticCheck(): void {
+		$service = $this->service();
+		$before  = ['name' => 'X', 'lastConfirmedAt' => '2025-01-01T00:00:00Z'];
+
+		self::assertFalse($service->isChangedByHand($before, ['lastConfirmedAt' => '2026-11-14T10:00:00Z'] + $before));
+		self::assertTrue($service->isChangedByHand($before, ['name' => 'Y'] + $before));
+	}//end testIsChangedByHandWrapsTheStaticCheck()
+
+	/**
+	 * A round whose answered count is already right is not saved again.
+	 *
+	 * @return void
+	 */
+	public function testARoundWithTheRightCountIsNotSavedAgain(): void {
+		$this->seed(['req-1' => ['assigneeUserId' => 'anna', 'status' => 'pending'], 'req-2' => ['assigneeUserId' => 'bob', 'status' => 'confirmed']]);
+		$this->store['round-1']['data']['answeredCount'] = 2;
+
+		$this->service()->confirm('req-1', 'anna');
+
+		self::assertSame(['u1', 'req-1'], array_column($this->saves, 'uuid'));
+		self::assertSame(2, $this->store['round-1']['data']['answeredCount']);
+	}//end testARoundWithTheRightCountIsNotSavedAgain()
+
+	/**
+	 * A request without a round, or in a round that no longer exists, is
+	 * answered without any recount.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithoutAnExistingRoundIsAnsweredWithoutRecount(): void {
+		$this->seed([
+			'req-none' => ['assigneeUserId' => 'anna', 'status' => 'pending', 'deadline' => '2026-11-01', 'round' => ''],
+			'req-gone' => ['assigneeUserId' => 'anna', 'status' => 'pending', 'deadline' => '2026-11-01', 'round' => 'round-gone'],
+		]);
+
+		self::assertSame(2, $this->service()->markOverdue());
+
+		self::assertSame(['req-none', 'req-gone'], array_column($this->saves, 'uuid'));
+		self::assertSame(0, $this->store['round-1']['data']['answeredCount']);
+		self::assertSame([], $this->warnings);
+	}//end testARequestWithoutAnExistingRoundIsAnsweredWithoutRecount()
+
+	/**
+	 * A failing recount is logged and does not undo the answer.
+	 *
+	 * @return void
+	 */
+	public function testAFailingRecountIsLoggedAndTheAnswerStands(): void {
+		$this->seed(['req-1' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+		$this->roundSaveFails = true;
+
+		$result = $this->service()->confirm('req-1', 'anna');
+
+		self::assertSame('confirmed', $result['status']);
+		self::assertSame('confirmed', $this->store['req-1']['data']['status']);
+		self::assertSame(0, $this->store['round-1']['data']['answeredCount']);
+		self::assertSame(['[AttestationAnswerService] could not recount round round-1: round store offline'], $this->warnings);
+	}//end testAFailingRecountIsLoggedAndTheAnswerStands()
 }//end class
