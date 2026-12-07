@@ -1176,6 +1176,162 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "POST /api/compliancy/{id}/verify (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/compliancy/{{missing_id}}/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"compliancy",
+								"{{missing_id}}",
+								"verify"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/compliancy/{id}/verify as non-admin (reviewer-only route) answers 403 before any lookup\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON error object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"status\");",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b.detail).to.include(\"reviewer\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/compliancy/{id}/verify (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/compliancy/{{missing_id}}/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"compliancy",
+								"{{missing_id}}",
+								"verify"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/compliancy/{id}/verify as admin with a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON error object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"status\");",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b.detail).to.include(\"not found\");",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -8410,6 +8566,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/access-review/{contactPersonId}/confirm (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/access-review/{{missing_id}}/confirm",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"access-review",
+								"{{missing_id}}",
+								"confirm"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/access-review/{contactPersonId}/confirm as admin with a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON error object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"status\");",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b.detail).to.include(\"not found\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/access-review/{contactPersonId}/withdraw (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/access-review/{{missing_id}}/withdraw",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"access-review",
+								"{{missing_id}}",
+								"withdraw"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/access-review/{contactPersonId}/withdraw as admin with a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON error object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"status\");",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b.detail).to.include(\"not found\");",
 									"});"
 								]
 							}
