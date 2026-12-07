@@ -63,7 +63,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 *
 	 * @return ComplianceVerificationService
 	 */
-	private function service(array $stored): ComplianceVerificationService {
+	private function service(array $stored, bool $saveFails = false, array $schemas = ['compliancy' => 20, 'module' => 21], ?LoggerInterface $logger = null): ComplianceVerificationService {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options) use ($stored) {
@@ -77,7 +77,12 @@ final class ComplianceVerificationServiceTest extends TestCase {
 			}
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options, bool $_rbac) {
+			function (array $object, ObjectSaveOptions $options, bool $_rbac) use ($saveFails) {
+				if ($saveFails === true) {
+					$this->writingDuringSave[] = ComplianceVerificationService::isWriting();
+					throw new \RuntimeException('register read-only');
+				}
+
 				$this->saves[] = ['object' => $object, 'schema' => $options->target->schema, 'uuid' => $options->uuid, 'rbac' => $_rbac];
 				$this->writingDuringSave[] = ComplianceVerificationService::isWriting();
 				return $this->createMock(originalClassName: ObjectEntityInterface::class);
@@ -94,13 +99,13 @@ final class ComplianceVerificationServiceTest extends TestCase {
 			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => ['compliancy' => 20, 'module' => 21][$t] ?? null);
+		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => $schemas[$t] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
 		return new ComplianceVerificationService(
 			lookup: $lookup,
 			types: $types,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $logger ?? $this->createMock(originalClassName: LoggerInterface::class)
 		);
 	}//end service()
 
@@ -174,6 +179,61 @@ final class ComplianceVerificationServiceTest extends TestCase {
 				now: 'now'
 			)['status']
 		);
+		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * Without a configured compliance or module schema nothing is read: 503.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredRegisterIs503(): void {
+		$result = $this->service(stored: $this->stored(), schemas: ['compliancy' => 20])->verify(
+			id: 'c1',
+			reviewer: 'R',
+			groups: ['admin'],
+			organisation: 'org-g',
+			now: 'now'
+		);
+
+		$this->assertSame(expected: ['status' => 503, 'body' => ['message' => 'The compliance register is not configured']], actual: $result);
+		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * A failed write is 500 and logged, and the writing flag is lowered again.
+	 *
+	 * @return void
+	 */
+	public function testAFailedWriteIs500AndLowersTheWritingFlag(): void {
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'ComplianceVerificationService: could not mark the claim verified',
+			['id' => 'c1', 'exception' => 'register read-only']
+		);
+
+		$result = $this->service(stored: $this->stored(), saveFails: true, logger: $logger)->verify(
+			id: 'c1',
+			reviewer: 'R',
+			groups: ['admin'],
+			organisation: 'org-g',
+			now: 'now'
+		);
+
+		$this->assertSame(expected: ['status' => 500, 'body' => ['message' => 'Could not mark the claim verified']], actual: $result);
+		$this->assertSame(expected: [true], actual: $this->writingDuringSave);
+		$this->assertFalse(condition: ComplianceVerificationService::isWriting());
+	}
+
+	/**
+	 * A claim without a module has no known supplier and is refused like an unreadable module, before any write.
+	 *
+	 * @return void
+	 */
+	public function testAClaimWithoutAModuleIsRefused(): void {
+		$result = $this->service(stored: ['c1' => ['url' => 'x']])->verify(id: 'c1', reviewer: 'R', groups: ['admin'], organisation: 'org-g', now: 'now');
+
+		$this->assertSame(expected: 409, actual: $result['status']);
 		$this->assertSame(expected: [], actual: $this->saves);
 	}
 }
