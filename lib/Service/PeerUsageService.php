@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Service;
 use DateTimeImmutable;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
@@ -60,6 +61,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @param ContainerInterface            $container       Resolves OpenRegister's ObjectService.
 	 * @param LoggerInterface               $logger          Logs failed lookups.
 	 * @param PortfolioReportDerivation     $relations       Normalises results and relation ids.
+	 * @param OrganisationProfileReader     $profiles        Joins each shared organisation's profile on.
 	 *
 	 * @return void
 	 */
@@ -69,6 +71,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 		private readonly PortfolioReportDerivation $relations,
+		private readonly OrganisationProfileReader $profiles,
 	) {
 	}//end __construct()
 
@@ -110,11 +113,11 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 */
 	public function build(string $organisationUuid): array {
 		$source = $this->source();
-		$own = $this->lookup(query: [
-			'@self' => ['register' => $source['register'], 'schema' => $source['organisation']],
+		$own = $this->profiles->join(organisations: $this->lookup(query: [
+			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
 			'id' => $organisationUuid,
 			'_limit' => 1,
-		]);
+		]));
 		$type = (string)($own[0]['type'] ?? '');
 		$band = self::band(inhabitants: ($own[0]['inhabitants'] ?? null));
 
@@ -134,9 +137,16 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	/**
 	 * The register and the usage, module and organisation schemas.
 	 *
-	 * @return array{register: int, usage: int, module: int, organisation: int}
+	 * Usages and modules live in the catalogue register. The organisations live
+	 * in the register their schema lives in: the catalogue register while they
+	 * are local, the register serving OpenRegister's shared organisation once
+	 * they resolve to it.
+	 *
+	 * @return array{register: int, usage: int, module: int, organisationRegister: int, organisation: int}
 	 *
 	 * @throws Exception When OpenRegister or the configuration is missing.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function source(): array {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
@@ -148,7 +158,8 @@ class PeerUsageService implements PeerUsageServiceInterface {
 			'register' => (int)($config['register'] ?? 0),
 			'usage' => (int)($config['gebruik_schema'] ?? 0),
 			'module' => (int)($config['module_schema'] ?? 0),
-			'organisation' => (int)($config['organisatie_schema'] ?? 0),
+			'organisationRegister' => (int)($this->settingsService->getRegisterIdForObjectType('organization') ?? 0),
+			'organisation' => (int)($this->settingsService->getSchemaIdForObjectType('organization') ?? 0),
 		];
 		if (in_array(0, $source, true) === true) {
 			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
@@ -176,11 +187,11 @@ class PeerUsageService implements PeerUsageServiceInterface {
 		}
 
 		$ids = [];
-		$organisations = $this->lookup(query: [
-			'@self' => ['register' => $source['register'], 'schema' => $source['organisation']],
+		$organisations = $this->profiles->join(organisations: $this->lookup(query: [
+			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
 			'type' => $type,
 			'_limit' => PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING,
-		]);
+		]));
 		foreach ($organisations as $organisation) {
 			$id = $this->relations->resolveRelationId(value: ($organisation['id'] ?? ($organisation['@self']['id'] ?? null)));
 			if ($id === '' || $id === $ownId || (string)($organisation['type'] ?? '') !== $type) {

@@ -133,6 +133,10 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 * @param mixed $moduleId The module identifier (for logging)
 	 * @param string $organisationUuid The organisation UUID to look up
 	 *
+	 * The organisation is read from the register its schema lives in: the
+	 * catalogue register while organisations are local, the register serving
+	 * OpenRegister's shared organisation once they resolve to it.
+	 *
 	 * @return string|null The organisation type, or null when not resolvable
 	 *
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
@@ -144,7 +148,6 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			return null;
 		}
 
-		// The organisation's register follows its schema: OpenRegister's `directory` register once organisations are shared.
 		$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
 		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 

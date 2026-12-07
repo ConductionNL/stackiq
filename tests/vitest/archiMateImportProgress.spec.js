@@ -20,7 +20,8 @@ import {
 
 vi.mock('@nextcloud/l10n', () => {
 	const fill = (app, text, vars = {}) => String(text).replace(/{(\w+)}/g, (match, key) => (key in vars ? String(vars[key]) : match))
-	return { t: fill, translate: fill, n: (app, one, many, count, vars) => fill(app, count === 1 ? one : many, { count, ...vars }), getLanguage: () => 'en' }
+	const plural = (app, one, many, count, vars) => fill(app, count === 1 ? one : many, { count, ...vars })
+	return { t: fill, translate: fill, n: plural, translatePlural: plural, getLanguage: () => 'en' }
 })
 
 vi.mock('@nextcloud/router', () => ({
@@ -50,6 +51,11 @@ describe('progressView', () => {
 		expect(view.label).toBe('Saving objects')
 		expect(view.percentage).toBe(40)
 		expect(view.detail).toBe('120 of 300 objects saved')
+	})
+
+	it('says object, not objects, when the model holds one', () => {
+		const view = progressView({ phase: 'processing_elements', percentage: 100, processed_items: 1, total_items: 1, status: 'running' })
+		expect(view.detail).toBe('1 of 1 object saved')
 	})
 
 	it('has no detail before any object is counted', () => {

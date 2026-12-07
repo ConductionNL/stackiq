@@ -113,31 +113,36 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `OrganisationPublicationListenerTest`, `OrganisationProfileReaderTest`.
       > Open: the list and detail readers, the manifest pages and RBAC, now
       > unblocked once #13566 is on main.
-      > Step 10 built (REQ-SSO-104, or-x11 overflow, 6 Dec 2026): module
-      > registration (`ModuleRegistrationService`, which writes a module's
-      > `registeredBy` from its organisation's type) read the organisation in the
-      > catalogue register, so on the shared organisation it found nothing and
-      > left `registeredBy` unset. It now reads it in the register its schema
-      > lives in. Test: `ModuleRegistrationServiceTest`
-      > (testSharedOrganisationIsReadInItsOwnRegister). Step 11 built (same
-      > run): moving entries to another organisation (`OwnershipTransferService`)
-      > checked that the target organisation exists in the catalogue register, so
-      > on the shared organisation every move was refused as an unknown target.
-      > An organisation is now looked up in the register its schema lives in.
-      > Test: `OwnershipTransferServiceTest` (testASharedOrganisationIsAKnownTarget).
-      > Step 12 built (same run): the service-desk exchange set-up
-      > (`ItsmExchangeService`) looked the organisation up in stackiq's register
-      > only and answered "does not exist in stackiq" for a shared one. It now
-      > falls back to OpenRegister's `directory` register and `nc-organisation`.
-      > Test: `ItsmExchangeServiceTest` (testThePreconditionsInOrder).
-      > Open: the four manifest
-      > pages (Dashboard organisation count, Organisaties, OrganisatieDetail and
-      > the organisation lookups in the module usage and contract supplier
-      > columns read `@resolve:voorzieningen_register` + `organization`; on the
-      > shared organisation they need its register and slug, and the index's
-      > status filter and status/website columns are profile facts the
-      > projection does not carry, so the page needs the profile joined on),
-      > and RBAC.
+      > Step 10 built (REQ-SSO-104, helper-stackiq-2, 7 Dec 2026): the last three
+      > organisation lookups that paired the catalogue register (or the local
+      > `organisatie_schema` key) with the organisation follow the schema's
+      > register: the owning organisation's type behind a module's `registeredBy`
+      > (`ModuleRegistrationService`), the move's target organisation
+      > (`OwnershipTransferService`; the moved entries stay in the catalogue
+      > register) and the supplier names on the public application list and record
+      > (`PublicCatalogueRecords`; a name is the identity facet). Tests:
+      > `ModuleRegistrationServiceTest`, `OwnershipTransferServiceTest`,
+      > `PublicCatalogueRecordsTest`, `PublicCatalogueRecordGoldenTest` (recording
+      > unchanged). Open: the manifest pages (list, detail, dashboard count, the
+      > frontend `organization` collections), RBAC, and the readers of a
+      > catalogue fact off the organisation itself (`OrganizationSyncService` and
+      > the organisation events read `status`, `PeerUsageService` reads
+      > `inhabitants`), which need the profile joined on.
+      > Step 11 built (REQ-SSO-104, helper-stackiq-2, 7 Dec 2026): the GEMMA
+      > plate's peer comparison (`PeerUsageService`) reads the organisations from
+      > their own register and schema (it read the local `organisatie_schema` key
+      > in the catalogue register) and joins each one's profile on through
+      > `OrganisationProfileReader`, so the inhabitants band comes from the
+      > profile on the shared organisation; usages and modules stay in the
+      > catalogue register. Test: `PeerUsageServiceTest::testSharedOrganisationsCompareByTheirProfilesInhabitants`.
+      > Open: the manifest pages, RBAC, and `OrganizationSyncService` and the
+      > organisation events, which read `status` off the organisation itself.
+      > Step 12 built (REQ-SSO-104, or-x11 overflow, 7 Dec 2026): the
+      > service-desk exchange set-up (`ItsmExchangeService`) looked the
+      > organisation up in stackiq's register only and answered "does not exist
+      > in stackiq" for a shared one. It now falls back to OpenRegister's
+      > `directory` register and `nc-organisation`. Test: `ItsmExchangeServiceTest`
+      > (testThePreconditionsInOrder).
 - [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug

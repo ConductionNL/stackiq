@@ -94,6 +94,8 @@ class PublicCatalogueRecordGoldenTest extends TestCase {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '1', 'module_schema' => '22', 'organisatie_schema' => '21']);
 		$settings->method('getAmefConfig')->willReturn(['register' => '2', 'element_schema' => '30']);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(1);
+		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(21);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text): string => 'T:' . $text);
 

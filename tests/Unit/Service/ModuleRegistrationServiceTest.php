@@ -161,31 +161,36 @@ class ModuleRegistrationServiceTest extends TestCase {
 	}//end testOrganisationTypeIsWrittenAsRegisteredBy()
 
 	/**
-	 * A shared organisation is read in the register its schema lives in, not in the catalogue register.
+	 * A shared organisation is read from the register serving it, not the catalogue register.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	public function testSharedOrganisationIsReadInItsOwnRegister(): void {
+	public function testSharedOrganisationIsReadFromItsOwnRegister(): void {
 		$this->container->method('get')->willReturn($this->objectService);
-		$this->settings->method('getSchemaIdForObjectType')->willReturn(40);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => 5]);
+		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(40);
 		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(12);
+		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
 
-		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
-		$this->objectService->expects($this->once())->method('find')->willReturnCallback(
-			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation) {
-				$this->assertSame(12, $options?->register);
-				$this->assertSame(40, $options?->schema);
+		$asked = [];
+		$this->objectService->method('find')->willReturnCallback(
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation, &$asked) {
+				$asked[] = [$options?->register, $options?->schema];
 				return $organisation;
 			}
 		);
 		$this->objectService->expects($this->once())->method('saveObject')
-			->willReturn($this->createMock(ObjectEntity::class));
+			->willReturn($this->createMock(originalClassName: ObjectEntity::class));
 
-		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
+		$this->service->handleModuleRegistration($this->module(organisation: 'org-uuid', data: ['name' => 'Mod']));
 
-	}//end testSharedOrganisationIsReadInItsOwnRegister()
+		$this->assertSame(expected: [[12, 40]], actual: $asked);
+
+	}//end testSharedOrganisationIsReadFromItsOwnRegister()
 
 	/**
 	 * An already correct registeredBy is not saved again.

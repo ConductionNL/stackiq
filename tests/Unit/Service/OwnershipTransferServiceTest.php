@@ -56,13 +56,6 @@ class OwnershipTransferServiceTest extends TestCase {
 	private array $saves = [];
 
 	/**
-	 * The register organisations are read in.
-	 *
-	 * @var integer
-	 */
-	private int $organisationRegister = 7;
-
-	/**
 	 * Two applications and a usage of A, a connection of A linked to the usage, and organisations A and B.
 	 *
 	 * @return void
@@ -161,17 +154,18 @@ class OwnershipTransferServiceTest extends TestCase {
 	}//end testAnUnknownOrSameTargetMovesNothing()
 
 	/**
-	 * A shared organisation is a known target: it is looked up in the register its schema lives in.
+	 * A shared organisation is found as the target in the register serving it; the entries stay in the catalogue register.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testASharedOrganisationIsAKnownTarget(): void {
-		$this->organisationRegister = 12;
+		$result = $this->service(organisationRegister: 12)->execute(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
 
-		$result = $this->service()->execute(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
-
-		$this->assertSame(1, $result['moved']);
-		$this->assertSame('org-b', $this->saves[0][2]['provider']);
+		$this->assertSame(expected: 1, actual: $result['moved']);
+		$this->assertSame(expected: ['app-1'], actual: array_column($this->saves, 1));
+		$this->assertSame(expected: 'org-b', actual: $this->saves[0][2]['provider']);
 	}//end testASharedOrganisationIsAKnownTarget()
 
 	/**
@@ -207,22 +201,28 @@ class OwnershipTransferServiceTest extends TestCase {
 	/**
 	 * The service over the in-memory store.
 	 *
+	 * @param int $organisationRegister The register the organisations live in.
+	 *
 	 * @return OwnershipTransferService
 	 */
-	private function service(): OwnershipTransferService {
+	private function service(int $organisationRegister = 7): OwnershipTransferService {
 		$schemaIds = ['organization' => 1, 'module' => 2, 'usage' => 3, 'connection' => 4, 'catalogContract' => 5];
 		$schemaSlugs = array_flip($schemaIds);
 
 		$objectService = $this->createMock(ObjectServiceInterface::class);
 		$objectService->method('find')->willReturnCallback(
-			function (int|string $id, ?ObjectFindOptions $options = null) use ($schemaSlugs): ?ObjectEntityInterface {
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($schemaSlugs, $organisationRegister): ?ObjectEntityInterface {
 				$_extend = $options?->extend ?? [];
 				$files = $options?->files ?? false;
 				$register = $options?->register;
 				$schema = $options?->schema;
-				$slug = $schemaSlugs[$schema] ?? '';
-				$expected = $slug === 'organization' ? $this->organisationRegister : 7;
-				if ($register !== $expected) {
+				$slug = ($schemaSlugs[$schema] ?? '');
+				$expectedRegister = 7;
+				if ($slug === 'organization') {
+					$expectedRegister = $organisationRegister;
+				}
+
+				if ($register !== $expectedRegister) {
 					return null;
 				}
 
@@ -247,7 +247,8 @@ class OwnershipTransferServiceTest extends TestCase {
 		$registerConfig->method('getObjectService')->willReturn($objectService);
 		$objectTypes = $this->createMock(ObjectTypeLocatorInterface::class);
 		$objectTypes->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $schemaIds[$type] ?? null);
-		$objectTypes->method('getRegisterIdForObjectType')->with('organization')->willReturnCallback(fn (): int => $this->organisationRegister);
+		$registers = ['organization' => $organisationRegister];
+		$objectTypes->method('getRegisterIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $registers[$type] ?? 7);
 
 		return new OwnershipTransferService($registerConfig, $objectTypes, new NullLogger());
 	}//end service()
