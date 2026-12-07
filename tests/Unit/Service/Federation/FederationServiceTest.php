@@ -338,6 +338,37 @@ class FederationServiceTest extends TestCase {
 	}//end testPullAllPeersRefusesWhenDisabled()
 
 	/**
+	 * Pulling all peers while enabled but without OpenCatalogi refuses, fetches nothing and still reports the pull.
+	 *
+	 * @return void
+	 */
+	public function testPullAllPeersRefusesWithoutOpenCatalogi(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->store['federation_enabled'] = true;
+		$this->store['federation_peers']   = json_encode([self::PEER]);
+		$this->container->expects($this->never())->method('get');
+		$refusal = ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []];
+		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports->expects($this->once())->method('federationPulled')->with($refusal);
+
+		$this->assertSame(expected: $refusal, actual: $this->service(reports: $reports)->pullAllPeers());
+	}//end testPullAllPeersRefusesWithoutOpenCatalogi()
+
+	/**
+	 * A peer without a host is named by its address in the status.
+	 *
+	 * @return void
+	 */
+	public function testAPeerWithoutAHostIsNamedByItsAddress(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->store['federation_peers'] = json_encode(['peer-without-scheme']);
+
+		$peers = $this->service()->getStatus()['peers'];
+
+		$this->assertSame(expected: ['peer-without-scheme'], actual: array_column($peers, 'name'));
+	}//end testAPeerWithoutAHostIsNamedByItsAddress()
+
+	/**
 	 * Pulling one peer refuses while off, without OpenCatalogi, or for a peer
 	 * that is not subscribed, and never reports to integriq.
 	 *
