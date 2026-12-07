@@ -166,7 +166,10 @@ class Application extends App implements IBootstrap {
 					appName: $appId,
 					request: $container->get('OCP\\IRequest'),
 					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine')
+					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+					// Without the guard the controller refuses every caller
+					// (403), the admin included: it fails closed by design.
+					accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
 				);
 			}
 		);
