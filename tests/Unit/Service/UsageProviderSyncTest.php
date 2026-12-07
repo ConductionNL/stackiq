@@ -56,6 +56,13 @@ final class UsageProviderSyncTest extends TestCase {
 	private array $reads = [];
 
 	/**
+	 * Logged warnings as [message, context].
+	 *
+	 * @var list<array{0: string, 1: array}>
+	 */
+	private array $warnings = [];
+
+	/**
 	 * A sync over stored modules and usages; usage schema 12, module schema 13, register 3.
 	 *
 	 * @param array<string, array<string, mixed>> $modules The modules by uuid.
@@ -63,11 +70,15 @@ final class UsageProviderSyncTest extends TestCase {
 	 *
 	 * @return UsageProviderSync
 	 */
-	private function sync(array $modules, array $usages=[]): UsageProviderSync {
+	private function sync(array $modules, mixed $usages=[], bool $saveFails=false, bool $readFails=false, array $schemas=['usage' => 12, 'module' => 13]): UsageProviderSync {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
-			function (int|string $id) use ($modules) {
+			function (int|string $id) use ($modules, $readFails) {
 				$this->reads[$id] = ($this->reads[$id] ?? 0) + 1;
+				if ($readFails === true) {
+					throw new \RuntimeException('module store offline');
+				}
+
 				if (isset($modules[$id]) === false) {
 					return null;
 				}
@@ -79,7 +90,11 @@ final class UsageProviderSyncTest extends TestCase {
 		);
 		$objects->method('searchObjects')->willReturn($usages);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options, bool $_rbac) {
+			function (array $object, ObjectSaveOptions $options, bool $_rbac) use ($saveFails) {
+				if ($saveFails === true && $options->uuid === 'u-fail') {
+					throw new \RuntimeException('read-only database');
+				}
+
 				$this->saves[] = ['object' => $object, 'schema' => $options->target->schema, 'uuid' => $options->uuid, 'rbac' => $_rbac];
 				return $this->createMock(originalClassName: ObjectEntityInterface::class);
 			}
@@ -95,10 +110,17 @@ final class UsageProviderSyncTest extends TestCase {
 			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => ['usage' => 12, 'module' => 13][$t] ?? null);
+		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => $schemas[$t] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
-		return new UsageProviderSync(lookup: $lookup, types: $types, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string $message, array $context = []): void {
+				$this->warnings[] = [$message, $context];
+			}
+		);
+
+		return new UsageProviderSync(lookup: $lookup, types: $types, logger: $logger);
 	}//end sync()
 
 	/**
@@ -161,6 +183,59 @@ final class UsageProviderSyncTest extends TestCase {
 		$this->assertSame(
 			expected: [['object' => ['id' => 'u1', 'module' => 'm1', 'provider' => 'org-s'], 'schema' => 12, 'uuid' => 'u1', 'rbac' => false]],
 			actual: $this->saves
+		);
+	}
+
+	/**
+	 * A usage whose save fails is logged and not counted; the others still are.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSaveIsLoggedAndNotCounted(): void {
+		$entity = new class implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['id' => 'u-ok', 'module' => 'm1'];
+			}
+		};
+		$sync = $this->sync(
+			modules: ['m1' => ['provider' => 'org-s']],
+			usages: ['results' => [['@self' => ['id' => 'u-fail'], 'module' => 'm1'], $entity]],
+			saveFails: true
+		);
+
+		$this->assertSame(expected: 1, actual: $sync->backfill());
+		$this->assertSame(expected: ['u-ok'], actual: array_column($this->saves, 'uuid'));
+		$this->assertSame(
+			expected: [['UsageProviderSync: could not set the provider of a usage', ['usage' => 'u-fail', 'exception' => 'read-only database']]],
+			actual: $this->warnings
+		);
+	}
+
+	/**
+	 * Without the usage schema or with a result that is not a list, backfill
+	 * writes nothing; without the module schema no supplier is known.
+	 *
+	 * @return void
+	 */
+	public function testWithoutSchemasOrAListNothingIsWritten(): void {
+		$usages = [['id' => 'u1', 'module' => 'm1']];
+
+		$this->assertSame(expected: 0, actual: $this->sync(modules: ['m1' => ['provider' => 'org-s']], usages: $usages, schemas: ['module' => 13])->backfill());
+		$this->assertSame(expected: 0, actual: $this->sync(modules: ['m1' => ['provider' => 'org-s']], usages: 3)->backfill());
+		$this->assertNull(actual: $this->sync(modules: ['m1' => ['provider' => 'org-s']], schemas: ['usage' => 12])->supplierFor(usage: ['module' => 'm1']));
+		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * A module that cannot be read is logged and gives no supplier.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableModuleGivesNoSupplier(): void {
+		$this->assertNull(actual: $this->sync(modules: ['m1' => ['provider' => 'org-s']], readFails: true)->supplierFor(usage: ['module' => 'm1']));
+		$this->assertSame(
+			expected: [['UsageProviderSync: could not read the module', ['module' => 'm1', 'exception' => 'module store offline']]],
+			actual: $this->warnings
 		);
 	}
 }
