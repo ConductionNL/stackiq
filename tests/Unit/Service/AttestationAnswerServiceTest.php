@@ -49,6 +49,21 @@ final class AttestationAnswerServiceTest extends TestCase {
 	/** @var bool Whether saving a round fails. */
 	private bool $roundSaveFails = false;
 
+	/** @var array<int, string> Uuids whose lookup throws. */
+	private array $findThrows = [];
+
+	/** @var bool Whether saving an entry (usage or module) fails. */
+	private bool $entrySaveFails = false;
+
+	/** @var bool Whether the search also hands back a row that is not an entity. */
+	private bool $junkInSearch = false;
+
+	/** @var bool Whether the container has no ObjectService. */
+	private bool $noOpenRegister = false;
+
+	/** @var array<int, string> Object types with no schema configured. */
+	private array $unconfigured = [];
+
 	/** @var array<int, string> Warnings the service logged. */
 	private array $warnings = [];
 
@@ -76,6 +91,10 @@ final class AttestationAnswerServiceTest extends TestCase {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true): ?ObjectEntityInterface {
+				if (in_array((string) $id, $this->findThrows, true) === true) {
+					throw new \RuntimeException('lookup failed');
+				}
+
 				$schema = $options?->schema;
 				$row = ($this->store[(string) $id] ?? null);
 				if ($row === null || $row['schema'] !== $schema || ($_rbac === true && in_array((string) $id, $this->hidden, true) === true)) {
@@ -102,6 +121,10 @@ final class AttestationAnswerServiceTest extends TestCase {
 					$found[] = $this->entity($uuid, $row['data']);
 				}
 
+				if ($this->junkInSearch === true) {
+					$found[] = ['not' => 'an entity'];
+				}
+
 				return $found;
 			}
 		);
@@ -113,6 +136,10 @@ final class AttestationAnswerServiceTest extends TestCase {
 					throw new \RuntimeException('round store offline');
 				}
 
+				if (in_array($schema, [self::SCHEMAS['usage'], self::SCHEMAS['module']], true) === true && $this->entrySaveFails === true) {
+					throw new \RuntimeException('entry locked');
+				}
+
 				$this->saves[] = ['uuid' => (string) $uuid, 'schema' => $schema, 'rbac' => $_rbac];
 				$this->store[(string) $uuid] = ['schema' => $schema, 'data' => $object];
 				return $this->entity((string) $uuid, $object);
@@ -120,11 +147,21 @@ final class AttestationAnswerServiceTest extends TestCase {
 		);
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($objects);
+		$container->method('get')->willReturnCallback(
+			function () use ($objects): ObjectServiceInterface {
+				if ($this->noOpenRegister === true) {
+					throw new \RuntimeException('no such service');
+				}
+
+				return $objects;
+			}
+		);
 
 		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(5);
-		$locator->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => (self::SCHEMAS[$type] ?? null));
+		$locator->method('getSchemaIdForObjectType')->willReturnCallback(
+			fn (string $type): ?int => in_array($type, $this->unconfigured, true) === true ? null : (self::SCHEMAS[$type] ?? null)
+		);
 
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-11-14T10:00:00+00:00'));
@@ -357,4 +394,112 @@ final class AttestationAnswerServiceTest extends TestCase {
 		self::assertSame(0, $this->store['round-1']['data']['answeredCount']);
 		self::assertSame(['[AttestationAnswerService] could not recount round round-1: round store offline'], $this->warnings);
 	}//end testAFailingRecountIsLoggedAndTheAnswerStands()
+
+	/**
+	 * A request for an entry of a type that is not attested is refused and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testARequestForAnUnknownEntryTypeIsRefused(): void {
+		$this->seed(['req-1' => ['assigneeUserId' => 'anna', 'status' => 'pending', 'entrySchema' => 'contract']]);
+
+		try {
+			$this->service()->confirm('req-1', 'anna');
+			self::fail('An unknown entry type was confirmed');
+		} catch (OutOfBoundsException $e) {
+			self::assertSame('The entry of this request is not known', $e->getMessage());
+		}
+
+		self::assertSame([], $this->saves);
+	}//end testARequestForAnUnknownEntryTypeIsRefused()
+
+	/**
+	 * An entry whose lookup fails reads as not found; nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWhoseLookupFailsIsNotFound(): void {
+		$this->seed(['req-1' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+		$this->findThrows = ['u1'];
+
+		try {
+			$this->service()->confirm('req-1', 'anna');
+			self::fail('An unreadable entry was confirmed');
+		} catch (OutOfBoundsException $e) {
+			self::assertSame('The entry of this request was not found', $e->getMessage());
+		}
+
+		self::assertSame([], $this->saves);
+	}//end testAnEntryWhoseLookupFailsIsNotFound()
+
+	/**
+	 * When the entry is gone the request still reads corrected; only the entry stamp is skipped.
+	 *
+	 * @return void
+	 */
+	public function testACorrectionOfADeletedEntryStillMarksTheRequest(): void {
+		$this->seed(['req-anna' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+		unset($this->store['u1']);
+
+		self::assertSame(1, $this->service()->markCorrected('usage', 'u1', 'anna'));
+		self::assertSame('corrected', $this->store['req-anna']['data']['status']);
+		self::assertNotContains('u1', array_column($this->saves, 'uuid'));
+		self::assertSame([], $this->warnings);
+	}//end testACorrectionOfADeletedEntryStillMarksTheRequest()
+
+	/**
+	 * When stamping the entry fails it is logged and the correction and the recount stand.
+	 *
+	 * @return void
+	 */
+	public function testAFailingEntryStampIsLoggedAndTheCorrectionStands(): void {
+		$this->seed(['req-anna' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+		$this->entrySaveFails = true;
+
+		self::assertSame(1, $this->service()->markCorrected('usage', 'u1', 'anna'));
+		self::assertSame('corrected', $this->store['req-anna']['data']['status']);
+		self::assertSame('2025-11-01T00:00:00Z', $this->store['u1']['data']['lastConfirmedAt']);
+		self::assertSame(1, $this->store['round-1']['data']['answeredCount']);
+		self::assertSame(['[AttestationAnswerService] could not set lastConfirmedAt on usage u1: entry locked'], $this->warnings);
+	}//end testAFailingEntryStampIsLoggedAndTheCorrectionStands()
+
+	/**
+	 * A search row that is not an entity is skipped.
+	 *
+	 * @return void
+	 */
+	public function testASearchRowThatIsNotAnEntityIsSkipped(): void {
+		$this->seed(['req-anna' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+		$this->junkInSearch = true;
+
+		self::assertSame(1, $this->service()->markCorrected('usage', 'u1', 'anna'));
+	}//end testASearchRowThatIsNotAnEntityIsSkipped()
+
+	/**
+	 * Without OpenRegister, or without a configured request schema, answering fails loudly and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testMissingOpenRegisterOrConfigurationFails(): void {
+		$this->seed(['req-1' => ['assigneeUserId' => 'anna', 'status' => 'pending']]);
+
+		$this->noOpenRegister = true;
+		try {
+			$this->service()->confirm('req-1', 'anna');
+			self::fail('Confirmed without OpenRegister');
+		} catch (\RuntimeException $e) {
+			self::assertSame('OpenRegister is not available', $e->getMessage());
+		}
+
+		$this->noOpenRegister = false;
+		$this->unconfigured   = ['attestationRequest'];
+		try {
+			$this->service()->markCorrected('usage', 'u1', 'anna');
+			self::fail('Corrected without a request schema');
+		} catch (\RuntimeException $e) {
+			self::assertSame('attestationRequest is not configured', $e->getMessage());
+		}
+
+		self::assertSame([], $this->saves);
+	}//end testMissingOpenRegisterOrConfigurationFails()
 }//end class
