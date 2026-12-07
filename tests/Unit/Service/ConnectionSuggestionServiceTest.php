@@ -214,6 +214,49 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	}
 
 	/**
+	 * A usage whose lookup fails is no usage.
+	 *
+	 * @return void
+	 */
+	public function testAUsageThatCannotBeReadIsNoUsage(): void {
+		$this->store->findFailures = ['u-x'];
+
+		$this->assertNull($this->service->findUsage(usageUuid: 'u-x'));
+	}
+
+	/**
+	 * A connection of the replaced application that cannot be read, or that does not touch the replaced
+	 * application, gives no draft.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableOrUnrelatedOldConnectionsGiveNoDraft(): void {
+		$this->store->put('u-old', 10, ['consumer' => 'org-a', 'module' => 'mod-old', 'plannedReplacement' => 'mod-x', 'koppelingen' => ['c-locked', 'c-elsewhere', 'c-old']]);
+		$this->store->put('c-elsewhere', 20, ['name' => 'Q to R', 'moduleA' => 'mod-q', 'moduleB' => 'mod-r']);
+		$this->store->put('c-old', 20, ['name' => 'Old to Q', 'moduleA' => 'mod-old', 'moduleB' => 'mod-q']);
+		$this->store->findFailures = ['c-locked'];
+
+		$drafts = array_values(array_filter($this->suggestionsFor(uuid: 'u-x'), static fn (array $s): bool => $s['draft'] === true));
+
+		$this->assertSame(['draft:c-old'], array_column($drafts, 'id'));
+		$this->assertSame('mod-q', $drafts[0]['otherModule']);
+	}
+
+	/**
+	 * Without OpenRegister, reading the suggestions fails loudly instead of suggesting nothing.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterSuggestingFails(): void {
+		$usage = $this->service->findUsage(usageUuid: 'u-x');
+		$this->store->withoutOpenRegister = true;
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister is not available');
+		$this->service->suggestFor(usage: $usage);
+	}
+
+	/**
 	 * The suggestions for a stored usage.
 	 *
 	 * @param string $uuid The usage.
