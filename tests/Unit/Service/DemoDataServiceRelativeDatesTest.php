@@ -32,6 +32,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\DemoDataService
  * @uses   \OCA\Stackiq\Service\RelativeDemoDates
+ * @uses \OCA\Stackiq\Service\EmptyDemoPlaceholders
  */
 class DemoDataServiceRelativeDatesTest extends TestCase {
 

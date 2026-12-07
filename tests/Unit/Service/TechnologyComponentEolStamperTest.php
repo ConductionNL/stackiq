@@ -32,6 +32,7 @@ use RuntimeException;
  * Stamping a version's end of support on its components.
  *
  * @covers \OCA\Stackiq\Service\TechnologyComponentEolStamper
+ * @uses \OCA\Stackiq\Service\SearchBounds
  */
 class TechnologyComponentEolStamperTest extends TestCase {
 

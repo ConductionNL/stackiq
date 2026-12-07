@@ -44,6 +44,8 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * Putting a contact person's user in their organisation's group, and the group configuration and listing.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
+ * @uses \OCA\Stackiq\Service\RoleGrantSync
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class GroupHandlerOrganisationGroupsTest extends TestCase {
 	/**

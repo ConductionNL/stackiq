@@ -44,6 +44,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * register no mail is sent.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerCreationMailTest extends TestCase {
 

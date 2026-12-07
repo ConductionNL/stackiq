@@ -39,6 +39,8 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileWriter
  *
  * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
+ * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
 class OrganisationProfileWriterTest extends TestCase {
 

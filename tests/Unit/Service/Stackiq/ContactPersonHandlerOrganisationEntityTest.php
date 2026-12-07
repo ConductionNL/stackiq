@@ -44,6 +44,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * when the organisation cannot be found or saved.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerOrganisationEntityTest extends TestCase {
 

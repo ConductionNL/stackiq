@@ -48,6 +48,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  *
  * @spec exclude Contact person handler internals; behaviour pinned here.
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerOrganisationMembershipTest extends TestCase {
 

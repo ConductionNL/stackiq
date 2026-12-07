@@ -59,6 +59,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(CatalogueLocator::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 
 	/**

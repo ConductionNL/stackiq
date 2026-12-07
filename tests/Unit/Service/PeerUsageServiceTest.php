@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\PeerUsageService
  * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
+ * @uses \OCA\Stackiq\Service\SearchSelection
  */
 final class PeerUsageServiceTest extends TestCase {
 

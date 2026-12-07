@@ -32,6 +32,8 @@ use ReflectionMethod;
 
 /**
  * @covers \OCA\Stackiq\Controller\ArchiMateRoundTripController
+ * @uses \OCA\Stackiq\Service\AppConfigJson
+ * @uses \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
  */
 final class ArchiMateRoundTripControllerTest extends TestCase {
 
