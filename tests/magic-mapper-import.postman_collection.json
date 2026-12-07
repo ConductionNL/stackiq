@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "magic-mapper-import-test",
 		"name": "OpenRegister - Magic Mapper CSV Import Test",
-		"description": "Test script for importing CSV data into magic mapper schemas and verifying storage in dedicated tables.",
+		"description": "@newman exclude Uploads files from /var/www/html/custom_apps/openregister/ and calls bare rewritten paths that exist only in a developer container; it tests OpenRegister's magic-mapper import, not a stackiq route. stackiq's routes are covered by tests/postman/, which CI runs. Test script for importing CSV data into magic mapper schemas and verifying storage in dedicated tables.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
