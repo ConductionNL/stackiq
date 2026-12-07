@@ -314,6 +314,71 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	}//end testAnotherSaveFailureIsNotForbidden()
 
 	/**
+	 * A named element whose lookup fails is refused like one that does not exist, and nothing is saved.
+	 *
+	 * @return void
+	 */
+	public function testANamedElementWhoseLookupFailsIsRefused(): void {
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects->method('find')->willThrowException(new RuntimeException('no access'));
+		$objects->expects($this->never())->method('saveObject');
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: "Element 'a' names an element that does not exist or that you cannot read.");
+
+		$this->service(objects: $objects)->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'uuid' => self::EXISTING]], relations: []);
+	}//end testANamedElementWhoseLookupFailsIsRefused()
+
+	/**
+	 * An existing relation the search answers as a serialisable object without an identifier is reused by its uuid.
+	 *
+	 * @return void
+	 */
+	public function testAReusedRelationWithoutAnIdentifierIsReferredToByItsUuid(): void {
+		$this->rows['relation'] = [
+			new class implements \JsonSerializable {
+				/**
+				 * The relation as OpenRegister serialises it.
+				 *
+				 * @return array<string, string>
+				 */
+				public function jsonSerialize(): array {
+					return ['type' => 'Flow', 'source' => 'id-zaak', 'target' => 'id-zaak', 'uuid' => 'u-rel'];
+				}
+			},
+		];
+
+		$this->service()->draftView(
+			name: 'Concept',
+			description: '',
+			elements: [['key' => 'a', 'uuid' => self::EXISTING]],
+			relations: [['source' => 'a', 'target' => 'a', 'type' => 'Flow']]
+		);
+
+		$this->assertSame(expected: ['view'], actual: array_column(array: $this->saves, column_key: 'schema'));
+		$this->assertSame(expected: 'u-rel', actual: $this->saves[0]['object']['connections'][0]['modelRelationshipId']);
+	}//end testAReusedRelationWithoutAnIdentifierIsReferredToByItsUuid()
+
+	/**
+	 * A refusal the object service raises itself is passed on as it is.
+	 *
+	 * @return void
+	 */
+	public function testARefusalFromTheObjectServiceIsPassedOnAsItIs(): void {
+		$refusal = new DraftRefusedException('refused upstream');
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects->method('searchObjectsPaginated')->willReturn(['results' => []]);
+		$objects->method('saveObject')->willThrowException($refusal);
+
+		try {
+			$this->service(objects: $objects)->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'type' => 'Node', 'name' => 'S']], relations: []);
+			$this->fail(message: 'The refusal was not passed on.');
+		} catch (DraftRefusedException $e) {
+			$this->assertSame(expected: $refusal, actual: $e);
+		}
+	}//end testARefusalFromTheObjectServiceIsPassedOnAsItIs()
+
+	/**
 	 * The search returns the short projection only, filtered to the asked types, capped at fifty rows.
 	 *
 	 * @return void
