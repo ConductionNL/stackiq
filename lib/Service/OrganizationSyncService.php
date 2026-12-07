@@ -297,67 +297,6 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end validateOrgSyncConfig()
 
 	/**
-	 * Create a database-agnostic JSON extraction expression
-	 *
-	 * Returns the appropriate SQL function for extracting a value from a JSON column
-	 * based on the database platform (MySQL vs PostgreSQL).
-	 *
-	 * @param string $column The column name containing JSON data
-	 * @param string $path The JSON path to extract (e.g., '$.status' or 'status')
-	 *
-	 * @return string The SQL expression for JSON extraction
-	 *
-	 * @psalm-suppress UndefinedClass
-	 */
-	private function jsonExtract(string $column, string $path): string {
-		$platform = $this->db->getDatabasePlatform();
-		$isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-
-		// Normalize path - remove '$.' prefix if present for PostgreSQL.
-		$cleanPath = ltrim($path, '$.');
-
-		if ($isPostgres === true) {
-			// PostgreSQL: Use ->> operator for text extraction.
-			// Cast to json first if needed, then extract.
-			return "({$column}::json->>'{$cleanPath}')";
-		}
-
-		// MySQL/MariaDB: Use json_unquote(json_extract()).
-		if (str_starts_with($path, '$.') === true) {
-			$jsonPath = $path;
-		} else {
-			$jsonPath = '$.' . $path;
-		}
-
-		return "json_unquote(json_extract({$column}, '{$jsonPath}'))";
-	}//end jsonExtract()
-
-	/**
-	 * Create a database-agnostic JSON contains expression
-	 *
-	 * Returns the appropriate SQL for checking if a JSON array contains a value.
-	 *
-	 * @param string $column The column name containing JSON array
-	 * @param string $value The value to check for
-	 *
-	 * @return string The SQL expression for JSON contains check
-	 *
-	 * @psalm-suppress UndefinedClass
-	 */
-	private function jsonContains(string $column, string $value): string {
-		$platform = $this->db->getDatabasePlatform();
-		$isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-
-		if ($isPostgres === true) {
-			// PostgreSQL: Use @> operator with jsonb.
-			return "({$column}::jsonb @> '\"{$value}\"'::jsonb)";
-		}
-
-		// MySQL/MariaDB: Use JSON_CONTAINS.
-		return "json_contains({$column}, '\"{$value}\"')";
-	}//end jsonContains()
-
-	/**
 	 * Perform synchronization of organizations.
 	 *
 	 * @param int $batchSize The batch size for processing.

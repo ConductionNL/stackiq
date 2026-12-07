@@ -311,16 +311,6 @@ parameters:
 			path: lib/Service/OrganizationSyncService.php
 
 		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\OrganizationSyncService\\:\\:jsonContains\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/OrganizationSyncService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\OrganizationSyncService\\:\\:jsonExtract\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/OrganizationSyncService.php
-
-		-
 			message: "#^Offset 'organization' on array\\{username\\: string\\} on left side of \\?\\? does not exist\\.$#"
 			count: 1
 			path: lib/Service/OrganizationSyncService.php
