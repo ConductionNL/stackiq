@@ -171,6 +171,41 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 	}//end testApplyPassesTheLeftOutIds()
 
 	/**
+	 * Apply without a `leftOut` field leaves nothing out, and without an upload is 400 before the service reads anything.
+	 *
+	 * @return void
+	 */
+	public function testApplyWithoutAnUploadIsRefused(): void {
+		$this->service->expects($this->never())->method('apply');
+
+		$refused = $this->applying(leftOut: null, file: null)->apply();
+
+		$this->assertSame(expected: 400, actual: $refused->getStatus());
+		$this->assertSame(expected: ['error' => 'FILE_REQUIRED', 'details' => []], actual: $refused->getData());
+	}//end testApplyWithoutAnUploadIsRefused()
+
+	/**
+	 * Without a `leftOut` field nothing is left out; an unexpected failure is 500 and logged by class, never by message.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedApplyFailureIs500AndLogged(): void {
+		$this->service->expects($this->once())
+			->method('apply')
+			->with('/tmp/up', 'export.xlsx', [])
+			->willThrowException(new RuntimeException('secret path /var/x'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('error')
+			->with('LegacyCatalogueImportController: apply failed', $this->callback(static fn (array $context): bool => $context['exception'] === RuntimeException::class && is_int($context['line'])));
+
+		$failed = $this->applying(leftOut: null, logger: $logger)->apply();
+
+		$this->assertSame(expected: 500, actual: $failed->getStatus());
+		$this->assertSame(expected: ['error' => 'APPLY_FAILED', 'details' => []], actual: $failed->getData());
+	}//end testAnUnexpectedApplyFailureIs500AndLogged()
+
+	/**
 	 * Apply refuses a caller without the right with 403 before reading any field.
 	 *
 	 * @return void
@@ -212,19 +247,25 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 	/**
 	 * The controller with an upload and a `leftOut` field.
 	 *
-	 * @param string $leftOut The field.
+	 * @param string|null               $leftOut The field; null when the form has none.
+	 * @param array<string, mixed>|null $file    The upload; null for none.
+	 * @param LoggerInterface|null      $logger  The logger; null is a mock nobody checks.
 	 *
 	 * @return LegacyCatalogueImportController
 	 */
-	private function applying(string $leftOut): LegacyCatalogueImportController {
+	private function applying(
+		?string $leftOut,
+		?array $file = ['tmp_name' => '/tmp/up', 'name' => 'export.xlsx', 'size' => 10, 'error' => UPLOAD_ERR_OK],
+		?LoggerInterface $logger = null
+	): LegacyCatalogueImportController {
 		$request = $this->createMock(originalClassName: IRequest::class);
-		$request->method('getParam')->willReturnCallback(static fn (string $key): string => [$key => '', 'leftOut' => $leftOut][$key]);
-		$request->method('getUploadedFile')->willReturn(['tmp_name' => '/tmp/up', 'name' => 'export.xlsx', 'size' => 10, 'error' => UPLOAD_ERR_OK]);
+		$request->method('getParam')->willReturnCallback(static fn (string $key): ?string => [$key => '', 'leftOut' => $leftOut][$key]);
+		$request->method('getUploadedFile')->willReturn($file);
 
 		return new LegacyCatalogueImportController(
 			request: $request,
 			service: $this->service,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
 		);
 	}//end applying()
 }//end class
