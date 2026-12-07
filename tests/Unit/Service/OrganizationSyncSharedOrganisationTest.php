@@ -48,10 +48,11 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * The service, with a container that answers the given profile reader (or fails).
 	 *
 	 * @param OrganisationProfileReader|null $reader The reader, or null for a container that cannot resolve it.
+	 * @param IDBConnection|null             $db     The database, or a plain double.
 	 *
 	 * @return OrganizationSyncService
 	 */
-	private function service(?OrganisationProfileReader $reader): OrganizationSyncService {
+	private function service(?OrganisationProfileReader $reader, ?IDBConnection $db = null): OrganizationSyncService {
 		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '2', 'organisatie_schema' => '30']);
 
@@ -69,7 +70,7 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 			config: $this->createMock(originalClassName: IAppConfig::class),
 			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			settingsService: $settings,
-			db: $this->createMock(originalClassName: IDBConnection::class),
+			db: ($db ?? $this->createMock(originalClassName: IDBConnection::class)),
 			contactpersonHandler: $this->createMock(originalClassName: ContactPersonHandler::class),
 			container: $container,
 			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
@@ -119,4 +120,34 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 			actual: $this->ensureRun(service: $this->service(reader: null))['objectData']
 		);
 	}//end testWithoutAReaderTheOrganisationsOwnDataIsUsed()
+	/**
+	 * Once organisations are shared the scheduled batch has nothing to create and queries nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheBatchQueriesNothingOnceOrganisationsAreShared(): void {
+		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader->method('profileTarget')->willReturn(['register' => 2, 'schema' => 40]);
+		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db->expects($this->never())->method('getQueryBuilder');
+
+		$stats = $this->service(reader: $reader, db: $db)->performOrganizationsSync();
+
+		$this->assertSame(expected: 0, actual: $stats['organizationsProcessed']);
+	}//end testTheBatchQueriesNothingOnceOrganisationsAreShared()
+
+	/**
+	 * While organisations are local the batch queries this app's organisation table, as before.
+	 *
+	 * @return void
+	 */
+	public function testTheBatchQueriesTheLocalTableWhileOrganisationsAreLocal(): void {
+		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader->method('profileTarget')->willReturn(null);
+		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db->expects($this->atLeastOnce())->method('getQueryBuilder')->willThrowException(new RuntimeException('queried'));
+
+		$this->expectExceptionMessage(message: 'queried');
+		$this->service(reader: $reader, db: $db)->performOrganizationsSync();
+	}//end testTheBatchQueriesTheLocalTableWhileOrganisationsAreLocal()
 }//end class

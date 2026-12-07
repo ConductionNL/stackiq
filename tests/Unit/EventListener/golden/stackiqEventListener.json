@@ -59,10 +59,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.info",
             "Stackiq: Processing active organization creation",
             {
@@ -151,10 +147,6 @@
                 "gebruikSchemaId": 4,
                 "objectSchemaId": 1
             }
-        ],
-        [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
         ],
         [
             "log.info",
@@ -246,10 +238,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Stackiq: Skipping non-active organization creation",
             {
@@ -318,10 +306,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Stackiq: Skipping non-active organization creation",
             {
@@ -388,10 +372,6 @@
                 "gebruikSchemaId": 4,
                 "objectSchemaId": 1
             }
-        ],
-        [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
         ],
         [
             "log.info",
@@ -884,10 +864,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Stackiq: Object creation not handled - not a supported object type",
             {
@@ -963,10 +939,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Stackiq: Object creation not handled - not a supported object type",
             {
@@ -1040,10 +1012,6 @@
                 "gebruikSchemaId": 4,
                 "objectSchemaId": 1
             }
-        ],
-        [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
         ],
         [
             "log.info",
@@ -1134,10 +1102,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -1163,10 +1127,6 @@
             "settings.getVoorzieningenConfig"
         ],
         [
-            "settings.getSchemaIdForObjectType",
-            "organization"
-        ],
-        [
             "container.get",
             "OCA\\OpenRegister\\Service\\ObjectService"
         ],
@@ -1175,7 +1135,7 @@
             {
                 "id": "obj-1",
                 "register": "5",
-                "schema": 1,
+                "schema": "1",
                 "_extend": [
                     "contactpersonen"
                 ],
@@ -1279,10 +1239,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -1308,10 +1264,6 @@
             "settings.getVoorzieningenConfig"
         ],
         [
-            "settings.getSchemaIdForObjectType",
-            "organization"
-        ],
-        [
             "container.get",
             "OCA\\OpenRegister\\Service\\ObjectService"
         ],
@@ -1320,7 +1272,7 @@
             {
                 "id": "obj-1",
                 "register": "5",
-                "schema": 1,
+                "schema": "1",
                 "_extend": [
                     "contactpersonen"
                 ],
@@ -1424,10 +1376,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -1506,10 +1454,6 @@
                 "organisatieSchemaIdInt": 1,
                 "matches": true
             }
-        ],
-        [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
         ],
         [
             "log.debug",
@@ -1592,10 +1536,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -1621,10 +1561,6 @@
             "settings.getVoorzieningenConfig"
         ],
         [
-            "settings.getSchemaIdForObjectType",
-            "organization"
-        ],
-        [
             "container.get",
             "OCA\\OpenRegister\\Service\\ObjectService"
         ],
@@ -1633,7 +1569,7 @@
             {
                 "id": "obj-1",
                 "register": "5",
-                "schema": 1,
+                "schema": "1",
                 "_extend": [
                     "contactpersonen"
                 ],
@@ -1710,10 +1646,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -1739,10 +1671,6 @@
             "settings.getVoorzieningenConfig"
         ],
         [
-            "settings.getSchemaIdForObjectType",
-            "organization"
-        ],
-        [
             "container.get",
             "OCA\\OpenRegister\\Service\\ObjectService"
         ],
@@ -1751,7 +1679,7 @@
             {
                 "id": "obj-1",
                 "register": "5",
-                "schema": 1,
+                "schema": "1",
                 "_extend": [
                     "contactpersonen"
                 ],
@@ -2322,10 +2250,6 @@
             "usage"
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Stackiq: Object update not handled - focusing only on organisatie, contactpersonen, and gebruik",
             {
@@ -2411,10 +2335,6 @@
         [
             "settings.getSchemaIdForObjectType",
             "usage"
-        ],
-        [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
         ],
         [
             "log.debug",
@@ -3241,10 +3161,6 @@
             }
         ],
         [
-            "container.get",
-            "OCA\\Stackiq\\Service\\Organisation\\OrganisationProfileReader"
-        ],
-        [
             "log.debug",
             "Organization status check",
             {
@@ -3270,10 +3186,6 @@
             "settings.getVoorzieningenConfig"
         ],
         [
-            "settings.getSchemaIdForObjectType",
-            "organization"
-        ],
-        [
             "container.get",
             "OCA\\OpenRegister\\Service\\ObjectService"
         ],
@@ -3282,7 +3194,7 @@
             {
                 "id": "obj-1",
                 "register": "5",
-                "schema": 1,
+                "schema": "1",
                 "_extend": [
                     "contactpersonen"
                 ],

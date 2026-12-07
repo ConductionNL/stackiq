@@ -363,9 +363,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @param int $batchSize The batch size for processing.
 	 * @param int $maxExecutionSeconds The maximum execution time in seconds.
 	 *
+	 * Once organisations are OpenRegister's shared organisation, every one of them
+	 * is an OpenRegister organisation already: the batch has nothing to create, and
+	 * its query of this app's organisation table would name a table the shared
+	 * projection does not have.
+	 *
 	 * @return array The sync statistics.
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function performOrganizationsSync(int $batchSize = 50, int $maxExecutionSeconds = 45): array {
 		// Check configuration.
@@ -380,7 +386,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			register: $register,
 			organizationSchema: $organizationSchema
 		);
-		if ($registerIdOrg === null || $schemaIdOrg === null) {
+		if ($registerIdOrg === null || $schemaIdOrg === null || $this->organisationsAreShared() === true) {
 			return $stats;
 		}
 
@@ -1221,6 +1227,36 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end organisationEntityRun()
 
 	/**
+	 * The organisation profile reader, or null when it cannot be resolved.
+	 *
+	 * @return OrganisationProfileReader|null The reader.
+	 */
+	private function profileReader(): ?OrganisationProfileReader {
+		try {
+			$reader = $this->container->get(OrganisationProfileReader::class);
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if ($reader instanceof OrganisationProfileReader === false) {
+			return null;
+		}
+
+		return $reader;
+	}//end profileReader()
+
+	/**
+	 * Whether organisations resolve to OpenRegister's shared organisation.
+	 *
+	 * @return bool True once the organisation lookup answers the shared projection.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationsAreShared(): bool {
+		return $this->profileReader()?->profileTarget() !== null;
+	}//end organisationsAreShared()
+
+	/**
 	 * An organisation's data with its profile's catalogue facts joined on.
 	 *
 	 * While organisations are this app's own the data comes back as it is. Once
@@ -1236,14 +1272,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationDataWithProfile(object $organisationObject): array {
-		$data = $organisationObject->getObject();
-		try {
-			$reader = $this->container->get(OrganisationProfileReader::class);
-		} catch (\Throwable $e) {
-			return $data;
-		}
-
-		if ($reader instanceof OrganisationProfileReader === false) {
+		$data   = $organisationObject->getObject();
+		$reader = $this->profileReader();
+		if ($reader === null) {
 			return $data;
 		}
 

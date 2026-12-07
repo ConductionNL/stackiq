@@ -35,7 +35,6 @@ use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
-use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Container\ContainerInterface;
@@ -366,7 +365,6 @@ class StackiqEventListener implements IEventListener {
 	 * @return \OCA\OpenRegister\Db\ObjectEntity|null
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refetchOrganizationWithContactpersonen(
 		string $objectId,
@@ -375,8 +373,8 @@ class StackiqEventListener implements IEventListener {
 	): ?\OCA\OpenRegister\Db\ObjectEntity {
 		try {
 			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = ($settingsService->getRegisterIdForObjectType(objectType: 'organization') ?? $voorzieningenConfig['register'] ?? '');
-			$organizationSchema = ($settingsService->getSchemaIdForObjectType(objectType: 'organization') ?? $voorzieningenConfig['organisatie_schema'] ?? '');
+			$register = $voorzieningenConfig['register'] ?? '';
+			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
 
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 			$orgWithContacts = $objectService->find(
@@ -535,28 +533,9 @@ class StackiqEventListener implements IEventListener {
 			'contactPerson' => $this->onContactPersonCreated(ctx: $ctx),
 			'contactgegevens' => $ctx['logger']->info('Stackiq: Processing contactgegevens creation (deprecated)', ['objectId' => $ctx['objectId']]),
 			'usage' => $this->onUsageCreated(ctx: $ctx),
-			default => $this->onOtherObjectCreated(ctx: $ctx, ids: $ids),
+			default => $this->logUnhandledCreation(ctx: $ctx, ids: $ids),
 		};
 	}//end onObjectCreated()
-
-	/**
-	 * A created object of no catalog type: an organisation profile is handled, anything else logged.
-	 *
-	 * @param array<string, mixed>     $ctx The object context.
-	 * @param array<string, int|null> $ids The catalog schema ids.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function onOtherObjectCreated(array $ctx, array $ids): void {
-		if ($this->isOrganisationProfile(ctx: $ctx) === true) {
-			$this->onOrganisationProfileChanged(ctx: $ctx + ['oldObject' => null]);
-			return;
-		}
-
-		$this->logUnhandledCreation(ctx: $ctx, ids: $ids);
-	}//end onOtherObjectCreated()
 
 	/**
 	 * The first catalog type whose configured schema is the object's schema.
@@ -599,16 +578,12 @@ class StackiqEventListener implements IEventListener {
 	/**
 	 * A created organisation is synced when it is active.
 	 *
-	 * A shared organisation's status is read from its profile.
-	 *
 	 * @param array<string, mixed> $ctx The object context.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function onOrganisationCreated(array $ctx): void {
-		$status = $this->organisationStatuses(organisation: $ctx['object'], oldOrganisation: null)['status'];
+		$status = strtolower($ctx['object']->getObject()['status'] ?? '');
 		if ($this->isActiveStatus(status: $status) === false) {
 			$ctx['logger']->debug(
 				'Stackiq: Skipping non-active organization creation',
@@ -722,11 +697,6 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		if ($this->isOrganisationProfile(ctx: $ctx) === true) {
-			$this->onOrganisationProfileChanged(ctx: $ctx);
-			return;
-		}
-
 		$this->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
 	}//end onCatalogObjectUpdated()
 
@@ -812,20 +782,16 @@ class StackiqEventListener implements IEventListener {
 	/**
 	 * An updated organisation that just became active is refetched with its contact persons and synced.
 	 *
-	 * A shared organisation's status is read from its profile, for the old and the new
-	 * version alike: a change to its identity alone is no change of status. Its status
-	 * changes arrive as profile updates (onOrganisationProfileChanged()).
-	 *
 	 * @param array<string, mixed> $ctx The object context, with the old object.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function onOrganisationUpdated(array $ctx): void {
-		$statuses  = $this->organisationStatuses(organisation: $ctx['object'], oldOrganisation: $ctx['oldObject']);
-		$status    = $statuses['status'];
-		$oldStatus = $statuses['oldStatus'];
+		$status    = strtolower($ctx['object']->getObject()['status'] ?? '');
+		$oldStatus = '';
+		if ($ctx['oldObject'] !== null) {
+			$oldStatus = strtolower($ctx['oldObject']->getObject()['status'] ?? '');
+		}
 
 		$becameActive = $this->isActiveStatus(status: $status) === true && $status !== $oldStatus;
 		$ctx['logger']->debug(
@@ -1002,139 +968,4 @@ class StackiqEventListener implements IEventListener {
 			]
 		);
 	}//end onUsageDeleted()
-
-	/**
-	 * The organisation profile reader, or null when it cannot be resolved.
-	 *
-	 * @return OrganisationProfileReader|null The reader.
-	 */
-	private function profileReader(): ?OrganisationProfileReader {
-		try {
-			$reader = $this->container->get(OrganisationProfileReader::class);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		if ($reader instanceof OrganisationProfileReader === false) {
-			return null;
-		}
-
-		return $reader;
-	}//end profileReader()
-
-	/**
-	 * The lower-cased status of an organisation and of its previous version.
-	 *
-	 * Read off the organisation itself while organisations are this app's own;
-	 * on a shared organisation `status` is a catalogue fact on its profile, joined
-	 * on for both versions in one read.
-	 *
-	 * @param \OCA\OpenRegister\Db\ObjectEntity      $organisation    The organisation.
-	 * @param \OCA\OpenRegister\Db\ObjectEntity|null $oldOrganisation Its previous version, if any.
-	 *
-	 * @return array{status: string, oldStatus: string} The statuses; empty when there is none.
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function organisationStatuses(
-		\OCA\OpenRegister\Db\ObjectEntity $organisation,
-		?\OCA\OpenRegister\Db\ObjectEntity $oldOrganisation,
-	): array {
-		$uuid     = (string) $organisation->getUuid();
-		$versions = [['id' => $uuid] + $organisation->getObject()];
-		if ($oldOrganisation !== null) {
-			$versions[] = ['id' => $uuid] + $oldOrganisation->getObject();
-		}
-
-		$reader = $this->profileReader();
-		if ($reader !== null) {
-			$versions = $reader->join(organisations: $versions);
-		}
-
-		$oldStatus = '';
-		if ($oldOrganisation !== null) {
-			$oldStatus = self::lowerStatus(data: ($versions[1] ?? []));
-		}
-
-		return ['status' => self::lowerStatus(data: ($versions[0] ?? [])), 'oldStatus' => $oldStatus];
-	}//end organisationStatuses()
-
-	/**
-	 * The lower-cased `status` of an object's data.
-	 *
-	 * @param array<string, mixed> $data The data.
-	 *
-	 * @return string The status, or an empty string when it has none.
-	 */
-	private static function lowerStatus(array $data): string {
-		$status = ($data['status'] ?? '');
-		if (is_string($status) === false) {
-			return '';
-		}
-
-		return strtolower($status);
-	}//end lowerStatus()
-
-	/**
-	 * Whether the event's object is an organisation profile (`catalogOrganization`).
-	 *
-	 * Only once organisations resolve to the shared organisation: before that the
-	 * catalogue facts live on the organisation and a profile drives nothing.
-	 *
-	 * @param array<string, mixed> $ctx The object context.
-	 *
-	 * @return bool True for a profile in the catalogue register.
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function isOrganisationProfile(array $ctx): bool {
-		$target = $this->profileReader()?->profileTarget();
-		if ($target === null) {
-			return false;
-		}
-
-		return $ctx['schemaIdInt'] === $target['schema'] && (int) $ctx['registerId'] === $target['register'];
-	}//end isOrganisationProfile()
-
-	/**
-	 * A shared organisation whose profile just became active is synced.
-	 *
-	 * Its status is a catalogue fact on the profile, so a status change arrives as
-	 * a profile created or updated, not as an organisation update. The organisation
-	 * the profile belongs to is read from the register its schema lives in and
-	 * synced as an organisation that became active: the sync joins the profile on.
-	 *
-	 * @param array<string, mixed> $ctx The object context, with the old object (null on creation).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function onOrganisationProfileChanged(array $ctx): void {
-		$profile   = $ctx['object']->getObject();
-		$status    = self::lowerStatus(data: $profile);
-		$oldStatus = '';
-		if ($ctx['oldObject'] !== null) {
-			$oldStatus = self::lowerStatus(data: $ctx['oldObject']->getObject());
-		}
-
-		$organisationUuid = ($profile['organization'] ?? '');
-		$facts            = ['objectId' => $ctx['objectId'], 'organization' => $organisationUuid, 'status' => $status, 'oldStatus' => $oldStatus];
-		if ($this->isActiveStatus(status: $status) === false || $status === $oldStatus
-			|| is_string($organisationUuid) === false || $organisationUuid === ''
-		) {
-			$ctx['logger']->debug('Stackiq: Skipping organisation profile that did not become active', $facts);
-			return;
-		}
-
-		$ctx['logger']->info('Stackiq: Processing organisation whose profile became active', $facts);
-		$organisation = $this->refetchOrganizationWithContactpersonen(
-			objectId: $organisationUuid,
-			settingsService: $ctx['settings'],
-			logger: $ctx['logger']
-		);
-		if ($organisation !== null) {
-			$this->runOrganizationSync(object: $organisation, phase: 'profile update', logger: $ctx['logger']);
-		}
-	}//end onOrganisationProfileChanged()
 }//end class
