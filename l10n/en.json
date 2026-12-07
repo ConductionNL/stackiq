@@ -2729,6 +2729,36 @@
         "All user groups saved successfully": "All user groups saved successfully",
         "Failed to reload user groups: {error}": "Failed to reload user groups: {error}",
         "Failed to save user groups: {error}": "Failed to save user groups: {error}",
-        "User groups reloaded successfully": "User groups reloaded successfully"
+        "User groups reloaded successfully": "User groups reloaded successfully",
+        "_{processed} of {total} object saved_::_{processed} of {total} objects saved_": [
+            "{processed} of {total} object saved",
+            "{processed} of {total} objects saved"
+        ],
+        "{processed} of {total} object saved": "{processed} of {total} object saved",
+        "_the {total} relationship_::_all {total} relationships_": [
+            "the {total} relationship",
+            "all {total} relationships"
+        ],
+        "the {total} relationship": "the {total} relationship",
+        "_{unchanged} of {total} relationship_::_{unchanged} of {total} relationships_": [
+            "{unchanged} of {total} relationship",
+            "{unchanged} of {total} relationships"
+        ],
+        "{unchanged} of {total} relationship": "{unchanged} of {total} relationship",
+        "_Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged._::_Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged._": [
+            "Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.",
+            "Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged."
+        ],
+        "Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.": "Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.",
+        "_% of {count} application in use_::_% of {count} applications in use_": [
+            "% of {count} application in use",
+            "% of {count} applications in use"
+        ],
+        "% of {count} application in use": "% of {count} application in use",
+        "_of 100, against {count} rule_::_of 100, against {count} rules_": [
+            "of 100, against {count} rule",
+            "of 100, against {count} rules"
+        ],
+        "of 100, against {count} rule": "of 100, against {count} rule"
     }
 }

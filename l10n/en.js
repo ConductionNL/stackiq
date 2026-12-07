@@ -30,7 +30,13 @@ OC.L10N.register(
         "_%n element was lost._::_%n elements were lost._": ["%n element was lost.","%n elements were lost."],
         "_Checked {count} integration._::_Checked {count} integrations._": ["Checked {count} integration.","Checked {count} integrations."],
         "_%n application whose standards are out of step with its compliance claims_::_%n applications whose standards are out of step with their compliance claims_": ["%n application whose standards are out of step with its compliance claims","%n applications whose standards are out of step with their compliance claims"],
-        "_Pulled {count} peer._::_Pulled {count} peers._": ["Pulled {count} peer.","Pulled {count} peers."]
+        "_Pulled {count} peer._::_Pulled {count} peers._": ["Pulled {count} peer.","Pulled {count} peers."],
+        "_{processed} of {total} object saved_::_{processed} of {total} objects saved_": ["{processed} of {total} object saved","{processed} of {total} objects saved"],
+        "_the {total} relationship_::_all {total} relationships_": ["the {total} relationship","all {total} relationships"],
+        "_{unchanged} of {total} relationship_::_{unchanged} of {total} relationships_": ["{unchanged} of {total} relationship","{unchanged} of {total} relationships"],
+        "_Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged._::_Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged._": ["Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.","Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged."],
+        "_% of {count} application in use_::_% of {count} applications in use_": ["% of {count} application in use","% of {count} applications in use"],
+        "_of 100, against {count} rule_::_of 100, against {count} rules_": ["of 100, against {count} rule","of 100, against {count} rules"]
     },
     "nplurals=2; plural=(n != 1);"
 )

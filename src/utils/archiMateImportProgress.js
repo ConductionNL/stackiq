@@ -11,7 +11,7 @@
  * @spec openspec/specs/archimate-import-progress/spec.md#requirement-req-aip-003-the-settings-page-shall-show-the-progress-and-offer-a-cancel
  */
 
-import { t } from '@nextcloud/l10n'
+import { translatePlural as n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
 /** Operation ids the server accepts for an ArchiMate import. */
@@ -78,7 +78,7 @@ function objectsSavedText(progress) {
 	if (total <= 0) {
 		return ''
 	}
-	return t('stackiq', '{processed} of {total} objects saved', { processed, total })
+	return n('stackiq', '{processed} of {total} object saved', '{processed} of {total} objects saved', total, { processed, total })
 }
 
 /**

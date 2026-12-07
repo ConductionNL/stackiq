@@ -2703,7 +2703,19 @@ OC.L10N.register(
         "All user groups saved successfully": "Alle gebruikersgroepen zijn opgeslagen",
         "Failed to save user groups: {error}": "Gebruikersgroepen konden niet worden opgeslagen: {error}",
         "User groups reloaded successfully": "Gebruikersgroepen zijn opnieuw geladen",
-        "Failed to reload user groups: {error}": "Gebruikersgroepen konden niet opnieuw worden geladen: {error}"
+        "Failed to reload user groups: {error}": "Gebruikersgroepen konden niet opnieuw worden geladen: {error}",
+        "_{processed} of {total} object saved_::_{processed} of {total} objects saved_": ["{processed} van {total} object opgeslagen","{processed} van {total} objecten opgeslagen"],
+        "{processed} of {total} object saved": "{processed} van {total} object opgeslagen",
+        "_the {total} relationship_::_all {total} relationships_": ["de {total} relatie","alle {total} relaties"],
+        "the {total} relationship": "de {total} relatie",
+        "_{unchanged} of {total} relationship_::_{unchanged} of {total} relationships_": ["{unchanged} van {total} relatie","{unchanged} van {total} relaties"],
+        "{unchanged} of {total} relationship": "{unchanged} van {total} relatie",
+        "_Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged._::_Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged._": ["Round-trip-controle van {date}: {unchanged} van {total} element en {relationships} kwamen ongewijzigd terug.","Round-trip-controle van {date}: {unchanged} van {total} elementen en {relationships} kwamen ongewijzigd terug."],
+        "Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.": "Round-trip-controle van {date}: {unchanged} van {total} element en {relationships} kwamen ongewijzigd terug.",
+        "_% of {count} application in use_::_% of {count} applications in use_": ["% van {count} applicatie in gebruik","% van {count} applicaties in gebruik"],
+        "% of {count} application in use": "% van {count} applicatie in gebruik",
+        "_of 100, against {count} rule_::_of 100, against {count} rules_": ["van 100, tegen {count} regel","van 100, tegen {count} regels"],
+        "of 100, against {count} rule": "van 100, tegen {count} regel"
     },
     "nplurals=2; plural=(n != 1);"
 )

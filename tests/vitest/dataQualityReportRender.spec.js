@@ -31,9 +31,13 @@ vi.mock('../../src/composables/useLiveCollections.js', () => ({
 }))
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
-vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
-}))
+vi.mock('@nextcloud/l10n', () => {
+	const translate = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match))
+	return {
+		translate,
+		translatePlural: (app, one, many, count, vars) => translate(app, count === 1 ? one : many, vars),
+	}
+})
 
 /**
  * A stub that renders its default slot, and its props as text.
