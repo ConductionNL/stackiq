@@ -146,7 +146,7 @@ describe('SubmitReviewModal', () => {
 		expect(route).toBe('reviews')
 		expect(options.method).toBe('POST')
 		expect(options.body).not.toHaveProperty('auteur')
-		expect(mocks.showSuccess).toHaveBeenCalledWith('Thank you — your review was submitted for moderation')
+		expect(mocks.showSuccess).toHaveBeenCalledWith('Thank you. Your review was submitted for moderation')
 		expect(wrapper.emitted('review-submitted')).toHaveLength(1)
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.vm.formData).toEqual({ name: '', longDescription: '' })

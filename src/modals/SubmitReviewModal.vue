@@ -256,7 +256,7 @@ export default {
 		 */
 		confirmSubmitted() {
 			showSuccess(
-				t('stackiq', 'Thank you — your review was submitted for moderation'),
+				t('stackiq', 'Thank you. Your review was submitted for moderation'),
 			)
 			this.$emit('review-submitted')
 			this.closeModal()
