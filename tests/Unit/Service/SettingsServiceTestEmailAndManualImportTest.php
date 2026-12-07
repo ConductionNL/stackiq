@@ -179,6 +179,58 @@ final class SettingsServiceTestEmailAndManualImportTest extends TestCase {
 	}//end testAnUnreachableSmtpServerIsReported()
 
 	/**
+	 * A reachable SMTP server gets the test mail: to the override address, from the
+	 * configured sender, with the test subject, and the result says where it went.
+	 *
+	 * @return void
+	 */
+	public function testAReachableSmtpServerReceivesTheTestMail(): void {
+		$transcript = tempnam(sys_get_temp_dir(), 'smtp-');
+		$this->assertNotFalse($transcript);
+		$server = proc_open(
+			[PHP_BINARY, __DIR__ . '/../Support/fake-smtp-server.php', $transcript],
+			[1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+			$pipes
+		);
+		$this->assertIsResource($server);
+		$port = (int)trim((string)fgets($pipes[1]));
+		$this->assertGreaterThan(0, $port, 'the fake server listens');
+
+		try {
+			$result = $this->service()->sendTestEmail(
+				'beheer@example.org',
+				[
+					'enabled' => true,
+					'transportType' => 'smtp',
+					'smtpHost' => '127.0.0.1',
+					'smtpPort' => $port,
+					'smtpEncryption' => 'none',
+					'senderEmail' => 'catalogus@example.org',
+					'senderName' => 'Catalogus',
+					'testReceiverOverride' => 'test@example.org',
+				]
+			);
+		} finally {
+			fclose($pipes[1]);
+			fclose($pipes[2]);
+			proc_close($server);
+		}
+
+		$sent = (string)file_get_contents($transcript);
+		unlink($transcript);
+
+		$this->assertSame(
+			['success' => true, 'message' => 'Test email sent successfully to test@example.org via smtp'],
+			$result
+		);
+		$this->assertStringContainsString('MAIL FROM:<catalogus@example.org>', $sent);
+		$this->assertStringContainsString('RCPT TO:<test@example.org>', $sent);
+		$this->assertStringNotContainsString('RCPT TO:<beheer@example.org>', $sent, 'the override replaces the address');
+		$this->assertStringContainsString('Subject: Software Catalogus - Test Email', $sent);
+		$this->assertStringContainsString('Transport Type:</strong> smtp', $sent);
+	}//end testAReachableSmtpServerReceivesTheTestMail()
+
+	/**
 	 * A forced import resets the auto-configuration flag, imports with force,
 	 * stores the auto-configuration and says so.
 	 *
