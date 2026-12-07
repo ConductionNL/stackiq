@@ -1,7 +1,7 @@
 {
  "info": {
   "name": "Stackiq API contract (Newman)",
-  "description": "API-contract suite for the stackiq app: Organisatie / Contactpersoon / Component(module) / Moduleversie / Contract CRUD via the OpenRegister object API (register 11, ADR-022), the Aanbod + ArchiMate/AMEF export endpoints, and the Settings/cronjob endpoints. Self-contained and idempotent: setup seeds the objects it needs and teardown removes them. Authz tests use {{noAuthBase}} (127.0.0.1) for cookie isolation.",
+  "description": "@newman exclude Written against a developer container: it drives OpenRegister's object API with dev-only paths and data, not stackiq's own routes; stackiq's routes are covered by tests/postman/, which CI runs. API-contract suite for the stackiq app: Organisatie / Contactpersoon / Component(module) / Moduleversie / Contract CRUD via the OpenRegister object API (register 11, ADR-022), the Aanbod + ArchiMate/AMEF export endpoints, and the Settings/cronjob endpoints. Self-contained and idempotent: setup seeds the objects it needs and teardown removes them. Authz tests use {{noAuthBase}} (127.0.0.1) for cookie isolation.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "auth": {

@@ -169,15 +169,17 @@ jobs:
       # `app` is `integriq`, verified in its appinfo/info.xml on `development`
       # on 2026-09-14.
       additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"},{"repo":"ConductionNL/integriq","app":"integriq","ref":"development"}]'
-      # Newman disabled: tests/magic-mapper-import.postman_collection.json was
-      # written against a dev env with URL rewriting + a fixed disk layout — it
-      # hits bare paths like `/configurations` and uploads files from
-      # `/var/www/html/custom_apps/openregister/...`, neither of which exists on
-      # the CI runner (NC lives under `server/apps/`, no rewrite → `/index.php/...`).
-      # Re-enable after the collection is rewritten to the CI base_url/paths +
-      # a seed step provisions the `stackiq` register/`module` schema.
-      enable-newman: false
-      newman-collection-path: "tests"
+      # Newman ON (7 Dec 2026): the collections in tests/postman/ call every
+      # route in appinfo/routes.php as admin, as a non-admin and anonymously,
+      # and seed nothing they do not create themselves (tests/postman/README.md).
+      # The seed is the same ci-seed.sh the Playwright job runs: it imports the
+      # stackiq register over the admin API, which the success paths (facets,
+      # CSV exports, organisation reports) read. The step's cwd is the server
+      # root. The two older collections stay outside this path with their
+      # `@newman exclude` reason: they target a dev container's disk layout.
+      enable-newman: true
+      newman-collection-path: "tests/postman"
+      newman-seed-command: 'bash apps/stackiq/tests/e2e/ci-seed.sh'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
@@ -202,23 +204,6 @@ jobs:
       # schemas, or the app's own register→schema mapping still aren't there.
       # cwd for this step is the Nextcloud server root.
       playwright-seed-command: 'bash apps/stackiq/tests/e2e/ci-seed.sh'
-
-      # Integration Tests (Newman) stays OFF here, deliberately. The
-      # `enable-newman: false` further up is not a default nobody chose: it
-      # records that the collection's requests hard-code
-      # `/var/www/html/custom_apps/openregister/...` paths that do not exist on
-      # a CI runner (Nextcloud lives under `server/apps/`, no rewrite), and that
-      # it assumes a seeded `stackiq` register / `module` schema. Turning
-      # it on would produce a guaranteed red whose cause is already written
-      # down. Flipped back on in the commit that rewrites the collection to the
-      # CI base_url and adds the seed step.
-      #
-      # Noted while checking this, because it is the kind of thing that reads as
-      # working when it is not: the validator counts collections RECURSIVELY
-      # (`find`) while the run step globs them FLAT (`for collection in
-      # *.postman_collection.json` after `cd`). A `newman-collection-path` that
-      # only satisfies the validator passes validation and then runs nothing.
-      # The configured `tests` path does satisfy both here.
 
       # ── Frontend Check legs ──────────────────────────────────────────────
       # `frontend-checks` defaults to `[]`, and an empty list means the shared
