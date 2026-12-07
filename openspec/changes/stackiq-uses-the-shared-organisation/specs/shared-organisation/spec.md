@@ -150,3 +150,12 @@ the record that stores it.
 - **GIVEN** a joined organisation record
 - **WHEN** it is split
 - **THEN** the catalogue facts form the profile half, everything else the identity half, and the metadata is in neither.
+
+#### Scenario: The organisation pages read the shared organisation
+
+- **GIVEN** the organisation lookup resolves to `nc-organisation`
+- **WHEN** the app's page loads
+- **THEN** the Organisations index, the organisation page, the Dashboard's organisation count and the organisation lookups in columns read the `directory` register and `nc-organisation`
+- **AND** the index does not filter on `status`, which the shared organisation does not carry
+- **AND** the organisation page shows the identity facet with the organisation's profile beside it
+- **AND** while organisations are local the pages are exactly as the manifest declares them.

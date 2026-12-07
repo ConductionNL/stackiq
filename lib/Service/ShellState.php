@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Kernel\AppIdentity;
+use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\IConfig;
 use OCP\IUser;
 
@@ -33,7 +34,9 @@ use OCP\IUser;
  * Dashboard's catalogue tables count), and for a signed-in user
  * `walkthrough_preferences` (`{seen, progress}`, the two walkthrough
  * preferences nextcloud-vue's CnAppRoot otherwise asks `GET
- * /api/preferences/{key}` for). With them on the page the shell sends no
+ * /api/preferences/{key}` for), and once organisations are OpenRegister's
+ * shared organisation `organisation_source` (the register and schema ids the
+ * organisation pages then read). With them on the page the shell sends no
  * request of its own before the page's content.
  *
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
@@ -54,12 +57,14 @@ final class ShellState {
 	 * @param ShellOrganisations|null $organisations Lists the user's organisations
 	 * @param ShellCatalogue|null     $catalogue     Describes the catalogue register
 	 * @param IConfig|null            $config        Holds the per-user preferences
+	 * @param CatalogueLocator|null   $locator       Tells where organisations live
 	 */
 	public function __construct(
 		private readonly ShellPermissions $permissions,
 		private readonly ?ShellOrganisations $organisations = null,
 		private readonly ?ShellCatalogue $catalogue = null,
 		private readonly ?IConfig $config = null,
+		private readonly ?CatalogueLocator $locator = null,
 	) {
 	}//end __construct()
 
@@ -84,6 +89,11 @@ final class ShellState {
 			$state['catalogue'] = $this->catalogue->describe();
 		}
 
+		$organisationSource = $this->organisationSource();
+		if ($organisationSource !== null) {
+			$state['organisation_source'] = $organisationSource;
+		}
+
 		if ($this->config !== null && $user !== null) {
 			$state['walkthrough_preferences'] = [
 				'seen'     => $this->preference(user: $user, key: self::WALKTHROUGH_KEY),
@@ -93,6 +103,24 @@ final class ShellState {
 
 		return $state;
 	}//end forUser()
+
+	/**
+	 * The shared organisation's register and schema ids, or null while organisations are local.
+	 *
+	 * A failed lookup counts as local: the pages then keep reading this app's
+	 * own `organization` schema, as they did before.
+	 *
+	 * @return array{register: int, schema: int}|null The ids, or null.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationSource(): ?array {
+		try {
+			return $this->locator?->sharedOrganisationSource();
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end organisationSource()
 
 	/**
 	 * A stored preference as `GET /api/preferences/{key}` answers it: the value, or null when unset.

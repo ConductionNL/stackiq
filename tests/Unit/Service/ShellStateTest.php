@@ -24,6 +24,7 @@ use OCA\Stackiq\Service\ShellCatalogue;
 use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
 use OCA\Stackiq\Service\ShellState;
+use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -149,4 +150,30 @@ class ShellStateTest extends TestCase {
 		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions, config: $this->createMock(IConfig::class)))->forUser(user: null));
 		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions))->forUser(user: $this->createMock(IUser::class)));
 	}//end testNoUserCarriesNoWalkthroughPreferences()
+	/**
+	 * Once organisations are the shared organisation the page carries its ids as
+	 * `organisation_source`; while they are local, or the lookup fails, it carries nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testTheOrganisationSourceOnlyOnceOrganisationsAreShared(): void {
+		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+
+		$shared = $this->createMock(originalClassName: CatalogueLocator::class);
+		$shared->method('sharedOrganisationSource')->willReturn(['register' => 5, 'schema' => 777]);
+		$state = (new ShellState(permissions: $permissions, locator: $shared))->forUser(user: null);
+		$this->assertSame(expected: ['register' => 5, 'schema' => 777], actual: $state['organisation_source']);
+
+		$local = $this->createMock(originalClassName: CatalogueLocator::class);
+		$local->method('sharedOrganisationSource')->willReturn(null);
+		$localState = (new ShellState(permissions: $permissions, locator: $local))->forUser(user: null);
+		$this->assertSame(expected: ['permissions' => []], actual: $localState);
+
+		$failing = $this->createMock(originalClassName: CatalogueLocator::class);
+		$failing->method('sharedOrganisationSource')->willThrowException(new \RuntimeException('no OpenRegister'));
+		$failingState = (new ShellState(permissions: $permissions, locator: $failing))->forUser(user: null);
+		$this->assertSame(expected: ['permissions' => []], actual: $failingState);
+	}//end testTheOrganisationSourceOnlyOnceOrganisationsAreShared()
 }//end class

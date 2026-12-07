@@ -361,4 +361,24 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 	}//end testWithoutOpenRegisterTheProjectionIsNotConsulted()
 
+	/**
+	 * The organisation pages read the shared organisation's register and schema
+	 * once organisations resolve to it, and nothing while they are local.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testThePagesSourceIsTheSharedOrganisationOnlyOnceOrganisationsAreShared(): void {
+		$shared = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
+		$this->assertSame(expected: ['register' => 5, 'schema' => 777], actual: $shared->sharedOrganisationSource());
+
+		$local = $this->makeService(localSchemaId: '39', projectionId: 777, directoryId: 5);
+		$this->assertNull(actual: $local->sharedOrganisationSource(), message: 'a local schema keeps the pages on this app');
+
+		$noDirectory = $this->makeService(localSchemaId: null, projectionId: 777);
+		$this->assertNull(actual: $noDirectory->sharedOrganisationSource(), message: 'no register serves the projection');
+
+	}//end testThePagesSourceIsTheSharedOrganisationOnlyOnceOrganisationsAreShared()
+
 }//end class

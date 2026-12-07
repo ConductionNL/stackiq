@@ -42,6 +42,7 @@ import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import registry from './registry.js'
 import { routesFromManifest } from './router.js'
+import { pointOrganisationPages, readOrganisationSource } from './utils/organisationSource.js'
 
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
 // Library CSS: templates/index.php links css/nextcloud-vue.css (LibraryStylesheetCopy in
@@ -229,10 +230,14 @@ function routerBase() {
  * @spec openspec/specs/softwarecatalog-manifest-v1/spec.md
  */
 async function bootstrap() {
-	const { manifest: resolvedManifest } = await resolveManifestSentinels(
+	const { manifest: sentinelManifest } = await resolveManifestSentinels(
 		mergedManifest,
 		'stackiq',
 	)
+	// Once organisations are OpenRegister's shared organisation, the
+	// organisation pages read it instead of this app's `organization` schema
+	// (stackiq-uses-the-shared-organisation 4.3). Unchanged while they are local.
+	const resolvedManifest = pointOrganisationPages(sentinelManifest, readOrganisationSource())
 
 	const router = createRouter({
 		// History mode: clean path URLs and working deep-links
