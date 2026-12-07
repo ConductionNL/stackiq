@@ -4448,7 +4448,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					'organizationsProcessed' => $syncResults['organizationsProcessed'],
 					'entitiesCreated' => $syncResults['entitiesCreated'],
 					'entitiesUpdated' => $syncResults['entitiesUpdated'],
-					'usersCreated' => $syncResults['usersCreated'],
+					'usersCreated' => ($syncResults['usersCreated'] ?? 0),
 					'errorCount' => count($syncResults['errors']),
 				]
 			);
