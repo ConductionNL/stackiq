@@ -85,7 +85,7 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return array<string, mixed> The run.
 	 */
 	private function ensureRun(OrganizationSyncService $service): array {
-		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
 		$organisation->method('getUuid')->willReturn('org-1');
 		$organisation->method('getObject')->willReturn(['name' => 'Gemeente A']);
 
@@ -98,7 +98,7 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRunCarriesTheProfilesStatus(): void {
-		$reader = $this->createMock(OrganisationProfileReader::class);
+		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
 		$reader->expects($this->once())->method('joinObject')->with('org-1', ['name' => 'Gemeente A'])
 			->willReturn(['name' => 'Gemeente A', 'status' => 'Concept']);
 

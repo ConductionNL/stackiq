@@ -68,7 +68,7 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function entity(string $uuid, int $register, int $schema, array $data): ObjectEntity {
-		$entity = $this->createMock(ObjectEntity::class);
+		$entity = $this->createMock(originalClassName: ObjectEntity::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getSchema')->willReturn((string) $schema);
 		$entity->method('getRegister')->willReturn((string) $register);
@@ -85,17 +85,32 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 	 * @return StackiqEventListener
 	 */
 	private function listener(array $profiles, bool $shared = true): StackiqEventListener {
-		$settings = $this->createMock(SettingsServiceInterface::class);
+		$settings = $this->createMock(originalClassName: SettingsServiceInterface::class);
+		$schemas  = ['organization' => 20, 'contactPerson' => 21, 'usage' => 22];
+		$register = 2;
+		$target   = null;
+		if ($shared === true) {
+			$schemas['organization'] = 30;
+			$register = 9;
+			$target   = ['register' => 2, 'schema' => 40];
+		}
+
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
-			static fn (string $type): ?int => ['organization' => ($shared === true ? 30 : 20), 'contactPerson' => 21, 'usage' => 22][$type] ?? null
+			static fn (string $type): ?int => ($schemas[$type] ?? null)
 		);
 		$settings->method('getRegisterIdForObjectType')->willReturnCallback(
-			static fn (string $type): ?int => ($type === 'organization' && $shared === true ? 9 : 2)
+			static function (string $type) use ($register): int {
+				if ($type === 'organization') {
+					return $register;
+				}
+
+				return 2;
+			}
 		);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '2', 'organisatie_schema' => '20']);
 
-		$reader = $this->createMock(OrganisationProfileReader::class);
-		$reader->method('profileTarget')->willReturn($shared === true ? ['register' => 2, 'schema' => 40] : null);
+		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader->method('profileTarget')->willReturn($target);
 		$reader->method('join')->willReturnCallback(
 			static function (array $organisations) use ($profiles, $shared): array {
 				if ($shared === false) {
@@ -114,7 +129,7 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 			}
 		);
 
-		$sync = $this->createMock(OrganizationSyncServiceInterface::class);
+		$sync = $this->createMock(originalClassName: OrganizationSyncServiceInterface::class);
 		$sync->method('processSpecificOrganization')->willReturnCallback(
 			function (ObjectEntity $organisation): array {
 				$this->synced[] = $organisation->getUuid();
@@ -147,16 +162,16 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 
 		$services  = [
 			SettingsServiceInterface::class          => $settings,
-			ContactpersoonServiceInterface::class    => $this->createMock(ContactpersoonServiceInterface::class),
+			ContactpersoonServiceInterface::class    => $this->createMock(originalClassName: ContactpersoonServiceInterface::class),
 			OrganizationSyncServiceInterface::class  => $sync,
 			OrganisationProfileReader::class         => $reader,
 			'OCA\OpenRegister\Service\ObjectService' => $objects,
 			\Psr\Log\LoggerInterface::class          => new NullLogger(),
 		];
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => $services[$id]);
 
-		return new StackiqEventListener($container);
+		return new StackiqEventListener(container: $container);
 	}//end listener()
 
 	/**
@@ -204,7 +219,8 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 				$this->entity(uuid: 'p-1', register: 2, schema: 40, data: $active)
 			)
 		);
-		$listener->handle(new ObjectCreatedEvent($this->entity(uuid: 'p-2', register: 2, schema: 40, data: ['organization' => 'org-2', 'status' => 'Concept'])));
+		$concept = ['organization' => 'org-2', 'status' => 'Concept'];
+		$listener->handle(new ObjectCreatedEvent($this->entity(uuid: 'p-2', register: 2, schema: 40, data: $concept)));
 		$listener->handle(new ObjectCreatedEvent($this->entity(uuid: 'p-3', register: 2, schema: 40, data: ['status' => 'Active'])));
 
 		$this->assertSame(expected: ['org-1'], actual: $this->synced);
@@ -249,7 +265,8 @@ class StackiqEventListenerSharedOrganisationTest extends TestCase {
 	public function testLocalOrganisationsKeepReadingTheirOwnStatus(): void {
 		$listener = $this->listener(profiles: [], shared: false);
 
-		$listener->handle(new ObjectCreatedEvent($this->entity(uuid: 'p-1', register: 2, schema: 40, data: ['organization' => 'org-1', 'status' => 'Active'])));
+		$profile  = ['organization' => 'org-1', 'status' => 'Active'];
+		$listener->handle(new ObjectCreatedEvent($this->entity(uuid: 'p-1', register: 2, schema: 40, data: $profile)));
 		$listener->handle(
 			new ObjectUpdatedEvent(
 				$this->entity(uuid: 'org-2', register: 2, schema: 20, data: ['status' => 'Active']),
