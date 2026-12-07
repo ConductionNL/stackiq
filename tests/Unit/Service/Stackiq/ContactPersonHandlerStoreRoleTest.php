@@ -109,20 +109,30 @@ class ContactPersonHandlerStoreRoleTest extends TestCase {
 		self::assertSame('eva.dewit', $username);
 	}
 
+	/**
+	 * Without an email and with an incomplete name the username is 'user' plus a timestamp.
+	 *
+	 * @return void
+	 */
 	public function testWithoutEmailOrNamesTheUsernameFallsBackToATimestamp(): void {
 		$before = time();
 		$username = $this->handler->generateUsernameFromContactData(['voornaam' => '', 'achternaam' => 'Dijk']);
 
-		self::assertMatchesRegularExpression('/^user\d+$/', $username);
-		self::assertGreaterThanOrEqual($before, (int) substr($username, 4));
+		self::assertMatchesRegularExpression(pattern: '/^user\d+$/', string: $username);
+		self::assertGreaterThanOrEqual(expected: $before, actual: (int) substr(string: $username, offset: 4));
 	}
 
+	/**
+	 * An empty username or one with a space is rejected; a dotted name is accepted.
+	 *
+	 * @return void
+	 */
 	public function testAnEmptyUsernameIsNeverValid(): void {
 		$isValid = new \ReflectionMethod(ContactPersonHandler::class, 'isValidUsername');
 		$isValid->setAccessible(true);
 
-		self::assertFalse($isValid->invoke($this->handler, ''));
-		self::assertFalse($isValid->invoke($this->handler, 'anna dijk'));
-		self::assertTrue($isValid->invoke($this->handler, 'anna.dijk'));
+		self::assertFalse(condition: $isValid->invoke($this->handler, ''));
+		self::assertFalse(condition: $isValid->invoke($this->handler, 'anna dijk'));
+		self::assertTrue(condition: $isValid->invoke($this->handler, 'anna.dijk'));
 	}
 }
