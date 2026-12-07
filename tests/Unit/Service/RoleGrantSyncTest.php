@@ -453,6 +453,44 @@ final class RoleGrantSyncTest extends TestCase {
 	}//end testRevokeIfUnderivedTouchesOnlyThatRole()
 
 	/**
+	 * An organisation given with its type needs no lookup; one given by id (as a
+	 * reference object) is looked up; anything else gives no organisation role,
+	 * and roles that are not a list count as none.
+	 *
+	 * @return void
+	 */
+	public function testTheOrganisationTypeIsTakenFromTheContactOrLookedUp(): void {
+		$this->roleGroupsExist();
+		$sync = $this->sync();
+		$this->objectService->expects($this->once())->method('find');
+
+		$this->assertSame(expected: ['Aanbod-beheerder'], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => ['type' => 'Community']]));
+		$this->assertSame(expected: ['Gebruik-beheerder'], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organization' => ['uuid' => self::ORG]]));
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => 5, 'roles' => 'VNG-raadpleger']));
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => ['name' => 'no id'], 'roles' => [7, 'unknown role']]));
+	}//end testTheOrganisationTypeIsTakenFromTheContactOrLookedUp()
+
+	/**
+	 * A contact person found as a plain row is read too; a row that is neither
+	 * an entity nor an array counts as no contact person.
+	 *
+	 * @return void
+	 */
+	public function testTheContactPersonIsReadFromAPlainRow(): void {
+		$this->roleGroupsExist();
+		$sync = $this->sync();
+		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
+			[['username' => 'ann', 'roles' => ['VNG-raadpleger']]],
+			['not a row'],
+			[]
+		);
+
+		$this->assertSame(expected: ['VNG-raadpleger'], actual: $sync->rolesFor(user: $this->user()));
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user()));
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user()));
+	}//end testTheContactPersonIsReadFromAPlainRow()
+
+	/**
 	 * The given id while the register is configured, otherwise none.
 	 *
 	 * @param int|null $id The register or schema id.
