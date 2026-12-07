@@ -560,6 +560,109 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 	}//end testAFailedDepublicationIsCritical()
 
 	/**
+	 * A version without a module reference reads nothing and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAVersionWithoutAModuleIsLeftAlone(): void {
+		$service = $this->service();
+		$this->objects->expects($this->never())->method('find');
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$version = self::entity(
+			uuid: 'v-1',
+			schema: '46',
+			data: ['module' => ['name' => 'no id'], 'modulePublicationDate' => '2026-09-01T00:00:00+00:00']
+		);
+		$this->assertSame(expected: 0, actual: $service->versionSaved(version: $version), message: 'its own publication is kept');
+	}//end testAVersionWithoutAModuleIsLeftAlone()
+
+	/**
+	 * A version whose module cannot be read follows an empty module: its publication is cleared,
+	 * so it never stays public on a module nobody can see. The module is read by the uuid of an object reference.
+	 *
+	 * @return void
+	 */
+	public function testAVersionOfAnUnreadableModuleIsCleared(): void {
+		$service = $this->service();
+		$this->objects->expects($this->once())->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: ['id' => 'm-1']))
+			->willThrowException(new DoesNotExistException('gone'));
+		$this->objects->expects($this->once())->method('saveObject')->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => $this->callback(
+					callback: static fn (array $data): bool => $data['modulePublicationDate'] === null && $data['moduleRegisteredBy'] === null
+				),
+			]));
+
+		$version = self::entity(
+			uuid: 'v-1',
+			schema: '46',
+			data: ['module' => ['uuid' => 'm-1'], 'modulePublicationDate' => '2026-09-01T00:00:00+00:00', 'moduleRegisteredBy' => 'Supplier']
+		);
+		$this->assertSame(expected: 1, actual: $service->versionSaved(version: $version));
+	}//end testAVersionOfAnUnreadableModuleIsCleared()
+
+	/**
+	 * Without OpenRegister's ObjectService a saved version writes nothing; the lookup failure is a debug line.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterAVersionWritesNothing(): void {
+		$service   = $this->service();
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('not bound'));
+		$this->logger->expects($this->once())->method('debug')->with(
+			'ModuleVersionPublicationService: ObjectService not resolvable',
+			['error' => 'not bound']
+		);
+		$service = new ModuleVersionPublicationService(
+			settingsService: $this->settings,
+			container: $container,
+			logger: $this->logger,
+			jobList: $this->jobList
+		);
+
+		$this->assertSame(expected: 0, actual: $service->versionSaved(version: self::entity(uuid: 'v-1', schema: '46', data: ['module' => 'm-1'])));
+	}//end testWithoutOpenRegisterAVersionWritesNothing()
+
+	/**
+	 * A container that hands back something other than an ObjectService counts as no OpenRegister.
+	 *
+	 * @return void
+	 */
+	public function testAWrongServiceCountsAsNoOpenRegister(): void {
+		$this->service();
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn(new \stdClass());
+		$service = new ModuleVersionPublicationService(
+			settingsService: $this->settings,
+			container: $container,
+			logger: $this->logger,
+			jobList: $this->jobList
+		);
+
+		$this->assertSame(expected: 0, actual: $service->versionSaved(version: self::entity(uuid: 'v-1', schema: '46', data: ['module' => 'm-1'])));
+	}//end testAWrongServiceCountsAsNoOpenRegister()
+
+	/**
+	 * Rows of a version page that are not entities are skipped by the backfill, neither written nor failed.
+	 *
+	 * @return void
+	 */
+	public function testTheBackfillSkipsRowsThatAreNotVersions(): void {
+		$service = $this->service();
+		$this->objects->method('searchObjects')->willReturn(
+			[['module' => 'm-1'], 'junk', self::entity(uuid: 'v-1', schema: '46', data: ['module' => 'm-1'])]
+		);
+		$this->objects->expects($this->once())->method('saveObject');
+
+		$this->assertSame(
+			expected: ['written' => 1, 'failed' => 0],
+			actual: $service->backfillModule(module: self::entity(uuid: 'm-1', schema: '43', data: ['registeredBy' => 'Supplier']))
+		);
+	}//end testTheBackfillSkipsRowsThatAreNotVersions()
+
+	/**
 	 * The backfill hears how many versions or searches failed, so it can tell a full pass from a partial one.
 	 *
 	 * @return void
