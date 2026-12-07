@@ -513,7 +513,7 @@ class GroupHandler {
 			}
 
 			// Check for invalid characters.
-			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === true) {
+			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
 				$results['invalid'][] = $groupName;
 				$results['errors'][] = "Group name '{$groupName}' contains invalid characters";
 				continue;
