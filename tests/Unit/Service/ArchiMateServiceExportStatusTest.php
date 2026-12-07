@@ -186,7 +186,8 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 	/**
 	 * The organisation export looks the organisation up, searches its gebruik,
-	 * modules and deelnames, and names the file after the organisation.
+	 * modules and deelnames, adds every module of the register for the
+	 * deelnames, and names the file after the organisation.
 	 *
 	 * @return void
 	 */
@@ -224,7 +225,8 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],
-				[['n' => 2]],
+				// The organisation's modules plus every module of the register, which the deelnames point at.
+				[['n' => 2], ['n' => 4]],
 				[['n' => 3]],
 				['deelnames' => true],
 				[]
@@ -248,6 +250,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 				['@self' => ['register' => 5, 'schema' => 7, 'organisation' => 'org-uuid'], '_limit' => 10000],
 				['@self' => ['register' => 5, 'schema' => 9, 'organisation' => 'org-uuid'], '_limit' => 10000],
 				['@self' => ['register' => 5, 'schema' => 7], 'participants' => 'org-uuid', '_limit' => 10000],
+				['@self' => ['register' => 5, 'schema' => 9], '_limit' => 10000],
 			],
 			$queries
 		);
