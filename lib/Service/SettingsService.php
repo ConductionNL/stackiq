@@ -1237,17 +1237,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 						// https://github.com/ConductionNL/openregister/issues/2072 (filed with the
 						// full mechanism) — do not attempt to de-duplicate rows or change lookup
 						// behavior from this app; the fix belongs in OpenRegister.
-						// A migrated instance (stackiq-uses-the-shared-organisation 4.4) keeps its
-						// organisations on OpenRegister's shared projection: the shipped seed
-						// organisations are not written back into a re-created local schema.
-						$importData = $softwareCatalogSettings;
-						if ($this->catalogue->organisationRetired() === true) {
-							$importData = self::withoutRetiredOrganisationSeeds(settings: $importData);
-						}
-
 						$importResult = $configurationService->importFromApp(
 							appId: $appId,
-							data: $importData,
+							data: $this->importData(settings: $softwareCatalogSettings),
 							version: $configVersion,
 							force: $effectiveForce
 						);
@@ -1306,6 +1298,26 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to load settings: ' . $e->getMessage());
 		}//end try
 	}//end loadSettings()
+
+	/**
+	 * The register as it is imported on this instance.
+	 *
+	 * A migrated instance (stackiq-uses-the-shared-organisation 4.4) keeps its
+	 * organisations on OpenRegister's shared projection: the shipped seed
+	 * organisations are not written back into a re-created local schema.
+	 *
+	 * @param array<string, mixed> $settings The merged register.
+	 *
+	 * @return array<string, mixed> The register to import.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 */
+	private function importData(array $settings): array {
+		if ($this->catalogue->organisationRetired() === true) {
+			return self::withoutRetiredOrganisationSeeds(settings: $settings);
+		}
+
+		return $settings;
+	}//end importData()
 
 	/**
 	 * The register without the seed objects of the retired `organization` schema.

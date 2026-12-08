@@ -351,9 +351,9 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
 
 		$this->assertSame(
-			777,
-			$service->getSchemaIdForObjectType('organization'),
-			'a configured schema that no longer exists must give way to the projection'
+			expected: 777,
+			actual: $service->getSchemaIdForObjectType(objectType: 'organization'),
+			message: 'a configured schema that no longer exists must give way to the projection'
 		);
 
 	}//end testAPrunedLocalSchemaResolvesToTheProjection()
