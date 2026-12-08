@@ -80,10 +80,10 @@
       }
     ],
     "component": {
-      "bom-ref": "conductionnl/stackiq-dev-main",
+      "bom-ref": "conductionnl/stackiq-1.0.0.0",
       "type": "application",
       "name": "stackiq",
-      "version": "dev-main",
+      "version": "1.0.0",
       "group": "conductionnl",
       "description": "Quickly build data registers based on schema.json",
       "author": "Conduction b.v.",
@@ -94,16 +94,8 @@
           }
         }
       ],
-      "purl": "pkg:composer/conductionnl/stackiq@dev-main",
+      "purl": "pkg:composer/conductionnl/stackiq@1.0.0",
       "properties": [
-        {
-          "name": "cdx:composer:package:distReference",
-          "value": "6f520d572d45fa285d134471a6b0e4577c37a6af"
-        },
-        {
-          "name": "cdx:composer:package:sourceReference",
-          "value": "6f520d572d45fa285d134471a6b0e4577c37a6af"
-        },
         {
           "name": "cdx:composer:package:type",
           "value": "library"
@@ -29948,7 +29940,7 @@
       ]
     },
     {
-      "ref": "conductionnl/stackiq-dev-main",
+      "ref": "conductionnl/stackiq-1.0.0.0",
       "dependsOn": [
         "adbario/php-dot-notation-3.6.0.0",
         "react/event-loop-1.6.0.0",
