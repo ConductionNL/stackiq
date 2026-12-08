@@ -17,6 +17,8 @@
 
 ---
 
+Mirror: https://codeberg.org/Conduction/stackiq (read-only; work and issues on GitHub)
+
 Stackiq brings structured software portfolio management to Nextcloud. Register the applications, modules, and connections (koppelingen) that make up your organization's IT landscape, manage contacts and organizations, and synchronize catalog data across a federated open data network — all aligned with Dutch GEMMA standards.
 
 It integrates with [OpenRegister](https://github.com/ConductionNL/openregister) for data storage and automatic user provisioning, turning register contacts into Nextcloud accounts with role-based group membership.
