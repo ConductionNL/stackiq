@@ -1239,7 +1239,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 						// behavior from this app; the fix belongs in OpenRegister.
 						$importResult = $configurationService->importFromApp(
 							appId: $appId,
-							data: $softwareCatalogSettings,
+							data: $this->importData(settings: $softwareCatalogSettings),
 							version: $configVersion,
 							force: $effectiveForce
 						);
@@ -1298,6 +1298,64 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to load settings: ' . $e->getMessage());
 		}//end try
 	}//end loadSettings()
+
+	/**
+	 * The register as it is imported on this instance.
+	 *
+	 * A migrated instance (stackiq-uses-the-shared-organisation 4.4) keeps its
+	 * organisations on OpenRegister's shared projection: the shipped seed
+	 * organisations are not written back into a re-created local schema.
+	 *
+	 * @param array<string, mixed> $settings The merged register.
+	 *
+	 * @return array<string, mixed> The register to import.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 */
+	private function importData(array $settings): array {
+		if ($this->catalogue->organisationRetired() === true) {
+			return self::withoutRetiredOrganisationSeeds(settings: $settings);
+		}
+
+		return $settings;
+	}//end importData()
+
+	/**
+	 * The register without the seed objects of the retired `organization` schema.
+	 *
+	 * Once an instance has adopted its organisations into OpenRegister and pruned
+	 * the local schema, a register import must not seed the shipped organisations
+	 * into a re-created local schema: they would be a second, stale copy beside
+	 * the shared organisations. The schema itself stays in the register, because
+	 * seventeen properties of other schemas `$ref` it; organisation lookups no
+	 * longer resolve to it (CatalogueLocator::organisationRetired()).
+	 *
+	 * @param array<string, mixed> $settings The merged register.
+	 *
+	 * @return array<string, mixed> The register without organisation seed objects.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 */
+	public static function withoutRetiredOrganisationSeeds(array $settings): array {
+		$objects = ($settings['components']['objects'] ?? null);
+		if (is_array($objects) === false) {
+			return $settings;
+		}
+
+		$isList = array_is_list($objects);
+		$kept = array_filter(
+			$objects,
+			static function ($object): bool {
+				return (is_array($object) === false
+					|| (($object['@self']['schema'] ?? null) !== 'organization'));
+			}
+		);
+
+		if ($isList === true) {
+			$kept = array_values($kept);
+		}
+
+		$settings['components']['objects'] = $kept;
+		return $settings;
+	}//end withoutRetiredOrganisationSeeds()
 
 	/**
 	 * Computes the content-derived import version passed to

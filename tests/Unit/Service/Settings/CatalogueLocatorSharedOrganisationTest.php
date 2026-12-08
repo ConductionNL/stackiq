@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
+use OCA\Stackiq\Service\Settings\SharedOrganisationSchema;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +46,13 @@ use Psr\Log\LoggerInterface;
 class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 	/**
+	 * App-config values the service under test wrote.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $stored = [];
+
+	/**
 	 * Build a CatalogueLocator whose config carries the given organisation
 	 * schema id, and whose container answers with a schema mapper (or throws).
 	 *
@@ -57,6 +65,10 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 * @param int|null    $directoryId   The id of OpenRegister's `directory`
 	 *                                   register, or null for a register
 	 *                                   mapper that throws.
+	 * @param string|null $prunedId      A configured schema id that no
+	 *                                   longer exists, or null.
+	 * @param bool        $retired       Whether the instance is already
+	 *                                   recorded as migrated.
 	 *
 	 * @return CatalogueLocator The service under test.
 	 */
@@ -64,18 +76,35 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		?string $localSchemaId,
 		?int $projectionId,
 		bool $openRegister=true,
-		?int $directoryId=null
+		?int $directoryId=null,
+		?string $prunedId=null,
+		bool $retired=false
 	): CatalogueLocator {
 		$voorzieningen = ['register' => '11'];
 		if ($localSchemaId !== null) {
 			$voorzieningen['organisatie_schema'] = $localSchemaId;
 		}
 
+		$this->stored = [];
+		if ($retired === true) {
+			$this->stored[SharedOrganisationSchema::RETIRED_KEY] = 'true';
+		}
+
 		$config = $this->createMock(IAppConfig::class);
+		$config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value): bool {
+				$this->stored[$key] = $value;
+				return true;
+			}
+		);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default='') use ($voorzieningen): string {
 				if ($key === 'voorzieningen_config') {
 					return json_encode($voorzieningen);
+				}
+
+				if (array_key_exists(key: $key, array: $this->stored) === true) {
+					return $this->stored[$key];
 				}
 
 				return $default;
@@ -94,7 +123,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			function (string $id) use ($projectionId, $directoryId): object {
+			function (string $id) use ($projectionId, $directoryId, $prunedId): object {
 				if ($id === 'OCA\OpenRegister\Db\RegisterMapper') {
 					return $this->registerMapper(directoryId: $directoryId);
 				}
@@ -125,20 +154,25 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 					}
 				};
 
-				return new class($schema) {
+				return new class($schema, $prunedId) {
 
 					/**
-					 * @param object $schema The schema to answer with.
+					 * @param object      $schema   The schema to answer with.
+					 * @param string|null $prunedId An id that no longer exists, or null.
 					 */
-					public function __construct(private object $schema) {
+					public function __construct(private object $schema, private ?string $prunedId) {
 					}
 
 					/**
-					 * @param string $slug The slug looked up.
+					 * @param int|string $slug The id or slug looked up.
 					 *
 					 * @return object The schema.
 					 */
-					public function find(string $slug): object {
+					public function find(int|string $slug): object {
+						if ($this->prunedId !== null && (string)$slug === $this->prunedId) {
+							throw new \OCP\AppFramework\Db\DoesNotExistException('no such schema');
+						}
+
 						return $this->schema;
 					}
 				};
@@ -306,6 +340,26 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	}//end testALocalSchemaWinsOverTheProjection()
 
 	/**
+	 * After `prune-retired` the local schema is gone but its id is still in the
+	 * config; the lookup then lands on the shared projection, not on the
+	 * deleted id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	public function testAPrunedLocalSchemaResolvesToTheProjection(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
+
+		$this->assertSame(
+			expected: 777,
+			actual: $service->getSchemaIdForObjectType(objectType: 'organization'),
+			message: 'a configured schema that no longer exists must give way to the projection'
+		);
+
+	}//end testAPrunedLocalSchemaResolvesToTheProjection()
+
+	/**
 	 * With no local schema configured, which is a fresh install or one whose
 	 * local schema has been pruned after adoption, the lookup lands on the
 	 * shared projection instead of reading as "not configured".
@@ -380,5 +434,87 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		$this->assertNull(actual: $noDirectory->sharedOrganisationSource(), message: 'no register serves the projection');
 
 	}//end testThePagesSourceIsTheSharedOrganisationOnlyOnceOrganisationsAreShared()
+
+
+	/**
+	 * The first lookup that finds the configured schema gone records the
+	 * instance as migrated.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
+	 */
+	public function testAPrunedSchemaMarksTheInstanceAsMigrated(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
+
+		$this->assertSame(expected: 777, actual: $service->getSchemaIdForObjectType('organization'));
+		$this->assertSame(expected: 'true', actual: ($this->stored[SharedOrganisationSchema::RETIRED_KEY] ?? null));
+
+	}//end testAPrunedSchemaMarksTheInstanceAsMigrated()
+
+	/**
+	 * A register import asks before it runs: a pruned schema answers migrated
+	 * even when no lookup ran first.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
+	 */
+	public function testTheImportSeesAPrunedSchemaAsMigrated(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
+
+		$this->assertTrue(condition: $service->organisationRetired());
+		$this->assertSame(expected: 'true', actual: ($this->stored[SharedOrganisationSchema::RETIRED_KEY] ?? null));
+
+	}//end testTheImportSeesAPrunedSchemaAsMigrated()
+
+	/**
+	 * After a register import re-created the local schema (id 41, which
+	 * exists) and repointed the config, a migrated instance stays on the
+	 * projection.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-re-created-local-schema-does-not-take-organisations-back
+	 */
+	public function testARecreatedLocalSchemaDoesNotTakeOrganisationsBack(): void {
+		$service = $this->makeService(localSchemaId: '41', projectionId: 777, retired: true);
+
+		$this->assertTrue(condition: $service->organisationRetired());
+		$this->assertSame(expected: 777, actual: $service->getSchemaIdForObjectType('organization'));
+
+	}//end testARecreatedLocalSchemaDoesNotTakeOrganisationsBack()
+
+	/**
+	 * An existing local schema, or none at all, is not a migration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-fresh-or-un-migrated-instance-is-unchanged
+	 */
+	public function testAFreshOrUnmigratedInstanceIsNotMigrated(): void {
+		$unmigrated = $this->makeService(localSchemaId: '39', projectionId: 777);
+		$this->assertFalse(condition: $unmigrated->organisationRetired());
+		$this->assertSame(expected: 39, actual: $unmigrated->getSchemaIdForObjectType('organization'));
+		$this->assertArrayNotHasKey(key: SharedOrganisationSchema::RETIRED_KEY, array: $this->stored);
+
+		$fresh = $this->makeService(localSchemaId: null, projectionId: 777);
+		$this->assertFalse(condition: $fresh->organisationRetired());
+		$this->assertArrayNotHasKey(key: SharedOrganisationSchema::RETIRED_KEY, array: $this->stored);
+
+	}//end testAFreshOrUnmigratedInstanceIsNotMigrated()
+
+	/**
+	 * Without the projection a gone schema is not a migration: nothing to move to.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheProjectionAGoneSchemaIsNotAMigration(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: null);
+
+		$this->assertFalse(condition: $service->organisationRetired());
+		$this->assertArrayNotHasKey(key: SharedOrganisationSchema::RETIRED_KEY, array: $this->stored);
+
+	}//end testWithoutTheProjectionAGoneSchemaIsNotAMigration()
 
 }//end class

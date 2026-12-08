@@ -49,17 +49,10 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	private const OPENREGISTER_APP_ID = 'openregister';
 
 	/**
-	 * OpenRegister's shared organisation projection.
-	 *
-	 * `nc-` prefixed by OpenRegister so it cannot collide with a leaf app's own
-	 * `organization`, which has to keep working until every app has migrated.
-	 */
-	private const SHARED_ORGANISATION_SCHEMA = 'nc-organisation';
-
-	/**
 	 * The register OpenRegister serves the shared organisation projection from.
 	 */
 	private const SHARED_ORGANISATION_REGISTER = 'directory';
+
 
 	/**
 	 * Object type => key in the AMEF JSON config holding its schema id.
@@ -131,6 +124,9 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @var array<string, int|null>
 	 */
 	private array $registerIdCache = [];
+
+	/** @var SharedOrganisationSchema|null The shared organisation helper, built on first use. */
+	private ?SharedOrganisationSchema $sharedOrganisation = null;
 
 	/**
 	 * Constructor.
@@ -300,20 +296,17 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			$result = $this->voorzieningenSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
 		}
 
-		if ($result === null && $objectType === 'organization') {
-			$result = $this->organisationSchemaId(voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		if ($objectType === 'contactPerson' && $result === null) {
-			$schemaId = $voorzieningenConfig['contactpersoon_schema'];
-			if (empty($schemaId) === false) {
-				$result = (int)$schemaId;
-			}
+		if ($result === null) {
+			$result = $this->typeSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
 		}
 
 		// Fall back to generic configuration for backward compatibility (see legacyConfiguredId).
 		if ($result === null) {
 			$result = $this->legacyConfiguredId(configKey: "{$objectType}_schema");
+		}
+
+		if ($objectType === 'organization') {
+			$result = $this->sharedOrganisation()->resolve(configured: $result);
 		}
 
 		// Cache the result (even if null) to avoid repeated lookups.
@@ -323,6 +316,53 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return $result;
 	}//end getSchemaIdForObjectType()
+
+	/**
+	 * Whether this instance's organisations moved to the shared projection for good.
+	 *
+	 * @return bool Whether organisations are retired to the shared projection.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 */
+	public function organisationRetired(): bool {
+		$amefSchemaId = $this->amefJsonSchemaId(objectType: 'organization');
+		return $this->sharedOrganisation()->retired(amefSchemaId: $amefSchemaId, voorzieningenConfig: $this->getVoorzieningenConfig());
+	}//end organisationRetired()
+
+	/**
+	 * The shared organisation projection and the retirement of the local schema.
+	 *
+	 * @return SharedOrganisationSchema The helper, built once per locator.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	private function sharedOrganisation(): SharedOrganisationSchema {
+		return $this->sharedOrganisation ??= new SharedOrganisationSchema(
+			locator: $this,
+			config: $this->config,
+			container: $this->container,
+			logger: $this->logger
+		);
+	}//end sharedOrganisation()
+
+	/**
+	 * The schema id a type-specific voorzieningen key names (organisations fall back to the projection).
+	 *
+	 * @param string               $objectType          The object type.
+	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
+	 *
+	 * @return int|null The schema id.
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function typeSchemaId(string $objectType, array $voorzieningenConfig): ?int {
+		if ($objectType === 'organization') {
+			return $this->sharedOrganisation()->configuredOrShared(voorzieningenConfig: $voorzieningenConfig);
+		}
+
+		if ($objectType === 'contactPerson' && empty($voorzieningenConfig['contactpersoon_schema']) === false) {
+			return (int)$voorzieningenConfig['contactpersoon_schema'];
+		}
+
+		return null;
+	}//end typeSchemaId()
 
 	/**
 	 * The schema id the AMEF JSON config holds for an object type, or null.
@@ -389,53 +429,6 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return (int)$voorzieningenConfig[$voorzieningenKey];
 	}//end voorzieningenSchemaId()
-
-	/**
-	 * The organisation schema id from the local configuration, else the shared projection.
-	 *
-	 * `organisatie` and `organization` used to be two object types resolving
-	 * to two schemas. They are one now, so the two branches that handled them
-	 * separately are one branch — and the ORDER inverted with the merge:
-	 * `amef_organization_schema` points at the ArchiMate schema, which is the
-	 * one that was absorbed and is now retired, holding no rows. Preferring
-	 * it would resolve every organisation lookup to an empty schema, so the
-	 * merged voorzieningen schema wins and AMEF is the last local resort.
-	 *
-	 * The shared projection comes LAST, deliberately. The organisation is
-	 * OpenRegister's now — a schema slug is global per organisation, so this
-	 * app shipping its own `organization` is what collided with opencatalogi's
-	 * — and `nc-organisation` is the projection every app shares.
-	 *
-	 * But it resolves only when nothing local did. Putting it FIRST was the
-	 * obvious shape and the wrong one: the projection always exists, so it
-	 * would win on an instance that has not yet run
-	 * `openregister:organisations:adopt`, and that instance's rows still
-	 * live in the local schema. Every picker would come back empty with
-	 * nothing reporting why.
-	 *
-	 * This ordering needs no operator timing. An un-migrated instance keeps
-	 * resolving locally; a fresh install has no local schema and lands on the
-	 * projection; and once `prune-retired` has removed the local schema, so
-	 * does a migrated one.
-	 *
-	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
-	 *
-	 * @return int|null The schema id, or null when none resolves.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
-	 */
-	private function organisationSchemaId(array $voorzieningenConfig): ?int {
-		$schemaId = ($voorzieningenConfig['organisatie_schema'] ?? '');
-
-		if (empty($schemaId) === true) {
-			$schemaId = $this->config->getValueString(AppIdentity::APP_ID, 'amef_organization_schema', '');
-		}
-
-		if (empty($schemaId) === false) {
-			return (int)$schemaId;
-		}
-
-		return $this->sharedOrganisationSchemaId();
-	}//end organisationSchemaId()
 
 	/**
 	 * The id stored under a generic `<type>_schema` / `<type>_register` key, or null.
@@ -516,46 +509,6 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			]
 		);
 	}//end logSchemaLookup()
-
-	/**
-	 * The id of OpenRegister's shared organisation projection, or null.
-	 *
-	 * `nc-organisation` is a read-only virtual schema OpenRegister serves from
-	 * its always-available `directory` register, alongside `nc-user` and
-	 * `nc-group`. Every app can reference it, which is the point: this app
-	 * shipping its own `organization` schema is what collided with
-	 * opencatalogi's, since a schema slug is global per organisation.
-	 *
-	 * Resolved lazily and failing to null, because an OpenRegister too old to
-	 * carry the projection must fall through to this app's own schema rather
-	 * than resolving organisations to nothing.
-	 *
-	 * @return int|null The schema id, or null when it cannot be resolved.
-	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
-	 */
-	private function sharedOrganisationSchemaId(): ?int {
-		if ($this->isOpenRegisterInstalled() === false) {
-			return null;
-		}
-
-		try {
-			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
-			$schema = $schemaMapper->find(self::SHARED_ORGANISATION_SCHEMA);
-		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation projection is unavailable',
-				['error' => $e->getMessage()]
-			);
-			return null;
-		}
-
-		if ($schema === null) {
-			return null;
-		}
-
-		return (int)$schema->getId();
-	}//end sharedOrganisationSchemaId()
 
 	/**
 	 * The app-config key an object type's schema id is stored under.
@@ -693,7 +646,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sharedOrganisationRegisterId(): ?int {
-		$sharedSchemaId = $this->sharedOrganisationSchemaId();
+		$sharedSchemaId = $this->sharedOrganisation()->schemaId();
 		if ($sharedSchemaId === null || $this->getSchemaIdForObjectType(objectType: 'organization') !== $sharedSchemaId) {
 			return null;
 		}
