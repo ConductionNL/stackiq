@@ -196,6 +196,19 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       organization --apply`. The descriptor change alone removes nothing:
       `ImportHandler` unions schema ids.
   - 7 Dec 2026, laptop demo host (localhost-1; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, stackiq development ee3e8c65, zuiddrecht example set): dry runs only. `occ stackiq:organisations:profiles` refuses: 'The catalogOrganization schema is not imported yet: re-import the stackiq register first' (on a fresh install with the register imported by app:enable, so the first step cannot run as written). `occ openregister:organisations:adopt --register stackiq` would adopt 5 organisations, each dropping 16 properties Organisation has no column for (contactpersonen, contactsUid, deelnames, participants, registeredBy, publicationDate, ...). `prune-retired --app stackiq --slug organization` skips (5 objects). Not applied: openregister organisations-are-objects 5.2 (Ruben 7 Dec: build it) gives those properties a home first, and profiles must run before adopt.
+  - 8 Dec 2026, cloud sandbox (or-a3; NC 34.0.6 + PostgreSQL 16.16, OpenRegister main aa0b1bb9, stackiq development
+    5155a6e, 7 organisations: the 5 shipped plus 2 seeded). The whole sequence, applied. It needed three fixes:
+    (1) the profile schema was rejected on import (`dependent-values-unknown-property`), which is the laptop's
+    refusal above (#2569);
+    (2) `profiles --apply` failed for every Active organisation, refused by the lifecycle (#2570);
+    (3) after the prune, organisations resolved to the deleted schema id still in the config (#2571).
+    With all three: profiles 5 written / 0 failed, adopt 7 adopted / 0 failed, `prune-retired --apply --force`
+    7 objects removed (`--force`, because the adopted rows are still in the local table). The publication
+    listener then publishes the profile with a past publication date. OpenRegister's anonymous
+    `directory/nc-organisation` listing shows exactly that one.
+    STILL OPEN before a real run: the next register import (a settings load or an upgrade) re-creates an empty
+    local `organization` schema and repoints the config to it, so organisations resolve locally (empty) again.
+    DECISION (or-a3) in COORDINATOR-QUEUE.md: the import skips the retired slug once migrated.
 
 ⚠️ Step 4.4's first command reports every property Organisation has no column
 for, before it writes. An instance that uses them needs 4.2 landed first — they
