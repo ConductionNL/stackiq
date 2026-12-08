@@ -26,7 +26,7 @@
         "title": "Organisation profile",
         "x-schema-org": "schema:Organization",
         "description": "What the catalogue records about an organisation beyond its identity: its Contacts entry, contact persons, participations, collaboration type, catalogue status, publication dates, merge tombstone, registration details and ArchiMate round-trip XML. The identity facet is OpenRegister's shared organisation (nc-organisation), referenced by `organization`; this schema carries only the properties that projection has no column for.",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "icon": "OfficeBuildingOutline",
         "required": [
           "organization"
@@ -462,31 +462,7 @@
               "Operations organisation",
               "Archive service (regional)",
               "Administrative merger"
-            ],
-            "x-openregister-dependent-values": {
-              "controlledBy": "type",
-              "allowed": {
-                "Municipality": [],
-                "Supplier": [],
-                "Collaboration": [
-                  "Implementing organisation",
-                  "Social Domain collaboration",
-                  "Shared Service Center",
-                  "Environmental agency",
-                  "ICT (for example Shared Service Center)",
-                  "Municipal reorganisation (planned)",
-                  "Joint Arrangement (collaboration across multiple domains)",
-                  "Joint Arrangement",
-                  "DVO",
-                  "Central municipality arrangement",
-                  "Tax collaboration",
-                  "Operations organisation",
-                  "Archive service (regional)",
-                  "Administrative merger"
-                ],
-                "Community": []
-              }
-            }
+            ]
           },
           "registeredBy": {
             "description": "Technische property die wordt gebruikt voor RBAC-doeleinden (toegangsbeheer op basis van partijtype)",
