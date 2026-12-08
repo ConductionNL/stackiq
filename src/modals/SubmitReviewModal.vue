@@ -253,6 +253,7 @@ export default {
 		 * Thank the reviewer, tell the parent and close.
 		 *
 		 * @return {void}
+		 * @spec openspec/specs/catalog-ratings/spec.md
 		 */
 		confirmSubmitted() {
 			showSuccess(
