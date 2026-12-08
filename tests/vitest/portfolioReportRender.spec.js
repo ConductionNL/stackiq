@@ -118,7 +118,7 @@ describe('PortfolioReport rendering', () => {
 		const wrapper = await loaded(async () => ({ data: report }))
 
 		expect(wrapper.find('[data-testid="pr-truncated"]').text()).toBe(
-			'Showing the first 2 of 9 applications in use for this organisation — the report is bounded to protect performance.',
+			'Showing the first 2 of 9 applications in use for this organisation. The report is bounded to protect performance.',
 		)
 		expect(wrapper.find('.chart').text()).toBe('Tolerate,Invest,Migrate,Eliminate,Unclassified|0,2,0,0,0')
 		expect(wrapper.find('.plot').text()).toBe('3')

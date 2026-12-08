@@ -98,7 +98,7 @@
 				{{
 					t(
 						'stackiq',
-						'Showing the first {shown} of {total} applications in use for this organisation — the report is bounded to protect performance.',
+						'Showing the first {shown} of {total} applications in use for this organisation. The report is bounded to protect performance.',
 						{
 							shown: report.includedGebruiken,
 							total: report.totalGebruiken,

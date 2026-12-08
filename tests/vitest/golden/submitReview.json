@@ -24,7 +24,7 @@
 			],
 			[
 				"showSuccess",
-				"[Thank you — your review was submitted for moderation]"
+				"[Thank you. Your review was submitted for moderation]"
 			],
 			[
 				"emit",
@@ -61,7 +61,7 @@
 			],
 			[
 				"showSuccess",
-				"[Thank you — your review was submitted for moderation]"
+				"[Thank you. Your review was submitted for moderation]"
 			],
 			[
 				"emit",

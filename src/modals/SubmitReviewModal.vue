@@ -253,10 +253,11 @@ export default {
 		 * Thank the reviewer, tell the parent and close.
 		 *
 		 * @return {void}
+		 * @spec openspec/specs/catalog-ratings/spec.md
 		 */
 		confirmSubmitted() {
 			showSuccess(
-				t('stackiq', 'Thank you — your review was submitted for moderation'),
+				t('stackiq', 'Thank you. Your review was submitted for moderation'),
 			)
 			this.$emit('review-submitted')
 			this.closeModal()
