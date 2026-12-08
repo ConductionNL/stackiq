@@ -231,7 +231,7 @@ class OrganisationProfilesCommand extends Command {
 
 		unset($record['@self']);
 
-		$save = static fn (): mixed => $objectService->saveObject(
+		$save = static fn () => $objectService->saveObject(
 			object: array_merge($record, $write['data']),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
@@ -263,17 +263,18 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @param callable $operation The write.
 	 *
-	 * @return mixed What the write returned.
+	 * @return void
 	 */
-	private function keepingStates(callable $operation): mixed {
+	private function keepingStates(callable $operation): void {
 		$keeper = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesKeeperInterface';
 		try {
 			$scope = $this->container->get($keeper);
 		} catch (Throwable $e) {
-			return $operation();
+			$operation();
+			return;
 		}
 
-		return $scope->keepingStates($operation);
+		$scope->keepingStates($operation);
 	}//end keepingStates()
 
 	/**
