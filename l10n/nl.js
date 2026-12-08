@@ -726,7 +726,7 @@ OC.L10N.register(
         "BBN2": "BBN2",
         "BBN3": "BBN3",
         "Without DPIA (BBN2+)": "Zonder DPIA (BBN2+)",
-        "The most recent register import did not fully reach OpenRegister — some schemas or object types could not be verified. Re-run the import or check the server log for details.": "De meest recente registerimport heeft OpenRegister niet volledig bereikt — sommige schema's of objecttypen konden niet worden geverifieerd. Voer de import opnieuw uit of controleer het serverlogboek voor details.",
+        "The most recent register import did not fully reach OpenRegister — some schemas or object types could not be verified. Re-run the import or check the server log for details.": "De meest recente registerimport heeft OpenRegister niet volledig bereikt. Sommige schema's of objecttypen konden niet worden geverifieerd. Voer de import opnieuw uit of controleer het serverlogboek voor details.",
         "Suites": "Suites",
         "New suite": "Nieuwe suite",
         "Create suite": "Suite aanmaken",
@@ -2832,7 +2832,22 @@ OC.L10N.register(
         "Written by OpenRegister on save: good from 0.8, fair from 0.5.": "Bij het opslaan door OpenRegister berekend: goed vanaf 0,8, redelijk vanaf 0,5.",
         "XML Data": "XML-gegevens",
         "PROJECTION of the decidesk outcome for the approval/renewal decision — distinct from the catalog lifecycle field `status`. `none` = no decision raised; `pending` = a decidesk Decision is open; `approved` = decidesk reported an adopting outcome (this is the ONLY thing that drives the `In onderhandeling -> Actief` transition on `status`); `rejected` = decidesk rejected/withdrew (status stays `In onderhandeling`). stackiq NEVER sets `status = Actief` on its own authority — it is always a projection of an `approved` decidesk outcome. The date-driven `Actief -> Verlopen` expiry transition is catalog-local and is NOT a decision delegated to decidesk.": "Afgeleid veld: de uitkomst van het goedkeurings- of verlengingsbesluit in decidesk, los van de levenscyclusstatus van het contract. none = geen besluit aangevraagd; pending = er loopt een besluit in decidesk; approved = decidesk meldde een vaststelling (alleen dit zet de status van In onderhandeling naar Actief); rejected = decidesk wees af of trok in (de status blijft In onderhandeling). Stackiq zet de status nooit zelf op Actief. Het verlopen van Actief naar Verlopen op de einddatum regelt de catalogus zelf, niet decidesk.",
-        "No organisation profile yet": "Nog geen organisatieprofiel"
+        "No organisation profile yet": "Nog geen organisatieprofiel",
+        "_%n organisation classified this application_::_%n organisations classified this application_": ["%n organisatie heeft deze applicatie geclassificeerd","%n organisaties hebben deze applicatie geclassificeerd"],
+        "_%n vulnerability linked to this application_::_%n vulnerabilities linked to this application_": ["%n kwetsbaarheid gekoppeld aan deze applicatie","%n kwetsbaarheden gekoppeld aan deze applicatie"],
+        "_%n application in use is not scored yet._::_%n applications in use are not scored yet._": ["%n applicatie in gebruik heeft nog geen score.","%n applicaties in gebruik hebben nog geen score."],
+        "_Business value against technical fit for %n scored application in use_::_Business value against technical fit for %n scored applications in use_": ["Bedrijfswaarde tegenover technische geschiktheid voor %n applicatie in gebruik met een score","Bedrijfswaarde tegenover technische geschiktheid voor %n applicaties in gebruik met een score"],
+        "_Suggested from %n reference component with a GEMMA score_::_Suggested from %n reference components with a GEMMA score_": ["Voorgesteld op basis van %n referentiecomponent met een GEMMA-score","Voorgesteld op basis van %n referentiecomponenten met een GEMMA-score"],
+        "_Move {count} entry from {source} to another organisation._::_Move {count} entries from {source} to another organisation._": ["{count} item van {source} naar een andere organisatie verplaatsen.","{count} items van {source} naar een andere organisatie verplaatsen."],
+        "_{count} entry moved._::_{count} entries moved._": ["{count} item verplaatst.","{count} items verplaatst."],
+        "_%n application in use has no lifecycle date or status and is in neither landscape._::_%n applications in use have no lifecycle date or status and are in neither landscape._": ["%n applicatie in gebruik heeft geen levenscyclusdatum of status en staat in geen van beide landschappen.","%n applicaties in gebruik hebben geen levenscyclusdatum of status en staan in geen van beide landschappen."],
+        "_Applied %n change to the landscape._::_Applied %n changes to the landscape._": ["%n wijziging in het landschap doorgevoerd.","%n wijzigingen in het landschap doorgevoerd."],
+        "_%n linked application is not visible to you_::_%n linked applications are not visible to you_": ["%n gekoppelde applicatie is niet zichtbaar voor jou","%n gekoppelde applicaties zijn niet zichtbaar voor jou"],
+        "_%n added node_::_%n added nodes_": ["%n toegevoegd knooppunt","%n toegevoegde knooppunten"],
+        "_%n removed node_::_%n removed nodes_": ["%n verwijderd knooppunt","%n verwijderde knooppunten"],
+        "_%n changed node_::_%n changed nodes_": ["%n gewijzigd knooppunt","%n gewijzigde knooppunten"],
+        "_%n application in use shares a reference component with another one._::_%n applications in use share a reference component with another one._": ["%n applicatie in gebruik deelt een referentiecomponent met een andere.","%n applicaties in gebruik delen een referentiecomponent met een andere."],
+        "_{count} consecutive failure (stale after {threshold})_::_{count} consecutive failures (stale after {threshold})_": ["{count} mislukte poging op rij (verouderd na {threshold})","{count} mislukte pogingen op rij (verouderd na {threshold})"]
     },
     "nplurals=2; plural=(n != 1);"
 )

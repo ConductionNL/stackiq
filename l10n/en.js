@@ -58,7 +58,22 @@ OC.L10N.register(
         "VEX CVE-ids": "VEX CVE ids",
         "Verplicht Voor Referentiecomponent": "Required for reference component",
         "Verplichte Standaarden": "Required standards",
-        "Verwijzing (UID) naar de Nextcloud-contactpersoon van het type organisatie in het adresboek (OCP\\Contacts\\IManager). Identiteit (naam, e-mail, website, logo, CBS/KvK-code) leeft in Nextcloud Contacts; dit record bewaart alleen de catalogus-specifieke relatie/rol.": "Reference (UID) to the organisation contact in the Nextcloud address book. The identity (name, email, website, logo, CBS/KvK code) lives in Nextcloud Contacts; this record only keeps the catalogue's own relation and role."
+        "Verwijzing (UID) naar de Nextcloud-contactpersoon van het type organisatie in het adresboek (OCP\\Contacts\\IManager). Identiteit (naam, e-mail, website, logo, CBS/KvK-code) leeft in Nextcloud Contacts; dit record bewaart alleen de catalogus-specifieke relatie/rol.": "Reference (UID) to the organisation contact in the Nextcloud address book. The identity (name, email, website, logo, CBS/KvK code) lives in Nextcloud Contacts; this record only keeps the catalogue's own relation and role.",
+        "_%n organisation classified this application_::_%n organisations classified this application_": ["%n organisation classified this application","%n organisations classified this application"],
+        "_%n vulnerability linked to this application_::_%n vulnerabilities linked to this application_": ["%n vulnerability linked to this application","%n vulnerabilities linked to this application"],
+        "_%n application in use is not scored yet._::_%n applications in use are not scored yet._": ["%n application in use is not scored yet.","%n applications in use are not scored yet."],
+        "_Business value against technical fit for %n scored application in use_::_Business value against technical fit for %n scored applications in use_": ["Business value against technical fit for %n scored application in use","Business value against technical fit for %n scored applications in use"],
+        "_Suggested from %n reference component with a GEMMA score_::_Suggested from %n reference components with a GEMMA score_": ["Suggested from %n reference component with a GEMMA score","Suggested from %n reference components with a GEMMA score"],
+        "_Move {count} entry from {source} to another organisation._::_Move {count} entries from {source} to another organisation._": ["Move {count} entry from {source} to another organisation.","Move {count} entries from {source} to another organisation."],
+        "_{count} entry moved._::_{count} entries moved._": ["{count} entry moved.","{count} entries moved."],
+        "_%n application in use has no lifecycle date or status and is in neither landscape._::_%n applications in use have no lifecycle date or status and are in neither landscape._": ["%n application in use has no lifecycle date or status and is in neither landscape.","%n applications in use have no lifecycle date or status and are in neither landscape."],
+        "_Applied %n change to the landscape._::_Applied %n changes to the landscape._": ["Applied %n change to the landscape.","Applied %n changes to the landscape."],
+        "_%n linked application is not visible to you_::_%n linked applications are not visible to you_": ["%n linked application is not visible to you","%n linked applications are not visible to you"],
+        "_%n added node_::_%n added nodes_": ["%n added node","%n added nodes"],
+        "_%n removed node_::_%n removed nodes_": ["%n removed node","%n removed nodes"],
+        "_%n changed node_::_%n changed nodes_": ["%n changed node","%n changed nodes"],
+        "_%n application in use shares a reference component with another one._::_%n applications in use share a reference component with another one._": ["%n application in use shares a reference component with another one.","%n applications in use share a reference component with another one."],
+        "_{count} consecutive failure (stale after {threshold})_::_{count} consecutive failures (stale after {threshold})_": ["{count} consecutive failure (stale after {threshold})","{count} consecutive failures (stale after {threshold})"]
     },
     "nplurals=2; plural=(n != 1);"
 )
