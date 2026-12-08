@@ -155,6 +155,8 @@ class OrganisationProfilesCommand extends Command {
 	 * @return array{register: int, local: int, profile: int} The ids.
 	 *
 	 * @throws RuntimeException When one of them does not resolve, saying which.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	private function target(): array {
 		$settings     = $this->container->get('OCA\Stackiq\Service\SettingsService');
@@ -162,18 +164,36 @@ class OrganisationProfilesCommand extends Command {
 
 		$register = (int) ($settings->getRegisterIdForObjectType(objectType: self::LOCAL_SCHEMA) ?? 0);
 		$local    = (int) ($settings->getSchemaIdForObjectType(objectType: self::LOCAL_SCHEMA) ?? 0);
-		if ($register === 0 || $local === 0 || $schemaMapper->find($local)->getSlug() !== self::LOCAL_SCHEMA) {
+		if ($register === 0 || $local === 0 || $this->schema(schemaMapper: $schemaMapper, id: $local)->getSlug() !== self::LOCAL_SCHEMA) {
 			throw new RuntimeException('No local organisation schema: organisations already resolve to the shared organisation, nothing to copy.');
 		}
 
 		try {
-			$profile = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
+			$profile = (int) $this->schema(schemaMapper: $schemaMapper, id: self::PROFILE_SCHEMA)->getId();
 		} catch (Throwable $e) {
 			throw new RuntimeException('The ' . self::PROFILE_SCHEMA . ' schema is not imported yet: re-import the stackiq register first.');
 		}
 
 		return ['register' => $register, 'local' => $local, 'profile' => $profile];
 	}//end target()
+
+	/**
+	 * One schema by id or slug, without the organisation filter.
+	 *
+	 * The command runs from occ, where no organisation is active, so a
+	 * filtered lookup only sees schemas without an organisation and misses the
+	 * profile schema the register import gave the default organisation.
+	 *
+	 * @param object     $schemaMapper OpenRegister's schema mapper.
+	 * @param int|string $id           The schema id or slug.
+	 *
+	 * @return object The schema.
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 */
+	private function schema(object $schemaMapper, int|string $id): object {
+		return $schemaMapper->find(id: $id, _rbac: false, _multitenancy: false);
+	}//end schema()
 
 	/**
 	 * Whether a write creates a profile or fills one.

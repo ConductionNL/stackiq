@@ -74,6 +74,21 @@ class OrganisationProfilesCommandTest extends TestCase {
 	public bool $profileImported = true;
 
 	/**
+	 * Whether the schemas belong to an organisation, so a lookup with the
+	 * organisation filter on (as from occ, no active organisation) misses them.
+	 *
+	 * @var bool
+	 */
+	public bool $schemasOwnedByOrganisation = false;
+
+	/**
+	 * The organisation filter flags the schema lookups were made with.
+	 *
+	 * @var array<int, bool>
+	 */
+	public array $lookupFilters = [];
+
+	/**
 	 * Whether OpenRegister is installed.
 	 *
 	 * @var bool
@@ -112,6 +127,25 @@ class OrganisationProfilesCommandTest extends TestCase {
 		self::assertStringContainsString(needle: '2 organisations read, 1 profiles to create, 1 to fill (dry run', haystack: $tester->getDisplay());
 		self::assertSame(expected: 0, actual: $tester->getStatusCode());
 	}//end testADryRunReportsAndSavesNothing()
+
+	/**
+	 * From occ no organisation is active: schemas the register import gave an
+	 * organisation are still found, because the lookups skip the filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 */
+	public function testSchemasOwnedByAnOrganisationAreFoundFromOcc(): void {
+		$this->schemasOwnedByOrganisation = true;
+		$tester = $this->tester();
+		$tester->execute([]);
+
+		self::assertStringNotContainsString(needle: 'is not imported yet', haystack: $tester->getDisplay());
+		self::assertStringContainsString(needle: '2 organisations read, 1 profiles to create, 1 to fill (dry run', haystack: $tester->getDisplay());
+		self::assertSame(expected: [false, false], actual: $this->lookupFilters);
+		self::assertSame(expected: 0, actual: $tester->getStatusCode());
+	}//end testSchemasOwnedByAnOrganisationAreFoundFromOcc()
 
 	/**
 	 * With --apply the new profile is created and the existing one keeps its values.
@@ -249,11 +283,20 @@ class OrganisationProfilesCommandTest extends TestCase {
 			}
 
 			/**
-			 * @param int|string $idOrSlug The id or slug.
+			 * @param int|string             $id            The id or slug.
+			 * @param array<int, mixed>|null $_extend       Ignored.
+			 * @param bool                   $_rbac         Ignored.
+			 * @param bool                   $_multitenancy Whether the organisation filter is on.
 			 *
 			 * @return object The schema.
 			 */
-			public function find(int|string $idOrSlug): object {
+			public function find(int|string $id, ?array $_extend = [], bool $_rbac = true, bool $_multitenancy = true): object {
+				$idOrSlug = $id;
+				$this->test->lookupFilters[] = $_multitenancy;
+				if ($_multitenancy === true && $this->test->schemasOwnedByOrganisation === true) {
+					throw new RuntimeException('no such schema for the active organisation');
+				}
+
 				if ($idOrSlug === 7) {
 					return $this->schema(id: 7, slug: $this->test->localSlug);
 				}
