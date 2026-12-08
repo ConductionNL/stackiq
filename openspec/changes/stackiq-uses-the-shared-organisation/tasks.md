@@ -190,7 +190,7 @@ shape, a catalog-value migration and the moderation field. See the proposal.
       > `organization` collections resolve server-side (3.1). Tests:
       > `tests/vitest/organisationSource.spec.js`, `ShellStateTest`,
       > `CatalogueLocatorSharedOrganisationTest`.
-- [ ] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
+- [x] 4.4 `occ stackiq:organisations:profiles --apply` first (REQ-SSO-103), then
       `occ openregister:organisations:adopt --register stackiq --apply`,
       then `occ openregister:schemas:prune-retired --app stackiq --slug
       organization --apply`. The descriptor change alone removes nothing:
@@ -219,6 +219,16 @@ shape, a catalog-value migration and the moderation field. See the proposal.
     one profile (Gemeente Delft) puts exactly that organisation on the anonymous `directory/nc-organisation`
     listing; its detail answers 200, an unpublished one 404, anonymous POST and PATCH 403. The sequence is ready
     for the demo host once #2569, #2570, #2571 and this change are on development.
+  - 8 Dec 2026, laptop demo host (localhost-1; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9491864d, stackiq
+    development 5221dc5 with #2569, #2570, #2571/#2572, zuiddrecht example set): the sequence applied on real demo
+    data. A forced register import first created `catalogOrganization` (this instance predates #2569); then
+    `profiles` dry run 5 to create, `--apply` 5 written / 0 failed; `organisations:adopt --register stackiq` skipped 5
+    (the five Organisations already existed under the same uuids, created on this instance on 7 Dec); `prune-retired
+    --app stackiq --slug organization --apply --force` Pruned=1 (5 objects, table dropped), and the dry run after it
+    reports not-found. A forced import afterwards re-creates an empty local `organization` schema (0 rows), records
+    `organisation_retired_to_shared`, and the shell's `organisation_source` stays `{register: 4, schema: 10}`
+    (directory / nc-organisation), which lists all nine Organisations for the admin. No profile carries a
+    publication date here, so the anonymous listing shows none.
 
 ⚠️ Step 4.4's first command reports every property Organisation has no column
 for, before it writes. An instance that uses them needs 4.2 landed first — they
