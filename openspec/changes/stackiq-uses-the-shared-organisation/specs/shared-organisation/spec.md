@@ -159,3 +159,31 @@ the record that stores it.
 - **AND** the index does not filter on `status`, which the shared organisation does not carry
 - **AND** the organisation page shows the identity facet with the organisation's profile beside it
 - **AND** while organisations are local the pages are exactly as the manifest declares them.
+
+### Requirement: A register import keeps a migrated instance on the shared organisation (REQ-SSO-105)
+
+Once an instance has adopted its organisations into OpenRegister and pruned the local `organization` schema (task 4.4), the system MUST keep resolving organisations to `nc-organisation` for good, also after a later register import (a settings load or an upgrade) re-creates the local schema from the descriptors and repoints the configuration at it. That import MUST NOT seed the shipped organisations into the re-created schema. The descriptors keep the `organization` schema, because other schemas reference it.
+
+#### Scenario: A pruned schema marks the instance as migrated
+
+- **GIVEN** a configured organisation schema that no longer exists, and OpenRegister serving `nc-organisation`
+- **WHEN** the organisation lookup runs, or a register import starts
+- **THEN** the instance is recorded as migrated and organisations resolve to `nc-organisation`.
+
+#### Scenario: A re-created local schema does not take organisations back
+
+- **GIVEN** an instance recorded as migrated
+- **WHEN** a register import has re-created an empty local `organization` schema and the configuration points at it
+- **THEN** organisations still resolve to `nc-organisation`.
+
+#### Scenario: The import leaves the shipped organisations out
+
+- **GIVEN** an instance recorded as migrated
+- **WHEN** the register is imported
+- **THEN** the seed objects of the `organization` schema are not part of the import, and every other seed object is.
+
+#### Scenario: A fresh or un-migrated instance is unchanged
+
+- **GIVEN** no configured organisation schema, or one that exists
+- **WHEN** the lookup runs or the register is imported
+- **THEN** the instance is not recorded as migrated and the import seeds the shipped organisations as before.

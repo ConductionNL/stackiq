@@ -62,6 +62,12 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	private const SHARED_ORGANISATION_REGISTER = 'directory';
 
 	/**
+	 * App-config key recording that the local `organization` schema was pruned
+	 * after adoption, so organisations live on the shared projection for good.
+	 */
+	public const ORGANISATION_RETIRED_KEY = 'organisation_retired_to_shared';
+
+	/**
 	 * Object type => key in the AMEF JSON config holding its schema id.
 	 *
 	 * Note relation vs relationship. Property definitions are root-level AMEF
@@ -281,6 +287,14 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $cachedValue;
 		}
 
+		if ($objectType === 'organization' && $this->organisationRetiredMarked() === true) {
+			$shared = $this->sharedOrganisationSchemaId();
+			if ($shared !== null) {
+				$this->schemaIdCache[$objectType] = $shared;
+				return $shared;
+			}
+		}
+
 		$startTime = microtime(true);
 
 		$voorzieningenConfig = $this->getVoorzieningenConfig();
@@ -344,24 +358,116 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	private function organisationSchemaStillThere(int $schemaId): ?int {
-		if ($this->isOpenRegisterInstalled() === false) {
+		if ($this->organisationSchemaGone(schemaId: $schemaId) === false) {
 			return $schemaId;
+		}
+
+		$this->logger->info(
+			'SettingsService: the configured organisation schema is gone, using the shared organisation',
+			['schemaId' => $schemaId]
+		);
+		$shared = $this->sharedOrganisationSchemaId();
+		if ($shared !== null) {
+			$this->markOrganisationRetired();
+		}
+
+		return $shared;
+	}//end organisationSchemaStillThere()
+
+	/**
+	 * Whether this instance's organisations moved to the shared projection for good.
+	 *
+	 * True once the local `organization` schema was pruned after adoption: the
+	 * marker is set the first time a configured organisation schema turns out
+	 * to be gone while the projection is there, and stays set. A later register
+	 * import re-creates an empty local schema and repoints the config at it
+	 * (the descriptors keep the slug on purpose); without the marker the
+	 * lookup would then resolve organisations to that empty schema again.
+	 * A fresh or un-migrated instance never has a gone schema, so it never
+	 * gets the marker.
+	 *
+	 * @return bool Whether organisations are retired to the shared projection.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 */
+	public function organisationRetired(): bool {
+		if ($this->organisationRetiredMarked() === true) {
+			return true;
+		}
+
+		$schemaId = $this->amefJsonSchemaId(objectType: 'organization');
+		if ($schemaId === null) {
+			$voorzieningenConfig = $this->getVoorzieningenConfig();
+			$configured = ($voorzieningenConfig['organisatie_schema'] ?? '');
+			if (empty($configured) === true) {
+				$configured = $this->config->getValueString(AppIdentity::APP_ID, 'amef_organization_schema', '');
+			}
+
+			if (empty($configured) === true) {
+				$configured = $this->config->getValueString(AppIdentity::APP_ID, 'organization_schema', '');
+			}
+
+			if (empty($configured) === false) {
+				$schemaId = (int)$configured;
+			}
+		}
+
+		if ($schemaId === null || $this->organisationSchemaGone(schemaId: $schemaId) === false) {
+			return false;
+		}
+
+		if ($this->sharedOrganisationSchemaId() === null) {
+			return false;
+		}
+
+		$this->markOrganisationRetired();
+		return true;
+	}//end organisationRetired()
+
+	/**
+	 * Whether the retired marker is set.
+	 *
+	 * @return bool Whether the marker is set.
+	 */
+	private function organisationRetiredMarked(): bool {
+		return $this->config->getValueString(AppIdentity::APP_ID, self::ORGANISATION_RETIRED_KEY, '') === 'true';
+	}//end organisationRetiredMarked()
+
+	/**
+	 * Record that organisations are retired to the shared projection.
+	 *
+	 * @return void
+	 */
+	private function markOrganisationRetired(): void {
+		$this->config->setValueString(AppIdentity::APP_ID, self::ORGANISATION_RETIRED_KEY, 'true');
+		$this->schemaIdCache = [];
+		$this->registerIdCache = [];
+	}//end markOrganisationRetired()
+
+	/**
+	 * Whether a schema id definitely no longer exists in OpenRegister.
+	 *
+	 * Only a definite "no such schema" counts; any other failure (OpenRegister
+	 * absent, a transient error) answers false so nothing switches on a guess.
+	 *
+	 * @param int $schemaId The schema id.
+	 *
+	 * @return bool Whether the schema is gone.
+	 */
+	private function organisationSchemaGone(int $schemaId): bool {
+		if ($this->isOpenRegisterInstalled() === false) {
+			return false;
 		}
 
 		try {
 			$this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find($schemaId);
 		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-			$this->logger->info(
-				'SettingsService: the configured organisation schema is gone, using the shared organisation',
-				['schemaId' => $schemaId]
-			);
-			return $this->sharedOrganisationSchemaId();
+			return true;
 		} catch (\Throwable $e) {
-			return $schemaId;
+			return false;
 		}
 
-		return $schemaId;
-	}//end organisationSchemaStillThere()
+		return false;
+	}//end organisationSchemaGone()
 
 	/**
 	 * The schema id the AMEF JSON config holds for an object type, or null.
