@@ -209,6 +209,16 @@ shape, a catalog-value migration and the moderation field. See the proposal.
     STILL OPEN before a real run: the next register import (a settings load or an upgrade) re-creates an empty
     local `organization` schema and repoints the config to it, so organisations resolve locally (empty) again.
     DECISION (or-a3) in COORDINATOR-QUEUE.md: the import skips the retired slug once migrated.
+  - 8 Dec 2026, cloud sandbox (or-a3; NC 34.0.6 + PostgreSQL 16.16, OpenRegister main 0913ad8b, this branch with
+    #2569 and #2570 merged locally): the re-import gap is closed (REQ-SSO-105). The descriptors still carry
+    `organization` (seventeen `$ref`s point at it), so a forced import (`POST /api/settings/import` with
+    `force: true`) re-creates the local schema (id 77) and repoints `organisatie_schema` at it, as before. What
+    changed: before the import the pruned schema is detected and recorded (`organisation_retired_to_shared`), the
+    import leaves the five shipped organisations out (table of schema 77: 0 rows), and the page's
+    `organisation_source` stays OpenRegister's `directory` register with `nc-organisation`. After it, publishing
+    one profile (Gemeente Delft) puts exactly that organisation on the anonymous `directory/nc-organisation`
+    listing; its detail answers 200, an unpublished one 404, anonymous POST and PATCH 403. The sequence is ready
+    for the demo host once #2569, #2570, #2571 and this change are on development.
 
 ⚠️ Step 4.4's first command reports every property Organisation has no column
 for, before it writes. An instance that uses them needs 4.2 landed first — they
