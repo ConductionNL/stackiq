@@ -53,10 +53,6 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 */
 	private const SHARED_ORGANISATION_REGISTER = 'directory';
 
-	/**
-	 * App-config key of the retired marker (see SharedOrganisationSchema).
-	 */
-	public const ORGANISATION_RETIRED_KEY = SharedOrganisationSchema::RETIRED_KEY;
 
 	/**
 	 * Object type => key in the AMEF JSON config holding its schema id.
@@ -129,11 +125,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 */
 	private array $registerIdCache = [];
 
-	/**
-	 * The shared organisation helper, built on first use.
-	 *
-	 * @var SharedOrganisationSchema|null
-	 */
+	/** @var SharedOrganisationSchema|null The shared organisation helper, built on first use. */
 	private ?SharedOrganisationSchema $sharedOrganisation = null;
 
 	/**
@@ -332,10 +324,8 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function organisationRetired(): bool {
-		return $this->sharedOrganisation()->retired(
-			amefSchemaId: $this->amefJsonSchemaId(objectType: 'organization'),
-			voorzieningenConfig: $this->getVoorzieningenConfig()
-		);
+		$amefSchemaId = $this->amefJsonSchemaId(objectType: 'organization');
+		return $this->sharedOrganisation()->retired(amefSchemaId: $amefSchemaId, voorzieningenConfig: $this->getVoorzieningenConfig());
 	}//end organisationRetired()
 
 	/**
@@ -345,20 +335,16 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	private function sharedOrganisation(): SharedOrganisationSchema {
-		$this->sharedOrganisation ??= new SharedOrganisationSchema(
+		return $this->sharedOrganisation ??= new SharedOrganisationSchema(
 			locator: $this,
 			config: $this->config,
 			container: $this->container,
 			logger: $this->logger
 		);
-		return $this->sharedOrganisation;
 	}//end sharedOrganisation()
 
 	/**
-	 * The schema id a type-specific voorzieningen key names, or null.
-	 *
-	 * Organisations fall back to the shared projection; contact persons read
-	 * `contactpersoon_schema`.
+	 * The schema id a type-specific voorzieningen key names (organisations fall back to the projection).
 	 *
 	 * @param string               $objectType          The object type.
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
