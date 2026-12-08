@@ -49,10 +49,10 @@ class SettingsServiceRetiredOrganisationSeedsTest extends TestCase {
 		$result = SettingsService::withoutRetiredOrganisationSeeds(settings: $settings);
 
 		$this->assertSame(
-			[['@self' => ['schema' => 'module', 'slug' => 'zaaksysteem'], 'naam' => 'Zaaksysteem']],
-			$result['components']['objects']
+			expected: [['@self' => ['schema' => 'module', 'slug' => 'zaaksysteem'], 'naam' => 'Zaaksysteem']],
+			actual: $result['components']['objects']
 		);
-		$this->assertSame($settings['components']['schemas'], $result['components']['schemas']);
+		$this->assertSame(expected: $settings['components']['schemas'], actual: $result['components']['schemas']);
 
 	}//end testOnlyTheOrganisationSeedsAreLeftOut()
 
@@ -64,7 +64,7 @@ class SettingsServiceRetiredOrganisationSeedsTest extends TestCase {
 	public function testARegisterWithoutObjectsIsUnchanged(): void {
 		$settings = ['components' => ['schemas' => ['organization' => []]]];
 
-		$this->assertSame($settings, SettingsService::withoutRetiredOrganisationSeeds(settings: $settings));
+		$this->assertSame(expected: $settings, actual: SettingsService::withoutRetiredOrganisationSeeds(settings: $settings));
 
 	}//end testARegisterWithoutObjectsIsUnchanged()
 
@@ -75,19 +75,19 @@ class SettingsServiceRetiredOrganisationSeedsTest extends TestCase {
 	 */
 	public function testTheShippedRegisterLosesExactlyItsFiveOrganisations(): void {
 		$register = json_decode(
-			(string)file_get_contents(__DIR__.'/../../../lib/Settings/softwarecatalogus_register.json'),
-			true
+			json: (string)file_get_contents(filename: __DIR__.'/../../../lib/Settings/softwarecatalogus_register.json'),
+			associative: true
 		);
-		$before = count($register['components']['objects']);
+		$before = count(value: $register['components']['objects']);
 
 		$result = SettingsService::withoutRetiredOrganisationSeeds(settings: $register);
 
-		$this->assertCount($before - 5, $result['components']['objects']);
+		$this->assertCount(expectedCount: $before - 5, haystack: $result['components']['objects']);
 		foreach ($result['components']['objects'] as $object) {
-			$this->assertNotSame('organization', ($object['@self']['schema'] ?? null));
+			$this->assertNotSame(expected: 'organization', actual: ($object['@self']['schema'] ?? null));
 		}
 
-		$this->assertArrayHasKey('organization', $result['components']['schemas']);
+		$this->assertArrayHasKey(key: 'organization', array: $result['components']['schemas']);
 
 	}//end testTheShippedRegisterLosesExactlyItsFiveOrganisations()
 }//end class

@@ -64,6 +64,10 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 * @param int|null    $directoryId   The id of OpenRegister's `directory`
 	 *                                   register, or null for a register
 	 *                                   mapper that throws.
+	 * @param string|null $prunedId      A configured schema id that no
+	 *                                   longer exists, or null.
+	 * @param bool        $retired       Whether the instance is already
+	 *                                   recorded as migrated.
 	 *
 	 * @return CatalogueLocator The service under test.
 	 */
@@ -98,7 +102,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 					return json_encode($voorzieningen);
 				}
 
-				if (array_key_exists($key, $this->stored) === true) {
+				if (array_key_exists(key: $key, array: $this->stored) === true) {
 					return $this->stored[$key];
 				}
 
@@ -442,8 +446,8 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testAPrunedSchemaMarksTheInstanceAsMigrated(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
 
-		$this->assertSame(777, $service->getSchemaIdForObjectType('organization'));
-		$this->assertSame('true', ($this->stored[CatalogueLocator::ORGANISATION_RETIRED_KEY] ?? null));
+		$this->assertSame(expected: 777, actual: $service->getSchemaIdForObjectType('organization'));
+		$this->assertSame(expected: 'true', actual: ($this->stored[CatalogueLocator::ORGANISATION_RETIRED_KEY] ?? null));
 
 	}//end testAPrunedSchemaMarksTheInstanceAsMigrated()
 
@@ -458,8 +462,8 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testTheImportSeesAPrunedSchemaAsMigrated(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
 
-		$this->assertTrue($service->organisationRetired());
-		$this->assertSame('true', ($this->stored[CatalogueLocator::ORGANISATION_RETIRED_KEY] ?? null));
+		$this->assertTrue(condition: $service->organisationRetired());
+		$this->assertSame(expected: 'true', actual: ($this->stored[CatalogueLocator::ORGANISATION_RETIRED_KEY] ?? null));
 
 	}//end testTheImportSeesAPrunedSchemaAsMigrated()
 
@@ -475,8 +479,8 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testARecreatedLocalSchemaDoesNotTakeOrganisationsBack(): void {
 		$service = $this->makeService(localSchemaId: '41', projectionId: 777, retired: true);
 
-		$this->assertTrue($service->organisationRetired());
-		$this->assertSame(777, $service->getSchemaIdForObjectType('organization'));
+		$this->assertTrue(condition: $service->organisationRetired());
+		$this->assertSame(expected: 777, actual: $service->getSchemaIdForObjectType('organization'));
 
 	}//end testARecreatedLocalSchemaDoesNotTakeOrganisationsBack()
 
@@ -489,13 +493,13 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 */
 	public function testAFreshOrUnmigratedInstanceIsNotMigrated(): void {
 		$unmigrated = $this->makeService(localSchemaId: '39', projectionId: 777);
-		$this->assertFalse($unmigrated->organisationRetired());
-		$this->assertSame(39, $unmigrated->getSchemaIdForObjectType('organization'));
-		$this->assertArrayNotHasKey(CatalogueLocator::ORGANISATION_RETIRED_KEY, $this->stored);
+		$this->assertFalse(condition: $unmigrated->organisationRetired());
+		$this->assertSame(expected: 39, actual: $unmigrated->getSchemaIdForObjectType('organization'));
+		$this->assertArrayNotHasKey(key: CatalogueLocator::ORGANISATION_RETIRED_KEY, array: $this->stored);
 
 		$fresh = $this->makeService(localSchemaId: null, projectionId: 777);
-		$this->assertFalse($fresh->organisationRetired());
-		$this->assertArrayNotHasKey(CatalogueLocator::ORGANISATION_RETIRED_KEY, $this->stored);
+		$this->assertFalse(condition: $fresh->organisationRetired());
+		$this->assertArrayNotHasKey(key: CatalogueLocator::ORGANISATION_RETIRED_KEY, array: $this->stored);
 
 	}//end testAFreshOrUnmigratedInstanceIsNotMigrated()
 
@@ -507,8 +511,8 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	public function testWithoutTheProjectionAGoneSchemaIsNotAMigration(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: null);
 
-		$this->assertFalse($service->organisationRetired());
-		$this->assertArrayNotHasKey(CatalogueLocator::ORGANISATION_RETIRED_KEY, $this->stored);
+		$this->assertFalse(condition: $service->organisationRetired());
+		$this->assertArrayNotHasKey(key: CatalogueLocator::ORGANISATION_RETIRED_KEY, array: $this->stored);
 
 	}//end testWithoutTheProjectionAGoneSchemaIsNotAMigration()
 
