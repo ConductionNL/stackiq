@@ -64,7 +64,8 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		?string $localSchemaId,
 		?int $projectionId,
 		bool $openRegister=true,
-		?int $directoryId=null
+		?int $directoryId=null,
+		?string $prunedId=null
 	): CatalogueLocator {
 		$voorzieningen = ['register' => '11'];
 		if ($localSchemaId !== null) {
@@ -94,7 +95,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			function (string $id) use ($projectionId, $directoryId): object {
+			function (string $id) use ($projectionId, $directoryId, $prunedId): object {
 				if ($id === 'OCA\OpenRegister\Db\RegisterMapper') {
 					return $this->registerMapper(directoryId: $directoryId);
 				}
@@ -125,20 +126,25 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 					}
 				};
 
-				return new class($schema) {
+				return new class($schema, $prunedId) {
 
 					/**
-					 * @param object $schema The schema to answer with.
+					 * @param object      $schema   The schema to answer with.
+					 * @param string|null $prunedId An id that no longer exists, or null.
 					 */
-					public function __construct(private object $schema) {
+					public function __construct(private object $schema, private ?string $prunedId) {
 					}
 
 					/**
-					 * @param string $slug The slug looked up.
+					 * @param int|string $slug The id or slug looked up.
 					 *
 					 * @return object The schema.
 					 */
-					public function find(string $slug): object {
+					public function find(int|string $slug): object {
+						if ($this->prunedId !== null && (string)$slug === $this->prunedId) {
+							throw new \OCP\AppFramework\Db\DoesNotExistException('no such schema');
+						}
+
 						return $this->schema;
 					}
 				};
@@ -304,6 +310,26 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 		);
 
 	}//end testALocalSchemaWinsOverTheProjection()
+
+	/**
+	 * After `prune-retired` the local schema is gone but its id is still in the
+	 * config; the lookup then lands on the shared projection, not on the
+	 * deleted id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	public function testAPrunedLocalSchemaResolvesToTheProjection(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
+
+		$this->assertSame(
+			777,
+			$service->getSchemaIdForObjectType('organization'),
+			'a configured schema that no longer exists must give way to the projection'
+		);
+
+	}//end testAPrunedLocalSchemaResolvesToTheProjection()
 
 	/**
 	 * With no local schema configured, which is a fresh install or one whose

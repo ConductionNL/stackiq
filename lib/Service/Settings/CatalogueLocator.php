@@ -316,6 +316,10 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			$result = $this->legacyConfiguredId(configKey: "{$objectType}_schema");
 		}
 
+		if ($objectType === 'organization' && $result !== null) {
+			$result = $this->organisationSchemaStillThere(schemaId: $result);
+		}
+
 		// Cache the result (even if null) to avoid repeated lookups.
 		$this->schemaIdCache[$objectType] = $result;
 
@@ -323,6 +327,41 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return $result;
 	}//end getSchemaIdForObjectType()
+
+	/**
+	 * The configured organisation schema, or the shared projection once it is gone.
+	 *
+	 * `prune-retired` deletes the local `organization` schema after adoption but
+	 * leaves its id in `voorzieningen_config` and `amef_config`, which are read
+	 * before the projection fallback. Without this a migrated instance resolved
+	 * to a schema that no longer exists and every organisation page came back
+	 * empty. Only a definite "no such schema" switches; any other failure keeps
+	 * the configured id.
+	 *
+	 * @param int $schemaId The configured schema id.
+	 *
+	 * @return int|null The schema id to use.
+	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	private function organisationSchemaStillThere(int $schemaId): ?int {
+		if ($this->isOpenRegisterInstalled() === false) {
+			return $schemaId;
+		}
+
+		try {
+			$this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find($schemaId);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			$this->logger->info(
+				'SettingsService: the configured organisation schema is gone, using the shared organisation',
+				['schemaId' => $schemaId]
+			);
+			return $this->sharedOrganisationSchemaId();
+		} catch (\Throwable $e) {
+			return $schemaId;
+		}
+
+		return $schemaId;
+	}//end organisationSchemaStillThere()
 
 	/**
 	 * The schema id the AMEF JSON config holds for an object type, or null.
