@@ -209,6 +209,34 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	}//end testReadGrantsMatchOnlyFieldsTheProfileCarries()
 
 	/**
+	 * Every dependent-values rule names a property of its own schema. OpenRegister's import
+	 * rejects a schema whose rule names one it does not declare
+	 * (`dependent-values-unknown-property`), which left a fresh install without the profile:
+	 * `samenwerkingtype` was controlled by `type`, and `type` is on the shared organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 */
+	public function testDependentValuesNameAPropertyOfTheSameSchema(): void {
+		foreach ($this->register['components']['schemas'] as $slug => $schema) {
+			$properties = ($schema['properties'] ?? []);
+			foreach ($properties as $name => $property) {
+				$controlledBy = ($property['x-openregister-dependent-values']['controlledBy'] ?? null);
+				if ($controlledBy === null) {
+					continue;
+				}
+
+				$this->assertArrayHasKey(
+					key: $controlledBy,
+					array: $properties,
+					message: "$slug.$name is controlled by $controlledBy, which $slug does not declare"
+				);
+			}
+		}
+	}//end testDependentValuesNameAPropertyOfTheSameSchema()
+
+	/**
 	 * The local schema's public rules per party read on the profile through registeredBy, and the publication
 	 * listener publishes exactly those parties.
 	 *
