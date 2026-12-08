@@ -231,23 +231,50 @@ class OrganisationProfilesCommand extends Command {
 
 		unset($record['@self']);
 
+		$save = static fn (): mixed => $objectService->saveObject(
+			object: array_merge($record, $write['data']),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
+				uuid: $write['profile'],
+				extend: []
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
 		try {
-			$objectService->saveObject(
-				object: array_merge($record, $write['data']),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
-					uuid: $write['profile'],
-					extend: []
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->keepingStates(operation: $save);
 			return true;
 		} catch (Throwable $e) {
 			$this->logger->warning('Organisation profile write failed', ['organization' => $write['organization'], 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end write()
+
+	/**
+	 * Run a profile write so that it keeps the status it copies.
+	 *
+	 * The organisation's own status (Active, Inactive) is history, not a new
+	 * object's choice, and the profile's lifecycle refuses anything but its
+	 * initial state on create. OpenRegister's historic-import scope lets the
+	 * create keep it; without that contract the write runs as is. The
+	 * contract lives in OpenRegister's container, which `has()` does not see
+	 * from here, so it is asked for and a missing one is caught.
+	 *
+	 * @param callable $operation The write.
+	 *
+	 * @return mixed What the write returned.
+	 */
+	private function keepingStates(callable $operation): mixed {
+		$keeper = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesKeeperInterface';
+		try {
+			$scope = $this->container->get($keeper);
+		} catch (Throwable $e) {
+			return $operation();
+		}
+
+		return $scope->keepingStates($operation);
+	}//end keepingStates()
 
 	/**
 	 * The one-line outcome.

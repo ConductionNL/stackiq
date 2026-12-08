@@ -96,6 +96,20 @@ class OrganisationProfilesCommandTest extends TestCase {
 	public bool $openRegisterInstalled = true;
 
 	/**
+	 * OpenRegister's historic-import scope, or null when the contract is absent.
+	 *
+	 * @var object|null
+	 */
+	public ?object $keeper = null;
+
+	/**
+	 * How many writes ran inside that scope.
+	 *
+	 * @var int
+	 */
+	public int $keptWrites = 0;
+
+	/**
 	 * Seed one local organisation without a profile and one with a partial profile.
 	 *
 	 * @return void
@@ -180,6 +194,43 @@ class OrganisationProfilesCommandTest extends TestCase {
 		self::assertStringContainsString(needle: '2 written, 0 failed', haystack: $tester->getDisplay());
 		self::assertSame(expected: 0, actual: $tester->getStatusCode());
 	}//end testApplyCreatesAndFillsWithoutRbac()
+
+	/**
+	 * Each write runs in OpenRegister's historic-import scope, so the copied status
+	 * (Active) is kept instead of refused by the profile's lifecycle on create.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 */
+	public function testEachWriteKeepsTheStatusItCopies(): void {
+		$test         = $this;
+		$this->keeper = new class($test) {
+			/**
+			 * @param OrganisationProfilesCommandTest $test The test that counts.
+			 */
+			public function __construct(private OrganisationProfilesCommandTest $test) {
+			}
+
+			/**
+			 * @param callable $operation The write.
+			 *
+			 * @return mixed What it returned.
+			 */
+			public function keepingStates(callable $operation): mixed {
+				$this->test->keptWrites++;
+				return $operation();
+			}
+		};
+
+		$tester = $this->tester();
+		$tester->execute(['--apply' => true]);
+
+		self::assertSame(expected: 2, actual: $this->keptWrites);
+		self::assertCount(expectedCount: 2, haystack: $this->saves);
+		self::assertSame(expected: 'Active', actual: $this->saves[0]['object']['status']);
+		self::assertStringContainsString(needle: '2 written, 0 failed', haystack: $tester->getDisplay());
+	}//end testEachWriteKeepsTheStatusItCopies()
 
 	/**
 	 * A failed save is counted and fails the run.
@@ -419,6 +470,14 @@ class OrganisationProfilesCommandTest extends TestCase {
 			function (string $id) use ($services): object {
 				if ($this->openRegisterInstalled === false) {
 					self::fail(message: 'The container was asked for ' . $id . ' without OpenRegister.');
+				}
+
+				if ($id === 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesKeeperInterface' && $this->keeper !== null) {
+					return $this->keeper;
+				}
+
+				if (isset($services[$id]) === false) {
+					throw new RuntimeException(message: 'Not registered: ' . $id);
 				}
 
 				return $services[$id];
