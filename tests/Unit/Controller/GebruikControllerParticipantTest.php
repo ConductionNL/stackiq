@@ -292,4 +292,20 @@ class GebruikControllerParticipantTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 		$this->assertSame(expected: ['connections' => ['c-1' => ['sharedWith' => ['org-zd'], 'usages' => ['u-1']]]], actual: $response->getData());
 	}//end testSharedConnectionsUsesTheCallersOrganisation()
+
+	/**
+	 * A failing shared connections read is a 500 carrying the message.
+	 *
+	 * @return void
+	 */
+	public function testASharedConnectionsFailureIsA500(): void {
+		$controller = $this->makeController();
+		$this->login(groups: ['gebruik-beheerder'], orgUuid: 'org-pap');
+		$this->gebruikService->method('getSharedConnections')->willThrowException(new \Exception('register down'));
+
+		$response = $controller->getSharedConnections();
+
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'register down'], actual: $response->getData());
+	}//end testASharedConnectionsFailureIsA500()
 }//end class

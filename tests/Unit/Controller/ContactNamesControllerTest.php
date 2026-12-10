@@ -273,4 +273,22 @@ class ContactNamesControllerTest extends TestCase {
 		$this->assertSame(200, $allowed->getStatus());
 		$this->assertEquals(['names' => (object)[$ids[0] => 'Eerste Naam']], $allowed->getData());
 	}//end testTheIdLimitAndAListName()
+
+	/**
+	 * A name that is not text (a nested list) names nobody rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testANameThatIsNotTextNamesNobody(): void {
+		$id = '00000000-0000-0000-0000-000000000001';
+		$this->objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(
+			['results' => [['id' => $id, 'contactsUid' => 'uid-1']]]
+		);
+		$this->contactSync->method('findOwnContactByUid')->willReturn(['UID' => 'uid-1', 'FN' => [['nested']]]);
+
+		$response = $this->controller(ids: [$id])->index();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertEquals(['names' => (object)[]], $response->getData());
+	}//end testANameThatIsNotTextNamesNobody()
 }//end class

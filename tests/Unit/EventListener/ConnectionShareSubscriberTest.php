@@ -49,11 +49,12 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	/**
 	 * The subscriber over a container whose usage schema is 12.
 	 *
-	 * @param bool $syncFails Whether the sync throws.
+	 * @param bool     $syncFails   Whether the sync throws.
+	 * @param int|null $usageSchema The configured usage schema, or null when none is.
 	 *
 	 * @return ConnectionShareSubscriber
 	 */
-	private function subscriber(bool $syncFails=false): ConnectionShareSubscriber {
+	private function subscriber(bool $syncFails=false, ?int $usageSchema=12): ConnectionShareSubscriber {
 		$sync = $this->createMock(originalClassName: ConnectionShareSync::class);
 		$sync->method('sync')->willReturnCallback(
 			function (array $connections, ?string $deletedUsage=null) use ($syncFails) {
@@ -66,7 +67,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 			}
 		);
 		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ['usage' => 12][$type] ?? null);
+		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ['usage' => $usageSchema][$type] ?? null);
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		if ($syncFails === true) {
 			$logger->expects($this->once())->method('error');
@@ -171,5 +172,18 @@ final class ConnectionShareSubscriberTest extends TestCase {
 				haystack: $registrar
 			);
 		}
+	}
+
+	/**
+	 * Without a configured usage schema no object is a usage, so nothing syncs.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAUsageSchemaNothingSyncs(): void {
+		$this->subscriber(usageSchema: null)->handle(
+			new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']]))
+		);
+
+		$this->assertSame(expected: [], actual: $this->calls);
 	}
 }

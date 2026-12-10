@@ -225,6 +225,23 @@ class DefaultComplianceResultToMeetsTest extends TestCase {
 	}//end testSkipsWithoutOpenRegisterOrConfiguration()
 
 	/**
+	 * With OpenRegister but without the compliancy schema, nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testSkipsWithoutTheCompliancySchema(): void {
+		$this->apps->method('getInstalledApps')->willReturn(['openregister', 'stackiq']);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->settings->method('getSchemaIdForObjectType')->with('compliancy')->willReturn(null);
+		$this->settings->method('getObjectService')->willReturn($this->objects);
+		$this->objects->expects($this->never())->method('findAll');
+		$this->output->expects($this->once())->method('info')
+			->with('Compliancy register/schema not configured — skipping the compliance result backfill');
+
+		$this->runStep();
+	}//end testSkipsWithoutTheCompliancySchema()
+
+	/**
 	 * A failing read warns and saves nothing.
 	 *
 	 * @return void

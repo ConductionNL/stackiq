@@ -60,6 +60,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
 class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 
 	/**
@@ -249,6 +250,46 @@ class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 		$this->assertSame('[OrganizationContactSyncJob] Fatal error during sync — cron pass protected', $this->logged[0][1]);
 		$this->assertSame('sync broke', $this->logged[0][2]['error']);
 	}//end testAFailingSyncStillRefreshesLinks()
+
+	/**
+	 * Contact persons are read from the catalogue register under their own
+	 * schema, and only organisations ask for the register their schema resolves to.
+	 *
+	 * @return void
+	 */
+	public function testContactPersonsAreReadFromTheCatalogueRegister(): void {
+		$targets = [];
+		$this->objects = $this->createMock(ObjectServiceInterface::class);
+		$this->objects->method('setRegister')->willReturnCallback(
+			function ($register) use (&$targets) {
+				$targets[] = ['register', $register];
+				return $this->objects;
+			}
+		);
+		$this->objects->method('setSchema')->willReturnCallback(
+			function ($schema) use (&$targets) {
+				$targets[] = ['schema', $schema];
+				return $this->objects;
+			}
+		);
+		$this->objects->expects($this->exactly(2))->method('findAll')->willReturn([]);
+		$this->container = $this->createMock(ContainerInterface::class);
+		$this->container->method('get')->willReturn($this->objects);
+
+		$contacts = $this->createMock(StackiqContactSyncService::class);
+		$contacts->method('isAvailable')->willReturn(true);
+		$contacts->expects($this->never())->method('syncToContacts');
+
+		$store = $this->configured();
+		$store['voorzieningen_config'] = json_encode(['contactpersoon_schema' => '21']);
+		$this->runJob($contacts, $store);
+
+		$this->assertSame(
+			[['register', 5], ['schema', 21], ['register', 5], ['schema', 12]],
+			$targets
+		);
+		$this->assertSame([], $this->logged);
+	}//end testContactPersonsAreReadFromTheCatalogueRegister()
 
 	/**
 	 * App config naming register 5 and organisation schema 12.

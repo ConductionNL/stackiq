@@ -245,6 +245,24 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 	}//end testWithoutIncludeProductsNoProductsAreRead()
 
 	/**
+	 * An `include_products` that is neither a boolean, a number nor a string
+	 * (a repeated query parameter arrives as a list) reads as off.
+	 *
+	 * @return void
+	 */
+	public function testAListValuedIncludeProductsReadsAsOff(): void {
+		$this->productRows = [
+			['id' => 'p-1', 'elementRef' => 'el-1', 'name' => 'Zaaksysteem'],
+		];
+
+		$result = $this->getView(['include_products' => ['true']]);
+
+		$this->assertSame(200, $result['status']);
+		$this->assertNotContains('products', $result['data']['enrichments_applied']);
+		$this->assertSame([], $this->searchQueries);
+	}//end testAListValuedIncludeProductsReadsAsOff()
+
+	/**
 	 * With the dienst schema unconfigured the view is still answered, every
 	 * referencing node with an empty products list.
 	 *
