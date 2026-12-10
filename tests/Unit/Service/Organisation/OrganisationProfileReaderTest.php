@@ -38,7 +38,7 @@ use RuntimeException;
  *
  * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileReader
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
  * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
@@ -300,12 +300,23 @@ class OrganisationProfileReaderTest extends TestCase {
 	}//end testPublishedOrganisationsFollowTheProfilesPublicationDates()
 
 	/**
+	 * A date that is not a readable date publishes nothing: as publication date, or as the moment asked about.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateIsNotPublished(): void {
+		$this->assertFalse(OrganisationProfileReader::isPublished(profile: ['publicationDate' => 'not a date'], now: '2026-06-01T00:00:00+00:00'));
+		$this->assertFalse(OrganisationProfileReader::isPublished(profile: ['publicationDate' => '2026-01-01T00:00:00+00:00'], now: 'not a date'));
+		$this->assertTrue(OrganisationProfileReader::isPublished(profile: ['publicationDate' => '2026-01-01T00:00:00+00:00', 'depublicationDate' => 'not a date'], now: '2026-06-01T00:00:00+00:00'));
+	}//end testAnUnreadableDateIsNotPublished()
+
+	/**
 	 * An active profile registered by a supplier, a municipality or a collaboration publishes its organisation
 	 * without a publication date, as the profile's public read rules do; any other party or status does not.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testActiveProfilesOfAPublicPartyPublishTheirOrganisation(): void {
 		$this->objects->method('searchObjects')->willReturn(

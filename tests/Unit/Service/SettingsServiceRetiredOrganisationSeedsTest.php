@@ -32,7 +32,7 @@ class SettingsServiceRetiredOrganisationSeedsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-the-import-leaves-the-shipped-organisations-out
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-import-leaves-the-shipped-organisations-out
 	 */
 	public function testOnlyTheOrganisationSeedsAreLeftOut(): void {
 		$settings = [

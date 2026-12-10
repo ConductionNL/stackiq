@@ -10,7 +10,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -131,7 +131,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-dry-run-writes-nothing
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-dry-run-writes-nothing
 	 */
 	public function testADryRunReportsAndSavesNothing(): void {
 		$tester = $this->tester();
@@ -148,7 +148,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testSchemasOwnedByAnOrganisationAreFoundFromOcc(): void {
 		$this->schemasOwnedByOrganisation = true;
@@ -166,7 +166,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-profile-value-is-never-overwritten
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-profile-value-is-never-overwritten
 	 */
 	public function testApplyCreatesAndFillsWithoutRbac(): void {
 		$tester = $this->tester();
@@ -201,7 +201,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testEachWriteKeepsTheStatusItCopies(): void {
 		$test         = $this;
@@ -237,7 +237,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testAFailedSaveFailsTheRun(): void {
 		$this->failSaves = true;
@@ -253,7 +253,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-migrated-instance-has-nothing-to-copy
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-migrated-instance-has-nothing-to-copy
 	 */
 	public function testAMigratedInstanceIsRefused(): void {
 		$this->localSlug = 'nc-organisation';
@@ -270,7 +270,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testAMissingProfileSchemaIsRefused(): void {
 		$this->profileImported = false;
@@ -286,7 +286,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testWithoutOpenRegisterTheRunIsRefused(): void {
 		$this->openRegisterInstalled = false;

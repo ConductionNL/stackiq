@@ -292,6 +292,45 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 	}//end testAnInvalidEmailIsRefusedWithTheHandlersMessage()
 
 	/**
+	 * With an email resolver wired, the address of the linked contact is the
+	 * one validated, not the address on the record.
+	 *
+	 * @return void
+	 */
+	public function testTheLinkedContactsEmailIsValidated(): void {
+		$this->signIn(admin: true);
+		$data = ['e-mailadres' => 'stale@example.org', 'contactsUid' => 'uid-1'];
+		$this->objectService->method('find')->willReturn($this->contactPerson($data));
+		$this->guard->method('allows')->willReturn(true);
+		$resolver = $this->createMock(\OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface::class);
+		$resolver->expects($this->once())->method('of')->with($data)->willReturn('current@example.org');
+		$this->handler->expects($this->once())->method('validateEmailForUsername')->with('current@example.org')
+			->willReturn('Address in use');
+		$this->handler->expects($this->never())->method('createUserAccount');
+
+		$controller = new ContactpersonenController(
+			'stackiq',
+			$this->createMock(IRequest::class),
+			$this->createMock(RegisterConfigReaderInterface::class),
+			$this->handler,
+			$this->contactSvc,
+			$this->createMock(IUserManager::class),
+			$this->groupManager,
+			$this->userSession,
+			$this->createMock(ISecureRandom::class),
+			$this->createMock(LoggerInterface::class),
+			objectService: $this->objectService,
+			organisationService: $this->createMock(OrganisationService::class),
+			organisationGuard: $this->guard,
+			contactPersonEmail: $resolver,
+		);
+		$response = $controller->convertToUser('cp-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['success' => false, 'message' => 'Address in use'], $response->getData());
+	}//end testTheLinkedContactsEmailIsValidated()
+
+	/**
 	 * When no account is created the answer is 500 and nothing is saved.
 	 *
 	 * @return void

@@ -39,7 +39,7 @@ use RuntimeException;
  * saves it here: onto the organisation's existing profile, or onto a new one
  * that references the organisation. The identity half is never written.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 class OrganisationProfileWriter {
 
@@ -60,7 +60,7 @@ class OrganisationProfileWriter {
 	 *
 	 * @return bool True once organisations resolve to the shared organisation and the profile schema is there.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function isOnProfile(): bool {
 		return ($this->reader->profileTarget() !== null);
@@ -74,7 +74,7 @@ class OrganisationProfileWriter {
 	 *
 	 * @return array<string, mixed> The record, with its own `id` (or none) as it came in.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function read(string $organisationUuid, array $record): array {
 		$probe       = $record;
@@ -102,7 +102,7 @@ class OrganisationProfileWriter {
 	 *
 	 * @throws RuntimeException When there is no profile to write to, or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function save(string $organisationUuid, array $record): void {
 		$target = $this->reader->profileTarget();

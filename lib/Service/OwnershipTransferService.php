@@ -132,8 +132,10 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			}
 
 			$data = self::movedTo(data: $entity->getObject(), schema: $item['schema'], source: $source, target: $target);
-			$this->save(schema: $item['schema'], id: $item['id'], data: $data);
-			$moved++;
+			// Only a write counts: without OpenRegister or a schema nothing was saved.
+			if ($this->save(schema: $item['schema'], id: $item['id'], data: $data) === true) {
+				$moved++;
+			}
 		}
 
 		$this->logger->info('Stackiq: entries moved between organisations', ['source' => $source, 'target' => $target, 'moved' => $moved]);
@@ -296,7 +298,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 *
 	 * @return int|null The register id, or null when none is configured
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function registerOf(string $schema): ?int {
 		if ($schema === 'organization') {
@@ -336,20 +338,22 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @param string               $id     The uuid
 	 * @param array<string, mixed> $data   The full object
 	 *
-	 * @return void
+	 * @return bool Whether the object was written.
 	 */
-	private function save(string $schema, string $id, array $data): void {
+	private function save(string $schema, string $id, array $data): bool {
 		$objectService = $this->objectService();
 		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
-			return;
+			return false;
 		}
 
 		$objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $registerId, schema: $schemaId), uuid: $id)
 		);
+
+		return true;
 	}//end save()
 
 	/**

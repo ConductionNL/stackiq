@@ -44,7 +44,7 @@ use ReflectionMethod;
  *
  * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  * @uses \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  */
 class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {

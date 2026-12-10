@@ -166,7 +166,7 @@ class OrganizationHandler {
 	 *
 	 * @return string|null The group ID or null if failed
 	 * @spec   openspec/specs/sc-handlers/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function ensureOrganizationGroup(object $organizationObject, array &$objectData): ?string {
 		$groupProperty = $objectData['group'] ?? '';

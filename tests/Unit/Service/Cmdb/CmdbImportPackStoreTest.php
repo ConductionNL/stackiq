@@ -616,4 +616,35 @@ class CmdbImportPackStoreTest extends TestCase {
 		$this->assertNotSame((new CmdbImportPackMarker())->hash(pack: $pack), (new CmdbImportPackMarker())->hash(pack: $swapped));
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (new CmdbImportPackMarker())->hash(pack: $pack));
 	}//end testTheHashIsCanonical()
+
+	/**
+	 * A stored pack whose definition does not decode to a map has an empty definition.
+	 *
+	 * @return void
+	 */
+	public function testADefinitionThatIsNotAMapReadsAsEmpty(): void {
+		$definitionOf = new \ReflectionMethod(CmdbImportPackStore::class, 'definitionOf');
+		$entity = static fn (mixed $definition): object => new class($definition) {
+			/**
+			 * Build the entity.
+			 *
+			 * @param mixed $definition What getDefinitionArray() answers.
+			 */
+			public function __construct(private mixed $definition) {
+			}
+
+			/**
+			 * The decoded definition.
+			 *
+			 * @return mixed
+			 */
+			public function getDefinitionArray(): mixed {
+				return $this->definition;
+			}
+		};
+
+		$this->assertSame([], $definitionOf->invoke(null, $entity(null)));
+		$this->assertSame([], $definitionOf->invoke(null, $entity('{"slug":"x"}')));
+		$this->assertSame(['slug' => 'x'], $definitionOf->invoke(null, $entity(['slug' => 'x'])));
+	}//end testADefinitionThatIsNotAMapReadsAsEmpty()
 }//end class

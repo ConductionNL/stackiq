@@ -227,7 +227,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 *
 	 * @return array<string, string> Names by id.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function supplierNames(array $ids): array {
 		return $this->names(

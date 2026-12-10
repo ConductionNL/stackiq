@@ -109,7 +109,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testAnExistingSchemaIsKept(): void {
 		$helper = $this->makeHelper();
@@ -123,7 +123,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testAGoneSchemaSwitchesAndMarks(): void {
 		$helper = $this->makeHelper();
@@ -137,7 +137,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testRetiredResolvesToTheProjection(): void {
 		$helper = $this->makeHelper(config: [SharedOrganisationSchema::RETIRED_KEY => 'true']);
@@ -151,7 +151,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testWithoutOpenRegisterNothingSwitches(): void {
 		$helper = $this->makeHelper(openRegister: false);
@@ -166,7 +166,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testRetiredReadsTheLegacyKey(): void {
 		$helper = $this->makeHelper(config: ['organization_schema' => '39']);
@@ -180,7 +180,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testConfiguredOrShared(): void {
 		$helper = $this->makeHelper();
@@ -188,4 +188,50 @@ class SharedOrganisationSchemaTest extends TestCase {
 		$this->assertSame(expected: 12, actual: $helper->configuredOrShared(voorzieningenConfig: ['organisatie_schema' => '12']));
 		$this->assertSame(expected: 777, actual: $helper->configuredOrShared(voorzieningenConfig: []));
 	}//end testConfiguredOrShared()
+
+	/**
+	 * A mapper that answers no schema for the projection slug leaves the id unresolved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	public function testAMapperAnsweringNoSchemaYieldsNull(): void {
+		$mapper = new class {
+			/**
+			 * The slug asked for.
+			 *
+			 * @var string|null
+			 */
+			public ?string $asked = null;
+
+			/**
+			 * No such schema.
+			 *
+			 * @param int|string $id The id or slug.
+			 *
+			 * @return null
+			 */
+			public function find(int|string $id) {
+				$this->asked = (string)$id;
+				return null;
+			}
+		};
+
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with('OCA\\OpenRegister\\Db\\SchemaMapper')->willReturn($mapper);
+
+		$locator = $this->createMock(originalClassName: CatalogueLocator::class);
+		$locator->method('isOpenRegisterInstalled')->willReturn(true);
+
+		$helper = new SharedOrganisationSchema(
+			locator: $locator,
+			config: $this->createMock(originalClassName: IAppConfig::class),
+			container: $container,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$this->assertNull(actual: $helper->schemaId());
+		$this->assertSame(expected: SharedOrganisationSchema::SLUG, actual: $mapper->asked);
+	}//end testAMapperAnsweringNoSchemaYieldsNull()
 }//end class

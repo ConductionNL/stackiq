@@ -256,4 +256,21 @@ class ContractSubmitForApprovalTest extends TestCase {
 		}
 
 	}//end testAnUnansweredRequestLeavesTheContractAlone()
+
+	/**
+	 * The subject label joins the number and the type, and falls back to "Contract" without a number.
+	 *
+	 * @return void
+	 */
+	public function testTheSubjectLabelUsesTheTypeOrFallsBack(): void {
+		[$result, , $made] = $this->submit(plan: ['found' => ['contractNumber' => 'K-1', 'contractType' => 'Hosting']]);
+		$this->assertSame('dec-9', $result);
+		$this->assertSame('K-1 — Hosting', $made[0][4]);
+		$this->assertSame(['title' => 'K-1 — Hosting'], $made[0][7]);
+
+		[$result, , $made] = $this->submit(plan: ['found' => ['contractType' => 'Hosting']]);
+		$this->assertSame('dec-9', $result);
+		$this->assertSame('Contract', $made[0][4]);
+		$this->assertSame('', $made[0][8]);
+	}//end testTheSubjectLabelUsesTheTypeOrFallsBack()
 }//end class

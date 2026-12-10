@@ -127,4 +127,17 @@ class TechnologyComponentEolStamperTest extends TestCase {
 
 		$this->assertSame(0, (new TechnologyComponentEolStamper($this->settings(), $this->createMock(LoggerInterface::class)))->stamp($objects, self::VERSION));
 	}//end testAFailingLookupStampsNothing()
+
+	/**
+	 * A count instead of a list of rows stamps nothing.
+	 *
+	 * @return void
+	 */
+	public function testACountInsteadOfRowsStampsNothing(): void {
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->expects($this->once())->method('searchObjects')->willReturn(3);
+		$objects->expects($this->never())->method('saveObject');
+
+		$this->assertSame(0, (new TechnologyComponentEolStamper($this->settings(), $this->createMock(LoggerInterface::class)))->stamp($objects, self::VERSION));
+	}//end testACountInsteadOfRowsStampsNothing()
 }//end class

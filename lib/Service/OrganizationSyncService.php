@@ -310,7 +310,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The sync statistics.
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function performOrganizationsSync(int $batchSize = 50, int $maxExecutionSeconds = 45): array {
 		// Check configuration.
@@ -1151,7 +1151,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @return array The ensure run
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationEntityRun(object $organisationObject, array $run): array {
 		$run['organisationObject'] = $organisationObject;
@@ -1189,7 +1189,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @return bool True once the organisation lookup answers the shared projection.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationsAreShared(): bool {
 		return $this->profileReader()?->profileTarget() !== null;
@@ -1208,7 +1208,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @return array<string, mixed> The organisation's data.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationDataWithProfile(object $organisationObject): array {
 		$data   = $organisationObject->getObject();

@@ -23,7 +23,7 @@
  * projection already leaves merged-away organisations out), and the
  * organisation page shows the identity facet with the profile beside it.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 
 import { loadState } from '@nextcloud/initial-state'

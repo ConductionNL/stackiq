@@ -321,7 +321,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * Whether this instance's organisations moved to the shared projection for good.
 	 *
 	 * @return bool Whether organisations are retired to the shared projection.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function organisationRetired(): bool {
 		$amefSchemaId = $this->amefJsonSchemaId(objectType: 'organization');
@@ -332,7 +332,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * The shared organisation projection and the retirement of the local schema.
 	 *
 	 * @return SharedOrganisationSchema The helper, built once per locator.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	private function sharedOrganisation(): SharedOrganisationSchema {
 		return $this->sharedOrganisation ??= new SharedOrganisationSchema(
@@ -414,7 +414,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @param string               $objectType          The object type.
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
 	 *
-	 * @return int|null The schema id, or null when the type is unmapped or its key is absent.
+	 * @return int|null The schema id, or null when the type is unmapped or its key is absent or empty.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function voorzieningenSchemaId(string $objectType, array $voorzieningenConfig): ?int {
@@ -423,7 +423,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		}
 
 		$voorzieningenKey = self::VOORZIENINGEN_SCHEMA_KEYS[$objectType];
-		if (isset($voorzieningenConfig[$voorzieningenKey]) === false) {
+		if (empty($voorzieningenConfig[$voorzieningenKey]) === true) {
 			return null;
 		}
 
@@ -532,7 +532,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
@@ -582,7 +582,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register id, or null for any other type or a local organisation schema.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sharedOrganisationRegisterIdFor(string $objectType): ?int {
 		if ($objectType !== 'organization') {
@@ -605,7 +605,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register id, or null when none is configured.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function catalogueRegisterIdFor(string $objectType): ?int {
 		$amefConfig = [];
@@ -626,7 +626,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return array{register: int, schema: int}|null The ids, or null while organisations are local.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function sharedOrganisationSource(): ?array {
 		$registerId = $this->sharedOrganisationRegisterId();
@@ -643,7 +643,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register id, or null when the organisation schema is a local one or the register cannot be resolved.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sharedOrganisationRegisterId(): ?int {
 		$sharedSchemaId = $this->sharedOrganisation()->schemaId();
@@ -729,7 +729,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return int|null The register ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getVoorzieningenRegisterId(): ?int {
 		$startTime = microtime(true);

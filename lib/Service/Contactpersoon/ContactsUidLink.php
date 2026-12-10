@@ -35,7 +35,7 @@ use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
  * where the record lives, and whether its catalogue facts (the link among
  * them) live on its organisation profile instead.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 class ContactsUidLink {
 
@@ -54,7 +54,7 @@ class ContactsUidLink {
 	 *
 	 * @return bool True once organisations resolve to the shared organisation and the profile schema is there.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function organisationsOnProfile(): bool {
 		return ($this->profiles?->isOnProfile() === true);
@@ -69,7 +69,7 @@ class ContactsUidLink {
 	 *
 	 * @return array<string, mixed> The record, with its profile's facts joined on when the link lives there.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function read(array $data, string $uuid, array $target): array {
 		if ($this->isOnProfile(uuid: $uuid, target: $target) === false) {
@@ -89,7 +89,7 @@ class ContactsUidLink {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function save(object $objectService, array $data, string $uuid, array $target): void {
 		if ($this->isOnProfile(uuid: $uuid, target: $target) === true) {

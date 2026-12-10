@@ -5,7 +5,7 @@
 /**
  * The organisation pages read OpenRegister's shared organisation once the page says organisations live there.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 
 import { describe, expect, it, vi } from 'vitest'

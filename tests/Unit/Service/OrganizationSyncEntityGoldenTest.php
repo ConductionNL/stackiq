@@ -992,6 +992,54 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	}//end testTheScheduledSyncLooksUpTheContactPersonsOfAnAcceptedOrganisatie()
 
 	/**
+	 * A contact person with an account adds its username to the organisation's users.
+	 *
+	 * The contact's stored username is collected, so the organisation entity,
+	 * which had no users, is saved with that username and counted as updated.
+	 *
+	 * @return void
+	 */
+	public function testTheScheduledSyncAddsTheUsernamesOfTheContactPersonsToTheOrganisation(): void {
+		$this->trace = [];
+		$this->plan  = [
+			'find'     => [null],
+			'save'     => [],
+			'org'      => [$this->orgEntity(uuid: 'o-1', active: true)],
+			'slug'     => [],
+			'contacts' => [$this->entity(object: ['email' => 'alice@example.org', 'username' => 'alice'], uuid: 'c-1')],
+		];
+		$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0, 'usersUpdated' => 0];
+		$service     = $this->service();
+
+		$organisations = $this->createMock(originalClassName: \OCA\OpenRegister\Service\OrganisationService::class);
+		$organisations->method('getDefaultOrganisationUuid')->willReturn('o-default');
+		$users = $this->createMock(originalClassName: \OCP\IUserManager::class);
+		$users->expects($this->once())->method('get')->with('alice')->willReturn($this->createMock(originalClassName: IUser::class));
+		$groups = $this->createMock(originalClassName: \OCP\IGroupManager::class);
+		$groups->method('get')->with('admin')->willReturn(null);
+		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturnMap(
+			[
+				['OCA\\OpenRegister\\Service\\OrganisationService', $organisations],
+				['OCP\\IUserManager', $users],
+				['OCP\\IGroupManager', $groups],
+			]
+		);
+		(new \ReflectionProperty(OrganizationSyncService::class, 'container'))->setValue($service, $container);
+		$method = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
+
+		$method->invokeArgs($service, [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
+
+		self::assertSame(1, $stats['entitiesUpdated']);
+		self::assertContains(['entity.setUsers', 'o-1', ['alice']], $this->trace);
+		self::assertContains(['mapper.save', 'o-1', true], $this->trace);
+		self::assertContains(
+			['log.debug', 'OrganizationSyncService: Found contact persons', ['organisatieId' => 'o-1', 'contactCount' => 1]],
+			$this->trace
+		);
+	}//end testTheScheduledSyncAddsTheUsernamesOfTheContactPersonsToTheOrganisation()
+
+	/**
 	 * Run the ensure with an organisation that has the organisatie's uuid.
 	 *
 	 * @param string                $status    The organisatie's status.
