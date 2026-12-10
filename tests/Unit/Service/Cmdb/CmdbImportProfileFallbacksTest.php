@@ -222,4 +222,50 @@ class CmdbImportProfileFallbacksTest extends TestCase {
 		$this->assertSame(['keep'], $this->profile(overrides: ['missingRecords' => []])->missingRecordsModes());
 		$this->assertSame(['archive', '1'], $this->profile(overrides: ['missingRecords' => ['archive', 1]])->missingRecordsModes());
 	}//end testMissingRecordsModesFallBackToKeep()
+
+	/**
+	 * The write-rule overview of a malformed pack: defaults that are not a map read as none,
+	 * mappings that are not maps are skipped, and a transform that is not a map reads as none.
+	 *
+	 * @return void
+	 */
+	public function testTheWriteRuleOverviewOfAMalformedPackKeepsWhatItCanRead(): void {
+		$profile = $this->profile(overrides: []);
+		$overview = new \ReflectionMethod(CmdbImportProfile::class, 'writeRuleOverview');
+
+		$result = $overview->invoke(
+			$profile,
+			'module',
+			[
+				'defaults' => 'not a map',
+				'fieldMappings' => [
+					'not a mapping',
+					['source' => 'Applicatie Naam', 'target' => 'name', 'required' => 1, 'transform' => 'trim'],
+					['source' => 'Leverancier', 'target' => 'supplier', 'transform' => ['type' => 'lookup']],
+				],
+			]
+		);
+
+		$this->assertSame([], $result['defaults']);
+		$this->assertSame(
+			[
+				['source' => 'Applicatie Naam', 'target' => 'name', 'required' => true, 'transform' => null],
+				['source' => 'Leverancier', 'target' => 'supplier', 'required' => false, 'transform' => ['type' => 'lookup']],
+			],
+			$result['fieldMappings']
+		);
+	}//end testTheWriteRuleOverviewOfAMalformedPackKeepsWhatItCanRead()
+
+	/**
+	 * Editable targets that are not a list fall back to the default editable targets the profile names.
+	 *
+	 * @return void
+	 */
+	public function testEditableTargetsThatAreNotAListFallBackToTheDefault(): void {
+		$editable = new \ReflectionMethod(CmdbImportProfile::class, 'editableTargetsOf');
+
+		$this->assertSame(CmdbImportProfile::EDITABLE_TARGETS, $editable->invoke(null, ['editableTargets' => 'module']));
+		$this->assertSame(['module'], $editable->invoke(null, ['editableTargets' => 'module', 'targets' => ['module', 'municipality']]));
+		$this->assertSame(['usage'], $editable->invoke(null, ['editableTargets' => ['usage', 'unknown']]));
+	}//end testEditableTargetsThatAreNotAListFallBackToTheDefault()
 }//end class

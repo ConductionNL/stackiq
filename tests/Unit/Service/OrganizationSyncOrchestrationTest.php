@@ -405,4 +405,90 @@ class OrganizationSyncOrchestrationTest extends TestCase {
 		);
 	}//end testAManualRunThatCompletesAnswersSuccessfullyAndKeepsItsResult()
 
+	/**
+	 * The service with its three sync steps replaced, so the orchestration runs on given step results.
+	 *
+	 * @return OrganizationSyncService&MockObject
+	 */
+	private function serviceWithSteps(): OrganizationSyncService&MockObject {
+		$logger = $this->createMock(LoggerInterface::class);
+		foreach (['debug', 'info', 'warning', 'error'] as $level) {
+			$logger->method($level)->willReturnCallback(
+				function (string|\Stringable $message, array $context = []) use ($level): void {
+					$this->logs[] = [$level, (string) $message, $context];
+				}
+			);
+		}
+
+		return $this->getMockBuilder(OrganizationSyncService::class)
+			->setConstructorArgs(
+				[
+					$this->createMock(OrganisatieService::class),
+					$this->createMock(ContactpersoonService::class),
+					$this->createMock(SymfonyEmailService::class),
+					$this->config,
+					$logger,
+					$this->settings,
+					$this->db,
+					$this->createMock(ContactPersonHandler::class),
+					$this->createMock(ContainerInterface::class),
+					$this->createMock(ObjectServiceInterface::class),
+					$this->createMock(OrganisationMapper::class),
+				]
+			)
+			->onlyMethods(['performOrganizationsSync', 'performContactSync', 'performUserSync'])
+			->getMock();
+
+	}//end serviceWithSteps()
+
+	/**
+	 * The optimized sync counts every round that processed something and stops after the first empty one.
+	 *
+	 * @return void
+	 */
+	public function testOptimizedManualSyncCountsTheRoundsThatProcessedItems(): void {
+		$service = $this->serviceWithSteps();
+		$service->expects($this->exactly(2))->method('performOrganizationsSync')->with(7, 45)->willReturnOnConsecutiveCalls(
+			['organizationsProcessed' => 3, 'entitiesCreated' => 2, 'entitiesUpdated' => 1],
+			['organizationsProcessed' => 0, 'entitiesCreated' => 0, 'entitiesUpdated' => 0]
+		);
+		$service->expects($this->exactly(2))->method('performContactSync')->with(7, 15)->willReturnOnConsecutiveCalls(
+			['contactPersonsProcessed' => 4, 'usersCreated' => 1],
+			['contactPersonsProcessed' => 0]
+		);
+		$service->expects($this->once())->method('performUserSync')->willReturn([]);
+
+		$result = $service->performOptimizedManualSync(maxRounds: 5, batchSize: 7);
+
+		$this->assertSame(1, $result['totalRounds']);
+		$this->assertSame(3, $result['organizationsProcessed']);
+		$this->assertSame(4, $result['contactPersonsProcessed']);
+		$this->assertSame(2, $result['entitiesCreated']);
+		$this->assertSame(1, $result['usersCreated']);
+		$this->assertCount(2, $result['roundsCompleted']);
+
+	}//end testOptimizedManualSyncCountsTheRoundsThatProcessedItems()
+
+	/**
+	 * A scheduled run whose steps report errors logs them as a warning and returns them.
+	 *
+	 * @return void
+	 */
+	public function testScheduledSyncLogsTheErrorsOfItsSteps(): void {
+		$service = $this->serviceWithSteps();
+		$service->method('performOrganizationsSync')->willReturn(['organizationsProcessed' => 1, 'errors' => ['organisation o-1 failed']]);
+		$service->method('performContactSync')->willReturn(['contactPersonsProcessed' => 0]);
+		$service->method('performUserSync')->willReturn([]);
+
+		$result = $service->performScheduledSync();
+
+		$this->assertSame(['organisation o-1 failed'], $result['errors']);
+		$warnings = array_values(array_filter($this->logs, static fn (array $log): bool => $log[0] === 'warning'));
+		$this->assertSame(
+			[['warning', 'OrganizationSyncService: Scheduled synchronization completed with errors', ['errors' => ['organisation o-1 failed']]]],
+			$warnings
+		);
+
+	}//end testScheduledSyncLogsTheErrorsOfItsSteps()
+
 }//end class

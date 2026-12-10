@@ -300,6 +300,17 @@ class OrganisationProfileReaderTest extends TestCase {
 	}//end testPublishedOrganisationsFollowTheProfilesPublicationDates()
 
 	/**
+	 * A date that is not a readable date publishes nothing: as publication date, or as the moment asked about.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateIsNotPublished(): void {
+		$this->assertFalse(OrganisationProfileReader::isPublished(profile: ['publicationDate' => 'not a date'], now: '2026-06-01T00:00:00+00:00'));
+		$this->assertFalse(OrganisationProfileReader::isPublished(profile: ['publicationDate' => '2026-01-01T00:00:00+00:00'], now: 'not a date'));
+		$this->assertTrue(OrganisationProfileReader::isPublished(profile: ['publicationDate' => '2026-01-01T00:00:00+00:00', 'depublicationDate' => 'not a date'], now: '2026-06-01T00:00:00+00:00'));
+	}//end testAnUnreadableDateIsNotPublished()
+
+	/**
 	 * An active profile registered by a supplier, a municipality or a collaboration publishes its organisation
 	 * without a publication date, as the profile's public read rules do; any other party or status does not.
 	 *
