@@ -220,6 +220,45 @@ final class PeerUsageServiceTest extends TestCase {
 	}//end testTheBands()
 
 	/**
+	 * Usages without a consumer, or of an application not read, count for no component.
+	 *
+	 * @return void
+	 */
+	public function testUsagesOfUnknownApplicationsAreSkipped(): void {
+		$answer = $this->service(
+			organisations: [['id' => 'own', 'type' => 'Gemeente'], ['id' => 'a', 'type' => 'Gemeente']],
+			usages: [['consumer' => 'a', 'module' => 'm'], ['consumer' => 'a', 'module' => 'gone'], ['consumer' => 'a'], ['module' => 'm']],
+			modules: [['id' => 'm', 'name' => 'App', 'referenceComponents' => ['rc']]]
+		)->build(organisationUuid: 'own');
+
+		self::assertSame(
+			[['referenceComponent' => 'rc', 'applications' => [['moduleId' => 'm', 'moduleName' => 'App', 'count' => null, 'fewerThan' => 3]]]],
+			$answer['components']
+		);
+	}//end testUsagesOfUnknownApplicationsAreSkipped()
+
+	/**
+	 * A lookup that fails is logged and reads as no results.
+	 *
+	 * @return void
+	 */
+	public function testAFailingLookupIsLoggedAndReadsAsEmpty(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('PeerUsageService: lookup failed', $this->arrayHasKey('error'));
+
+		// A module row the object service cannot filter makes the module search throw.
+		$answer = $this->service(
+			organisations: [['id' => 'own', 'type' => 'Gemeente'], ['id' => 'a', 'type' => 'Gemeente']],
+			usages: [['consumer' => 'a', 'module' => 'm']],
+			modules: [new \stdClass()],
+			logger: $logger
+		)->build(organisationUuid: 'own');
+
+		self::assertSame([], $answer['components']);
+		self::assertSame(1, $answer['comparable']['organisations']);
+	}//end testAFailingLookupIsLoggedAndReadsAsEmpty()
+
+	/**
 	 * The query sent for a schema id, or null.
 	 *
 	 * @param int $schema The schema id.
@@ -248,10 +287,11 @@ final class PeerUsageServiceTest extends TestCase {
 	 *                                                        names the organisations' own register (default: `register`).
 	 * @param array<string, array>|null        $profiles      Catalogue facts per organisation id, joined on as the
 	 *                                                        profile reader does; null while organisations are local.
+	 * @param LoggerInterface|null      $logger        The logger; a silent double by default.
 	 *
 	 * @return PeerUsageService
 	 */
-	private function service(array $organisations, array $usages, array $modules, ?int $usageTotal = null, array $apps = ['openregister'], array $config = self::CONFIG, ?array $profiles = null): PeerUsageService {
+	private function service(array $organisations, array $usages, array $modules, ?int $usageTotal = null, array $apps = ['openregister'], array $config = self::CONFIG, ?array $profiles = null, ?LoggerInterface $logger = null): PeerUsageService {
 		$this->queries = [];
 		$test = $this;
 		$objects = new class($organisations, $usages, $modules, $usageTotal, $test) {
@@ -317,7 +357,7 @@ final class PeerUsageServiceTest extends TestCase {
 			settingsService: $settings,
 			appManager: $appManager,
 			container: $container,
-			logger: $this->createMock(LoggerInterface::class),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
 			relations: new PortfolioReportDerivation(),
 			profiles: $reader
 		);
