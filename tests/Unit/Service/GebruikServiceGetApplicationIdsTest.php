@@ -168,4 +168,27 @@ class GebruikServiceGetApplicationIdsTest extends TestCase {
 
 	}//end testGetApplicationIdsWithArrayResultsReturnsIds()
 
+	/**
+	 * A result that cannot serialise itself is read through getObject().
+	 *
+	 * @return void
+	 */
+	public function testGetApplicationIdsReadsGetObjectWhenNotSerialisable(): void {
+		$entity = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getObject(): array {
+				return ['id' => 'applic-plain-9'];
+			}
+		};
+
+		$this->objectService
+			->method('searchObjectsPaginated')
+			->willReturn(['results' => [$entity]]);
+
+		$this->assertSame(['applic-plain-9'], $this->service->getApplicationIds([]));
+
+	}//end testGetApplicationIdsReadsGetObjectWhenNotSerialisable()
+
 }//end class
