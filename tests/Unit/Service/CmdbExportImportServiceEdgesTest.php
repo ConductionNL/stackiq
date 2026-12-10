@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\CmdbExportImportService
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbMatchSchema
+ * @uses   \OCA\Stackiq\Service\SearchBounds
  */
 final class CmdbExportImportServiceEdgesTest extends TestCase {
 
@@ -326,4 +327,88 @@ final class CmdbExportImportServiceEdgesTest extends TestCase {
 		$this->assertSame('businessOwner', $this->call('ownerColumn', ['target' => 'businessOwner'], $service));
 		$this->assertSame('Beheerder', $this->call('ownerColumn', ['target' => 'technicalOwner'], $service));
 	}//end testAnOwnerWithoutNameMappingIsNamedByItsTarget()
+
+	/**
+	 * A service whose run coordinates are set, with an object service that answers a count instead of a list.
+	 *
+	 * @param int $calls How many searches the object service expects.
+	 *
+	 * @return CmdbExportImportService
+	 */
+	private function serviceSearchingNoList(int $calls): CmdbExportImportService {
+		$objects = $this->createMock(\OCA\OpenRegister\Contract\ObjectServiceInterface::class);
+		$objects->expects($this->exactly($calls))->method('searchObjects')->willReturn(0);
+		$service = $this->service();
+		(new \ReflectionProperty(CmdbExportImportService::class, 'coordinates'))->setValue(
+			$service,
+			['objectService' => $objects, 'register' => 20, 'module' => 1, 'usage' => 2, 'organization' => 3, 'contactPerson' => 4]
+		);
+		return $service;
+	}//end serviceSearchingNoList()
+
+	/**
+	 * A search that answers no list finds no objects: no page, no single match, no module of a chunk.
+	 *
+	 * @return void
+	 */
+	public function testASearchThatAnswersNoListFindsNothing(): void {
+		$this->assertSame([], $this->call('allPages', ['query' => ['@self' => ['register' => 20, 'schema' => 1]], 'lens' => []], $this->serviceSearchingNoList(calls: 1)));
+		$this->assertNull($this->call('findOne', ['schemaKey' => 'module', 'filters' => ['importKey' => 'APP-1']], $this->serviceSearchingNoList(calls: 1)));
+
+		$service = $this->serviceSearchingNoList(calls: 2);
+		$coordinates = (new \ReflectionProperty(CmdbExportImportService::class, 'coordinates'))->getValue($service);
+		$this->assertSame([], $this->call('modulesInChunk', ['chunk' => ['u-1'], 'coordinates' => $coordinates], $service));
+	}//end testASearchThatAnswersNoListFindsNothing()
+
+	/**
+	 * The first call for the coordinates resolves them, and refuses when OpenRegister is not there.
+	 *
+	 * @return void
+	 */
+	public function testCoordinatesAreResolvedOnFirstUse(): void {
+		$this->container->expects($this->once())->method('get')->willThrowException(new \RuntimeException('no openregister'));
+
+		try {
+			$this->call('coordinates');
+			$this->fail('Expected the import to refuse.');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::NOT_CONFIGURED, $e->getErrorCode());
+			$this->assertSame('OpenRegister or the stackiq register and schemas are not configured', $e->getMessage());
+		}
+	}//end testCoordinatesAreResolvedOnFirstUse()
+
+	/**
+	 * A states keeper without keepingStates() is no keeper: the operation runs directly.
+	 *
+	 * @return void
+	 */
+	public function testAForeignStatesKeeperIsIgnored(): void {
+		$this->container->method('get')->with(CmdbExportImportService::STATES_KEEPER)->willReturn(new \stdClass());
+		$stored = new \stdClass();
+
+		$this->assertNull($this->call('statesKeeper'));
+		$this->assertSame($stored, $this->call('keepingStates', ['operation' => fn (): object => $stored]));
+	}//end testAForeignStatesKeeperIsIgnored()
+
+	/**
+	 * A time limit below the import's limit is raised to it; an unlimited one stays unlimited.
+	 *
+	 * @return void
+	 */
+	public function testKeepRunningRaisesALowTimeLimit(): void {
+		$before = ini_get('max_execution_time');
+		$abort = ignore_user_abort();
+		try {
+			set_time_limit(30);
+			$this->call('keepRunning');
+			$this->assertSame((string)CmdbExportImportService::TIME_LIMIT_SECONDS, ini_get('max_execution_time'));
+
+			set_time_limit(0);
+			$this->call('keepRunning');
+			$this->assertSame('0', ini_get('max_execution_time'));
+		} finally {
+			set_time_limit((int)$before);
+			ignore_user_abort((bool)$abort);
+		}
+	}//end testKeepRunningRaisesALowTimeLimit()
 }//end class
