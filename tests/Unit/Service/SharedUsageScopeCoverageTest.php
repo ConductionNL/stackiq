@@ -28,11 +28,11 @@ final class SharedUsageScopeCoverageTest extends TestCase {
 	public function testMergeKeepsJunkRowsAndAddsIdlessSharedUsages(): void {
 		$merged = SharedUsageScope::merge(
 			['results' => ['junk', ['id' => 'u-1']], 'total' => 2],
-			[['id' => 'u-1'], ['name' => 'no id'], ['id' => ''], ['id' => 'u-2']]
+			[['id' => 'u-1'], ['name' => 'no id'], ['id' => ''], ['id' => ''], ['id' => 'u-2']]
 		);
 
-		self::assertSame(['junk', ['id' => 'u-1'], ['name' => 'no id'], ['id' => ''], ['id' => 'u-2']], $merged['results']);
-		self::assertSame(5, $merged['total']);
+		self::assertSame(['junk', ['id' => 'u-1'], ['name' => 'no id'], ['id' => ''], ['id' => ''], ['id' => 'u-2']], $merged['results']);
+		self::assertSame(6, $merged['total']);
 	}//end testMergeKeepsJunkRowsAndAddsIdlessSharedUsages()
 
 	/**
