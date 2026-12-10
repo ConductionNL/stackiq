@@ -289,7 +289,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 								contactPersonObject: $contactPersonObject,
 								isFirstContact: $isFirstContact
 							);
-							if ($success === false) {
+							if ($success === null) {
 								throw new \Exception('Failed to create user account');
 							}
 

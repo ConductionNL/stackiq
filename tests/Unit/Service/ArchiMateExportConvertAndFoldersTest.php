@@ -208,10 +208,14 @@ class ArchiMateExportConvertAndFoldersTest extends TestCase {
 				'name'           => 'Keep',
 				'_name'          => 'dup',
 				'_attributes'    => ['x' => 1],
+				'___identifier'  => 'parser-left-over',
 				'gemmaType'      => 'should-go',
 			],
 			['propRef' => 'gemmaType'],
 		]);
+
+		// A field with two or more leading underscores is a parser left-over and always goes.
+		$this->assertArrayNotHasKey('___identifier', $clean);
 
 		$this->assertArrayNotHasKey('@self', $clean);
 		$this->assertArrayNotHasKey('section', $clean);

@@ -222,6 +222,22 @@ class ContactpersoonProcessTest extends TestCase {
 	}//end testAFailingLinkIsNotProcessed()
 
 	/**
+	 * An account the handler could not create (null) is a failure: nothing is linked or saved.
+	 *
+	 * @return void
+	 */
+	public function testAnAccountThatWasNotCreatedIsNotProcessed(): void {
+		$this->services['OCA\OpenRegister\Db\OrganisationMapper'] = $this->mapper(entity: $this->organisation(active: true));
+		$this->handler->expects($this->once())->method('createUserAccount')->willReturn(null);
+		$this->handler->expects($this->never())->method('addUserToOrganizationEntity');
+
+		$this->assertFalse($this->service()->processContactpersoon(contactPersonObject: $this->contact(id: 7, data: ['email' => 'c@example.org', 'organisation' => 'org-1'])));
+
+		$this->assertSame(['contactId' => 7, 'organizationUuid' => 'org-1', 'error' => 'Failed to create user account'], $this->context(message: 'ContactpersoonService: User creation failed'));
+		$this->assertSame([], $this->saves);
+	}//end testAnAccountThatWasNotCreatedIsNotProcessed()
+
+	/**
 	 * A new contact without an organisation reference gets no account; the group update finds no user
 	 * and only the beheerder check and the username write-back run.
 	 *
