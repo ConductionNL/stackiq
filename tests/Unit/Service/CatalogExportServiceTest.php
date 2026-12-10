@@ -297,4 +297,63 @@ class CatalogExportServiceTest extends TestCase {
 		self::assertSame('Gemeente', CatalogExportService::cell(value: ['title' => 'Gemeente', 'id' => 'o1']));
 		self::assertSame(['bbn' => ['BBN1', 'BBN2']], CatalogExportService::quickFilterQuery(quickFilter: ['bbn' => ['BBN1', 'BBN2'], 'x' => [['nested']], '@self' => 'x']));
 	}//end testCellsReadAsText()
+	/**
+	 * An object row is serialised, and a dotted column the row lacks is an empty cell.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreSerialisedAndMissingPathsAreEmpty(): void {
+		$entity = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['name' => 'Zaaksysteem', 'supplier' => 'flat'];
+			}
+		};
+		$service = $this->service(meta: ['matchedObjectIds' => ['m1']], rows: [$entity]);
+
+		$file = $service->export(
+			schema: 'module',
+			request: new CatalogExportRequest(columns: [['key' => 'name', 'label' => 'Name'], ['key' => 'supplier.name', 'label' => 'Supplier']])
+		);
+
+		self::assertSame("Name,Supplier\nZaaksysteem,\n", $file['body']);
+	}//end testEntityRowsAreSerialisedAndMissingPathsAreEmpty()
+
+	/**
+	 * Without a configured register nothing is read; without OpenRegister the read fails.
+	 *
+	 * @return void
+	 */
+	public function testUnconfiguredSchemaReadsNothingAndMissingOpenRegisterFails(): void {
+		$catalogue = $this->createMock(CatalogueLocator::class);
+		$catalogue->method('getRegisterIdForObjectType')->willReturn(null);
+		$catalogue->method('getSchemaIdForObjectType')->willReturn(21);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+		$service = new CatalogExportService(
+			facets: $this->createMock(FacetServiceInterface::class),
+			catalogue: $catalogue,
+			container: $container,
+			l10n: $this->createMock(IL10N::class),
+			gate: $this->createMock(CatalogExportGate::class)
+		);
+		$read = new \ReflectionMethod($service, 'readObjects');
+		self::assertSame([], $read->invoke($service, 'module', ['id' => ['m1']]));
+
+		$noOr = $this->createMock(ContainerInterface::class);
+		$noOr->method('get')->willReturn(new \stdClass());
+		$broken = new CatalogExportService(
+			facets: $this->createMock(FacetServiceInterface::class),
+			catalogue: $catalogue,
+			container: $noOr,
+			l10n: $this->createMock(IL10N::class),
+			gate: $this->createMock(CatalogExportGate::class)
+		);
+		$objectService = new \ReflectionMethod($broken, 'objectService');
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister ObjectService not available');
+		$objectService->invoke($broken);
+	}//end testUnconfiguredSchemaReadsNothingAndMissingOpenRegisterFails()
 }//end class
