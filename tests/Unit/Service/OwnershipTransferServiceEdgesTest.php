@@ -231,4 +231,35 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 		$plan = $this->service()->plan(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
 		$this->assertSame(expected: $reason, actual: $plan['items'][0]['reason']);
 	}//end testAFailingLookupMakesTheTargetUnknown()
+	/**
+	 * An entry moved while OpenRegister disappears before its save is not saved, yet the move still counts it.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectServiceGoneBeforeTheSaveSavesNothing(): void {
+		$reads = 0;
+		$owned = $this->entity(organisation: 'org-a', data: ['name' => 'Zaaksysteem']);
+		$target = $this->entity(organisation: 'org-b', data: []);
+		$this->objectService->method('find')->willReturnCallback(
+			function (int|string $id, ?ObjectFindOptions $options = null) use (&$reads, $owned, $target): ?ObjectEntityInterface {
+				if ($id === 'org-b') {
+					return $target;
+				}
+
+				$reads++;
+				if ($reads === 2) {
+					$this->hasObjectService = false;
+				}
+
+				return $owned;
+			}
+		);
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$result = $this->service()->execute(objects: [['schema' => 'module', 'id' => 'app-1']], source: 'org-a', target: 'org-b');
+
+		$this->assertSame(expected: 'move', actual: $result['items'][0]['action']);
+		$this->assertSame(expected: 2, actual: $reads);
+		$this->assertSame(expected: 1, actual: $result['moved']);
+	}//end testAnObjectServiceGoneBeforeTheSaveSavesNothing()
 }//end class

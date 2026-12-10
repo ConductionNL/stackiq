@@ -322,4 +322,22 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$this->assertSame('Failed to delete usage: in use', $service->deleteGebruikAsAfnemer('k-1')['error']);
 
 	}//end testDeleteRefusalsAndFailure()
+	/**
+	 * The provider, stored as an object with an id, may delete the usage.
+	 *
+	 * @return void
+	 */
+	public function testTheProviderStoredAsAnObjectDeletesTheUsage(): void {
+		$this->object('10', 'g-2', ['consumer' => 'org-a', 'provider' => ['id' => 'org-b']]);
+		$service = $this->service('org-b');
+		$this->objectService->expects($this->once())->method('setRegister')->with('1')->willReturnSelf();
+		$this->objectService->expects($this->once())->method('setSchema')->with('10')->willReturnSelf();
+		$this->objectService->expects($this->once())->method('deleteObject')->willReturn(true);
+
+		$result = $service->deleteGebruikAsAfnemer('g-2');
+
+		$this->assertTrue($result['deleted']);
+		$this->assertSame('org-b', $result['organisation']);
+
+	}//end testTheProviderStoredAsAnObjectDeletesTheUsage()
 }//end class

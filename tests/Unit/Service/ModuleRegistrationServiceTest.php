@@ -333,4 +333,48 @@ class ModuleRegistrationServiceTest extends TestCase {
 
 	}//end testFailingSaveIsLogged()
 
+	/**
+	 * An object service that disappears after the organisation lookup stops before saving.
+	 *
+	 * @return void
+	 */
+	public function testObjectServiceGoneBeforeTheSaveStops(): void {
+		$calls = 0;
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use (&$calls): ObjectServiceInterface {
+				$calls++;
+				if ($calls > 1) {
+					throw new RuntimeException('uninstalled');
+				}
+
+				return $this->objectService;
+			}
+		);
+		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(5);
+		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
+		$this->objectService->method('find')->willReturn($organisation);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$errors = [];
+		$this->logger->method('error')->willReturnCallback(
+			function (string $message, array $context = []) use (&$errors): void {
+				$errors[] = [$message, $context];
+			}
+		);
+		$infos = [];
+		$this->logger->method('info')->willReturnCallback(
+			function (string $message) use (&$infos): void {
+				$infos[] = $message;
+			}
+		);
+
+		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
+
+		$this->assertSame(2, $calls);
+		$this->assertSame(['ModuleRegistrationService: Processing module for registeredBy'], $infos);
+		$this->assertSame([['ModuleRegistrationService: Failed to get ObjectService', ['exception' => 'uninstalled']]], $errors);
+
+	}//end testObjectServiceGoneBeforeTheSaveStops()
+
 }//end class
