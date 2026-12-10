@@ -120,4 +120,18 @@ class ViewControllerDecompositionTest extends TestCase {
 
 	}//end testBuildListErrorPayloadIncludesExceptionMessage()
 
+	/**
+	 * A parameter that is neither a boolean, a number nor a string is off.
+	 *
+	 * @return void
+	 */
+	public function testParseBooleanParamTreatsOtherTypesAsFalse(): void {
+		$controller = $this->makeController();
+
+		$this->assertFalse($this->invoke($controller, 'parseBooleanParam', null));
+		$this->assertFalse($this->invoke($controller, 'parseBooleanParam', ['true']));
+		$this->assertTrue($this->invoke($controller, 'parseBooleanParam', ' Yes '));
+
+	}//end testParseBooleanParamTreatsOtherTypesAsFalse()
+
 }//end class
