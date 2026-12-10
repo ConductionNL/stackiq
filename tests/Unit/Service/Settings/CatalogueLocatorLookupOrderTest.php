@@ -121,9 +121,9 @@ class CatalogueLocatorLookupOrderTest extends TestCase {
 		$service = $this->service();
 
 		$this->assertSame(41, $service->getSchemaIdForObjectType('software-review'));
-		// An empty stored key casts to 0, which is a result: the generic key is not consulted.
-		$this->assertSame(0, $service->getSchemaIdForObjectType('usage'));
-		$this->assertNotContains('usage_schema', $this->reads);
+		// An empty stored key is no schema: the lookup falls through to the generic key.
+		$this->assertSame(91, $service->getSchemaIdForObjectType('usage'));
+		$this->assertContains('usage_schema', $this->reads);
 	}//end testAVoorzieningenTypeReadsItsStoredKeyFirst()
 
 	/**

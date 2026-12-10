@@ -763,7 +763,7 @@ class AangebodenGebruikController extends Controller {
 	 */
 	private function applyTextFilters(array $options, array $filters): array {
 		foreach ($filters as $name => $value) {
-			if ($value !== null && empty(trim($value) === true) === false) {
+			if (is_string($value) === true && trim($value) !== '') {
 				$options[$name] = trim($value);
 			}
 		}

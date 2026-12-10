@@ -414,7 +414,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @param string               $objectType          The object type.
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
 	 *
-	 * @return int|null The schema id, or null when the type is unmapped or its key is absent.
+	 * @return int|null The schema id, or null when the type is unmapped or its key is absent or empty.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function voorzieningenSchemaId(string $objectType, array $voorzieningenConfig): ?int {
@@ -423,7 +423,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		}
 
 		$voorzieningenKey = self::VOORZIENINGEN_SCHEMA_KEYS[$objectType];
-		if (isset($voorzieningenConfig[$voorzieningenKey]) === false) {
+		if (empty($voorzieningenConfig[$voorzieningenKey]) === true) {
 			return null;
 		}
 
