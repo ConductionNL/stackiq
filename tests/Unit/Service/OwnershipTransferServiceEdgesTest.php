@@ -232,7 +232,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 		$this->assertSame(expected: $reason, actual: $plan['items'][0]['reason']);
 	}//end testAFailingLookupMakesTheTargetUnknown()
 	/**
-	 * An entry moved while OpenRegister disappears before its save is not saved, yet the move still counts it.
+	 * An entry moved while OpenRegister disappears before its save is not saved, and the move does not count it.
 	 *
 	 * @return void
 	 */
@@ -260,6 +260,6 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 
 		$this->assertSame(expected: 'move', actual: $result['items'][0]['action']);
 		$this->assertSame(expected: 2, actual: $reads);
-		$this->assertSame(expected: 1, actual: $result['moved']);
+		$this->assertSame(expected: 0, actual: $result['moved']);
 	}//end testAnObjectServiceGoneBeforeTheSaveSavesNothing()
 }//end class
