@@ -677,6 +677,73 @@ class FederationServiceTest extends TestCase {
 		$this->assertSame(expected: 1, actual: $result['created']);
 		$this->assertSame(expected: '', actual: $this->objects->saved[0]['uuid']);
 	}//end testFailingMirrorSearchMeansNoMirrors()
+	/**
+	 * A container answering the peer catalogue client with something else is treated as no client, without an error.
+	 *
+	 * @return void
+	 */
+	public function testAPeerCatalogClientOfTheWrongTypeIsUnavailable(): void {
+		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container->method('get')->with(PeerCatalogClient::class)->willReturn(new \stdClass());
+		$this->logger->expects($this->never())->method('error');
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertFalse(condition: $result['ok']);
+		$this->assertSame(expected: 'peer catalogue client unavailable', actual: $result['reason']);
+		$state = json_decode($this->store['federation_peer_state'], true);
+		$this->assertSame(expected: 'peer catalogue client unavailable', actual: $state[self::PEER]['lastError']);
+	}//end testAPeerCatalogClientOfTheWrongTypeIsUnavailable()
+
+	/**
+	 * An object service gone after the pull started loads no mirrors: every peer entry is created, nothing is searched.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectServiceGoneMidPullLoadsNoMirrors(): void {
+		$this->directoryReturning(listing: ['results' => [['id' => 'p-1', 'name' => 'A']]]);
+		$this->objects = new FakeFederationObjectService(stored: [
+			['id' => 'm-1', 'name' => 'A', '_source' => ['instance' => self::PEER, 'peerEntryId' => 'p-1', 'stale' => true]],
+		]);
+		$objectServiceCalls = 0;
+		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use (&$objectServiceCalls): object {
+				if ($id === PeerCatalogClient::class) {
+					return $this->peerCatalog;
+				}
+
+				$objectServiceCalls++;
+				if ($objectServiceCalls > 1) {
+					throw new RuntimeException('uninstalled');
+				}
+
+				return $this->objects;
+			}
+		);
+
+		$errors = [];
+		$this->logger->method('error')->willReturnCallback(
+			function (string $message) use (&$errors): void {
+				$errors[] = $message;
+			}
+		);
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertSame(
+			expected: ['[Federation] ObjectService unavailable', '[Federation] ObjectService unavailable'],
+			actual: $errors,
+			message: 'a missing object service skips the mirror search instead of failing it'
+		);
+		$this->assertSame(
+			expected: ['ok' => true, 'reason' => 'pulled', 'created' => 1, 'updated' => 0, 'withdrawn' => 0, 'stale' => false],
+			actual: $result
+		);
+		$this->assertSame(expected: [], actual: $this->objects->queries);
+		$this->assertSame(expected: [''], actual: array_column($this->objects->saved, 'uuid'));
+		$this->assertSame(expected: 3, actual: $objectServiceCalls);
+	}//end testAnObjectServiceGoneMidPullLoadsNoMirrors()
 }//end class
 
 /**
