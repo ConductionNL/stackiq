@@ -246,4 +246,25 @@ final class RestoreReviewReadRuleTest extends TestCase {
 			$this->assertGreaterThan($import, $restore);
 		}
 	}//end testTheStepRunsAfterTheImportOnUpgradeAndInstall()
+
+	/**
+	 * The step names itself, and a malformed authorization or a read rule
+	 * that is not a list is rebuilt around the approved-only entry.
+	 *
+	 * @return void
+	 */
+	public function testMalformedAuthorizationIsRebuilt(): void {
+		$written = [];
+		$step = new RestoreReviewReadRule(
+			$this->db([['id' => 7, 'authorization' => 'not json'], ['id' => 8, 'authorization' => json_encode(['read' => 'public', 'update' => ['admin']])]], $written),
+			$this->createMock(LoggerInterface::class)
+		);
+		$step->run($this->createMock(IOutput::class));
+
+		$this->assertSame('Show anonymous readers approved software reviews only', $step->getName());
+		$this->assertCount(2, $written);
+		$this->assertSame(['read' => [RestoreReviewReadRule::APPROVED_ONLY]], json_decode($written[0][0], true));
+		$this->assertSame(7, $written[0][1]);
+		$this->assertSame(['read' => [RestoreReviewReadRule::APPROVED_ONLY], 'update' => ['admin']], json_decode($written[1][0], true));
+	}//end testMalformedAuthorizationIsRebuilt()
 }//end class

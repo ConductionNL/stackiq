@@ -95,13 +95,6 @@ final class RoleGrantSyncJobTest extends TestCase {
 	private array $accounts = [];
 
 	/**
-	 * Every log call as [level, message, context].
-	 *
-	 * @var list<array{0: string, 1: string, 2: array<string, mixed>}>
-	 */
-	private array $logs = [];
-
-	/**
 	 * Build the doubles.
 	 *
 	 * @return void
@@ -124,14 +117,12 @@ final class RoleGrantSyncJobTest extends TestCase {
 	/**
 	 * Run the job once.
 	 *
-	 * @param bool $configured Whether the contact person register is configured.
-	 *
 	 * @return void
 	 */
-	private function runJob(bool $configured = true): void {
+	private function runJob(?int $registerId=1, ?LoggerInterface $logger=null): void {
 		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturn($this->objectService);
-		$registerConfig->method('getRegisterIdForObjectType')->willReturn($configured === true ? 1 : null);
+		$registerConfig->method('getRegisterIdForObjectType')->willReturn($registerId);
 		$registerConfig->method('getSchemaIdForObjectType')->willReturn(3);
 
 		$userManager = $this->createMock(originalClassName: IUserManager::class);
@@ -154,30 +145,12 @@ final class RoleGrantSyncJobTest extends TestCase {
 			roleGroupMap: $this->roleGroupMap,
 			registerConfig: $registerConfig,
 			userManager: $userManager,
-			logger: $this->logger()
+			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
 		);
 
 		$run = new \ReflectionMethod($job, 'run');
 		$run->invoke($job, null);
 	}//end runJob()
-
-	/**
-	 * A logger that records every call in $this->logs.
-	 *
-	 * @return LoggerInterface
-	 */
-	private function logger(): LoggerInterface {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		foreach (['info', 'warning', 'error'] as $level) {
-			$logger->method($level)->willReturnCallback(
-				function (string|\Stringable $message, array $context = []) use ($level): void {
-					$this->logs[] = [$level, (string) $message, $context];
-				}
-			);
-		}
-
-		return $logger;
-	}//end logger()
 
 	/**
 	 * Contact persons with an account are synced in pages of the batch size, until a short page.
@@ -271,35 +244,44 @@ final class RoleGrantSyncJobTest extends TestCase {
 	}//end testNothingIsSyncedWhileTheSeedingFails()
 
 	/**
-	 * Without contact persons the run reads one empty page and reports nothing synced.
+	 * Without a contact person register the run fails closed: it logs the
+	 * failure and reads nothing.
 	 *
 	 * @return void
 	 */
-	public function testAnEmptyRegisterEndsAfterOnePage(): void {
+	public function testAnUnconfiguredRegisterIsLoggedAndNothingIsRead(): void {
 		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
 		$this->sync->expects($this->never())->method('sync');
 
-		$this->runJob();
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'RoleGrantSyncJob: sync failed',
+			['error' => 'The contact person register or schema is not configured.']
+		);
+		$logger->expects($this->never())->method('info');
 
-		$this->assertSame(expected: [0], actual: array_column($this->queries, '_offset'));
-		$this->assertSame(expected: [['info', 'RoleGrantSyncJob: role groups synced', ['synced' => 0, 'failed' => 0]]], actual: $this->logs);
-	}//end testAnEmptyRegisterEndsAfterOnePage()
-
-	/**
-	 * Without a configured contact person register the run fails, logged, without reading anything.
-	 *
-	 * @return void
-	 */
-	public function testAnUnconfiguredRegisterFailsTheRunWithALog(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
-		$this->sync->expects($this->never())->method('sync');
-
-		$this->runJob(configured: false);
+		$this->runJob(registerId: null, logger: $logger);
 
 		$this->assertSame(expected: [], actual: $this->queries);
-		$this->assertSame(
-			expected: [['error', 'RoleGrantSyncJob: sync failed', ['error' => 'The contact person register or schema is not configured.']]],
-			actual: $this->logs
-		);
-	}//end testAnUnconfiguredRegisterFailsTheRunWithALog()
+	}//end testAnUnconfiguredRegisterIsLoggedAndNothingIsRead()
+
+	/**
+	 * A full first batch is followed by an empty one, which ends the run.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyPageEndsTheRun(): void {
+		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
+		for ($i = 0; $i < 100; $i++) {
+			$this->contactPersons[] = ['username' => 'u' . $i];
+		}
+
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('info')
+			->with('RoleGrantSyncJob: role groups synced', ['synced' => 0, 'failed' => 0]);
+
+		$this->runJob(logger: $logger);
+
+		$this->assertSame(expected: [0, 100], actual: array_column($this->queries, '_offset'));
+	}//end testAnEmptyPageEndsTheRun()
 }//end class

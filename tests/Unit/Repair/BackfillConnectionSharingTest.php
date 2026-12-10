@@ -77,4 +77,18 @@ final class BackfillConnectionSharingTest extends TestCase {
 		$this->assertNotFalse(condition: $backfill);
 		$this->assertGreaterThan(expected: $import, actual: $backfill);
 	}
+
+	/**
+	 * The step names itself in the repair output.
+	 *
+	 * @return void
+	 */
+	public function testName(): void {
+		$step = new BackfillConnectionSharing(
+			sync: $this->createMock(originalClassName: ConnectionShareSync::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$this->assertSame('Let participants of a shared usage read its connections', $step->getName());
+	}
 }
