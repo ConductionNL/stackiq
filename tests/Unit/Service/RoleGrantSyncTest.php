@@ -75,7 +75,7 @@ final class RoleGrantSyncTest extends TestCase {
 	 *
 	 * @var string
 	 */
-	private string $organisationType = 'Municipality';
+	private string|int $organisationType = 'Municipality';
 
 	/**
 	 * Whether the register is configured.
@@ -83,6 +83,20 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @var bool
 	 */
 	private bool $configured = true;
+
+	/**
+	 * Whether OpenRegister finds the organisation.
+	 *
+	 * @var bool
+	 */
+	private bool $organisationFound = true;
+
+	/**
+	 * Whether creating a group fails.
+	 *
+	 * @var bool
+	 */
+	private bool $groupCreationFails = false;
 
 	/**
 	 * OpenRegister's object service.
@@ -105,7 +119,11 @@ final class RoleGrantSyncTest extends TestCase {
 		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
 		$groupManager->method('get')->willReturnCallback(fn (string $gid): ?IGroup => $this->groupDouble(gid: $gid));
 		$groupManager->method('createGroup')->willReturnCallback(
-			function (string $gid): IGroup {
+			function (string $gid): ?IGroup {
+				if ($this->groupCreationFails === true) {
+					return null;
+				}
+
 				$this->changes[] = 'create ' . $gid;
 				$this->groups[$gid] = [];
 				return $this->groupDouble(gid: $gid);
@@ -127,7 +145,7 @@ final class RoleGrantSyncTest extends TestCase {
 		$organisation = $this->createMock(originalClassName: ObjectEntityInterface::class);
 		$organisation->method('getObject')->willReturnCallback(fn (): array => ['id' => self::ORG, 'type' => $this->organisationType]);
 		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->objectService->method('find')->willReturn($organisation);
+		$this->objectService->method('find')->willReturnCallback(fn (): ?ObjectEntityInterface => $this->organisationFound === true ? $organisation : null);
 
 		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturn($this->objectService);
@@ -489,6 +507,64 @@ final class RoleGrantSyncTest extends TestCase {
 		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user()));
 		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user()));
 	}//end testTheContactPersonIsReadFromAPlainRow()
+
+	/**
+	 * A role group that cannot be created stops the sync with the group named.
+	 *
+	 * @return void
+	 */
+	public function testARoleGroupThatCannotBeCreatedIsRefused(): void {
+		$this->organisationType = 'Supplier';
+		$this->groupCreationFails = true;
+
+		try {
+			$this->sync()->sync(user: $this->user(), contactPerson: ['roles' => [], 'organisation' => self::ORG]);
+			$this->fail(message: 'The sync must refuse when a role group cannot be created.');
+		} catch (RuntimeException $e) {
+			$this->assertSame(expected: 'Could not create role group aanbod-beheerder', actual: $e->getMessage());
+		}
+
+		$this->assertSame(expected: [], actual: $this->changes);
+	}//end testARoleGroupThatCannotBeCreatedIsRefused()
+
+	/**
+	 * An organisation OpenRegister does not find, or whose type is not text, gives no organisation role.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOrUntypedOrganisationGivesNoOrganisationRole(): void {
+		$this->roleGroupsExist();
+		$sync = $this->sync();
+
+		$this->organisationFound = false;
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => self::ORG]));
+
+		$this->organisationFound = true;
+		$this->organisationType = 7;
+		$this->assertSame(expected: [], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => self::ORG]));
+
+		$this->organisationType = 'Supplier';
+		$this->assertSame(expected: ['Aanbod-beheerder'], actual: $sync->rolesFor(user: $this->user(), contactPerson: ['organisation' => self::ORG]));
+	}//end testAnUnknownOrUntypedOrganisationGivesNoOrganisationRole()
+
+	/**
+	 * Without a configured contact person register an account cannot be looked up.
+	 *
+	 * @return void
+	 */
+	public function testSyncCatalogueUserRefusesWithoutAContactPersonRegister(): void {
+		$this->configured = false;
+		$this->roleGroupsExist();
+
+		try {
+			$this->sync()->syncCatalogueUser(user: $this->user());
+			$this->fail(message: 'The lookup must refuse without a configured register.');
+		} catch (RuntimeException $e) {
+			$this->assertSame(expected: 'The contact person register or schema is not configured.', actual: $e->getMessage());
+		}
+
+		$this->assertSame(expected: [], actual: $this->changes);
+	}//end testSyncCatalogueUserRefusesWithoutAContactPersonRegister()
 
 	/**
 	 * The given id while the register is configured, otherwise none.
