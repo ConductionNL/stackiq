@@ -91,6 +91,34 @@ class AttestationRoundAccessTest extends TestCase {
 	}//end testTheOtherGates()
 
 	/**
+	 * Memberships that come back as something other than a list are no membership.
+	 *
+	 * @return void
+	 */
+	public function testANonIterableMembershipAnswerIsNoMembership(): void {
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups->method('isAdmin')->willReturn(false);
+		$groups->method('isInGroup')->willReturn(true);
+
+		$service = new class() {
+			/**
+			 * @return string Not a list.
+			 */
+			public function getUserOrganisations(): string {
+				return 'org-1';
+			}
+		};
+
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->once())->method('get')
+			->with('OCA\OpenRegister\Service\OrganisationService')
+			->willReturn($service);
+
+		$access = new AttestationRoundAccess(groupManager: $groups, container: $container, logger: new NullLogger());
+		self::assertFalse(condition: $access->mayStart(user: $this->user(), organisationUuid: 'org-1'));
+	}//end testANonIterableMembershipAnswerIsNoMembership()
+
+	/**
 	 * The access check over fake group and organisation services.
 	 *
 	 * @param bool                  $isAdmin       Whether the caller is an admin.

@@ -252,4 +252,33 @@ final class PublishedAanbodTest extends TestCase {
 		self::assertCount(expectedCount: 3, haystack: $this->queries);
 
 	}//end testAFailedReadListsNothing()
+
+	/**
+	 * An entity row is read through its JSON form; a row that is neither entity nor array is dropped.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadThroughTheirJsonForm(): void {
+		$entity = new class(self::published(id: 'module-entity')) implements \JsonSerializable {
+			/**
+			 * @param array<string, mixed> $data The serialised form.
+			 */
+			public function __construct(private array $data) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+
+		$page = $this->reader(bySchema: [22 => [$entity, 'not-a-row']])->page();
+
+		self::assertSame(expected: 1, actual: $page['total']);
+		self::assertSame(expected: 'module-entity', actual: $page['results'][0]['id']);
+		self::assertSame(expected: 'module', actual: $page['results'][0]['_aanbod_type']);
+
+	}//end testEntityRowsAreReadThroughTheirJsonForm()
 }//end class

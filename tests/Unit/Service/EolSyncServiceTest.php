@@ -426,4 +426,69 @@ class EolSyncServiceTest extends TestCase {
 		$this->assertSame('mv-uuid-1', $componentQueries[0]['software']);
 		$this->assertSame(TechnologyComponentEolStamper::LIMIT, $componentQueries[0]['_limit']);
 	}//end testAStampedVersionStampsItsComponents()
+
+	/**
+	 * A module served as an entity without an `id` in its body takes its uuid
+	 * as id, and a plain object row is read as its properties; the versions of
+	 * both are looked up under those ids.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityModuleWithoutIdIsReadUnderItsUuid(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$eolSettings = $this->createMock(EolSyncSettings::class);
+		$eolSettings->method('getEolSyncConfig')->willReturn(self::DEFAULT_CONFIG);
+		$settingsService->method('isOpenRegisterInstalled')->willReturn(true);
+		$settingsService->method('getRegisterIdForObjectType')->willReturn(10);
+		$settingsService->method('getSchemaIdForObjectType')->willReturnMap(
+			[
+				['module', 20],
+				['moduleVersion', 21],
+			]
+		);
+
+		$entityModule = new class() {
+			/**
+			 * @return array<string, mixed> The body, without an id.
+			 */
+			public function getObject(): array {
+				return ['eolProductSlug' => 'postgresql'];
+			}
+
+			/**
+			 * @return string The uuid.
+			 */
+			public function getUuid(): string {
+				return 'module-uuid-9';
+			}
+		};
+
+		$versionQueries = [];
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturnCallback(
+			function (array $query) use ($entityModule, &$versionQueries): array {
+				if (($query['@self']['schema'] ?? null) === 20) {
+					return [$entityModule, (object)['id' => 'module-plain', 'eolProductSlug' => 'postgresql']];
+				}
+				$versionQueries[] = $query;
+				return [];
+			}
+		);
+		$objectService->method('findAll')->willReturn([['product' => 'postgresql', 'cycle' => '16', 'eol' => '2028-11-09']]);
+		$objectService->expects($this->never())->method('saveObject');
+		$settingsService->method('getObjectService')->willReturn($objectService);
+
+		$service = new EolSyncService(
+			settingsService: $settingsService,
+			eolSyncSettings: $eolSettings,
+			matcher: new EolMatcherService(),
+			timeFactory: $this->timeFactory(),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$status = $service->run();
+
+		$this->assertTrue($status['available']);
+		$this->assertSame(['module-uuid-9', 'module-plain'], array_column($versionQueries, 'module'));
+	}//end testAnEntityModuleWithoutIdIsReadUnderItsUuid()
 }//end class

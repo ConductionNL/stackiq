@@ -319,4 +319,26 @@ class ContractStatusExpiringPassTest extends TestCase {
 
 		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $counts);
 	}//end testAnUnconfiguredContractSchemaSkipsTheRun()
+
+	/**
+	 * OpenRegister vanishing between the query and the save moves nothing and counts nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectServiceGoneAtSaveTimeCountsNothing(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->exactly(2))->method('get')->with(ObjectServiceInterface::class)
+			->willReturnOnConsecutiveCalls($this->objects, $this->throwException(new RuntimeException('app disabled')));
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
+		$locator->method('getRegisterIdForObjectType')->willReturn(7);
+		$locator->method('getSchemaIdForObjectType')->willReturn(9);
+		$this->objects->method('searchObjects')->willReturnCallback(
+			fn (array $query): array => $query['status'] === 'Active' ? [$this->contract(uuid: 'ended', data: ['status' => 'Active', 'endDate' => '2026-06-01'])] : []
+		);
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$counts = (new ContractStatusService($container, $locator, $this->logger))->updateContractStatuses(now: $this->now());
+
+		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $counts);
+	}//end testAnObjectServiceGoneAtSaveTimeCountsNothing()
 }//end class
