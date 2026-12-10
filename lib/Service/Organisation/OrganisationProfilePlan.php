@@ -37,7 +37,7 @@ namespace OCA\Stackiq\Service\Organisation;
  * so a second run, or a run after someone edited a profile, changes nothing it
  * should not. Pure: it reads arrays and returns arrays, the command does the I/O.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
  */
 class OrganisationProfilePlan {
 
@@ -79,7 +79,7 @@ class OrganisationProfilePlan {
 	 *         One entry per profile to write: `profile` is the existing profile's
 	 *         id, or null for a new one; `data` holds only the properties to set.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function plan(array $organisations, array $profiles): array {
 		$existing = $this->profilesByOrganisation(profiles: $profiles);
@@ -113,7 +113,7 @@ class OrganisationProfilePlan {
 	 *
 	 * @return array<string, array<string, mixed>> The profiles by organisation uuid.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function profilesByOrganisation(array $profiles): array {
 		$byOrganisation = [];
@@ -169,7 +169,7 @@ class OrganisationProfilePlan {
 	 *
 	 * @return string|null The uuid, or null when it has none.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function idOf(array $object): ?string {
 		$id = ($object['@self']['id'] ?? $object['id'] ?? null);

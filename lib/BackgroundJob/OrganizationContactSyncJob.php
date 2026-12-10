@@ -95,7 +95,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * @param OrganisationProfileWriter|null $profiles Where an organisation's contactsUid lives once organisations
 	 *                                                 resolve to the shared organisation; null keeps it on the organisation.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
@@ -200,7 +200,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshContactsUidLinks(): void {
 		if ($this->contactSync->isAvailable() === false) {
@@ -255,7 +255,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @return integer The register id.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function registerIdFor(string $objectType, int $catalogueRegisterId): int {
 		if ($objectType !== 'organization') {
@@ -284,7 +284,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.NPathComplexity) See the CyclomaticComplexity note above — the 217
 	 * paths are the product of those same independent guard clauses, not real logic depth.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshOne(
 		object $objectService,

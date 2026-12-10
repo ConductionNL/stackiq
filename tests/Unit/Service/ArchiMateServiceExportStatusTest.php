@@ -311,7 +311,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 	 * schema fall back to the organisation schema's own register and id.
 	 *
 	 * @return void
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testOrganisationExportUnknownOrganisation(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);

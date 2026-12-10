@@ -651,7 +651,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array{0: int|string|null, 1: int|string|null}
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-4
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrgRegisterAndSchema(array $voorzConfig): array {
 		$register = null;

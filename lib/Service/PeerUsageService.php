@@ -146,7 +146,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 *
 	 * @throws Exception When OpenRegister or the configuration is missing.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function source(): array {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {

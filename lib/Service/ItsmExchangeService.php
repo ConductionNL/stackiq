@@ -392,7 +392,7 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationUuid(string $organisation): string {
 		$found = $this->gateway->findObject(register: self::REGISTER, schema: 'organization', id: $organisation);

@@ -1309,7 +1309,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @param array<string, mixed> $settings The merged register.
 	 *
 	 * @return array<string, mixed> The register to import.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	private function importData(array $settings): array {
 		if ($this->catalogue->organisationRetired() === true) {
@@ -1332,7 +1332,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @param array<string, mixed> $settings The merged register.
 	 *
 	 * @return array<string, mixed> The register without organisation seed objects.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public static function withoutRetiredOrganisationSeeds(array $settings): array {
 		$objects = ($settings['components']['objects'] ?? null);
