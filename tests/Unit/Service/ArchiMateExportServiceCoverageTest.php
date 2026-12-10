@@ -341,4 +341,53 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 			)
 		);
 	}//end testElementIdentifiersReadEntities()
+	/**
+	 * An organisation export replaces any model name with "Stackiq <org>", reads entities
+	 * among the base objects and writes a single organisation folder that is not a list.
+	 *
+	 * @return void
+	 */
+	public function testOrganisationXmlReplacesNameAndReadsEntitiesAndSingleFolder(): void {
+		$service = new class(logger: new NullLogger()) extends ArchiMateExportService {
+			/**
+			 * A base model that already carries a name.
+			 *
+			 * @param array $modelMetadata The model metadata.
+			 *
+			 * @return SimpleXMLElement
+			 */
+			public function createCleanArchiMateXml(array $modelMetadata): SimpleXMLElement {
+				$xml = parent::createCleanArchiMateXml(modelMetadata: $modelMetadata);
+				$xml->addChild('name', 'Oude naam');
+				$xml->addChild('documentation', 'Blijft staan');
+				return $xml;
+			}//end createCleanArchiMateXml()
+		};
+
+		$reflection = new ReflectionMethod(ArchiMateExportService::class, 'assembleOrganizationXml');
+		$reflection->setAccessible(true);
+		$xml = $reflection->invokeArgs(
+			$service,
+			[
+				[
+					self::entity(['section' => 'model', 'identifier' => 'model-1']),
+					self::entity(['section' => 'organization', 'xml' => ['item' => ['label' => ['_value' => 'Enige map']]]]),
+				],
+				'Gemeente Test',
+				[],
+				[],
+				[],
+				[],
+				'propid-bron',
+			]
+		);
+
+		$doc = new SimpleXMLElement($xml);
+		$this->assertCount(1, $doc->name);
+		$this->assertSame('Stackiq Gemeente Test', (string) $doc->name);
+		$this->assertSame('Blijft staan', (string) $doc->documentation);
+		$this->assertSame('model-1', (string) $doc['identifier']);
+		$this->assertCount(1, $doc->organizations->item);
+		$this->assertSame('Enige map', (string) $doc->organizations->item->label);
+	}//end testOrganisationXmlReplacesNameAndReadsEntitiesAndSingleFolder()
 }//end class

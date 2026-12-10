@@ -407,6 +407,8 @@
         {
             "_limit": 4,
             "limit": 4,
+            "status": "actief",
+            "startDate": "2026-01-01",
             "_source": "database"
         },
         [
@@ -424,6 +426,8 @@
                     "parsed_options": {
                         "_limit": 4,
                         "limit": 4,
+                        "status": "actief",
+                        "startDate": "2026-01-01",
                         "_source": "database"
                     }
                 }

@@ -525,7 +525,7 @@ class ArchiMateExportService {
 XML;
 
 		$xml = simplexml_load_string($xmlString);
-		if ($xml === null) {
+		if ($xml === false) {
 			throw new \RuntimeException('Failed to create base ArchiMate XML structure');
 		}
 
@@ -1676,7 +1676,7 @@ XML;
 		$fieldsToRemove = [];
 		foreach ($cleanData as $key => $value) {
 			// Remove fields that start with multiple underscores (___identifier, etc).
-			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === true) {
+			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === 1) {
 				$fieldsToRemove[] = $key;
 			} elseif (is_string($key) === true
 				&& str_starts_with($key, '_') === true
@@ -2441,8 +2441,9 @@ XML;
 			if ($content !== $normalized) {
 				$tagName = $element->getName();
 				$parentId = '';
-				if ($element->xpath('../@identifier') === true) {
-					$parentId = ' (Parent: ' . (string)$element->xpath('../@identifier')[0] . ')';
+				$parentIdentifier = $element->xpath('../@identifier');
+				if (is_array($parentIdentifier) === true && $parentIdentifier !== []) {
+					$parentId = ' (Parent: ' . (string)$parentIdentifier[0] . ')';
 				}
 
 				throw new \InvalidArgumentException(
