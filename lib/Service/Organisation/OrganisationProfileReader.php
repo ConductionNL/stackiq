@@ -43,7 +43,7 @@ use Throwable;
  * returned without their catalogue facts rather than not at all, and the
  * failure is logged.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 class OrganisationProfileReader {
 
@@ -92,7 +92,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return array<int, array<string, mixed>> The organisations, in their order.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function join(array $organisations): array {
 		$uuids = $this->uuidsOf(organisations: $organisations);
@@ -117,7 +117,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return array<string, mixed> The organisation.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function joinOne(array $organisation): array {
 		return ($this->join(organisations: [$organisation])[0] ?? $organisation);
@@ -136,7 +136,7 @@ class OrganisationProfileReader {
 	 * @return array<string, mixed> The data, with `status`, the contact persons and the
 	 *                              other catalogue facts from the profile when there is one.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function joinObject(string $uuid, array $data): array {
 		if ($uuid === '') {
@@ -158,7 +158,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return array<string, mixed>|null The profile, with its `@self`.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function profileOf(string $organisationUuid): ?array {
 		$target = $this->profileTarget();
@@ -186,7 +186,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return array<int, string> The published organisation uuids; none while organisations are local.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function publishedOrganisations(?array $candidates, string $now): array {
 		if ($candidates === []) {
@@ -217,7 +217,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return bool True when its publication date has come and no depublication date has.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public static function isPublished(array $profile, string $now): bool {
 		$from  = self::moment(value: ($profile['publicationDate'] ?? null));
@@ -237,7 +237,7 @@ class OrganisationProfileReader {
 	 *
 	 * @return bool True when its status is Active and its registeredBy is one of PUBLIC_ACTIVE_PARTIES.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public static function isPublicParty(array $profile): bool {
 		if (($profile['status'] ?? null) !== 'Active') {
@@ -293,7 +293,7 @@ class OrganisationProfileReader {
 	 * @return array{register: int, schema: int}|null The catalogue register and the profile schema,
 	 *                                                or null while organisations are local or either is missing.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function profileTarget(): ?array {
 		try {

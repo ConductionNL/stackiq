@@ -241,7 +241,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testOnTheProjectionTheRegisterIsTheDirectory(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
@@ -255,7 +255,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testWithALocalSchemaTheRegisterStaysThisApps(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, directoryId: 5);
@@ -269,7 +269,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testWithoutTheDirectoryTheLookupAnswersAsBefore(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777);
@@ -284,7 +284,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testTheVoorzieningenRegisterStaysTheCatalogueOne(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
@@ -299,7 +299,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testTheVoorzieningenRegisterAskedFirstIsTheCatalogueOne(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
@@ -313,7 +313,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-finds-a-shared-organisation-in-the-register-that-serves-it
 	 */
 	public function testAnotherTypeNeverGetsTheDirectory(): void {
 		$service = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
@@ -346,7 +346,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testAPrunedLocalSchemaResolvesToTheProjection(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
@@ -421,7 +421,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testThePagesSourceIsTheSharedOrganisationOnlyOnceOrganisationsAreShared(): void {
 		$shared = $this->makeService(localSchemaId: null, projectionId: 777, directoryId: 5);
@@ -442,7 +442,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
 	 */
 	public function testAPrunedSchemaMarksTheInstanceAsMigrated(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
@@ -458,7 +458,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-pruned-schema-marks-the-instance-as-migrated
 	 */
 	public function testTheImportSeesAPrunedSchemaAsMigrated(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: 777, prunedId: '39');
@@ -475,7 +475,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-re-created-local-schema-does-not-take-organisations-back
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-re-created-local-schema-does-not-take-organisations-back
 	 */
 	public function testARecreatedLocalSchemaDoesNotTakeOrganisationsBack(): void {
 		$service = $this->makeService(localSchemaId: '41', projectionId: 777, retired: true);
@@ -490,7 +490,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-fresh-or-un-migrated-instance-is-unchanged
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-fresh-or-un-migrated-instance-is-unchanged
 	 */
 	public function testAFreshOrUnmigratedInstanceIsNotMigrated(): void {
 		$unmigrated = $this->makeService(localSchemaId: '39', projectionId: 777);

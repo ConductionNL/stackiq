@@ -412,7 +412,7 @@ class GroupHandler {
 	 *
 	 * @return array|null The decoded organisatie object data, or null when
 	 *                    not resolvable
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationData(string $organisationUuid): ?array {
 		$objectService = $this->getObjectService();

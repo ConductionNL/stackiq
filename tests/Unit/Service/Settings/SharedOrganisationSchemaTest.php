@@ -109,7 +109,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testAnExistingSchemaIsKept(): void {
 		$helper = $this->makeHelper();
@@ -123,7 +123,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testAGoneSchemaSwitchesAndMarks(): void {
 		$helper = $this->makeHelper();
@@ -137,7 +137,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testRetiredResolvesToTheProjection(): void {
 		$helper = $this->makeHelper(config: [SharedOrganisationSchema::RETIRED_KEY => 'true']);
@@ -151,7 +151,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testWithoutOpenRegisterNothingSwitches(): void {
 		$helper = $this->makeHelper(openRegister: false);
@@ -166,7 +166,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function testRetiredReadsTheLegacyKey(): void {
 		$helper = $this->makeHelper(config: ['organization_schema' => '39']);
@@ -180,7 +180,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testConfiguredOrShared(): void {
 		$helper = $this->makeHelper();
@@ -194,7 +194,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function testAMapperAnsweringNoSchemaYieldsNull(): void {
 		$mapper = new class {

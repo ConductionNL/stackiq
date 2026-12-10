@@ -77,7 +77,7 @@ final class RegisteredByFromOrganisation {
 	 * @return array The updated object data
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function apply(
 		ObjectServiceInterface $objectService,

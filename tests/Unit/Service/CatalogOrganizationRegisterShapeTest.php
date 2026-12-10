@@ -18,7 +18,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -108,7 +108,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testTheProfileIsInTheStackiqRegister(): void {
 		$register = $this->register['components']['registers']['stackiq'];
@@ -125,7 +125,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-the-profile-carries-what-the-projection-lacks
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-profile-carries-what-the-projection-lacks
 	 */
 	public function testTheProfileCarriesWhatTheProjectionLacks(): void {
 		$local   = array_keys($this->schema(slug: 'organization')['properties']);
@@ -153,7 +153,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-the-identity-is-referenced-not-copied
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-identity-is-referenced-not-copied
 	 */
 	public function testTheIdentityIsReferencedNotCopied(): void {
 		$profile = $this->schema(slug: 'catalogOrganization');
@@ -178,7 +178,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-an-unpublished-profile-is-not-public
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-an-unpublished-profile-is-not-public
 	 */
 	public function testReadGrantsMatchOnlyFieldsTheProfileCarries(): void {
 		$profile = $this->schema(slug: 'catalogOrganization');
@@ -216,7 +216,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testDependentValuesNameAPropertyOfTheSameSchema(): void {
 		foreach ($this->register['components']['schemas'] as $slug => $schema) {
@@ -242,7 +242,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testThePublicPartiesAreThoseOfTheLocalSchema(): void {
 		$parties = [];
@@ -269,7 +269,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testTheLocalSchemaKeepsItsIdentityFacet(): void {
 		$local = $this->schema(slug: 'organization');

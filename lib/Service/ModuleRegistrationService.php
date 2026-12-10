@@ -139,7 +139,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 *
 	 * @return string|null The organisation type, or null when not resolvable
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationType($moduleId, string $organisationUuid): ?string {
 		$objectService = $this->getObjectService();

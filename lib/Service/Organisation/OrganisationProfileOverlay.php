@@ -39,7 +39,7 @@ namespace OCA\Stackiq\Service\Organisation;
  * identity: an identity property on a profile is ignored. Pure: arrays in,
  * arrays out; the callers do the I/O.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
 class OrganisationProfileOverlay {
 
@@ -54,7 +54,7 @@ class OrganisationProfileOverlay {
 	 *
 	 * @return array<int, array<string, mixed>> The organisations, in their order, with the catalogue facts joined on.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function overlay(array $organisations, array $profiles): array {
 		$plan           = new OrganisationProfilePlan();
@@ -95,7 +95,7 @@ class OrganisationProfileOverlay {
 	 * @return array{identity: array<string, mixed>, own: array<string, mixed>}
 	 *         `identity` for the shared organisation, `own` for the profile.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function split(array $record): array {
 		unset($record['@self']);

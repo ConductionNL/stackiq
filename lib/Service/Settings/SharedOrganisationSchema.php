@@ -15,7 +15,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md
+ * @spec openspec/specs/shared-organisation/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The shared organisation projection and the retirement of the local schema.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md
+ * @spec openspec/specs/shared-organisation/spec.md
  */
 class SharedOrganisationSchema {
 
@@ -72,7 +72,7 @@ class SharedOrganisationSchema {
 	 * The shared organisation projection's schema id, or null when it is unavailable.
 	 *
 	 * @return int|null The schema id.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function schemaId(): ?int {
 		if ($this->locator->isOpenRegisterInstalled() === false) {
@@ -127,7 +127,7 @@ class SharedOrganisationSchema {
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
 	 *
 	 * @return int|null The schema id, or null when none resolves.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	public function configuredOrShared(array $voorzieningenConfig): ?int {
 		$schemaId = ($voorzieningenConfig['organisatie_schema'] ?? '');
@@ -156,8 +156,8 @@ class SharedOrganisationSchema {
 	 * @param int|null $configured The schema id the configuration resolved to.
 	 *
 	 * @return int|null The schema id to use.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function resolve(?int $configured): ?int {
 		if ($this->isRetired() === true) {
@@ -199,7 +199,7 @@ class SharedOrganisationSchema {
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
 	 *
 	 * @return bool Whether organisations are retired to the shared projection.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function retired(?int $amefSchemaId, array $voorzieningenConfig): bool {
 		if ($this->isRetired() === true) {
@@ -219,7 +219,7 @@ class SharedOrganisationSchema {
 	 * Whether the retired marker is set.
 	 *
 	 * @return bool Whether the marker is set.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function isRetired(): bool {
 		return $this->config->getValueString(AppIdentity::APP_ID, self::RETIRED_KEY, '') === 'true';
@@ -231,7 +231,7 @@ class SharedOrganisationSchema {
 	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
 	 *
 	 * @return int|null The configured schema id.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	private function configuredId(array $voorzieningenConfig): ?int {
 		$configured = ($voorzieningenConfig['organisatie_schema'] ?? '');
@@ -252,7 +252,7 @@ class SharedOrganisationSchema {
 	 * Record that organisations are retired to the shared projection.
 	 *
 	 * @return void
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	private function markRetired(): void {
 		$this->config->setValueString(AppIdentity::APP_ID, self::RETIRED_KEY, 'true');
@@ -268,7 +268,7 @@ class SharedOrganisationSchema {
 	 * @param int $schemaId The schema id.
 	 *
 	 * @return bool Whether the schema is gone.
-	 * @spec   openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
 	 */
 	private function isGone(int $schemaId): bool {
 		if ($this->locator->isOpenRegisterInstalled() === false) {

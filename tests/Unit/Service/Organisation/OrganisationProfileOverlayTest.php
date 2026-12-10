@@ -10,7 +10,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -36,7 +36,7 @@ class OrganisationProfileOverlayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-sees-the-identity-and-the-catalogue-facts-together
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-sees-the-identity-and-the-catalogue-facts-together
 	 */
 	public function testTheProfileFactsAreJoinedOntoTheOrganisation(): void {
 		$joined = (new OrganisationProfileOverlay())->overlay(
@@ -67,7 +67,7 @@ class OrganisationProfileOverlayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-reader-sees-the-identity-and-the-catalogue-facts-together
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-reader-sees-the-identity-and-the-catalogue-facts-together
 	 */
 	public function testTheProfileIsAuthoritativeForTheCatalogueFacts(): void {
 		$joined = (new OrganisationProfileOverlay())->overlay(
@@ -83,7 +83,7 @@ class OrganisationProfileOverlayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-an-organisation-without-a-profile-reads-as-it-is
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-an-organisation-without-a-profile-reads-as-it-is
 	 */
 	public function testAnOrganisationWithoutAProfileReadsAsItIs(): void {
 		$organisations = [
@@ -113,7 +113,7 @@ class OrganisationProfileOverlayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-write-goes-to-where-each-property-lives
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-write-goes-to-where-each-property-lives
 	 */
 	public function testAJoinedRecordSplitsIntoItsTwoHalves(): void {
 		$split = (new OrganisationProfileOverlay())->split(

@@ -990,7 +990,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param string $organizationId The organization ID
 	 *
 	 * @return \OCP\IGroup|null The organization group or null if not found
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
 		try {
@@ -1613,7 +1613,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param array $objectData The contact person data
 	 *
 	 * @return void
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 
@@ -2034,7 +2034,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user should be added to the organization
 	 * @spec   openspec/specs/sc-handlers/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function shouldAddContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
@@ -2113,7 +2113,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user was successfully added
 	 * @spec   openspec/specs/sc-handlers/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function addContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {

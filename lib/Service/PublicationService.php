@@ -65,7 +65,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @param OrganisationProfileWriter|null $profiles Where an organisation's publication dates go once organisations
 	 *                                                 resolve to the shared organisation; null keeps them on the entry.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -101,7 +101,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *                                                                        facts were joined on from its profile.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function resolveEntry(string $objectType, string $uuid): ?array {
 		if ($this->isPublishableType(objectType: $objectType) === false) {
@@ -161,7 +161,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @return array{register:int, schema:int, data:array<string,mixed>, onProfile?:bool} The entry.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function withProfile(string $objectType, string $uuid, array $entry): array {
 		if ($objectType !== 'organization' || $this->profiles === null || $this->profiles->isOnProfile() === false) {

@@ -46,7 +46,7 @@ use Throwable;
  * harmless. It refuses when the organisation lookup no longer resolves to a
  * local schema (nothing left to copy) or the profile schema is not imported.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
@@ -69,7 +69,7 @@ class OrganisationProfilesCommand extends Command {
 	 * @param LoggerInterface    $logger     Logger, for the writes that fail.
 	 * @param IAppManager        $appManager Says whether OpenRegister is there before the container is asked for it.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -84,7 +84,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	protected function configure(): void {
 		$this->setName('stackiq:organisations:profiles')
@@ -100,7 +100,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @return int 0 when every planned write succeeded (or a dry run), 1 otherwise.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		if ($this->appManager->isInstalled('openregister') === false) {
@@ -156,7 +156,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @throws RuntimeException When one of them does not resolve, saying which.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	private function target(): array {
 		$settings     = $this->container->get('OCA\Stackiq\Service\SettingsService');
@@ -189,7 +189,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @return object The schema.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	private function schema(object $schemaMapper, int|string $id): object {
 		return $schemaMapper->find(id: $id, _rbac: false, _multitenancy: false);
