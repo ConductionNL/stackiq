@@ -135,6 +135,20 @@ final class AccessReviewControllerTest extends TestCase {
 	private bool $groupsFail = false;
 
 	/**
+	 * Whether reading the caller's groups answers something other than a list.
+	 *
+	 * @var bool
+	 */
+	private bool $groupsNotAList = false;
+
+	/**
+	 * A count the contact person search answers instead of rows, if set.
+	 *
+	 * @var int|null
+	 */
+	private ?int $searchCount = null;
+
+	/**
 	 * Object types whose schema is not configured while the rest is.
 	 *
 	 * @var list<string>
@@ -205,9 +219,13 @@ final class AccessReviewControllerTest extends TestCase {
 		$groupManager->method('isAdmin')->willReturnCallback(fn (string $uid): bool => in_array($uid, $this->groups['admin'], true));
 		$groupManager->method('get')->willReturnCallback(fn (string $gid): ?IGroup => $this->group(gid: $gid));
 		$groupManager->method('getUserGroups')->willReturnCallback(
-			function (IUser $user): array {
+			function (IUser $user): ?array {
 				if ($this->groupsFail === true) {
 					throw new RuntimeException('directory down');
+				}
+
+				if ($this->groupsNotAList === true) {
+					return null;
 				}
 
 				$mine = [];
@@ -237,7 +255,7 @@ final class AccessReviewControllerTest extends TestCase {
 
 		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
-			fn (): array => array_map(
+			fn (): array|int => $this->searchCount ?? array_map(
 				fn (string $id): ObjectEntityInterface => $this->entity(id: $id, data: $this->contactPersons[$id]),
 				array_keys($this->contactPersons)
 			)
@@ -843,4 +861,29 @@ final class AccessReviewControllerTest extends TestCase {
 		return $default;
 
 	}//end userValue()
+
+	/**
+	 * A group lookup that answers no list makes the caller no reviewer.
+	 *
+	 * @return void
+	 */
+	public function testGroupsThatAreNotAListRefuse(): void {
+		$this->groupsNotAList = true;
+
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $this->controller(uid: 'fa')->index(self::ORG)->getStatus());
+	}//end testGroupsThatAreNotAListRefuse()
+
+	/**
+	 * A search that answers a count instead of rows lists nobody.
+	 *
+	 * @return void
+	 */
+	public function testASearchAnsweringACountListsNobody(): void {
+		$this->searchCount = 5;
+
+		$response = $this->controller(uid: 'fa')->index(self::ORG);
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $response->getData()['results']);
+	}//end testASearchAnsweringACountListsNobody()
 }//end class
