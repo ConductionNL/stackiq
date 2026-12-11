@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
+use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -84,9 +85,11 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 	/**
 	 * Build the service.
 	 *
+	 * @param LoggerInterface|null $logger The logger; null for a mock nobody reads.
+	 *
 	 * @return SettingsService
 	 */
-	private function service(): SettingsService {
+	private function service(?LoggerInterface $logger = null): SettingsService {
 		$configurationService = $this->createMock(ConfigurationService::class);
 		$configurationService->method('getConfiguredAppVersion')->with('stackiq')->willReturnCallback(
 			function (): ?string {
@@ -158,7 +161,7 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
-			$this->createMock(LoggerInterface::class),
+			$logger ?? $this->createMock(LoggerInterface::class),
 			$this->createMock(IGroupManager::class),
 			$this->createMock(IL10N::class),
 			$this->createMock(EmailSettings::class),
@@ -286,4 +289,87 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 
 		$this->assertSame(['ok' => true, 'missingSchemas' => [], 'unresolvedObjectTypes' => []], $results['registerVerification']);
 	}//end testWithoutASchemaMapperTheVerificationIsSkipped()
+	/**
+	 * Drop the function overrides.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Make file_get_contents() answer $content for files with this basename; the rest read normally.
+	 *
+	 * @param string       $basename The file's basename.
+	 * @param string|false $content  What the read answers.
+	 *
+	 * @return void
+	 */
+	private static function readAs(string $basename, string|false $content): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => (basename((string) $args[0]) === $basename) ? $content : $real(...$args)
+		);
+	}//end readAs()
+
+	/**
+	 * A fragment that cannot be read is left out; the register and the other fragments still import.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableFragmentIsLeftOut(): void {
+		self::readAs(basename: 'architecture-process-mapping.json', content: false);
+
+		$results = $this->service()->loadSettings();
+
+		$this->assertCount(1, $this->imports);
+		$this->assertArrayNotHasKey('processStep', $this->imports[0][0]['components']['schemas']);
+		$this->assertTrue($results['stackiq_imported']);
+		$monolith = self::monolith();
+		$this->assertSame([], array_diff(array_keys($monolith['components']['schemas']), array_keys($this->imports[0][0]['components']['schemas'])));
+	}//end testAnUnreadableFragmentIsLeftOut()
+
+	/**
+	 * A malformed fragment is left out with a warning naming it; the rest still imports.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedFragmentIsLeftOutWithAWarning(): void {
+		self::readAs(basename: 'architecture-process-mapping.json', content: '{"components": {');
+		$warnings = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+		$this->service(logger: $logger)->loadSettings();
+
+		$this->assertCount(1, $this->imports);
+		$this->assertArrayNotHasKey('processStep', $this->imports[0][0]['components']['schemas']);
+		$this->assertContains(
+			'SettingsService: skipping malformed register fragment architecture-process-mapping.json: Syntax error',
+			$warnings
+		);
+	}//end testAMalformedFragmentIsLeftOutWithAWarning()
+
+	/**
+	 * A register file that is not JSON imports nothing and fails the load.
+	 *
+	 * @return void
+	 */
+	public function testARegisterFileThatIsNotJsonFailsTheLoad(): void {
+		self::readAs(basename: 'softwarecatalogus_register.json', content: 'not json');
+
+		try {
+			$this->service()->loadSettings();
+			$this->fail('A register file that is not JSON loaded');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Failed to load settings: No register configuration files found', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->imports);
+	}//end testARegisterFileThatIsNotJsonFailsTheLoad()
 }//end class

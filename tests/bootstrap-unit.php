@@ -131,3 +131,9 @@ if (interface_exists('\\OCA\\OpenRegister\\Contract\\ObjectServiceInterface') ==
 
 require_once __DIR__ . '/Support/ReleaseObjectSignatures.php';
 require_once __DIR__ . '/Support/LegacyObjectArgs.php';
+
+// Namespaced pass-through shadows of tempnam(), file_get_contents() and friends,
+// so a test can reach a lib class's failure branch for a call that cannot fail
+// on a healthy disk. They must exist before any lib class makes its first call.
+require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
+require_once __DIR__ . '/Unit/Support/function-shadows.php';

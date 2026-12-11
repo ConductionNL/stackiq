@@ -210,3 +210,8 @@ if (class_exists('\\OCP\\EventDispatcher\\Event') === true
 // Doctrine and Symfony classes only the server ships, for a run without a
 // booted server. After a boot class_exists() finds the real ones.
 require_once __DIR__ . '/bootstrap-stubs.php';
+
+// Namespaced pass-through shadows (see bootstrap-unit.php), so the unit tests
+// that switch them behave the same under the full suite.
+require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
+require_once __DIR__ . '/Unit/Support/function-shadows.php';
