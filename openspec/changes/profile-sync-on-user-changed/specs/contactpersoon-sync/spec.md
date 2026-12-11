@@ -14,7 +14,7 @@ scoped to the user's organisation. Without a match the system SHALL try, in
 order, the previous address, the current address and the user id as an e-mail
 address, and SHALL backfill `username` on the contact person it finds that way.
 
-Any other feature SHALL be ignored before a service is resolved. A failure
+Any other feature, except `displayName` (REQ-005), SHALL be ignored before a service is resolved. A failure
 SHALL be logged and SHALL NOT fail the account change.
 
 #### Scenario: The contact person found by username gets the new address
@@ -34,7 +34,7 @@ SHALL be logged and SHALL NOT fail the account change.
 #### Scenario: Another account change is ignored
 
 - **GIVEN** any contact person
-- **WHEN** an account's display name, quota, enabled state, managers or avatar changes
+- **WHEN** an account's quota, enabled state, managers or avatar changes
 - **THEN** no contact person is read or written
 
 #### Scenario: A missing OpenRegister does not fail the account change

@@ -3,8 +3,9 @@
 /**
  * UserChangedEvent listener for the contactpersoon sync.
  *
- * Listens for Nextcloud account changes and copies the changed field onto
- * the contactpersoon that belongs to the account.
+ * Listens for Nextcloud account changes and copies the changed value onto
+ * the contactpersoon that belongs to the account and onto the contact card
+ * it links.
  *
  * @category  EventListener
  * @package   OCA\Stackiq\EventListener
@@ -13,6 +14,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
+ * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -27,6 +29,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
+use OCA\Stackiq\Service\ContactCardUpdater;
 use OCA\Stackiq\Service\ProfileFieldMapper;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -41,9 +44,15 @@ use Psr\Log\LoggerInterface;
  * (displayName, eMailAddress, enabled, quota, managers, avatar). Only the
  * features ProfileFieldMapper maps reach the sync; every other change returns
  * before a service is resolved. The contactpersoon is found by its username,
- * with an e-mail fallback, and the mapped field is patched onto it.
+ * with an e-mail fallback. The contact card it links by `contactsUid` gets the
+ * mapped card property, and the mapped legacy field is patched onto it.
  *
  * @implements IEventListener<Event>
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Coupling 14 (threshold 13). The listener
+ * writes two stores for one change, the contactpersoon through OpenRegister's save contract
+ * (four value types) and the linked contact card through ContactCardUpdater, and resolves
+ * both lazily from the container so an account change never fails on either.
  */
 class UserChangedContactSyncListener implements IEventListener {
 	/**
@@ -76,7 +85,8 @@ class UserChangedContactSyncListener implements IEventListener {
 		}
 
 		$contactField = $this->fieldMapper->mapToContactField(feature: $event->getFeature());
-		if ($contactField === null) {
+		$cardProperty = $this->fieldMapper->mapToCardProperty(feature: $event->getFeature());
+		if ($contactField === null && $cardProperty === null) {
 			return;
 		}
 
@@ -90,7 +100,14 @@ class UserChangedContactSyncListener implements IEventListener {
 				]
 			);
 
-			$this->syncToContactPerson(event: $event, contactField: $contactField, logger: $logger);
+			$sync = $this->startContactPersonSync(event: $event, logger: $logger);
+			if ($sync === null) {
+				return;
+			}
+
+			$sync->contactField = ($contactField ?? '');
+			$sync->cardProperty = ($cardProperty ?? '');
+			$this->syncToContactPerson(sync: $sync);
 		} catch (\Throwable $e) {
 			$this->logFailure(event: $event, error: $e);
 		}//end try
@@ -122,29 +139,62 @@ class UserChangedContactSyncListener implements IEventListener {
 	}//end logFailure()
 
 	/**
-	 * Find the contactpersoon object by username (with email fallback) and update its fields.
+	 * Find the contactpersoon by username (with email fallback), update its contact card and patch its field.
 	 *
-	 * @param UserChangedEvent $event The account change.
-	 * @param string $contactField The contactpersoon field the feature maps to.
-	 * @param LoggerInterface $logger The logger.
+	 * @param ProfileContactSync $sync The sync, with the mapped field and card property.
 	 *
 	 * @return void
 	 */
-	private function syncToContactPerson(UserChangedEvent $event, string $contactField, LoggerInterface $logger): void {
-		$sync = $this->startContactPersonSync(event: $event, logger: $logger);
-		if ($sync === null) {
-			return;
-		}
-
-		$sync->contactField = $contactField;
-		$contactPerson      = $this->findContactPerson(sync: $sync);
+	private function syncToContactPerson(ProfileContactSync $sync): void {
+		$contactPerson = $this->findContactPerson(sync: $sync);
 		if ($contactPerson === null) {
 			$this->logNoContactPerson(sync: $sync);
 			return;
 		}
 
-		$this->patchContactPerson(sync: $sync, contactPerson: $contactPerson);
+		$sync->contactData = $contactPerson->getObject();
+		$this->syncContactCard(sync: $sync);
+		if ($sync->contactField !== '') {
+			$this->patchContactPerson(sync: $sync, contactPerson: $contactPerson);
+		}
 	}//end syncToContactPerson()
+
+	/**
+	 * Write the changed value to the contact card the contactpersoon links.
+	 *
+	 * A failure is logged and does not stop the legacy field patch.
+	 *
+	 * @param ProfileContactSync $sync The sync, with the event, the card property and the contact data.
+	 *
+	 * @return void
+	 */
+	private function syncContactCard(ProfileContactSync $sync): void {
+		if ($sync->cardProperty === '') {
+			return;
+		}
+
+		$contactsUid = $sync->contactsUid();
+		if ($contactsUid === '') {
+			$sync->logger->info('[UserChangedContactSyncListener] Contactpersoon links no contact card', ['userId' => $sync->userId]);
+			return;
+		}
+
+		$context = ['userId' => $sync->userId, 'contactsUid' => $contactsUid, 'property' => $sync->cardProperty];
+		try {
+			$written = $this->container->get(ContactCardUpdater::class)->update(
+				uid: $contactsUid,
+				property: $sync->cardProperty,
+				value: $sync->newValue(),
+				previous: $sync->previousValue()
+			);
+			$sync->logger->info('[UserChangedContactSyncListener] Contact card sync done', $context + ['written' => $written]);
+		} catch (\Throwable $e) {
+			$sync->logger->warning(
+				'[UserChangedContactSyncListener] Error syncing account change to contact card',
+				$context + ['exception' => $e->getMessage()]
+			);
+		}
+	}//end syncContactCard()
 
 	/**
 	 * Start a sync from the voorzieningen configuration, or stop when its register or schema is missing.
@@ -200,8 +250,7 @@ class UserChangedContactSyncListener implements IEventListener {
 	 * @return void
 	 */
 	private function patchContactPerson(ProfileContactSync $sync, object $contactPerson): void {
-		$sync->contactData = $contactPerson->getObject();
-		$sync->patch       = $this->buildContactPatch(sync: $sync, contactPersonId: $contactPerson->getUuid());
+		$sync->patch = $this->buildContactPatch(sync: $sync, contactPersonId: $contactPerson->getUuid());
 
 		$this->storeContactPatch(sync: $sync, contactPerson: $contactPerson);
 	}//end patchContactPerson()
@@ -253,12 +302,7 @@ class UserChangedContactSyncListener implements IEventListener {
 	 * @return array<string,mixed> The patch.
 	 */
 	private function buildContactPatch(ProfileContactSync $sync, string $contactPersonId): array {
-		$value = $sync->event->getValue();
-		if (is_string($value) === false) {
-			$value = '';
-		}
-
-		$patch = [$sync->contactField => $value];
+		$patch = [$sync->contactField => $sync->newValue()];
 
 		if (empty($sync->contactData['username']) === true) {
 			$patch['username'] = $sync->userId;

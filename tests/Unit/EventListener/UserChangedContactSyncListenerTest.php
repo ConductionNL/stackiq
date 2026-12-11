@@ -12,6 +12,7 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
+ * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,6 +27,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
+use OCA\Stackiq\Service\ContactCardUpdater;
 use OCA\Stackiq\Service\ProfileFieldMapper;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\EventDispatcher\Event;
@@ -74,6 +76,35 @@ final class UserChangedContactSyncListenerTest extends TestCase {
 	 * @var list<string>
 	 */
 	private array $resolved = [];
+
+	/**
+	 * Every card update call as [uid, property, value, previous].
+	 *
+	 * @var list<array{0: string, 1: string, 2: string, 3: ?string}>
+	 */
+	private array $cards = [];
+
+	/**
+	 * A contacts service that records card updates, or throws the given failure.
+	 *
+	 * @param \Throwable|null $failure The failure to throw.
+	 *
+	 * @return ContactCardUpdater
+	 */
+	private function contacts(?\Throwable $failure = null): ContactCardUpdater {
+		$contacts = $this->createMock(ContactCardUpdater::class);
+		$contacts->method('update')->willReturnCallback(
+			function (string $uid, string $property, string $value, ?string $previous = null) use ($failure): bool {
+				if ($failure !== null) {
+					throw $failure;
+				}
+
+				$this->cards[] = [$uid, $property, $value, $previous];
+				return true;
+			}
+		);
+		return $contacts;
+	}
 
 	/**
 	 * A logger that records every line.
@@ -198,11 +229,12 @@ final class UserChangedContactSyncListenerTest extends TestCase {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function services(ObjectServiceInterface $objects): array {
+	private function services(ObjectServiceInterface $objects, ?ContactCardUpdater $contacts = null): array {
 		return [
 			LoggerInterface::class => $this->logger(),
 			SettingsServiceInterface::class => $this->settings(),
 			ObjectServiceInterface::class => $objects,
+			ContactCardUpdater::class => ($contacts ?? $this->contacts()),
 		];
 	}
 
@@ -252,7 +284,6 @@ final class UserChangedContactSyncListenerTest extends TestCase {
 	 */
 	public static function unmappedFeatureProvider(): array {
 		return [
-			'displayName' => ['displayName', 'Alice Doe'],
 			'enabled'     => ['enabled', false],
 			'quota'       => ['quota', '5 GB'],
 			'managers'    => ['managers', ['bob']],
@@ -415,5 +446,70 @@ final class UserChangedContactSyncListenerTest extends TestCase {
 
 		self::assertSame([], $this->logged);
 		self::assertSame([LoggerInterface::class, LoggerInterface::class], $this->resolved);
+	}
+
+	/**
+	 * A new address also replaces the previous one on the linked contact card.
+	 *
+	 * @return void
+	 */
+	public function testANewAddressReachesTheLinkedContactCard(): void {
+		$stored  = ['username' => 'alice', 'e-mailadres' => 'old@example.com', 'contactsUid' => ' c-1 '];
+		$objects = $this->objects(byUsername: [$this->contact(data: $stored, uuid: 'cp-1')]);
+
+		$this->handle(container: $this->container(services: $this->services(objects: $objects)), event: $this->event(feature: 'eMailAddress'));
+
+		self::assertSame([['c-1', 'EMAIL', 'new@example.com', 'old@example.com']], $this->cards);
+		self::assertSame('new@example.com', $this->saved[0][0]['e-mailadres'], 'the legacy field is still patched');
+	}
+
+	/**
+	 * A new display name becomes the linked card's name and writes nothing to the contactpersoon.
+	 *
+	 * @return void
+	 */
+	public function testANewDisplayNameReachesTheLinkedContactCardOnly(): void {
+		$objects = $this->objects(byUsername: [$this->contact(data: ['username' => 'alice', 'contactsUid' => 'c-1'], uuid: 'cp-1')]);
+
+		$this->handle(
+			container: $this->container(services: $this->services(objects: $objects)),
+			event: $this->event(feature: 'displayName', value: 'Alice Doe', oldValue: 'Alice')
+		);
+
+		self::assertSame([['c-1', 'FN', 'Alice Doe', 'Alice']], $this->cards);
+		self::assertSame([], $this->saved);
+	}
+
+	/**
+	 * A contactpersoon without a linked card resolves no contacts service and still gets the legacy field.
+	 *
+	 * @return void
+	 */
+	public function testWithoutALinkedCardOnlyTheLegacyFieldIsPatched(): void {
+		$objects = $this->objects(byUsername: [$this->contact(data: ['username' => 'alice', 'e-mailadres' => 'old@example.com'], uuid: 'cp-1')]);
+
+		$this->handle(container: $this->container(services: $this->services(objects: $objects)), event: $this->event(feature: 'eMailAddress'));
+
+		self::assertNotContains(ContactCardUpdater::class, $this->resolved);
+		self::assertSame(['username' => 'alice', 'e-mailadres' => 'new@example.com'], $this->saved[0][0]);
+	}
+
+	/**
+	 * A failing card update is logged as a warning and the legacy field is still patched.
+	 *
+	 * @return void
+	 */
+	public function testAFailingCardUpdateIsLoggedAndTheLegacyFieldStillPatched(): void {
+		$objects = $this->objects(byUsername: [$this->contact(data: ['username' => 'alice', 'contactsUid' => 'c-1'], uuid: 'cp-1')]);
+		$services = $this->services(objects: $objects, contacts: $this->contacts(failure: new RuntimeException('address book gone')));
+
+		$this->handle(container: $this->container(services: $services), event: $this->event(feature: 'eMailAddress'));
+
+		$warnings = array_values(array_filter($this->logged, static fn (array $line): bool => $line[0] === 'warning'));
+		self::assertSame(
+			[['warning', '[UserChangedContactSyncListener] Error syncing account change to contact card', ['userId' => 'alice', 'contactsUid' => 'c-1', 'property' => 'EMAIL', 'exception' => 'address book gone']]],
+			$warnings
+		);
+		self::assertSame('new@example.com', $this->saved[0][0]['e-mailadres']);
 	}
 }

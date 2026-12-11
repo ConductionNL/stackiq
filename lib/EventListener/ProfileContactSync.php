@@ -15,6 +15,7 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
+ * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -51,11 +52,18 @@ final class ProfileContactSync {
 	public ObjectServiceInterface $objectService;
 
 	/**
-	 * The contactpersoon field the changed feature maps to.
+	 * The contactpersoon field the changed feature maps to, or '' when no field is patched.
 	 *
 	 * @var string
 	 */
 	public string $contactField = '';
+
+	/**
+	 * The contact card property the changed feature maps to, or '' when the card is not synced.
+	 *
+	 * @var string
+	 */
+	public string $cardProperty = '';
 
 	/**
 	 * The logger of the sync.
@@ -121,6 +129,54 @@ final class ProfileContactSync {
 			'schema' => (int)$this->schema(),
 		];
 	}//end selfQuery()
+
+	/**
+	 * The new value of the change, or '' when it is not a string.
+	 *
+	 * @return string The new value.
+	 *
+	 * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
+	 */
+	public function newValue(): string {
+		$value = $this->event->getValue();
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return '';
+	}//end newValue()
+
+	/**
+	 * The previous value of the change, or null when it is not a string.
+	 *
+	 * @return string|null The previous value.
+	 *
+	 * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
+	 */
+	public function previousValue(): ?string {
+		$value = $this->event->getOldValue();
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return null;
+	}//end previousValue()
+
+	/**
+	 * The trimmed `contactsUid` of the contact data, or '' when it links no card.
+	 *
+	 * @return string The contact UID.
+	 *
+	 * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
+	 */
+	public function contactsUid(): string {
+		$uid = ($this->contactData['contactsUid'] ?? null);
+		if (is_string($uid) === false) {
+			return '';
+		}
+
+		return trim($uid);
+	}//end contactsUid()
 
 	/**
 	 * The addresses the e-mail fallback tries, distinct and non-empty.
