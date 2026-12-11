@@ -269,4 +269,19 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 		$this->assertSame(expected: ['matched', 'create'], actual: array_column(array_column($preview['rows'], 'supplier'), 'decision'));
 		$this->assertSame(expected: ['matched', 'none'], actual: array_column(array_column($preview['rows'], 'version'), 'decision'));
 	}//end testTheFixturePreviews()
+
+	/**
+	 * Without an injected reader the service builds the CMDB workbook reader, which refuses a non-xlsx upload.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAnInjectedReaderTheWorkbookReaderChecksTheUpload(): void {
+		try {
+			$this->service()->preview(path: '/does/not/exist.csv', fileName: 'export.csv');
+			$this->fail('A .csv upload was read');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::NOT_XLSX, $e->getErrorCode());
+			$this->assertSame('The file name does not end in .xlsx', $e->getMessage());
+		}
+	}//end testWithoutAnInjectedReaderTheWorkbookReaderChecksTheUpload()
 }//end class

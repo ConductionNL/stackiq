@@ -34,6 +34,7 @@ use OCA\Stackiq\Service\CmdbExportImportService;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
+use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\IL10N;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
@@ -175,6 +176,46 @@ final class CmdbExportImportServiceEdgesTest extends TestCase {
 
 		$this->assertSame($stored, $this->call('keepingStates', ['operation' => fn (): object => $stored]));
 	}//end testWithoutAStatesKeeperTheOperationRunsDirectly()
+
+	/**
+	 * OpenRegister's states keeper wraps the write, and what it returns is the stored entity.
+	 *
+	 * @return void
+	 */
+	public function testTheStatesKeeperWrapsTheWrite(): void {
+		$stored = new \stdClass();
+		$kept = new \stdClass();
+		$keeper = $this->createMock(CmdbExportImportService::STATES_KEEPER);
+		$keeper->expects($this->once())->method('keepingStates')->willReturnCallback(
+			function (callable $operation) use ($stored, $kept): object {
+				$this->assertSame($stored, $operation());
+				return $kept;
+			}
+		);
+		$this->container->method('get')->with(CmdbExportImportService::STATES_KEEPER)->willReturn($keeper);
+
+		$this->assertSame($kept, $this->call('keepingStates', ['operation' => fn (): object => $stored]));
+	}//end testTheStatesKeeperWrapsTheWrite()
+
+	/**
+	 * An OpenRegister without the keeper contract runs the write directly, without asking the container.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheKeeperContractTheContainerIsNotAsked(): void {
+		FunctionShadow::override(
+			'interface_exists',
+			static fn (array $args, callable $real): bool => ($args[0] === CmdbExportImportService::STATES_KEEPER) ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+		$stored = new \stdClass();
+
+		try {
+			$this->assertSame($stored, $this->call('keepingStates', ['operation' => fn (): object => $stored]));
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testWithoutTheKeeperContractTheContainerIsNotAsked()
 
 	/**
 	 * A mapping engine the container cannot build, or one without mapRow, is no engine.
