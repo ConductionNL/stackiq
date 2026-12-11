@@ -27,9 +27,9 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectsMergedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
-use OCA\OpenRegister\Event\UserProfileUpdatedEvent;
 use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInEvent;
 
 /**
@@ -135,8 +135,8 @@ final class ListenerRegistrar {
 		// An owner's own edit of an entry answers their confirmation request (landscape-owner-attestation).
 		$context->registerEventListener(ObjectUpdatedEvent::class, AttestationCorrectionListener::class);
 
-		// Sync user profile updates into the contactpersoon mirror.
-		$context->registerEventListener(UserProfileUpdatedEvent::class, UserProfileUpdatedEventListener::class);
+		// Copy a changed account e-mail address onto the user's contactpersoon.
+		$context->registerEventListener(UserChangedEvent::class, UserChangedContactSyncListener::class);
 
 		$this->registerDecisionConclusion(context: $context);
 
