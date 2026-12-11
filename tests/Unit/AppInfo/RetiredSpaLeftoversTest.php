@@ -68,8 +68,8 @@ class RetiredSpaLeftoversTest extends TestCase {
 	public function testRemovedRouteIsNotRegistered(string $name, string $url): void {
 		$table = require $this->root() . '/appinfo/routes.php';
 		foreach ($table['routes'] as $route) {
-			$this->assertNotSame($name, $route['name'] ?? null);
-			$this->assertNotSame($url, $route['url'] ?? null);
+			$this->assertNotSame(expected: $name, actual: $route['name'] ?? null);
+			$this->assertNotSame(expected: $url, actual: $route['url'] ?? null);
 		}
 	}//end testRemovedRouteIsNotRegistered()
 
@@ -87,7 +87,7 @@ class RetiredSpaLeftoversTest extends TestCase {
 		];
 		foreach ($removed as $class => $methods) {
 			foreach ($methods as $method) {
-				$this->assertFalse(method_exists($class, $method), $class . '::' . $method . ' is still there');
+				$this->assertFalse(condition: method_exists(object_or_class: $class, method: $method), message: $class . '::' . $method . ' is still there');
 			}
 		}
 	}//end testRemovedReadsAreNotImplemented()
@@ -99,11 +99,11 @@ class RetiredSpaLeftoversTest extends TestCase {
 	 * @return void
 	 */
 	public function testSpaToolingIsGone(): void {
-		$this->assertDirectoryDoesNotExist($this->root() . '/postman');
-		$this->assertFileDoesNotExist($this->root() . '/tests/test-organization-user-creation.sh');
+		$this->assertDirectoryDoesNotExist(directory: $this->root() . '/postman');
+		$this->assertFileDoesNotExist(filename: $this->root() . '/tests/test-organization-user-creation.sh');
 
 		$setup = (string) file_get_contents($this->root() . '/test-setup.sh');
-		$this->assertStringNotContainsStringIgnoringCase('tilburg-woo-ui', $setup);
-		$this->assertStringContainsString('Step 1', $setup, 'the seeding steps stay');
+		$this->assertStringNotContainsStringIgnoringCase(needle: 'tilburg-woo-ui', haystack: $setup);
+		$this->assertStringContainsString(needle: 'Step 1', haystack: $setup, message: 'the seeding steps stay');
 	}//end testSpaToolingIsGone()
 }//end class
