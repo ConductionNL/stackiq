@@ -218,6 +218,7 @@ class ContactPersonHandlerCreateUserTest extends TestCase {
 				'voornaam' => 'Anna',
 				'achternaam' => 'Bakker',
 				'roles' => ['Ambtenaar'],
+				'passwordResetUrl' => '',
 			],
 			[]
 		)->willReturn(true);

@@ -22,9 +22,11 @@
  * `organisationId`). Some collections reach that organisatie UUID through a
  * single `via` one-hop join (contract → dienst/gebruik, compliancy → module)
  * because the schema carries no direct organisatie reference; see
- * openspec/changes/portal-contribution/design.md. This wave is READ-only: the
- * create-actions (dienst self-registration, moduleVersie updates) and the A6
- * accept/deny endpoint actions are deferred and documented in the design.
+ * openspec/changes/portal-contribution/design.md. The create-actions (dienst
+ * self-registration, moduleVersie updates) are deferred and documented in that
+ * design. The one write is the supplier's answer to a claimed usage: two
+ * endpoint row actions on `vendorGebruik` that portaliq forwards to
+ * PortalClaimedUsageController with its signed subject assertion.
  *
  * @category Portal
  * @package  OCA\Stackiq\Portal
@@ -123,6 +125,7 @@ class PortalContributionProvider {
 				'module',
 				'moduleVersion',
 			],
+			'rowActions' => ['acceptClaimedUsage', 'declineClaimedUsage'],
 		],
 		[
 			'id' => 'vendorContracts',
@@ -163,6 +166,38 @@ class PortalContributionProvider {
 				'module',
 				'url',
 			],
+		],
+	];
+
+	/**
+	 * Endpoint row actions of the `vendor-org` audience: the supplier's answer
+	 * to a usage another organisation claims of its product. Portaliq proves
+	 * the row through `vendorGebruik`'s scope and stamps its id as `usageId`;
+	 * the receiver accepts the answer only from a member of the usage's
+	 * provider, and refuses it on the supplier's own usages.
+	 *
+	 * @var list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 */
+	private const VENDOR_ACTIONS = [
+		[
+			'id' => 'acceptClaimedUsage',
+			'label' => 'Accept claim',
+			'type' => 'endpoint-forward',
+			'endpoint' => '/apps/stackiq/api/portal/claimed-usage/accept',
+			'method' => 'POST',
+			'minTrust' => 'low',
+			'rowField' => 'usageId',
+		],
+		[
+			'id' => 'declineClaimedUsage',
+			'label' => 'Decline claim',
+			'type' => 'endpoint-forward',
+			'endpoint' => '/apps/stackiq/api/portal/claimed-usage/decline',
+			'method' => 'POST',
+			'minTrust' => 'low',
+			'rowField' => 'usageId',
 		],
 	];
 
@@ -306,9 +341,9 @@ class PortalContributionProvider {
 	 * The subject array is server-derived by portaliq (subjectRef UUID,
 	 * audience, organisation, trust level low|substantial|high). Returns null
 	 * for any audience Stackiq does not serve (fail-closed; the registry
-	 * already filters by audience, but a provider must not rely on that). This
-	 * wave declares READ collections only — no create-actions and no endpoint
-	 * actions (see design.md for the deferral rationale).
+	 * already filters by audience, but a provider must not rely on that). It
+	 * declares read collections, and for `vendor-org` the two claimed-usage
+	 * row actions; no create-actions (see design.md for that deferral).
 	 *
 	 * @param array<string, mixed> $subject The resolved portal subject.
 	 *
@@ -345,9 +380,10 @@ class PortalContributionProvider {
 	 * @return array<string, mixed> The vendor-org manifest.
 	 *
 	 * @spec openspec/specs/portal-contribution/spec.md
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private function vendorContribution(): array {
-		return $this->manifest(collections: self::VENDOR_COLLECTIONS);
+		return $this->manifest(collections: self::VENDOR_COLLECTIONS, actions: self::VENDOR_ACTIONS);
 	}//end vendorContribution()
 
 	/**
@@ -370,18 +406,19 @@ class PortalContributionProvider {
 	}//end participantContribution()
 
 	/**
-	 * The manifest around a set of read collections: no create-actions, no
+	 * The manifest around a set of read collections and their actions: no
 	 * notifications, and the public record lists.
 	 *
 	 * @param list<array<string, mixed>> $collections The read collections.
+	 * @param list<array<string, mixed>> $actions     The endpoint actions.
 	 *
 	 * @return array<string, mixed> The manifest.
 	 */
-	private function manifest(array $collections): array {
+	private function manifest(array $collections, array $actions = []): array {
 		return [
 			'label' => 'Stackiq',
 			'collections' => $collections,
-			'actions' => [],
+			'actions' => $actions,
 			'notifications' => [],
 			'publicRecords' => $this->publicRecords(),
 		];

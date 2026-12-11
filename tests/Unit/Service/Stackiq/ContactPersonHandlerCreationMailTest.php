@@ -36,6 +36,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
+use OCA\Stackiq\Portal\PortalSignIn;
 
 /**
  * createUserAccount() for a new account of an organisation's contact: the
@@ -113,7 +114,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	 *
 	 * @return ContactPersonHandler
 	 */
-	private function handler(): ContactPersonHandler {
+	private function handler(?PortalSignIn $portalSignIn = null): ContactPersonHandler {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('userExists')->willReturn(false);
 		$users->method('get')->willReturn(null);
@@ -147,6 +148,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 			_logger: $this->logger,
 			_emailService: $this->mail,
 			config: $this->createMock(IConfig::class),
+			portalSignIn: $portalSignIn,
 		);
 	}//end handler()
 
@@ -228,6 +230,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 				'voornaam' => 'Anna',
 				'achternaam' => 'Bakker',
 				'roles' => $contact->written['roles'],
+				'passwordResetUrl' => '',
 			],
 			$sent[0]
 		);
@@ -243,6 +246,38 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 		$this->assertCount(1, $this->loggedAt('info', 'User creation email sent successfully'));
 		$this->assertSame([], $this->loggedAt('warning', 'Failed to send user creation email'));
 	}//end testTheMailCarriesTheOrganisationFromOpenRegister()
+
+	/**
+	 * A new contact gets a portal account on the sign-in portal for their
+	 * organisation, and the mail carries the first-password link.
+	 *
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+	 *
+	 * @return void
+	 */
+	public function testANewContactGetsAPortalAccountAndAFirstPasswordLink(): void {
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
+		$this->objects->method('find')->willReturn($this->stored(data: self::ORGANISATION));
+
+		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn->method('portal')->willReturn('softwarecatalogus');
+		$signIn->expects($this->once())->method('grantAccount')->with($this->anna, 'org-7', 'supplier')->willReturn('granted');
+		$signIn->method('firstPasswordUrl')->with($this->anna)->willReturn('https://cloud.example/reset');
+
+		$sent = [];
+		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturnCallback(
+			static function (array $user) use (&$sent): bool {
+				$sent = $user;
+				return true;
+			}
+		);
+
+		$this->handler(portalSignIn: $signIn)->createUserAccount(self::contact());
+
+		$this->assertSame(expected: 'https://cloud.example/reset', actual: $sent['passwordResetUrl']);
+	}//end testANewContactGetsAPortalAccountAndAFirstPasswordLink()
 
 	public function testTheOrganisationIsLookedUpInTheConfiguredRegisterAndSchema(): void {
 		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);

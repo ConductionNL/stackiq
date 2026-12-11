@@ -133,7 +133,18 @@ class PortalContributionProviderTest extends TestCase {
 		$this->assertSame('module', $byId['vendorCompliancy']['via']);
 		$this->assertSame('provider', $byId['vendorCompliancy']['scopeField']);
 
-		$this->assertSame([], $manifest['actions'], 'read-only wave: no create actions');
+		// The supplier answers a claimed usage from a vendorGebruik row; no create actions.
+		$this->assertSame(expected: ['acceptClaimedUsage', 'declineClaimedUsage'], actual: $byId['vendorGebruik']['rowActions']);
+		$actions = array_column($manifest['actions'], null, 'id');
+		$this->assertSame(expected: ['acceptClaimedUsage', 'declineClaimedUsage'], actual: array_keys($actions));
+		$this->assertSame(expected: '/apps/stackiq/api/portal/claimed-usage/accept', actual: $actions['acceptClaimedUsage']['endpoint']);
+		$this->assertSame(expected: '/apps/stackiq/api/portal/claimed-usage/decline', actual: $actions['declineClaimedUsage']['endpoint']);
+		foreach ($actions as $action) {
+			$this->assertSame(expected: 'POST', actual: $action['method']);
+			$this->assertSame(expected: 'usageId', actual: $action['rowField']);
+			$this->assertSame(expected: 'endpoint-forward', actual: $action['type']);
+		}
+
 		$this->assertSame([], $manifest['notifications']);
 	}
 

@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
@@ -109,7 +110,7 @@ class SymfonyEmailService {
                 <li>Toegang heeft tot de community features</li>
                 <li>Deel kunt nemen aan collaboraties</li>
             </ul>
-            <p>Log in op het platform om te beginnen met het beheren van uw software catalogus.</p>
+            <p>Log in om te beginnen met het beheren van uw software catalogus: <a href="{{ login_url }}">{{ login_url }}</a></p>
             <p>Heeft u vragen? Neem dan contact met ons op via info@conduction.nl</p>
             <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
         </body>
@@ -139,10 +140,11 @@ class SymfonyEmailService {
                 <li>Deelnemen aan de open data gemeenschap</li>
                 <li>Samenwerken met andere organisaties</li>
             </ul>
-            <p><strong>Login gegevens:</strong></p>
+            <p><strong>Inloggen</strong></p>
             <ul>
                 <li>E-mailadres: {{ user.email }}</li>
-                <li>Wachtwoord: U ontvangt een apart e-mailadres met instructies voor het instellen van uw wachtwoord</li>
+                <li>Stel eerst uw wachtwoord in: <a href="{{ password_reset_url }}">{{ password_reset_url }}</a></li>
+                <li>Daarna logt u hier in: <a href="{{ login_url }}">{{ login_url }}</a></li>
             </ul>
             <p>Heeft u vragen? Neem dan contact met ons op via info@conduction.nl</p>
             <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
@@ -306,11 +308,13 @@ class SymfonyEmailService {
 	 * @param IAppConfig $config The Nextcloud configuration service
 	 * @param LoggerInterface $logger The logger instance
 	 * @param EmailSettings $emailSettings The stored e-mail settings
+	 * @param PortalSignIn|null $portalSignIn Where contacts sign in; null leaves `{{ login_url }}` empty
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
 		private readonly LoggerInterface $logger,
 		EmailSettings $emailSettings,
+		private readonly ?PortalSignIn $portalSignIn = null,
 	) {
 		$this->emailSettings = $emailSettings;
 	}//end __construct()
@@ -433,7 +437,7 @@ class SymfonyEmailService {
 		}
 
 		$notice->logSending(logger: $this->logger, configStatus: $configStatus);
-		$notice->templateData = $notice->organizationTemplateData();
+		$notice->templateData = $notice->organizationTemplateData() + ['login_url' => $this->loginUrl()];
 
 		return $this->deliverNotice(notice: $notice);
 	}//end sendOrganizationNotice()
@@ -459,6 +463,8 @@ class SymfonyEmailService {
 
 		$notice->logSending(logger: $this->logger, configStatus: $configStatus);
 		$notice->describeUserNotice();
+		$notice->templateData['login_url'] = $this->loginUrl();
+		$notice->templateData['password_reset_url'] = (string)($notice->data['passwordResetUrl'] ?? '');
 
 		return $this->deliverNotice(notice: $notice);
 	}//end sendUserNotice()
@@ -601,6 +607,17 @@ class SymfonyEmailService {
 	}//end resolveSender()
 
 	/**
+	 * The address contacts sign in at, or '' without the portal sign-in service.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+	 */
+	private function loginUrl(): string {
+		return ($this->portalSignIn?->loginUrl() ?? '');
+	}//end loginUrl()
+
+	/**
 	 * Gets the default template for a given template name.
 	 *
 	 * @param string $templateName The template name.
@@ -634,6 +651,15 @@ class SymfonyEmailService {
 			$processed = str_replace(
 				search: '{{ organization.name }}',
 				replace: htmlspecialchars((string)($org['name'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+				subject: $processed
+			);
+		}
+
+		// Replace the sign-in and first-password links.
+		foreach (['login_url', 'password_reset_url'] as $link) {
+			$processed = str_replace(
+				search: '{{ ' . $link . ' }}',
+				replace: htmlspecialchars((string)($templateData[$link] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
 				subject: $processed
 			);
 		}
