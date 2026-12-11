@@ -462,75 +462,6 @@
                 }
             }
         },
-        "/aangeboden-gebruik/ambtenaar": {
-            "get": {
-                "operationId": "aangeboden-gebruik-get-all-gebruiks-for-ambtenaar",
-                "summary": "Get all gebruiks objects (ignoring RBAC and multitenancy) - restricted to ambtenaar group",
-                "description": "Get all gebruiks objects (ignoring RBAC and multitenancy) - restricted to ambtenaar group.  This endpoint returns all gebruiks objects regardless of ownership or organization, bypassing normal RBAC and multitenancy restrictions. Access is restricted to users with the \"ambtenaar\" group.",
-                "tags": [
-                    "aangeboden-gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "All gebruiks objects in standard searchObjectsPaginated format",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": []
-            }
-        },
-        "/aangeboden-gebruik/ambtenaar/{gebruikId}": {
-            "get": {
-                "operationId": "aangeboden-gebruik-get-single-gebruik-for-ambtenaar",
-                "summary": "Get a single gebruiks object by ID (ignoring RBAC and multitenancy) - restricted to ambtenaar group",
-                "description": "Get a single gebruiks object by ID (ignoring RBAC and multitenancy) - restricted to ambtenaar group.  This endpoint returns a specific gebruiks object by its ID, bypassing normal RBAC and multitenancy restrictions. Access is restricted to users with the \"ambtenaar\" group.",
-                "tags": [
-                    "aangeboden-gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Single gebruik object in standard searchObjectsPaginated format",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "gebruikId",
-                        "in": "path",
-                        "required": true,
-                        "description": "The gebruikId.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "security": []
-            }
-        },
         "/aangeboden-gebruik/deelnemers": {
             "get": {
                 "operationId": "aangeboden-gebruik-get-gebruiks-where-deelnemers",
@@ -3870,43 +3801,6 @@
                     }
                 },
                 "security": []
-            }
-        },
-        "/gebruik/deelnemer": {
-            "get": {
-                "operationId": "gebruik-get-gebruiken-for-deelnemer",
-                "summary": "Fetch gebruiken for a deelnemer",
-                "description": "Fetch gebruiken for a deelnemer.",
-                "tags": [
-                    "gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Problem403"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/Problem500"
-                    }
-                }
             }
         },
         "/gebruik/shared-connections": {

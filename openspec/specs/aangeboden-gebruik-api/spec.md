@@ -5,14 +5,14 @@ status: done
 # aangeboden-gebruik-api Specification
 
 ## Purpose
-Provides a REST API for offered-usage (gebruik) records, listing them scoped to the caller's role — as consumer (afnemer), as civil servant (ambtenaar), or as participant — and exposing single records with their links (koppelingen). Lets the caller assign a usage to their active organisation or remove their consumer link, and publishes machine-readable API documentation for these endpoints.
+Provides a REST API for offered-usage (gebruik) records, listing them scoped to the caller's role, as consumer (afnemer) or as participant, and exposing single records with their links (koppelingen). Lets the caller assign a usage to their active organisation or remove their consumer link, and publishes machine-readable API documentation for these endpoints.
 
 @e2e exclude PHP aangeboden-gebruik (offered-usage) REST endpoints — HTTP contract; covered by Newman REST collections and PHPUnit controller tests.
 
 ## Requirements
 ### Requirement: The system SHALL list offered-usage records scoped to the caller's role (REQ-001)
 
-The controller MUST expose role-scoped listings: `getGebruiksWhereAfnemer`, `getAllGebruiksForAmbtenaar`, `getGebruiksWhereDeelnemers`, and `getSingleGebruikForAmbtenaar`/`getKoppelingenGebruikByUuid` for single records. Each MUST delegate to the matching `AangebodenGebruikService` method, which queries OpenRegister with the caller's active-organisation context and returns the usage records (and their koppelingen/links) as a JSON response.
+The controller MUST expose role-scoped listings: `getGebruiksWhereAfnemer`, `getGebruiksWhereDeelnemers`, and `getKoppelingenGebruikByUuid` for the records of one application, module or organisation. The former civil-servant reads (`GET /api/aangeboden-gebruik/ambtenaar` and `/ambtenaar/{gebruikId}`) are removed: no client called them, and `getKoppelingenGebruikByUuid` already serves an `admin` or `ambtenaar` caller across organisations. Each MUST delegate to the matching `AangebodenGebruikService` method, which queries OpenRegister with the caller's active-organisation context and returns the usage records (and their koppelingen/links) as a JSON response.
 
 #### Scenario: REQ-001 case 1
 - WHEN `getGebruiksWhereAfnemer()` is called by an authenticated user

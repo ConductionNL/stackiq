@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Wire-contract tests for GebruikController's two registered public endpoints.
+ * Wire-contract tests for GebruikController's public usage listing.
  *
  * `GET /api/gebruik` is a `@PublicPage` route, so its contract is the most
  * security-relevant in this controller: an anonymous or role-less caller MUST
@@ -11,10 +11,6 @@
  * MUST be narrowed to their own organisation before the query is issued
  * (REQ-003) and MUST NOT be able to widen it by supplying somebody else's
  * `afnemer`.
- *
- * `GET /api/gebruik/deelnemer` is `@NoAdminRequired`: 401 for anonymous, and
- * the caller's own organisation is forced into `deelnemers` regardless of what
- * the query string asked for.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Controller
@@ -46,7 +42,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract tests for gebruik#getGebruiken and gebruik#getGebruikenForDeelnemer.
+ * Contract tests for gebruik#getGebruiken.
  */
 class GebruikControllerContractTest extends TestCase {
 
@@ -271,67 +267,4 @@ class GebruikControllerContractTest extends TestCase {
 		$this->assertSame(['error' => 'register down'], $response->getData());
 
 	}//end testAServiceFailureIsReportedAs500()
-
-	/**
-	 * GET /api/gebruik/deelnemer rejects an anonymous caller with 401 and
-	 * never reaches the service.
-	 *
-	 * @return void
-	 */
-	public function testDeelnemerEndpointRejectsAnonymousWith401(): void {
-		$controller = $this->makeController();
-		$this->userSession->method('getUser')->willReturn(null);
-		$this->gebruikService->expects($this->never())->method('getGebruiken');
-
-		$response = $controller->getGebruikenForDeelnemer();
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame(['message' => 'Not authenticated'], $response->getData());
-
-	}//end testDeelnemerEndpointRejectsAnonymousWith401()
-
-	/**
-	 * GET /api/gebruik/deelnemer forces the caller's OWN organisation into
-	 * `deelnemers`, overriding whatever the query string supplied.
-	 *
-	 * @return void
-	 */
-	public function testDeelnemerEndpointForcesTheCallersOwnOrganisation(): void {
-		$controller = $this->makeController(['participants' => ['org-bob']]);
-		$this->withUserInGroups([], 'org-alice');
-
-		$this->gebruikService->expects($this->once())
-			->method('getGebruiken')
-			->with($this->callback(
-				static function (array $options): bool {
-					return ($options['participants'] ?? null) === ['org-alice'];
-				}
-			))
-			->willReturn(['results' => [], 'total' => 0]);
-
-		$response = $controller->getGebruikenForDeelnemer();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-
-	}//end testDeelnemerEndpointForcesTheCallersOwnOrganisation()
-	/**
-	 * GET /api/gebruik/deelnemer reports a service failure as a 500 with the
-	 * error message, not as an uncaught exception.
-	 *
-	 * @return void
-	 */
-	public function testDeelnemerEndpointReportsAServiceFailureAs500(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups([], 'org-alice');
-
-		$this->gebruikService->expects($this->once())
-			->method('getGebruiken')
-			->willThrowException(new \Exception('register down'));
-
-		$response = $controller->getGebruikenForDeelnemer();
-
-		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
-		$this->assertSame(['error' => 'register down'], $response->getData());
-
-	}//end testDeelnemerEndpointReportsAServiceFailureAs500()
 }//end class
