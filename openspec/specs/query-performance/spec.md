@@ -20,8 +20,8 @@ fetches every row in the target register/schema table into PHP memory.
 - AND the value MUST NOT be silently omitted or left to default
 
 #### Scenario: A user-profile event listener does not scan the whole register
-- GIVEN a Nextcloud user profile update event fires for one user
-- WHEN `UserProfileUpdatedEventListener` looks up that user's contact-person
+- GIVEN a Nextcloud account change event fires for one user
+- WHEN `UserChangedContactSyncListener` looks up that user's contact-person
   record
 - THEN the query MUST filter directly on the updated user's identifier
 - AND MUST NOT rely on an unbounded full-table scan to find the match
