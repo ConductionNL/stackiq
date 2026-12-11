@@ -117,10 +117,10 @@ class RetiredSpaLeftoversTest extends TestCase {
 			'ObjectListing',
 		];
 		foreach ($gone as $class) {
-			$this->assertFalse(class_exists('OCA\\Stackiq\\Controller\\' . $class), $class . ' is still there');
+			$this->assertFalse(condition: class_exists('OCA\\Stackiq\\Controller\\' . $class), message: $class . ' is still there');
 		}
 
-		$this->assertFalse(class_exists('OCA\\Stackiq\\Service\\PublishedAanbod'), 'PublishedAanbod is still there');
+		$this->assertFalse(condition: class_exists('OCA\\Stackiq\\Service\\PublishedAanbod'), message: 'PublishedAanbod is still there');
 	}//end testSpaOnlyControllersAreGone()
 
 	/**
