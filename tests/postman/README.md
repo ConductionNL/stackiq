@@ -68,6 +68,3 @@ These answered 500 to a made-up id and now have their calls in
 
 OpenRegister throws its `DoesNotExistException` for an unknown id; both catch-alls
 now answer it as a missing record instead of a failed save.
-
-Also noted: `GET /api/aangeboden-gebruik/ambtenaar/{gebruikId}` answers 200 with an
-empty list for an unknown id instead of 404 (asserted as it behaves today).

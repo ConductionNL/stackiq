@@ -59,24 +59,6 @@ interface AangebodenGebruikServiceInterface {
 	public function deleteGebruikAsAfnemer(string $gebruikId, array $options = []): array;
 
 	/**
-	 * Get all gebruiks objects (ignoring RBAC and multitenancy) - restricted to ambtenaar group
-	 *
-	 * This method retrieves all gebruiks objects regardless of ownership or organization,
-	 * bypassing normal RBAC and multitenancy restrictions. Access is restricted to users
-	 * with the "ambtenaar" group.
-	 *
-	 * @param array $options Additional query options (limit, offset, filters, etc.).
-	 *
-	 * @deprecated Use getKoppelingenGebruik() instead.
-	 *
-	 * @return array searchObjectsPaginated result with all gebruiks.
-	 *
-	 * @throws Exception When OpenRegister service is not available.
-	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
-	 */
-	public function getAllGebruiksForAmbtenaar(array $options = []): array;
-
-	/**
 	 * Get all gebruiks, koppelingen, and other objects where the active organization is the afnemer (consumer)
 	 *
 	 * This method retrieves all objects (gebruiks, koppelingen, modules, etc.) where the active organization
@@ -131,23 +113,6 @@ interface AangebodenGebruikServiceInterface {
 	 * @spec                                        openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
 	public function getKoppelingenGebruikByUuid(string $uuid, array $options = [], bool $isAmbtenaar = false): array;
-
-	/**
-	 * Get all gebruiks objects belonging to a specific suite ID - restricted to ambtenaar group.
-	 *
-	 * This method retrieves all gebruiks objects that belong to the specified suite ID,
-	 * bypassing normal RBAC and multitenancy restrictions. Access is restricted to users
-	 * with the "ambtenaar" group.
-	 *
-	 * @param string $suiteId The ID of the suite to get gebruiks for
-	 * @param array $options Additional query options (extend, fields, etc.)
-	 *
-	 * @return array searchObjectsPaginated result with all gebruiks for the suite
-	 *
-	 * @throws Exception When OpenRegister service is not available
-	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
-	 */
-	public function getSingleGebruikForAmbtenaar(string $suiteId, array $options = []): array;
 
 	/**
 	 * Set the @self property of a gebruik to the active organization

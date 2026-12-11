@@ -9,16 +9,18 @@
 #   - User accounts already created (see create-test-users section below)
 #
 # Usage:
-#   bash Softwarecatalogus/test-setup.sh
-#   BACKEND_URL="https://example.com" ADMIN_USER="user" ADMIN_PASS="pass" bash Softwarecatalogus/test-setup.sh
-#   FORCE_BUILD=1 bash Softwarecatalogus/test-setup.sh          # Rebuild all frontend apps
-#   CLEANUP_DUPLICATES=1 bash Softwarecatalogus/test-setup.sh   # Remove duplicate test objects from previous runs
+#   bash stackiq/test-setup.sh
+#   BACKEND_URL="https://example.com" ADMIN_USER="user" ADMIN_PASS="pass" bash stackiq/test-setup.sh
+#   FORCE_BUILD=1 bash stackiq/test-setup.sh          # Rebuild the openregister and opencatalogi frontends
+#   CLEANUP_DUPLICATES=1 bash stackiq/test-setup.sh   # Remove duplicate test objects from previous runs
 
 set -euo pipefail
 
 NC_URL="${BACKEND_URL:-http://localhost:8080}"
 BASE_URL="${NC_URL}/index.php/apps/openregister/api"
-ADMIN_AUTH="${ADMIN_USER:-admin}:${ADMIN_PASS:-admin}"
+ADMIN_USER="${ADMIN_USER:-admin}"
+ADMIN_PASS="${ADMIN_PASS:-admin}"
+ADMIN_AUTH="${ADMIN_USER}:${ADMIN_PASS}"
 PASSWORD="WelcomeToTest2026"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"
@@ -28,20 +30,11 @@ echo ""
 
 # ─────────────────────────────────────────────
 # Step 0: Pre-flight checks
-# Stop conflicting containers, build frontend apps.
+# Build frontend apps, check Nextcloud is reachable.
 # ─────────────────────────────────────────────
 echo "--- Step 0: Pre-flight checks ---"
 
-# 0a. Stop tilburg-woo-ui-hot if running (frees port 3000 for the SPA)
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -q 'tilburg-woo-ui-hot'; then
-    echo "  Stopping tilburg-woo-ui-hot container (frees port 3000)..."
-    docker stop openregister-tilburg-woo-ui-hot 2>/dev/null || true
-    echo "  Stopped."
-else
-    echo "  tilburg-woo-ui-hot not running (port 3000 is free)."
-fi
-
-# 0b. Build frontend apps if sources are newer than builds
+# 0a. Build frontend apps if sources are newer than builds
 build_if_needed() {
     local app_dir="$1"
     local app_name="$2"
@@ -70,24 +63,12 @@ if [ "${FORCE_BUILD:-0}" = "1" ]; then
             (cd "$app_dir" && npm run build 2>&1 | tail -1) || echo "  WARN: ${app} build failed"
         fi
     done
-    # tilburg-woo-ui uses a different build command
-    twui_dir="${WORKSPACE_DIR}/tilburg-woo-ui"
-    if [ -d "$twui_dir" ]; then
-        echo "  Building tilburg-woo-ui..."
-        docker exec openregister-tilburg-woo-ui sh -c "npm run build:web" 2>&1 | tail -1 || echo "  WARN: tilburg-woo-ui build failed"
-    fi
 else
     build_if_needed "${WORKSPACE_DIR}/openregister" "openregister"
     build_if_needed "${WORKSPACE_DIR}/opencatalogi" "opencatalogi"
-    # tilburg-woo-ui builds inside its container
-    if docker ps --format '{{.Names}}' 2>/dev/null | grep -q 'openregister-tilburg-woo-ui'; then
-        echo "  tilburg-woo-ui: container running (build managed by container)"
-    else
-        echo "  tilburg-woo-ui: container not running — start with docker compose up"
-    fi
 fi
 
-# 0c. Verify Nextcloud is reachable
+# 0b. Verify Nextcloud is reachable
 if ! curl -sf -o /dev/null "${NC_URL}/status.php" 2>/dev/null; then
     echo "  ERROR: Nextcloud not reachable at ${NC_URL}"
     echo "  Start the environment first: docker compose -f openregister/docker-compose.yml up -d"
@@ -1000,7 +981,7 @@ echo ""
 echo "Password for all accounts: ${PASSWORD}"
 echo ""
 echo "Options:"
-echo "  FORCE_BUILD=1 bash test-setup.sh       # Rebuild all frontend apps"
+echo "  FORCE_BUILD=1 bash test-setup.sh       # Rebuild the openregister and opencatalogi frontends"
 echo "  CLEANUP_DUPLICATES=1 bash test-setup.sh # Remove duplicate test objects"
 echo ""
 echo "Ready to run: /test-stackiq"

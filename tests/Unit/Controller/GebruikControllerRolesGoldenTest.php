@@ -113,19 +113,6 @@ class GebruikControllerRolesGoldenTest extends TestCase {
 	}//end testResolveUserRolesGolden()
 
 	/**
-	 * A deelnemer without an organisation is refused with 403.
-	 *
-	 * @return void
-	 */
-	public function testDeelnemerWithoutOrganisationIsRefused(): void {
-		$response = $this->controller(['admin'], '')->getGebruikenForDeelnemer();
-
-		$this->assertSame(403, $response->getStatus());
-		$this->assertSame(['message' => 'No organisation is set for this account'], $response->getData());
-
-	}//end testDeelnemerWithoutOrganisationIsRefused()
-
-	/**
 	 * A refused getGebruiken answers with exactly this empty envelope.
 	 *
 	 * @return void

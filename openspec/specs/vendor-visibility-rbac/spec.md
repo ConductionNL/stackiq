@@ -62,7 +62,7 @@ An authenticated user whose group membership includes `gebruik-beheerder` but no
 - GIVEN a user in the `ambtenaar` group (with or without `gebruik-beheerder`)
 - WHEN the user requests `GET /api/gebruik`
 - THEN the response MUST NOT be organisation-restricted
-- AND this MUST remain consistent with the existing `ambtenaar` bypass already implemented in `getAllGebruiksForAmbtenaar`/`getSingleGebruikForAmbtenaar`/`getKoppelingenGebruikByUuid`
+- AND this MUST remain consistent with the existing `ambtenaar` bypass already implemented in `getKoppelingenGebruikByUuid`
 
 ### Requirement: The offered-usage "afnemer" endpoint MUST require authentication explicitly, not implicitly (REQ-004)
 

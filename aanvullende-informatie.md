@@ -73,8 +73,10 @@ Van de 3.406 koppelingen in het importbestand hebben **876** (25,7%) een `buiten
 ### Postman/Newman API Tests
 | Bestand | Omschrijving | Pad |
 |---------|-------------|-----|
-| Collection | 134 requests, 150 assertions, 11 folders | [postman/softwarecatalogus-tests.json](postman/softwarecatalogus-tests.json) |
-| Environment (local) | Variabelen voor localhost:8080 | [postman/environment-local.json](postman/environment-local.json) |
+| Collection (lezen) | Elke GET-route, per controller | [tests/postman/stackiq-api-read.postman_collection.json](tests/postman/stackiq-api-read.postman_collection.json) |
+| Collection (schrijven) | De autorisatie van elke schrijvende route | [tests/postman/stackiq-api-write-guards.postman_collection.json](tests/postman/stackiq-api-write-guards.postman_collection.json) |
+
+De collecties hebben eigen standaardwaarden voor localhost:8080; zie [tests/postman/README.md](tests/postman/README.md).
 
 ---
 
