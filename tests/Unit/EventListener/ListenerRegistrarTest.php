@@ -27,7 +27,6 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectsMergedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
-use OCA\OpenRegister\Event\UserProfileUpdatedEvent;
 use OCA\Stackiq\EventListener\AnonymousRegistrationListener;
 use OCA\Stackiq\EventListener\AttestationCorrectionListener;
 use OCA\Stackiq\EventListener\CatalogueMergeRelinker;
@@ -48,8 +47,9 @@ use OCA\Stackiq\EventListener\TestEventListener;
 use OCA\Stackiq\EventListener\UsageClassificationSubscriber;
 use OCA\Stackiq\EventListener\ConnectionShareSubscriber;
 use OCA\Stackiq\EventListener\UsageProviderListener;
-use OCA\Stackiq\EventListener\UserProfileUpdatedEventListener;
+use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInEvent;
 use PHPUnit\Framework\TestCase;
 
@@ -125,7 +125,7 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectCreatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, AttestationCorrectionListener::class],
-				[UserProfileUpdatedEvent::class, UserProfileUpdatedEventListener::class],
+				[UserChangedEvent::class, UserChangedContactSyncListener::class],
 			],
 			$pairs
 		);

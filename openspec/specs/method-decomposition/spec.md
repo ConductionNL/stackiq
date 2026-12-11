@@ -443,9 +443,9 @@ below PHPMD thresholds.
 - THEN compliance check logic MUST be split into individual rule evaluators: `checkLicenseCompliance()`, `checkSecurityCompliance()`, `checkDocumentationCompliance()`
 - AND each evaluator MUST return a compliance result object
 
-#### Scenario: UserProfileUpdatedEventListener delegates to ProfileFieldMapper
+#### Scenario: UserChangedContactSyncListener delegates to ProfileFieldMapper
 
-- GIVEN `UserProfileUpdatedEventListener` has 4 suppressions across 2 methods
+- GIVEN `UserChangedContactSyncListener` (formerly `UserProfileUpdatedEventListener`) has 4 suppressions across 2 methods
 - WHEN decomposed
 - THEN profile field mapping MUST be extracted into a `lib/Service/ProfileFieldMapper.php` helper
 - AND the event handling methods MUST delegate to it

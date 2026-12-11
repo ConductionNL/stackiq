@@ -4,9 +4,7 @@
  * Golden test for the listing endpoints of the aanbod and aangeboden-gebruik
  * controllers.
  *
- * Pins the refused outcomes (anonymous 401, a caller outside the admin and
- * ambtenaar groups gets the empty 200 without the bypass read) and the
- * allowed ones (200, and 500 when the service reports or throws an error):
+ * Pins the refused outcomes (anonymous 401) and the allowed ones (200, and 500 when the service reports or throws an error):
  * status, body, the service calls with their arguments, and every log line.
  *
  * @category  Test
@@ -127,14 +125,10 @@ class ListingEndpointsGoldenTest extends TestCase {
 		$service = $this->createMock(AangebodenGebruikService::class);
 		$service->method('getGebruiksWhereAfnemer')->willReturnCallback($reply);
 		$service->method('getKoppelingenGebruikByUuid')->willReturnCallback($reply);
-		$service->method('getAllGebruiksForAmbtenaar')->willReturnCallback($reply);
-		$service->method('getSingleGebruikForAmbtenaar')->willReturnCallback($reply);
 		$controller = new AangebodenGebruikController('stackiq', $request, $session, $service, $log, $groups);
 		$response   = match ($endpoint) {
 			'afnemer'     => $controller->getGebruiksWhereAfnemer(),
 			'koppelingen' => $controller->getKoppelingenGebruikByUuid('app-1'),
-			'all'         => $controller->getAllGebruiksForAmbtenaar(),
-			'single'      => $controller->getSingleGebruikForAmbtenaar('use-1'),
 		};
 
 		return [$response->getStatus(), $response->getData(), $calls, $log->records];
@@ -163,7 +157,7 @@ class ListingEndpointsGoldenTest extends TestCase {
 		];
 
 		$out = [];
-		foreach (['aanbod', 'afnemer', 'koppelingen', 'all', 'single'] as $endpoint) {
+		foreach (['aanbod', 'afnemer', 'koppelingen'] as $endpoint) {
 			foreach ($scenarios as $name => $scenario) {
 				$out[$endpoint . '/' . $name] = $this->callEndpoint(endpoint: $endpoint, scenario: $scenario);
 			}

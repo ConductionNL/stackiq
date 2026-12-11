@@ -2,17 +2,8 @@
 
 /**
  * Wire-contract tests for the AangebodenGebruik endpoints gate-25 flags as
- * uncovered: the two `@PublicPage` ambtenaar reads, the two `@NoAdminRequired`
- * mutations, and the public API-documentation route.
- *
- * The ambtenaar reads are the sharpest contract in this controller. They are
- * `@PublicPage` AND they bypass RBAC and multitenancy inside the service, so
- * the ONLY thing standing between an anonymous caller and every organisation's
- * gebruik records is the `admin`/`ambtenaar` group check in the controller. A
- * caller outside those groups must receive the empty paginated envelope with a
- * 200 — and the bypassing service call must never be issued. Both halves are
- * asserted; asserting only the response body would pass on an implementation
- * that queried first and filtered afterwards.
+ * uncovered: the two `@NoAdminRequired` mutations and the public
+ * API-documentation route.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Controller
@@ -44,8 +35,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * Contract tests for the ambtenaar reads, the set-self / deny mutations and
- * the documentation route.
+ * Contract tests for the set-self / deny mutations and the documentation route.
  */
 class AangebodenGebruikControllerEndpointContractTest extends TestCase {
 
@@ -123,147 +113,6 @@ class AangebodenGebruikControllerEndpointContractTest extends TestCase {
 		);
 
 	}//end withUserInGroups()
-
-	/**
-	 * Assert the documented empty paginated envelope.
-	 *
-	 * @param array<string,mixed> $data The response payload.
-	 *
-	 * @return void
-	 */
-	private function assertEmptyPage(array $data): void {
-		$this->assertSame([], $data['results']);
-		$this->assertSame(0, $data['total']);
-
-	}//end assertEmptyPage()
-
-	/**
-	 * GET /api/aangeboden-gebruik/ambtenaar — an anonymous caller receives the
-	 * empty envelope and the RBAC-bypassing service read is never issued.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarListDeniesAnonymousWithoutQueryingTheBypass(): void {
-		$controller = $this->makeController();
-		$this->userSession->method('getUser')->willReturn(null);
-		$this->gebruikSvc->expects($this->never())->method('getAllGebruiksForAmbtenaar');
-
-		$response = $controller->getAllGebruiksForAmbtenaar();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertEmptyPage($response->getData());
-
-	}//end testAmbtenaarListDeniesAnonymousWithoutQueryingTheBypass()
-
-	/**
-	 * An authenticated user outside `admin`/`ambtenaar` is denied the same
-	 * way — the bypass query is never issued.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarListDeniesAnOrdinaryUserWithoutQueryingTheBypass(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['users']);
-		$this->gebruikSvc->expects($this->never())->method('getAllGebruiksForAmbtenaar');
-
-		$response = $controller->getAllGebruiksForAmbtenaar();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertEmptyPage($response->getData());
-
-	}//end testAmbtenaarListDeniesAnOrdinaryUserWithoutQueryingTheBypass()
-
-	/**
-	 * A member of `ambtenaar` reaches the bypassing read.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarListServesAMemberOfTheAmbtenaarGroup(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['ambtenaar']);
-
-		$this->gebruikSvc->expects($this->once())
-			->method('getAllGebruiksForAmbtenaar')
-			->willReturn(['results' => [['id' => 'g-1']], 'total' => 1]);
-
-		$response = $controller->getAllGebruiksForAmbtenaar();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame(1, $response->getData()['total']);
-
-	}//end testAmbtenaarListServesAMemberOfTheAmbtenaarGroup()
-
-	/**
-	 * `admin` is the second accepted group.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarListAlsoServesAdmin(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['admin']);
-
-		$this->gebruikSvc->expects($this->once())
-			->method('getAllGebruiksForAmbtenaar')
-			->willReturn(['results' => [], 'total' => 0]);
-
-		$this->assertSame(Http::STATUS_OK, $controller->getAllGebruiksForAmbtenaar()->getStatus());
-
-	}//end testAmbtenaarListAlsoServesAdmin()
-
-	/**
-	 * GET /api/aangeboden-gebruik/ambtenaar/{gebruikId} carries the same group
-	 * gate — a single-record read must not be a way around the list gate.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarSingleReadDeniesAnOrdinaryUserWithoutQueryingTheBypass(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['users']);
-		$this->gebruikSvc->expects($this->never())->method('getSingleGebruikForAmbtenaar');
-
-		$response = $controller->getSingleGebruikForAmbtenaar('g-1');
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertEmptyPage($response->getData());
-
-	}//end testAmbtenaarSingleReadDeniesAnOrdinaryUserWithoutQueryingTheBypass()
-
-	/**
-	 * An ambtenaar's single read forwards the requested id to the service.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarSingleReadForwardsTheRequestedId(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['ambtenaar']);
-
-		$this->gebruikSvc->expects($this->once())
-			->method('getSingleGebruikForAmbtenaar')
-			->with('g-42', $this->isType('array'))
-			->willReturn(['results' => [['id' => 'g-42']], 'total' => 1]);
-
-		$this->assertSame(Http::STATUS_OK, $controller->getSingleGebruikForAmbtenaar('g-42')->getStatus());
-
-	}//end testAmbtenaarSingleReadForwardsTheRequestedId()
-
-	/**
-	 * A service-level error on the single read is surfaced as a 500 rather
-	 * than a 200 carrying an `error` key the caller may not inspect.
-	 *
-	 * @return void
-	 */
-	public function testAmbtenaarSingleReadSurfacesAServiceErrorAs500(): void {
-		$controller = $this->makeController();
-		$this->withUserInGroups(['ambtenaar']);
-		$this->gebruikSvc->method('getSingleGebruikForAmbtenaar')
-			->willReturn(['error' => 'register unavailable']);
-
-		$this->assertSame(
-			Http::STATUS_INTERNAL_SERVER_ERROR,
-			$controller->getSingleGebruikForAmbtenaar('g-1')->getStatus()
-		);
-
-	}//end testAmbtenaarSingleReadSurfacesAServiceErrorAs500()
 
 	/**
 	 * The two mutating endpoints.

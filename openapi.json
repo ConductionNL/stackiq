@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Stackiq",
-        "version": "0.2.47-unstable.20261210095923",
+        "version": "0.2.48-unstable.20261211123532",
         "description": "The JSON API of Stackiq, the software and application catalogue for Nextcloud: organisations, applications, components, contracts and their relations, the CMDB import, the service desk exchange, settings and the setup wizard. The catalogue objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Stackiq adds on top.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here.",
         "contact": {
             "name": "Conduction B.V.",
@@ -460,75 +460,6 @@
                         }
                     }
                 }
-            }
-        },
-        "/aangeboden-gebruik/ambtenaar": {
-            "get": {
-                "operationId": "aangeboden-gebruik-get-all-gebruiks-for-ambtenaar",
-                "summary": "Get all gebruiks objects (ignoring RBAC and multitenancy) - restricted to ambtenaar group",
-                "description": "Get all gebruiks objects (ignoring RBAC and multitenancy) - restricted to ambtenaar group.  This endpoint returns all gebruiks objects regardless of ownership or organization, bypassing normal RBAC and multitenancy restrictions. Access is restricted to users with the \"ambtenaar\" group.",
-                "tags": [
-                    "aangeboden-gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "All gebruiks objects in standard searchObjectsPaginated format",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": []
-            }
-        },
-        "/aangeboden-gebruik/ambtenaar/{gebruikId}": {
-            "get": {
-                "operationId": "aangeboden-gebruik-get-single-gebruik-for-ambtenaar",
-                "summary": "Get a single gebruiks object by ID (ignoring RBAC and multitenancy) - restricted to ambtenaar group",
-                "description": "Get a single gebruiks object by ID (ignoring RBAC and multitenancy) - restricted to ambtenaar group.  This endpoint returns a specific gebruiks object by its ID, bypassing normal RBAC and multitenancy restrictions. Access is restricted to users with the \"ambtenaar\" group.",
-                "tags": [
-                    "aangeboden-gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Single gebruik object in standard searchObjectsPaginated format",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "gebruikId",
-                        "in": "path",
-                        "required": true,
-                        "description": "The gebruikId.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "security": []
             }
         },
         "/aangeboden-gebruik/deelnemers": {
@@ -3870,43 +3801,6 @@
                     }
                 },
                 "security": []
-            }
-        },
-        "/gebruik/deelnemer": {
-            "get": {
-                "operationId": "gebruik-get-gebruiken-for-deelnemer",
-                "summary": "Fetch gebruiken for a deelnemer",
-                "description": "Fetch gebruiken for a deelnemer.",
-                "tags": [
-                    "gebruik"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Problem403"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/Problem500"
-                    }
-                }
             }
         },
         "/gebruik/shared-connections": {

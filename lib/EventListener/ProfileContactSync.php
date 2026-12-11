@@ -3,8 +3,8 @@
 /**
  * Profile contact sync run.
  *
- * The state of one sync of a user profile update onto its contactpersoon,
- * built and read only by UserProfileUpdatedEventListener.
+ * The state of one sync of a Nextcloud account change onto its contactpersoon,
+ * built and read only by UserChangedContactSyncListener.
  *
  * @category  EventListener
  * @package   OCA\Stackiq\EventListener
@@ -14,7 +14,7 @@
  * @version   GIT: <git_id>
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/specs/method-decomposition/spec.md
+ * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -24,11 +24,12 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\EventListener;
 
-use OCA\OpenRegister\Event\UserProfileUpdatedEvent;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCP\User\Events\UserChangedEvent;
 use Psr\Log\LoggerInterface;
 
 /**
- * One profile-to-contactpersoon sync: the update, where its contactpersoon lives and what is patched.
+ * One account-to-contactpersoon sync: the change, where its contactpersoon lives and what is patched.
  *
  * @category EventListener
  * @package  OCA\Stackiq\EventListener
@@ -36,11 +37,25 @@ use Psr\Log\LoggerInterface;
 final class ProfileContactSync {
 
 	/**
-	 * The profile update being synced.
+	 * The account change being synced.
 	 *
-	 * @var UserProfileUpdatedEvent
+	 * @var UserChangedEvent
 	 */
-	public UserProfileUpdatedEvent $event;
+	public UserChangedEvent $event;
+
+	/**
+	 * The OpenRegister object service the contactpersoon is read and stored with.
+	 *
+	 * @var ObjectServiceInterface
+	 */
+	public ObjectServiceInterface $objectService;
+
+	/**
+	 * The contactpersoon field the changed feature maps to.
+	 *
+	 * @var string
+	 */
+	public string $contactField = '';
 
 	/**
 	 * The logger of the sync.
@@ -50,7 +65,7 @@ final class ProfileContactSync {
 	public LoggerInterface $logger;
 
 	/**
-	 * The Nextcloud user id of the update.
+	 * The Nextcloud user id of the change.
 	 *
 	 * @var string
 	 */
@@ -106,4 +121,27 @@ final class ProfileContactSync {
 			'schema' => (int)$this->schema(),
 		];
 	}//end selfQuery()
+
+	/**
+	 * The addresses the e-mail fallback tries, distinct and non-empty.
+	 *
+	 * On an e-mail change the contactpersoon still carries the previous
+	 * address, so that one is tried first. Then the account's current
+	 * address, then the user id, which may itself be an address.
+	 *
+	 * @return array<int, string> The candidates in the order they are tried.
+	 */
+	public function emailCandidates(): array {
+		$previous = null;
+		if ($this->event->getFeature() === 'eMailAddress' && is_string($this->event->getOldValue()) === true) {
+			$previous = $this->event->getOldValue();
+		}
+
+		return array_values(
+			array_filter(
+				array_unique([$previous, $this->event->getUser()->getEMailAddress(), $this->userId]),
+				static fn ($candidate): bool => is_string($candidate) === true && $candidate !== ''
+			)
+		);
+	}//end emailCandidates()
 }//end class

@@ -359,8 +359,7 @@ class GebruikControllerDecompositionTest extends TestCase {
 	 * not check the `ambtenaar` group at all, so a pure-ambtenaar caller
 	 * failed `hasAccess` and got the empty envelope — a functional
 	 * regression relative to every other "sees everything" path in this
-	 * codebase (getAllGebruiksForAmbtenaar et al.), fixed as part of
-	 * REQ-003.
+	 * codebase, fixed as part of REQ-003.
 	 *
 	 * @return void
 	 */
