@@ -21,80 +21,41 @@ Any code path that queries OpenRegister with `_rbac: false` and/or `_multitenanc
 
 ### Requirement: `aanbod-beheerder` (vendor) reads of gebruik/koppeling objects MUST be scoped to the vendor's own offered products (REQ-002)
 
-An authenticated user whose only relevant group membership is `aanbod-beheerder`, and who is not `admin` or `ambtenaar`, MUST see only gebruik and koppeling objects where their active organisation is the `aanbieder` (offering party) — never another organisation's applicatielandschap as a whole. This requirement locks in and regression-tests the existing `GebruikController::applyAanbodScopeToOptions()` behaviour and the existing `AangebodenGebruikService::getKoppelingenGebruikByUuid()` ownership check.
-
-#### Scenario: Vendor sees only their own product's usage
-- GIVEN a user in the `aanbod-beheerder` group whose active organisation is vendor V, and V is the `aanbieder` on module M
-- WHEN the user requests `GET /api/gebruik`
-- THEN the response MUST contain only gebruik records whose `module` is one of V's own applications
-- AND the response MUST NOT contain gebruik records for any application V does not offer
+An authenticated user whose only relevant group membership is `aanbod-beheerder`, and who is not `admin` or `ambtenaar`, MUST see only gebruik and koppeling objects where their active organisation is the `aanbieder` (offering party), never another organisation's applicatielandschap as a whole. `AangebodenGebruikService::getKoppelingenGebruikByUuid()` keeps its ownership check for this. The HTTP reads that applied it (`GET /api/gebruik`, `GET /api/koppelingen-gebruik/{uuid}`) are removed: only the retired tilburg-woo-ui SPA called them.
 
 #### Scenario: Vendor is denied a cross-organisation applicatielandschap read
 - GIVEN a user in the `aanbod-beheerder` group whose active organisation is vendor V
-- WHEN the user requests koppelingen/gebruik for a UUID that identifies a different organisation (e.g. municipality G, which V neither owns nor offers to) via `GET /api/koppelingen-gebruik/{uuid}`
-- THEN the response MUST be the empty-result envelope
-- AND no gebruik or koppeling object belonging to organisation G MUST be present in the response
-
-#### Scenario: Vendor with no offered applications gets an empty, not unscoped, result
-- GIVEN a user in the `aanbod-beheerder` group whose active organisation offers zero applications
-- WHEN the user requests `GET /api/gebruik`
-- THEN the response MUST be the empty-result envelope
-- AND the underlying OpenRegister search MUST NOT be executed without a module filter
+- WHEN the koppelingen and gebruik of a UUID that identifies a different organisation (e.g. municipality G, which V neither owns nor offers to) are read through `getKoppelingenGebruikByUuid()`
+- THEN the result MUST be the empty-result envelope
+- AND no gebruik or koppeling object belonging to organisation G MUST be present in it
 
 ### Requirement: `gebruik-beheerder` reads of gebruik objects MUST be scoped to the caller's own organisation (REQ-003)
 
-An authenticated user whose group membership includes `gebruik-beheerder` but not `admin` or `ambtenaar` MUST see only gebruik objects owned by, or explicitly shared with (afnemer/deelnemer), their own active organisation — never another organisation's gebruik data. This closes the cross-municipality leak identified in this change's `discovery.md` (finding 2): today `GebruikController::applyAanbodScopeToOptions()` applies no organisation filter for `gebruik-beheerder`, and `GebruikService::getGebruiken()` is unconditionally RBAC-disabled, so any `gebruik-beheerder` currently receives every organisation's gebruik data.
+An authenticated user whose group membership includes `gebruik-beheerder` but not `admin` or `ambtenaar` MUST see only gebruik objects owned by, or explicitly shared with (afnemer/deelnemer), their own active organisation, never another organisation's gebruik data, on every app-level read that bypasses OpenRegister's RBAC, such as an organisation report. The former `GET /api/gebruik`, which applied this scope, is removed: only the retired tilburg-woo-ui SPA called it.
 
-#### Scenario: Municipality user is denied another municipality's landscape
+#### Scenario: Municipality user is denied another municipality's report
 - GIVEN a user in the `gebruik-beheerder` group whose active organisation is municipality A
-- AND municipality B owns gebruik records unrelated to A (A is neither afnemer nor deelnemer)
-- WHEN the user requests `GET /api/gebruik`
-- THEN the response MUST NOT contain any gebruik record owned by municipality B
-- AND the response MUST contain only gebruik records owned by, offered to, or shared with municipality A
+- WHEN the user asks for a report of municipality B
+- THEN the read MUST be refused and no gebruik data of B MUST be returned
 
-#### Scenario: Municipality user still sees their own organisation's full gebruik set
-- GIVEN a user in the `gebruik-beheerder` group whose active organisation is municipality A, which owns 12 gebruik records
-- WHEN the user requests `GET /api/gebruik`
-- THEN the response MUST contain all 12 of municipality A's own gebruik records
-- AND pagination/filtering behaviour for those 12 records MUST be unchanged from before this requirement
-
-#### Scenario: ambtenaar retains the existing unrestricted read
+#### Scenario: ambtenaar retains the unrestricted read
 - GIVEN a user in the `ambtenaar` group (with or without `gebruik-beheerder`)
-- WHEN the user requests `GET /api/gebruik`
-- THEN the response MUST NOT be organisation-restricted
-- AND this MUST remain consistent with the existing `ambtenaar` bypass already implemented in `getKoppelingenGebruikByUuid`
-
-### Requirement: The offered-usage "afnemer" endpoint MUST require authentication explicitly, not implicitly (REQ-004)
-
-`AangebodenGebruikController::getGebruiksWhereAfnemer()` MUST explicitly reject an unauthenticated caller before invoking `AangebodenGebruikService::getGebruiksWhereAfnemer()`, rather than relying on the service's internal `getCurrentOrganisation()` returning `null` for anonymous sessions as the only safeguard.
-
-#### Scenario: Unauthenticated caller is explicitly rejected
-- GIVEN no authenticated user session
-- WHEN `GET /api/aangeboden-gebruik/afnemer` is called
-- THEN the controller MUST return the empty-result envelope (or 401) without depending on `AangebodenGebruikService::getCurrentOrganisation()` resolving to `null` as the sole guard
-- AND a test MUST assert this behaviour independent of `OrganisationService::getActiveOrganisation()`'s internal implementation
-
-#### Scenario: Authenticated caller with no active organisation gets the documented empty envelope
-- GIVEN an authenticated user with no active organisation set
-- WHEN `GET /api/aangeboden-gebruik/afnemer` is called
-- THEN the response MUST be the "no current organization available" empty envelope
-- AND no cross-organisation data MUST be returned
+- WHEN the user asks for any organisation's report
+- THEN the read MUST NOT be organisation-restricted
 
 ### Requirement: Deelname and afnemer relationship reads remain unaffected (REQ-005)
 
-This change MUST NOT restrict the existing, correct relationship-based reads: an organisation MUST continue to see gebruik/koppeling objects where it is the `afnemer` (`getGebruiksWhereAfnemer`) or a `deelnemer` (`getGebruiksWhereDeelnemers`, per `deelnames-gebruik`), scoped to its own active organisation UUID exactly as today.
+The relationship-based reads MUST stay as they are: an organisation MUST continue to see gebruik/koppeling objects where it is the `afnemer` (`AangebodenGebruikService::getGebruiksWhereAfnemer`) or a `deelnemer` (`getGebruiksWhereDeelnemers`, per `deelnames-gebruik`), scoped to its own active organisation UUID. These reads are served by the MCP tools; their HTTP routes (`GET /api/aangeboden-gebruik/afnemer` and `/deelnemers`) are removed.
 
 #### Scenario: Own organisation's afnemer view is preserved
 - GIVEN an authenticated user whose active organisation A is the afnemer on 3 offered gebruik records
-- WHEN the user requests `GET /api/aangeboden-gebruik/afnemer`
+- WHEN the afnemer usages are read through `getGebruiksWhereAfnemer()`
 - THEN all 3 records MUST be returned
-- AND this behaviour MUST be unchanged from before this capability was added
 
 #### Scenario: Own organisation's deelnemer view is preserved
 - GIVEN an authenticated user whose active organisation A appears in the `deelnemers` array of 2 gebruiksobjecten owned by other organisations
-- WHEN the user requests `GET /api/aangeboden-gebruik/deelnemers`
+- WHEN the deelnemer usages are read through `getGebruiksWhereDeelnemers()`
 - THEN both records MUST be returned
-- AND this MUST remain consistent with `deelnames-gebruik`'s existing RBAC-disabled, `deelnemers`-filtered query behaviour
 
 ### Requirement: Contracts MUST be readable only by the owning organisation and admins (REQ-006)
 
@@ -188,19 +149,3 @@ The `gebruik`, `koppeling`, and `organisatie` schemas' OpenRegister `authorizati
 - WHEN a user in the `gebruik-beheerder` group whose active organisation is A reads the gebruik object via OpenRegister's standard object API
 - THEN the read MUST succeed
 
-### Requirement: The aanbod listing endpoint serves anonymous callers published entries only (REQ-009)
-
-`AanbodController::getAanbod()` MUST decide explicitly what an unauthenticated caller gets, before it invokes `AanbodService::getAanbod()`, and MUST NOT rely on `getCurrentOrganisation()` returning `null` as the only safeguard. An unauthenticated caller MUST receive only published aanbod entries (`publicatiedatum` at or before now and no `depublicatiedatum` passed) in the sanitized open-data projection, as `open-data-publishing` says. Every other aanbod entry, and every organisation-scoped field, MUST need login.
-
-#### Scenario: An anonymous caller lists the aanbod
-- GIVEN a published aanbod entry "Zaaksysteem X" and an unpublished entry "Concept Y"
-- AND no authenticated user session
-- WHEN `GET /api/aanbod` is called
-- THEN the response contains "Zaaksysteem X" in the sanitized open-data projection
-- AND it does not contain "Concept Y" or any organisation-scoped field
-
-#### Scenario: Authenticated caller with no active organisation gets the documented empty envelope
-- GIVEN an authenticated user with no active organisation set
-- WHEN `GET /api/aanbod` is called
-- THEN the response MUST be the empty-result envelope
-- AND no cross-organisation data MUST be returned

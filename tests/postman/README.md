@@ -26,8 +26,7 @@ Every GET route. Each route gets:
   made-up id, so they assert the error path (404 or 400). Routes that need a
   query parameter answer 400 without it, and that is asserted too.
 - an anonymous call that must be refused (401/403) and return no data. The
-  `@PublicPage` routes (`/api/openapi.json`, `/api/health`, `/api/aanbod`,
-  `/api/gebruik`, `/api/aangeboden-gebruik/...`, `/api/koppelingen-gebruik/{uuid}`,
+  `@PublicPage` routes (`/api/openapi.json`, `/api/health`,
   `/api/reviews/aggregate`) assert their anonymous answer instead.
 - a non-admin call: 403 where the route is admin-only, otherwise its answer.
 

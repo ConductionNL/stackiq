@@ -25,7 +25,7 @@ test.describe('API documentation', () => {
 		).toBeVisible()
 	})
 
-	test("a supplier's developer reads the offered usage endpoint", async ({
+	test("a supplier's developer reads the claimed usage endpoint", async ({
 		page,
 	}) => {
 		const main = page.locator(APP_MAIN)
@@ -35,9 +35,9 @@ test.describe('API documentation', () => {
 		await reference
 			.getByTestId('cn-api-reference-filter')
 			.locator('input')
-			.fill('koppelingen-gebruik')
+			.fill('aanbod/claimed')
 		const operation = reference.getByRole('button', {
-			name: /GET\s+\/koppelingen-gebruik\/\{uuid\}/,
+			name: /PUT\s+\/aanbod\/claimed\/\{uuid\}\/accept/,
 		})
 		await expect(operation).toBeVisible()
 		await operation.click()

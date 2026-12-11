@@ -20,14 +20,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
-use OCA\Stackiq\Controller\AangebodenGebruikController;
 use OCA\Stackiq\Controller\GebruikController;
 use OCA\Stackiq\Kernel\Contracts\AangebodenGebruikServiceInterface;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The civil-servant and participant reads no client calls stay unrouted and
+ * The routes only the retired SPA called stay unrouted and their controllers
  * unimplemented, and the SPA-era test tooling stays gone.
  *
  * The route table is evaluated, not grepped, so a commented-out entry does not count.
@@ -52,6 +51,16 @@ class RetiredSpaLeftoversTest extends TestCase {
 			'all usage for ambtenaar'    => ['aangebodenGebruik#getAllGebruiksForAmbtenaar', '/api/aangeboden-gebruik/ambtenaar'],
 			'single usage for ambtenaar' => ['aangebodenGebruik#getSingleGebruikForAmbtenaar', '/api/aangeboden-gebruik/ambtenaar/{gebruikId}'],
 			'usage for deelnemer'        => ['gebruik#getGebruikenForDeelnemer', '/api/gebruik/deelnemer'],
+			'aanbod listing'             => ['aanbod#getAanbod', '/api/aanbod'],
+			'aanbod accept'              => ['aanbod#acceptAanbod', '/api/aanbod/{uuid}/accept'],
+			'aanbod deny'                => ['aanbod#denyAanbod', '/api/aanbod/{uuid}/deny'],
+			'usage as afnemer'           => ['aangebodenGebruik#getGebruiksWhereAfnemer', '/api/aangeboden-gebruik/afnemer'],
+			'usage as deelnemer'         => ['aangebodenGebruik#getGebruiksWhereDeelnemers', '/api/aangeboden-gebruik/deelnemers'],
+			'usage set-self'             => ['aangebodenGebruik#setGebruikSelfToActiveOrg', '/api/aangeboden-gebruik/{gebruikId}/set-self'],
+			'usage deny'                 => ['aangebodenGebruik#deleteGebruikAsAfnemer', '/api/aangeboden-gebruik/{gebruikId}/deny'],
+			'offered usage docs'         => ['aangebodenGebruik#getApiDocumentation', '/api/aangeboden-gebruik/docs'],
+			'koppelingen-gebruik by uuid' => ['aangebodenGebruik#getKoppelingenGebruikByUuid', '/api/koppelingen-gebruik/{uuid}'],
+			'bare gebruik listing'       => ['gebruik#getGebruiken', '/api/gebruik'],
 		];
 	}//end removedRouteProvider()
 
@@ -80,10 +89,9 @@ class RetiredSpaLeftoversTest extends TestCase {
 	 */
 	public function testRemovedReadsAreNotImplemented(): void {
 		$removed = [
-			AangebodenGebruikController::class       => ['getAllGebruiksForAmbtenaar', 'getSingleGebruikForAmbtenaar'],
 			AangebodenGebruikService::class          => ['getAllGebruiksForAmbtenaar', 'getSingleGebruikForAmbtenaar'],
 			AangebodenGebruikServiceInterface::class => ['getAllGebruiksForAmbtenaar', 'getSingleGebruikForAmbtenaar'],
-			GebruikController::class                 => ['getGebruikenForDeelnemer'],
+			GebruikController::class                 => ['getGebruikenForDeelnemer', 'getGebruiken'],
 		];
 		foreach ($removed as $class => $methods) {
 			foreach ($methods as $method) {
@@ -91,6 +99,29 @@ class RetiredSpaLeftoversTest extends TestCase {
 			}
 		}
 	}//end testRemovedReadsAreNotImplemented()
+
+	/**
+	 * The controllers and helpers only the SPA's aanbod and offered-usage routes used are gone.
+	 *
+	 * @return void
+	 */
+	public function testSpaOnlyControllersAreGone(): void {
+		$gone = [
+			'AanbodController',
+			'AangebodenGebruikController',
+			'AangebodenGebruikApiDocumentation',
+			'ListingPagination',
+			'ListingResponder',
+			'ObjectAction',
+			'ObjectActionResponder',
+			'ObjectListing',
+		];
+		foreach ($gone as $class) {
+			$this->assertFalse(class_exists('OCA\\Stackiq\\Controller\\' . $class), $class . ' is still there');
+		}
+
+		$this->assertFalse(class_exists('OCA\\Stackiq\\Service\\PublishedAanbod'), 'PublishedAanbod is still there');
+	}//end testSpaOnlyControllersAreGone()
 
 	/**
 	 * The legacy Postman folder and the SPA user-creation script are gone, and

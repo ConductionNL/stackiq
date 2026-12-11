@@ -27,8 +27,6 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\GebruikController;
 use OCA\Stackiq\Service\GebruikService;
-use OCA\Stackiq\Service\RelationRefs;
-use OCA\Stackiq\Service\SharedUsageScope;
 use OCP\AppFramework\Http;
 use OCP\IConfig;
 use OCP\IGroup;
@@ -37,16 +35,13 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Participant reads through GebruikController.
+ * The shared connections a participant reads through GebruikController.
  */
 #[CoversClass(GebruikController::class)]
-#[UsesClass(SharedUsageScope::class)]
-#[UsesClass(RelationRefs::class)]
 class GebruikControllerParticipantTest extends TestCase {
 
 	/**
@@ -126,109 +121,6 @@ class GebruikControllerParticipantTest extends TestCase {
 		$this->groupManager->method('getUserGroups')->willReturn($mocks);
 		$this->config->method('getUserValue')->willReturn($orgUuid);
 	}//end login()
-
-	/**
-	 * A participant's list holds its own usages and the shared ones, marked.
-	 *
-	 * @return void
-	 */
-	public function testAParticipantGetsItsOwnAndTheSharedUsages(): void {
-		$controller = $this->makeController(params: ['_limit' => 20]);
-		$this->login(groups: ['gebruik-beheerder'], orgUuid: 'org-alb');
-
-		$this->gebruikService->method('getGebruiken')->willReturn(
-			['results' => [['id' => 'u-own', 'consumer' => 'org-alb']], 'total' => 1]
-		);
-		$shared = [
-			'id' => 'u-mozard',
-			'consumer' => 'org-zd',
-			'participants' => ['org-alb', 'org-pap'],
-			'_shared' => ['cooperation' => 'org-zd', 'participantCount' => 3],
-		];
-		$this->gebruikService->expects($this->once())
-			->method('getSharedGebruiken')
-			->with(['_limit' => 20, 'consumer' => 'org-alb'], 'org-alb')
-			->willReturn([$shared]);
-
-		$response = $controller->getGebruiken();
-		$data     = $response->getData();
-
-		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
-		$this->assertSame(expected: 2, actual: $data['total']);
-		$this->assertSame(expected: ['u-own', 'u-mozard'], actual: array_column($data['results'], 'id'));
-		$this->assertArrayNotHasKey(key: '_shared', array: $data['results'][0]);
-		$this->assertSame(expected: ['cooperation' => 'org-zd', 'participantCount' => 3], actual: $data['results'][1]['_shared']);
-	}//end testAParticipantGetsItsOwnAndTheSharedUsages()
-
-	/**
-	 * Admins, vendors and requests that filter on consumer or ask a later page get no shared usages added.
-	 *
-	 * @return array<string, array{0: array<int,string>, 1: array<string,mixed>}>
-	 */
-	public static function noSharedProvider(): array {
-		return [
-			'admin'                => [['admin', 'gebruik-beheerder'], []],
-			'ambtenaar'            => [['ambtenaar', 'gebruik-beheerder'], []],
-			'vendor'               => [['aanbod-beheerder'], []],
-			'own consumer filter'  => [['gebruik-beheerder'], ['consumer' => 'org-alb']],
-			'second page'          => [['gebruik-beheerder'], ['_page' => 2]],
-			'offset'               => [['gebruik-beheerder'], ['_offset' => 20]],
-		];
-	}//end noSharedProvider()
-
-	/**
-	 * See noSharedProvider().
-	 *
-	 * @param array<int,string>   $groups Group ids.
-	 * @param array<string,mixed> $params Query params.
-	 *
-	 * @return void
-	 *
-	 * @dataProvider noSharedProvider
-	 */
-	public function testNoSharedUsagesAreAddedOutsideTheParticipantsFirstPage(array $groups, array $params): void {
-		$controller = $this->makeController(params: $params);
-		$this->login(groups: $groups, orgUuid: 'org-alb');
-
-		$this->gebruikService->method('getApplicationIds')->willReturn(['app-1']);
-		$this->gebruikService->method('getGebruiken')->willReturn(['results' => [], 'total' => 0]);
-		$this->gebruikService->expects($this->never())->method('getSharedGebruiken');
-
-		$this->assertSame(expected: 0, actual: $controller->getGebruiken()->getData()['total']);
-	}//end testNoSharedUsagesAreAddedOutsideTheParticipantsFirstPage()
-
-	/**
-	 * A gebruik-beheerder without an organisation gets no shared usages.
-	 *
-	 * @return void
-	 */
-	public function testNoOrganisationMeansNoSharedUsages(): void {
-		$controller = $this->makeController();
-		$this->login(groups: ['gebruik-beheerder'], orgUuid: '');
-
-		$this->gebruikService->method('getGebruiken')->willReturn(['results' => [], 'total' => 0]);
-		$this->gebruikService->expects($this->never())->method('getSharedGebruiken');
-
-		$controller->getGebruiken();
-	}//end testNoOrganisationMeansNoSharedUsages()
-
-	/**
-	 * A failure of the shared read is a 500, not a partial list.
-	 *
-	 * @return void
-	 */
-	public function testASharedReadFailureIsA500(): void {
-		$controller = $this->makeController();
-		$this->login(groups: ['gebruik-beheerder'], orgUuid: 'org-alb');
-
-		$this->gebruikService->method('getGebruiken')->willReturn(['results' => [], 'total' => 0]);
-		$this->gebruikService->method('getSharedGebruiken')->willThrowException(new \Exception('register down'));
-
-		$response = $controller->getGebruiken();
-
-		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
-		$this->assertSame(expected: ['error' => 'register down'], actual: $response->getData());
-	}//end testASharedReadFailureIsA500()
 
 	/**
 	 * Shared connections: 401 anonymous, 403 without a gebruik role or organisation, never reaching the service.
