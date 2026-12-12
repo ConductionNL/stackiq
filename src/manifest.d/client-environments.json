@@ -1,0 +1,83 @@
+{
+	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
+	"_note": "client-environment-installation, environment-health-and-backups, environment-maintenance-windows: the staff Environments pages. Omgevingen is a type:index page over every client environment with quick filters per kind; OmgevingDetail is a type:detail page with the facts, the back-up policy, the change log, the checks, the days, the back-up runs and the windows, each an object list filtered on the environment. No board yet (design.md Q6): generic index and detail pages, pixel-matched once stackiq/SkEnvironments is drawn. Only administrators and the groups of environment_staff_groups read these schemas, so the pages are empty for anyone else. The menu entry is a child of Applications (ADR-097: no new top-level entry).",
+	"menu": [
+		{
+			"id": "Modules",
+			"children": [
+				{ "id": "Omgevingen", "label": "Client environments", "icon": "CloudOutline", "route": "Omgevingen", "order": 13 }
+			]
+		}
+	],
+	"pages": [
+		{
+			"id": "Omgevingen",
+			"route": "/omgevingen",
+			"type": "index",
+			"title": "Client environments",
+			"config": {
+				"register": "@resolve:voorzieningen_register",
+				"schema": "environment",
+				"description": "Every Nextcloud you run for a client, or that a client runs and reports: its address, its version, its apps and when it last reported.",
+				"columns": [
+					"clientName",
+					"host",
+					"kind",
+					"nextcloudVersion",
+					"status",
+					"lastReportedAt"
+				],
+				"filterMenu": true,
+				"quickFilters": [
+					{ "label": "All", "filter": {}, "default": true },
+					{ "label": "On the platform", "filter": { "kind": "platform" }, "icon": "CloudOutline" },
+					{ "label": "Operator-run", "filter": { "kind": "instance" }, "icon": "Server" },
+					{ "label": "Self-hosted", "filter": { "kind": "self-hosted" }, "icon": "HomeOutline" },
+					{ "label": "Waiting for a client", "filter": { "status": "planned" }, "icon": "AccountClockOutline" },
+					{ "label": "Retired", "filter": { "status": "retired" }, "icon": "ArchiveOutline" }
+				],
+				"defaultSort": { "field": "clientName", "direction": "asc" },
+				"sidebar": { "enabled": true, "showMetadata": true },
+				"documentationUrl": "https://stackiq.conduction.nl"
+			}
+		},
+		{
+			"id": "OmgevingDetail",
+			"route": "/omgevingen/:id",
+			"type": "detail",
+			"title": "Client environment",
+			"config": {
+				"register": "@resolve:voorzieningen_register",
+				"schema": "environment",
+				"widgets": [
+					{ "id": "env-data", "type": "data", "title": "Environment", "icon": "CloudOutline", "content": { "columns": 2, "include": [ "clientName", "host", "otherHosts", "testHost", "kind", "status", "nextcloudVersion", "nextcloudEdition", "packageName", "supportTier", "clientSince", "hostingParty", "hostingLocation", "lastReportedAt", "reportSource" ] } },
+					{ "id": "env-use", "type": "data", "title": "Use and sign-in", "icon": "AccountGroupOutline", "content": { "columns": 1, "include": [ "storageUsedBytes", "usersTotal", "usersActive30d", "certificateValidUntil", "identityProvider", "groupSync", "secondFactorForAdmins" ] } },
+					{ "id": "env-backup", "type": "data", "title": "Back-up policy", "icon": "DatabaseCheck", "content": { "columns": 1, "include": [ "backupSchedule", "backupRetention", "backupLocation", "backupEncrypted", "restoreTargetHours" ] } },
+					{ "id": "env-events", "type": "object-list", "title": "Recent changes", "icon": "History", "content": { "register": "@resolve:voorzieningen_register", "schema": "environmentEvent", "filter": { "environment": "@objectId" }, "columns": [ "occurredAt", "label", "type" ], "sort": { "field": "occurredAt", "direction": "desc" }, "limit": 25, "allowCreate": false, "emptyText": "No changes recorded yet" } },
+					{ "id": "env-checks", "type": "object-list", "title": "Health", "icon": "HeartPulse", "content": { "register": "@resolve:voorzieningen_register", "schema": "environmentCheck", "filter": { "environment": "@objectId" }, "columns": [ "service", "state", "text", "latencyMs", "checkedAt" ], "limit": 10, "allowCreate": false, "emptyText": "No checks yet" } },
+					{ "id": "env-days", "type": "object-list", "title": "Availability per day", "icon": "ChartLine", "content": { "register": "@resolve:voorzieningen_register", "schema": "availabilityDay", "filter": { "environment": "@objectId" }, "columns": [ "date", "uptimePercent", "downMinutes" ], "sort": { "field": "date", "direction": "desc" }, "limit": 30, "allowCreate": false, "emptyText": "No availability recorded yet" } },
+					{ "id": "env-backups", "type": "object-list", "title": "Back-up runs", "icon": "DatabaseCheck", "content": { "register": "@resolve:voorzieningen_register", "schema": "backupRun", "filter": { "environment": "@objectId" }, "columns": [ "kind", "startedAt", "result", "sizeBytes" ], "sort": { "field": "startedAt", "direction": "desc" }, "limit": 10, "allowCreate": false, "emptyText": "No back-up runs recorded" } },
+					{ "id": "env-windows", "type": "object-list", "title": "Maintenance", "icon": "Calendar", "content": { "register": "@resolve:voorzieningen_register", "schema": "maintenanceWindow", "filter": { "environment": "@objectId" }, "columns": [ "startsAt", "release", "status", "agreement", "downtimeMinutes" ], "sort": { "field": "startsAt", "direction": "desc" }, "limit": 10, "allowCreate": true, "emptyText": "No maintenance planned" } }
+				],
+				"layout": [
+					{ "id": "1", "widgetId": "env-data", "gridX": 0, "gridY": 0, "gridWidth": 8, "gridHeight": 8 },
+					{ "id": "2", "widgetId": "env-use", "gridX": 8, "gridY": 0, "gridWidth": 4, "gridHeight": 4 },
+					{ "id": "3", "widgetId": "env-backup", "gridX": 8, "gridY": 4, "gridWidth": 4, "gridHeight": 4 },
+					{ "id": "4", "widgetId": "env-events", "gridX": 0, "gridY": 8, "gridWidth": 6, "gridHeight": 6 },
+					{ "id": "5", "widgetId": "env-checks", "gridX": 6, "gridY": 8, "gridWidth": 6, "gridHeight": 6 },
+					{ "id": "6", "widgetId": "env-windows", "gridX": 0, "gridY": 14, "gridWidth": 6, "gridHeight": 5 },
+					{ "id": "7", "widgetId": "env-backups", "gridX": 6, "gridY": 14, "gridWidth": 6, "gridHeight": 5 },
+					{ "id": "8", "widgetId": "env-days", "gridX": 0, "gridY": 19, "gridWidth": 12, "gridHeight": 5 }
+				],
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true,
+					"tabs": [
+						{ "id": "audit", "label": "History", "icon": "History", "widgets": [ { "type": "audit" } ] }
+					]
+				},
+				"documentationUrl": "https://stackiq.conduction.nl"
+			}
+		}
+	]
+}
