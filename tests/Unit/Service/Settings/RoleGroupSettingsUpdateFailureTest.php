@@ -34,6 +34,7 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\Settings\RoleGroupSettings
  *
  * @spec openspec/specs/settings-service/spec.md
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class RoleGroupSettingsUpdateFailureTest extends TestCase {
 

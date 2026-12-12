@@ -21,6 +21,8 @@ const l10n = vi.hoisted(() => ({}))
 
 vi.mock('@conduction/nextcloud-vue', () => ({
 	buildManifest: (...args) => lib.buildManifest(...args),
+	// The real helper wraps vue-router's history; the test keeps vue-router's own.
+	createLeanWebHistory: (createHistory, base) => createHistory(base),
 	defaultPageTypes: { index: 'IndexPage' },
 	registerBuiltinDashboardWidgets: (...args) => lib.registerBuiltinDashboardWidgets(...args),
 	registerDashboardWidget: (...args) => lib.registerDashboardWidget(...args),

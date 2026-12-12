@@ -49,7 +49,7 @@
 						:showPercentage="true"
 						:items="[{ key: 'sync', label: phaseLabel(current.phase), percentage: percentage, variant: 'primary' }]" />
 					<p v-if="current.total_items" class="sync-status__items">
-						{{ t('stackiq', '{processed} of {total} items', { processed: current.processed_items || 0, total: current.total_items }) }}
+						{{ n('stackiq', '{processed} of {total} item', '{processed} of {total} items', current.total_items, { processed: current.processed_items || 0, total: current.total_items }) }}
 					</p>
 				</div>
 			</CnWidgetWrapper>
@@ -100,7 +100,7 @@
 <script>
 import { CnProgressBar, CnWidgetWrapper } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
@@ -229,6 +229,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**

@@ -65,7 +65,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 *
 	 * @return ConnectionShareSync
 	 */
-	private function sync(array $usages, array $connections, bool $searchFails=false): ConnectionShareSync {
+	private function sync(mixed $usages, array $connections, bool $searchFails=false, bool $saveFails=false, array $schemas=['usage' => 12, 'connection' => 14]): ConnectionShareSync {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy) use ($usages, $searchFails) {
@@ -90,7 +90,11 @@ final class ConnectionShareSyncTest extends TestCase {
 			}
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options, bool $_rbac) {
+			function (array $object, ObjectSaveOptions $options, bool $_rbac) use ($saveFails) {
+				if ($saveFails === true) {
+					throw new \RuntimeException('read-only database');
+				}
+
 				$this->saves[] = [
 					'object' => $object,
 					'register' => $options->target->register,
@@ -114,7 +118,7 @@ final class ConnectionShareSyncTest extends TestCase {
 		);
 
 		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ['usage' => 12, 'connection' => 14][$type] ?? null);
+		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => $schemas[$type] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
 		return new ConnectionShareSync(lookup: $lookup, types: $types, logger: $this->createMock(originalClassName: LoggerInterface::class));
@@ -281,5 +285,59 @@ final class ConnectionShareSyncTest extends TestCase {
 			)
 		);
 		$this->assertArrayNotHasKey(key: 'koppelingen', array: $this->queries[0]);
+	}
+
+	/**
+	 * A save that fails is not counted as written.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSaveIsNotCountedAsWritten(): void {
+		$sync = $this->sync(
+			usages: [['koppelingen' => ['c1'], 'participants' => ['org-b']]],
+			connections: ['c1' => []],
+			saveFails: true
+		);
+
+		$this->assertSame(expected: 0, actual: $sync->sync(connections: ['c1']));
+		$this->assertSame(expected: 0, actual: $sync->backfill());
+	}
+
+	/**
+	 * Without the usage schema nothing is searched; without the connection
+	 * schema nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheSchemasNothingIsSearchedOrWritten(): void {
+		$usages = [['koppelingen' => ['c1'], 'participants' => ['org-b']]];
+
+		$this->assertSame(expected: 0, actual: $this->sync(usages: $usages, connections: ['c1' => []], schemas: ['connection' => 14])->sync(connections: ['c1']));
+		$this->assertSame(expected: 0, actual: $this->sync(usages: $usages, connections: ['c1' => []], schemas: ['connection' => 14])->backfill());
+		$this->assertSame(expected: [], actual: $this->queries);
+
+		$this->assertSame(expected: 0, actual: $this->sync(usages: $usages, connections: ['c1' => []], schemas: ['usage' => 12])->sync(connections: ['c1']));
+		$this->assertSame(expected: [], actual: $this->saves);
+	}
+
+	/**
+	 * Usages are read from a paginated result and from entities, and a result
+	 * that is not a list reads as no usages, which clears the share.
+	 *
+	 * @return void
+	 */
+	public function testUsagesAreReadFromEntitiesAndPaginatedResults(): void {
+		$entity = new class implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['koppelingen' => ['c1'], 'participants' => ['org-b']];
+			}
+		};
+
+		$this->assertSame(expected: 1, actual: $this->sync(usages: ['results' => [$entity, 'noise']], connections: ['c1' => []])->sync(connections: ['c1']));
+		$this->assertSame(expected: ['org-b'], actual: $this->saves[0]['object']['sharedWithOrganisations']);
+
+		$this->saves = [];
+		$this->assertSame(expected: 1, actual: $this->sync(usages: 7, connections: ['c1' => ['sharedWithOrganisations' => ['org-b']]])->sync(connections: ['c1']));
+		$this->assertSame(expected: [], actual: $this->saves[0]['object']['sharedWithOrganisations']);
 	}
 }

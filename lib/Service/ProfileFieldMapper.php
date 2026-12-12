@@ -3,8 +3,8 @@
 /**
  * Profile Field Mapper for Stackiq
  *
- * Extracts field-mapping logic from UserProfileUpdatedEventListener to reduce
- * CyclomaticComplexity and ExcessiveMethodLength on the event listener.
+ * Maps a changed Nextcloud account feature to the contactpersoon field it
+ * is copied to, for UserChangedContactSyncListener.
  *
  * @category  Service
  * @package   OCA\Stackiq\Service
@@ -13,7 +13,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/method-decomposition/tasks.md#task-8
+ * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -24,75 +24,62 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 /**
- * Maps Nextcloud user profile field keys to Stackiq contactpersoon field names.
+ * Maps a Nextcloud UserChangedEvent feature to a Stackiq contactpersoon field.
  *
- * Used by UserProfileUpdatedEventListener to delegate field-name resolution
- * without bloating the event-handler method.
+ * Nextcloud dispatches UserChangedEvent for displayName, eMailAddress,
+ * enabled, quota, managers and avatar. The e-mail address and the display
+ * name land on the contact card the contactpersoon links by `contactsUid`,
+ * where its identity lives. The e-mail address also lands on the legacy
+ * `e-mailadres` field, which is still read as a fallback. The other
+ * features are account state, not contact data.
  *
- * @spec openspec/changes/method-decomposition/tasks.md#task-8
+ * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
+ * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
  */
 class ProfileFieldMapper {
 
 	/**
-	 * Nextcloud profile key → contactpersoon object field mapping.
+	 * UserChangedEvent feature to contactpersoon field.
 	 *
 	 * @var array<string,string>
 	 */
 	private const FIELD_MAP = [
-		'email' => 'e-mailadres',
-		'displayname' => 'name',
-		'phone' => 'telefoonnummer',
-		'address' => 'adres',
-		'website' => 'website',
-		'twitter' => 'twitter',
-		'organisation' => 'organization',
-		'role' => 'role',
-		'headline' => 'aanhef',
-		'biography' => 'biografie',
+		'eMailAddress' => 'e-mailadres',
 	];
 
 	/**
-	 * Map a Nextcloud profile field key to the corresponding contactpersoon field name.
+	 * UserChangedEvent feature to contact card property.
 	 *
-	 * @param string $ncKey The Nextcloud profile field key.
-	 *
-	 * @return string|null The contactpersoon field name, or null if not mapped.
-	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-8
+	 * @var array<string,string>
 	 */
-	public function mapToContactField(string $ncKey): ?string {
-		return self::FIELD_MAP[$ncKey] ?? null;
+	private const CARD_MAP = [
+		'eMailAddress' => 'EMAIL',
+		'displayName' => 'FN',
+	];
+
+	/**
+	 * The contactpersoon field a changed account feature is copied to.
+	 *
+	 * @param string $feature The UserChangedEvent feature.
+	 *
+	 * @return string|null The contactpersoon field name, or null when the feature is not synced.
+	 *
+	 * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
+	 */
+	public function mapToContactField(string $feature): ?string {
+		return self::FIELD_MAP[$feature] ?? null;
 	}//end mapToContactField()
 
 	/**
-	 * Build a contactpersoon update payload from a profile-change event payload.
+	 * The contact card property a changed account feature is written to.
 	 *
-	 * @param array<string,mixed> $profileData The profile-field data from the event.
+	 * @param string $feature The UserChangedEvent feature.
 	 *
-	 * @return array<string,mixed> The contactpersoon fields to update (may be empty).
+	 * @return string|null The vCard property, or null when the card is not synced for the feature.
 	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-8
+	 * @spec openspec/changes/contact-card-on-user-changed/specs/contactpersoon-sync/spec.md
 	 */
-	public function buildContactPayload(array $profileData): array {
-		$payload = [];
-		foreach ($profileData as $ncKey => $value) {
-			$contactField = $this->mapToContactField(ncKey: $ncKey);
-			if ($contactField !== null) {
-				$payload[$contactField] = $value;
-			}
-		}
-
-		return $payload;
-	}//end buildContactPayload()
-
-	/**
-	 * Return the full field map for inspection or testing.
-	 *
-	 * @return array<string,string> Map of Nextcloud keys to contactpersoon fields.
-	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-8
-	 */
-	public function getFieldMap(): array {
-		return self::FIELD_MAP;
-	}//end getFieldMap()
+	public function mapToCardProperty(string $feature): ?string {
+		return self::CARD_MAP[$feature] ?? null;
+	}//end mapToCardProperty()
 }//end class

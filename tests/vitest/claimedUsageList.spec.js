@@ -20,7 +20,8 @@ import { answerClaim, claimDate, fetchClaims } from '../../src/components/organi
 vi.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnIcon: { render: () => null },
 	CnWidgetWrapper: { inheritAttrs: true, render() { return h('section', this.$slots.default?.()) } },
 }))
@@ -32,7 +33,7 @@ vi.mock('@nextcloud/vue', () => ({
 		},
 	},
 	NcNoteCard: { render() { return h('p', { role: 'alert' }, this.$slots.default?.()) } },
-	NcDialog: {
+	CnDialog: {
 		render() {
 			return h('div', { 'data-testid': 'decline-claim-dialog' }, [this.$slots.default?.(), this.$slots.actions?.()])
 		},

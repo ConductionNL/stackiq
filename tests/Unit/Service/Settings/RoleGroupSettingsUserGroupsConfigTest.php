@@ -31,6 +31,7 @@ use RuntimeException;
  * Reading and updating the three role group lists in one call.
  *
  * @covers \OCA\Stackiq\Service\Settings\RoleGroupSettings
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class RoleGroupSettingsUserGroupsConfigTest extends TestCase {
 

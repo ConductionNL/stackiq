@@ -21,7 +21,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showWarning: vi.fn(),
 	showInfo: vi.fn(),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnAdminSettingsShell: {},
 	CnDataTable: {},
 	CnStatusBadge: {},

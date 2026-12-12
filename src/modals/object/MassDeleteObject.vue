@@ -99,7 +99,7 @@ export default {
 					]),
 
 				failedText: (count) =>
-					this.t('stackiq', 'Failed to delete {count} objects', { count }),
+					this.n('stackiq', 'Failed to delete {count} object', 'Failed to delete {count} objects', count, { count }),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while deleting objects'),

@@ -278,7 +278,7 @@ class ArchiMateExportQualityChecksTest extends TestCase {
 	 */
 	public function testTextContentMustBeNormalised(): void {
 		$this->assertSame(
-			"Export QA validation failed: Text content not normalized in <name>. Expected: 'Zaak systeem', Got: 'Zaak  systeem'",
+			"Export QA validation failed: Text content not normalized in <name> (Parent: id-a). Expected: 'Zaak systeem', Got: 'Zaak  systeem'",
 			$this->refusal(xml: $this->model($this->element(id: 'id-a', name: 'Zaak  systeem')))
 		);
 		$this->assertSame(

@@ -257,6 +257,7 @@
 			"senderEmail": "",
 			"senderName": "",
 			"testReceiverOverride": "",
+			"portalSignInPortal": "",
 			"organizationRegistrationEnabled": true,
 			"organizationActivationEnabled": true,
 			"userCreationEnabled": true,

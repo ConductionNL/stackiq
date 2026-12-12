@@ -30,13 +30,15 @@ vi.mock('vue-material-design-icons/CheckCircle.vue', () => ({ default: { render:
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
-		NcModal: {
+		CnDialog: {
+			name: 'CnDialog',
 			props: { name: { default: '' } },
-			emits: ['close'],
+			emits: ['closing'],
 			render() {
 				return h('section', { class: 'modal', 'data-name': this.name }, [
-					h('button', { class: 'modal-close', onClick: () => this.$emit('close') }),
+					h('button', { class: 'modal-close', onClick: () => this.$emit('closing') }),
 					this.$slots.default?.(),
+					this.$slots.actions?.(),
 				])
 			},
 		},
@@ -128,8 +130,7 @@ describe('OrganisationModal mounted', () => {
 		const wrapper = open({ mode, organisation: mode === 'create' ? null : ORGANISATION })
 
 		expect(wrapper.find('section.modal').attributes('data-name')).toBe(title)
-		expect(wrapper.find('h2.modal-title').text()).toBe(title)
-	})
+			})
 
 	it('labels the submit button by mode', () => {
 		expect(submit(open({ mode: 'edit', organisation: ORGANISATION })).text()).toBe('Update Organisation')

@@ -96,7 +96,7 @@ export default {
 					),
 
 				failedText: (count) =>
-					this.t('stackiq', 'Failed to depublish {count} objects', {
+					this.n('stackiq', 'Failed to depublish {count} object', 'Failed to depublish {count} objects', count, {
 						count,
 					}),
 

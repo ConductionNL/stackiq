@@ -12,12 +12,12 @@
  result in as `counts`. This dialog itself performs no network call; it is a
  pure confirm/cancel surface so the destructive-adjacent execute step always
  has a keyboard-operable, screen-reader-announced confirmation step (WCAG 2.2
- AA — dialog role + focus management come from NcDialog).
+ AA — dialog role + focus management come from CnDialog (NcDialog underneath)).
 
  @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="t('stackiq', 'Confirm organisation merge')"
 		size="normal"
@@ -79,12 +79,13 @@
 				{{ t('stackiq', 'Merge organisations') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
 /**
  * @class MergeOrganisationConfirmDialog
@@ -98,7 +99,7 @@ export default {
 	name: 'MergeOrganisationConfirmDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 	},

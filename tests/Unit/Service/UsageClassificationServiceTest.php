@@ -57,6 +57,20 @@ class UsageClassificationServiceTest extends TestCase {
 	private array $searches = [];
 
 	/**
+	 * Ids the object service finds as nothing (null) rather than throwing.
+	 *
+	 * @var list<string>
+	 */
+	private array $nullIds = [];
+
+	/**
+	 * What the usage search answers when it is not the usage list: a count.
+	 *
+	 * @var integer|null
+	 */
+	private ?int $searchCount = null;
+
+	/**
 	 * The service over recording doubles; schema ids usage 1, module 2, element 3, organization 4.
 	 *
 	 * @param bool $withOpenRegister Whether OpenRegister is available.
@@ -70,6 +84,10 @@ class UsageClassificationServiceTest extends TestCase {
 		$objectService->method('find')->willReturnCallback(
 			function (int|string $id, ?\OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions $options = null): ?ObjectEntityInterface {
 				$schema = $options?->schema;
+				if (in_array((string) $id, $this->nullIds, true) === true) {
+					return null;
+				}
+
 				if (isset($this->objects[$schema][$id]) === false) {
 					throw new \Exception('Object not found');
 				}
@@ -78,9 +96,9 @@ class UsageClassificationServiceTest extends TestCase {
 			}
 		);
 		$objectService->method('searchObjects')->willReturnCallback(
-			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
+			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array|int {
 				$this->searches[] = [$query, $_rbac, $_multitenancy];
-				return $this->usages;
+				return $this->searchCount ?? $this->usages;
 			}
 		);
 		$config = $this->createMock(RegisterConfigReaderInterface::class);
@@ -262,4 +280,103 @@ class UsageClassificationServiceTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$this->service(withOpenRegister: false)->summary(moduleId: 'm-1');
 	}//end testOrganisationTypeAndMissingOpenRegister()
+
+	/**
+	 * Usage rows come as entities (their organisation from the entity), as serialisable objects or as arrays;
+	 * anything else, and a usage without an organisation, is not counted.
+	 *
+	 * @return void
+	 */
+	public function testEveryRowShapeIsReadAndUnownedUsagesAreSkipped(): void {
+		$serialisable = new class(self::usage('org-2', 'BBN2', 'BBN2', 'BBN2')) implements \JsonSerializable {
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, mixed> $data The usage.
+			 */
+			public function __construct(private array $data) {
+			}
+
+			/**
+			 * The usage.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+		$entity = new class(['module' => 'm-1', 'availabilityLevel' => 'BBN3']) implements ObjectEntityInterface {
+			public function __construct(private array $data) {
+			}
+
+			public function getUuid(): ?string {
+				return 'u-e';
+			}
+
+			public function getObject(): array {
+				return $this->data;
+			}
+
+			public function getRegister(): ?string {
+				return '7';
+			}
+
+			public function getSchema(): ?string {
+				return '1';
+			}
+
+			public function getOrganisation(): ?string {
+				return 'org-3';
+			}
+
+			public function getOwner(): ?string {
+				return null;
+			}
+
+			public function jsonSerialize(): array {
+				return [];
+			}
+		};
+		$this->usages = [
+			self::usage('org-1', 'BBN1', 'BBN1', 'BBN1'),
+			$serialisable,
+			$entity,
+			'not a usage',
+			['module' => 'm-1', 'availabilityLevel' => 'BBN1'],
+		];
+
+		$summary = $this->service()->summary(moduleId: 'm-1');
+
+		$this->assertSame(3, $summary['organisations']);
+		$this->assertSame(['BBN1' => 1, 'BBN2' => 1, 'BBN3' => 1], $summary['levels']['availability']);
+	}//end testEveryRowShapeIsReadAndUnownedUsagesAreSkipped()
+
+	/**
+	 * A search that answers a count reads as no classified usages.
+	 *
+	 * @return void
+	 */
+	public function testACountAnswerReadsAsNoUsages(): void {
+		$this->searchCount = 4;
+
+		$this->assertSame(['organisations' => 0, 'levels' => null], $this->service()->summary(moduleId: 'm-1'));
+	}//end testACountAnswerReadsAsNoUsages()
+
+	/**
+	 * A usage found as nothing has no suggestion; references that are not a list name no components.
+	 *
+	 * @return void
+	 */
+	public function testANullUsageAndANonListOfReferences(): void {
+		$this->nullIds = ['u-null'];
+		$this->objects[1]['u-4'] = ['module' => 'm-4', 'usedForReferenceComponents' => 'rc-1'];
+		$this->objects[2]['m-4'] = ['referenceComponents' => 'rc-1'];
+
+		$this->assertNull($this->service()->suggestion(usageId: 'u-null'));
+		$this->assertSame(
+			['levels' => ['availability' => null, 'integrity' => null, 'confidentiality' => null], 'scored' => 0, 'components' => 0],
+			$this->service()->suggestion(usageId: 'u-4')
+		);
+	}//end testANullUsageAndANonListOfReferences()
 }//end class

@@ -21,10 +21,12 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\EventListener;
 
 use OCA\Stackiq\EventListener\ProfileContactSync;
+use OCP\IUser;
+use OCP\User\Events\UserChangedEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a profile sync looks for the user's contactpersoon.
+ * Where an account sync looks for the user's contactpersoon.
  *
  * @covers \OCA\Stackiq\EventListener\ProfileContactSync
  */
@@ -56,5 +58,58 @@ class ProfileContactSyncTest extends TestCase {
 		self::assertSame(['register' => 0, 'schema' => 0], $sync->selfQuery());
 		self::assertSame('', $sync->userId);
 		self::assertSame([], $sync->patch);
+	}
+
+	/**
+	 * A sync of one account change for user alice, whose current address is given.
+	 *
+	 * @param string $feature  The changed feature.
+	 * @param mixed  $value    The new value.
+	 * @param mixed  $oldValue The previous value.
+	 * @param string $current  The account's current e-mail address.
+	 *
+	 * @return ProfileContactSync
+	 */
+	private function syncOf(string $feature, mixed $value, mixed $oldValue, string $current): ProfileContactSync {
+		$user = $this->createMock(IUser::class);
+		$user->method('getEMailAddress')->willReturn($current);
+
+		$sync         = new ProfileContactSync();
+		$sync->event  = new UserChangedEvent($user, $feature, $value, $oldValue);
+		$sync->userId = 'alice';
+		return $sync;
+	}
+
+	/**
+	 * On an e-mail change the previous address is tried first, then the new one, then the user id.
+	 *
+	 * @return void
+	 */
+	public function testAnEmailChangeTriesThePreviousAddressFirst(): void {
+		$sync = $this->syncOf(feature: 'eMailAddress', value: 'new@example.com', oldValue: 'old@example.com', current: 'new@example.com');
+
+		self::assertSame(['old@example.com', 'new@example.com', 'alice'], $sync->emailCandidates());
+	}
+
+	/**
+	 * Empty and repeated candidates are left out.
+	 *
+	 * @return void
+	 */
+	public function testEmptyAndRepeatedCandidatesAreLeftOut(): void {
+		$sync = $this->syncOf(feature: 'eMailAddress', value: '', oldValue: null, current: '');
+
+		self::assertSame(['alice'], $sync->emailCandidates());
+	}
+
+	/**
+	 * The previous value of another feature is never taken for an address.
+	 *
+	 * @return void
+	 */
+	public function testThePreviousValueOfAnotherFeatureIsNotAnAddress(): void {
+		$sync = $this->syncOf(feature: 'displayName', value: 'Alice', oldValue: 'Old Name', current: 'alice@example.com');
+
+		self::assertSame(['alice@example.com', 'alice'], $sync->emailCandidates());
 	}
 }

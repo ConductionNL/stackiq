@@ -191,7 +191,8 @@ class PortalContributionProviderCatalogueTest extends TestCase {
 	}
 
 	/**
-	 * The vendor and participant manifests differ only in their collections.
+	 * The vendor and participant manifests differ only in their collections
+	 * and in the vendor's claimed-usage actions.
 	 *
 	 * @return void
 	 */
@@ -200,7 +201,8 @@ class PortalContributionProviderCatalogueTest extends TestCase {
 		$participant = $this->provider->getContribution(subject: ['audience' => 'participant-org']);
 
 		$this->assertNotSame(expected: $vendor['collections'], actual: $participant['collections']);
-		unset($vendor['collections'], $participant['collections']);
+		$this->assertSame(expected: [], actual: $participant['actions']);
+		unset($vendor['collections'], $participant['collections'], $vendor['actions'], $participant['actions']);
 		$this->assertSame(expected: $vendor, actual: $participant);
 	}
 }

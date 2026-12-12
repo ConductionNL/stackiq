@@ -173,4 +173,3 @@ The Reports page (`/reports`, page `Reports` of type `reports` in `src/manifest.
 - **WHEN** a user opens Reports from the app navigation
 - **THEN** the page shows the card "Portfolio rationalization"
 - **AND** choosing the card opens `/portfolio-report`
-- @e2e exclude the card list is the library's CnReportsPage, tested in nextcloud-vue; the report page itself is covered by tests/e2e/spec-coverage/page-surfaces.spec.ts

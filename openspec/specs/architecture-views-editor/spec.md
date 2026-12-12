@@ -89,7 +89,6 @@ The `Views` page at `/views` SHALL be a `CnIndexPage` over the `view` schema wit
 - **THEN** the list SHALL show only their own view
 
 #### Scenario: A published view moves through the declared lifecycle
-@e2e exclude The transition engine is OpenRegister's; tests/Unit/Service/ArchitectureViewsRegisterShapeTest.php asserts every lifecycle from and to value is a member of the status enum and the view schema version is bumped.
 
 - **GIVEN** a drawn view in status in review
 - **WHEN** the owner applies the publish transition

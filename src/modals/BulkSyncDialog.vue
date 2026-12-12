@@ -3,12 +3,8 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal v-if="open" @close="closeBulkSyncDialog">
+	<CnDialog v-if="open" :name="t('stackiq', 'Bulk Sync Module Standards')" @closing="closeBulkSyncDialog">
 		<div class="bulk-sync-dialog">
-			<div class="modal-header">
-				<h2>{{ t('stackiq', 'Bulk Sync Module Standards') }}</h2>
-			</div>
-
 			<div class="modal-content">
 				<!-- Preview Section -->
 				<div v-if="!syncCompleted" class="preview-section">
@@ -190,30 +186,30 @@
 					</div>
 				</div>
 			</div>
-
-			<div class="modal-actions">
-				<NcButton
-					v-if="!syncCompleted"
-					:disabled="bulkSyncLoading"
-					variant="primary"
-					@click="startBulkSync">
-					{{
-						bulkSyncLoading
-							? t('stackiq', 'Syncing…')
-							: t('stackiq', 'Start Sync')
-					}}
-				</NcButton>
-				<NcButton @click="closeBulkSyncDialog">
-					{{ syncCompleted ? t('stackiq', 'Close') : t('stackiq', 'Cancel') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				v-if="!syncCompleted"
+				:disabled="bulkSyncLoading"
+				variant="primary"
+				@click="startBulkSync">
+				{{
+					bulkSyncLoading
+						? t('stackiq', 'Syncing…')
+						: t('stackiq', 'Start Sync')
+				}}
+			</NcButton>
+			<NcButton @click="closeBulkSyncDialog">
+				{{ syncCompleted ? t('stackiq', 'Close') : t('stackiq', 'Cancel') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcModal } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 
 /**
@@ -231,7 +227,7 @@ export default defineComponent({
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -401,17 +397,6 @@ export default defineComponent({
 	max-width: 95vw;
 }
 
-.modal-header {
-	padding: 20px 20px 0 20px;
-	border-bottom: 1px solid var(--color-border);
-	margin-bottom: 20px;
-}
-
-.modal-header h2 {
-	margin: 0 0 20px 0;
-	color: var(--color-text);
-}
-
 .modal-content {
 	padding: 0 20px;
 	max-height: 60vh;
@@ -509,15 +494,6 @@ export default defineComponent({
 .error-list li {
 	color: var(--color-error);
 	margin-bottom: 4px;
-}
-
-.modal-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 12px;
-	padding: 20px;
-	border-top: 1px solid var(--color-border);
-	margin-top: 20px;
 }
 
 /* Modules Table Styles */

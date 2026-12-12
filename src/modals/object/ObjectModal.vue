@@ -8,7 +8,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 
 <template>
 	<div>
-		<NcDialog
+		<CnDialog
 			id="objectModal"
 			:name="dialogTitle"
 			size="large"
@@ -343,7 +343,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 					{{ isNewObject ? 'Add' : 'Save' }}
 				</NcButton>
 			</template>
-		</NcDialog>
+		</CnDialog>
 		<!-- Add the UploadFiles modal for file uploads -->
 		<!-- <UploadFiles /> -->
 	</div>
@@ -351,10 +351,10 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -438,7 +438,7 @@ export default {
 	name: 'ObjectModal',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcSelect,
 		NcCheckboxRadioSwitch,

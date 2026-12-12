@@ -464,6 +464,7 @@ test.describe.serial('CMDB import section', () => {
 	})
 
 	// @e2e cmdb-export-import::re-importing-the-same-export-creates-no-duplicates
+	// @e2e cmdb-export-import::a-repeated-import-adds-no-objects
 	test('importing the same export again reports both rows unchanged', async ({
 		page,
 	}) => {

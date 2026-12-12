@@ -16,7 +16,8 @@ import { defineComponent, h } from 'vue'
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path, params) => '/index.php' + path.replace('{schema}', params.schema) }))
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))

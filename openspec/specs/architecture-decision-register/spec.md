@@ -24,7 +24,6 @@ Stackiq SHALL offer an Architecture decisions page at `/architectuurbesluiten` (
 - **AND** its page SHALL show the rejected alternative with its reason
 
 #### Scenario: Another municipality does not see the decision
-@e2e exclude The CI instance has one organisation; tests/Unit/Settings/ArchitectureDecisionRegisterShapeTest.php asserts the read rules match on _organisation, as usage does.
 
 - **GIVEN** a decision of municipality A
 - **WHEN** a user of municipality B opens the Architecture decisions page

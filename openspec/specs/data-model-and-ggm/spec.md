@@ -63,7 +63,6 @@ The `usage` schema SHALL have a facetable list `dataEntities` of related `elemen
 - **AND** the page of Melding openbare ruimte SHALL list the usage under "Applications that hold this data"
 
 #### Scenario: The picker offers data entities only
-@e2e exclude A schema setting; tests/Unit/Settings/DataModelRegisterShapeTest.php asserts that usage.dataEntities is a related element list with the query type=BusinessObject and is facetable.
 
 - **GIVEN** the merged register
 - **WHEN** the shape test reads `usage.dataEntities`
@@ -82,7 +81,6 @@ The Data model page SHALL offer New data entity, which SHALL create an `element`
 - **AND** its page SHALL show zaaknummer first, marked key
 
 #### Scenario: An imported entity cannot be given attributes
-@e2e exclude A view rule; tests/vitest/dataEntityAttributes.spec.js asserts that an entity with origin imported renders no edit control and shows the notice about the GGM file.
 
 - **GIVEN** an imported GGM entity
 - **WHEN** its page renders

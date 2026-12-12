@@ -851,6 +851,8 @@ class MergeOrganisatieServiceTest extends TestCase {
 
 		$settingsService = $this->createMock(SettingsService::class);
 		$settingsService->method('getVoorzieningenRegisterId')->willReturn(self::REGISTER_ID);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$settingsService->method('getRegisterIdForObjectType')->willReturn(self::REGISTER_ID);
 		$settingsService->method('getSchemaIdForObjectType')->willReturnCallback(
 			static function (string $objectType) {
 				return self::SCHEMA_IDS[$objectType] ?? null;

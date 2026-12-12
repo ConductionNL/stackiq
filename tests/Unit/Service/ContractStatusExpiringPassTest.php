@@ -287,4 +287,58 @@ class ContractStatusExpiringPassTest extends TestCase {
 
 		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $service->updateContractStatuses($this->now()));
 	}//end testWithoutOpenRegisterNothingRuns()
+
+	/**
+	 * A window setting that cannot be read falls back to ninety days.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableWindowUsesNinetyDays(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueInt')->willThrowException(new \RuntimeException('app config locked'));
+		$service = new ContractStatusService($this->createMock(ContainerInterface::class), $this->createMock(ObjectTypeLocatorInterface::class), $this->logger, $config);
+
+		$this->assertSame(90, $service->windowDays());
+	}//end testAnUnreadableWindowUsesNinetyDays()
+
+	/**
+	 * Without a configured contract schema the run reads and writes nothing and says why.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredContractSchemaSkipsTheRun(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->objects);
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
+		$locator->method('getRegisterIdForObjectType')->willReturn(7);
+		$locator->method('getSchemaIdForObjectType')->willReturn(null);
+		$this->objects->expects($this->never())->method('searchObjects');
+		$this->logger->expects($this->once())->method('info')->with('ContractStatusService: contract register/schema not configured, skipping run');
+
+		$counts = (new ContractStatusService($container, $locator, $this->logger))->updateContractStatuses(now: $this->now());
+
+		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $counts);
+	}//end testAnUnconfiguredContractSchemaSkipsTheRun()
+
+	/**
+	 * OpenRegister vanishing between the query and the save moves nothing and counts nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectServiceGoneAtSaveTimeCountsNothing(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->exactly(2))->method('get')->with(ObjectServiceInterface::class)
+			->willReturnOnConsecutiveCalls($this->objects, $this->throwException(new RuntimeException('app disabled')));
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
+		$locator->method('getRegisterIdForObjectType')->willReturn(7);
+		$locator->method('getSchemaIdForObjectType')->willReturn(9);
+		$this->objects->method('searchObjects')->willReturnCallback(
+			fn (array $query): array => $query['status'] === 'Active' ? [$this->contract(uuid: 'ended', data: ['status' => 'Active', 'endDate' => '2026-06-01'])] : []
+		);
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$counts = (new ContractStatusService($container, $locator, $this->logger))->updateContractStatuses(now: $this->now());
+
+		$this->assertSame(['expiring' => 0, 'expired' => 0, 'active' => 0], $counts);
+	}//end testAnObjectServiceGoneAtSaveTimeCountsNothing()
 }//end class

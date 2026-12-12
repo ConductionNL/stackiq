@@ -28,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
+ * @uses \OCA\Stackiq\Service\AppConfigJson
  */
 final class LastRoundTripCheckTest extends TestCase {
 

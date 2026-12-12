@@ -1,0 +1,189 @@
+# Shared organisation
+
+## ADDED Requirements
+
+### Requirement: The organisation is OpenRegister's (REQ-SSO-101)
+
+An organisation lookup MUST resolve to OpenRegister's `nc-organisation`
+projection when this app has no local organisation schema of its own.
+
+It MUST resolve LOCALLY FIRST where a local schema exists. The projection always
+exists once OpenRegister ships it, so preferring it would win on an instance
+that has not yet migrated its rows, and those rows would vanish from every
+picker with nothing reporting why.
+
+Resolution MUST fail to null when OpenRegister is absent or carries no
+projection, so the local schema still answers.
+
+#### Scenario: A fresh install resolves to the projection
+
+- **GIVEN** an instance with no local organisation schema
+- **WHEN** an organisation lookup runs
+- **THEN** it resolves to `nc-organisation`.
+
+#### Scenario: An un-migrated instance keeps its own rows
+
+- **GIVEN** an instance whose local organisation schema still holds rows
+- **WHEN** an organisation lookup runs
+- **THEN** it resolves to the local schema, not the projection.
+
+#### Scenario: A missing projection does not blank the lookup
+
+- **GIVEN** an OpenRegister with no `nc-organisation`
+- **WHEN** an organisation lookup runs
+- **THEN** it falls through to the local schema rather than resolving to nothing.
+
+### Requirement: The catalogue's own facts sit on a profile of the shared organisation (REQ-SSO-102)
+
+The register MUST carry a `catalogOrganization` schema in the stackiq register
+that holds every property of the local `organization` schema the
+`nc-organisation` projection has no column for, and none of the properties the
+projection carries (name, description, summary, OIN, TOOI, RSIN, KvK, PKI,
+image, type, registration status).
+
+Its `organization` property MUST `$ref` `nc-organisation`, so the identity facet
+is read from the shared organisation and never copied. Organisation-to-organisation
+references on the profile (participations) MUST `$ref` `nc-organisation` too.
+
+The profile MUST keep the read grants of the local schema that match on fields
+it carries: the organisation-scoped `gebruik-beheerder` and `aanbod-beheerder`
+reads and the public `publicationDate <= $now` gate. Adding it MUST NOT change
+the local `organization` schema: the readers move in a later step.
+
+#### Scenario: The profile carries what the projection lacks
+
+- **GIVEN** the merged register configuration
+- **WHEN** the `catalogOrganization` schema is read
+- **THEN** every `organization` property outside the projection's identity facet is on it
+- **AND** no identity-facet property is on it.
+
+#### Scenario: The identity is referenced, not copied
+
+- **GIVEN** the `catalogOrganization` schema
+- **WHEN** its `organization` property is read
+- **THEN** it is required and `$ref`s `nc-organisation`.
+
+#### Scenario: An unpublished profile is not public
+
+- **GIVEN** a profile without a `publicationDate`
+- **WHEN** an anonymous reader asks for it
+- **THEN** the public publication gate does not admit it.
+
+### Requirement: The catalogue's own facts are copied onto the profile before the move (REQ-SSO-103)
+
+`openregister:organisations:adopt` keeps an organisation's uuid but reports,
+and does not move, every property OpenRegister's Organisation does not declare.
+An administrator MUST therefore be able to copy each local organisation's own
+facts onto its `catalogOrganization` profile, keyed by the same uuid, before
+running adopt: `occ stackiq:organisations:profiles`.
+
+The command MUST be a dry run unless `--apply` is given, MUST only add (create a
+missing profile, fill a profile property that is empty) and never overwrite a
+profile value or touch the local organisation, and MUST refuse when the
+organisation lookup no longer resolves to a local schema or the profile schema
+is not imported.
+
+#### Scenario: An organisation without a profile gets one
+
+- **GIVEN** a local organisation with a status and a Contacts entry and no profile
+- **WHEN** `stackiq:organisations:profiles --apply` runs
+- **THEN** a profile is created with `organization` set to its uuid and those facts
+- **AND** no identity-facet property is copied.
+
+#### Scenario: A profile value is never overwritten
+
+- **GIVEN** a profile whose status differs from the local organisation's
+- **WHEN** the command runs with `--apply`
+- **THEN** the profile keeps its status and only its empty properties are filled.
+
+#### Scenario: A second run writes nothing
+
+- **GIVEN** the command has run with `--apply`
+- **WHEN** it runs again
+- **THEN** it plans no writes.
+
+#### Scenario: A dry run writes nothing
+
+- **GIVEN** organisations that need profiles
+- **WHEN** the command runs without `--apply`
+- **THEN** it reports how many profiles it would create and fill, and saves none.
+
+#### Scenario: A migrated instance has nothing to copy
+
+- **GIVEN** an instance whose organisation lookup resolves to `nc-organisation`
+- **WHEN** the command runs
+- **THEN** it refuses, saying there is no local organisation schema.
+
+### Requirement: Readers see one organisation across the shared organisation and its profile (REQ-SSO-104)
+
+Once the organisation lookup resolves to `nc-organisation`, a reader MUST be
+able to read an organisation as one record: its identity from the shared
+organisation and its catalogue facts from the `catalogOrganization` profile that
+references it. The profile MUST be authoritative for the catalogue facts and
+MUST NOT change an identity property. A writer MUST be able to split such a
+record back into the identity half and the catalogue-facts half, so each goes to
+the record that stores it.
+
+#### Scenario: A reader sees the identity and the catalogue facts together
+
+- **GIVEN** a shared organisation and a profile referencing it with a status and a Contacts entry
+- **WHEN** the two are joined
+- **THEN** the record carries the organisation's name and type and the profile's status and Contacts entry
+- **AND** a name on the profile does not replace the organisation's name.
+
+#### Scenario: An organisation without a profile reads as it is
+
+- **GIVEN** a shared organisation no profile references
+- **WHEN** it is joined
+- **THEN** it is returned unchanged, in its place in the list.
+
+#### Scenario: A reader finds a shared organisation in the register that serves it
+
+- **GIVEN** the organisation lookup resolves to `nc-organisation`
+- **WHEN** a reader asks for the organisation's register
+- **THEN** it gets OpenRegister's `directory` register, which serves the projection, not this app's register
+- **AND** with a local organisation schema, or without a `directory` register, the register is the one it was before.
+- **AND** the voorzieningen register, which every catalogue object lives in, stays this app's register.
+
+#### Scenario: A write goes to where each property lives
+
+- **GIVEN** a joined organisation record
+- **WHEN** it is split
+- **THEN** the catalogue facts form the profile half, everything else the identity half, and the metadata is in neither.
+
+#### Scenario: The organisation pages read the shared organisation
+
+- **GIVEN** the organisation lookup resolves to `nc-organisation`
+- **WHEN** the app's page loads
+- **THEN** the Organisations index, the organisation page, the Dashboard's organisation count and the organisation lookups in columns read the `directory` register and `nc-organisation`
+- **AND** the index does not filter on `status`, which the shared organisation does not carry
+- **AND** the organisation page shows the identity facet with the organisation's profile beside it
+- **AND** while organisations are local the pages are exactly as the manifest declares them.
+
+### Requirement: A register import keeps a migrated instance on the shared organisation (REQ-SSO-105)
+
+Once an instance has adopted its organisations into OpenRegister and pruned the local `organization` schema (task 4.4), the system MUST keep resolving organisations to `nc-organisation` for good, also after a later register import (a settings load or an upgrade) re-creates the local schema from the descriptors and repoints the configuration at it. That import MUST NOT seed the shipped organisations into the re-created schema. The descriptors keep the `organization` schema, because other schemas reference it.
+
+#### Scenario: A pruned schema marks the instance as migrated
+
+- **GIVEN** a configured organisation schema that no longer exists, and OpenRegister serving `nc-organisation`
+- **WHEN** the organisation lookup runs, or a register import starts
+- **THEN** the instance is recorded as migrated and organisations resolve to `nc-organisation`.
+
+#### Scenario: A re-created local schema does not take organisations back
+
+- **GIVEN** an instance recorded as migrated
+- **WHEN** a register import has re-created an empty local `organization` schema and the configuration points at it
+- **THEN** organisations still resolve to `nc-organisation`.
+
+#### Scenario: The import leaves the shipped organisations out
+
+- **GIVEN** an instance recorded as migrated
+- **WHEN** the register is imported
+- **THEN** the seed objects of the `organization` schema are not part of the import, and every other seed object is.
+
+#### Scenario: A fresh or un-migrated instance is unchanged
+
+- **GIVEN** no configured organisation schema, or one that exists
+- **WHEN** the lookup runs or the register is imported
+- **THEN** the instance is not recorded as migrated and the import seeds the shipped organisations as before.

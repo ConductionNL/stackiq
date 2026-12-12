@@ -7,7 +7,7 @@
  * ---------------
  * All 49 backend/XML-generation scenarios (Requirements 1–13) are excluded
  * from Playwright coverage: they are pure server-side contracts verified by
- * PHPUnit and Newman/Postman tests (postman/ holds the 518-entry collection).
+ * PHPUnit and Newman/Postman tests (tests/postman holds the collections).
  *
  * The 4 frontend scenarios (Requirement 14: "Frontend MUST provide organization
  * export with data layer toggles") are covered below by driving the REAL DOM

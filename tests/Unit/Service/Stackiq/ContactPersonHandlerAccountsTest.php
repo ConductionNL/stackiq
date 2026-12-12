@@ -38,6 +38,7 @@ use RuntimeException;
  * disabling the account, and what deleting the contact does to it.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerAccountsTest extends TestCase {
 

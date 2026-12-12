@@ -12,10 +12,14 @@ import { readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/l10n', () => ({
-	t: (app, text, vars = {}) =>
-		`${app}:` + text.replace(/{(\w+)}/g, (m, k) => String(vars[k] ?? m)),
-}))
+vi.mock('@nextcloud/l10n', () => {
+	const t = (app, text, vars = {}) =>
+		`${app}:` + text.replace(/{(\w+)}/g, (m, k) => String(vars[k] ?? m))
+	return {
+		t,
+		translatePlural: (app, one, many, count, vars) => t(app, count === 1 ? one : many, vars),
+	}
+})
 
 const { progressView } = await import('../../src/utils/archiMateImportProgress.js')
 

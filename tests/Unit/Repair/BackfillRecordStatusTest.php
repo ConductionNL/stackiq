@@ -261,4 +261,13 @@ class BackfillRecordStatusTest extends TestCase {
 
 		(new BackfillRecordStatus(appManager: $apps, settings: $settings, appConfig: $config))->run($this->createMock(IOutput::class));
 	}//end testAPageThatCannotBeReadMarksNothing()
+
+	/**
+	 * The step names itself in the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testName(): void {
+		$this->assertSame('Mark every existing application and service as an active record', $this->step(rows: [])->getName());
+	}//end testName()
 }//end class

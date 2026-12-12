@@ -25,6 +25,8 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Stackiq\BackgroundJob\StandardsOverdueJob
+ * @uses \OCA\Stackiq\Service\StandardsOverdueRecord
+ * @uses \OCA\Stackiq\Service\AppConfigJson
  */
 final class StandardsOverdueJobTest extends TestCase {
 

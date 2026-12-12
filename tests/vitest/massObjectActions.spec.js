@@ -101,6 +101,8 @@ async function run(dialog, input) {
 		return structuredClone(input.answer)
 	}
 	const t = (app, text, vars) => `${app}:${text}:${JSON.stringify(vars ?? null)}`
+	const n = (app, one, many, count, vars) =>
+		`${app}:${count === 1 ? one : many}:${JSON.stringify(vars ?? null)}`
 	const parent = {
 		process: input.process,
 		duration: input.duration,
@@ -109,6 +111,7 @@ async function run(dialog, input) {
 		objectsToUnlock: selected || [],
 		objectsToValidate: selected || [],
 		t,
+		n,
 	}
 	const self = {
 		success: null,

@@ -26,6 +26,8 @@ use Psr\Log\NullLogger;
  * provisioning never treated it as active.
  *
  * @covers \OCA\Stackiq\Service\ModerationService
+ * @uses \OCA\Stackiq\Service\ObjectDataBag
+ * @uses \OCA\Stackiq\Service\ObjectTypeTarget
  */
 final class ModerationServiceTest extends TestCase {
 

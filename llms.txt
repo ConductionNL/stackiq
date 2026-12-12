@@ -20,7 +20,7 @@
 - [Routes](appinfo/routes.php): every route and the controller method it maps to
 - [API reference](docs/API_REFERENCE.md): written guide to the configuration and sync endpoints
 - [API testing](docs/API_TESTING.md): repeatable local API tests for organisation synchronisation
-- [Postman collection](postman/stackiq-tests.json): API tests run with Newman
+- [Postman collections](tests/postman/README.md): the API tests CI runs with Newman
 
 ## Specs
 

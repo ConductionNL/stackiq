@@ -212,4 +212,68 @@ final class EntryConfirmationServiceTest extends TestCase {
 
 		self::assertSame(expected: 503, actual: $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-1'))->status);
 	}//end testWithoutOpenRegisterNothingIsRead()
+	/**
+	 * An entry OpenRegister does not return is not found.
+	 *
+	 * @return void
+	 */
+	public function testAMissingEntryIsNotFound(): void {
+		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects->method('find')->willReturn(null);
+		$this->objects->expects(self::never())->method('saveObject');
+
+		$refusal = $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-404'));
+
+		self::assertSame(expected: 404, actual: $refusal->status);
+		self::assertSame(expected: 'not-found', actual: $refusal->reason);
+	}//end testAMissingEntryIsNotFound()
+
+	/**
+	 * An entry the user may not read is not found rather than forbidden.
+	 *
+	 * @return void
+	 */
+	public function testAnUnauthorisedReadIsNotFound(): void {
+		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects->method('find')->willThrowException(new EntryConfirmationNotAuthorizedException('no read'));
+
+		$refusal = $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-1'));
+
+		self::assertSame(expected: 404, actual: $refusal->status);
+		self::assertSame(expected: 'not-found', actual: $refusal->reason);
+	}//end testAnUnauthorisedReadIsNotFound()
+
+	/**
+	 * Without a configured register or schema the confirmation is unavailable.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredCatalogueIsUnavailable(): void {
+		$catalogue = $this->createMock(originalClassName: CatalogueLocator::class);
+		$catalogue->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(['openregister']);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+
+		$service = new EntryConfirmationService(
+			catalogue: $catalogue,
+			appManager: $apps,
+			container: $container,
+			time: $this->createMock(originalClassName: ITimeFactory::class),
+			l10n: $this->createMock(originalClassName: IL10N::class),
+			logger: new NullLogger()
+		);
+
+		$refusal = $this->refusalOf(call: fn () => $service->confirm(kind: 'usage', id: 'u-1'));
+
+		self::assertSame(expected: 503, actual: $refusal->status);
+		self::assertSame(expected: 'not-configured', actual: $refusal->reason);
+	}//end testAnUnconfiguredCatalogueIsUnavailable()
+}//end class
+
+/**
+ * An exception whose class name OpenRegister uses for an authorisation failure.
+ */
+final class EntryConfirmationNotAuthorizedException extends \RuntimeException {
 }//end class

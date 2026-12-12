@@ -112,6 +112,25 @@
 						</p>
 					</div>
 
+					<!-- Portal sign-in -->
+					<div class="setting-group">
+						<h4>Portal sign-in</h4>
+						<NcTextField
+							label="Sign-in portal"
+							placeholder="portal slug"
+							:modelValue="
+								(emailSettings.portalSignInPortal || '').toString()
+							"
+							@update:modelValue="
+								emailSettings.portalSignInPortal = $event
+							" />
+						<p class="setting-description">
+							The Portaliq portal new contacts sign in to. The account mails
+							link to it and new contacts get an account there. Leave empty
+							to link to the Nextcloud login page.
+						</p>
+					</div>
+
 					<!-- Transport Configuration -->
 					<div class="setting-group">
 						<h4>Email Transport</h4>

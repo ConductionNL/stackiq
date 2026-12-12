@@ -57,8 +57,8 @@ const NcSelectUsers = defineComponent({
 })
 
 // A dialog that shows its name and its default slot.
-const NcDialog = defineComponent({
-	name: 'NcDialog',
+const CnDialog = defineComponent({
+	name: 'CnDialog',
 	props: { name: { type: String, default: '' }, open: { type: Boolean, default: false } },
 	emits: ['closing'],
 	setup(props, { slots }) {
@@ -78,7 +78,7 @@ function dialog(props = {}) {
 		global: {
 			mocks: { t },
 			stubs: {
-				NcDialog,
+				CnDialog,
 				NcListItem,
 				NcSelectUsers,
 				NcActionButton,
@@ -195,7 +195,7 @@ describe('GrantOrganisationAccessModal rendered', () => {
 		wrapper.vm.errorMessage = 'old'
 		await wrapper.findComponent({ name: 'NcSelectUsers' }).vm.$emit('update:modelValue', { id: 'bob' })
 
-		await wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 		expect(wrapper.vm.selectedUser).toBeNull()

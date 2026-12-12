@@ -129,7 +129,9 @@ class MergeOrganisatieLookupTest extends TestCase {
 
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
-			function ($id) use ($entity) {
+			function ($id, $options = null) use ($entity) {
+				// The organisation register, not the catalogue register 100 (REQ-SSO-104).
+				self::assertSame(expected: 7, actual: $options?->register);
 				$this->trace[] = ['find', $id];
 				if ($entity === null) {
 					throw new \RuntimeException('missing');
@@ -144,6 +146,8 @@ class MergeOrganisatieLookupTest extends TestCase {
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 		$settings = $this->createMock(originalClassName: SettingsService::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(100);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 		$settings->method('getSchemaIdForObjectType')->willReturn(1);
 
 		$groups = $this->createMock(originalClassName: IGroupManager::class);

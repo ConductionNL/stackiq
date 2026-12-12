@@ -157,6 +157,22 @@ class AanbodService implements AanbodServiceInterface {
 				$schemasToSearch[] = ['schema' => $dienstSchema, 'type' => 'catalogService', 'filter_field' => 'provider'];
 			}
 
+			// The requested page of the combined results.
+			$requestedLimit = $options['_limit'] ?? $options['limit'] ?? 20;
+			$requestedPage = $options['_page'] ?? 1;
+
+			$requestedOffset = (($requestedPage - 1) * $requestedLimit);
+			if (isset($options['_offset']) === true) {
+				$requestedOffset = (int)$options['_offset'];
+			}
+
+			// Each schema is searched from its first object up to the end of the
+			// requested page; the page itself is cut from the combined results
+			// below. Passing the page or offset to every search as well skipped
+			// the page's own objects on every page after the first.
+			$schemaOptions = array_diff_key($options, ['_offset' => true, 'offset' => true, '_page' => true, 'limit' => true]);
+			$schemaOptions['_limit'] = ((int)$requestedOffset + (int)$requestedLimit);
+
 			// Search each schema type.
 			foreach ($schemasToSearch as $schemaConfig) {
 				try {
@@ -169,7 +185,7 @@ class AanbodService implements AanbodServiceInterface {
 					];
 
 					// Add pagination and other filters from options.
-					$query = $this->addQueryFilters(baseQuery: $query, options: $options);
+					$query = $this->addQueryFilters(baseQuery: $query, options: $schemaOptions);
 
 					$this->logger->debug(
 						'Searching aanbod objects',
@@ -228,14 +244,6 @@ class AanbodService implements AanbodServiceInterface {
 			}//end foreach
 
 			// Apply pagination to combined results.
-			$requestedLimit = $options['_limit'] ?? $options['limit'] ?? 20;
-			$requestedPage = $options['_page'] ?? 1;
-
-			$requestedOffset = (($requestedPage - 1) * $requestedLimit);
-			if (isset($options['_offset']) === true) {
-				$requestedOffset = (int)$options['_offset'];
-			}
-
 			$totalFiltered = count($allResults);
 			$paginatedResults = array_slice($allResults, $requestedOffset, $requestedLimit);
 

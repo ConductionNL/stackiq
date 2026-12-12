@@ -123,6 +123,21 @@ class ModuleComponentGuardTest extends TestCase {
 	}//end testAnOrdinaryParentIsAllowed()
 
 	/**
+	 * Without OpenRegister's object service no parent is read and nothing is refused.
+	 *
+	 * @return void
+	 */
+	public function testNoObjectServiceMeansNoParentAndNoRefusal(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn(new \stdClass());
+
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
+		$locator->expects($this->never())->method('getRegisterIdForObjectType');
+
+		$this->assertNull((new ModuleComponentGuard($container, $locator))->refusal(data: ['partOf' => 'portaal'], moduleUuid: 'zaak'));
+	}//end testNoObjectServiceMeansNoParentAndNoRefusal()
+
+	/**
 	 * A loop elsewhere in the chain, an unreadable parent or a failing read ends the walk without a refusal.
 	 *
 	 * @return void

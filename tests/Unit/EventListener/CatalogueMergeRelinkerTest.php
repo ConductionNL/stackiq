@@ -80,6 +80,20 @@ class CatalogueMergeRelinkerTest extends TestCase {
 	private array $audited = [];
 
 	/**
+	 * The errors the relinker logged.
+	 *
+	 * @var list<string>
+	 */
+	private array $errors = [];
+
+	/**
+	 * Whether saving fails.
+	 *
+	 * @var boolean
+	 */
+	private bool $saveFails = false;
+
+	/**
 	 * An object of a schema.
 	 *
 	 * @param string               $schema The schema slug.
@@ -131,6 +145,10 @@ class CatalogueMergeRelinkerTest extends TestCase {
 		);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options): ObjectEntityInterface {
+				if ($this->saveFails === true) {
+					throw new RuntimeException('register locked');
+				}
+
 				$this->saved[] = [(int)$options->target->schema, (string)$options->uuid, $object];
 				return $this->createMock(ObjectEntityInterface::class);
 			}
@@ -145,6 +163,12 @@ class CatalogueMergeRelinkerTest extends TestCase {
 		$logger->method('info')->willReturnCallback(
 			function (string $message, array $context = []): void {
 				$this->audited[] = $context;
+			}
+		);
+
+		$logger->method('error')->willReturnCallback(
+			function (string $message): void {
+				$this->errors[] = $message;
 			}
 		);
 
@@ -308,4 +332,51 @@ class CatalogueMergeRelinkerTest extends TestCase {
 		));
 		$this->assertNull(CatalogueMergeRelinker::repointed(data: ['applications' => 'l1'], reference: $list, merge: ['losers' => ['l1'], 'survivor' => 's']));
 	}//end testRepointedRewritesOnlyTheMergedRecords()
+
+	/**
+	 * A merged record that is already gone is skipped; the others are still marked.
+	 *
+	 * @return void
+	 */
+	public function testAMergedRecordThatIsGoneIsSkipped(): void {
+		$this->object(schema: 'module', uuid: 'orig', data: []);
+		$this->object(schema: 'module', uuid: 'dup', data: ['name' => 'Dup']);
+
+		$this->relinker()->handle(new ObjectsMergedEvent(survivorUuid: 'orig', mergedFromUuids: ['gone', 'dup'], mergeOperationId: 'op-gone'));
+
+		$this->assertSame([], $this->savesOf(uuid: 'gone'));
+		$this->assertSame([['name' => 'Dup', 'mergedInto' => 'orig']], $this->savesOf(uuid: 'dup'));
+		$this->assertSame([], $this->errors);
+	}//end testAMergedRecordThatIsGoneIsSkipped()
+
+	/**
+	 * A list that holds none of the merged records is not written.
+	 *
+	 * @return void
+	 */
+	public function testAListWithoutTheMergedRecordIsNotWritten(): void {
+		$this->object(schema: 'module', uuid: 'orig', data: []);
+		$this->object(schema: 'module', uuid: 'dup', data: []);
+		$this->object(schema: 'catalogService', uuid: 's1', data: ['modules' => ['a', 'b']]);
+
+		$this->relinker()->handle(new ObjectsMergedEvent(survivorUuid: 'orig', mergedFromUuids: ['dup'], mergeOperationId: 'op-none'));
+
+		$this->assertSame([], $this->savesOf(uuid: 's1'));
+	}//end testAListWithoutTheMergedRecordIsNotWritten()
+
+	/**
+	 * A write that fails is logged with the merge operation; OpenRegister's merge itself stands.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRelinkIsLoggedWithTheMerge(): void {
+		$this->object(schema: 'module', uuid: 'orig', data: []);
+		$this->object(schema: 'module', uuid: 'dup', data: []);
+		$this->object(schema: 'usage', uuid: 'u1', data: ['module' => 'dup']);
+		$this->saveFails = true;
+
+		$this->relinker()->handle(new ObjectsMergedEvent(survivorUuid: 'orig', mergedFromUuids: ['dup'], mergeOperationId: 'op-fail'));
+
+		$this->assertSame(['CatalogueMergeRelinker: could not re-point the references of merge op-fail: register locked'], $this->errors);
+	}//end testAFailedRelinkIsLoggedWithTheMerge()
 }//end class

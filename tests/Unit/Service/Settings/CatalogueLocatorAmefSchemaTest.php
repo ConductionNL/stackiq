@@ -33,6 +33,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\Settings\CatalogueLocator
  * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
+ * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
  */

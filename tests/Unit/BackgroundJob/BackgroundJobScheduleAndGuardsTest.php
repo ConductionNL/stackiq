@@ -50,6 +50,7 @@ use RuntimeException;
 #[CoversClass(FederationSyncJob::class)]
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[UsesClass(SystemContactWrites::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 
 	/**

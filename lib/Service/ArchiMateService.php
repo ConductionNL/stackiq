@@ -490,6 +490,8 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @param array                  $options       The export options; 'deelnames' adds the deelname gebruik
 	 *
 	 * @return array{0: array, 1: array, 2: array} The gebruik, the modules and the deelname gebruik
+	 *
+	 * @spec openspec/specs/org-archimate-export/spec.md
 	 */
 	private function collectOrgExportData(
 		ObjectServiceInterface $objectService,
@@ -517,7 +519,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			// Deelname modules belong to other orgs, so query all modules (without org filter).
 			// to resolve names for the export.
-			if (empty($deelnamesData) === false && $moduleSchemaId === true) {
+			if (empty($deelnamesData) === false && empty($moduleSchemaId) === false) {
 				$modulesData = $this->mergeAllModules(
 					objectService: $objectService,
 					query: ['@self' => ['register' => $orgScope['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
@@ -649,6 +651,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array{0: int|string|null, 1: int|string|null}
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-4
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrgRegisterAndSchema(array $voorzConfig): array {
 		$register = null;
@@ -662,7 +665,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 		}
 
 		if (empty($register) === true || empty($schema) === true) {
-			$register = $this->settingsService->getVoorzieningenRegisterId();
+			$register = $this->settingsService->getRegisterIdForObjectType('organization');
 			$schema = $this->settingsService->getSchemaIdForObjectType('organization');
 		}
 

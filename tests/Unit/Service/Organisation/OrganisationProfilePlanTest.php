@@ -10,7 +10,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -35,7 +35,7 @@ class OrganisationProfilePlanTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-an-organisation-without-a-profile-gets-one
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-an-organisation-without-a-profile-gets-one
 	 */
 	public function testAnOrganisationWithoutAProfileGetsOne(): void {
 		$writes = (new OrganisationProfilePlan())->plan(
@@ -75,7 +75,7 @@ class OrganisationProfilePlanTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-profile-value-is-never-overwritten
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-profile-value-is-never-overwritten
 	 */
 	public function testAProfileValueIsNeverOverwritten(): void {
 		$writes = (new OrganisationProfilePlan())->plan(
@@ -94,7 +94,7 @@ class OrganisationProfilePlanTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-a-second-run-writes-nothing
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-second-run-writes-nothing
 	 */
 	public function testASecondRunWritesNothing(): void {
 		$plan          = new OrganisationProfilePlan();
@@ -114,7 +114,7 @@ class OrganisationProfilePlanTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function testRowsWithoutAnIdAreSkippedAndTheFirstProfileCounts(): void {
 		$writes = (new OrganisationProfilePlan())->plan(
@@ -138,7 +138,7 @@ class OrganisationProfilePlanTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testTheOwnPropertiesAreTheProfileSchemas(): void {
 		$path     = __DIR__ . '/../../../../lib/Settings/register.d/stackiq-uses-the-shared-organisation.json';

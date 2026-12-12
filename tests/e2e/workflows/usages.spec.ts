@@ -92,7 +92,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
-// @e2e application-usage-pages::an-information-manager-lists-the-organisation-s-applications
+// @e2e application-usage-pages::an-information-manager-lists-the-organisations-applications
 test('Applications in use lists both applications with version and status', async ({
 	page,
 }) => {

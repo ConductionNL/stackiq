@@ -84,6 +84,8 @@ class AanbodServiceAcceptDenyTest extends TestCase {
 			]
 		);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(20);
+		// The organisation lives in the register its schema resolves to (REQ-SSO-104).
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(2);
 
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');

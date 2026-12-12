@@ -174,6 +174,23 @@ final class AttestationServiceTest extends TestCase {
 	}//end testOneOwnerInBothRolesGetsOneRequest()
 
 	/**
+	 * An entry without a name, title or named product is listed under its id.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWithoutANameIsListedUnderItsId(): void {
+		$this->entries = [
+			$this->entity('u7', ['title' => '  ', 'module' => ['name' => '']]),
+			$this->entity('u8', ['module' => 'mod-uuid']),
+		];
+
+		$result = $this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo');
+
+		self::assertSame(0, $result['requestCount']);
+		self::assertSame([['entryId' => 'u7', 'entryName' => 'u7'], ['entryId' => 'u8', 'entryName' => 'u8']], $result['unassigned']);
+	}//end testAnEntryWithoutANameIsListedUnderItsId()
+
+	/**
 	 * A product round reads the supplier's products and asks their contact person; an owner without an account is unassigned.
 	 *
 	 * @return void

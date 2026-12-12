@@ -525,7 +525,7 @@ class ArchiMateExportService {
 XML;
 
 		$xml = simplexml_load_string($xmlString);
-		if ($xml === null) {
+		if ($xml === false) {
 			throw new \RuntimeException('Failed to create base ArchiMate XML structure');
 		}
 
@@ -831,35 +831,23 @@ XML;
 	 * @return void
 	 */
 	private function addViewBasicData(\SimpleXMLElement $viewNode, array $viewData): void {
-		// Add attributes.
-		if (isset($viewData['_attributes']) === true) {
-			foreach ($viewData['_attributes'] as $attrKey => $attrValue) {
-				if (str_starts_with($attrKey, ':') === true) {
-					continue;
-					// Skip duplicate attributes with colon prefix.
-				}
-
-				$viewNode->addAttribute($attrKey, (string)$attrValue);
-			}
+		// The `_attributes` bag and underscored keys (`_identifier`, `_xsi__type`,
+		// `_xsi:type`) are written by arrayToXml below. Writing them here as well
+		// raised "Attribute already exists" and left a stray unnamespaced `type`
+		// attribute on every typed view. Only the plain keys arrayToXml does not
+		// turn into attributes are written here, as underscored aliases, so that
+		// arrayToXml writes each attribute once, namespaced where it should be.
+		$basicData = array_diff_key($viewData, ['node' => true, 'connection' => true, 'identifier' => true, 'xsi:type' => true]);
+		if (isset($viewData['identifier']) === true && isset($viewData['_identifier']) === false) {
+			$basicData['_identifier'] = $viewData['identifier'];
 		}
 
-		// Add identifier directly if present.
-		if (isset($viewData['_identifier']) === true || isset($viewData['identifier']) === true) {
-			$identifier = $viewData['_identifier'] ?? $viewData['identifier'];
-			$viewNode->addAttribute('identifier', (string)$identifier);
+		if (isset($viewData['xsi:type']) === true && isset($viewData['_xsi__type']) === false && isset($viewData['_xsi:type']) === false) {
+			$basicData['_xsi__type'] = $viewData['xsi:type'];
 		}
 
-		// Add xsi:type if present.
-		foreach (['_xsi__type', 'xsi:type', '_xsi:type'] as $typeKey) {
-			if (isset($viewData[$typeKey]) === true) {
-				$viewNode->addAttribute('xsi:type', (string)$viewData[$typeKey]);
-				break;
-			}
-		}
-
-		// Add name, documentation, and properties using the generic arrayToXml method.
-		// but exclude node and connection arrays to handle them separately.
-		$basicData = array_diff_key($viewData, ['node' => true, 'connection' => true]);
+		// Add name, documentation, and properties using the generic arrayToXml method,
+		// excluding the node and connection arrays, which are handled separately.
 		$this->arrayToXml(data: $basicData, xml: $viewNode);
 	}//end addViewBasicData()
 
@@ -1688,7 +1676,7 @@ XML;
 		$fieldsToRemove = [];
 		foreach ($cleanData as $key => $value) {
 			// Remove fields that start with multiple underscores (___identifier, etc).
-			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === true) {
+			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === 1) {
 				$fieldsToRemove[] = $key;
 			} elseif (is_string($key) === true
 				&& str_starts_with($key, '_') === true
@@ -2453,8 +2441,9 @@ XML;
 			if ($content !== $normalized) {
 				$tagName = $element->getName();
 				$parentId = '';
-				if ($element->xpath('../@identifier') === true) {
-					$parentId = ' (Parent: ' . (string)$element->xpath('../@identifier')[0] . ')';
+				$parentIdentifier = $element->xpath('../@identifier');
+				if (is_array($parentIdentifier) === true && $parentIdentifier !== []) {
+					$parentId = ' (Parent: ' . (string)$parentIdentifier[0] . ')';
 				}
 
 				throw new \InvalidArgumentException(

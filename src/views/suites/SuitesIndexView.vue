@@ -23,7 +23,7 @@
 			:description="
 				t(
 					'stackiq',
-					'Application suites — bundled products made up of one or more existing applications.',
+					'Application suites: bundled products made up of one or more existing applications.',
 				)
 			"
 			:showTitle="true"

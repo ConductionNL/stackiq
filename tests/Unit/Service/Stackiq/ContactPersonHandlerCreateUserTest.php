@@ -39,6 +39,7 @@ use RuntimeException;
  * the contact's details, writes the username back and sends the mail.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerCreateUserTest extends TestCase {
 
@@ -217,6 +218,7 @@ class ContactPersonHandlerCreateUserTest extends TestCase {
 				'voornaam' => 'Anna',
 				'achternaam' => 'Bakker',
 				'roles' => ['Ambtenaar'],
+				'passwordResetUrl' => '',
 			],
 			[]
 		)->willReturn(true);

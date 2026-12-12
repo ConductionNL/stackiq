@@ -21,6 +21,7 @@ vi.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: vi.fn(), 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => '/index.php' + url }))
 vi.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)),
+	translatePlural: (app, one, many, count, vars = {}) => (count === 1 ? one : many).replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { inheritAttrs: false, props: ['disabled', 'href'], emits: ['click'], render() { return h('button', { ...this.$attrs, 'data-href': this.href, disabled: this.disabled, onClick: () => this.$emit('click') }, this.$slots.default?.()) } },

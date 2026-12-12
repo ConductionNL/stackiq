@@ -18,7 +18,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import manifest from '../../src/manifest.json'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
 	CnIndexPage: defineComponent({
 		name: 'CnIndexPage',

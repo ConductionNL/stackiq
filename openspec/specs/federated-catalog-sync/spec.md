@@ -99,7 +99,6 @@ remove objects originating from that same peer.
 
 #### Scenario: Peer entry shows its source and cannot be edited
 
-@e2e exclude Rendering a peer-sourced entry requires objects merged from a real peer pull (two-instance fed-testbed topology); the provenance/foreign-source detection and the write-refusal it drives are covered by PHPUnit FederationServiceTest::testIsPeerSourced and the server-side 403 contract (its own @e2e-excluded Newman scenario above).
 
 - **WHEN** a user views a software entry that was merged from a peer catalog
 - **THEN** the entry displays the source organisation and instance attribution

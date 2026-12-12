@@ -53,7 +53,7 @@ import { createApp } from 'vue'
 
 // A stateful section is imported for its options only; its child components
 // are never rendered here, so the component libraries are stood in for.
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: {}, CnStatusBadge: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: {}, CnStatusBadge: {} }))
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 
 const SECTIONS_DIR = path.resolve(

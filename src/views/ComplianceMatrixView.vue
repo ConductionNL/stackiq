@@ -267,7 +267,7 @@
 					{{
 						t(
 							'stackiq',
-							'Some compliancy records reference both a standard and a BIO measure — a data-quality issue. They are excluded from both matrices until corrected.',
+							'Some compliancy records reference both a standard and a BIO measure, a data-quality issue. They are excluded from both matrices until corrected.',
 						)
 						+ ' ('
 						+ matrix.conflicted.length

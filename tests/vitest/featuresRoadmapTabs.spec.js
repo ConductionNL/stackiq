@@ -56,11 +56,13 @@ const { default: FeaturesRoadmapTabs, tabFromQuery, storeItemCount } = await imp
  *
  * @param {object} props The props.
  * @param {object} query The route query.
+ * @param {boolean} attach Attach to the document, so computed styles (v-show) resolve.
  * @return {{wrapper: object, router: object}} The mounted page and the router double.
  */
-function mountTabs(props = {}, query = {}) {
+function mountTabs(props = {}, query = {}, attach = false) {
 	const router = { replace: vi.fn(() => Promise.resolve()) }
 	const wrapper = mount(FeaturesRoadmapTabs, {
+		...(attach ? { attachTo: document.body } : {}),
 		props: { documentationUrl: 'https://docs', store: { app: 'stackiq', title: 'Store', description: 'Lead' }, ...props },
 		global: { mocks: { $route: { query }, $router: router } },
 	})
@@ -113,11 +115,12 @@ describe('FeaturesRoadmapTabs', () => {
 	})
 
 	it('opens the Extensions tab from ?tab=extensions', () => {
-		const { wrapper } = mountTabs({}, { tab: 'extensions' })
+		const { wrapper } = mountTabs({}, { tab: 'extensions' }, true)
 
 		expect(wrapper.get('[data-testid="frm-tab-extensions"]').attributes('aria-selected')).toBe('true')
 		expect(wrapper.get('[data-testid="frm-panel-extensions"]').isVisible()).toBe(true)
 		expect(wrapper.get('[data-testid="frm-panel-features"]').isVisible()).toBe(false)
+		wrapper.unmount()
 	})
 
 	it('keeps a chosen tab in the URL', async () => {

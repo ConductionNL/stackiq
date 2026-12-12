@@ -18,7 +18,7 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (m) => toasts.push(['error', m]),
 	showSuccess: (m) => toasts.push(['success', m]),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnIcon: {}, CnWidgetWrapper: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnIcon: {}, CnWidgetWrapper: {} }))
 vi.mock('../../src/modals/SubmitReviewModal.vue', () => ({ default: {} }))
 const api = vi.hoisted(() => ({ apiRequest: vi.fn() }))
 vi.mock('../../src/utils/adminApi.js', () => api)

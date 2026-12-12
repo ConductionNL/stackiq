@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
  * @uses \OCA\Stackiq\Service\FieldRepoint
  * @uses \OCA\Stackiq\Service\MergeRun
+ * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
  */
 class MergeOrganisatieBlockersTest extends TestCase {
 
@@ -178,6 +179,8 @@ class MergeOrganisatieBlockersTest extends TestCase {
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 		$settings = $this->createMock(originalClassName: SettingsService::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(100);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$settings->method('getRegisterIdForObjectType')->willReturn(100);
 		$schemaIds = ['organization' => 1, 'usage' => 2, 'contactPerson' => 4, 'connection' => 5];
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ($schemaIds[$type] ?? null));
 

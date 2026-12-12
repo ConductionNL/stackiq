@@ -21,12 +21,12 @@ Stackiq SHALL describe every versioned `/api/v1/` endpoint it routes in `openapi
 
 Stackiq SHALL offer an API documentation page, linked from the footer menu, with the OpenRegister document of the stackiq register and stackiq's own document, each rendered in the app with operations, parameters, responses and schemas, and each downloadable as JSON. The page SHALL NOT load a third-party viewer.
 
-#### Scenario: A supplier's developer reads the offered usage endpoint
+#### Scenario: A supplier's developer reads the claimed usage endpoint
 @e2e tests/e2e/workflows/api-docs.spec.ts
 
 - **GIVEN** a developer at a supplier signed in to stackiq
 - **WHEN** they open API documentation, then Stackiq endpoints
-- **THEN** they see `GET /api/koppelingen-gebruik/{uuid}` with its parameters and response shape
+- **THEN** they see `PUT /api/aanbod/claimed/{uuid}/accept` with its parameters and response shape
 
 #### Scenario: Downloading the catalogue objects document
 @e2e tests/e2e/workflows/api-docs.spec.ts
@@ -37,11 +37,11 @@ Stackiq SHALL offer an API documentation page, linked from the footer menu, with
 
 ### Requirement: REQ-GAD-003 The hand-written documentation points to the generated documents
 
-`GET /api/views/docs` and `GET /api/aangeboden-gebruik/docs` SHALL keep answering and SHALL carry a link to the API documentation page, and the API reference on the docs site SHALL point to the page and the two documents.
+`GET /api/views/docs` SHALL keep answering and SHALL carry a link to the API documentation page, and the API reference on the docs site SHALL point to the page and the two documents.
 
 #### Scenario: An old integration finds the new documents
-@e2e exclude API body check; tests/Unit/Controller/AangebodenGebruikControllerTest.php asserts the documentation link.
+@e2e exclude API body check; tests/Unit/Controller/ApiDocumentationGoldenTest.php asserts the documentation link.
 
-- **GIVEN** an integration that reads `GET /api/aangeboden-gebruik/docs`
+- **GIVEN** an integration that reads `GET /api/views/docs`
 - **WHEN** it calls the endpoint
 - **THEN** the answer holds its current documentation and a link to `/apps/stackiq/api-docs`

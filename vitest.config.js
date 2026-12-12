@@ -74,6 +74,13 @@ module.exports = async () => {
 					),
 				},
 				{
+					find: /^@conduction\/nextcloud-vue$/,
+					replacement: path.resolve(
+						__dirname,
+						'tests/vitest/stubs/conduction-nextcloud-vue.js',
+					),
+				},
+				{
 					find: /^@nextcloud\/vue$/,
 					replacement: path.resolve(
 						__dirname,

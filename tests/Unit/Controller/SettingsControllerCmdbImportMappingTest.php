@@ -384,6 +384,33 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	}//end testTheReasonIsOneBoundedLine()
 
 	/**
+	 * A loader failure whose message holds only line breaks answers an empty reason, not the breaks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+	 */
+	public function testAMessageWithoutTextGivesAnEmptyReason(): void {
+		$profile = new class(container: $this->emptyContainer()) extends CmdbImportProfile {
+			/**
+			 * A loader failure whose message is only line breaks.
+			 *
+			 * @return array<string, mixed>
+			 *
+			 * @throws CmdbImportException Always.
+			 */
+			public function mappingOverview(): array {
+				throw new CmdbImportException(errorCode: CmdbImportException::MAPPING_UNAVAILABLE, message: "\r\n\n");
+			}
+		};
+
+		$response = $this->controller(profile: $profile)->getCmdbImportMapping();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('', $response->getData()['details']->reason);
+	}//end testAMessageWithoutTextGivesAnEmptyReason()
+
+	/**
 	 * Without an injected profile the endpoint builds the loader the import uses: the shipped profile and packs.
 	 *
 	 * @return void
@@ -496,19 +523,33 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 		CmdbTestSupport::loadMigrationPack();
 		$service = new FakeMigrationPackService();
 		$config = [];
-		$profile = new CmdbImportProfile(
-			container: $service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $config))
-		);
+		$container = $service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $config));
+		// Store the packs first: a pack without an OpenRegister id never asks the router at all.
+		(new CmdbImportProfile(container: $container))->load();
+		$profile = new CmdbImportProfile(container: $container);
 		$urls = $this->createMock(IURLGenerator::class);
-		$urls->method('linkToRouteAbsolute')->willReturn('https://cloud.example/');
+		$urls->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('linkToRouteAbsolute')
+			->willReturn('https://cloud.example/');
 
 		$data = $this->controller(profile: $profile, urlGenerator: $urls)->getCmdbImportMapping()->getData();
+
+		$byTarget = array_column($data['packs'], null, 'target');
+		foreach (CmdbImportProfile::EDITABLE_TARGETS as $target) {
+			$this->assertIsInt($byTarget[$target]['packId'], $target . ' is stored in OpenRegister');
+		}
 
 		$this->assertSame([null], array_values(array_unique(array_column($data['packs'], 'editUrl'))));
 
 		$throwing = $this->createMock(IURLGenerator::class);
-		$throwing->method('linkToRouteAbsolute')->willThrowException(new RuntimeException('no router'));
-		$data = $this->controller(profile: $profile, urlGenerator: $throwing)->getCmdbImportMapping()->getData();
+		$throwing->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('linkToRouteAbsolute')
+			->willThrowException(new RuntimeException('no router'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('info')
+			->with('SettingsController: no link to the OpenRegister pack editor', ['exception' => RuntimeException::class]);
+		$data = $this->controller(profile: $profile, urlGenerator: $throwing, logger: $logger)->getCmdbImportMapping()->getData();
 		$this->assertSame([null], array_values(array_unique(array_column($data['packs'], 'editUrl'))));
 	}//end testAnUnknownRouteGivesNoLink()
 

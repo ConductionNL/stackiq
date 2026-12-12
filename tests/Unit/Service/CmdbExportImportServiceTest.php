@@ -421,8 +421,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$json = (string) preg_replace('/' . date('Y-m-d') . 'T[0-9:.]+(Z|[+-][0-9:]+)?/', '(now)', $json);
 		$json = (string) preg_replace('/cmdb-[0-9a-f]{32}/', 'cmdb-(operation)', $json);
 		$json = (string) preg_replace('/stackiq-cmdb-pack-[0-9a-f]{8}/', 'stackiq-cmdb-pack-(dir)', $json);
-		$json = (string) preg_replace('/(?<![0-9])1[789][0-9]{8}(\\.[0-9]+)?(?![0-9])/', '"(epoch)"', $json);
-		$json = (string) preg_replace('/duration(\\\\?"):-?[0-9]+/', 'duration$1:0', $json);
+		// Generated uuids first: a uuid can hold a ten-digit run the epoch pattern below would rewrite.
 		$generated = [];
 		$json      = (string) preg_replace_callback(
 			'/(?!00000000-0000-4000-8000-)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/',
@@ -432,6 +431,8 @@ class CmdbExportImportServiceTest extends TestCase {
 			},
 			$json
 		);
+		$json = (string) preg_replace('/(?<![0-9])1[789][0-9]{8}(\\.[0-9]+)?(?![0-9])/', '"(epoch)"', $json);
+		$json = (string) preg_replace('/duration(\\\\?"):-?[0-9]+/', 'duration$1:0', $json);
 
 		$file  = __DIR__ . '/golden/cmdbExportImport.json';
 		$saved = [];
@@ -1131,8 +1132,8 @@ class CmdbExportImportServiceTest extends TestCase {
 	 *
 	 * @return CmdbWorkbookReader
 	 */
-	private function rowsReader(array $rows, ?array $archived = [], array $uncachedRows = [], array $uncachedKeyRows = [], array $absentSheets = [], bool $date1904 = false): CmdbWorkbookReader {
-		return new class($rows, $archived, $uncachedRows, $uncachedKeyRows, $absentSheets, $date1904) extends CmdbWorkbookReader {
+	private function rowsReader(array $rows, ?array $archived = [], array $uncachedRows = [], array $uncachedKeyRows = [], array $absentSheets = [], bool $date1904 = false, bool $keyColumnMissing = false): CmdbWorkbookReader {
+		return new class($rows, $archived, $uncachedRows, $uncachedKeyRows, $absentSheets, $date1904, $keyColumnMissing) extends CmdbWorkbookReader {
 			/**
 			 * Constructor.
 			 *
@@ -1142,6 +1143,7 @@ class CmdbExportImportServiceTest extends TestCase {
 			 * @param array<string, array<int, int>> $uncachedKeyRows The CMDB rows dropped as empty, per sheet.
 			 * @param array<int, string> $absentSheets The source sheets the workbook lacks.
 			 * @param bool $date1904 The workbook's date system.
+			 * @param bool $keyColumnMissing Whether the archive sheet lacks the key column.
 			 */
 			public function __construct(
 				private array $rows,
@@ -1150,6 +1152,7 @@ class CmdbExportImportServiceTest extends TestCase {
 				private array $uncachedKeyRows = [],
 				private array $absentSheets = [],
 				private bool $date1904 = false,
+				private bool $keyColumnMissing = false,
 			) {
 			}
 
@@ -1162,7 +1165,7 @@ class CmdbExportImportServiceTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function read(string $path, CmdbImportProfile $profile): array {
-				$archive = ['sheet' => 'Gearchiveerde Applicaties', 'present' => ($this->archived !== null), 'keyColumnMissing' => false, 'appIds' => ($this->archived ?? []), 'uncachedRows' => $this->uncachedRows];
+				$archive = ['sheet' => 'Gearchiveerde Applicaties', 'present' => ($this->archived !== null), 'keyColumnMissing' => $this->keyColumnMissing, 'appIds' => ($this->archived ?? []), 'uncachedRows' => $this->uncachedRows];
 				return [
 					'rows' => $this->rows,
 					'importWarnings' => [],
@@ -2330,6 +2333,29 @@ class CmdbExportImportServiceTest extends TestCase {
 			$report['importWarnings']
 		);
 	}//end testWithoutTheArchiveSheetMissingApplicationsAreArchivedNotDeleted()
+
+	/**
+	 * An archive sheet without the key column is not authoritative either: missing applications are archived,
+	 * never deleted, and the report names the sheet and the column.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	public function testAnArchiveSheetWithoutTheKeyColumnArchivesNotDeletes(): void {
+		$this->importOneSevenAndEight();
+
+		$report = $this->service(reader: $this->rowsReader(rows: [$this->row(appId: '1')], archived: null, keyColumnMissing: true))
+			->import(path: '', options: ['municipalityUuid' => 'muni-1']);
+
+		$this->assertSame([true, false], $this->stateOf(schema: self::MODULE, uuid: $this->moduleOf(appId: '7')));
+		$this->assertNotContains('delete', array_column($this->transitions, 0));
+		$this->assertSame(['unchanged', 'archived', 'archived'], array_column($report['rows'], 'outcome'));
+		$this->assertSame(
+			[['sheet' => 'Gearchiveerde Applicaties', 'message' => 'Sheet "Gearchiveerde Applicaties" has no column "APPID", so applications missing from the export are archived, not deleted.']],
+			$report['importWarnings']
+		);
+	}//end testAnArchiveSheetWithoutTheKeyColumnArchivesNotDeletes()
 
 	/**
 	 * An archive sheet with an APPID the reader could not see is not authoritative for a deletion: the import

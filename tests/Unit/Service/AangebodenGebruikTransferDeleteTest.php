@@ -111,6 +111,13 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$this->settings = $this->createMock(SettingsService::class);
 		$this->settings->method('getVoorzieningenConfig')->willReturn($config);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(20);
+		// The organisation lives in the register its schema resolves to (REQ-SSO-104).
+		$register = null;
+		if (isset($config['register']) === true) {
+			$register = (int) $config['register'];
+		}
+
+		$this->settings->method('getRegisterIdForObjectType')->willReturn($register);
 
 		return new AangebodenGebruikService(
 			config: $this->createMock(IAppConfig::class),
@@ -315,4 +322,22 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$this->assertSame('Failed to delete usage: in use', $service->deleteGebruikAsAfnemer('k-1')['error']);
 
 	}//end testDeleteRefusalsAndFailure()
+	/**
+	 * The provider, stored as an object with an id, may delete the usage.
+	 *
+	 * @return void
+	 */
+	public function testTheProviderStoredAsAnObjectDeletesTheUsage(): void {
+		$this->object('10', 'g-2', ['consumer' => 'org-a', 'provider' => ['id' => 'org-b']]);
+		$service = $this->service('org-b');
+		$this->objectService->expects($this->once())->method('setRegister')->with('1')->willReturnSelf();
+		$this->objectService->expects($this->once())->method('setSchema')->with('10')->willReturnSelf();
+		$this->objectService->expects($this->once())->method('deleteObject')->willReturn(true);
+
+		$result = $service->deleteGebruikAsAfnemer('g-2');
+
+		$this->assertTrue($result['deleted']);
+		$this->assertSame('org-b', $result['organisation']);
+
+	}//end testTheProviderStoredAsAnObjectDeletesTheUsage()
 }//end class

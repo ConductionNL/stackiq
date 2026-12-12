@@ -12,7 +12,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 
 <template>
 	<div>
-		<NcDialog
+		<CnDialog
 			v-if="navigationStore.modal === 'viewObject'"
 			:name="getModalTitle()"
 			size="large"
@@ -1880,11 +1880,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 					}}
 				</NcButton>
 			</template>
-		</NcDialog>
+		</CnDialog>
 	</div>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import {
@@ -1894,7 +1895,6 @@ import {
 	NcCheckboxRadioSwitch,
 	NcCounterBubble,
 	NcDateTimePicker,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -2010,7 +2010,7 @@ import '@toast-ui/editor/dist/toastui-editor.css'
 export default {
 	name: 'ViewObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcCounterBubble,

@@ -17,12 +17,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
-		NcModal: {
-			emits: ['close'],
+		CnDialog: {
+			name: 'CnDialog',
+			props: { name: { default: '' } },
+			emits: ['closing'],
 			render() {
-				return h('section', { class: 'modal' }, [
-					h('button', { class: 'modal-close', onClick: () => this.$emit('close') }),
+				return h('section', { class: 'modal', 'data-name': this.name }, [
+					h('button', { class: 'modal-close', onClick: () => this.$emit('closing') }),
 					this.$slots.default?.(),
+					this.$slots.actions?.(),
 				])
 			},
 		},

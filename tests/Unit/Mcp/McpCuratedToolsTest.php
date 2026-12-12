@@ -523,4 +523,18 @@ class McpCuratedToolsTest extends TestCase {
 	private static function errorOf(array $result): array {
 		return [($result['error'] ?? null), ($result['message'] ?? null)];
 	}//end errorOf()
+
+	/**
+	 * A write whose target does not exist answers not_found, never the raw exception.
+	 *
+	 * @return void
+	 */
+	public function testAMissingTargetIsNotFound(): void {
+		$this->svc(EolSyncServiceInterface::class)->method('run')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('row 42 missing'));
+
+		$result = $this->writes($this->caller(uid: 'root', admin: true))->triggerEolSync([]);
+
+		$this->assertSame(['not_found', 'Not found.'], self::errorOf($result));
+	}//end testAMissingTargetIsNotFound()
 }//end class

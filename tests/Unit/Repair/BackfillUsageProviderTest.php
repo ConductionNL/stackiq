@@ -73,4 +73,18 @@ final class BackfillUsageProviderTest extends TestCase {
 			actual: strpos($info, '<step>OCA\Stackiq\Repair\BackfillUsageProvider</step>')
 		);
 	}
+
+	/**
+	 * The step names itself in the repair output.
+	 *
+	 * @return void
+	 */
+	public function testName(): void {
+		$step = new BackfillUsageProvider(
+			sync: $this->createMock(originalClassName: UsageProviderSync::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$this->assertSame('Show suppliers the usages of their applications', $step->getName());
+	}
 }

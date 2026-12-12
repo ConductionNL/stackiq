@@ -177,4 +177,22 @@ class McpToolCatalogueTest extends TestCase {
 
 		$this->assertSame('unknown_tool', $provider->invokeTool('stackiq.grantOrganisationMembership', [])['error']);
 	}//end testEveryToolDispatchesToItsHandler()
+
+	/**
+	 * The provider lists exactly the descriptor table, under the app's id.
+	 *
+	 * @return void
+	 */
+	public function testTheProviderListsTheDescriptorTable(): void {
+		$provider = new StackiqToolProvider(
+			contractTools: $this->createMock(McpContractTools::class),
+			readTools: $this->createMock(McpReadTools::class),
+			writeTools: $this->createMock(McpWriteTools::class),
+			draftTools: $this->createMock(originalClassName: McpDraftTools::class)
+		);
+
+		$this->assertSame(StackiqToolProvider::TOOL_DESCRIPTORS, $provider->getTools());
+		$this->assertNotSame([], $provider->getTools());
+		$this->assertSame('stackiq', $provider->getAppId());
+	}//end testTheProviderListsTheDescriptorTable()
 }//end class

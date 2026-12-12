@@ -56,7 +56,6 @@ Register every application (*voorziening*) in the organisation's IT landscape wi
 The dashboard displays totals and recent changes across all registered software.
 
 **Key service:** `lib/Service/AanbodService.php`
-**Controller:** `lib/Controller/AanbodController.php`
 
 ## GEMMA Faceted Search
 
@@ -157,7 +156,6 @@ When an organisation and its contacts are registered in the catalogue, Software 
 User provisioning is triggered by OpenRegister object events and runs in the background.
 
 **Key service:** `lib/Service/UserService.php` (via `AangebodenGebruikService.php`)
-**Controller:** `lib/Controller/AangebodenGebruikController.php`
 
 ## ArchiMate Import/Export
 

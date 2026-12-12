@@ -287,6 +287,28 @@ class StackiqContactSyncServiceTest extends TestCase {
 	}//end testAGivenUidIsNotOverriddenByAnEmailMatch()
 
 	/**
+	 * A record that already links a contact that still exists keeps it, and nothing is created.
+	 *
+	 * @return void
+	 */
+	public function testALinkedContactThatStillExistsIsKept(): void {
+		$backend = $this->backend();
+		$contacts = [['UID' => 'owners-1', 'FN' => 'Voornaam Achternaam', 'addressbook-key' => '7']];
+		$service = $this->service(backend: $backend, contacts: $contacts);
+
+		$uid = $service->syncToNamedAddressBook(
+			objectType: 'contactPerson',
+			record: ['voornaam' => 'Ander', 'achternaam' => 'Persoon', 'contactsUid' => 'owners-1'],
+			addressBookUri: 'stackiq-cmdb-owners',
+			displayName: 'Stackiq CMDB owners'
+		);
+
+		$this->assertSame('owners-1', $uid);
+		$this->assertSame([], $backend->cards);
+		$this->assertSame([], $backend->books);
+	}//end testALinkedContactThatStillExistsIsKept()
+
+	/**
 	 * An e-mail address matches only a contact in the named address book; a personal contact with it is not linked.
 	 *
 	 * @return void

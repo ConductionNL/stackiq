@@ -20,8 +20,8 @@ import SaveFacetViewModal from '../../src/modals/SaveFacetViewModal.vue'
 /**
  * A dialog stub that renders its slot and can emit `closing`.
  */
-const NcDialogStub = defineComponent({
-	name: 'NcDialog',
+const CnDialogStub = defineComponent({
+	name: 'CnDialog',
 	props: { name: { type: String, default: '' } },
 	emits: ['closing'],
 	setup(props, { slots }) {
@@ -56,7 +56,7 @@ function mountWith(props) {
 		props,
 		global: {
 			mocks: { t: translate },
-			stubs: { NcDialog: NcDialogStub, NcTextField: NcTextFieldStub },
+			stubs: { CnDialog: CnDialogStub, NcTextField: NcTextFieldStub },
 		},
 	})
 }
@@ -102,7 +102,7 @@ describe('SaveFacetViewModal', () => {
 	it('emits close from the cancel button and from the dialog', async () => {
 		const wrapper = mountWith({ show: true })
 		await wrapper.findAll('button').find((b) => b.text().includes('Cancel')).trigger('click')
-		wrapper.findComponent(NcDialogStub).vm.$emit('closing')
+		wrapper.findComponent(CnDialogStub).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})
 

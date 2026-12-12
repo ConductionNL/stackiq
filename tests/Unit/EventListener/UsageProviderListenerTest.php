@@ -43,15 +43,23 @@ final class UsageProviderListenerTest extends TestCase {
 	 *
 	 * @return UsageProviderListener
 	 */
-	private function listener(): UsageProviderListener {
+	private function listener(bool $lookupFails = false, ?LoggerInterface $logger = null): UsageProviderListener {
 		$sync = $this->createMock(originalClassName: UsageProviderSync::class);
-		$sync->method('supplierFor')->willReturnCallback(fn (array $usage) => ['m1' => 'org-s'][(string)($usage['module'] ?? '')] ?? null);
+		$sync->method('supplierFor')->willReturnCallback(
+			function (array $usage) use ($lookupFails) {
+				if ($lookupFails === true) {
+					throw new \RuntimeException('catalogue unreachable');
+				}
+
+				return ['m1' => 'org-s'][(string)($usage['module'] ?? '')] ?? null;
+			}
+		);
 		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => ['usage' => 12][$t] ?? null);
 		$services = [
 			UsageProviderSync::class => $sync,
 			ObjectTypeLocatorInterface::class => $types,
-			LoggerInterface::class => $this->createMock(originalClassName: LoggerInterface::class),
+			LoggerInterface::class => $logger ?? $this->createMock(originalClassName: LoggerInterface::class),
 		];
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id]);
@@ -117,5 +125,23 @@ final class UsageProviderListenerTest extends TestCase {
 		}
 
 		$this->assertSame(expected: [[], [], []], actual: array_map(static fn (ObjectCreatingEvent $e): array => $e->getModifiedData(), $events));
+	}
+
+	/**
+	 * A supplier lookup that fails is a warning and leaves the write as it was, so the save still goes through.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSupplierLookupLeavesTheWriteAlone(): void {
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'UsageProviderListener: could not resolve the supplier',
+			['exception' => 'catalogue unreachable']
+		);
+		$event = new ObjectCreatingEvent($this->object(data: ['module' => 'm1']));
+
+		$this->listener(lookupFails: true, logger: $logger)->handle($event);
+
+		$this->assertSame(expected: [], actual: $event->getModifiedData());
 	}
 }

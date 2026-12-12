@@ -10,7 +10,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Decline claimed usage')"
 		size="small"
 		data-testid="decline-claim-dialog"
@@ -35,16 +35,17 @@ variant="error"
 				{{ t('stackiq', 'Decline') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'DeclineClaimDialog',
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 	props: {
 		/** The claim: organisation and module names. */
 		claim: {

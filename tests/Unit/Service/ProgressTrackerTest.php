@@ -94,6 +94,13 @@ class ProgressTrackerTest extends TestCase {
 	private bool $distributedCacheUsed = false;
 
 	/**
+	 * The logger the next tracker gets, or null for a fresh mock.
+	 *
+	 * @var LoggerInterface|null
+	 */
+	private ?LoggerInterface $logger = null;
+
+	/**
 	 * Build the tracker one request would get.
 	 *
 	 * The constructor's parameters are resolved by type, like the DI container
@@ -164,7 +171,7 @@ class ProgressTrackerTest extends TestCase {
 			ISession::class => $session,
 			IUserSession::class => $userSession,
 			ICacheFactory::class => $cacheFactory,
-			LoggerInterface::class => $this->createMock(LoggerInterface::class),
+			LoggerInterface::class => $this->logger ?? $this->createMock(LoggerInterface::class),
 			IConfig::class => $config,
 			IAppConfig::class => $this->appConfigForRequest(),
 		];
@@ -490,4 +497,66 @@ class ProgressTrackerTest extends TestCase {
 		$this->assertSame($operationId, $this->trackerForRequest('admin', null)->getCurrentOperation('organisation_sync')['operation_id']);
 	}//end testWithoutAMemcacheTheCurrentOperationIsFound()
 
+	/**
+	 * An unknown phase is a warning and leaves the phase as it was.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownPhaseIsIgnored(): void {
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->logger->expects($this->once())->method('warning')->with('Unknown progress phase', ['phase' => 'dreaming']);
+		$tracker = $this->trackerForRequest(uid: 'admin');
+		$tracker->startOperation(operationType: 'archimate_import');
+		$tracker->setPhase('parsing');
+
+		$tracker->setPhase('dreaming', ['total_items' => 99]);
+
+		$progress = $tracker->getProgress();
+		$this->assertSame('parsing', $progress['phase']);
+		$this->assertNotSame(99, $progress['total_items']);
+	}//end testAnUnknownPhaseIsIgnored()
+
+	/**
+	 * The item being processed is shown by name and type.
+	 *
+	 * @return void
+	 */
+	public function testTheCurrentItemIsShown(): void {
+		$tracker = $this->trackerForRequest(uid: 'admin');
+		$operationId = $tracker->startOperation(operationType: 'archimate_import');
+
+		$tracker->updateProgress(processedItems: 3, currentItem: 'Zaaksysteem', itemType: 'element');
+
+		$progress = $this->trackerForRequest(uid: 'admin')->getProgress($operationId);
+		$this->assertSame(['Zaaksysteem', 'element', 3], [$progress['current_item_name'], $progress['current_item_type'], $progress['processed_items']]);
+	}//end testTheCurrentItemIsShown()
+
+	/**
+	 * A tracker that started nothing has no progress, and completing it touches no current operation.
+	 *
+	 * @return void
+	 */
+	public function testATrackerThatStartedNothingHasNoProgress(): void {
+		$running = $this->trackerForRequest(uid: 'admin');
+		$operationId = $running->startOperation(operationType: 'organisation_sync');
+		$idle = $this->trackerForRequest(uid: 'admin');
+
+		$this->assertNull($idle->getProgress());
+		$idle->completeOperation();
+
+		$this->assertSame($operationId, $this->trackerForRequest(uid: 'admin')->getCurrentOperation('organisation_sync')['operation_id']);
+	}//end testATrackerThatStartedNothingHasNoProgress()
+
+	/**
+	 * A current operation whose progress has expired is not running, so none is current.
+	 *
+	 * @return void
+	 */
+	public function testACurrentOperationWithExpiredProgressIsNotCurrent(): void {
+		$operationId = $this->trackerForRequest(uid: 'admin')->startOperation(operationType: 'organisation_sync');
+		unset($this->sharedCache['progress_' . $operationId]);
+
+		$this->assertSame($operationId, $this->sharedCache['current_organisation_sync']);
+		$this->assertNull($this->trackerForRequest(uid: 'admin')->getCurrentOperation('organisation_sync'));
+	}//end testACurrentOperationWithExpiredProgressIsNotCurrent()
 }//end class

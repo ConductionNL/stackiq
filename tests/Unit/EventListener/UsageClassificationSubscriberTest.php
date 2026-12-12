@@ -55,10 +55,14 @@ final class UsageClassificationSubscriberTest extends TestCase {
 	 *
 	 * @return UsageClassificationSubscriber
 	 */
-	private function subscriber(): UsageClassificationSubscriber {
+	private function subscriber(bool $saveFails = false, ?int $usageSchema = 12, bool $signedIn = true, ?LoggerInterface $logger = null): UsageClassificationSubscriber {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options) {
+			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options) use ($saveFails) {
+				if ($saveFails === true) {
+					throw new \RuntimeException('register read-only');
+				}
+
 				$this->saves[] = ['object' => $object, 'register' => $options->target->register, 'schema' => $options->target->schema, 'uuid' => $options->uuid];
 				return $this->createMock(\OCA\OpenRegister\Contract\ObjectEntityInterface::class);
 			}
@@ -69,12 +73,12 @@ final class UsageClassificationSubscriberTest extends TestCase {
 		$orContainer->method('get')->with('OCA\\OpenRegister\\Service\\ObjectService')->willReturn($objects);
 
 		$types = $this->createMock(ObjectTypeLocatorInterface::class);
-		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => $type === 'usage' ? 12 : null);
+		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => $type === 'usage' ? $usageSchema : null);
 
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('ciso');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		$lookup = new OpenRegisterLookup(appManager: $apps, container: $orContainer, userSession: $session, logger: $this->createMock(LoggerInterface::class));
 
@@ -82,7 +86,7 @@ final class UsageClassificationSubscriberTest extends TestCase {
 			OpenRegisterLookup::class => $lookup,
 			ObjectTypeLocatorInterface::class => $types,
 			IUserSession::class => $session,
-			LoggerInterface::class => $this->createMock(LoggerInterface::class),
+			LoggerInterface::class => $logger ?? $this->createMock(LoggerInterface::class),
 		];
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id]);
@@ -152,5 +156,45 @@ final class UsageClassificationSubscriberTest extends TestCase {
 
 		$this->assertStringContainsString('registerEventListener(ObjectCreatedEvent::class, UsageClassificationSubscriber::class)', $registrar);
 		$this->assertStringContainsString('registerEventListener(ObjectUpdatedEvent::class, UsageClassificationSubscriber::class)', $registrar);
+	}
+
+	/**
+	 * A write-back that fails is logged with the object and does not break the save that triggered it.
+	 *
+	 * @return void
+	 */
+	public function testAFailedWriteBackIsLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'UsageClassificationSubscriber: could not write the derived BBN level',
+			['objectId' => 7, 'exception' => 'register read-only']
+		);
+
+		$this->subscriber(saveFails: true, logger: $logger)->handle(new ObjectCreatedEvent($this->usage(data: ['availabilityLevel' => 'BBN2'])));
+
+		$this->assertSame([], $this->saves);
+	}
+
+	/**
+	 * Without a configured usage schema nothing is a usage, so nothing is classified.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAUsageSchemaNothingIsClassified(): void {
+		$this->subscriber(usageSchema: null)->handle(new ObjectCreatedEvent($this->usage(data: ['availabilityLevel' => 'BBN3'])));
+
+		$this->assertSame([], $this->saves);
+	}
+
+	/**
+	 * A save without a session (a job, the command line) is stamped with an empty classifier.
+	 *
+	 * @return void
+	 */
+	public function testASaveWithoutASessionIsStampedWithoutAUser(): void {
+		$this->subscriber(signedIn: false)->handle(new ObjectCreatedEvent($this->usage(data: ['availabilityLevel' => 'BBN1'])));
+
+		$this->assertSame('', $this->saves[0]['object']['classifiedBy']);
+		$this->assertSame('BBN1', $this->saves[0]['object']['bbnLevel']);
 	}
 }

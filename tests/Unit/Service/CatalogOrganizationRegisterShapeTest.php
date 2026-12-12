@@ -18,7 +18,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -107,7 +108,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testTheProfileIsInTheStackiqRegister(): void {
 		$register = $this->register['components']['registers']['stackiq'];
@@ -124,7 +125,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-the-profile-carries-what-the-projection-lacks
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-profile-carries-what-the-projection-lacks
 	 */
 	public function testTheProfileCarriesWhatTheProjectionLacks(): void {
 		$local   = array_keys($this->schema(slug: 'organization')['properties']);
@@ -152,7 +153,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-the-identity-is-referenced-not-copied
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-identity-is-referenced-not-copied
 	 */
 	public function testTheIdentityIsReferencedNotCopied(): void {
 		$profile = $this->schema(slug: 'catalogOrganization');
@@ -177,7 +178,7 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#scenario-an-unpublished-profile-is-not-public
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-an-unpublished-profile-is-not-public
 	 */
 	public function testReadGrantsMatchOnlyFieldsTheProfileCarries(): void {
 		$profile = $this->schema(slug: 'catalogOrganization');
@@ -208,11 +209,67 @@ class CatalogOrganizationRegisterShapeTest extends TestCase {
 	}//end testReadGrantsMatchOnlyFieldsTheProfileCarries()
 
 	/**
+	 * Every dependent-values rule names a property of its own schema. OpenRegister's import
+	 * rejects a schema whose rule names one it does not declare
+	 * (`dependent-values-unknown-property`), which left a fresh install without the profile:
+	 * `samenwerkingtype` was controlled by `type`, and `type` is on the shared organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 */
+	public function testDependentValuesNameAPropertyOfTheSameSchema(): void {
+		foreach ($this->register['components']['schemas'] as $slug => $schema) {
+			$properties = ($schema['properties'] ?? []);
+			foreach ($properties as $name => $property) {
+				$controlledBy = ($property['x-openregister-dependent-values']['controlledBy'] ?? null);
+				if ($controlledBy === null) {
+					continue;
+				}
+
+				$this->assertArrayHasKey(
+					key: $controlledBy,
+					array: $properties,
+					message: "$slug.$name is controlled by $controlledBy, which $slug does not declare"
+				);
+			}
+		}
+	}//end testDependentValuesNameAPropertyOfTheSameSchema()
+
+	/**
+	 * The local schema's public rules per party read on the profile through registeredBy, and the publication
+	 * listener publishes exactly those parties.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testThePublicPartiesAreThoseOfTheLocalSchema(): void {
+		$parties = [];
+		foreach ($this->schema(slug: 'catalogOrganization')['authorization']['read'] as $rule) {
+			if ($rule['group'] === 'public' && ($rule['match']['status'] ?? null) === 'Active') {
+				$parties[] = $rule['match']['registeredBy'];
+				$this->assertTrue(condition: $rule['crossOrganisation']);
+			}
+		}
+
+		$local = [];
+		foreach ($this->schema(slug: 'organization')['authorization']['read'] as $rule) {
+			if (is_array($rule) === true && $rule['group'] === 'public' && ($rule['match']['status'] ?? null) === 'Active') {
+				$local[] = ($rule['match']['registeredBy'] ?? $rule['match']['type']);
+			}
+		}
+
+		$this->assertSame(expected: $local, actual: $parties);
+		$this->assertSame(expected: OrganisationProfileReader::PUBLIC_ACTIVE_PARTIES, actual: $parties);
+	}//end testThePublicPartiesAreThoseOfTheLocalSchema()
+
+	/**
 	 * The local organization schema is untouched by the profile.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-sit-on-a-profile-of-the-shared-organisation-req-sso-102
 	 */
 	public function testTheLocalSchemaKeepsItsIdentityFacet(): void {
 		$local = $this->schema(slug: 'organization');

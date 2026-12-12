@@ -4322,7 +4322,7 @@
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-05-31-retrofit-2026-05-26-fe-organizations",
 				"requirement": "openspec/specs/fe-organizations :: An organisation is registered with its type",
-				"plan": "openspec/changes/stackiq-uses-the-shared-organisation"
+				"plan": "openspec/changes/archive/2026-12-10-stackiq-uses-the-shared-organisation"
 			},
 			"reachedOn": "Organisations /organisaties (main menu), Add form; walkthrough step create-organisatie",
 			"provider": "stackiq",

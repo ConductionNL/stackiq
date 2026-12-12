@@ -11,7 +11,6 @@ phpstan-bootstrap.php
 
 # Test infrastructure
 tests/
-postman/
 reacties/
 issues/
 issues.md

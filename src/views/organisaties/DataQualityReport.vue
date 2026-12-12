@@ -69,7 +69,7 @@
 					:title="t('stackiq', 'Register score')"
 					:count="report.summary.score ?? 0"
 					:countLabel="
-						t('stackiq', 'of 100, against {count} rules', {
+						n('stackiq', 'of 100, against {count} rule', 'of 100, against {count} rules', report.summary.ruleCount || 0, {
 							count: report.summary.ruleCount,
 						})
 					"
@@ -78,7 +78,7 @@
 					:title="t('stackiq', 'Average completeness')"
 					:count="report.summary.completeness ?? 0"
 					:countLabel="
-						t('stackiq', '% of {count} applications in use', {
+						n('stackiq', '% of {count} application in use', '% of {count} applications in use', report.summary.entries || 0, {
 							count: report.summary.entries,
 						})
 					"
@@ -149,7 +149,7 @@ import {
 	CnStatsBlock,
 } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { useLiveCollections } from '../../composables/useLiveCollections.js'
@@ -283,6 +283,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**

@@ -22,7 +22,7 @@ import { defineComponent, h } from 'vue'
 
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { name: 'NcButton' },
-	NcDialog: { name: 'NcDialog' },
+	CnDialog: { name: 'CnDialog' },
 	NcNoteCard: { name: 'NcNoteCard' },
 }))
 vi.mock('vue-codemirror6', () => ({ default: { name: 'CodeMirror', render: () => null } }))
@@ -69,7 +69,7 @@ function stub(name, tag = 'div') {
 }
 
 const stubs = {
-	NcDialog: stub('NcDialog', 'section'),
+	CnDialog: stub('CnDialog', 'section'),
 	NcButton: stub('NcButton', 'button'),
 	NcNoteCard: stub('NcNoteCard'),
 	CodeMirror: stub('CodeMirror'),
@@ -110,7 +110,7 @@ describe('DownloadObject mounted', () => {
 		objectStore.objectItem = item
 		objectStore.downloadObject = vi.fn(async () => ({ ok: false }))
 		const wrapper = await mountDialog()
-		expect(wrapper.find('section.NcDialog').attributes('data-name')).toBe(expected)
+		expect(wrapper.find('section.CnDialog').attributes('data-name')).toBe(expected)
 	})
 
 	it('downloads on mount, shows success and closes after two seconds', async () => {
@@ -153,6 +153,6 @@ describe('DownloadObject mounted', () => {
 	it('renders nothing for another modal', async () => {
 		navigationStore.modal = 'viewObject'
 		const wrapper = await mountDialog()
-		expect(wrapper.find('section.NcDialog').exists()).toBe(false)
+		expect(wrapper.find('section.CnDialog').exists()).toBe(false)
 	})
 })

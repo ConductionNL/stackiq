@@ -20,7 +20,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Change Password')"
 		size="small"
 		@closing="$emit('close')">
@@ -134,12 +134,13 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcDialog, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import CloseCircle from 'vue-material-design-icons/CloseCircle.vue'
 import { useOrganisatieStore } from '../store/modules/organisatie.js'
@@ -149,7 +150,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcTextField,
 		CheckCircle,

@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const store = vi.hoisted(() => ({}))
 
-vi.mock('@conduction/nextcloud-vue', () => ({ CnAdminSettingsShell: {}, CnDataTable: {}, CnStatusBadge: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnAdminSettingsShell: {}, CnDataTable: {}, CnStatusBadge: {} }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn(), showInfo: vi.fn() }))
 vi.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
 vi.mock('@nextcloud/l10n', () => ({

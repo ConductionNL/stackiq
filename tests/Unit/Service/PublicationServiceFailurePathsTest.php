@@ -290,4 +290,38 @@ class PublicationServiceFailurePathsTest extends TestCase {
 		}
 
 	}//end testUnparseableOrBlankMomentPublishesNow()
+	/**
+	 * An object service that disappears between the lookup and the save answers not ok without saving.
+	 *
+	 * @return void
+	 */
+	public function testObjectServiceGoneBeforeTheSaveAnswersNotOk(): void {
+		$calls = 0;
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use (&$calls): ObjectServiceInterface {
+				$calls++;
+				if ($calls > 1) {
+					throw new RuntimeException('uninstalled');
+				}
+
+				return $this->objects;
+			}
+		);
+		$this->locator->method('getSchemaIdForObjectType')->willReturn(8);
+		$this->locator->method('getRegisterIdForObjectType')->willReturn(2);
+		$entity = $this->createMock(ObjectEntity::class);
+		$entity->method('getObject')->willReturn(['name' => 'X']);
+		$this->objects->method('find')->willReturn($entity);
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$result = $this->service->publish(objectType: 'module', uuid: 'u-9', when: '2030-05-01T10:00:00+00:00');
+
+		$this->assertSame(['ok' => false, 'reason' => 'ObjectService unavailable', 'publicationDate' => null], $result);
+		$this->assertSame(2, $calls);
+		$this->assertSame(
+			[['error', 'PublicationService: Failed to get ObjectService', ['exception' => 'uninstalled']]],
+			$this->logs
+		);
+
+	}//end testObjectServiceGoneBeforeTheSaveAnswersNotOk()
 }//end class

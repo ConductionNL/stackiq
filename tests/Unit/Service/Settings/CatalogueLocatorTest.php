@@ -29,6 +29,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
@@ -138,6 +139,28 @@ class CatalogueLocatorTest extends TestCase {
 		);
 		$this->assertNull($service->getRegisterResolverService());
 	}//end testTheServiceAccessors()
+
+	/**
+	 * An OpenRegister that pre-dates the register resolver answers null, without asking the container.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenRegisterWithoutTheResolverAnswersNull(): void {
+		$resolver = $this->createMock(\OCA\OpenRegister\Service\RegisterResolverService::class);
+		$this->services = ['OCA\OpenRegister\Service\RegisterResolverService' => $resolver];
+		$service = $this->service();
+		$this->assertSame($resolver, $service->getRegisterResolverService());
+
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string) $args[0], '\\') === 'OCA\OpenRegister\Service\RegisterResolverService' ? false : $real(...$args)
+		);
+		try {
+			$this->assertNull($service->getRegisterResolverService());
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testAnOpenRegisterWithoutTheResolverAnswersNull()
 
 	/**
 	 * The voorzieningen register: organisatie key, then contactpersoon key,

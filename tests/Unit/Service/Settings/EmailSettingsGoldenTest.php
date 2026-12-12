@@ -129,6 +129,22 @@ class EmailSettingsGoldenTest extends TestCase {
 	}//end testUpdate()
 
 	/**
+	 * The sign-in portal is stored as a trimmed slug; a value that is not a slug
+	 * clears it, so the mails fall back to Nextcloud's login page.
+	 *
+	 * @return void
+	 */
+	public function testSignInPortalIsAStoredSlug(): void {
+		$result = $this->service()->updateEmailSettings(['portalSignInPortal' => '  leveranciers-portaal ']);
+		$this->assertSame('leveranciers-portaal', $this->store['portal_sign_in_portal']);
+		$this->assertSame('leveranciers-portaal', $result['portalSignInPortal']);
+		$this->assertSame('leveranciers-portaal', $this->service()->getEmailSettings()['portalSignInPortal']);
+
+		$this->service()->updateEmailSettings(['portalSignInPortal' => 'https://evil.example/x']);
+		$this->assertSame('', $this->store['portal_sign_in_portal']);
+	}//end testSignInPortalIsAStoredSlug()
+
+	/**
 	 * A set secret is masked, an empty one stays empty, a missing one stays
 	 * missing, and nothing else is touched.
 	 *

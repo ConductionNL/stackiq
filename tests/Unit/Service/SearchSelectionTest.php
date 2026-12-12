@@ -156,6 +156,51 @@ class SearchSelectionTest extends TestCase {
 		$this->assertSame(expected: 'OCA\\OpenRegister\\Contract\\SearchOptions', actual: SearchSelection::CLASS_PAIRS[0][0]);
 		$this->assertSame(expected: 'OCA\\OpenRegister\\Kernel\\Contracts\\SearchOptions', actual: SearchSelection::CLASS_PAIRS[1][0]);
 	}//end testTheContractNamespaceIsPreferred()
+
+	/**
+	 * A search that takes `target` gets the slugs as one contract object; an older one gets them named.
+	 *
+	 * @return void
+	 */
+	public function testSlugsAreOneTargetForASearchThatTakesOne(): void {
+		$target = SearchSelection::bySlug(
+			service: new SlugSearchWithTarget(),
+			register: 'voorzieningen',
+			schema: 'scenarioChange',
+			slugsClass: SlugPair::class
+		);
+		$this->assertSame(expected: ['target'], actual: array_keys($target));
+		$this->assertInstanceOf(expected: SlugPair::class, actual: $target['target']);
+		$this->assertSame(expected: ['voorzieningen', 'scenarioChange'], actual: [$target['target']->register, $target['target']->schema]);
+
+		$named = SearchSelection::bySlug(service: new SlugSearchNamed(), register: 'voorzieningen', schema: 'view', slugsClass: SlugPair::class);
+		$this->assertSame(expected: ['registerSlug' => 'voorzieningen', 'schemaSlug' => 'view'], actual: $named);
+	}//end testSlugsAreOneTargetForASearchThatTakesOne()
+
+	/**
+	 * Without the contract class the slugs stay named, whatever the search takes.
+	 *
+	 * @return void
+	 */
+	public function testSlugsStayNamedWithoutTheContractClass(): void {
+		$named = SearchSelection::bySlug(service: new SlugSearchWithTarget(), register: 'r', schema: 's', slugsClass: 'No\\Such\\Slugs');
+		$this->assertSame(expected: ['registerSlug' => 'r', 'schemaSlug' => 's'], actual: $named);
+	}//end testSlugsStayNamedWithoutTheContractClass()
+
+	/**
+	 * A service without the search method keeps the slugs named and the id filter in its query.
+	 *
+	 * @return void
+	 */
+	public function testAServiceWithoutTheMethodGetsThePlainArguments(): void {
+		$service = new \stdClass();
+
+		$named = SearchSelection::bySlug(service: $service, register: 'r', schema: 's', slugsClass: SlugPair::class);
+		$this->assertSame(expected: ['registerSlug' => 'r', 'schemaSlug' => 's'], actual: $named);
+
+		$plain = SearchSelection::fromQuery(service: $service, method: 'searchObjects', query: ['id' => ['a']]);
+		$this->assertSame(expected: ['query' => ['id' => ['a']]], actual: $plain);
+	}//end testAServiceWithoutTheMethodGetsThePlainArguments()
 }//end class
 
 /**
@@ -235,35 +280,6 @@ class SearchWithoutSelection {
 	public function searchObjects(array $query=[]): array {
 		return [];
 	}//end searchObjects()
-	/**
-	 * A search that takes `target` gets the slugs as one contract object; an older one gets them named.
-	 *
-	 * @return void
-	 */
-	public function testSlugsAreOneTargetForASearchThatTakesOne(): void {
-		$target = SearchSelection::bySlug(
-			service: new SlugSearchWithTarget(),
-			register: 'voorzieningen',
-			schema: 'scenarioChange',
-			slugsClass: SlugPair::class
-		);
-		$this->assertSame(expected: ['target'], actual: array_keys($target));
-		$this->assertInstanceOf(expected: SlugPair::class, actual: $target['target']);
-		$this->assertSame(expected: ['voorzieningen', 'scenarioChange'], actual: [$target['target']->register, $target['target']->schema]);
-
-		$named = SearchSelection::bySlug(service: new SlugSearchNamed(), register: 'voorzieningen', schema: 'view', slugsClass: SlugPair::class);
-		$this->assertSame(expected: ['registerSlug' => 'voorzieningen', 'schemaSlug' => 'view'], actual: $named);
-	}//end testSlugsAreOneTargetForASearchThatTakesOne()
-
-	/**
-	 * Without the contract class the slugs stay named, whatever the search takes.
-	 *
-	 * @return void
-	 */
-	public function testSlugsStayNamedWithoutTheContractClass(): void {
-		$named = SearchSelection::bySlug(service: new SlugSearchWithTarget(), register: 'r', schema: 's', slugsClass: 'No\\Such\\Slugs');
-		$this->assertSame(expected: ['registerSlug' => 'r', 'schemaSlug' => 's'], actual: $named);
-	}//end testSlugsStayNamedWithoutTheContractClass()
 }//end class
 
 /**

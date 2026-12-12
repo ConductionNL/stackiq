@@ -163,9 +163,9 @@ export function roundTripLine(report, locale = getLanguage()) {
 	const elements = counts(report.categories?.elements)
 	const relationships = counts(report.categories?.relationships)
 	const relationshipPart = relationships.unchanged === relationships.source
-		? t('stackiq', 'all {total} relationships', { total: number(relationships.source) })
-		: t('stackiq', '{unchanged} of {total} relationships', { unchanged: number(relationships.unchanged), total: number(relationships.source) })
-	let line = t('stackiq', 'Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.', {
+		? n('stackiq', 'the {total} relationship', 'all {total} relationships', relationships.source, { total: number(relationships.source) })
+		: n('stackiq', '{unchanged} of {total} relationship', '{unchanged} of {total} relationships', relationships.source, { unchanged: number(relationships.unchanged), total: number(relationships.source) })
+	let line = n('stackiq', 'Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.', 'Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.', elements.source, {
 		date,
 		unchanged: number(elements.unchanged),
 		total: number(elements.source),

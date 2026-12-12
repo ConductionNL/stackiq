@@ -7,7 +7,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="n('stackiq', 'Migrate {count} object', 'Migrate {count} objects', selectedObjects.length, { count: selectedObjects.length })"
 		size="large"
 		:canClose="false">
@@ -407,15 +407,15 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('stackiq', 'Migrate Objects') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -434,7 +434,7 @@ export default {
 	name: 'MigrationObject',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,

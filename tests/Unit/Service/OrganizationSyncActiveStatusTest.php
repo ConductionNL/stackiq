@@ -87,6 +87,20 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 	private OrganizationSyncService $service;
 
 	/**
+	 * The OpenRegister object service the batch reads each organisation from.
+	 *
+	 * @var ObjectServiceInterface&MockObject
+	 */
+	private ObjectServiceInterface&MockObject $objectService;
+
+	/**
+	 * The logger.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface&MockObject $logger;
+
+	/**
 	 * Build the service on register 26 and organisation schema 46.
 	 *
 	 * @return void
@@ -99,18 +113,20 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 			['register' => '26', 'organisatie_schema' => '46', 'contactpersoon_schema' => '45']
 		);
 		$this->db = $this->createMock(originalClassName: IDBConnection::class);
+		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
 
 		$this->service = new OrganizationSyncService(
 			organisationService: $this->createMock(originalClassName: OrganisatieService::class),
 			contactPersonService: $this->createMock(originalClassName: ContactpersoonService::class),
 			emailService: $this->createMock(originalClassName: SymfonyEmailService::class),
 			config: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->logger,
 			settingsService: $settings,
 			db: $this->db,
 			contactpersonHandler: $this->createMock(originalClassName: ContactPersonHandler::class),
 			container: $this->createMock(originalClassName: ContainerInterface::class),
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
+			objectService: $this->objectService,
 			organisationMapper: $this->createMock(originalClassName: OrganisationMapper::class),
 		);
 
@@ -118,14 +134,16 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 
 	/**
 	 * A query builder that records its parameters, functions and conditions
-	 * and answers no rows.
+	 * and answers the given rows (none by default).
+	 *
+	 * @param list<array<string, string>> $rows The organisations without an entity.
 	 *
 	 * @return IQueryBuilder&MockObject
 	 */
-	private function recordingQuery(): IQueryBuilder&MockObject {
+	private function recordingQuery(array $rows=[]): IQueryBuilder&MockObject {
 		$result = $this->createMock(originalClassName: IResult::class);
-		$result->method('fetchOne')->willReturn(0);
-		$result->method('fetchAll')->willReturn([]);
+		$result->method('fetchOne')->willReturn(count($rows));
+		$result->method('fetchAll')->willReturn($rows);
 
 		$query = $this->createMock(originalClassName: IQueryBuilder::class);
 		foreach (['select', 'from', 'leftJoin', 'innerJoin', 'where', 'orderBy', 'setMaxResults'] as $method) {
@@ -182,5 +200,71 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 		);
 
 	}//end testTheOrganisationBatchMatchesTheEnglishStatusAndSkipsDeletedRows()
+
+	/**
+	 * An organisation that cannot be read is recorded as an error with its uuid,
+	 * and the batch goes on to the next one.
+	 *
+	 * @return void
+	 */
+	public function testAnOrganisationThatCannotBeReadIsRecordedAndTheBatchGoesOn(): void {
+		$rows = [['uuid' => 'org-a', 'status' => 'Active'], ['uuid' => 'org-b', 'status' => 'Active']];
+		$this->db->method('getQueryBuilder')->willReturnCallback(fn (): IQueryBuilder => $this->recordingQuery(rows: $rows));
+		$asked = [];
+		$this->objectService->method('find')->willReturnCallback(
+			function (string|int $id) use (&$asked): never {
+				$asked[] = $id;
+				throw new \RuntimeException('gone ' . $id);
+			}
+		);
+		$errors = [];
+		$this->logger->method('error')->willReturnCallback(
+			function (string $message, array $context=[]) use (&$errors): void {
+				$errors[] = [$message, $context];
+			}
+		);
+
+		$stats = $this->service->performOrganizationsSync(batchSize: 2, maxExecutionSeconds: 60);
+
+		$this->assertSame(expected: ['org-a', 'org-b'], actual: $asked);
+		$this->assertSame(expected: 2, actual: $stats['totalRemaining']);
+		$this->assertSame(expected: 0, actual: $stats['organizationsProcessed']);
+		$this->assertSame(expected: ['org-a: gone org-a', 'org-b: gone org-b'], actual: $stats['errors']);
+		$this->assertFalse(condition: $stats['timeoutReached']);
+		$this->assertSame(
+			expected: [
+				['OrganizationSync: failed to process org-a', ['error' => 'gone org-a']],
+				['OrganizationSync: failed to process org-b', ['error' => 'gone org-b']],
+			],
+			actual: $errors
+		);
+
+	}//end testAnOrganisationThatCannotBeReadIsRecordedAndTheBatchGoesOn()
+
+	/**
+	 * A spent time budget stops the batch before it reads an organisation, and says so.
+	 *
+	 * @return void
+	 */
+	public function testASpentTimeBudgetStopsTheBatchBeforeTheFirstOrganisation(): void {
+		$rows = [['uuid' => 'org-a', 'status' => 'Active']];
+		$this->db->method('getQueryBuilder')->willReturnCallback(fn (): IQueryBuilder => $this->recordingQuery(rows: $rows));
+		$this->objectService->expects($this->never())->method('find');
+		$infos = [];
+		$this->logger->method('info')->willReturnCallback(
+			function (string $message, array $context=[]) use (&$infos): void {
+				$infos[$message] = $context;
+			}
+		);
+
+		$stats = $this->service->performOrganizationsSync(batchSize: 1, maxExecutionSeconds: 0);
+
+		$this->assertTrue(condition: $stats['timeoutReached']);
+		$this->assertSame(expected: 0, actual: $stats['organizationsProcessed']);
+		$this->assertSame(expected: [], actual: $stats['errors']);
+		$this->assertArrayHasKey(key: 'OrganizationSync: time limit reached', array: $infos);
+		$this->assertSame(expected: 0, actual: $infos['OrganizationSync: time limit reached']['processed']);
+
+	}//end testASpentTimeBudgetStopsTheBatchBeforeTheFirstOrganisation()
 
 }//end class

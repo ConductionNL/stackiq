@@ -190,4 +190,36 @@ class DashboardControllerContractTest extends TestCase {
 		$this->assertSame(expected: 'index', actual: $controller->page(getParameter: null)->getTemplateName());
 	}//end testPageProvidesTheUsersPermissionList()
 
+	/**
+	 * When handing the shell its state fails, the page renders the error template
+	 * with a 500 and the reason, instead of a blank page.
+	 *
+	 * @return void
+	 */
+	public function testPageRendersTheErrorTemplateWhenTheShellStateFails(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('pieter');
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager->method('getUserGroups')->willReturn([]);
+		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState->method('provideInitialState')->willThrowException(new \RuntimeException('initial state refused'));
+
+		$controller = new DashboardController(
+			appName: 'stackiq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			userSession: $session,
+			initialState: $initialState,
+			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groupManager))
+		);
+
+		$response = $controller->page(getParameter: null);
+
+		$this->assertSame(expected: 'error', actual: $response->getTemplateName());
+		$this->assertSame(expected: TemplateResponse::RENDER_AS_ERROR, actual: $response->getRenderAs());
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'initial state refused'], actual: $response->getParams());
+	}//end testPageRendersTheErrorTemplateWhenTheShellStateFails()
+
 }//end class

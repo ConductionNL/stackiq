@@ -39,6 +39,19 @@ use Psr\Log\NullLogger;
 
 /**
  * @covers \OCA\Stackiq\Service\ArchiMateService
+ * @uses \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\ArchiMateImportService
+ * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
+ * @uses \OCA\Stackiq\Service\ArchiMateModelReader
+ * @uses \OCA\Stackiq\Service\ArchiMateRoundTripService
+ * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
+ * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
+ * @uses \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
+ * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
+ * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
+ * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
+ * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
+ * @uses \OCA\Stackiq\Service\ViewOrigin
  */
 final class ArchiMateServiceRoundTripTest extends TestCase {
 	use BuildsArchiMateImportService;

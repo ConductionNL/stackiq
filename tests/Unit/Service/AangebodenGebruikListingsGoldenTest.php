@@ -4,10 +4,9 @@
  * Golden test for the gebruik listings of AangebodenGebruikService.
  *
  * Records, per case, every container, organisation, settings, object service
- * and logger call getGebruiksWhereAfnemer, getAllGebruiksForAmbtenaar and
- * getSingleGebruikForAmbtenaar make, plus their result: OpenRegister
- * missing, the voorzieningen configuration missing, the search throwing, an
- * empty suite id and a successful search.
+ * and logger call getGebruiksWhereAfnemer makes, plus its result: OpenRegister
+ * missing, the voorzieningen configuration missing, the search throwing and a
+ * successful search.
  * Recorded with RECORD_GOLDEN=1.
  *
  * @category  Test
@@ -77,9 +76,9 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	}//end golden()
 
 	/**
-	 * The cases: the listing, its suite id (single listing only) and the behaviour of the doubles.
+	 * The cases: the listing and the behaviour of the doubles.
 	 *
-	 * @return array<string, array{0: string, 1: string, 2: array<string, mixed>}>
+	 * @return array<string, array{0: string, 1: array<string, mixed>}>
 	 */
 	public static function cases(): array {
 		$plans = [
@@ -89,13 +88,10 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 			'search answers'             => [],
 		];
 		$cases = [];
-		foreach (['getGebruiksWhereAfnemer', 'getAllGebruiksForAmbtenaar', 'getSingleGebruikForAmbtenaar'] as $listing) {
-			foreach ($plans as $name => $plan) {
-				$cases[$listing . ' ' . $name] = [$listing, 'suite-1', $plan];
-			}
+		foreach ($plans as $name => $plan) {
+			$cases['getGebruiksWhereAfnemer ' . $name] = ['getGebruiksWhereAfnemer', $plan];
 		}
 
-		$cases['getSingleGebruikForAmbtenaar empty suite id'] = ['getSingleGebruikForAmbtenaar', '', []];
 		return $cases;
 
 	}//end cases()
@@ -104,23 +100,18 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	 * The listing observes and answers as recorded.
 	 *
 	 * @param string               $listing The listing method.
-	 * @param string               $suiteId The suite id of the single listing.
 	 * @param array<string, mixed> $plan    The behaviour of the doubles.
 	 *
 	 * @return void
 	 *
 	 * @dataProvider cases
 	 */
-	public function testListingMatchesTheRecording(string $listing, string $suiteId, array $plan): void {
+	public function testListingMatchesTheRecording(string $listing, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];
 		$options     = ['_limit' => 5];
 		$service     = $this->service();
-		if ($listing === 'getSingleGebruikForAmbtenaar') {
-			$result = $service->getSingleGebruikForAmbtenaar(suiteId: $suiteId, options: $options);
-		} else {
-			$result = $service->$listing(options: $options);
-		}
+		$result      = $service->$listing(options: $options);
 
 		$this->check(key: (string) $this->dataName(), value: ['result' => $result, 'calls' => $this->trace]);
 

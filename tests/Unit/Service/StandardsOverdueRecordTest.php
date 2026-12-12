@@ -33,6 +33,7 @@ use ReflectionMethod;
 /**
  * @covers \OCA\Stackiq\Service\StandardsOverdueRecord
  * @covers \OCA\Stackiq\Controller\StandardsOverdueController
+ * @uses \OCA\Stackiq\Service\AppConfigJson
  */
 final class StandardsOverdueRecordTest extends TestCase {
 

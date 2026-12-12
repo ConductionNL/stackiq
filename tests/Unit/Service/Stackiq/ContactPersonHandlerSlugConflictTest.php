@@ -48,6 +48,7 @@ if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictExceptio
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  * @uses   \OCA\Stackiq\Service\OrganisationSlug
+ * @uses   \OCA\Stackiq\Service\RoleGroupMap
  *
  * @spec openspec/specs/sc-handlers/spec.md
  */

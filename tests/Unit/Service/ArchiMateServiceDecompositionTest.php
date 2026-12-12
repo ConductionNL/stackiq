@@ -40,7 +40,7 @@ class ArchiMateServiceDecompositionTest extends TestCase {
 
 	public function testResolveOrgRegisterAndSchemaPrefersVoorzieningenKeys(): void {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->expects($this->never())->method('getVoorzieningenRegisterId');
+		$settings->expects($this->never())->method('getRegisterIdForObjectType');
 		$settings->expects($this->never())->method('getSchemaIdForObjectType');
 
 		$svc = $this->makeService($settings);
@@ -52,7 +52,8 @@ class ArchiMateServiceDecompositionTest extends TestCase {
 
 	public function testResolveOrgRegisterAndSchemaFallsBackWhenRegisterEmpty(): void {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getVoorzieningenRegisterId')->willReturn(99);
+		$settings->method('getVoorzieningenRegisterId')->willReturn(77);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(99);
 		$settings->method('getSchemaIdForObjectType')->willReturn(88);
 
 		$svc = $this->makeService($settings);
@@ -64,7 +65,8 @@ class ArchiMateServiceDecompositionTest extends TestCase {
 
 	public function testResolveOrgRegisterAndSchemaFallsBackWhenSchemaMissing(): void {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getVoorzieningenRegisterId')->willReturn(99);
+		$settings->method('getVoorzieningenRegisterId')->willReturn(77);
+		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(99);
 		$settings->method('getSchemaIdForObjectType')->willReturn(88);
 
 		$svc = $this->makeService($settings);
@@ -76,7 +78,7 @@ class ArchiMateServiceDecompositionTest extends TestCase {
 
 	public function testResolveOrgRegisterAndSchemaReturnsBothNullWhenNothingResolves(): void {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		$settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$settings->method('getSchemaIdForObjectType')->willReturn(null);
 
 		$svc = $this->makeService($settings);

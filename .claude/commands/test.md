@@ -50,36 +50,29 @@ Run automated tests for the GEMMA Softwarecatalogus. Supports four test modes:
 
 ### API Test Execution
 
-When running API tests, use Newman CLI:
+The API tests are the Newman collections in `stackiq/tests/postman/` (see its README). They carry their own defaults (`base_url` `http://localhost:8080`, `admin`/`admin`); their `00 setup` folder creates the non-admin test user and `99 teardown` removes it. The folders are named after the controllers, not the issue folders above.
 
 ```bash
 # Install Newman if needed
 which newman || npm install -g newman newman-reporter-htmlextra
 
-# Run setup first (creates test data)
-newman run stackiq/postman/softwarecatalogus-tests.json \
-  -e stackiq/postman/environment-local.json \
-  --folder "00 - Setup" --reporters cli 2>&1 | tail -20
+# Run both collections
+for c in stackiq/tests/postman/*.postman_collection.json; do
+  newman run "$c" --reporters cli,htmlextra \
+    --reporter-htmlextra-export "stackiq/test-results/api/$(basename "$c" .postman_collection.json).html" 2>&1
+done
 
-# Run all test folders
-newman run stackiq/postman/softwarecatalogus-tests.json \
-  -e stackiq/postman/environment-local.json \
-  --reporters cli,htmlextra \
-  --reporter-htmlextra-export stackiq/test-results/api/report.html 2>&1
-
-# Run a specific folder
-newman run stackiq/postman/softwarecatalogus-tests.json \
-  -e stackiq/postman/environment-local.json \
-  --folder "{folder-name}" --reporters cli 2>&1
+# Run one folder (keep 00 setup and 99 teardown around it)
+newman run stackiq/tests/postman/stackiq-api-read.postman_collection.json \
+  --folder "00 setup" --folder "{folder-name}" --folder "99 teardown" --reporters cli 2>&1
 ```
 
 **For custom environments**, pass variables:
 ```bash
-newman run stackiq/postman/softwarecatalogus-tests.json \
-  -e stackiq/postman/environment-local.json \
+newman run stackiq/tests/postman/stackiq-api-read.postman_collection.json \
   --env-var "base_url={BACKEND}" \
   --env-var "admin_user={ADMIN_USER}" \
-  --env-var "admin_pass={ADMIN_PASS}" \
+  --env-var "admin_password={ADMIN_PASS}" \
   --reporters cli 2>&1
 ```
 
@@ -109,23 +102,25 @@ If user selects **Specific API folder**, ask which folder (show the API test fol
 Ask the user about the target environment using AskUserQuestion:
 
 **Question**: "Which environment do you want to test against?"
-- **Local development (Recommended)** — Frontend: localhost:3000, Backend: localhost:8080, Admin: admin/admin
+- **Local development (Recommended)**. Frontend: the Portaliq site at localhost:8080/index.php/apps/portaliq/site, Backend: localhost:8080, Admin: admin/admin
 - **Custom environment** — I'll provide URLs and credentials
 
 If the user selects **Custom environment**, ask follow-up questions **one at a time**:
-1. "What is the frontend URL?" (e.g., `https://softwarecatalogus.accept.opencatalogi.nl`)
+1. "What is the Portaliq site URL?" (e.g., `https://softwarecatalogus.accept.commonground.nu/index.php/apps/portaliq/site`)
 2. "What is the backend URL?" (e.g., `https://softwarecatalogus.accept.commonground.nu`)
 3. "What are the admin credentials? (format: username:password)"
 
 Store the resolved values as `{FRONTEND}`, `{BACKEND}`, `{ADMIN_USER}`, `{ADMIN_PASS}`.
 
 For **Local development**, use:
-- `{FRONTEND}` = `http://localhost:3000`
+- `{FRONTEND}` = `http://localhost:8080/index.php/apps/portaliq/site`
 - `{BACKEND}` = `http://localhost:8080`
 - `{ADMIN_USER}` = `admin`
 - `{ADMIN_PASS}` = `admin`
 
 Replace all URL references in the shared context and sub-agent prompts with these values.
+
+The public frontend is Portaliq; the tilburg-woo-ui SPA on localhost:3000 is retired. The page paths in the browser prompts below (`/login`, `/zoeken`, detail pages) are the SPA's and still have to be mapped onto the Portaliq Softwarecatalogus site once it is configured.
 
 ---
 

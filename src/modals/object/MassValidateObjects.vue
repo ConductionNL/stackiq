@@ -112,7 +112,7 @@ export default {
 					objectStore.massValidateObjects([...this.objectsToValidate]),
 
 				failedText: (count) =>
-					this.t('stackiq', 'Failed to validate {count} objects', {
+					this.n('stackiq', 'Failed to validate {count} object', 'Failed to validate {count} objects', count, {
 						count,
 					}),
 

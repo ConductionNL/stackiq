@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Command;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Organisation\OrganisationProfilePlan;
+use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -45,7 +46,7 @@ use Throwable;
  * harmless. It refuses when the organisation lookup no longer resolves to a
  * local schema (nothing left to copy) or the profile schema is not imported.
  *
- * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+ * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
@@ -64,12 +65,16 @@ class OrganisationProfilesCommand extends Command {
 	/**
 	 * Build the command.
 	 *
-	 * @param ContainerInterface $container Container, for the lazy OpenRegister and settings resolves.
-	 * @param LoggerInterface    $logger    Logger, for the writes that fail.
+	 * @param ContainerInterface $container  Container, for the lazy OpenRegister and settings resolves.
+	 * @param LoggerInterface    $logger     Logger, for the writes that fail.
+	 * @param IAppManager        $appManager Says whether OpenRegister is there before the container is asked for it.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
+		private readonly IAppManager $appManager,
 	) {
 		parent::__construct();
 	}//end __construct()
@@ -79,7 +84,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	protected function configure(): void {
 		$this->setName('stackiq:organisations:profiles')
@@ -95,9 +100,14 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @return int 0 when every planned write succeeded (or a dry run), 1 otherwise.
 	 *
-	 * @spec openspec/changes/stackiq-uses-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
+		if ($this->appManager->isInstalled('openregister') === false) {
+			$output->writeln('<error>OpenRegister is not installed: there are no organisations to copy.</error>');
+			return 1;
+		}
+
 		try {
 			$target = $this->target();
 		} catch (Throwable $e) {
@@ -145,6 +155,8 @@ class OrganisationProfilesCommand extends Command {
 	 * @return array{register: int, local: int, profile: int} The ids.
 	 *
 	 * @throws RuntimeException When one of them does not resolve, saying which.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
 	private function target(): array {
 		$settings     = $this->container->get('OCA\Stackiq\Service\SettingsService');
@@ -152,18 +164,36 @@ class OrganisationProfilesCommand extends Command {
 
 		$register = (int) ($settings->getRegisterIdForObjectType(objectType: self::LOCAL_SCHEMA) ?? 0);
 		$local    = (int) ($settings->getSchemaIdForObjectType(objectType: self::LOCAL_SCHEMA) ?? 0);
-		if ($register === 0 || $local === 0 || $schemaMapper->find($local)->getSlug() !== self::LOCAL_SCHEMA) {
+		if ($register === 0 || $local === 0 || $this->schema(schemaMapper: $schemaMapper, id: $local)->getSlug() !== self::LOCAL_SCHEMA) {
 			throw new RuntimeException('No local organisation schema: organisations already resolve to the shared organisation, nothing to copy.');
 		}
 
 		try {
-			$profile = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
+			$profile = (int) $this->schema(schemaMapper: $schemaMapper, id: self::PROFILE_SCHEMA)->getId();
 		} catch (Throwable $e) {
 			throw new RuntimeException('The ' . self::PROFILE_SCHEMA . ' schema is not imported yet: re-import the stackiq register first.');
 		}
 
 		return ['register' => $register, 'local' => $local, 'profile' => $profile];
 	}//end target()
+
+	/**
+	 * One schema by id or slug, without the organisation filter.
+	 *
+	 * The command runs from occ, where no organisation is active, so a
+	 * filtered lookup only sees schemas without an organisation and misses the
+	 * profile schema the register import gave the default organisation.
+	 *
+	 * @param object     $schemaMapper OpenRegister's schema mapper.
+	 * @param int|string $id           The schema id or slug.
+	 *
+	 * @return object The schema.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
+	 */
+	private function schema(object $schemaMapper, int|string $id): object {
+		return $schemaMapper->find(id: $id, _rbac: false, _multitenancy: false);
+	}//end schema()
 
 	/**
 	 * Whether a write creates a profile or fills one.
@@ -201,23 +231,51 @@ class OrganisationProfilesCommand extends Command {
 
 		unset($record['@self']);
 
+		$save = static fn () => $objectService->saveObject(
+			object: array_merge($record, $write['data']),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
+				uuid: $write['profile'],
+				extend: []
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
 		try {
-			$objectService->saveObject(
-				object: array_merge($record, $write['data']),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
-					uuid: $write['profile'],
-					extend: []
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->keepingStates(operation: $save);
 			return true;
 		} catch (Throwable $e) {
 			$this->logger->warning('Organisation profile write failed', ['organization' => $write['organization'], 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end write()
+
+	/**
+	 * Run a profile write so that it keeps the status it copies.
+	 *
+	 * The organisation's own status (Active, Inactive) is history, not a new
+	 * object's choice, and the profile's lifecycle refuses anything but its
+	 * initial state on create. OpenRegister's historic-import scope lets the
+	 * create keep it; without that contract the write runs as is. The
+	 * contract lives in OpenRegister's container, which `has()` does not see
+	 * from here, so it is asked for and a missing one is caught.
+	 *
+	 * @param callable $operation The write.
+	 *
+	 * @return void
+	 */
+	private function keepingStates(callable $operation): void {
+		$keeper = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesKeeperInterface';
+		try {
+			$scope = $this->container->get($keeper);
+		} catch (Throwable $e) {
+			$operation();
+			return;
+		}
+
+		$scope->keepingStates($operation);
+	}//end keepingStates()
 
 	/**
 	 * The one-line outcome.

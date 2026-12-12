@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -296,75 +297,20 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end validateOrgSyncConfig()
 
 	/**
-	 * Create a database-agnostic JSON extraction expression
-	 *
-	 * Returns the appropriate SQL function for extracting a value from a JSON column
-	 * based on the database platform (MySQL vs PostgreSQL).
-	 *
-	 * @param string $column The column name containing JSON data
-	 * @param string $path The JSON path to extract (e.g., '$.status' or 'status')
-	 *
-	 * @return string The SQL expression for JSON extraction
-	 *
-	 * @psalm-suppress UndefinedClass
-	 */
-	private function jsonExtract(string $column, string $path): string {
-		$platform = $this->db->getDatabasePlatform();
-		$isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-
-		// Normalize path - remove '$.' prefix if present for PostgreSQL.
-		$cleanPath = ltrim($path, '$.');
-
-		if ($isPostgres === true) {
-			// PostgreSQL: Use ->> operator for text extraction.
-			// Cast to json first if needed, then extract.
-			return "({$column}::json->>'{$cleanPath}')";
-		}
-
-		// MySQL/MariaDB: Use json_unquote(json_extract()).
-		if (str_starts_with($path, '$.') === true) {
-			$jsonPath = $path;
-		} else {
-			$jsonPath = '$.' . $path;
-		}
-
-		return "json_unquote(json_extract({$column}, '{$jsonPath}'))";
-	}//end jsonExtract()
-
-	/**
-	 * Create a database-agnostic JSON contains expression
-	 *
-	 * Returns the appropriate SQL for checking if a JSON array contains a value.
-	 *
-	 * @param string $column The column name containing JSON array
-	 * @param string $value The value to check for
-	 *
-	 * @return string The SQL expression for JSON contains check
-	 *
-	 * @psalm-suppress UndefinedClass
-	 */
-	private function jsonContains(string $column, string $value): string {
-		$platform = $this->db->getDatabasePlatform();
-		$isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-
-		if ($isPostgres === true) {
-			// PostgreSQL: Use @> operator with jsonb.
-			return "({$column}::jsonb @> '\"{$value}\"'::jsonb)";
-		}
-
-		// MySQL/MariaDB: Use JSON_CONTAINS.
-		return "json_contains({$column}, '\"{$value}\"')";
-	}//end jsonContains()
-
-	/**
 	 * Perform synchronization of organizations.
 	 *
 	 * @param int $batchSize The batch size for processing.
 	 * @param int $maxExecutionSeconds The maximum execution time in seconds.
 	 *
+	 * Once organisations are OpenRegister's shared organisation, every one of them
+	 * is an OpenRegister organisation already: the batch has nothing to create, and
+	 * its query of this app's organisation table would name a table the shared
+	 * projection does not have.
+	 *
 	 * @return array The sync statistics.
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function performOrganizationsSync(int $batchSize = 50, int $maxExecutionSeconds = 45): array {
 		// Check configuration.
@@ -379,7 +325,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			register: $register,
 			organizationSchema: $organizationSchema
 		);
-		if ($registerIdOrg === null || $schemaIdOrg === null) {
+		if ($registerIdOrg === null || $schemaIdOrg === null || $this->organisationsAreShared() === true) {
 			return $stats;
 		}
 
@@ -1197,14 +1143,19 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Add the organisatie object, its data and the configured register and schema to the ensure run.
 	 *
+	 * The data carries the profile's catalogue facts on a shared organisation, so the
+	 * entity's active flag, the mails and a new entity follow the profile's `status`.
+	 *
 	 * @param object $organisationObject The complete organisatie object.
 	 * @param array  $run                The ensure run, with the organisatie id.
 	 *
 	 * @return array The ensure run
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function organisationEntityRun(object $organisationObject, array $run): array {
 		$run['organisationObject'] = $organisationObject;
-		$run['objectData'] = $organisationObject->getObject();
+		$run['objectData'] = $this->organisationDataWithProfile(organisationObject: $organisationObject);
 		$this->logEnsuringOrganisationEntity(run: $run);
 
 		// Get configuration for object updates.
@@ -1213,6 +1164,61 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$run['organizationSchema'] = ($voorzieningenConfig['organisatie_schema'] ?? '');
 		return $run;
 	}//end organisationEntityRun()
+
+	/**
+	 * The organisation profile reader, or null when it cannot be resolved.
+	 *
+	 * @return OrganisationProfileReader|null The reader.
+	 */
+	private function profileReader(): ?OrganisationProfileReader {
+		try {
+			$reader = $this->container->get(OrganisationProfileReader::class);
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if ($reader instanceof OrganisationProfileReader === false) {
+			return null;
+		}
+
+		return $reader;
+	}//end profileReader()
+
+	/**
+	 * Whether organisations resolve to OpenRegister's shared organisation.
+	 *
+	 * @return bool True once the organisation lookup answers the shared projection.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationsAreShared(): bool {
+		return $this->profileReader()?->profileTarget() !== null;
+	}//end organisationsAreShared()
+
+	/**
+	 * An organisation's data with its profile's catalogue facts joined on.
+	 *
+	 * While organisations are this app's own the data comes back as it is. Once
+	 * they resolve to OpenRegister's shared organisation, `status`, the contact
+	 * persons and the other catalogue facts live on the organisation's profile:
+	 * read off the organisation alone, the status was missing and the entity was
+	 * treated as active by default.
+	 *
+	 * @param object $organisationObject The organisation object.
+	 *
+	 * @return array<string, mixed> The organisation's data.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function organisationDataWithProfile(object $organisationObject): array {
+		$data   = $organisationObject->getObject();
+		$reader = $this->profileReader();
+		if ($reader === null) {
+			return $data;
+		}
+
+		return $reader->joinObject(uuid: (string) $organisationObject->getUuid(), data: $data);
+	}//end organisationDataWithProfile()
 
 	/**
 	 * Log the organisatie whose organisation entity is ensured.
@@ -4381,7 +4387,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					'organizationsProcessed' => $syncResults['organizationsProcessed'],
 					'entitiesCreated' => $syncResults['entitiesCreated'],
 					'entitiesUpdated' => $syncResults['entitiesUpdated'],
-					'usersCreated' => $syncResults['usersCreated'],
+					'usersCreated' => ($syncResults['usersCreated'] ?? 0),
 					'errorCount' => count($syncResults['errors']),
 				]
 			);

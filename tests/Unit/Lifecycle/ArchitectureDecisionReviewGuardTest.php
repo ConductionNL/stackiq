@@ -224,6 +224,64 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	}//end testOtherActionsPassWithoutWriting()
 
 	/**
+	 * A superseding decision that is not found, or whose status is not text, is denied.
+	 *
+	 * @return void
+	 */
+	public function testAMissingOrStatuslessSupersedingDecisionIsDenied(): void {
+		$odd = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$odd->method('getObject')->willReturn(['status' => ['accepted']]);
+		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service->method('find')->willReturnCallback(static fn (string $uuid): ?ObjectEntityInterface => $uuid === 'odd' ? $odd : null);
+		$this->container->method('get')->willReturn($service);
+
+		$this->assertFalse(condition: $this->guard()->check(object: ['supersededBy' => 'missing'], action: 'supersede', userId: 'a')->isAllowed());
+		$this->assertFalse(condition: $this->guard()->check(object: ['supersededBy' => 'odd'], action: 'supersede', userId: 'a')->isAllowed());
+	}//end testAMissingOrStatuslessSupersedingDecisionIsDenied()
+
+	/**
+	 * An embedded superseding decision without a status is fetched by its id, uuid or @self.id, trimmed.
+	 *
+	 * @return void
+	 */
+	public function testAnEmbeddedDecisionWithoutStatusIsFetchedByItsId(): void {
+		foreach ([['id' => ' u5 '], ['id' => '', 'uuid' => 'u5'], ['@self' => ['id' => 'u5']]] as $embedded) {
+			$this->setUp();
+			$this->expectFind(uuid: 'u5', status: 'accepted');
+
+			$this->assertTrue(
+				condition: $this->guard()->check(object: ['supersededBy' => $embedded], action: 'supersede', userId: 'a')->isAllowed(),
+				message: (string) json_encode($embedded)
+			);
+		}
+	}//end testAnEmbeddedDecisionWithoutStatusIsFetchedByItsId()
+
+	/**
+	 * A superseding value that names no decision is denied without a request.
+	 *
+	 * @return void
+	 */
+	public function testAValueThatNamesNoDecisionIsDeniedWithoutARequest(): void {
+		$this->container->expects($this->never())->method('get');
+
+		foreach ([42, ['name' => 'no id'], ['id' => '  ']] as $value) {
+			$this->assertFalse(condition: $this->guard()->check(object: ['supersededBy' => $value], action: 'supersede', userId: 'a')->isAllowed());
+		}
+	}//end testAValueThatNamesNoDecisionIsDeniedWithoutARequest()
+
+	/**
+	 * A reviewer that is not text counts as no reviewer.
+	 *
+	 * @return void
+	 */
+	public function testAReviewerThatIsNotTextIsNoReviewer(): void {
+		$denied = $this->guard()->check(object: ['reviewer' => ['bram']], action: 'submit', userId: 'anna');
+
+		$this->assertFalse(condition: $denied->isAllowed());
+		$this->assertSame(expected: 'Name a reviewer before you submit the decision.', actual: $denied->getMessage());
+	}//end testAReviewerThatIsNotTextIsNoReviewer()
+
+	/**
 	 * Make the object service find one decision by uuid in the stackiq register.
 	 *
 	 * @param string $uuid The uuid.

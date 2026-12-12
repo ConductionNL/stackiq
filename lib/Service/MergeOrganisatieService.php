@@ -33,7 +33,7 @@
  * - contactPerson: `organisatie` (scalar) business field.
  * - aanbod/koppeling: `koppeling.aanbieder` (scalar) business field. The
  *   `aanbod` bucket name is the domain umbrella term (see
- *   AanbodController); `koppeling` is the schema that actually carries an
+ *   AanbodService); `koppeling` is the schema that actually carries an
  *   `aanbieder` ownership field pointing at an organisatie.
  * - contract: the `contract` schema has no business-level organisation
  *   field (no `$ref: organisatie` property), so ownership is carried by
@@ -872,10 +872,11 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @param string $uuid The organisation UUID.
 	 *
 	 * @return object|null The ObjectEntity, or null when not found/unresolvable.
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function findOrganisation(string $uuid): ?object {
 		$objectService = $this->getObjectService();
-		$registerId = $this->settingsService->getVoorzieningenRegisterId();
+		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 		$schemaId = $this->settingsService->getSchemaIdForObjectType(objectType: 'organization');
 
 		if ($objectService === null || $registerId === null || $schemaId === null) {

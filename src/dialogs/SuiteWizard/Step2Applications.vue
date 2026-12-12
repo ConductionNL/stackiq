@@ -21,7 +21,7 @@
 			{{
 				t(
 					'stackiq',
-					'Attach the applications that make up this suite. Only applications already in the catalogue can be attached — creating a new application is not part of this wizard.',
+					'Attach the applications that make up this suite. Only applications already in the catalogue can be attached. Creating a new application is not part of this wizard.',
 				)
 			}}
 		</p>

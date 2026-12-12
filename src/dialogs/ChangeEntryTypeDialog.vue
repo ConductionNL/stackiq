@@ -15,7 +15,7 @@
  @spec openspec/changes/archive/2026-11-25-landscape-change-entry-type/specs/entry-type-change/spec.md#requirement-req-etc-002-the-user-sees-what-carries-over-before-confirming
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="t('stackiq', 'Change type')"
 		size="normal"
@@ -92,18 +92,19 @@
 				{{ t('stackiq', 'Change type') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { changeType, droppedRows, previewTypeChange, targetsOf } from '../components/entries/entryTypes.js'
 
 export default {
 	name: 'ChangeEntryTypeDialog',
 
-	components: { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect },
+	components: { NcButton, CnDialog, NcLoadingIcon, NcNoteCard, NcSelect },
 
 	props: {
 		show: { type: Boolean, default: false },

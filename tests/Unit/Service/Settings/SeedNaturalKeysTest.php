@@ -190,4 +190,26 @@ class SeedNaturalKeysTest extends TestCase {
 			)
 		);
 	}//end testDropHeldOnlyTouchesKeyedSeedsOfItsSchema()
+
+	/**
+	 * A count instead of rows, or rows that are neither arrays nor entities,
+	 * hold no key: every seed ships.
+	 *
+	 * @return void
+	 */
+	public function testACountOrScalarRowsHoldNoKey(): void {
+		$config = self::config(objects: [self::seed(code: '5.01.01')]);
+
+		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader->method('getRegisterIdForObjectType')->willReturn(7);
+		$reader->method('getSchemaIdForObjectType')->willReturn(42);
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects->expects($this->once())->method('searchObjects')->willReturn(3);
+		$reader->method('getObjectService')->willReturn($objects);
+
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $reader));
+
+		$scalarRows = $this->reader(stored: ['5.01.01', 42, null]);
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $scalarRows));
+	}//end testACountOrScalarRowsHoldNoKey()
 }//end class

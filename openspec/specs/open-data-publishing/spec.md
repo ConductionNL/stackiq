@@ -94,33 +94,6 @@ the published surface (API, federation, sitemap) sees the same shape.
 - **WHEN** any published entry is read anonymously
 - **THEN** the response carries the configured license, the publisher's public organisation name, and a last-modified timestamp
 
-### Requirement: Legacy @PublicPage read endpoints serve only published data to anonymous callers
-
-The legacy `@PublicPage` read endpoints SHALL serve only published data to
-anonymous callers. The existing `@PublicPage` endpoints on `GebruikController`,
-`AanbodController`, and `AangebodenGebruikController` have an explicit
-anonymous contract under this capability: an unauthenticated caller receives
-only published data, or the documented empty-result envelope where the
-endpoint is inherently organisation-scoped (e.g. `gebruik#getGebruiken`).
-Anonymous responses SHALL never include RBAC-scoped internal data. No new
-`@PublicPage` endpoints SHALL be added by this capability. Authenticated
-behaviour remains governed by `aanbod-listings` and `aangeboden-gebruik-api`.
-
-#### Scenario: Anonymous aanbod listing is published-only
-
-@e2e exclude Anonymous HTTP contract on legacy endpoints; covered by Newman (anonymous vs authenticated response diff).
-
-- **WHEN** an unauthenticated client calls `GET /api/aanbod`
-- **THEN** the response contains only published aanbod entries in the sanitized open-data projection
-
-#### Scenario: Org-scoped gebruik endpoint keeps its explicit empty contract
-
-@e2e exclude Anonymous HTTP contract; covered by Newman.
-
-- **WHEN** an unauthenticated client calls `GET /api/gebruik`
-- **THEN** the documented empty-result envelope is returned (HTTP 200, empty results)
-- **AND** no organisation-scoped gebruik data is disclosed
-
 ### Requirement: Anonymous organisation self-registration is validated, throttled, and moderated
 
 The anonymous organisation self-registration flow SHALL be validated,
@@ -205,7 +178,6 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 
 ### Requirement: Selected entries are published, withdrawn or locked together from the list (REQ-ODP-010)
 
-
 On the Applications and Services lists, a user who selects entries SHALL get a selection bar with the count and the actions Publish, Withdraw, Lock and Delete. Publish and Withdraw SHALL call the publication endpoint once per entry, so its ownership guard runs for each one. The bar SHALL report how many entries succeeded and list the ones refused with the reason. Lock SHALL lock the selected objects through OpenRegister's lock for the chosen duration.
 
 #### Scenario: A supplier publishes three entries
@@ -224,7 +196,6 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 - THEN the three objects are locked and others see them as locked until it expires
 
 ### Requirement: An entry's page publishes or withdraws that entry (REQ-ODP-011)
-
 
 An application's or service's detail page SHALL offer Publish when the entry is not published and Withdraw when it is, in its actions menu, for users the publication endpoint allows. Publish SHALL accept "now" or a date. The page SHALL show the publication state as a badge.
 

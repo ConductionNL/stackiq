@@ -200,4 +200,30 @@ class MergeControllerTest extends TestCase {
 		$this->assertNotNull($actors[0]);
 
 	}//end testExecuteBodiesArePinned()
+
+	/**
+	 * An anonymous caller is answered 401 on both endpoints and no merge is read or run.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsUnauthorized(): void {
+		$mergeService = $this->createMock(MergeOrganisatieService::class);
+		$mergeService->expects($this->never())->method('dryRun');
+		$mergeService->expects($this->never())->method('execute');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+
+		$controller = new MergeController(
+			$this->createMock(IRequest::class),
+			$session,
+			$this->createMock(IGroupManager::class),
+			$mergeService,
+			$this->createMock(LoggerInterface::class)
+		);
+
+		foreach ([$controller->dryRun(uuid: 'org-a', targetUuid: 'org-b'), $controller->execute(uuid: 'org-a', targetUuid: 'org-b')] as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['message' => 'Not logged in'], $response->getData());
+		}
+	}//end testAnAnonymousCallerIsUnauthorized()
 }//end class

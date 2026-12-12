@@ -99,7 +99,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 			->with('OCA\OpenRegister\Service\ObjectService')
 			->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(5);
 
 		$organisation = null;
 		if ($organisationData !== null) {
@@ -159,6 +159,38 @@ class ModuleRegistrationServiceTest extends TestCase {
 		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
 
 	}//end testOrganisationTypeIsWrittenAsRegisteredBy()
+
+	/**
+	 * A shared organisation is read from the register serving it, not the catalogue register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	public function testSharedOrganisationIsReadFromItsOwnRegister(): void {
+		$this->container->method('get')->willReturn($this->objectService);
+		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(40);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(12);
+		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+
+		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
+		$asked = [];
+		$this->objectService->method('find')->willReturnCallback(
+			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation, &$asked) {
+				$asked[] = [$options?->register, $options?->schema];
+				return $organisation;
+			}
+		);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->willReturn($this->createMock(originalClassName: ObjectEntity::class));
+
+		$this->service->handleModuleRegistration($this->module(organisation: 'org-uuid', data: ['name' => 'Mod']));
+
+		$this->assertSame(expected: [[12, 40]], actual: $asked);
+
+	}//end testSharedOrganisationIsReadFromItsOwnRegister()
 
 	/**
 	 * An already correct registeredBy is not saved again.
@@ -227,7 +259,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 	public function testThrowingLookupIsTreatedAsNotFound(): void {
 		$this->container->method('get')->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => 5]);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objectService->method('find')->willThrowException(new RuntimeException('gone'));
 		$this->objectService->expects($this->never())->method('saveObject');
 		$this->logger->expects($this->never())->method('error');
@@ -244,7 +276,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 	public function testUnconfiguredRegisterStops(): void {
 		$this->container->method('get')->willReturn($this->objectService);
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
-		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objectService->expects($this->never())->method('find');
 		$this->logger->expects($this->once())->method('warning')
 			->with(
@@ -300,5 +332,49 @@ class ModuleRegistrationServiceTest extends TestCase {
 		$this->service->handleModuleRegistration($this->module('org-uuid'));
 
 	}//end testFailingSaveIsLogged()
+
+	/**
+	 * An object service that disappears after the organisation lookup stops before saving.
+	 *
+	 * @return void
+	 */
+	public function testObjectServiceGoneBeforeTheSaveStops(): void {
+		$calls = 0;
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use (&$calls): ObjectServiceInterface {
+				$calls++;
+				if ($calls > 1) {
+					throw new RuntimeException('uninstalled');
+				}
+
+				return $this->objectService;
+			}
+		);
+		$this->settings->method('getSchemaIdForObjectType')->willReturn(3);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(5);
+		$organisation = $this->createMock(ObjectEntity::class);
+		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
+		$this->objectService->method('find')->willReturn($organisation);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$errors = [];
+		$this->logger->method('error')->willReturnCallback(
+			function (string $message, array $context = []) use (&$errors): void {
+				$errors[] = [$message, $context];
+			}
+		);
+		$infos = [];
+		$this->logger->method('info')->willReturnCallback(
+			function (string $message) use (&$infos): void {
+				$infos[] = $message;
+			}
+		);
+
+		$this->service->handleModuleRegistration($this->module('org-uuid', ['name' => 'Mod']));
+
+		$this->assertSame(2, $calls);
+		$this->assertSame(['ModuleRegistrationService: Processing module for registeredBy'], $infos);
+		$this->assertSame([['ModuleRegistrationService: Failed to get ObjectService', ['exception' => 'uninstalled']]], $errors);
+
+	}//end testObjectServiceGoneBeforeTheSaveStops()
 
 }//end class

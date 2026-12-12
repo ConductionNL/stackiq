@@ -412,11 +412,12 @@ class GroupHandler {
 	 *
 	 * @return array|null The decoded organisatie object data, or null when
 	 *                    not resolvable
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationData(string $organisationUuid): ?array {
 		$objectService = $this->getObjectService();
 		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-		$registerId = $settingsService->getVoorzieningenRegisterId();
+		$registerId = $settingsService->getRegisterIdForObjectType('organization');
 		$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 		if ($registerId === null || $organisationSchemaId === null) {
@@ -512,7 +513,7 @@ class GroupHandler {
 			}
 
 			// Check for invalid characters.
-			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === true) {
+			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
 				$results['invalid'][] = $groupName;
 				$results['errors'][] = "Group name '{$groupName}' contains invalid characters";
 				continue;

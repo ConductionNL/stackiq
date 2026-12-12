@@ -18,7 +18,6 @@ Contract folder has real FK targets) and teardown deletes everything created.
 | 3. Component + Moduleversie | OR object API | list (non-empty) + create component + create linked moduleversie | 404 invalid schema | — |
 | 4. Contract | OR object API | list + create (refs seeded dienst+gebruik) → read → delete | — | — |
 | 5. Standaard | OR object API (`/standaard` slug) | — | **QUARANTINED 404** (schema not provisioned) | — |
-| 6. Aanbod | `GET /api/aanbod` | 200 paginated envelope | — | public (`@PublicPage`) → 200 empty, not 401 |
 | 7. ArchiMate / AMEF | `GET /api/archimate/export/organization/{uuid}`, `POST /api/archimate/export` | — | **QUARANTINED 500** (org export) + real **400** (bulk export, graceful) | 401 no-auth |
 | 8. Settings & cronjobs | `GET /api/settings`, `/settings/stats`, `/voorzieningen/config`, `/settings/cronjobs`, `/settings/cronjobs/users` | settings/stats/config/cronjobs 200 | cronjobs/users **410 Gone** (deprecated-and-removed) | 401 no-auth on settings + cronjobs |
 | 9. Dashboard & profile | `GET /api/dashboard`, `GET /api/me` | 200 + contract shape | — | 401 no-auth on me |
@@ -67,10 +66,6 @@ the signal to convert it to a happy-path assertion.
 - **Contract** `dienst` and `gebruik` are NOT NULL relation columns, so the
   suite seeds a dienst (with `aanbieder` = the seeded org and `type` as an enum
   array) and a gebruik (with `afnemer` = the seeded org) and references them.
-- **`GET /api/aanbod` is `@PublicPage`** — reachable unauthenticated by design
-  (the public offer catalog). Without an org context it returns **200** with an
-  empty result set, so the authz test asserts the public-but-empty contract
-  rather than a 401.
 
 ## Running
 
@@ -114,7 +109,7 @@ list/object to an **anonymous** request (`200`) — authorization on catalog dat
 is OR's responsibility, not stackiq's. The folder-1 anon test documents
 this honestly rather than asserting a `401` the OR API never returns. The
 stackiq controllers (contactpersonen, settings, cronjobs, me) **are**
-auth-gated and return `401`; `aanbod` is intentionally `@PublicPage`.
+auth-gated and return `401`.
 
 ## Collection variables
 

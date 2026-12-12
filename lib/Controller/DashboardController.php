@@ -130,11 +130,6 @@ class DashboardController extends Controller {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		try {
-			$results = ['results' => []];
-			return new JSONResponse($results);
-		} catch (\Exception $e) {
-			return new JSONResponse(['error' => $e->getMessage()], 500);
-		}
+		return new JSONResponse(['results' => []]);
 	}//end index()
 }//end class

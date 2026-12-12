@@ -338,6 +338,37 @@ class FederationServiceTest extends TestCase {
 	}//end testPullAllPeersRefusesWhenDisabled()
 
 	/**
+	 * Pulling all peers while enabled but without OpenCatalogi refuses, fetches nothing and still reports the pull.
+	 *
+	 * @return void
+	 */
+	public function testPullAllPeersRefusesWithoutOpenCatalogi(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->store['federation_enabled'] = true;
+		$this->store['federation_peers']   = json_encode([self::PEER]);
+		$this->container->expects($this->never())->method('get');
+		$refusal = ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []];
+		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports->expects($this->once())->method('federationPulled')->with($refusal);
+
+		$this->assertSame(expected: $refusal, actual: $this->service(reports: $reports)->pullAllPeers());
+	}//end testPullAllPeersRefusesWithoutOpenCatalogi()
+
+	/**
+	 * A peer without a host is named by its address in the status.
+	 *
+	 * @return void
+	 */
+	public function testAPeerWithoutAHostIsNamedByItsAddress(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->store['federation_peers'] = json_encode(['peer-without-scheme']);
+
+		$peers = $this->service()->getStatus()['peers'];
+
+		$this->assertSame(expected: ['peer-without-scheme'], actual: array_column($peers, 'name'));
+	}//end testAPeerWithoutAHostIsNamedByItsAddress()
+
+	/**
 	 * Pulling one peer refuses while off, without OpenCatalogi, or for a peer
 	 * that is not subscribed, and never reports to integriq.
 	 *
@@ -467,6 +498,37 @@ class FederationServiceTest extends TestCase {
 			actual: $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER)
 		);
 	}//end testPullPeerNeedsTheObjectService()
+
+	/**
+	 * A healthy pull leaves a withdrawn mirror stale: only surviving mirrors lose the flag.
+	 *
+	 * @return void
+	 */
+	public function testAHealthyPullLeavesAWithdrawnMirrorStale(): void {
+		$this->directoryReturning(listing: ['organisation' => 'Peer Gemeente', 'results' => []]);
+		$withdrawn = [
+			'id' => 'm-w',
+			'name' => 'Weg',
+			'_source' => [
+				'instance' => self::PEER,
+				'organisation' => 'Peer Gemeente',
+				'peerEntryId' => 'w',
+				'syncedAt' => '2026-01-01T00:00:00+00:00',
+				'stale' => true,
+				'withdrawn' => true,
+			],
+		];
+		$this->objects = new FakeFederationObjectService(stored: [$withdrawn]);
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertTrue(condition: $result['ok']);
+		$cleared = array_filter(
+			$this->objects->saved,
+			static fn (array $save): bool => ($save['uuid'] === 'm-w' && ($save['object']['_source']['stale'] ?? null) === false)
+		);
+		$this->assertSame(expected: [], actual: $cleared, message: 'a withdrawn mirror stays stale');
+	}//end testAHealthyPullLeavesAWithdrawnMirrorStale()
 
 	/**
 	 * A successful pull saves creates, updates and withdrawals, resets the
@@ -615,6 +677,73 @@ class FederationServiceTest extends TestCase {
 		$this->assertSame(expected: 1, actual: $result['created']);
 		$this->assertSame(expected: '', actual: $this->objects->saved[0]['uuid']);
 	}//end testFailingMirrorSearchMeansNoMirrors()
+	/**
+	 * A container answering the peer catalogue client with something else is treated as no client, without an error.
+	 *
+	 * @return void
+	 */
+	public function testAPeerCatalogClientOfTheWrongTypeIsUnavailable(): void {
+		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container->method('get')->with(PeerCatalogClient::class)->willReturn(new \stdClass());
+		$this->logger->expects($this->never())->method('error');
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertFalse(condition: $result['ok']);
+		$this->assertSame(expected: 'peer catalogue client unavailable', actual: $result['reason']);
+		$state = json_decode($this->store['federation_peer_state'], true);
+		$this->assertSame(expected: 'peer catalogue client unavailable', actual: $state[self::PEER]['lastError']);
+	}//end testAPeerCatalogClientOfTheWrongTypeIsUnavailable()
+
+	/**
+	 * An object service gone after the pull started loads no mirrors: every peer entry is created, nothing is searched.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectServiceGoneMidPullLoadsNoMirrors(): void {
+		$this->directoryReturning(listing: ['results' => [['id' => 'p-1', 'name' => 'A']]]);
+		$this->objects = new FakeFederationObjectService(stored: [
+			['id' => 'm-1', 'name' => 'A', '_source' => ['instance' => self::PEER, 'peerEntryId' => 'p-1', 'stale' => true]],
+		]);
+		$objectServiceCalls = 0;
+		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use (&$objectServiceCalls): object {
+				if ($id === PeerCatalogClient::class) {
+					return $this->peerCatalog;
+				}
+
+				$objectServiceCalls++;
+				if ($objectServiceCalls > 1) {
+					throw new RuntimeException('uninstalled');
+				}
+
+				return $this->objects;
+			}
+		);
+
+		$errors = [];
+		$this->logger->method('error')->willReturnCallback(
+			function (string $message) use (&$errors): void {
+				$errors[] = $message;
+			}
+		);
+
+		$result = $this->service(locator: $this->configuredLocator())->pullPeer(peerUrl: self::PEER);
+
+		$this->assertSame(
+			expected: ['[Federation] ObjectService unavailable', '[Federation] ObjectService unavailable'],
+			actual: $errors,
+			message: 'a missing object service skips the mirror search instead of failing it'
+		);
+		$this->assertSame(
+			expected: ['ok' => true, 'reason' => 'pulled', 'created' => 1, 'updated' => 0, 'withdrawn' => 0, 'stale' => false],
+			actual: $result
+		);
+		$this->assertSame(expected: [], actual: $this->objects->queries);
+		$this->assertSame(expected: [''], actual: array_column($this->objects->saved, 'uuid'));
+		$this->assertSame(expected: 3, actual: $objectServiceCalls);
+	}//end testAnObjectServiceGoneMidPullLoadsNoMirrors()
 }//end class
 
 /**

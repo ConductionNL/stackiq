@@ -248,6 +248,45 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 	}//end testAnUnresolvableSyncLeavesTheSaveIntact()
 
 	/**
+	 * A remapped group that no longer exists is passed over, and a member of
+	 * two remapped groups is synced once.
+	 *
+	 * @return void
+	 */
+	public function testAVanishedGroupIsSkippedAndASharedMemberSyncedOnce(): void {
+		$this->stored['role_mapping'] = json_encode(['Gebruik-raadpleger' => ['Verdwenen']]);
+
+		$result = $this->settings()->updateUserGroupsConfig(['roleMapping' => ['Gebruik-beheerder' => ['Inkoop', 'Beheer']]]);
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: ['ann', 'bob'], actual: $this->synced);
+	}//end testAVanishedGroupIsSkippedAndASharedMemberSyncedOnce()
+
+	/**
+	 * A container that answers something other than the sync is treated as no sync.
+	 *
+	 * @return void
+	 */
+	public function testAContainerAnsweringSomethingElseSyncsNobody(): void {
+		$settings = $this->settings();
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with(RoleGrantSync::class)->willReturn(new \stdClass());
+		$settings = new RoleGroupSettings(
+			config: $this->readProperty(object: $settings, name: 'config'),
+			appManager: $this->createMock(originalClassName: IAppManager::class),
+			groupManager: $this->readProperty(object: $settings, name: 'groupManager'),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			roleGroupMap: $this->readProperty(object: $settings, name: 'roleGroupMap'),
+			container: $container
+		);
+
+		$result = $settings->updateUserGroupsConfig(['roleMapping' => ['Gebruik-beheerder' => ['Inkoop']]]);
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: [], actual: $this->synced);
+	}//end testAContainerAnsweringSomethingElseSyncsNobody()
+
+	/**
 	 * Reads a private property of the settings under test.
 	 *
 	 * @param object $object The object.

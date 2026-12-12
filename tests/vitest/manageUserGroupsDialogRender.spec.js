@@ -115,7 +115,7 @@ describe('ManageUserGroupsDialog rendered', () => {
 		const wrapper = await dialog()
 
 		await wrapper.findAll('button').find((button) => button.text() === 'Cancel').trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('close')).toEqual([[], []])
 		expect(organisatie.updateUserGroups).not.toHaveBeenCalled()

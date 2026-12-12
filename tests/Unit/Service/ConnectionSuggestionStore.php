@@ -46,6 +46,20 @@ final class ConnectionSuggestionStore {
 	public ?\Throwable $saveFailure = null;
 
 	/**
+	 * Uuids whose lookup throws.
+	 *
+	 * @var list<string>
+	 */
+	public array $findFailures = [];
+
+	/**
+	 * Whether OpenRegister hands out no object service.
+	 *
+	 * @var boolean
+	 */
+	public bool $withoutOpenRegister = false;
+
+	/**
 	 * Add an object.
 	 *
 	 * @param string               $uuid   Its uuid.
@@ -70,7 +84,8 @@ final class ConnectionSuggestionStore {
 		$config = $mock->invoke($test, RegisterConfigReaderInterface::class);
 		$config->method('getRegisterIdForObjectType')->willReturn(1);
 		$config->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => ['usage' => 10, 'connection' => 20][$type] ?? null);
-		$config->method('getObjectService')->willReturn($this->objectService(test: $test));
+		$objectService = $this->objectService(test: $test);
+		$config->method('getObjectService')->willReturnCallback(fn (): ?ObjectServiceInterface => $this->withoutOpenRegister === true ? null : $objectService);
 		return $config;
 	}
 
@@ -86,7 +101,7 @@ final class ConnectionSuggestionStore {
 		$service = $mock->invoke($test, ObjectServiceInterface::class);
 		$service->method('find')->willReturnCallback(
 			fn (int|string $id, ?ObjectFindOptions $options = null): ?ObjectEntityInterface
-				=> (isset($this->objects[(string)$id]) && $this->objects[(string)$id]['schema'] === ($options?->schema)) ? self::entity((string)$id, $this->objects[(string)$id]['data']) : null
+				=> in_array((string)$id, $this->findFailures, true) === true ? throw new \RuntimeException('lookup failed') : ((isset($this->objects[(string)$id]) && $this->objects[(string)$id]['schema'] === ($options?->schema)) ? self::entity((string)$id, $this->objects[(string)$id]['data']) : null)
 		);
 		$service->method('searchObjectsPaginated')->willReturnCallback(
 			function (array $query = []): array {

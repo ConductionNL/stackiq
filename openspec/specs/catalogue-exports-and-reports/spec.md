@@ -111,7 +111,6 @@ A Custom reports page at `/reports/custom`, reached from a card on the Reports p
 - **THEN** every row in the file SHALL be a BBN2 application
 
 #### Scenario: Another user's reports stay private
-@e2e exclude Ownership is OpenRegister's; tests/vitest/customReports.spec.js asserts the page keeps only profiles whose owner is the current user and whose register is the catalogue register.
 
 - **GIVEN** two users who each created a report
 - **WHEN** the first user opens `/reports/custom`

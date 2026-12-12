@@ -25,7 +25,7 @@ const stores = vi.hoisted(() => ({
 vi.mock('../../src/store/store.js', () => stores)
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { name: 'NcButton' },
-	NcDialog: { name: 'NcDialog' },
+	CnDialog: { name: 'CnDialog' },
 	NcLoadingIcon: { name: 'NcLoadingIcon' },
 	NcNoteCard: { name: 'NcNoteCard' },
 	NcSelect: { name: 'NcSelect' },
@@ -65,7 +65,7 @@ function stub(name, tag = 'div') {
 }
 
 const stubs = {
-	NcDialog: stub('NcDialog', 'section'),
+	CnDialog: stub('CnDialog', 'section'),
 	NcButton: stub('NcButton', 'button'),
 	NcLoadingIcon: stub('NcLoadingIcon', 'span'),
 	NcNoteCard: stub('NcNoteCard'),

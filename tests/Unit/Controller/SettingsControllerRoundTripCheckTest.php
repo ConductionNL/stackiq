@@ -45,6 +45,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\Stackiq\Controller\SettingsController
+ * @uses \OCA\Stackiq\Service\AppConfigJson
+ * @uses \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
  */
 final class SettingsControllerRoundTripCheckTest extends TestCase {
 

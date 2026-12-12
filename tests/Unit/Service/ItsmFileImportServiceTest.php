@@ -245,6 +245,24 @@ class ItsmFileImportServiceTest extends TestCase {
 	}//end testAFlowThatCannotRunIsRefused()
 
 	/**
+	 * Without PhpSpreadsheet an XLSX file is refused with the advice to save it as CSV.
+	 *
+	 * Runs in its own process, where no other test has loaded PhpSpreadsheet from OpenRegister.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testAnXlsxIsRefusedWithoutPhpSpreadsheet(): void {
+		if (class_exists(ItsmFileImportService::XLSX_READER) === true) {
+			$this->markTestSkipped('PhpSpreadsheet is loaded in this process.');
+		}
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('reading .xlsx needs PhpSpreadsheet, which OpenRegister provides; save the sheet as .csv instead');
+		$this->service(flow: null)->readRows(path: $this->csv(content: "recordId\nA-1\n"), name: 'landscape.xlsx');
+	}//end testAnXlsxIsRefusedWithoutPhpSpreadsheet()
+
+	/**
 	 * An XLSX file gives the value a formula cached, not a recalculated one, and a CSV named .xlsx is not read as CSV.
 	 *
 	 * @return void

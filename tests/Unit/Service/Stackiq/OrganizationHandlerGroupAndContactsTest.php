@@ -311,13 +311,16 @@ class OrganizationHandlerGroupAndContactsTest extends TestCase {
 			}
 		);
 		$this->groupManager->expects($this->once())->method('createGroup')->with('acme_b.v_2')->willReturn($group);
+		// The catalogue register (5) and the organisation's own register (7)
+		// differ on the shared organisation: the save goes where the schema lives.
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(6);
 		$this->objectService->expects($this->once())->method('saveObject')
 			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
 				'object' => ['beoordeling' => 'Actief', 'name' => ' Acme  B.V ', 'group' => 'acme_b.v_2'],
 				'extend' => [],
-				'register' => 5,
+				'register' => 7,
 				'schema' => 6,
 				'uuid' => 'org-uuid',
 			]))
@@ -338,7 +341,8 @@ class OrganizationHandlerGroupAndContactsTest extends TestCase {
 		$group = $this->createMock(IGroup::class);
 		$group->method('getGID')->willReturn('organization');
 		$this->groupManager->method('createGroup')->willReturn($group);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(null);
 		$this->objectService->expects($this->once())->method('saveObject')
 			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
 				'object' => ['beoordeling' => 'actief', 'group' => 'organization'],

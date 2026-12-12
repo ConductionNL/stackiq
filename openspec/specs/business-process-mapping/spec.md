@@ -24,7 +24,6 @@ Stackiq SHALL offer a Processes page at `/processen` (page `Processen`) over the
 - **AND** the Processes page SHALL list the process with status draft
 
 #### Scenario: Another municipality does not see the process
-@e2e exclude The CI instance has one organisation; tests/Unit/Settings/ProcessMappingRegisterShapeTest.php asserts that the read rules of process and processStep match on _organisation, as usage does.
 
 - **GIVEN** a process of municipality A
 - **WHEN** a user of municipality B opens the Processes page
@@ -43,7 +42,6 @@ A step SHALL hold a list of `usage` objects: the organisation's applications in 
 - **AND** choosing the row SHALL open the step page
 
 #### Scenario: A hidden usage is counted, not dropped
-@e2e exclude Needs two organisations with different rights; tests/vitest/processStepUsages.spec.js asserts that two stored usage uuids with one returned object give the notice "1 linked application is not visible to you".
 
 - **GIVEN** a step linked to two usages, one of which the reader may not read
 - **WHEN** the reader opens the step page
@@ -109,7 +107,6 @@ The `process` status SHALL move through transitions declared as `x-openregister-
 - **THEN** every `from` and `to` value SHALL be a status enum value
 
 #### Scenario: A process points at its GEMMA reference process
-@e2e exclude The CI instance runs without a GEMMA import; tests/Unit/Settings/ProcessMappingRegisterShapeTest.php asserts that referenceProcess is a related element filtered on type BusinessProcess.
 
 - **GIVEN** an imported GEMMA model with the process Bedrijfsproces Behandelen vergunningaanvraag
 - **WHEN** an information manager picks it as the reference process of their process

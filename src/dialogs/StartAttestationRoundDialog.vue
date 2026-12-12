@@ -15,7 +15,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Start confirmation round')"
 		size="normal"
 		@closing="close">
@@ -96,17 +96,17 @@
 				{{ t('stackiq', 'Start round') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -121,7 +121,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,

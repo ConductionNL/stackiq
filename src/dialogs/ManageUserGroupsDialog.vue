@@ -20,7 +20,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Manage User Groups')"
 		size="normal"
 		@closing="$emit('close')">
@@ -63,15 +63,15 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcLoadingIcon,
 } from '@nextcloud/vue'
 import { useOrganisatieStore } from '../store/modules/organisatie.js'
@@ -82,7 +82,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 	},
 

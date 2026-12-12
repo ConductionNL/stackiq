@@ -451,6 +451,54 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 	}//end testDisableWithoutUsernameThrows()
 
 	/**
+	 * Without OpenRegister nothing can be enabled either.
+	 *
+	 * @return void
+	 */
+	public function testEnableWithoutOpenRegisterThrows(): void {
+		$this->openRegisterEnabled = false;
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->expectExceptionMessage('ObjectService not available');
+		try {
+			$this->service()->enableUserForContactpersoon('cp-1');
+		} finally {
+			$this->assertSame(['ContactpersoonService: Failed to enable user for contactpersoon'], $this->messages('error'));
+		}
+	}//end testEnableWithoutOpenRegisterThrows()
+
+	/**
+	 * Disabling stops with its own message on a missing contact person or an unknown user.
+	 *
+	 * @return void
+	 */
+	public function testDisableRefusesWhatItCannotResolve(): void {
+		$this->objectService->method('find')->willReturnCallback(
+			fn (string $id): ?ObjectEntityInterface => match ($id) {
+				'missing' => null,
+				'unknown-user' => $this->entity(['username' => 'ghost@example.nl']),
+			}
+		);
+		$service = $this->service();
+
+		$failures = [];
+		foreach (['missing', 'unknown-user'] as $id) {
+			try {
+				$service->disableUserForContactpersoon($id);
+				$failures[] = 'no exception';
+			} catch (\Exception $e) {
+				$failures[] = $e->getMessage();
+			}
+		}
+
+		$this->assertSame(['Contactpersoon not found', 'User not found in Nextcloud'], $failures);
+		$this->assertSame(
+			['ContactpersoonService: Failed to disable user for contactpersoon', 'ContactpersoonService: Failed to disable user for contactpersoon'],
+			$this->messages('error')
+		);
+	}//end testDisableRefusesWhatItCannotResolve()
+
+	/**
 	 * Bulk user info reads each contact person from the configured register
 	 * and reports its user, groups, state and last login.
 	 *

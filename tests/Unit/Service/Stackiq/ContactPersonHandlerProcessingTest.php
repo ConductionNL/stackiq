@@ -45,6 +45,7 @@ use RuntimeException;
  * when OpenRegister's object service cannot be resolved.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerProcessingTest extends TestCase {
 

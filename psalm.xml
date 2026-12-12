@@ -123,7 +123,6 @@
                 <referencedClass name="OCA\OpenRegister\Db\Organisation"/>
                 <referencedClass name="OCA\OpenRegister\Db\OrganisationMapper"/>
                 <referencedClass name="OCA\OpenRegister\Service\OrganisationService"/>
-                <referencedClass name="OCA\OpenRegister\Event\UserProfileUpdatedEvent"/>
                 <referencedClass name="OCA\OpenRegister\Event\ObjectLockedEvent"/>
                 <referencedClass name="OCA\OpenRegister\Event\ObjectUnlockedEvent"/>
                 <referencedClass name="OCA\OpenRegister\Event\ObjectRevertedEvent"/>

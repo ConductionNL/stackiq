@@ -9,7 +9,7 @@
   - @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('stackiq', 'Remove peer?')"
 		size="small"
 		data-testid="peer-remove-dialog"
@@ -30,12 +30,13 @@
 				{{ t('stackiq', 'Remove peer') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 
 /**
@@ -45,7 +46,7 @@ import { defineComponent } from 'vue'
  */
 export default defineComponent({
 	name: 'RemovePeerDialog',
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 	props: {
 		/** The peer row: url, and name when the peer has one. */
 		peer: {

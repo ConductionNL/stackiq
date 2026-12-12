@@ -41,7 +41,7 @@ The documents are fetched from your own instance with your session and shown by 
 
 ## The hand-written endpoint descriptions
 
-`GET /apps/stackiq/api/views/docs` and `GET /apps/stackiq/api/aangeboden-gebruik/docs` still answer with their hand-written description, for the integrations that read them. Both now carry a `documentation` entry with the page (`/apps/stackiq/api-docs`) and the OpenAPI document (`/apps/stackiq/api/openapi.json`). New integrations use the OpenAPI document.
+`GET /apps/stackiq/api/views/docs` still answers with its hand-written description, for the integrations that read it. It carries a `documentation` entry with the page (`/apps/stackiq/api-docs`) and the OpenAPI document (`/apps/stackiq/api/openapi.json`). New integrations use the OpenAPI document.
 
 ## Screenshot
 

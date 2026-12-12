@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use OCA\Stackiq\Listener\McpToolProvidersListener;
+use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 
 /**
@@ -165,7 +166,10 @@ class Application extends App implements IBootstrap {
 					appName: $appId,
 					request: $container->get('OCP\\IRequest'),
 					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine')
+					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+					// Without the guard the controller refuses every caller
+					// (403), the admin included: it fails closed by design.
+					accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
 				);
 			}
 		);
@@ -377,6 +381,11 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(
 			event: RegisterMcpToolProvidersEvent::class,
 			listener: McpToolProvidersListener::class
+		);
+		// OpenRegister asks which shared organisations this app publishes (REQ-ORP-108).
+		$context->registerEventListener(
+			event: 'OCA\\OpenRegister\\Event\\OrganisationPublicationRequestedEvent',
+			listener: OrganisationPublicationListener::class
 		);
 	}//end registerMcpToolProvider()
 }//end class

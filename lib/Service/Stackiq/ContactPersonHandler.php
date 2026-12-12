@@ -26,6 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Organisation\NewOrganisation;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\OrganisationSlug;
 use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
@@ -92,6 +93,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param IConfig $config Config interface.
 	 * @param RoleGroupMap|null $roleGroupMap The catalogue role map; null reads it from the same app config.
 	 * @param ContactPersonEmail|null $contactPersonEmail Resolves the email address from the linked Nextcloud contact.
+	 * @param PortalSignIn|null $portalSignIn The portal account and first-password link of a new contact; null gives neither.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
@@ -107,6 +109,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		private readonly IConfig $config,
 		?RoleGroupMap $roleGroupMap = null,
 		private readonly ?ContactPersonEmail $contactPersonEmail = null,
+		private readonly ?PortalSignIn $portalSignIn = null,
 	) {
 		$this->roleGroupMap = $roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
 	}//end __construct()
@@ -185,15 +188,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			}
 		}
 
-		// Strategy 4: timestamp fallback.
-		$username = 'user' . time();
-		if ($this->isValidUsername(username: $username) === true) {
-			return $username;
-		}
-
-		// If all strategies fail, log error and return empty string.
-		$this->_logger->error('All username generation strategies failed', ['contactData' => $contactData]);
-		return '';
+		// Strategy 4: timestamp fallback ('user' plus digits is always a valid username).
+		return 'user' . time();
 	}//end generateUsernameFromContactData()
 
 	/**
@@ -285,16 +281,6 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 		if (strlen($sanitized) > 64) {
 			return "The email address \"{$email}\" is too long to be used as a username (maximum 64 characters).";
-		}
-
-		// Validate the sanitized result has no remaining invalid characters.
-		$invalidChars = preg_replace(pattern: '/[a-z0-9._@\-]/', replacement: '', subject: $sanitized);
-		if (empty($invalidChars) === false) {
-			$uniqueChars = implode(
-				separator: ' ',
-				array: array_unique(str_split($invalidChars)),
-			);
-			return "Invalid username characters: {$uniqueChars}.";
 		}
 
 		return null;
@@ -590,6 +576,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				}
 
 				$contactPersonObject->setObject($objectData);
+
+				$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
 
 				// Send user creation email.
 				$this->_logger->info(
@@ -1007,6 +995,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param string $organizationId The organization ID
 	 *
 	 * @return \OCP\IGroup|null The organization group or null if not found
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
 		try {
@@ -1018,7 +1007,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get register and schema IDs dynamically from configuration.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {
@@ -1215,23 +1204,11 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					$accountManager = $this->_container->get('OCP\Accounts\IAccountManager');
 					$account = $accountManager->getAccount($user);
 
-					// Try to set the role property.
+					// IAccount::getProperty() never returns null: a missing property
+					// throws PropertyDoesNotExistException, handled by the catch below.
 					$roleProperty = $account->getProperty(\OCP\Accounts\IAccountManager::PROPERTY_ROLE);
-					if ($roleProperty === null) {
-						// Property doesn't exist, create it.
-						$account->setProperty(
-							\OCP\Accounts\IAccountManager::PROPERTY_ROLE,
-							$role,
-							\OCP\Accounts\IAccountManager::SCOPE_LOCAL,
-							\OCP\Accounts\IAccountManager::NOT_VERIFIED
-						);
-						$accountManager->updateAccount($account);
-					}
-
-					if ($roleProperty !== null) {
-						$roleProperty->setValue($role);
-						$accountManager->updateAccount($account);
-					}
+					$roleProperty->setValue($role);
+					$accountManager->updateAccount($account);
 				} catch (\Exception $e) {
 					// Fallback: store functie in user config if AccountManager fails.
 					$this->config->setUserValue($userId, 'core', 'role', $role);
@@ -1540,6 +1517,30 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end getUserManager()
 
 	/**
+	 * Give a new contact a portal account on the sign-in portal, scoped to
+	 * their organisation. A refusal is logged by PortalSignIn and never stops
+	 * the account creation.
+	 *
+	 * @param IUser $user             The new user.
+	 * @param mixed $organizationUuid The contact's organisation; anything but a uuid string gives no account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
+	 */
+	private function grantPortalAccount(IUser $user, mixed $organizationUuid): void {
+		if ($this->portalSignIn === null || is_string($organizationUuid) === false || $organizationUuid === '' || $this->portalSignIn->portal() === '') {
+			return;
+		}
+
+		$this->portalSignIn->grantAccount(
+			user: $user,
+			organisationUuid: $organizationUuid,
+			organisationType: $this->getOrganizationType(organizationId: $organizationUuid)
+		);
+	}//end grantPortalAccount()
+
+	/**
 	 * Gets the organization type for a given organization ID
 	 *
 	 * @param string $organizationId The organization ID
@@ -1641,6 +1642,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param array $objectData The contact person data
 	 *
 	 * @return void
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 
@@ -1661,6 +1664,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				'voornaam' => $objectData['voornaam'] ?? '',
 				'achternaam' => $objectData['achternaam'] ?? '',
 				'roles' => $objectData['roles'] ?? [],
+				'passwordResetUrl' => ($this->portalSignIn?->firstPasswordUrl(user: $user) ?? ''),
 			];
 
 			// Get organization data if available.
@@ -1671,7 +1675,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					$objectService = $this->getObjectService();
 					// Get register and schema IDs dynamically from configuration.
 					$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-					$registerId = $settingsService->getVoorzieningenRegisterId();
+					$registerId = $settingsService->getRegisterIdForObjectType('organization');
 					$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 					if ($registerId === null || $organisationSchemaId === false) {
@@ -2061,6 +2065,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user should be added to the organization
 	 * @spec   openspec/specs/sc-handlers/spec.md
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function shouldAddContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
@@ -2079,7 +2084,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get the organization object.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {
@@ -2139,6 +2144,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return bool True if the user was successfully added
 	 * @spec   openspec/specs/sc-handlers/spec.md
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function addContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
@@ -2165,7 +2171,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// Get the organization object.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getVoorzieningenRegisterId();
+			$registerId = $settingsService->getRegisterIdForObjectType('organization');
 			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
 			if ($registerId === null || $organisationSchemaId === false) {

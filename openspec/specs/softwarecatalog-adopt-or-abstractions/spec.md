@@ -73,7 +73,7 @@ Stackiq MUST resolve register / schema IDs via `OCA\OpenRegister\Service\Registe
 - `lib/Service/GebruikSyncService.php`
 - `lib/Service/OrganizationSyncService.php`
 - `lib/Service/ViewService.php`
-- `lib/EventListener/UserProfileUpdatedEventListener.php`
+- `lib/EventListener/UserChangedContactSyncListener.php`
 
 Non-register `getValueString` calls (sync intervals, retry policy,
 feature flags) MUST remain on `IAppConfig`.

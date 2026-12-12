@@ -9,7 +9,7 @@
   - @spec openspec/specs/platform-properties/spec.md#requirement-another-system-is-notified-when-a-catalogue-entry-changes-req-plat-005
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="webhook ? t('stackiq', 'Edit webhook') : t('stackiq', 'Add webhook')"
 		size="small"
 		@closing="$emit('close')">
@@ -45,16 +45,17 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 
 export default {
 	name: 'EditWebhookModal',
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcTextField },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcTextField },
 	props: {
 		/** The webhook to edit (with its chosen events as `eventIds`), or null to add one. */
 		webhook: {

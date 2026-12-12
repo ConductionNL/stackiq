@@ -584,4 +584,64 @@ class CmdbWorkbookReaderLogicTest extends TestCase {
 		$this->assertSame(1, CmdbWorkbookReader::lastReadableRow(limit: 0));
 		$this->assertSame(1, CmdbWorkbookReader::lastReadableRow(limit: -5));
 	}//end testTheLastReadableRow()
+
+	/**
+	 * A file that is no ZIP package cannot be copied with blanked parts: NOT_XLSX.
+	 *
+	 * @return void
+	 */
+	public function testABlankedCopyOfAFileThatIsNoPackageIsNotXlsx(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'stackiq-not-zip-');
+		file_put_contents($path, 'APPID;Applicatie Naam');
+		$blankedCopy = new \ReflectionMethod(CmdbWorkbookReader::class, 'blankedCopy');
+
+		try {
+			$blankedCopy->invoke(null, $path, ['xl/worksheets/sheet2.xml']);
+			$this->fail('NOT_XLSX expected');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::NOT_XLSX, $e->getErrorCode());
+			$this->assertSame('The ZIP package cannot be opened', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}//end testABlankedCopyOfAFileThatIsNoPackageIsNotXlsx()
+
+	/**
+	 * A file that cannot be read cannot be copied for reading: NOT_XLSX.
+	 *
+	 * @return void
+	 */
+	public function testAFileThatCannotBeCopiedIsNotXlsx(): void {
+		$temporaryCopy = new \ReflectionMethod(CmdbWorkbookReader::class, 'temporaryCopy');
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $message) use (&$warnings): bool {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$temporaryCopy->invoke(null, sys_get_temp_dir() . '/stackiq-no-such-workbook-' . bin2hex(random_bytes(6)) . '.xlsx');
+			$this->fail('NOT_XLSX expected');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::NOT_XLSX, $e->getErrorCode());
+			$this->assertSame('The workbook cannot be copied for reading', $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertCount(1, $warnings, 'copy() warned about the missing file');
+	}//end testAFileThatCannotBeCopiedIsNotXlsx()
+
+	/**
+	 * A spreadsheet object without a calendar uses the 1900 date system.
+	 *
+	 * @return void
+	 */
+	public function testASpreadsheetWithoutACalendarIsNot1904(): void {
+		$usesDate1904 = new \ReflectionMethod(CmdbWorkbookReader::class, 'usesDate1904');
+
+		$this->assertFalse($usesDate1904->invoke(null, new \stdClass()));
+	}//end testASpreadsheetWithoutACalendarIsNot1904()
 }//end class

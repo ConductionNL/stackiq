@@ -44,6 +44,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * Entity rows in the contact link refresh.
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 
 	/**
@@ -151,7 +152,7 @@ final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 
-		(new ReflectionMethod($job, 'refreshOne'))->invoke($job, $objects, $row, 3, 9, 'organisatie');
+		(new ReflectionMethod($job, 'refreshOne'))->invoke($job, $objects, $row, ['register' => 3, 'schema' => 9, 'onProfile' => false], 'organisatie');
 	}//end refresh()
 
 	/**

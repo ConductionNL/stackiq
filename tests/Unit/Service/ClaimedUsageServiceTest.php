@@ -54,6 +54,20 @@ class ClaimedUsageServiceTest extends TestCase {
 
 	private ?string $activeOrg = self::SUPPLIER;
 
+	/**
+	 * The usage register configuration the settings hand back.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $config = ['register' => 2, 'gebruik_schema' => 10];
+
+	/**
+	 * The installed apps.
+	 *
+	 * @var list<string>
+	 */
+	private array $apps = ['openregister'];
+
 	private ClaimedUsageService $service;
 
 	/**
@@ -66,7 +80,7 @@ class ClaimedUsageServiceTest extends TestCase {
 
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
-		$settings->method('getVoorzieningenConfig')->willReturn(['register' => 2, 'gebruik_schema' => 10]);
+		$settings->method('getVoorzieningenConfig')->willReturnCallback(fn (): array => $this->config);
 
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('carla');
@@ -74,7 +88,7 @@ class ClaimedUsageServiceTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 
 		$appManager = $this->createMock(IAppManager::class);
-		$appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$appManager->method('getInstalledApps')->willReturnCallback(fn (): array => $this->apps);
 
 		$organisations = $this->createMock(OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturnCallback(
@@ -282,4 +296,104 @@ class ClaimedUsageServiceTest extends TestCase {
 		self::assertSame(['status' => 'no_organisation'], $this->service->answer(uuid: 'usage-1', answer: 'accepted'));
 
 	}//end testRefusalsAndFailures()
+
+	/**
+	 * Without a configured usage register the list and the answer are unavailable, and nothing is searched.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredRegisterIsUnavailable(): void {
+		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->config = ['register' => 2, 'gebruik_schema' => ''];
+		self::assertSame(['status' => 'unavailable', 'organisation' => self::SUPPLIER, 'results' => []], $this->service->claimed());
+
+		$this->config = ['gebruik_schema' => 10];
+		self::assertSame(['status' => 'unavailable'], $this->service->answer(uuid: 'usage-1', answer: 'accepted'));
+
+	}//end testAnUnconfiguredRegisterIsUnavailable()
+
+	/**
+	 * Without OpenRegister installed an answer is unavailable before any lookup.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWithoutOpenRegisterIsUnavailable(): void {
+		$this->apps = [];
+		$this->objectService->expects($this->never())->method('find');
+
+		self::assertSame(['status' => 'unavailable'], $this->service->answer(uuid: 'usage-1', answer: 'declined'));
+
+	}//end testAnAnswerWithoutOpenRegisterIsUnavailable()
+
+	/**
+	 * A usage OpenRegister cannot find (it throws) is not found, and nothing is saved.
+	 *
+	 * @return void
+	 */
+	public function testAUsageThatCannotBeReadIsNotFound(): void {
+		$this->objectService->method('find')->willThrowException(new RuntimeException('no such object'));
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		self::assertSame(['status' => 'not_found'], $this->service->answer(uuid: 'usage-1', answer: 'accepted'));
+
+	}//end testAUsageThatCannotBeReadIsNotFound()
+
+	/**
+	 * Entity rows are read through the entity; scalar relations show as their value, other shapes as empty,
+	 * and rows that are neither an entity nor an array are dropped.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAndScalarRelationsAreListed(): void {
+		$entity = $this->createMock(ObjectEntity::class);
+		$entity->method('getObject')->willReturn(
+			[
+				'provider' => self::SUPPLIER,
+				'consumer' => 'org-zuiddrecht',
+				'module' => 42,
+				'moduleVersion' => null,
+				'@self' => ['created' => '2026-11-02T08:00:00+00:00'],
+			]
+		);
+		$entity->method('getUuid')->willReturn('usage-entity');
+		$entity->method('getOrganisation')->willReturn(self::CLAIMANT);
+
+		$this->objectService->method('searchObjectsPaginated')->willReturn(
+			[
+				'results' => [
+					$entity,
+					'not a row',
+					['provider' => ['id' => ''], '@self' => ['id' => 'no-provider', 'organisation' => self::CLAIMANT]],
+					['provider' => self::SUPPLIER, 'module' => ['title' => 'By title'], '@self' => ['organisation' => self::CLAIMANT], 'id' => 'data-id'],
+				],
+			]
+		);
+
+		self::assertSame(
+			[
+				'status' => 'ok',
+				'organisation' => self::SUPPLIER,
+				'results' => [
+					[
+						'id' => 'usage-entity',
+						'organisation' => 'org-zuiddrecht',
+						'module' => '42',
+						'moduleVersion' => '',
+						'claimedAt' => '2026-11-02T08:00:00+00:00',
+					],
+					[
+						'id' => 'data-id',
+						'organisation' => '',
+						'module' => 'By title',
+						'moduleVersion' => '',
+						'claimedAt' => '',
+					],
+				],
+			],
+			$this->service->claimed()
+		);
+
+	}//end testEntityRowsAndScalarRelationsAreListed()
 }//end class

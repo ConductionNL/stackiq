@@ -793,4 +793,147 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 
 	}//end check()
 
+	/**
+	 * Run the event path for one contact and return the stats.
+	 *
+	 * @param array $object The contact data.
+	 * @param array $plan   The doubles' answers.
+	 *
+	 * @return array
+	 */
+	private function runEvent(array $object, array $plan): array {
+		$this->plan  = [...['find' => [], 'save' => [], 'org' => []], ...$plan];
+		$this->trace = [];
+		return $this->service()->processSpecificContactPerson(contactObject: $this->entity(object: $object, uuid: 'c-e'));
+
+	}//end runEvent()
+
+	/**
+	 * The calls in the trace with the given name.
+	 *
+	 * @param string $name The call name.
+	 *
+	 * @return array<int, array>
+	 */
+	private function calls(string $name): array {
+		return array_values(array: array_filter(array: $this->trace, callback: fn (array $call) => $call[0] === $name));
+
+	}//end calls()
+
+	/**
+	 * A contact without an organisation reference ends before any lookup and is not counted.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathStopsWithoutAnOrganisation(): void {
+		$stats = $this->runEvent(object: ['email' => 'e@x.nl'], plan: []);
+
+		self::assertSame(expected: 0, actual: $stats['contactPersonsProcessed']);
+		self::assertSame(expected: [], actual: $stats['errors']);
+		self::assertSame(expected: [], actual: $this->calls(name: 'mapper.findByUuid'));
+		self::assertCount(expectedCount: 1, haystack: $this->calls(name: 'log.warning'));
+		self::assertStringContainsString(needle: 'no organization reference', haystack: $this->calls(name: 'log.warning')[0][1]);
+
+	}//end testTheEventPathStopsWithoutAnOrganisation()
+
+	/**
+	 * A contact that already has a username is counted but gets no new account.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathLeavesAContactWithAUsername(): void {
+		$plan  = ['org' => [self::organisation(active: true)], 'user' => $this->user(uid: 'x')];
+		$stats = $this->runEvent(object: ['organization' => 'org-e', 'username' => 'jan'], plan: $plan);
+
+		self::assertSame(expected: 1, actual: $stats['contactPersonsProcessed']);
+		self::assertSame(expected: 0, actual: $stats['usersCreated']);
+		self::assertSame(expected: [], actual: $this->calls(name: 'mapper.findByUuid'));
+		self::assertSame(expected: [], actual: $this->calls(name: 'handler.createUserAccount'));
+		self::assertSame(expected: [], actual: $this->calls(name: 'objects.saveObject'));
+
+	}//end testTheEventPathLeavesAContactWithAUsername()
+
+	/**
+	 * A new account for an active organisation is written back to the contact, joined to
+	 * the organisation entity and made the contact's owner.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathStoresTheNewAccount(): void {
+		$plan  = [
+			'org'    => [self::organisation(active: true)],
+			'user'   => $this->user(uid: 'u-9'),
+			'first'  => true,
+			'config' => ['register' => 'reg-v', 'contactpersoon_schema' => 'cp-schema'],
+		];
+		$stats = $this->runEvent(object: ['organization' => 'org-e', 'email' => 'e@x.nl', 'naam' => 'Eva'], plan: $plan);
+
+		self::assertSame(expected: 1, actual: $stats['contactPersonsProcessed']);
+		self::assertSame(expected: 1, actual: $stats['usersCreated']);
+		self::assertSame(expected: [], actual: $stats['errors']);
+		self::assertSame(expected: ['handler.createUserAccount', 'c-e', true], actual: $this->calls(name: 'handler.createUserAccount')[0]);
+
+		$saves = $this->calls(name: 'objects.saveObject');
+		self::assertNotEmpty(actual: $saves);
+		$first = $saves[0][1];
+		self::assertSame(expected: ['email' => 'e@x.nl', 'naam' => 'Eva', 'username' => 'u-9'], actual: $first['object']);
+		self::assertFalse(condition: $first['_rbac']);
+		self::assertFalse(condition: $first['_multitenancy']);
+
+		$joined = array_column(array: $this->calls(name: 'handler.addUserToOrganizationEntity'), column_key: 1);
+		self::assertSame(expected: [['c-e', 'u-9', 'org-e']], actual: $joined);
+		self::assertGreaterThanOrEqual(expected: 2, actual: count(value: $saves), message: 'the owner update saves the contact again');
+
+	}//end testTheEventPathStoresTheNewAccount()
+
+	/**
+	 * A failing write-back of the username is logged, and the account is still joined and counted.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathKeepsTheAccountWhenTheWriteBackFails(): void {
+		$plan  = ['org' => [self::organisation(active: true)], 'user' => $this->user(uid: 'u-8'), 'save' => [new \RuntimeException('listener broke')]];
+		$stats = $this->runEvent(object: ['organization' => 'org-e', 'email' => 'e@x.nl'], plan: $plan);
+
+		self::assertSame(expected: 1, actual: $stats['usersCreated']);
+		self::assertSame(expected: [], actual: $stats['errors']);
+		$warnings = array_column(array: $this->calls(name: 'log.warning'), column_key: 1);
+		self::assertContains(needle: '[EVENT] Failed to save username to contact object (user was created)', haystack: $warnings);
+		self::assertCount(expectedCount: 1, haystack: $this->calls(name: 'handler.addUserToOrganizationEntity'));
+
+	}//end testTheEventPathKeepsTheAccountWhenTheWriteBackFails()
+
+	/**
+	 * A failure while deciding on the account is logged and the contact still counts as processed.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathLogsAFailingAccountStep(): void {
+		$plan  = ['org' => [self::organisation(active: new \RuntimeException('db gone'))]];
+		$stats = $this->runEvent(object: ['organization' => 'org-e', 'email' => 'e@x.nl'], plan: $plan);
+
+		self::assertSame(expected: 1, actual: $stats['contactPersonsProcessed']);
+		self::assertSame(expected: 0, actual: $stats['usersCreated']);
+		self::assertSame(expected: [], actual: $stats['errors']);
+		$errors = $this->calls(name: 'log.error');
+		self::assertSame(expected: '[EVENT] User creation failed for contact', actual: $errors[0][1]);
+		self::assertSame(expected: 'db gone', actual: $errors[0][2]['error']);
+		self::assertSame(expected: [], actual: $this->calls(name: 'handler.createUserAccount'));
+
+	}//end testTheEventPathLogsAFailingAccountStep()
+
+	/**
+	 * A failing settings read ends the event with the error in the stats.
+	 *
+	 * @return void
+	 */
+	public function testTheEventPathReportsAFailingConfig(): void {
+		$stats = $this->runEvent(object: ['organization' => 'org-e'], plan: ['config' => new \RuntimeException('no config')]);
+
+		self::assertSame(expected: 0, actual: $stats['contactPersonsProcessed']);
+		self::assertSame(expected: ['no config'], actual: $stats['errors']);
+		self::assertSame(expected: 'no config', actual: $this->calls(name: 'log.error')[0][2]['exception']);
+
+	}//end testTheEventPathReportsAFailingConfig()
+
 }//end class

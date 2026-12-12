@@ -135,6 +135,41 @@ final class AccessReviewControllerTest extends TestCase {
 	private bool $groupsFail = false;
 
 	/**
+	 * Whether reading the caller's groups answers something other than a list.
+	 *
+	 * @var bool
+	 */
+	private bool $groupsNotAList = false;
+
+	/**
+	 * A count the contact person search answers instead of rows, if set.
+	 *
+	 * @var int|null
+	 */
+	private ?int $searchCount = null;
+
+	/**
+	 * Object types whose schema is not configured while the rest is.
+	 *
+	 * @var list<string>
+	 */
+	private array $unconfiguredTypes = [];
+
+	/**
+	 * Whether OpenRegister hands out an object service.
+	 *
+	 * @var boolean
+	 */
+	private bool $hasObjectService = true;
+
+	/**
+	 * The stored type of the reviewed organisation.
+	 *
+	 * @var mixed
+	 */
+	private mixed $organisationType = 'Municipality';
+
+	/**
 	 * OpenRegister's object service.
 	 *
 	 * @var ObjectServiceInterface&MockObject
@@ -184,9 +219,13 @@ final class AccessReviewControllerTest extends TestCase {
 		$groupManager->method('isAdmin')->willReturnCallback(fn (string $uid): bool => in_array($uid, $this->groups['admin'], true));
 		$groupManager->method('get')->willReturnCallback(fn (string $gid): ?IGroup => $this->group(gid: $gid));
 		$groupManager->method('getUserGroups')->willReturnCallback(
-			function (IUser $user): array {
+			function (IUser $user): ?array {
 				if ($this->groupsFail === true) {
 					throw new RuntimeException('directory down');
+				}
+
+				if ($this->groupsNotAList === true) {
+					return null;
 				}
 
 				$mine = [];
@@ -216,7 +255,7 @@ final class AccessReviewControllerTest extends TestCase {
 
 		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
-			fn (): array => array_map(
+			fn (): array|int => $this->searchCount ?? array_map(
 				fn (string $id): ObjectEntityInterface => $this->entity(id: $id, data: $this->contactPersons[$id]),
 				array_keys($this->contactPersons)
 			)
@@ -224,11 +263,15 @@ final class AccessReviewControllerTest extends TestCase {
 		$this->objectService->method('find')->willReturnCallback(
 			function (int|string $id, ...$rest): ?ObjectEntityInterface {
 				if ($id === self::ORG) {
-					return $this->entity(id: self::ORG, data: ['type' => 'Municipality']);
+					return $this->entity(id: self::ORG, data: ['type' => $this->organisationType]);
 				}
 
 				if (isset($this->contactPersons[$id]) === true) {
 					return $this->entity(id: (string) $id, data: $this->contactPersons[$id]);
+				}
+
+				if ($id === 'cp-unknown-to-openregister') {
+					throw new \OCP\AppFramework\Db\DoesNotExistException('Object not found');
 				}
 
 				return null;
@@ -251,10 +294,12 @@ final class AccessReviewControllerTest extends TestCase {
 		);
 
 		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
-		$registerConfig->method('getObjectService')->willReturn($this->objectService);
+		$registerConfig->method('getObjectService')->willReturnCallback(
+			fn (): ?ObjectServiceInterface => $this->hasObjectService === true ? $this->objectService : null
+		);
 		$registerConfig->method('getRegisterIdForObjectType')->willReturnCallback(fn (): ?int => $this->whenConfigured(id: 1));
 		$registerConfig->method('getSchemaIdForObjectType')->willReturnCallback(
-			fn (string $type): ?int => $this->whenConfigured(id: ['organization' => 2, 'contactPerson' => 3][$type])
+			fn (string $type): ?int => in_array($type, $this->unconfiguredTypes, true) === true ? null : $this->whenConfigured(id: ['organization' => 2, 'contactPerson' => 3][$type])
 		);
 
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
@@ -581,6 +626,21 @@ final class AccessReviewControllerTest extends TestCase {
 	}//end testAnUnknownContactPersonIsNotFound()
 
 	/**
+	 * An id OpenRegister answers with DoesNotExistException is 404 for confirm and withdraw, not a failed save (500).
+	 *
+	 * @return void
+	 */
+	public function testAnIdOpenRegisterDoesNotKnowIsNotFound(): void {
+		$confirm  = $this->controller(uid: 'root')->confirm('cp-unknown-to-openregister');
+		$withdraw = $this->controller(uid: 'root')->withdraw('cp-unknown-to-openregister');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $confirm->getStatus());
+		$this->assertSame(expected: 'Contact person not found.', actual: $confirm->getData()['message']);
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $withdraw->getStatus());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testAnIdOpenRegisterDoesNotKnowIsNotFound()
+
+	/**
 	 * Remove role takes the role off the contact person, records the review and empties its group.
 	 *
 	 * @return void
@@ -677,6 +737,81 @@ final class AccessReviewControllerTest extends TestCase {
 	}//end testTheAuthPostureAndRoutes()
 
 	/**
+	 * A blank contact person id is not found, and nothing is read or written.
+	 *
+	 * @return void
+	 */
+	public function testABlankContactPersonIdIsNotFound(): void {
+		$controller = $this->controller(uid: 'fa');
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $controller->confirm('   ')->getStatus());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testABlankContactPersonIdIsNotFound()
+
+	/**
+	 * Without OpenRegister a decision fails with 500 and says it was not saved.
+	 *
+	 * @return void
+	 */
+	public function testADecisionWithoutOpenRegisterIsAnError(): void {
+		$this->hasObjectService = false;
+
+		$response = $this->controller(uid: 'fa')->confirm('cp-colleague');
+
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
+		$this->assertSame(expected: 'The access review could not be saved.', actual: $response->getData()['message']);
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testADecisionWithoutOpenRegisterIsAnError()
+
+	/**
+	 * A missing contact person schema, or a missing organisation schema, fails the list with 500.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSchemaIsAnError(): void {
+		foreach (['contactPerson', 'organization'] as $type) {
+			$this->unconfiguredTypes = [$type];
+
+			$response = $this->controller(uid: 'fa')->index(self::ORG);
+
+			$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus(), message: $type);
+			$this->assertSame(expected: 'The access review could not be read.', actual: $response->getData()['message']);
+		}
+	}//end testAMissingSchemaIsAnError()
+
+	/**
+	 * An organisation type that is not a string derives no organisation-type role.
+	 *
+	 * @return void
+	 */
+	public function testAnOddOrganisationTypeDerivesNoRole(): void {
+		$this->organisationType = ['Municipality'];
+
+		$rows = $this->controller(uid: 'fa')->index(self::ORG)->getData()['results'];
+
+		$this->assertSame(
+			expected: [['type' => 'contactPerson']],
+			actual: $rows[0]['roles'][0]['sources'],
+			message: 'Gebruik-beheerder comes only from the contact person.'
+		);
+	}//end testAnOddOrganisationTypeDerivesNoRole()
+
+	/**
+	 * A review date that cannot be read counts as due.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableReviewDateIsDue(): void {
+		$this->contactPersons['cp-fa']['accessReviewedAt'] = 'not a date';
+
+		$rows = $this->controller(uid: 'fa')->index(self::ORG)->getData()['results'];
+
+		$this->assertSame(expected: 'cp-fa', actual: $rows[1]['id']);
+		$this->assertTrue(condition: $rows[1]['due']);
+	}//end testAnUnreadableReviewDateIsDue()
+
+	/**
 	 * The given id while the register is configured, otherwise none.
 	 *
 	 * @param int|null $id The register or schema id.
@@ -726,4 +861,29 @@ final class AccessReviewControllerTest extends TestCase {
 		return $default;
 
 	}//end userValue()
+
+	/**
+	 * A group lookup that answers no list makes the caller no reviewer.
+	 *
+	 * @return void
+	 */
+	public function testGroupsThatAreNotAListRefuse(): void {
+		$this->groupsNotAList = true;
+
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $this->controller(uid: 'fa')->index(self::ORG)->getStatus());
+	}//end testGroupsThatAreNotAListRefuse()
+
+	/**
+	 * A search that answers a count instead of rows lists nobody.
+	 *
+	 * @return void
+	 */
+	public function testASearchAnsweringACountListsNobody(): void {
+		$this->searchCount = 5;
+
+		$response = $this->controller(uid: 'fa')->index(self::ORG);
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $response->getData()['results']);
+	}//end testASearchAnsweringACountListsNobody()
 }//end class

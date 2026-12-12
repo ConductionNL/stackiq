@@ -86,4 +86,27 @@ class OpenRegisterInstanceTest extends TestCase {
 		};
 		$this->assertNull((new OpenRegisterInstance(container: $noFactory))->build(class: $needsL10n::class));
 	}//end testAnUnbuildableClassGivesNull()
+
+	/**
+	 * Optional constructor parameters are left to their defaults, also when one of a type it cannot give follows.
+	 *
+	 * @return void
+	 */
+	public function testOptionalParametersKeepTheirDefaults(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$factory = $this->createMock(IFactory::class);
+		$factory->expects($this->once())->method('get')->with('openregister')->willReturn($l10n);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(IFactory::class)->willReturn($factory);
+		$class = new class($l10n) {
+			public function __construct(public readonly IL10N $l10n, public readonly string $mode = 'default') {
+			}
+		};
+
+		$object = (new OpenRegisterInstance(container: $container))->build(class: $class::class);
+
+		$this->assertInstanceOf($class::class, $object);
+		$this->assertSame($l10n, $object->l10n);
+		$this->assertSame('default', $object->mode);
+	}//end testOptionalParametersKeepTheirDefaults()
 }//end class

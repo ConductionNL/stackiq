@@ -36,6 +36,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
+use OCA\Stackiq\Portal\PortalSignIn;
 
 /**
  * createUserAccount() for a new account of an organisation's contact: the
@@ -44,6 +45,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * register no mail is sent.
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
+ * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
 class ContactPersonHandlerCreationMailTest extends TestCase {
 
@@ -112,7 +114,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	 *
 	 * @return ContactPersonHandler
 	 */
-	private function handler(): ContactPersonHandler {
+	private function handler(?PortalSignIn $portalSignIn = null): ContactPersonHandler {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('userExists')->willReturn(false);
 		$users->method('get')->willReturn(null);
@@ -146,6 +148,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 			_logger: $this->logger,
 			_emailService: $this->mail,
 			config: $this->createMock(IConfig::class),
+			portalSignIn: $portalSignIn,
 		);
 	}//end handler()
 
@@ -203,7 +206,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end loggedAt()
 
 	public function testTheMailCarriesTheOrganisationFromOpenRegister(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$sent = [];
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturnCallback(
@@ -225,6 +230,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 				'voornaam' => 'Anna',
 				'achternaam' => 'Bakker',
 				'roles' => $contact->written['roles'],
+				'passwordResetUrl' => '',
 			],
 			$sent[0]
 		);
@@ -241,8 +247,42 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 		$this->assertSame([], $this->loggedAt('warning', 'Failed to send user creation email'));
 	}//end testTheMailCarriesTheOrganisationFromOpenRegister()
 
+	/**
+	 * A new contact gets a portal account on the sign-in portal for their
+	 * organisation, and the mail carries the first-password link.
+	 *
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+	 *
+	 * @return void
+	 */
+	public function testANewContactGetsAPortalAccountAndAFirstPasswordLink(): void {
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
+		$this->objects->method('find')->willReturn($this->stored(data: self::ORGANISATION));
+
+		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn->method('portal')->willReturn('softwarecatalogus');
+		$signIn->expects($this->once())->method('grantAccount')->with($this->anna, 'org-7', 'supplier')->willReturn('granted');
+		$signIn->method('firstPasswordUrl')->with($this->anna)->willReturn('https://cloud.example/reset');
+
+		$sent = [];
+		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturnCallback(
+			static function (array $user) use (&$sent): bool {
+				$sent = $user;
+				return true;
+			}
+		);
+
+		$this->handler(portalSignIn: $signIn)->createUserAccount(self::contact());
+
+		$this->assertSame(expected: 'https://cloud.example/reset', actual: $sent['passwordResetUrl']);
+	}//end testANewContactGetsAPortalAccountAndAFirstPasswordLink()
+
 	public function testTheOrganisationIsLookedUpInTheConfiguredRegisterAndSchema(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$lookups = [];
 		$this->objects->method('find')->willReturnCallback(
 			function (...$args) use (&$lookups): ObjectEntityInterface {
@@ -265,7 +305,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testTheOrganisationIsLookedUpInTheConfiguredRegisterAndSchema()
 
 	public function testARefusedMailIsLoggedAndTheAccountKept(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->willReturn(false);
 
@@ -278,7 +320,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testARefusedMailIsLoggedAndTheAccountKept()
 
 	public function testAnUnreadableOrganisationStillSendsTheMailWithoutIt(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willThrowException(new RuntimeException('register offline'));
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->with($this->anything(), [])->willReturn(true);
 
@@ -290,7 +334,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testAnUnreadableOrganisationStillSendsTheMailWithoutIt()
 
 	public function testAnUnknownOrganisationSendsTheMailWithoutIt(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn(null);
 		$this->mail->expects($this->once())->method('sendUserCreationEmail')->with($this->anything(), [])->willReturn(true);
 
@@ -301,6 +347,8 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 
 	public function testWithoutAConfiguredRegisterNoMailIsSent(): void {
 		$this->registers->method('getVoorzieningenRegisterId')->willReturn(null);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->expects($this->never())->method('sendUserCreationEmail');
 
@@ -310,7 +358,9 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 	}//end testWithoutAConfiguredRegisterNoMailIsSent()
 
 	public function testAThrowingMailServiceIsLoggedAndTheAccountKept(): void {
-		$this->registers->method('getVoorzieningenRegisterId')->willReturn(5);
+		$this->registers->method('getVoorzieningenRegisterId')->willReturn(99);
+		// The organisation is read from the register its schema lives in (REQ-SSO-104).
+		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(self::ORGANISATION));
 		$this->mail->method('sendUserCreationEmail')->willThrowException(new RuntimeException('smtp down'));
 

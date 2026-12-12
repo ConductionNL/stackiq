@@ -64,7 +64,7 @@ const stubs = {
 	},
 	NcActions: { template: '<div><slot /></div>' },
 	NcActionButton: { props: ['disabled'], emits: ['click'], template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
-	NcDialog: { props: ['name'], emits: ['closing'], template: '<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' },
+	CnDialog: { props: ['name'], emits: ['closing'], template: '<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: true,
 	Sync: true,
 	Plus: true,

@@ -34,7 +34,6 @@ The application page `ModuleDetail` SHALL list the APIs whose providing applicat
 The `connection` schema SHALL carry an optional `interface` field that points at an API of the connection's application B, and the API's detail page SHALL list the connections that name it.
 
 #### Scenario: An information manager links a connection to an API
-@e2e exclude The field is a related-object picker in the library form; tests/Unit/Settings/ApplicationInterfaceFragmentTest.php asserts the property and its relation filter.
 
 - **GIVEN** a connection from application A to application X, and X offers "Zaken API"
 - **WHEN** the information manager sets the connection's API to "Zaken API"

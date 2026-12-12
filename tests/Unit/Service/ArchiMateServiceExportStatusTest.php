@@ -186,7 +186,8 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 	/**
 	 * The organisation export looks the organisation up, searches its gebruik,
-	 * modules and deelnames, and names the file after the organisation.
+	 * modules and deelnames, adds every module of the register for the
+	 * deelnames, and names the file after the organisation.
 	 *
 	 * @return void
 	 */
@@ -224,7 +225,8 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],
-				[['n' => 2]],
+				// The organisation's modules plus every module of the register, which the deelnames point at.
+				[['n' => 2], ['n' => 4]],
 				[['n' => 3]],
 				['deelnames' => true],
 				[]
@@ -248,6 +250,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 				['@self' => ['register' => 5, 'schema' => 7, 'organisation' => 'org-uuid'], '_limit' => 10000],
 				['@self' => ['register' => 5, 'schema' => 9, 'organisation' => 'org-uuid'], '_limit' => 10000],
 				['@self' => ['register' => 5, 'schema' => 7], 'participants' => 'org-uuid', '_limit' => 10000],
+				['@self' => ['register' => 5, 'schema' => 9], '_limit' => 10000],
 			],
 			$queries
 		);
@@ -305,13 +308,15 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 	/**
 	 * An unknown organisation is reported without exporting; the register and
-	 * schema fall back to the configured voorzieningen ids.
+	 * schema fall back to the organisation schema's own register and id.
 	 *
 	 * @return void
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testOrganisationExportUnknownOrganisation(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(15);
+		$this->settings->method('getVoorzieningenRegisterId')->willReturn(14);
+		$this->settings->method('getRegisterIdForObjectType')->willReturnMap([['organization', 15]]);
 		$this->objectService->expects($this->once())->method('find')
 			->with(...LegacyObjectArgs::with(method: 'find', expected: [
 				'id' => 'ghost',
@@ -337,7 +342,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 	 */
 	public function testOrganisationExportWithoutRegisterFails(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
-		$this->settings->method('getVoorzieningenRegisterId')->willReturn(null);
+		$this->settings->method('getRegisterIdForObjectType')->willReturn(null);
 
 		$this->assertSame(
 			['success' => false, 'error' => 'Organization register/schema not configured'],

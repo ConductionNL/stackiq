@@ -79,7 +79,7 @@ const NcTextField = defineComponent({
 })
 
 const stubs = {
-	NcDialog: stub('NcDialog', 'section'),
+	CnDialog: stub('CnDialog', 'section'),
 	NcButton: stub('NcButton', 'button'),
 	NcLoadingIcon: stub('NcLoadingIcon', 'span'),
 	NcNoteCard: stub('NcNoteCard'),
@@ -152,7 +152,7 @@ afterEach(() => {
 
 describe('MergeOrganisationConfirmDialog', () => {
 	it('renders nothing while hidden', () => {
-		expect(mountWith(MergeOrganisationConfirmDialog).find('.NcDialog').exists()).toBe(false)
+		expect(mountWith(MergeOrganisationConfirmDialog).find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('names both organisations and lists every count, missing ones as zero', () => {
@@ -192,7 +192,7 @@ describe('MergeOrganisationConfirmDialog', () => {
 
 		await button(wrapper, 'Merge organisations').trigger('click')
 		await button(wrapper, 'Cancel').trigger('click')
-		await wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
 		expect(wrapper.emitted('cancel')).toHaveLength(2)
@@ -202,7 +202,7 @@ describe('MergeOrganisationConfirmDialog', () => {
 	it('while busy, locks the dialog and both buttons and spins; an error shows in a note', () => {
 		const wrapper = mountWith(MergeOrganisationConfirmDialog, { show: true, busy: true, error: 'Target is merged already' })
 
-		expect(wrapper.find('.NcDialog').attributes('data-can-close')).toBe('false')
+		expect(wrapper.find('.CnDialog').attributes('data-can-close')).toBe('false')
 		expect(wrapper.findAll('button.NcButton').map((b) => b.attributes('disabled'))).toEqual(['', ''])
 		expect(wrapper.find('span.NcLoadingIcon').exists()).toBe(true)
 		expect(wrapper.find('.NcNoteCard').attributes('data-type')).toBe('error')
@@ -224,17 +224,17 @@ describe('ChangeOrganisatieStatusDialog', () => {
 	}
 
 	it('renders only when its dialog is open', () => {
-		expect(mountWith(ChangeOrganisatieStatusDialog).find('.NcDialog').exists()).toBe(false)
+		expect(mountWith(ChangeOrganisatieStatusDialog).find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('asks to activate the active organisation, under the given or default title', () => {
 		const wrapper = open({ action: 'activeren', newStatus: 'Active' })
 
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Change status')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Change status')
 		expect(wrapper.find('p').text().replace(/\s+/g, ' ')).toBe('Are you sure you want to change the status of Gemeente A to Active? This organisation will be activated and will be visible to users.')
 		expect(button(wrapper, 'Activate').find('.CheckCircle').exists()).toBe(true)
 		expect(button(wrapper, 'Cancel').exists()).toBe(true)
-		expect(open({ action: 'activeren', newStatus: 'Active', dialogTitle: 'Activeer' }).find('.NcDialog').attributes('data-name')).toBe('Activeer')
+		expect(open({ action: 'activeren', newStatus: 'Active', dialogTitle: 'Activeer' }).find('.CnDialog').attributes('data-name')).toBe('Activeer')
 	})
 
 	it('asks to deactivate with the deactivation text and icon', () => {
@@ -267,7 +267,7 @@ describe('ChangeOrganisatieStatusDialog', () => {
 		vi.advanceTimersByTime(2000)
 		await flushPromises()
 		expect(navigationStore.setDialog).toHaveBeenCalledWith(false)
-		expect(wrapper.find('.NcDialog').exists()).toBe(false)
+		expect(wrapper.find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('a successful deactivation is not announced as an activation', async () => {
@@ -310,13 +310,13 @@ describe('ChangeOrganisatieStatusDialog', () => {
 
 describe('DeleteObject', () => {
 	it('renders only when its dialog is open', () => {
-		expect(mountWith(DeleteObject).find('.NcDialog').exists()).toBe(false)
+		expect(mountWith(DeleteObject).find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('names the object by @self name, name, title or id', async () => {
 		navigationStore.dialog = 'deleteObject'
 		const wrapper = mountWith(DeleteObject)
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Delete Zaaksysteem')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Delete Zaaksysteem')
 		expect(wrapper.find('b').text()).toBe('Zaaksysteem')
 
 		objectStore.objectItem = { id: 'obj-2', name: 'Plain name' }
@@ -327,10 +327,10 @@ describe('DeleteObject', () => {
 		expect(wrapper.find('b').text()).toBe('Title')
 		objectStore.objectItem = { id: 'obj-4' }
 		await flushPromises()
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Delete obj-4')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Delete obj-4')
 		objectStore.objectItem = {}
 		await flushPromises()
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Delete Publication')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Delete Publication')
 	})
 
 	it('deletes, confirms, offers Close and closes itself after two seconds', async () => {
@@ -373,14 +373,14 @@ describe('DeleteObject', () => {
 
 describe('LockObject', () => {
 	it('renders only when its modal is open', () => {
-		expect(mountWith(LockObject).find('.NcDialog').exists()).toBe(false)
+		expect(mountWith(LockObject).find('.CnDialog').exists()).toBe(false)
 	})
 
 	it('locks with the process and duration entered, then hides the form', async () => {
 		vi.useFakeTimers()
 		navigationStore.modal = 'lockObject'
 		const wrapper = mountWith(LockObject)
-		expect(wrapper.find('.NcDialog').attributes('data-name')).toBe('Lock Zaaksysteem')
+		expect(wrapper.find('.CnDialog').attributes('data-name')).toBe('Lock Zaaksysteem')
 		const [process, duration] = wrapper.findAll('input.NcTextField')
 		expect([process.attributes('data-label'), duration.attributes('data-label'), duration.element.value]).toEqual(['Process Name (optional)', 'Duration in seconds (optional)', '3600'])
 

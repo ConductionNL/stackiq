@@ -155,7 +155,7 @@ describe('ViewObject editor border stripping', () => {
 			expect(el.style.borderStyle).toBe('none')
 			expect(el.style.borderColor).toBe('transparent')
 			expect(el.style.boxShadow).toBe('none')
-			expect(el.style.outline).toBe('none')
+			expect(el.style.outlineStyle).toBe('none')
 		}
 	})
 

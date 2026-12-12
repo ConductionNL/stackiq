@@ -7,7 +7,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'downloadObject'"
 		:name="
 			t('stackiq', 'Download {name}', {
@@ -52,12 +52,13 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				</div>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import CodeMirror from 'vue-codemirror6'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import { getTheme } from '../../services/getTheme.js'
@@ -66,7 +67,7 @@ export default {
 	name: 'DownloadObject',
 	components: {
 		// components
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		CodeMirror,

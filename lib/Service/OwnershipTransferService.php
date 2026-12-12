@@ -132,8 +132,10 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			}
 
 			$data = self::movedTo(data: $entity->getObject(), schema: $item['schema'], source: $source, target: $target);
-			$this->save(schema: $item['schema'], id: $item['id'], data: $data);
-			$moved++;
+			// Only a write counts: without OpenRegister or a schema nothing was saved.
+			if ($this->save(schema: $item['schema'], id: $item['id'], data: $data) === true) {
+				$moved++;
+			}
 		}
 
 		$this->logger->info('Stackiq: entries moved between organisations', ['source' => $source, 'target' => $target, 'moved' => $moved]);
@@ -285,6 +287,28 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	}//end ownerOf()
 
 	/**
+	 * The register an entry of a schema lives in.
+	 *
+	 * Catalogue entries live in the catalogue register. An organisation lives in
+	 * the register its schema lives in: the catalogue register while
+	 * organisations are local, the register serving OpenRegister's shared
+	 * organisation once they resolve to it.
+	 *
+	 * @param string $schema The schema slug
+	 *
+	 * @return int|null The register id, or null when none is configured
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function registerOf(string $schema): ?int {
+		if ($schema === 'organization') {
+			return $this->objectTypes->getRegisterIdForObjectType(objectType: 'organization');
+		}
+
+		return $this->registerConfig->getVoorzieningenRegisterId();
+	}//end registerOf()
+
+	/**
 	 * One object, or null when it does not exist or cannot be read.
 	 *
 	 * @param string $schema The schema slug
@@ -294,7 +318,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 */
 	private function find(string $schema, string $id): ?object {
 		$objectService = $this->objectService();
-		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
+		$registerId = $this->registerOf(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
 			return null;
@@ -314,20 +338,22 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @param string               $id     The uuid
 	 * @param array<string, mixed> $data   The full object
 	 *
-	 * @return void
+	 * @return bool Whether the object was written.
 	 */
-	private function save(string $schema, string $id, array $data): void {
+	private function save(string $schema, string $id, array $data): bool {
 		$objectService = $this->objectService();
 		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
-			return;
+			return false;
 		}
 
 		$objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $registerId, schema: $schemaId), uuid: $id)
 		);
+
+		return true;
 	}//end save()
 
 	/**

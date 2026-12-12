@@ -24,7 +24,7 @@ const feedback = vi.hoisted(() => ({
 	RESET_AUTO_CONFIG_TEXTS: { success: 'reset-ok', failure: 'reset-bad' },
 }))
 
-vi.mock('@conduction/nextcloud-vue', () => ({ CnAdminSettingsShell: {}, CnDataTable: {}, CnStatusBadge: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnAdminSettingsShell: {}, CnDataTable: {}, CnStatusBadge: {} }))
 vi.mock('@nextcloud/dialogs', () => ({ ...toasts, showWarning: vi.fn(), showInfo: vi.fn() }))
 vi.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
 vi.mock('@nextcloud/l10n', () => ({
