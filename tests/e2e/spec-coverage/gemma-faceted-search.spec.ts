@@ -129,9 +129,10 @@ test('facets: the response carries all four GEMMA dimensions, empty ones as [] n
 			`dimension "${dim}" is not an array: ${JSON.stringify(body[dim])}`,
 		).toBe(true)
 	}
-	// And no extra top-level dimension keys crept in beyond the four + _meta.
+	// And no extra top-level keys crept in beyond the four, `supplier` (the
+	// supplier facet, supplier-facet spec, served by the same endpoint) and _meta.
 	expect(Object.keys(body).sort()).toEqual(
-		[...DIMENSIONS].sort().concat('_meta').sort(),
+		[...DIMENSIONS, 'supplier', '_meta'].sort(),
 	)
 })
 
@@ -292,10 +293,15 @@ test('facets: the GEMMA panel renders beside the search box on the module index'
 	})
 	await expect(sidebar.locator('.cn-facet-sidebar__title')).toContainText(/GEMMA/i)
 
-	// …and it lists all four dimensions as filter groups.
-	await expect(sidebar.locator('.cn-facet-sidebar__group')).toHaveCount(
-		DIMENSIONS.length,
-	)
+	// …and it lists all four dimensions as filter groups, then the supplier
+	// facet (supplier-facet spec) as the fifth.
+	await expect(sidebar.locator('.cn-facet-sidebar__label')).toHaveText([
+		'Reference component',
+		'Standard',
+		'Application service',
+		'Domain',
+		'Supplier',
+	])
 
 	// …AND the free-text search still works alongside it, which is the
 	// second half of the scenario ("the free-text search … MUST continue to
