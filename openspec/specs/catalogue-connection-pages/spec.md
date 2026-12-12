@@ -18,7 +18,6 @@ Stackiq SHALL offer an index page `Koppelingen` at `/koppelingen` over the `conn
 - **AND** clicking a row opens `/koppelingen/<id>`
 
 #### Scenario: A connection of another municipality stays hidden
-@e2e exclude The read rule is OpenRegister's schema RBAC; tests/Unit/Settings/SchemaRbacTest.php asserts the connection read rule.
 
 - **GIVEN** a connection owned by another organisation with no publication date
 - **WHEN** the information manager opens the connections list
@@ -61,7 +60,6 @@ The `connection` schema SHALL declare its lifecycle on the status values its row
 - **AND** after release the status reads `in use`
 
 #### Scenario: The national provision picker lists GEMMA provisions
-@e2e exclude The picker is the library's related-object field; tests/Unit/Settings/ConnectionSchemaTest.php asserts the queryParams value and that GEMMA_release.xml uses the same spelling.
 
 - **GIVEN** the GEMMA model is imported
 - **WHEN** a user edits a connection and opens the national provision field

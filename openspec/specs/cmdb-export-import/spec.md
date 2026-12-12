@@ -372,7 +372,6 @@ The request SHALL carry `publish`, `true` by default, parsed like `updateExistin
 The service SHALL map "Vendor" (the maker of the software) through the manufacturer pack to an `organization`. It SHALL match names after trimming, collapsing whitespace and ignoring case, first against the organisations it has already resolved during this import, then against existing organisations of type `Municipality`, then of type `Supplier`, and SHALL create one of type `Supplier` only when none matches. A Vendor that is the municipality's own name SHALL therefore reference the municipality, so one municipality is never also a second, Supplier organisation. The imported module's `provider` and the usage's `provider` SHALL reference that organisation. A row with an empty "Vendor" SHALL be imported without a provider. "Leverancier" and "Hostingpartij" SHALL NOT be read. It SHALL resolve the manufacturer only after the module match has decided the row is created or updated, so a row skipped as a conflict or as `exists` creates no organisation.
 
 #### Scenario: Rows with the same manufacturer share one organisation
-@e2e exclude Covered by the service test; tests/Unit/Service/CmdbExportImportServiceTest.php feeds three rows with "Fabfrikant", "Fabfrikant " and "FABFRIKANT".
 
 - **GIVEN** three rows whose "Vendor" is `Fabfrikant`, `Fabfrikant ` and `FABFRIKANT`
 - **WHEN** they are imported
@@ -396,7 +395,6 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 - **AND** the module with APPID `1234` SHALL have `provider` = the existing organisation's uuid
 
 #### Scenario: A municipality that builds its own applications stays one organisation
-@e2e exclude Covered by the service test; tests/Unit/Service/CmdbExportImportServiceTest.php testAVendorNamedAsTheMunicipalityIsTheMunicipality seeds a Municipality and a Supplier of the same name and asserts both rows get the Municipality as provider and no organisation is created.
 
 - **GIVEN** the municipality `Gemeente Voorbeeldstad` and rows whose "Vendor" is `Gemeente Voorbeeldstad`
 - **WHEN** they are imported
@@ -416,7 +414,6 @@ For each imported module the service SHALL keep exactly one `usage` with `consum
 - **AND** a row on "Beheerde Applicaties CMDB" without a cluster SHALL get `Beheer geregeld: ja / <department>`
 
 #### Scenario: Portaliq can show the application to the municipality
-@e2e exclude Crosses into Portaliq, whose account claim is outside this change; tests/Unit/Service/CmdbExportImportServiceTest.php asserts the usage references, and the manual test plan checks Portaliq's "Software we use".
 
 - **GIVEN** a Portaliq account with claim `stackiq.organisationId` = the uuid of "Gemeente Voorbeeldstad"
 - **WHEN** the anonymised export is imported for "Gemeente Voorbeeldstad"
@@ -675,7 +672,6 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** the block SHALL hold no input field
 
 #### Scenario: An edited pack whose newer shipped version was not applied says so
-@e2e exclude Needs a stackiq release that ships a newer pack than the one installed; tests/vitest/cmdbImportMapping.spec.js mounts the block with an edited usage pack whose `newerShipped` is true and asserts the hint, and its absence for the unedited module pack.
 
 - **GIVEN** the mapping endpoint answers an edited usage pack with `newerShipped` `true` and `shippedVersion` `1.1.0`
 - **WHEN** the mapping block renders
