@@ -379,6 +379,7 @@ const DEFAULT_EMAIL_SETTINGS = Object.freeze({
 	senderEmail: '',
 	senderName: '',
 	testReceiverOverride: '',
+	portalSignInPortal: '',
 	organizationRegistrationEnabled: true,
 	organizationActivationEnabled: true,
 	userCreationEnabled: true,

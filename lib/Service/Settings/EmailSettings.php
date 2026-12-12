@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Service\Settings;
 
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\EmailSettingsInterface;
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
 
@@ -166,6 +167,13 @@ class EmailSettings implements EmailSettingsInterface {
 				'true'
 			) === 'true',
 
+			// The Portaliq portal new contacts sign in to (PortalSignIn::CONFIG_KEY).
+			'portalSignInPortal' => $this->config->getValueString(
+				$app,
+				PortalSignIn::CONFIG_KEY,
+				''
+			),
+
 			// Symfony Mailer transport configuration.
 			'transportType' => $this->config->getValueString(
 				$app,
@@ -298,6 +306,7 @@ class EmailSettings implements EmailSettingsInterface {
 			'organizationActivationEnabled' => 'email_org_activation_enabled',
 			'userCreationEnabled' => 'email_user_creation_enabled',
 			'userOrganisationEnabled' => 'email_user_organisation_enabled',
+			'portalSignInPortal' => PortalSignIn::CONFIG_KEY,
 
 			// Symfony Mailer transport configuration.
 			'transportType' => 'email_transport_type',
@@ -339,6 +348,15 @@ class EmailSettings implements EmailSettingsInterface {
 				// redact with, so a new provider cannot be masked on read but clobbered on write.
 				if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
 					continue;
+				}
+
+				// A portal slug is stored trimmed; anything that is not a slug clears it,
+				// so the mails fall back to Nextcloud's own login page.
+				if ($settingKey === 'portalSignInPortal') {
+					$value = trim((string)$value);
+					if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
+						$value = '';
+					}
 				}
 
 				// Convert boolean values to strings.
