@@ -66,6 +66,13 @@ class EnvironmentStaffAccess {
 	private const WINDOW_GROUPS = ['admin', 'public', 'software-catalog-admins', 'aanbod-beheerder'];
 
 	/**
+	 * The match that keeps a public read on product windows only.
+	 *
+	 * @var array<string, array<string, bool>>
+	 */
+	public const PRODUCT_ONLY = ['environment' => ['$exists' => false]];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig         $config    The app config.
@@ -194,6 +201,10 @@ class EnvironmentStaffAccess {
 			$previous      = [];
 		}
 
+		if ($slug === 'maintenanceWindow') {
+			$authorization['read'] = self::productOnlyPublicRead(read: (array) ($authorization['read'] ?? []));
+		}
+
 		$stale = array_values(array_diff($previous, $groups, self::WINDOW_GROUPS));
 		foreach (['create', 'read', 'update', 'delete'] as $action) {
 			$entries = [];
@@ -214,6 +225,32 @@ class EnvironmentStaffAccess {
 
 		return $authorization;
 	}//end authorizationFor()
+
+	/**
+	 * The window's read entries with every public entry limited to product windows.
+	 *
+	 * An existing install keeps its stored authorization on re-import, so the
+	 * unconditional public read the window had before is narrowed here: a
+	 * window on a client environment is never public.
+	 *
+	 * @param array<int, mixed> $read The stored read entries.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
+	 */
+	public static function productOnlyPublicRead(array $read): array {
+		$narrowed = [];
+		foreach ($read as $entry) {
+			if (self::groupOf(entry: $entry) === 'public') {
+				$entry = ['group' => 'public', 'crossOrganisation' => true, 'match' => array_merge((array) (is_array($entry) === true ? ($entry['match'] ?? []) : []), self::PRODUCT_ONLY)];
+			}
+
+			$narrowed[] = $entry;
+		}
+
+		return $narrowed;
+	}//end productOnlyPublicRead()
 
 	/**
 	 * Rewrite one schema's stored authorization when it differs.

@@ -85,7 +85,7 @@ class PortalContributionProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAudienceContract(): void {
-		$this->assertSame(['vendor-org', 'participant-org'], $this->provider->getAudiences());
+		$this->assertSame(['vendor-org', 'participant-org', 'client'], $this->provider->getAudiences());
 		$this->assertSame('vendor-org', $this->provider->getAudience());
 		$this->assertContains($this->provider->getAudience(), $this->provider->getAudiences());
 	}
@@ -96,7 +96,7 @@ class PortalContributionProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownAudienceReturnsNull(): void {
-		$this->assertNull($this->provider->getContribution(['audience' => 'client']));
+		$this->assertNull($this->provider->getContribution(['audience' => 'citizen']));
 		$this->assertNull($this->provider->getContribution(['audience' => '']));
 		$this->assertNull($this->provider->getContribution([]));
 	}
@@ -318,4 +318,32 @@ class PortalContributionProviderTest extends TestCase {
 		$this->assertSame([], $this->provider->publicCatalogue());
 		$this->assertNull($this->provider->publicCatalogueEntry('any'));
 	}//end testBothAudiencesDeclareThePublicSoftwareCatalogue()
+
+	/**
+	 * The client audience reads its own environment data, each collection scoped on the pipelinq client claim.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-005-the-portal-reads-environment-data-scoped-to-the-client-of-the-signed-in-person
+	 *
+	 * @return void
+	 */
+	public function testTheClientAudienceReadsItsEnvironmentsScopedOnTheClientClaim(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$collections = array_column($manifest['collections'], null, 'id');
+
+		$this->assertSame(
+			['clientEnvironments', 'clientEnvironmentChecks', 'clientEnvironmentAvailability', 'clientEnvironmentBackups', 'clientMaintenance', 'clientEnvironmentEvents'],
+			array_keys($collections)
+		);
+		foreach ($collections as $id => $collection) {
+			$this->assertSame('client', $collection['scopeField'], $id);
+			$this->assertSame('pipelinq.clientId', $collection['scopeClaim'], $id);
+			$this->assertNotEmpty($collection['fields'], $id . ' declares a field whitelist');
+			$this->assertNotContains('client', $collection['fields'], $id . ' does not project the scope');
+			$this->assertNotContains('sourceRef', $collection['fields'], $id);
+			$this->assertNotContains('subscription', $collection['fields'], $id);
+		}
+
+		$this->assertSame(['status' => ['active', 'suspended']], $collections['clientEnvironments']['filter'], 'planned and retired environments are left out');
+		$this->assertSame([], $manifest['actions'], 'the portal never writes an environment');
+	}//end testTheClientAudienceReadsItsEnvironmentsScopedOnTheClientClaim()
 }

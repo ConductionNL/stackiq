@@ -255,6 +255,118 @@ class PortalContributionProvider {
 	];
 
 	/**
+	 * The claim carrying the pipelinq client id of the signed-in person.
+	 *
+	 * @var string
+	 */
+	private const CLIENT_CLAIM = 'pipelinq.clientId';
+
+	/**
+	 * Read collections of the `client` audience: the signed-in person's client environments.
+	 *
+	 * Every row stores the environment's `client` (stamped by stackiq, never
+	 * from the request), so each collection scopes on it directly. Rows of a
+	 * planned or retired environment carry no client and are never returned;
+	 * the environment list also filters on its status. `hostingParty` is in
+	 * the projection for mijn.conduction.nl; the mijn-commonground site does not
+	 * render it.
+	 *
+	 * @var list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-005-the-portal-reads-environment-data-scoped-to-the-client-of-the-signed-in-person
+	 */
+	private const CLIENT_COLLECTIONS = [
+		[
+			'id' => 'clientEnvironments',
+			'register' => self::REGISTER,
+			'schema' => 'environment',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'filter' => ['status' => ['active', 'suspended']],
+			'label' => 'Your environment',
+			'listable' => true,
+			'fields' => [
+				'host',
+				'otherHosts',
+				'testHost',
+				'kind',
+				'hostingParty',
+				'hostingLocation',
+				'nextcloudVersion',
+				'nextcloudEdition',
+				'packageName',
+				'supportTier',
+				'clientSince',
+				'apps',
+				'storageUsedBytes',
+				'usersTotal',
+				'usersActive30d',
+				'certificateValidUntil',
+				'identityProvider',
+				'groupSync',
+				'secondFactorForAdmins',
+				'backupSchedule',
+				'backupRetention',
+				'backupLocation',
+				'backupEncrypted',
+				'restoreTargetHours',
+				'lastReportedAt',
+				'reportSource',
+			],
+		],
+		[
+			'id' => 'clientEnvironmentChecks',
+			'register' => self::REGISTER,
+			'schema' => 'environmentCheck',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Health of your environment',
+			'listable' => true,
+			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
+		],
+		[
+			'id' => 'clientEnvironmentAvailability',
+			'register' => self::REGISTER,
+			'schema' => 'availabilityDay',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Availability',
+			'listable' => true,
+			'fields' => ['environment', 'date', 'uptimePercent', 'downMinutes', 'incidents'],
+		],
+		[
+			'id' => 'clientEnvironmentBackups',
+			'register' => self::REGISTER,
+			'schema' => 'backupRun',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Back-ups',
+			'listable' => true,
+			'fields' => ['environment', 'kind', 'startedAt', 'finishedAt', 'result', 'sizeBytes'],
+		],
+		[
+			'id' => 'clientMaintenance',
+			'register' => self::REGISTER,
+			'schema' => 'maintenanceWindow',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Planned maintenance',
+			'listable' => true,
+			'fields' => ['environment', 'startsAt', 'endsAt', 'release', 'changes', 'downtimeMinutes', 'runbookUrl', 'testedOnTestEnvironmentAt', 'impact', 'status', 'agreement'],
+		],
+		[
+			'id' => 'clientEnvironmentEvents',
+			'register' => self::REGISTER,
+			'schema' => 'environmentEvent',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Recent changes',
+			'listable' => true,
+			'fields' => ['environment', 'type', 'label', 'occurredAt', 'tone', 'appId', 'fromVersion', 'toVersion', 'durationMinutes'],
+		],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param PublicCatalogueRecordsInterface|null $catalogue The published applications; null leaves the public list empty.
@@ -318,7 +430,7 @@ class PortalContributionProvider {
 	 * @spec openspec/specs/portal-contribution/spec.md
 	 */
 	public function getAudiences(): array {
-		return ['vendor-org', 'participant-org'];
+		return ['vendor-org', 'participant-org', 'client'];
 	}//end getAudiences()
 
 	/**
@@ -360,6 +472,10 @@ class PortalContributionProvider {
 
 		if ($audience === 'participant-org') {
 			return $this->participantContribution();
+		}
+
+		if ($audience === 'client') {
+			return $this->manifest(collections: self::CLIENT_COLLECTIONS);
 		}
 
 		return null;

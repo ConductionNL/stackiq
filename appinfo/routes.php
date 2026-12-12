@@ -358,6 +358,15 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'itsmExchange#config', 'url' => '/api/itsm/config', 'verb' => 'GET'],
         ['name' => 'itsmExchange#setUp', 'url' => '/api/itsm/setup', 'verb' => 'POST'],
         ['name' => 'itsmExchange#import', 'url' => '/api/itsm/import', 'verb' => 'POST'],
+        // CLIENT ENVIRONMENTS (environment-status-feed): launchpad's staff summary, the
+        // release plan, the report token, the staff groups, and the token-guarded report.
+        ['name' => 'environment#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
+        ['name' => 'environment#releasePlan', 'url' => '/api/environments/release-plan/{release}', 'verb' => 'GET'],
+        ['name' => 'environment#planRelease', 'url' => '/api/environments/release-plan', 'verb' => 'POST'],
+        ['name' => 'environment#staffGroups', 'url' => '/api/environments/staff-groups', 'verb' => 'GET'],
+        ['name' => 'environment#saveStaffGroups', 'url' => '/api/environments/staff-groups', 'verb' => 'PUT'],
+        ['name' => 'environment#issueReportToken', 'url' => '/api/environments/{id}/report-token', 'verb' => 'POST'],
+        ['name' => 'environmentReport#report', 'url' => '/api/environments/report', 'verb' => 'POST'],
 
         // Gebruik by group
         // @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
