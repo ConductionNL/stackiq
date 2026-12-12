@@ -41,7 +41,6 @@ creates no duplicates.
 - GIVEN a TOPdesk export imported once for a municipality
 - WHEN the same export is imported again for that municipality
 - THEN the number of `module`, `organization`, `usage` and `contactPerson` objects SHALL be unchanged
-- @e2e exclude umbrella anchor; the behaviour is covered by REQ-CMDB-006 below (tests/e2e/spec-coverage/cmdb-import.spec.ts and tests/Unit/Service/CmdbExportImportServiceTest.php)
 
 ### Requirement: The import endpoint SHALL accept only a bounded xlsx upload from a Nextcloud admin (REQ-CMDB-001)
 
@@ -659,7 +658,6 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** when the endpoint fails, it SHALL name the shipped sheets and the mapping block SHALL show the error
 
 #### Scenario: The archive sheet in the help comes from the server
-@e2e exclude Not driven in e2e yet: the texts are derived in the page from the endpoint's answer, and src/views/settings/sections/CmdbImport.spec.js emits mappings with the archive sheet "Archief" and with none and asserts the info text, the missing-applications paragraph and the too-large hint; the route intercept in tests/e2e/spec-coverage/cmdb-import-mapping.spec.ts could drive it as well.
 
 - **GIVEN** the mapping endpoint answers `profile.archiveSheet` `Archief`
 - **WHEN** the section renders its information panel and a too-large error
