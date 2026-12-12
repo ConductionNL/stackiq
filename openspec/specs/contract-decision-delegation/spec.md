@@ -18,7 +18,6 @@ CRUD owned by the `contract-administration` change.
 
 #### Scenario: Contract record stays local and routable
 
-- @e2e exclude record-persistence + federation contract — contract index/detail UI is owned by the contract-administration e2e suite; this scenario asserts no approval workflow is ADDED (a negative, code-review/gate-enforced) plus OR-store/federation persistence covered by Newman/PHPUnit
 - **GIVEN** an instance running stackiq with the `contract` schema
 - **WHEN** a user opens the `Contracten` index or a `ContractDetail` page
 - **THEN** the contract record and all its metadata fields render from the OpenRegister object store
@@ -68,7 +67,6 @@ SHALL NOT mark the contract approved or active.
 
 #### Scenario: decidesk unavailable blocks approval
 
-- @e2e exclude fail-closed backend authorization — the throw-and-leave-in-negotiation path is verified by ContractApprovalServiceTest::testSubmitFailsClosedWhenDelegationNotConfigured (PHPUnit); its UI manifestation (submit hidden) is the e2e-covered REQ-SCCD-005 "Approval action hidden when delegation is not configured"
 - **GIVEN** an `In onderhandeling` contract and no resolvable decidesk endpoint
 - **WHEN** a user clicks "Submit for approval"
 - **THEN** the action fails with a visible error

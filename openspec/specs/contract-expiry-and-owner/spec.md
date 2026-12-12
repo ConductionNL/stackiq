@@ -90,7 +90,6 @@ The `Contracten` page at `/contracten` SHALL offer an Expiring quick filter on `
 - **AND** the Contracts page SHALL show the colleague in the Responsible user column
 
 #### Scenario: A free-text value is not accepted
-@e2e exclude The picker only offers existing users; tests/vitest/contractResponsibleUser.spec.js asserts the schema property resolves to the user widget.
 
 - **GIVEN** the contract form
 - **WHEN** an application owner types a name that matches no Nextcloud user

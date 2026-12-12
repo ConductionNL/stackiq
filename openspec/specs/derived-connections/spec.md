@@ -24,7 +24,6 @@ For a usage, stackiq SHALL suggest every readable connection of the usage's appl
 - **AND** after Accept the usage's connections include it
 
 #### Scenario: A connection outside the landscape is not suggested
-@e2e exclude Rule-level case; tests/Unit/Service/ConnectionSuggestionServiceTest.php covers an other end the organisation does not use.
 
 - **GIVEN** a connection between X and Z, and the municipality does not use Z
 - **WHEN** the information manager opens the usage of X

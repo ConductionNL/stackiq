@@ -43,7 +43,6 @@ An application owner takes an architecture view out of stackiq into a document: 
 `POST /api/views/{viewId}/document` with the format `docx` or `pptx` SHALL send filinq, through its published document contract, the view's name, description, viewpoint, a legend of its element types, the date, a link to the view page and the SVG from REQ-AVO-001, and SHALL return the Files path and file id of the document filinq made in the caller's Files. Only `lib/Service/ViewDocumentGateway.php` SHALL call filinq. Stackiq SHALL NOT generate the office file itself.
 
 #### Scenario: An application owner creates a Word document of a view
-@e2e exclude The CI instance runs without filinq, whose document contract is not published yet; tests/Unit/Service/ViewDocumentGatewayTest.php runs the gateway against a stub of the contract and asserts the format, the content fields and the returned Files path.
 
 - **GIVEN** filinq with its document contract enabled, and a drawn view
 - **WHEN** an application owner chooses Export, then Create Word document

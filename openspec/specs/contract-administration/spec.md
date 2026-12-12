@@ -39,7 +39,6 @@ does it expire" is answerable in place.
 
 #### Scenario: Application detail lists its contracts
 
-@e2e exclude Application-detail Contracts tab is a manifest-renderer follow-up (ContractDetail currently exposes Overview + Audit tabs only); the contract→gebruik/dienst relation and the listing query are covered by PHPUnit on the schema relations and by the contractCost vitest derivation. Tracked for the renderer relations-tab work.
 
 - **WHEN** a user opens the detail view of an application that has linked contracts
 - **THEN** a Contracts tab lists those contracts with number, type, end date, and status
@@ -117,7 +116,6 @@ derived figures SHALL never be persisted on the objects.
 
 #### Scenario: Application detail totals its contract cost
 
-@e2e exclude Per-application annualised total is the totalAnnualisedCost() reducer in src/utils/contractCost.js, covered by tests/vitest/contractCost.spec.js ("sums annual and one-off separately across contracts"); the application-detail Contracts tab that would surface it is the same manifest-renderer follow-up as "Application detail lists its contracts".
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts
 - **THEN** the Contracts tab shows the summed annualised cost of those contracts
@@ -131,7 +129,6 @@ capability.
 
 #### Scenario: Linked document opens in Files
 
-@e2e exclude documentReferentie stores only the NC Files link (link, don't store); the contract-detail document-link widget is a manifest-renderer follow-up (ContractDetail currently exposes Overview + Audit tabs only). The reference round-trip is covered by PHPUnit on the schema; opening the file is core Nextcloud Files behaviour, not app surface.
 
 - **WHEN** a user opens a contract whose `documentReferentie` points to an NC Files file
 - **THEN** the detail view shows the document link
