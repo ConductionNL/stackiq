@@ -19,7 +19,6 @@ Stackiq SHALL change an application into a service, or a service into an applica
 - **AND** the attached file and the history are still there
 
 #### Scenario: A change that would break usages is refused
-@e2e exclude Guard case; tests/Unit/Service/EntryTypeServiceTest.php asserts the blocker list and that no move is called.
 
 - **GIVEN** an application with one usage by a municipality
 - **WHEN** a functional administrator asks to change it into a service
