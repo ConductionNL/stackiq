@@ -14,7 +14,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -200,6 +200,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -256,7 +257,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -440,6 +441,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -496,7 +498,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -623,6 +625,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -679,7 +682,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -806,6 +809,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -862,7 +866,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -989,6 +993,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -2710,7 +2715,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -2933,6 +2938,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -3028,7 +3034,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -3171,6 +3177,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -3266,7 +3273,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -3409,6 +3416,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -3504,7 +3512,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -3647,6 +3655,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -3742,7 +3751,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -3885,6 +3894,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -3967,7 +3977,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -4173,6 +4183,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -4255,7 +4266,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -4351,6 +4362,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -4433,7 +4445,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -4529,6 +4541,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -4611,7 +4624,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -4707,6 +4720,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -4789,7 +4803,7 @@
 						"Content-Type": "application/json",
 						"X-Requested-With": "XMLHttpRequest"
 					},
-					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
+					"body": "{\"enabled\":false,\"senderEmail\":\"\",\"senderName\":\"\",\"testReceiverOverride\":\"\",\"portalSignInPortal\":\"\",\"organizationRegistrationEnabled\":true,\"organizationActivationEnabled\":true,\"userCreationEnabled\":true,\"userPasswordEnabled\":true,\"transportType\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":587,\"smtpEncryption\":\"tls\",\"smtpUsername\":\"\",\"smtpPassword\":\"\",\"sendgridApiKey\":\"\",\"mailgunApiKey\":\"\",\"mailgunDomain\":\"\",\"postmarkApiKey\":\"\",\"sesAccessKey\":\"\",\"sesSecretKey\":\"\",\"sesRegion\":\"us-east-1\",\"mailjetApiKey\":\"\",\"mailjetSecretKey\":\"\"}"
 				}
 			],
 			[
@@ -4885,6 +4899,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -5077,6 +5092,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -5264,6 +5280,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -5451,6 +5468,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -5643,6 +5661,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -5830,6 +5849,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6017,6 +6037,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6210,6 +6231,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6403,6 +6425,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6596,6 +6619,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6789,6 +6813,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -6967,6 +6992,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -7145,6 +7171,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -7323,6 +7350,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -7501,6 +7529,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -7679,6 +7708,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -7857,6 +7887,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8035,6 +8066,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8228,6 +8260,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8421,6 +8454,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8614,6 +8648,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8807,6 +8842,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -8985,6 +9021,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -9163,6 +9200,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -9341,6 +9379,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -9519,6 +9558,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -9697,6 +9737,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -9875,6 +9916,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
@@ -10053,6 +10095,7 @@
 				"senderEmail": "",
 				"senderName": "",
 				"testReceiverOverride": "",
+				"portalSignInPortal": "",
 				"organizationRegistrationEnabled": true,
 				"organizationActivationEnabled": true,
 				"userCreationEnabled": true,
