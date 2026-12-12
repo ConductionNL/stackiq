@@ -38,7 +38,6 @@ Stackiq SHALL answer a plain-language question by searching the catalogue with t
 Stackiq SHALL show the Ask menu entry and page only when hermiq is enabled for the user, and `POST /api/ask` SHALL answer 503 with a clear message when it is not.
 
 #### Scenario: Hermiq is missing
-@e2e exclude needs hermiq disabled on the instance; tests/Unit/Controller/AskControllerTest.php covers the 503.
 
 - **GIVEN** hermiq is not installed
 - **WHEN** a user opens stackiq
