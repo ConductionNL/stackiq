@@ -3770,7 +3770,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Organizations are hierarchical folder trees — store as one tree object.
 			if ($sectionName === 'organizations') {
 				$orgData = $this->findSectionData(xmlData: $xmlData, sectionName: 'organizations');
-				if (empty($orgData) === false) {
+				if (empty($orgData) === false && $this->organisationTreeSkipped() === false) {
 					$objects[] = $this->organisationTreeObject(
 						orgData: $orgData,
 						scope: $scope->withSection(section: $schemaType)
@@ -3803,6 +3803,29 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		return $objects;
 	}//end bulkProcessNonViewSections()
+
+	/**
+	 * Whether the organizations folder tree is left out because no AMEF schema holds it.
+	 *
+	 * A fresh install has no `organization_schema` in the AMEF config: the
+	 * GEMMA register carries no organisation schema since organisations moved
+	 * to the shared one. The elements, relationships and views still import;
+	 * only the folder tree a round-trip export would rebuild is left out,
+	 * with a warning, instead of the whole import failing on 'No org schema.'.
+	 *
+	 * @return bool True when the tree is skipped.
+	 * @spec   openspec/specs/archimate-import/spec.md
+	 */
+	private function organisationTreeSkipped(): bool {
+		if (($this->cachedConfig['schemaIds']['organization'] ?? null) !== null) {
+			return false;
+		}
+
+		$this->logger->warning(
+			'ArchiMate import: no organisation schema in the AMEF configuration, the organizations folder tree is not stored'
+		);
+		return true;
+	}//end organisationTreeSkipped()
 
 	/**
 	 * The organizations section as one tree object, so a round-trip export can rebuild the hierarchy.
