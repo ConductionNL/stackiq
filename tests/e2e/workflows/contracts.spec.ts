@@ -88,7 +88,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
-// @e2e vendor-product-master-data::a-contract-manager-reads-a-contract-s-supplier
+// @e2e vendor-product-master-data::a-contract-manager-reads-a-contracts-supplier
 test('the contract page shows the supplier of its service, linking to the organisation page', async ({
 	page,
 }) => {
