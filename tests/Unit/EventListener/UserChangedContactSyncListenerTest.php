@@ -25,6 +25,7 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\EventListener\ProfileContactSync;
 use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\ContactCardUpdater;
@@ -47,6 +48,7 @@ use RuntimeException;
  */
 #[CoversClass(UserChangedContactSyncListener::class)]
 #[UsesClass(ProfileFieldMapper::class)]
+#[UsesClass(ProfileContactSync::class)]
 final class UserChangedContactSyncListenerTest extends TestCase {
 
 	/**
