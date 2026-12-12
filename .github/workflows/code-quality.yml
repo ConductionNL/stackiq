@@ -66,10 +66,9 @@ on:
     # none of which run on a pull_request event.
     branches:
       - main
-      - beta
-      - development
+      - 'stable*'
   pull_request:
-    branches: [main, beta, development]
+    branches: [main, 'stable*']
   # Same family of defect as the missing `push:` above, one step further along:
   # there was no way to run this workflow ON PURPOSE either.
   #
@@ -126,7 +125,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request')
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: stackiq
@@ -158,7 +157,7 @@ jobs:
       # object API directly (tests/e2e/workflows/_fixtures.ts), so testing
       # against `main` measures a different backend than the one this app is
       # written for. Pinned to `development` to match.
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"development"}]'
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
       # Newman disabled: tests/magic-mapper-import.postman_collection.json was
       # written against a dev env with URL rewriting + a fixed disk layout — it
       # hits bare paths like `/configurations` and uploads files from
