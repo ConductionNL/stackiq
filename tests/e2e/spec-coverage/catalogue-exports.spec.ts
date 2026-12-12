@@ -95,7 +95,7 @@ test('the export refuses a schema other than applications and services', async (
 	expect(res.status()).toBe(400)
 })
 
-for (const route of ['/komplianties', '/moduleversies']) {
+for (const route of ['/komplianties', '/moduleversies', '/contracten', '/organisaties']) {
 	test(`${route} offers the Export menu`, async ({ page }) => {
 		await page.goto(`${APP_BASE}${route}`)
 		await dismissSupportDialog(page)
