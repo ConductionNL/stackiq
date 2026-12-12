@@ -109,6 +109,7 @@ test.afterAll(async () => {
 })
 
 // @e2e open-data-publishing::a-supplier-publishes-three-entries
+// @e2e fe-object-modals::bulk-publish-selected-objects
 test('publishing three selected applications from the strip gives each a publication date and the Published badge', async ({ page }) => {
 	await selectRows(page, toPublish)
 	await page.getByTestId('selection-publish').click()
@@ -121,7 +122,7 @@ test('publishing three selected applications from the strip gives each a publica
 	await dialog.getByRole('button', { name: 'Publish', exact: true }).click()
 	await expect(dialog.getByText('Objects successfully published')).toBeVisible({ timeout: 30000 })
 	await expect(dialog.getByTestId('mass-action-refused')).toHaveCount(0)
-	await dialog.getByRole('button', { name: 'Close' }).click()
+	// A full success closes the dialog by itself after two seconds.
 	await expect(dialog).toBeHidden({ timeout: 15000 })
 
 	const before = Date.now()
@@ -134,6 +135,31 @@ test('publishing three selected applications from the strip gives each a publica
 		await gotoAppRoute(page, `/modules/${ids[name]}`)
 		await expect(page.getByTestId('publication-badge')).toHaveText('Published', { timeout: 30000 })
 	}
+})
+
+// @e2e fe-object-modals::remove-an-object-from-the-selection
+test('removing one application from the Depublish dialog leaves it out of the operation', async ({ page }) => {
+	const [kept1, kept2, removed] = toPublish
+	await selectRows(page, toPublish)
+	await page.getByTestId('selection-withdraw').click()
+
+	const dialog = page.getByRole('dialog').filter({ hasText: /Depublish \d publications/ })
+	await expect(dialog).toContainText('Depublish 3 publications', { timeout: 15000 })
+	await dialog.getByRole('button', { name: `Remove ${removed}` }).click()
+	await expect(dialog).toContainText('Depublish 2 publications')
+	await expect(dialog).not.toContainText(removed)
+	await expect(dialog).toContainText(kept1)
+	await expect(dialog).toContainText(kept2)
+
+	await dialog.getByRole('button', { name: 'Depublish', exact: true }).click()
+	await expect(dialog.getByText('Objects successfully depublished')).toBeVisible({ timeout: 30000 })
+	// A full success closes the dialog by itself after two seconds.
+	await expect(dialog).toBeHidden({ timeout: 15000 })
+
+	for (const name of [kept1, kept2]) {
+		expect(String((await readModule(ids[name])).depublicationDate ?? ''), `${name} is depublished`).not.toBe('')
+	}
+	expect(String((await readModule(ids[removed])).depublicationDate ?? ''), `${removed} was left out`).toBe('')
 })
 
 // @e2e open-data-publishing::one-entry-belongs-to-someone-else
@@ -156,7 +182,7 @@ test('locking three selected applications for an hour locks each of them', async
 	await dialog.getByLabel('Duration in seconds (optional)').fill('3600')
 	await dialog.getByRole('button', { name: 'Lock', exact: true }).click()
 	await expect(dialog.getByText('Publications successfully locked')).toBeVisible({ timeout: 30000 })
-	await dialog.getByRole('button', { name: 'Close' }).click()
+	// A full success closes the dialog by itself after two seconds.
 	await expect(dialog).toBeHidden({ timeout: 15000 })
 
 	// Another reader sees the lock on the object, with an expiry an hour out.
