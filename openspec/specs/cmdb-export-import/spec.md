@@ -202,7 +202,6 @@ The request SHALL carry either `municipalityUuid`, the uuid of an existing stack
 - **AND** the section SHALL ask the admin to pick the municipality from the list
 
 #### Scenario: The section sends a typed name to the server and lists only live municipalities
-@e2e exclude Needs two municipalities with the same name in the register; src/views/settings/sections/CmdbImport.spec.js mounts the section with two live "Gemeente Bergen", a merged and an inactive municipality, asserts only the two live ones are offered, and that a typed "gemeente bergen" is posted as municipalityName and shows MUNICIPALITY_AMBIGUOUS; src/utils/cmdbImport.spec.js covers the option list and the typed option.
 
 - **GIVEN** two live municipalities named `Gemeente Bergen`, a merged one and an inactive one
 - **WHEN** the admin opens the section and types `gemeente bergen`

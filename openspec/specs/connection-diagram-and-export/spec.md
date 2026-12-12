@@ -42,7 +42,6 @@ The connections list `Koppelingen` SHALL offer a diagram view that draws exactly
 The connection map SHALL let the user download the drawing as SVG and as PNG, and the links as a CSV with one line per connection: application A, direction, application B or national provision, transport type and status. The download SHALL hold only connections the user may read.
 
 #### Scenario: An architect takes the links to a spreadsheet
-@e2e exclude The download is built client-side; tests/vitest/connectionExport.spec.js asserts the CSV columns, one line per connection and quoting.
 
 - **GIVEN** the map of application X with two connections
 - **WHEN** the architect picks Download links as CSV

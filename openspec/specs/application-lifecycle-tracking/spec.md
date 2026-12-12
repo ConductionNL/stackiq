@@ -51,8 +51,6 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: EOL-approaching filter respects the window
 
-@e2e exclude The EOL-approaching window predicate (within window true, outside / already-passed / undated false) is the isEolApproaching() function in src/utils/lifecyclePhase.js, covered by tests/vitest/lifecyclePhase.spec.js (within-window, passed-is-not-approaching, no-date cases).
-
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
 
