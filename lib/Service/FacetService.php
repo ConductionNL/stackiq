@@ -896,6 +896,32 @@ class FacetService implements FacetServiceInterface {
 	}//end objectDimensions()
 
 	/**
+	 * An object as the array its properties make. ArchiMateService answers
+	 * with OpenRegister ObjectEntity instances, which cannot be indexed like
+	 * an array: reading `$relation['source']` on one threw, so the facet
+	 * endpoint failed with HTTP 500 as soon as any module linked a real
+	 * reference component.
+	 *
+	 * @param mixed $object An object entity or an array.
+	 *
+	 * @return array<string,mixed> The object's properties.
+	 */
+	private static function asArray(mixed $object): array {
+		if (is_array($object) === true) {
+			return $object;
+		}
+
+		if ($object instanceof \JsonSerializable) {
+			$data = $object->jsonSerialize();
+			if (is_array($data) === true) {
+				return $data;
+			}
+		}
+
+		return [];
+	}//end asArray()
+
+	/**
 	 * The trimmed domain of an element, as a list of none or one.
 	 *
 	 * @param array|null $element The element, or null when unresolved.
@@ -929,13 +955,34 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
+		// A module's referenceComponents is a relation field, so it holds the
+		// element objects' uuids; an inline or imported link may carry the
+		// ArchiMate `identifier` instead. Look each kind up by its own key.
+		$uuids = array_values(array_filter($identifiers, static fn ($id): bool => preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string)$id) === 1));
+		$archiMateIds = array_values(array_diff($identifiers, $uuids));
+
+		$elements = [];
 		try {
-			$elements = $this->archiMateService->getElementObjects(
-				[
-					'identifier' => $identifiers,
-					'limit' => self::ELEMENT_LOOKUP_LIMIT,
-				]
-			);
+			if (empty($archiMateIds) === false) {
+				$elements = $this->archiMateService->getElementObjects(
+					[
+						'identifier' => $archiMateIds,
+						'limit' => self::ELEMENT_LOOKUP_LIMIT,
+					]
+				);
+			}
+
+			if (empty($uuids) === false) {
+				$elements = array_merge(
+					$elements,
+					$this->archiMateService->getElementObjects(
+						[
+							'_ids' => $uuids,
+							'limit' => self::ELEMENT_LOOKUP_LIMIT,
+						]
+					)
+				);
+			}
 		} catch (\Exception $e) {
 			$this->logger->warning(
 				message: 'FacetService: failed to resolve linked elements',
@@ -946,6 +993,12 @@ class FacetService implements FacetServiceInterface {
 
 		$byIdentifier = [];
 		foreach ($elements as $element) {
+			$element = self::asArray(object: $element);
+			$uuid    = $element['@self']['id'] ?? $element['id'] ?? null;
+			if (is_string($uuid) === true && $uuid !== '') {
+				$byIdentifier[$uuid] = $element;
+			}
+
 			$identifier = $element['identifier'] ?? $this->objectIdentifier(object: $element);
 			$byIdentifier[$identifier] = $element;
 		}
@@ -1022,7 +1075,8 @@ class FacetService implements FacetServiceInterface {
 		$otherEpsByRefComp = [];
 
 		foreach ($relations as $relation) {
-			$source = $relation['source'] ?? null;
+			$relation = self::asArray(object: $relation);
+			$source   = $relation['source'] ?? null;
 			$target = $relation['target'] ?? null;
 			if (is_string($source) === false || is_string($target) === false) {
 				continue;
