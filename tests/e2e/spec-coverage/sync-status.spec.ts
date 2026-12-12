@@ -69,7 +69,7 @@ test.describe('operations-sync-status-and-progress', () => {
 	})
 
 	/**
-	 * @e2e sync-status-and-progress::a-running-sync-shows-its-phase-and-percentage
+	 * @e2e sync-status-and-progress::a-running-sync-shows-its-progress
 	 */
 	test('a running sync is polled every three seconds and polling stops when it ends', async ({ page }) => {
 		const polls: number[] = []
@@ -105,7 +105,7 @@ test.describe('operations-sync-status-and-progress', () => {
 	})
 
 	/**
-	 * @e2e sync-status-and-progress::a-regular-user-does-not-see-the-synchronisation
+	 * @e2e sync-status-and-progress::a-regular-user-neither-sees-nor-reaches-the-page
 	 */
 	test('a regular user sees neither Synchronisation nor Integrations and the status is refused', async ({ browser }) => {
 		const admin = await newApiContext()
