@@ -165,7 +165,7 @@ export default {
 			this.names = {}
 			try {
 				await ensureObjectTypeForRead('usage')
-				this.usage = await objectStore.fetchObject('usage', this.objectId)
+				this.usage = await objectStore.fetchObject('usage', this.objectId, { extend: ['@self.can'] })
 			} catch {
 				this.error = true
 				this.usage = null
