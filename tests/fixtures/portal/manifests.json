@@ -37,6 +37,10 @@
                     "consumer",
                     "module",
                     "moduleVersion"
+                ],
+                "rowActions": [
+                    "acceptClaimedUsage",
+                    "declineClaimedUsage"
                 ]
             },
             {
@@ -80,7 +84,26 @@
                 ]
             }
         ],
-        "actions": [],
+        "actions": [
+            {
+                "id": "acceptClaimedUsage",
+                "label": "Accept claim",
+                "type": "endpoint-forward",
+                "endpoint": "/apps/stackiq/api/portal/claimed-usage/accept",
+                "method": "POST",
+                "minTrust": "low",
+                "rowField": "usageId"
+            },
+            {
+                "id": "declineClaimedUsage",
+                "label": "Decline claim",
+                "type": "endpoint-forward",
+                "endpoint": "/apps/stackiq/api/portal/claimed-usage/decline",
+                "method": "POST",
+                "minTrust": "low",
+                "rowField": "usageId"
+            }
+        ],
         "notifications": [],
         "publicRecords": [
             {

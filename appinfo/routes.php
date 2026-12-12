@@ -272,6 +272,11 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // until an admin approves). Anti-spam rate-limited.
         ['name' => 'intake#submit', 'url' => '/api/intake/register', 'verb' => 'POST'],
 
+        // A supplier's answer to a claimed usage, forwarded by portaliq from the supplier portal (X-Portal-Subject assertion).
+        // @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+        ['name' => 'portalClaimedUsage#accept', 'url' => '/api/portal/claimed-usage/accept', 'verb' => 'POST'],
+        ['name' => 'portalClaimedUsage#decline', 'url' => '/api/portal/claimed-usage/decline', 'verb' => 'POST'],
+
         // REGISTRATION / REVIEW MODERATION / APPROVAL QUEUE — admin-gated
         // (AuthorizedAdminSetting). Selects organisatie (default) or
         // beoordeeling via the `type` query param — one generalised

@@ -157,6 +157,80 @@ class ClaimedUsageService {
 	}//end answer()
 
 	/**
+	 * Record an answer given on the portal by a member of the usage's provider.
+	 *
+	 * The portal subject has no active organisation, so the provider is read
+	 * from the usage itself and the user must be one of that organisation's
+	 * members. The check runs before anything is written.
+	 *
+	 * @param string $uuid   The usage.
+	 * @param string $answer `accepted` or `declined`.
+	 * @param string $userId The Nextcloud user id the portal session belongs to.
+	 *
+	 * @return array{status: string, usage?: array<string, mixed>}
+	 *   status `ok`; `invalid` for another answer or a missing usage or user;
+	 *   `not_found`; `forbidden` when the user is not a member of the usage's
+	 *   provider, or the provider owns the usage; `unavailable` when OpenRegister fails.
+	 *
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 */
+	public function answerAsMember(string $uuid, string $answer, string $userId): array {
+		if (in_array($answer, self::ANSWERS, true) === false || trim($uuid) === '' || trim($userId) === '') {
+			return ['status' => 'invalid'];
+		}
+
+		$location = $this->usageLocation();
+		if ($location === null) {
+			return ['status' => 'unavailable'];
+		}
+
+		try {
+			$objectService = $this->lookup()->objectService();
+		} catch (Exception $e) {
+			return ['status' => 'unavailable'];
+		}
+
+		$usage = $this->findUsage(objectService: $objectService, uuid: $uuid, location: $location);
+		if ($usage === null) {
+			return ['status' => 'not_found'];
+		}
+
+		$provider = (string)($this->partyId(party: ($usage->getObject()['provider'] ?? null)) ?? '');
+		// The access check, before any write: a member of the provider, never on the provider's own record.
+		$allowed = $provider !== ''
+			&& $this->isClaimOf(usage: $usage, supplier: $provider) === true
+			&& $this->isMember(userId: $userId, organisation: $provider) === true;
+		if ($allowed === false) {
+			$this->logger->warning(
+				'Stackiq: refused a portal answer on a usage by a user who is not a member of its provider',
+				['usage' => $uuid, 'user' => $userId]
+			);
+			return ['status' => 'forbidden'];
+		}
+
+		return $this->write(objectService: $objectService, usage: $usage, answer: $answer, answeredBy: $userId);
+	}//end answerAsMember()
+
+	/**
+	 * Whether a user is a member of an organisation, as OpenRegister records it.
+	 *
+	 * @param string $userId       The Nextcloud user id.
+	 * @param string $organisation The organisation's uuid.
+	 *
+	 * @return bool False when the organisation cannot be read.
+	 */
+	private function isMember(string $userId, string $organisation): bool {
+		try {
+			$entity = $this->container->get('OCA\OpenRegister\Db\OrganisationMapper')->findByUuid($organisation);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Stackiq: the provider of a usage could not be read', ['organisation' => $organisation, 'exception' => $e->getMessage()]);
+			return false;
+		}
+
+		return $entity->hasUser($userId);
+	}//end isMember()
+
+	/**
 	 * The active organisation and where the usages live, or why there is none.
 	 *
 	 * @return array{status: string, supplier: string|null, location?: array{register: mixed, schema: mixed}}
@@ -202,7 +276,12 @@ class ClaimedUsageService {
 			return ['status' => 'forbidden'];
 		}
 
-		return $this->write(objectService: $objectService, usage: $usage, answer: (string)$act['answer']);
+		return $this->write(
+			objectService: $objectService,
+			usage: $usage,
+			answer: (string)$act['answer'],
+			answeredBy: (string)($this->userSession->getUser()?->getUID() ?? '')
+		);
 	}//end answerFound()
 
 	/**
@@ -233,14 +312,15 @@ class ClaimedUsageService {
 	 * @param ObjectServiceInterface $objectService OpenRegister's object service.
 	 * @param ObjectEntityInterface  $usage         The usage.
 	 * @param string                 $answer        The answer.
+	 * @param string                 $answeredBy    The user id of the supplier's member who answered.
 	 *
 	 * @return array{status: string, usage?: array<string, mixed>}
 	 */
-	private function write(ObjectServiceInterface $objectService, ObjectEntityInterface $usage, string $answer): array {
+	private function write(ObjectServiceInterface $objectService, ObjectEntityInterface $usage, string $answer, string $answeredBy): array {
 		$data = $usage->getObject();
 		$data['providerResponse']   = $answer;
 		$data['providerResponseAt'] = (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
-		$data['providerResponseBy'] = (string)($this->userSession->getUser()?->getUID() ?? '');
+		$data['providerResponseBy'] = $answeredBy;
 		$data['@self'] = array_filter(
 			['organisation' => $usage->getOrganisation(), 'owner' => $usage->getOwner()],
 			static fn (?string $value): bool => $value !== null

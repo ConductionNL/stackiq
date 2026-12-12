@@ -26,6 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Organisation\NewOrganisation;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\OrganisationSlug;
 use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
@@ -92,6 +93,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param IConfig $config Config interface.
 	 * @param RoleGroupMap|null $roleGroupMap The catalogue role map; null reads it from the same app config.
 	 * @param ContactPersonEmail|null $contactPersonEmail Resolves the email address from the linked Nextcloud contact.
+	 * @param PortalSignIn|null $portalSignIn The portal account and first-password link of a new contact; null gives neither.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
@@ -107,6 +109,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		private readonly IConfig $config,
 		?RoleGroupMap $roleGroupMap = null,
 		private readonly ?ContactPersonEmail $contactPersonEmail = null,
+		private readonly ?PortalSignIn $portalSignIn = null,
 	) {
 		$this->roleGroupMap = $roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
 	}//end __construct()
@@ -573,6 +576,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				}
 
 				$contactPersonObject->setObject($objectData);
+
+				$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
 
 				// Send user creation email.
 				$this->_logger->info(
@@ -1512,6 +1517,30 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end getUserManager()
 
 	/**
+	 * Give a new contact a portal account on the sign-in portal, scoped to
+	 * their organisation. A refusal is logged by PortalSignIn and never stops
+	 * the account creation.
+	 *
+	 * @param IUser $user             The new user.
+	 * @param mixed $organizationUuid The contact's organisation; anything but a uuid string gives no account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
+	 */
+	private function grantPortalAccount(IUser $user, mixed $organizationUuid): void {
+		if ($this->portalSignIn === null || is_string($organizationUuid) === false || $organizationUuid === '' || $this->portalSignIn->portal() === '') {
+			return;
+		}
+
+		$this->portalSignIn->grantAccount(
+			user: $user,
+			organisationUuid: $organizationUuid,
+			organisationType: $this->getOrganizationType(organizationId: $organizationUuid)
+		);
+	}//end grantPortalAccount()
+
+	/**
 	 * Gets the organization type for a given organization ID
 	 *
 	 * @param string $organizationId The organization ID
@@ -1614,6 +1643,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return void
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 
@@ -1634,6 +1664,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				'voornaam' => $objectData['voornaam'] ?? '',
 				'achternaam' => $objectData['achternaam'] ?? '',
 				'roles' => $objectData['roles'] ?? [],
+				'passwordResetUrl' => ($this->portalSignIn?->firstPasswordUrl(user: $user) ?? ''),
 			];
 
 			// Get organization data if available.

@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Service\Registration;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\OrganisationService as OpenRegisterOrganisationService;
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
@@ -138,7 +139,8 @@ final class ServiceFactories {
 					_emailService: $c->get(SymfonyEmailService::class),
 					config: $c->get(IConfig::class),
 					roleGroupMap: $c->get(RoleGroupMap::class),
-					contactPersonEmail: $c->get(ContactPersonEmail::class)
+					contactPersonEmail: $c->get(ContactPersonEmail::class),
+					portalSignIn: $c->get(PortalSignIn::class)
 				);
 			}
 		);
@@ -280,7 +282,8 @@ final class ServiceFactories {
 				return new SymfonyEmailService(
 					config: $container->get(IAppConfig::class),
 					logger: $container->get('Psr\Log\LoggerInterface'),
-					emailSettings: $container->get(EmailSettings::class)
+					emailSettings: $container->get(EmailSettings::class),
+					portalSignIn: $container->get(PortalSignIn::class)
 				);
 			}
 		);
