@@ -98,10 +98,11 @@ vi.mock('@conduction/nextcloud-vue', () => {
 	const CnGraphCanvas = defineComponent({
 		name: 'CnGraphCanvas',
 		props: ['nodes', 'edges', 'readOnly', 'showMiniMap'],
-		emits: ['connect', 'nodes-change', 'edges-change', 'node-remove', 'node-select'],
+		emits: ['connect', 'nodes-change', 'edges-change', 'node-remove', 'node-select', 'node-activate'],
 		setup(props, { slots }) {
 			return () => h('div', { 'data-stub': 'CnGraphCanvas' }, props.nodes.map((node) => h('div', {
-				class: ['stub-node', node.class],
+				class: ['stub-node', 'vue-flow__node', node.class],
+				tabindex: '0',
 				'data-id': node.id,
 				'data-parent': node.parentNode ?? '',
 			}, slots.node?.({ node }))))
@@ -252,6 +253,37 @@ describe('the Show applications control', () => {
 
 		const overlayNode = canvas.props('nodes').find((node) => node.id === 'n1::usage::u-own')
 		await canvas.vm.$emit('node-select', { node: overlayNode })
+		expect(router.push).toHaveBeenCalledWith({ name: 'GebruikDetail', params: { id: 'u-own' } })
+	})
+
+	it('opens the usage detail page on Enter or Space on a focused application while read-only', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 0, true)
+
+		await wrapper.find('.stub-node[data-id="n1"]').trigger('keydown', { key: 'Enter' })
+		expect(router.push).not.toHaveBeenCalled()
+
+		const node = wrapper.find('.stub-node[data-id="n1::usage::u-own"]')
+		await node.trigger('keydown', { key: 'Tab' })
+		expect(router.push).not.toHaveBeenCalled()
+
+		await node.trigger('keydown', { key: 'Enter' })
+		expect(router.push).toHaveBeenCalledWith({ name: 'GebruikDetail', params: { id: 'u-own' } })
+
+		await node.trigger('keydown', { key: ' ' })
+		expect(router.push).toHaveBeenCalledTimes(2)
+	})
+
+	it('opens the usage detail page for the canvas node-activate event', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 0, true)
+		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
+
+		await canvas.vm.$emit('node-activate', 'n1')
+		await canvas.vm.$emit('node-activate', 'missing')
+		expect(router.push).not.toHaveBeenCalled()
+
+		await canvas.vm.$emit('node-activate', 'n1::usage::u-own')
 		expect(router.push).toHaveBeenCalledWith({ name: 'GebruikDetail', params: { id: 'u-own' } })
 	})
 
