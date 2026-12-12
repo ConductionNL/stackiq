@@ -247,6 +247,9 @@ test('a view a colleague is editing opens read-only and names them', async ({ pa
 		baseURL: BASE_URL,
 		extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 		httpCredentials: { password, send: 'always', username: uid },
+		// A clean context: the suite's admin storageState would otherwise be sent,
+		// and Nextcloud answers the admin's session cookie before the basic auth.
+		storageState: { cookies: [], origins: [] },
 	})
 	try {
 		const locked = await colleague.post(`${OR}/${register}/view/${ids.tagged}/lock`, { data: {} })

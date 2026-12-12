@@ -135,6 +135,9 @@ test('an account of no organisation does not see the action and is refused the e
 			baseURL: BASE_URL,
 			extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 			httpCredentials: { password, send: 'always', username: uid },
+			// A clean context: the suite's admin storageState would otherwise be sent,
+			// and Nextcloud answers the admin's session cookie before the basic auth.
+			storageState: { cookies: [], origins: [] },
 		})
 		const refused = await other.get(`/index.php/apps/stackiq/api/archimate/export/organization/${ids.org}`)
 		expect(refused.status()).toBe(403)

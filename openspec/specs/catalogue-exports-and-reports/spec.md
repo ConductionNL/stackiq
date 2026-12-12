@@ -111,6 +111,7 @@ A Custom reports page at `/reports/custom`, reached from a card on the Reports p
 - **THEN** every row in the file SHALL be a BBN2 application
 
 #### Scenario: Another user's reports stay private
+@e2e tests/e2e/spec-coverage/custom-reports.spec.ts
 
 - **GIVEN** two users who each created a report
 - **WHEN** the first user opens `/reports/custom`
