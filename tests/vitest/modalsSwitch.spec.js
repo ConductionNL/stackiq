@@ -42,10 +42,7 @@ async function marker(name) {
 }
 
 vi.mock('../../src/modals/object/LockObject.vue', () => marker('LockObject'))
-vi.mock('../../src/modals/object/MigrationObject.vue', () => marker('MigrationObject'))
 vi.mock('../../src/modals/object/ObjectModal.vue', () => marker('ObjectModal'))
-vi.mock('../../src/modals/object/UploadObject.vue', () => marker('UploadObject'))
-vi.mock('../../src/modals/object/ViewObject.vue', () => marker('ViewObject'))
 
 const { default: Modals } = await import('../../src/modals/Modals.vue')
 
@@ -73,12 +70,13 @@ describe('Modals', () => {
 
 	it('renders the organisation modals for their keys', async () => {
 		expect(await rendered('organization')).toEqual(['ObjectModal:organization'])
-		expect(await rendered('viewOrganisatie')).toEqual(['ViewObject:'])
-		expect(await rendered('uploadOrganisatie')).toEqual(['UploadObject:'])
 		expect(await rendered('lockOrganisatie')).toEqual(['LockObject:'])
-		expect(await rendered('migrationOrganisatie')).toEqual(['MigrationObject:'])
+		// The view/upload/migration modals were dead code (nothing opened them) and are gone.
+		expect(await rendered('migrationOrganisatie')).toEqual([])
 		expect(await rendered('mergeOrganisatie')).toEqual([])
-		expect(await rendered('viewContactpersoon')).toEqual(['ViewObject:'])
+		expect(await rendered('viewOrganisatie')).toEqual([])
+		expect(await rendered('uploadOrganisatie')).toEqual([])
+		expect(await rendered('viewContactpersoon')).toEqual([])
 	})
 
 	it('opens the generic edit modal for each generic object type', async () => {

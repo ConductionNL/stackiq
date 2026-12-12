@@ -31,7 +31,6 @@ vi.mock('../../src/store/store.js', async () => {
 })
 vi.mock('../../src/modals/object/ChangeOrganisatieStatusDialog.vue', () => stub('changeOrganisatieStatus'))
 vi.mock('../../src/modals/object/DeleteObject.vue', () => stub('deleteObject'))
-vi.mock('../../src/modals/object/DownloadObject.vue', () => stub('downloadObject'))
 vi.mock('../../src/modals/object/MassDeleteObject.vue', () => stub('massDeleteObjects'))
 vi.mock('../../src/modals/object/MassDepublishObjects.vue', () => stub('massDepublishObjects'))
 vi.mock('../../src/modals/object/MassLockObjects.vue', () => stub('massLockObjects'))
@@ -43,7 +42,6 @@ const { default: Dialogs } = await import('../../src/dialogs/Dialogs.vue')
 
 const NAMES = [
 	'deleteObject',
-	'downloadObject',
 	'changeOrganisatieStatus',
 	'massDeleteObjects',
 	'massPublishObjects',
@@ -79,6 +77,11 @@ describe('Dialogs', () => {
 
 	it('renders nothing for an unknown dialog', () => {
 		nav.store.dialog = 'somethingElse'
+		expect(rendered(mount(Dialogs))).toEqual([])
+	})
+
+	it('no longer has a download dialog (it was never opened)', () => {
+		nav.store.dialog = 'downloadObject'
 		expect(rendered(mount(Dialogs))).toEqual([])
 	})
 })

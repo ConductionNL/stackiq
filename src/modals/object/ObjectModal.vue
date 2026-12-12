@@ -1142,7 +1142,7 @@ export default {
 	margin-top: 20px;
 }
 
-/* Style the tabs to match ViewObject */
+/* Tab styling */
 :deep(.nav-tabs) {
 	border-bottom: 1px solid var(--color-border);
 	margin-bottom: 15px;

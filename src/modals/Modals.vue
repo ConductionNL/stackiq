@@ -8,27 +8,18 @@
 		<ObjectModal
 			v-if="navigationStore.modal === 'organization'"
 			objectTypeKey="organization" />
-		<ViewObject v-if="navigationStore.modal === 'viewOrganisatie'" />
-		<UploadObject v-if="navigationStore.modal === 'uploadOrganisatie'" />
 		<LockObject v-if="navigationStore.modal === 'lockOrganisatie'" />
-		<MigrationObject v-if="navigationStore.modal === 'migrationOrganisatie'" />
 
 		<!-- Generic Object Edit Modal for other object types (contactpersoon, etc.) -->
 		<ObjectModal
 			v-if="genericObjectModalType"
 			:objectTypeKey="genericObjectModalType" />
-
-		<!-- View modals for other object types -->
-		<ViewObject v-if="navigationStore.modal === 'viewContactpersoon'" />
 	</div>
 </template>
 
 <script>
 import LockObject from './object/LockObject.vue'
-import MigrationObject from './object/MigrationObject.vue'
 import ObjectModal from './object/ObjectModal.vue'
-import UploadObject from './object/UploadObject.vue'
-import ViewObject from './object/ViewObject.vue'
 import { navigationStore } from '../store/store.js'
 
 /**
@@ -54,10 +45,7 @@ export default {
 	name: 'Modals',
 	components: {
 		ObjectModal,
-		ViewObject,
-		UploadObject,
 		LockObject,
-		MigrationObject,
 	},
 
 	/**
