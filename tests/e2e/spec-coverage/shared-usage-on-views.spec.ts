@@ -144,9 +144,11 @@ test.describe('Shared usage on GEMMA views', () => {
 	 *
 	 * @param browser The browser.
 	 * @param flags The include flags each view request sent.
+	 * @param urls Every request URL the page sent, when given.
 	 */
-	async function openView(browser: Browser, flags: Array<Record<string, string>>) {
+	async function openView(browser: Browser, flags: Array<Record<string, string>>, urls?: string[]) {
 		const context = await browser.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+		context.on('request', (request) => urls?.push(request.url()))
 		// A fresh browser: keep the first-open overlays shut, as global setup does for the admin.
 		await context.addInitScript(() => {
 			try {
@@ -170,20 +172,29 @@ test.describe('Shared usage on GEMMA views', () => {
 	}
 
 	// @e2e shared-usage-on-views::the-view-opens-without-overlays
+	// @e2e deelnames-gebruik::deelnames-toggle-disabled-by-default
 	test('the view opens without overlays', async ({ browser }) => {
 		test.skip(view === null, 'The instance has no imported GEMMA view with a component.')
 		const flags: Array<Record<string, string>> = []
-		const { context, page } = await openView(browser, flags)
+		const urls: string[] = []
+		const { context, page } = await openView(browser, flags, urls)
 		await expect(usageSwitch(page, 'Our applications')).not.toBeChecked()
 		await expect(usageSwitch(page, 'Shared with partners')).not.toBeChecked()
 		await expect(page.locator('.view-editor__usage-node')).toHaveCount(0)
 		await expect(page.getByTestId('usage-overlay-legend')).toHaveCount(0)
+		// The view itself was read (OpenRegister's view object, or the app's view API)...
+		expect(urls.some((url) => url.includes(`/view/${view!.id}`) || url.includes(`/api/views/${encodeURIComponent(view!.id)}`))).toBe(true)
+		// ...and nothing of the first load asked for the partners' usage.
+		expect(urls.filter((url) => url.includes('include_deelnames_gebruik=true'))).toEqual([])
 		await context.close()
 	})
 
 	// @e2e shared-usage-on-views::an-information-manager-shows-the-shared-applications
 	// @e2e shared-usage-on-views::own-and-shared-look-different-on-the-same-component
 	// @e2e shared-usage-on-views::a-screen-reader-user-hears-who-shares-the-application
+	// @e2e deelnames-gebruik::deelnames-toggle-is-independent-from-gebruik-toggle
+	// @e2e deelnames-gebruik::deelnames-toggle-triggers-re-fetch-with-correct-parameters
+	// @e2e deelnames-gebruik::tooltip-shows-source-organization-for-deelnames-nodes
 	test('own and shared applications are drawn apart inside their component', async ({ browser }) => {
 		test.skip(view === null, 'The instance has no imported GEMMA view with a component.')
 		const flags: Array<Record<string, string>> = []
@@ -194,7 +205,10 @@ test.describe('Shared usage on GEMMA views', () => {
 		const shared = applicationNode(page, 'Suite B')
 		await expect(shared).toBeVisible()
 		expect(flags.at(-1)).toEqual({ gebruik: '', deelnames: 'true' })
+		await expect(usageSwitch(page, 'Our applications')).not.toBeChecked()
 		await expect(shared).toContainText('Shared')
+		// Hovering names the partner and says it is shared.
+		await expect(shared).toHaveAttribute('title', `Suite B, shared by ${PARTNER}`)
 		await expect(applicationNode(page, 'Suite A')).toHaveCount(0)
 
 		// It is drawn inside its component.
@@ -212,6 +226,7 @@ test.describe('Shared usage on GEMMA views', () => {
 		const own = applicationNode(page, 'Suite A')
 		await expect(own).toBeVisible()
 		expect(flags.at(-1)).toEqual({ gebruik: 'true', deelnames: 'true' })
+		await expect(usageSwitch(page, 'Shared with partners')).toBeChecked()
 		await expect(own).not.toContainText('Shared')
 		expect(await own.evaluate((node) => getComputedStyle(node).borderTopStyle)).toBe('solid')
 		expect(await shared.evaluate((node) => getComputedStyle(node).borderTopStyle)).toBe('dashed')
