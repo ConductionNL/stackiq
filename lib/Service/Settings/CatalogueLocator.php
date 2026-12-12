@@ -595,8 +595,12 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	/**
 	 * The catalogue register an object type is configured in, or null.
 	 *
-	 * The AMEF register for organisations, then the voorzieningen register, then
-	 * the legacy per-type key. This is the register this app's own catalogue
+	 * The AMEF register for organisations when AMEF also names the organisation
+	 * schema, then the voorzieningen register, then the legacy per-type key.
+	 * Register and schema must come from the same config: an install writes the
+	 * AMEF register with an empty organization_schema, so the schema falls back to
+	 * the voorzieningen one, and pairing it with the AMEF register found no
+	 * organisation at all (merge answered source-not-found). This is the register this app's own catalogue
 	 * objects live in, whatever the organisation schema resolves to: the
 	 * voorzieningen register falls back to it, and must never land on the
 	 * register that serves the shared organisation projection.
@@ -613,7 +617,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			$amefConfig = $this->getAmefConfig();
 		}
 
-		if (empty($amefConfig['register']) === false) {
+		if (empty($amefConfig['register']) === false && empty($amefConfig['organization_schema']) === false) {
 			return (int)$amefConfig['register'];
 		}
 
