@@ -37,6 +37,7 @@ use OCA\Stackiq\EventListener\DecisionConcludedListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
+use OCA\Stackiq\EventListener\ClientEnvironmentsListener;
 use OCA\Stackiq\EventListener\EnvironmentEventsListener;
 use OCA\Stackiq\EventListener\EnvironmentRowGuard;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
@@ -91,7 +92,7 @@ final class ListenerRegistrarTest extends TestCase {
 		$pairs = array_values(
 			array_filter(
 				$this->registered(),
-				static fn (array $pair): bool => $pair[1] !== DecisionConcludedListener::class
+				static fn (array $pair): bool => in_array($pair[1], [DecisionConcludedListener::class, ClientEnvironmentsListener::class], true) === false
 			)
 		);
 
