@@ -13877,6 +13877,815 @@
 			]
 		},
 		{
+			"name": "portalClaimedUsage",
+			"description": "Add a portalClaimedUsage folder to stackiq's write-guards collection (cov-newman-n1, 12 Dec 2026).\n\nPOST /api/portal/claimed-usage/{accept,decline} are public routes that only answer a valid X-Portal-Subject\nassertion (HS256, signed with portaliq's jwt_signing_secret, iss portaliq, use assertion, aud vendor-org).\nThe folder sets that secret through the provisioning API, signs its own assertions in pre-request scripts,\nasserts every refusal (no/garbled/wrongly signed/expired assertion 401, a Nextcloud login without one 401,\nanother audience 403, no usageId 400, an unknown usage 404) and deletes the secret again.\nThe route registers a brute-force attempt per 401/404, so the folder keeps those few (the delay doubles each).",
+			"item": [
+				{
+					"name": "portal assertion secret (set, portaliq jwt_signing_secret)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/portaliq/jwt_signing_secret?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"apps",
+								"provisioning_api",
+								"api",
+								"v1",
+								"config",
+								"apps",
+								"portaliq",
+								"jwt_signing_secret"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"value\": \"{{portal_secret}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the provisioning API stored the secret', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST accept without an assertion (anonymous) answers 401",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"accept"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"no X-Portal-Subject: 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is exactly {status: unauthorized}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('unauthorized');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST decline with an assertion signed by another secret answers 401",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/decline",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"decline"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    pm.variables.set('portal_assertion', assertion({}, 'not-the-portaliq-secret-0000'));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"a forged signature is refused: 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is exactly {status: unauthorized}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('unauthorized');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST accept with an expired assertion answers 401",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"accept"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    const t = Math.floor(Date.now() / 1000);",
+									"    pm.variables.set('portal_assertion', assertion({ iat: t - 600, exp: t - 60 }));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"an expired assertion is refused: 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is exactly {status: unauthorized}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('unauthorized');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST decline logged in as a non-admin Nextcloud user, no assertion, answers 401",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/decline",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"decline"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_password}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"a Nextcloud login is not a portal assertion: 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is exactly {status: unauthorized}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('unauthorized');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST accept with a valid assertion for another audience answers 403",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"accept"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    pm.variables.set('portal_assertion', assertion({ audience: 'resident' }));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"audience other than vendor-org: 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is exactly {status: forbidden}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('forbidden');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST decline with a valid assertion and no usageId answers 400",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/decline",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"decline"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    pm.variables.set('portal_assertion', assertion({}));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"no usageId: 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is exactly {status: invalid}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('invalid');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST accept with a valid assertion and a blank usageId answers 400",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"accept"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"   \"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    pm.variables.set('portal_assertion', assertion({}));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"blank usageId: 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is exactly {status: invalid}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('invalid');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST accept with a valid assertion and an unknown usage answers 404",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-Portal-Subject",
+								"value": "{{portal_assertion}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/portal/claimed-usage/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"portal",
+								"claimed-usage",
+								"accept"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"usageId\": \"{{missing_id}}\"}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"{",
+									"    // Signs an X-Portal-Subject assertion the way portaliq mints one (HS256 over header.claims).",
+									"    const CryptoJS = require('crypto-js');",
+									"    const b64u = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+									"    const enc = (o) => b64u(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+									"    function assertion(claims, secret, alg) {",
+									"        const now = Math.floor(Date.now() / 1000);",
+									"        const body = Object.assign({ iss: 'portaliq', use: 'assertion', sub: pm.collectionVariables.get('user_name'), audience: 'vendor-org', iat: now, exp: now + 300 }, claims);",
+									"        const head = enc({ alg: alg || 'HS256', typ: 'JWT' }) + '.' + enc(body);",
+									"        return head + '.' + b64u(CryptoJS.HmacSHA256(head, secret || pm.collectionVariables.get('portal_secret')));",
+									"    }",
+									"    pm.variables.set('portal_assertion', assertion({}));",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"unknown usage: 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is exactly {status: not_found}', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.eql('not_found');",
+									"    pm.expect(Object.keys(b)).to.eql(['status']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "portal assertion secret (delete, portaliq jwt_signing_secret)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/portaliq/jwt_signing_secret?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"apps",
+								"provisioning_api",
+								"api",
+								"v1",
+								"config",
+								"apps",
+								"portaliq",
+								"jwt_signing_secret"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the provisioning API deleted the secret', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "99 teardown",
 			"item": [
 				{
@@ -14044,6 +14853,10 @@
 		{
 			"key": "user_token",
 			"value": ""
+		},
+		{
+			"key": "portal_secret",
+			"value": "newman-portal-assertion-secret-0123456789"
 		}
 	]
 }
