@@ -54,6 +54,7 @@ describe('KwetsbaarhedenView rendering', () => {
 	beforeEach(() => {
 		objectStore.settings = {}
 		objectStore.setActiveObject = vi.fn()
+		objectStore.setObjectItem = vi.fn()
 		objectStore.collections = {
 			vulnerability: { results: [
 				{ uuid: 'v1', object: { name: 'Low one', cvssScore: '3,1', modules: ['m1'] } },
