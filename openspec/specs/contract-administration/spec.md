@@ -108,8 +108,6 @@ derived figures SHALL never be persisted on the objects.
 
 #### Scenario: Contract list shows annualised cost
 
-@e2e exclude Annualised-cost derivation (Maandelijks ×12, Jaarlijks ×1, Eenmalig shown separately as one-off) is a pure client-side calculation in src/utils/contractCost.js, fully covered by tests/vitest/contractCost.spec.js (annualisesCost + isOneOff cases); never persisted, so there is no server round-trip to drive in a browser.
-
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
