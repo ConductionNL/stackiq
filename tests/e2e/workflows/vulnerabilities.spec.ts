@@ -16,6 +16,7 @@ import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from
 
 // The CVE pattern takes digits only (^CVE-\d{4}-\d{4,}$); RUN_ID carries letters and dashes.
 const CVE = `CVE-2026-${RUN_ID.replace(/\D/g, "").slice(-6).padStart(4, "0")}`
+const DOOMED = `CVE-2025-${RUN_ID.replace(/\D/g, "").slice(-6).padStart(4, "0")}`
 
 test.describe('vulnerability page', () => {
 	let admin: APIRequestContext
@@ -35,6 +36,7 @@ test.describe('vulnerability page', () => {
 		ids.module = await seed('module', { name: `Zaaksysteem ${RUN_ID}` })
 		// In production means a start date in production and no phase-out date (REQ: exposure across in-production usage), not the status alone.
 		ids.usage = await seed('usage', { consumer: ids.org, module: ids.module, status: 'In production', startDateInProduction: '2026-01-01' })
+		ids.doomed = await seed('vulnerability', { name: DOOMED, shortDescription: `Withdrawn advisory ${RUN_ID}`, cveCode: DOOMED, cvssScore: 3.1, modules: [ids.module] })
 		ids.vulnerability = await seed('vulnerability', { name: CVE, shortDescription: `Remote code execution in Zaaksysteem ${RUN_ID}`, cveCode: CVE, cvssScore: 9.1, modules: [ids.module] })
 	})
 
@@ -63,5 +65,29 @@ test.describe('vulnerability page', () => {
 		}
 		await page.getByRole('tab', { name: /exposure|blootstelling/i }).click()
 		await expect(page.getByText(`Gemeente ${RUN_ID}`).first()).toBeVisible({ timeout: 30_000 })
+	})
+
+	// @e2e fe-object-modals::confirm-a-delete
+	test('deleting a vulnerability from the list asks first and removes that one only', async ({ page }) => {
+		await page.goto('/index.php/apps/stackiq/kwetsbaarheden', { waitUntil: 'domcontentloaded' })
+		const doomed = page.locator('[data-testid="vuln-row"]', { hasText: DOOMED })
+		await expect(doomed).toBeVisible({ timeout: 30_000 })
+		await doomed.getByRole('button', { name: 'Delete' }).click()
+
+		const dialog = page.getByRole('dialog').filter({ hasText: `Delete ${DOOMED}` })
+		await expect(dialog).toBeVisible({ timeout: 15_000 })
+		await expect(dialog).toContainText(`Do you want to permanently delete ${DOOMED}? This action cannot be undone.`)
+		await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+		await expect(dialog.getByText('Publication successfully deleted')).toBeVisible({ timeout: 30_000 })
+
+		const gone = await admin.get(`/index.php/apps/openregister/api/objects/${register}/vulnerability/${ids.doomed}`)
+		expect(gone.status()).toBe(404)
+		const kept = await admin.get(`/index.php/apps/openregister/api/objects/${register}/vulnerability/${ids.vulnerability}`)
+		expect(kept.ok()).toBe(true)
+		seeded.splice(seeded.findIndex(([, id]) => id === ids.doomed), 1)
+
+		await page.goto('/index.php/apps/stackiq/kwetsbaarheden', { waitUntil: 'domcontentloaded' })
+		await expect(page.locator('[data-testid="vuln-row"]', { hasText: CVE })).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('[data-testid="vuln-row"]', { hasText: DOOMED })).toHaveCount(0)
 	})
 })

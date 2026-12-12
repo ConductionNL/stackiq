@@ -53,6 +53,7 @@ beforeEach(() => {
 	objectStore.settings = null
 	objectStore.fetchSettings = null
 	objectStore.setActiveObject = vi.fn()
+	objectStore.setObjectItem = vi.fn()
 	Object.assign(navigationStore, { setTransferData: vi.fn(), setModal: vi.fn(), setDialog: vi.fn(), setSelected: vi.fn() })
 	fetchObjectTypeCollection.mockReset()
 	globalThis.OC = { requestToken: 'tok' }

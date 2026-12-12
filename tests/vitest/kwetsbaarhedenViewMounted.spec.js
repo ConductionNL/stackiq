@@ -56,6 +56,7 @@ beforeEach(() => {
 	objectStore.settings = {}
 	objectStore.fetchSettings = vi.fn()
 	objectStore.setActiveObject = vi.fn()
+	objectStore.setObjectItem = vi.fn()
 	Object.assign(navigationStore, { setTransferData: vi.fn(), setModal: vi.fn(), setDialog: vi.fn() })
 	fetchObjectTypeCollection.mockReset()
 	fetchObjectTypeCollection.mockResolvedValue(undefined)
@@ -158,6 +159,8 @@ describe('KwetsbaarhedenView mounted', () => {
 
 		await buttons(wrapper, 'Delete')[0].trigger('click')
 		expect(navigationStore.setTransferData).toHaveBeenLastCalledWith(critical)
+		// The delete dialog names and deletes the store's active item.
+		expect(objectStore.setObjectItem).toHaveBeenLastCalledWith(critical)
 		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', { objectType: 'vulnerability' })
 		expect(objectStore.setActiveObject).not.toHaveBeenCalled()
 	})
