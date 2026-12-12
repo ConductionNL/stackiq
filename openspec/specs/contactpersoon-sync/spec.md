@@ -7,8 +7,6 @@ status: done
 ## Purpose
 Synchronises contact-person records into managed Nextcloud user accounts, creating, updating, and removing the linked user as contacts change and assigning group membership and the organisation beheerder role. Also lists and looks up contacts' account details (individually and in bulk) and toggles their linked accounts' enabled state.
 
-@e2e exclude PHP contactpersoon (contact-person) synchronisation backend (Nextcloud-user linking, mapping, upsert) — no UI surface; covered by PHPUnit service tests.
-
 ## Requirements
 
 ### Requirement: The system SHALL process a contact person into a managed Nextcloud user (REQ-001)
@@ -16,10 +14,12 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 `processContactpersoon(contactpersoonObject,isUpdate)` MUST create or update the linked Nextcloud user from the contact record; `handleContactpersoonUpdate(new,old)` MUST reconcile changes; `handleContactDeletion(contactObject)` MUST handle removal. `updateUserGroups(contact,username)` and `ensureOrganizationBeheerder(contact,username)` MUST set group membership / beheerder role. `getUserManager(username)` MUST resolve the user's configured manager.
 
 #### Scenario: REQ-001 case 1
+<!-- @e2e exclude ContactpersoonService call creating and configuring a Nextcloud account on the server; no page in the WHEN -->
 - WHEN `processContactpersoon(obj, false)` is called for a new contact
 - THEN a linked user MUST be created and configured
 
 #### Scenario: REQ-001 case 2
+<!-- @e2e exclude ContactpersoonService call creating and configuring a Nextcloud account on the server; no page in the WHEN -->
 - WHEN `ensureOrganizationBeheerder(obj, username)` is called
 - THEN the user MUST be granted the organisation beheerder role
 
@@ -28,10 +28,12 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 `getContactPersonsForOrganization(orgUuid)` and `getContactPersonsWithUserDetailsForOrganization(orgUuid)` MUST list an organisation's contacts (the latter enriched with account details); `getBulkUserInfo(ids)` MUST batch-resolve account details; `enableUserForContactpersoon(id)` / `disableUserForContactpersoon(id)` MUST toggle the linked account's enabled state.
 
 #### Scenario: REQ-002 case 1
+<!-- @e2e exclude ContactpersoonService lookups and account toggle on the server; no page in the WHEN -->
 - WHEN `getContactPersonsWithUserDetailsForOrganization(orgUuid)` is called
 - THEN each contact MUST be returned with its linked account details
 
 #### Scenario: REQ-002 case 2
+<!-- @e2e exclude ContactpersoonService lookups and account toggle on the server; no page in the WHEN -->
 - WHEN `disableUserForContactpersoon(id)` is called
 - THEN the linked account MUST be disabled
 
@@ -89,6 +91,7 @@ Any other feature, except `displayName` (REQ-005), SHALL be ignored before a ser
 SHALL be logged and SHALL NOT fail the account change.
 
 #### Scenario: The contact person found by username gets the new address
+<!-- @e2e exclude listener on Nextcloud account changes (UserChangedEvent), background server plumbing -->
 
 - **GIVEN** a contact person with `username` `alice` and `e-mailadres` `old@example.com`
 - **WHEN** alice's account address changes to `new@example.com`
@@ -96,6 +99,7 @@ SHALL be logged and SHALL NOT fail the account change.
 - **AND** its other fields are unchanged
 
 #### Scenario: The e-mail fallback finds the contact person by the previous address
+<!-- @e2e exclude listener on Nextcloud account changes (UserChangedEvent), background server plumbing -->
 
 - **GIVEN** a contact person without a `username` and with `e-mailadres` `OLD@example.com`
 - **WHEN** alice's account address changes from `old@example.com` to `new@example.com`
@@ -103,12 +107,14 @@ SHALL be logged and SHALL NOT fail the account change.
 - **AND** its `username` is `alice`
 
 #### Scenario: Another account change is ignored
+<!-- @e2e exclude listener on Nextcloud account changes (UserChangedEvent), background server plumbing -->
 
 - **GIVEN** any contact person
 - **WHEN** an account's quota, enabled state, managers or avatar changes
 - **THEN** no contact person is read or written
 
 #### Scenario: A missing OpenRegister does not fail the account change
+<!-- @e2e exclude listener on Nextcloud account changes (UserChangedEvent), background server plumbing -->
 
 - **GIVEN** OpenRegister's object service cannot be resolved
 - **WHEN** an account address changes
@@ -136,6 +142,7 @@ failing card update SHALL be logged and SHALL NOT stop the legacy field update
 or fail the account change.
 
 #### Scenario: A new address replaces the previous one on the linked card
+<!-- @e2e exclude listener on Nextcloud account changes writing the linked contact card, background server plumbing -->
 
 - **GIVEN** a contact person of alice with `contactsUid` `c-1`
 - **AND** card `c-1` carries `old@example.com` as a work address and `home@example.com`
@@ -144,6 +151,7 @@ or fail the account change.
 - **AND** the contact person's `e-mailadres` is `new@example.com`
 
 #### Scenario: A new display name becomes the card's name
+<!-- @e2e exclude listener on Nextcloud account changes writing the linked contact card, background server plumbing -->
 
 - **GIVEN** a contact person of alice with `contactsUid` `c-1`
 - **WHEN** alice's display name changes from `Alice` to `Alice Doe`
@@ -151,6 +159,7 @@ or fail the account change.
 - **AND** the contact person record is not written
 
 #### Scenario: A contact person without a linked card keeps the legacy update
+<!-- @e2e exclude listener on Nextcloud account changes writing the linked contact card, background server plumbing -->
 
 - **GIVEN** a contact person of alice without `contactsUid`
 - **WHEN** alice's account address changes to `new@example.com`
@@ -158,12 +167,14 @@ or fail the account change.
 - **AND** the contact person's `e-mailadres` is `new@example.com`
 
 #### Scenario: A card the user may not update is left alone
+<!-- @e2e exclude listener on Nextcloud account changes writing the linked contact card, background server plumbing -->
 
 - **GIVEN** card `c-1` sits in the local system address book or in an address book the acting user may only read
 - **WHEN** alice's account address changes
 - **THEN** card `c-1` is not written
 
 #### Scenario: A failing card update does not fail the account change
+<!-- @e2e exclude listener on Nextcloud account changes writing the linked contact card, background server plumbing -->
 
 - **GIVEN** the card update throws
 - **WHEN** alice's account address changes
