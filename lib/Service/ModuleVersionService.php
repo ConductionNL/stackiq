@@ -266,6 +266,10 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	/**
 	 * Persist a default 1.0.0 version record for the module.
 	 *
+	 * The record carries no status, so it starts in the moduleVersion lifecycle's
+	 * initial state. OpenRegister refuses a create in a later state, and inside the
+	 * module's save that refusal aborted the whole PostgreSQL transaction (500).
+	 *
 	 * @param array $context Result of fetchVersionData() — must include
 	 *                       moduleUuid, moduleData, registerId, schemaId,
 	 *                       and the ObjectService handle.
@@ -284,7 +288,6 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 			'version' => '1.0.0',
 			'shortDescription' => $moduleDescription,
 			'longDescription' => '',
-			'status' => 'in use',
 		];
 
 		$savedVersion = $context['objectService']->saveObject(
