@@ -50,7 +50,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
 
 declare(strict_types=1);
@@ -68,7 +68,7 @@ use Psr\Log\LoggerInterface;
  * to the caller (debug log only). A receiving controller derives ALL subject
  * scope from the returned claims — never from request parameters.
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
 class PortalAssertionVerifier {
 
@@ -139,7 +139,7 @@ class PortalAssertionVerifier {
 	 * @param LoggerInterface|null $logger         Optional logger — rejection reasons at debug level only.
 	 * @param IAppConfig|null      $appConfig      Reads portaliq's sensitive signing secret (decrypted).
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	public function __construct(
 		private readonly ?string $secretOverride=null,
@@ -170,7 +170,7 @@ class PortalAssertionVerifier {
 	 *
 	 * @return array<string, mixed>|null The verified claims, or null.
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	public function verify(string $jwt): ?array {
 		$secret = $this->secret();
@@ -338,7 +338,7 @@ class PortalAssertionVerifier {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private function secret(): ?string {
 		$secret = $this->secretOverride;
@@ -362,7 +362,7 @@ class PortalAssertionVerifier {
 	 *
 	 * @return string The secret, or '' when IAppConfig is unavailable or the key is unset.
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private function portaliqSecret(): string {
 		if ($this->appConfig === null) {

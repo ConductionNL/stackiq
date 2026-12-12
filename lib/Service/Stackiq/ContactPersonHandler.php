@@ -1526,7 +1526,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
 	 */
 	private function grantPortalAccount(IUser $user, mixed $organizationUuid): void {
 		if ($this->portalSignIn === null || is_string($organizationUuid) === false || $organizationUuid === '' || $this->portalSignIn->portal() === '') {
@@ -1643,7 +1643,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @return void
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 

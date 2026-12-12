@@ -172,7 +172,7 @@ class ClaimedUsageService {
 	 *   `not_found`; `forbidden` when the user is not a member of the usage's
 	 *   provider, or the provider owns the usage; `unavailable` when OpenRegister fails.
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	public function answerAsMember(string $uuid, string $answer, string $userId): array {
 		if (in_array($answer, self::ANSWERS, true) === false || trim($uuid) === '' || trim($userId) === '') {

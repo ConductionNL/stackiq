@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Controller\PortalClaimedUsageController
  * @covers \OCA\Stackiq\Portal\PortalAssertionVerifier
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
 class PortalClaimedUsageControllerTest extends TestCase {
 

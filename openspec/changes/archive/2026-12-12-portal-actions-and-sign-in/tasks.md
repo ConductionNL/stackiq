@@ -8,5 +8,5 @@
 - [x] 6. `SymfonyEmailService` fills `login_url` and `password_reset_url`; default new-account and activation texts link them; mail goldens updated.
 - [x] 7. `ContactPersonHandler` asks for the portal account and passes the first-password link when it creates a user.
 - [x] 8. Tests: `PortalClaimedUsageControllerTest`, `ClaimedUsagePortalAnswerTest`, `PortalSignInTest`, `SymfonyEmailSignInLinksTest`, `ContactPersonHandlerCreationMailTest`.
-- [ ] 9. Settings field for `portal_sign_in_portal` (follow-up).
-- [ ] 10. Remove the old SPA routes K1, K2 and the anonymous reads S6 (separate change, after this one).
+- [x] 9. Settings field for `portal_sign_in_portal`: "Sign-in portal" on the email settings (`portalSignInPortal`, stored as a trimmed slug, anything else clears it); `EmailSettingsGoldenTest::testSignInPortalIsAStoredSlug`, golden re-recorded.
+- [x] 10. Remove the old SPA routes K1, K2 and the anonymous reads S6: moved to its own change `retire-old-portal-routes` (open), as this task named.
