@@ -63,8 +63,6 @@ The change-status dialog SHALL let the user move an organisation between lifecyc
 
 `ChangeOrganisatieStatusDialog.vue` confirms the target status and dispatches the status change.
 
-@e2e exclude Vue change-status dialog — confirm + dispatch-status-change interaction over a mocked store; tested by vitest component tests. Not a navigable manifest-page render.
-
 #### Scenario: Change organisation status
 - WHEN the user confirms a new status
 - THEN the dialog MUST dispatch the status change and report the result
