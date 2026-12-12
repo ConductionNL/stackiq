@@ -175,7 +175,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 		$data          = $window->getObject();
 		$moduleId      = self::referenceId(value: ($data['module'] ?? null));
 		$objectService = $this->getObjectService();
-		if ($moduleId === null || $objectService === null) {
+		if ($moduleId === null || $objectService === null || self::isEnvironmentWindow(data: $data) === true) {
 			return null;
 		}
 
@@ -504,6 +504,19 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 
 		return null;
 	}//end userIdForEmail()
+
+	/**
+	 * Whether a window is on one client environment rather than on a product.
+	 *
+	 * @param array<string, mixed> $data The window's data.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public static function isEnvironmentWindow(array $data): bool {
+		return self::referenceId(value: ($data['environment'] ?? null)) !== null;
+	}//end isEnvironmentWindow()
 
 	/**
 	 * The id a relation value points at: a plain id, or an object carrying one.

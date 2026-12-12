@@ -37,6 +37,8 @@ use OCA\Stackiq\EventListener\DecisionConcludedListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
+use OCA\Stackiq\EventListener\EnvironmentEventsListener;
+use OCA\Stackiq\EventListener\EnvironmentRowGuard;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
 use OCA\Stackiq\EventListener\ModuleComponentListener;
 use OCA\Stackiq\EventListener\ModuleRegistrationSubscriber;
@@ -126,6 +128,10 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, AttestationCorrectionListener::class],
 				[UserChangedEvent::class, UserChangedContactSyncListener::class],
+				[ObjectCreatingEvent::class, EnvironmentRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentRowGuard::class],
+				[ObjectCreatedEvent::class, EnvironmentEventsListener::class],
+				[ObjectUpdatedEvent::class, EnvironmentEventsListener::class],
 			],
 			$pairs
 		);

@@ -138,6 +138,16 @@ final class ListenerRegistrar {
 		// Copy a changed account e-mail address onto the user's contactpersoon.
 		$context->registerEventListener(UserChangedEvent::class, UserChangedContactSyncListener::class);
 
+		// Client environments (client-environment-installation): the guard before a write, the change log after it.
+		$context->registerEventListener(ObjectCreatingEvent::class, EnvironmentRowGuard::class);
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentRowGuard::class);
+		$context->registerEventListener(ObjectCreatedEvent::class, EnvironmentEventsListener::class);
+		$context->registerEventListener(ObjectUpdatedEvent::class, EnvironmentEventsListener::class);
+		// keepiq asks for a client's environments (environment-status-feed REQ-ESF-006), only when keepiq is there.
+		if (class_exists(ClientEnvironmentsListener::EVENT_CLASS) === true) {
+			$context->registerEventListener(ClientEnvironmentsListener::EVENT_CLASS, ClientEnvironmentsListener::class);
+		}
+
 		$this->registerDecisionConclusion(context: $context);
 
 	}//end register()
