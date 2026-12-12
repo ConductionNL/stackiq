@@ -421,6 +421,7 @@
 			"config": {
 				"register": "@resolve:voorzieningen_register",
 				"schema": "organization",
+				"allowExport": true,
 				"viewMode": "cards",
 				"cardComponent": "OrganisatieCard",
 				"columns": ["name", "type", "status", "website"],
@@ -631,6 +632,7 @@
 				],
 				"register": "@resolve:voorzieningen_register",
 				"schema": "catalogContract",
+				"allowExport": true,
 				"columns": [
 					"contractNumber",
 					"contractType",
