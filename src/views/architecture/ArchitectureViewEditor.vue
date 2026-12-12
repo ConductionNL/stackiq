@@ -129,7 +129,9 @@
 				@edgesChange="onEdgesChange"
 				@nodeRemove="onNodeRemove"
 				@connect="onConnect"
-				@nodeSelect="onNodeSelect">
+				@nodeSelect="onNodeSelect"
+				@nodeActivate="onNodeActivate"
+				@keydown="onCanvasKeydown">
 				<template #node="{ node }">
 					<div
 						v-if="node.data.usageId || node.data.more"
@@ -673,6 +675,37 @@ export default {
 			const usageId = event?.node?.data?.usageId
 			if (usageId) {
 				this.$router.push({ name: 'GebruikDetail', params: { id: usageId } })
+			}
+		},
+
+		/**
+		 * Enter or Space on a focused application opens its usage, like a click.
+		 * The canvas emits node-activate only while editing.
+		 *
+		 * @param {string} id The node id.
+		 * @return {void}
+		 */
+		onNodeActivate(id) {
+			const node = this.displayNodes.find((candidate) => candidate.id === id)
+			if (node) {
+				this.onNodeSelect({ node })
+			}
+		},
+
+		/**
+		 * Read-only keyboard path: CnGraphCanvas drops node-activate when read-only,
+		 * so a key on a focused node is read from the bubbling keydown instead.
+		 *
+		 * @param {KeyboardEvent} event The keydown from inside the canvas.
+		 * @return {void}
+		 */
+		onCanvasKeydown(event) {
+			if (this.editing || (event.key !== 'Enter' && event.key !== ' ')) {
+				return
+			}
+			const id = event.target?.closest?.('.vue-flow__node')?.getAttribute('data-id')
+			if (id) {
+				this.onNodeActivate(id)
 			}
 		},
 
