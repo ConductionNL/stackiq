@@ -8754,7 +8754,6 @@
         "version": "0.1.0",
         "icon": "Calendar",
         "required": [
-          "module",
           "title",
           "startsAt",
           "endsAt"
@@ -9000,7 +8999,7 @@
             "aanbod-beheerder"
           ],
           "read": [
-            {"group": "public", "crossOrganisation": true}
+            {"group": "public", "crossOrganisation": true, "match": {"environment": {"$exists": false}}}
           ],
           "update": [
             "software-catalog-admins",

@@ -74,7 +74,7 @@ class MaintenanceRoadmapFragmentTest extends TestCase {
 		$window = $this->window();
 		$props  = $window['properties'];
 
-		$this->assertSame(['module', 'title', 'startsAt', 'endsAt'], $window['required']);
+		$this->assertSame(['title', 'startsAt', 'endsAt'], $window['required']);
 		$this->assertSame('#/components/schemas/module', $props['module']['$ref']);
 		$this->assertSame('#/components/schemas/moduleVersion', $props['moduleVersion']['$ref']);
 		$this->assertSame(['module' => '@object.module'], $props['moduleVersion']['x-relation-filter']);
@@ -151,7 +151,7 @@ class MaintenanceRoadmapFragmentTest extends TestCase {
 		$auth = $this->window()['authorization'];
 
 		$this->assertSame(['software-catalog-admins', 'aanbod-beheerder'], $auth['create']);
-		$this->assertSame([['group' => 'public', 'crossOrganisation' => true]], $auth['read']);
+		$this->assertSame([['group' => 'public', 'crossOrganisation' => true, 'match' => ['environment' => ['$exists' => false]]]], $auth['read'], 'product windows stay public, client environment windows do not');
 		foreach (['update', 'delete'] as $action) {
 			$this->assertSame(
 				['software-catalog-admins', ['group' => 'aanbod-beheerder', 'match' => ['_organisation' => '$organisation']]],

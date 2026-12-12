@@ -1,0 +1,142 @@
+{
+  "components": {
+    "schemas": {
+      "maintenanceWindow": {
+        "version": "0.2.0",
+        "description": "Maintenance a supplier plans on one of its products, or the operator plans on one client environment, with the time window and the expected impact.",
+        "properties": {
+          "module": {
+            "x-openregister-required-when": {
+              "field": "environment",
+              "op": "empty"
+            }
+          },
+          "environment": {
+            "type": "object",
+            "$ref": "#/components/schemas/environment",
+            "objectConfiguration": {
+              "handling": "related-object"
+            },
+            "title": "Environment",
+            "description": "The client environment the window is on. Without it, the window is on a product.",
+            "facetable": true,
+            "order": 20
+          },
+          "client": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Client",
+            "description": "The UUID of the pipelinq client this belongs to. Set by stackiq from the environment, never from the request.",
+            "facetable": true,
+            "order": 21,
+            "hideOnForm": true
+          },
+          "release": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Release",
+            "description": "The release the window brings, for example 2026.12.",
+            "facetable": true,
+            "order": 22
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "title": "Target",
+                  "description": "\"nextcloud\" or the Nextcloud app id."
+                },
+                "fromVersion": {
+                  "type": "string",
+                  "title": "From version",
+                  "description": "The version before."
+                },
+                "toVersion": {
+                  "type": "string",
+                  "title": "To version",
+                  "description": "The version after."
+                }
+              }
+            },
+            "title": "Changes",
+            "description": "What changes, per app or Nextcloud, from one version to the next.",
+            "facetable": false,
+            "order": 23
+          },
+          "downtimeMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Downtime",
+            "description": "The expected downtime, in minutes.",
+            "facetable": false,
+            "order": 24
+          },
+          "runbookUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "title": "Runbook",
+            "description": "The link to the runbook.",
+            "facetable": false,
+            "order": 25
+          },
+          "testedOnTestEnvironmentAt": {
+            "type": "string",
+            "format": "date",
+            "title": "On the test environment since",
+            "description": "When the test environment received the same versions.",
+            "facetable": false,
+            "order": 26
+          },
+          "agreement": {
+            "type": "string",
+            "enum": [
+              "not-asked",
+              "awaiting",
+              "agreed",
+              "move-requested"
+            ],
+            "x-enum-labels": {
+              "not-asked": "Not asked",
+              "awaiting": "Awaiting",
+              "agreed": "Agreed",
+              "move-requested": "Move requested"
+            },
+            "default": "not-asked",
+            "title": "Agreement",
+            "description": "The client's answer to the window.",
+            "facetable": true,
+            "order": 27
+          },
+          "agreedBy": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Agreed by",
+            "description": "Who agreed for the client.",
+            "facetable": false,
+            "order": 28
+          },
+          "agreedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Agreed at",
+            "description": "When the client agreed.",
+            "facetable": false,
+            "order": 29
+          },
+          "ticket": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ticket",
+            "description": "The UUID of the pipelinq ticket that carries the client's answer.",
+            "facetable": false,
+            "order": 30
+          }
+        }
+      }
+    }
+  }
+}
