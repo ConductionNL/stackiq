@@ -38,13 +38,17 @@ Stackiq SHALL stamp each write with the time and the source, and SHALL answer da
 
 ### Requirement: REQ-ESF-004 A self-hosted client reports its versions with a token
 
-Stackiq SHALL accept `POST /apps/stackiq/api/environments/report` without a Nextcloud session only with a valid per-environment token, checked before the body is read. It SHALL accept only the Nextcloud version and a list of apps with id, version and enabled, SHALL store the token hashed, SHALL show it to staff once, SHALL rate-limit reports per environment and SHALL apply brute-force protection to failed tokens. Board: conduction/PtHomeMkb ("cloud.veldhuis.nl · Nextcloud 31.0.4", "Pipelinq v1.5.2 Update klaar").
+Stackiq SHALL accept `POST /apps/stackiq/api/environments/report` without a Nextcloud session only with a valid per-environment token, checked before the body is read. It SHALL store only the Nextcloud version and a list of apps with id, version and enabled. Board: conduction/PtHomeMkb ("cloud.veldhuis.nl · Nextcloud 31.0.4", "Pipelinq v1.5.2 Update klaar").
 
 #### Scenario: Veldhuis reports
 @e2e exclude spec first: API-only endpoint, covered by the build change's controller test and a Newman call
 - **GIVEN** Veldhuis's environment with a token
 - **WHEN** its instance posts Nextcloud 31.0.4 and Pipelinq 1.5.2 with that token
 - **THEN** the environment holds those versions and the report time
+
+### Requirement: REQ-ESF-004-b The report token is kept secret and guessing it is slowed down
+
+Stackiq SHALL store a report token hashed and show it to staff once. It SHALL rate-limit reports per environment and SHALL apply Nextcloud's brute-force protection to failed tokens. Consumer: the self-hosted client of conduction/PtHomeMkb.
 
 #### Scenario: A wrong token changes nothing
 @e2e exclude spec first: API-only endpoint, covered by the build change's controller test
@@ -54,7 +58,7 @@ Stackiq SHALL accept `POST /apps/stackiq/api/environments/report` without a Next
 
 ### Requirement: REQ-ESF-005 The portal reads environment data scoped to the client of the signed-in person
 
-Stackiq's portal contribution SHALL declare, for the `client` audience, the collections `clientEnvironments`, `clientEnvironmentChecks`, `clientEnvironmentAvailability`, `clientEnvironmentBackups`, `clientMaintenance` and `clientEnvironmentEvents`, each with `scopeClaim` `pipelinq.clientId` on the field `client` and a field whitelist. Environments that are planned or retired SHALL be left out. Boards: conduction/PtEnvironment, conduction/PtHome, conduction/PtHomeMkb, commonground/PtEnvironment, commonground/PtStart.
+Stackiq's portal contribution SHALL declare its environment collections for the `client` audience, each with `scopeClaim` `pipelinq.clientId` on the field `client` and a field whitelist. Environments that are planned or retired SHALL be left out. The collection list is in design.md. Consumer: portaliq. Boards: conduction/PtEnvironment, conduction/PtHome, commonground/PtEnvironment, commonground/PtStart.
 
 #### Scenario: Fatima reads only Zuiddrecht
 @e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
@@ -86,13 +90,27 @@ When keepiq dispatches `ClientEnvironmentsRequestedEvent` with a client organisa
 
 ### Requirement: REQ-ESF-007 Staff read a summary of all client environments
 
-Stackiq SHALL serve `GET /apps/stackiq/api/environments/summary` to members of `environment_staff_groups`, checked before any read, with the number of active environments, the mean availability over 30 days with the number of environments counted and stale, the release plans, app installations per day over the last 7 days, per client the apps, users and next window, and the windows of the next 7 days. Board: conduction/LpToday (Upgrades gepland, Uptime klanten, Installaties deze week, Mijn klanten, Installatie Dossiq bij Zuiddrecht).
+Stackiq SHALL serve `GET /apps/stackiq/api/environments/summary` with the number of active environments, the mean availability over 30 days with the number of environments counted and stale, and the release plans. Consumer: launchpad. Board: conduction/LpToday (Upgrades gepland, Uptime klanten).
 
 #### Scenario: Noor's dashboard reads the summary
 @e2e exclude spec first: API-only endpoint, covered by the build change's controller test
 - **GIVEN** 31 active hosted environments and 12 planned for release 2026.12
 - **WHEN** Noor, in the staff group, reads the summary
 - **THEN** it answers 31 environments, release 2026.12 at 12 of 31, and the 30-day mean with its counts
+
+### Requirement: REQ-ESF-007-b The summary lists installations, clients and upcoming windows
+
+The summary SHALL also answer app installations per day over the last 7 days, per client the apps, users and next window, and the windows starting in the next 7 days. Consumer: launchpad. Board: conduction/LpToday (Installaties deze week, Mijn klanten, Installatie Dossiq bij Zuiddrecht).
+
+#### Scenario: An installation shows on its day
+@e2e exclude spec first: API-only endpoint, covered by the build change's controller test
+- **GIVEN** Dossiq installed on Zuiddrecht's environment on Friday and a window there on Friday 14:00
+- **WHEN** Noor reads the summary that week
+- **THEN** Friday counts one installation and the window is listed under the next 7 days
+
+### Requirement: REQ-ESF-007-c Only staff read the summary
+
+Stackiq SHALL serve the summary only to members of `environment_staff_groups` and SHALL check that before any read. Consumer: launchpad, board conduction/LpToday.
 
 #### Scenario: A user outside the staff groups is refused
 @e2e exclude spec first: API-only endpoint, covered by the build change's controller test

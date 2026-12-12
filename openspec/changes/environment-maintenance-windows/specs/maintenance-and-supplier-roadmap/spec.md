@@ -4,7 +4,7 @@
 
 ### Requirement: REQ-MSR-005 The operator plans a maintenance window on one client environment
 
-Stackiq SHALL let staff plan a maintenance window on one client environment with a start and end, the release it belongs to, what changes (Nextcloud and each app from one version to the next), the downtime in minutes, a runbook link and the date the test environment received the same versions. The window SHALL carry the environment's client. A product window without an environment SHALL keep working as before. Board: conduction/PtEnvironment (Onderhoudsvenster: "Donderdag 18 december, 20:00 tot 22:00", "een kwartier niet bereikbaar", "Lees het draaiboek"), commonground/PtEnvironment (Update gepland: "Nextcloud 33.0.1 naar 33.0.2", "Je testomgeving draait al op 33.0.2 sinds 13 december").
+Stackiq SHALL let staff plan a maintenance window on one client environment with a start and end, the release, what changes per app or Nextcloud from one version to the next, the downtime in minutes and a runbook link. The window SHALL carry the environment's client. A product window without an environment SHALL keep working as before. Board: conduction/PtEnvironment (Onderhoudsvenster, "Lees het draaiboek").
 
 #### Scenario: Noor plans Zuiddrecht's upgrade
 @e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
@@ -17,6 +17,16 @@ Stackiq SHALL let staff plan a maintenance window on one client environment with
 - **GIVEN** a supplier of product X
 - **WHEN** the supplier saves a window on X without an environment
 - **THEN** the window is stored as before and REQ-MSR-003 notifies the usage owners
+
+### Requirement: REQ-MSR-005-b An environment window records when the test environment got the update
+
+An environment window SHALL hold the date its test environment received the same versions, so the client can check their connections first. Board: commonground/PtEnvironment (Update gepland: "Je testomgeving draait al op 33.0.2 sinds 13 december"), commonground/PtStart (Volgende update).
+
+#### Scenario: The test environment went first
+@e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
+- **GIVEN** Noorderwaard's window for Nextcloud 33.0.1 to 33.0.2 on 20 December
+- **WHEN** staff record that the test environment runs 33.0.2 since 13 December
+- **THEN** the window holds 13 December as its test date
 
 ### Requirement: REQ-MSR-006 An environment window records the client's answer through a ticket
 

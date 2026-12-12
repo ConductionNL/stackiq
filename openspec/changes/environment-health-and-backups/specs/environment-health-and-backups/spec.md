@@ -46,9 +46,19 @@ When the workplace check fails on two consecutive results, stackiq SHALL write a
 - **WHEN** the check passes again at 15.00
 - **THEN** the change log holds one incident from 14.10 of 50 minutes, in the incident tone
 
-### Requirement: REQ-EHB-005 The back-up policy and each run are recorded
+### Requirement: REQ-EHB-005 The environment holds its back-up policy
 
-The environment SHALL hold its back-up schedule, retention, location, whether the copy is encrypted and the restore target in hours. Stackiq SHALL record each back-up run (daily, database, copy to the second site, restore test) with start, end, result and size, carrying the environment's client. Board: conduction/PtEnvironment (Back-ups: "Dagelijkse back-up vannacht 02:10", "Laatste hersteltest: 3 november, geslaagd"), commonground/PtEnvironment (tab Back-ups: Laatste, Bewaard, Locatie, Laatste hersteltest).
+The environment SHALL hold its back-up schedule, retention, location, whether the copy is encrypted and the restore target in hours. Board: conduction/PtEnvironment (Back-ups), commonground/PtEnvironment (tab Back-ups: Bewaard, Locatie).
+
+#### Scenario: The policy is shown as recorded
+@e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
+- **GIVEN** Zuiddrecht's policy: daily, 30 days, second data centre in NL, encrypted, restore within 4 hours
+- **WHEN** the back-ups of Zuiddrecht are read
+- **THEN** all five values are returned as recorded
+
+### Requirement: REQ-EHB-005-b Each back-up run is recorded with its result
+
+Stackiq SHALL record each back-up run (daily, database, copy to the second site, restore test) with start, end, result and size, carrying the environment's client. The last restore test SHALL be the newest run of that kind. Board: conduction/PtEnvironment ("Laatste hersteltest: 3 november, geslaagd"), commonground/PtEnvironment (Laatste, Laatste hersteltest).
 
 #### Scenario: The last restore test is shown with its result
 @e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
