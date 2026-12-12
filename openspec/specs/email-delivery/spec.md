@@ -83,7 +83,6 @@ The default new-account mail SHALL link both addresses and SHALL NOT promise a s
 - THEN it links Nextcloud's form to set her first password, and the portal's sign-in address
 
 #### Scenario: Without a portal
-@e2e exclude covered by tests/Unit/Portal/PortalSignInTest.php::testTheLoginAddressIsThePortalsAccountRoute
 - GIVEN `portal_sign_in_portal` is empty, or portaliq is not installed
 - WHEN a mail is sent
 - THEN `login_url` is Nextcloud's login page
@@ -105,7 +104,6 @@ or predate the Nextcloud provisioning. A refusal SHALL be logged and SHALL NOT s
 - THEN portaliq is asked for a `vendor-org` account on `softwarecatalogus` for `carla`, and the claim `organisationId` is Centric's uuid
 
 #### Scenario: Nothing to ask
-@e2e exclude covered by tests/Unit/Portal/PortalSignInTest.php::testNothingIsAskedWhenItCannotBeGiven
 - GIVEN no portal is set, the organisation has another type, or portaliq is too old
 - WHEN stackiq creates a user
 - THEN no portaliq event is dispatched
