@@ -124,7 +124,6 @@ class ModuleVersionServiceEnsureDefaultTest extends TestCase {
 					'version' => '1.0.0',
 					'shortDescription' => 'Kort',
 					'longDescription' => '',
-					'status' => 'in use',
 				],
 				'extend' => [],
 				'register' => 4,
