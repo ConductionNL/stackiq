@@ -611,7 +611,7 @@ class SymfonyEmailService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
 	 */
 	private function loginUrl(): string {
 		return ($this->portalSignIn?->loginUrl() ?? '');

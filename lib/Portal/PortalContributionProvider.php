@@ -178,7 +178,7 @@ class PortalContributionProvider {
 	 *
 	 * @var list<array<string, mixed>>
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private const VENDOR_ACTIONS = [
 		[
@@ -380,7 +380,7 @@ class PortalContributionProvider {
 	 * @return array<string, mixed> The vendor-org manifest.
 	 *
 	 * @spec openspec/specs/portal-contribution/spec.md
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private function vendorContribution(): array {
 		return $this->manifest(collections: self::VENDOR_COLLECTIONS, actions: self::VENDOR_ACTIONS);

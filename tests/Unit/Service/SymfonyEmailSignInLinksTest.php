@@ -74,7 +74,7 @@ class SignInLinksRecordingTransport implements TransportInterface {
  * @covers \OCA\Stackiq\Service\SymfonyEmailService
  * @uses   \OCA\Stackiq\Service\NoticeEmail
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
+ * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
  */
 class SymfonyEmailSignInLinksTest extends TestCase {
 

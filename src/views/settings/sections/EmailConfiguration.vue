@@ -118,7 +118,6 @@
 						<NcTextField
 							label="Sign-in portal"
 							placeholder="portal slug"
-							:disabled="!emailSettings.enabled"
 							:modelValue="
 								(emailSettings.portalSignInPortal || '').toString()
 							"

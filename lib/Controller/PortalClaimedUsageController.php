@@ -21,7 +21,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use Throwable;
  * `vendor-org` subject, and the service accepts the answer only from a member
  * of the usage's provider, checked before anything is written.
  *
- * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
 class PortalClaimedUsageController extends Controller {
 
@@ -107,7 +107,7 @@ class PortalClaimedUsageController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the usage; 400, 401, 403, 404 or 503.
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -122,7 +122,7 @@ class PortalClaimedUsageController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the usage; 400, 401, 403, 404 or 503.
 	 *
-	 * @spec openspec/changes/portal-actions-and-sign-in/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
