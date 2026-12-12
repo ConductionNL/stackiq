@@ -1,70 +1,103 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <template>
-	<NcModal v-if="open" @close="closeBulkSyncDialog">
+	<CnDialog v-if="open" :name="t('stackiq', 'Bulk Sync Module Standards')" @closing="closeBulkSyncDialog">
 		<div class="bulk-sync-dialog">
-			<div class="modal-header">
-				<h2>Bulk Sync Module Standards</h2>
-			</div>
-
 			<div class="modal-content">
 				<!-- Preview Section -->
 				<div v-if="!syncCompleted" class="preview-section">
-					<h3>What will happen:</h3>
+					<h3>{{ t('stackiq', 'What will happen:') }}</h3>
 					<ul class="preview-list">
-						<li>Scan all {{ complianceCount }} compliance objects</li>
 						<li>
-							Extract standaardversie references from each compliance
-							object
+							{{
+								n(
+									'stackiq',
+									'Scan all {count} compliance object',
+									'Scan all {count} compliance objects',
+									complianceCount,
+									{ count: complianceCount },
+								)
+							}}
 						</li>
 						<li>
-							Find the corresponding module for each compliance object
+							{{
+								t(
+									'stackiq',
+									'Extract standaardversie references from each compliance object',
+								)
+							}}
 						</li>
 						<li>
-							Update module standaarden arrays with extracted
-							standaardversie IDs
+							{{
+								t(
+									'stackiq',
+									'Find the corresponding module for each compliance object',
+								)
+							}}
 						</li>
-						<li>Save modules only if changes are needed</li>
+						<li>
+							{{
+								t(
+									'stackiq',
+									'Update module standaarden arrays with extracted standaardversie IDs',
+								)
+							}}
+						</li>
+						<li>{{ t('stackiq', 'Save modules only if changes are needed') }}</li>
 					</ul>
 
 					<div v-if="bulkSyncLoading" class="loading-section">
 						<NcLoadingIcon :size="24" />
-						<p>Processing compliance objects...</p>
+						<p>{{ t('stackiq', 'Processing compliance objects…') }}</p>
 						<div class="progress-info">
 							<p>
-								Processed: {{ syncProgress.processed }} /
-								{{ syncProgress.total }}
+								{{
+									t('stackiq', 'Processed: {processed} / {total}', {
+										processed: syncProgress.processed,
+										total: syncProgress.total,
+									})
+								}}
 							</p>
-							<p>Modules updated: {{ syncProgress.modulesUpdated }}</p>
+							<p>
+								{{
+									t('stackiq', 'Modules updated: {count}', {
+										count: syncProgress.modulesUpdated,
+									})
+								}}
+							</p>
 						</div>
 					</div>
 				</div>
 
 				<!-- Results Section -->
 				<div v-if="syncCompleted" class="results-section">
-					<h3>Sync Results:</h3>
+					<h3>{{ t('stackiq', 'Sync Results:') }}</h3>
 					<div class="results-stats">
 						<div class="stat-item">
 							<span class="stat-label"
-								>Compliance objects processed:</span
+								>{{ t('stackiq', 'Compliance objects processed:') }}</span
 							>
 							<span class="stat-value">{{
 								syncResults.totalProcessed
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">Modules found:</span>
+							<span class="stat-label">{{ t('stackiq', 'Modules found:') }}</span>
 							<span class="stat-value">{{
 								syncResults.modulesFound
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">Modules updated:</span>
+							<span class="stat-label">{{ t('stackiq', 'Modules updated:') }}</span>
 							<span class="stat-value success-value">{{
 								syncResults.modulesUpdated
 							}}</span>
 						</div>
 						<div class="stat-item">
 							<span class="stat-label"
-								>Modules already up-to-date:</span
+								>{{ t('stackiq', 'Modules already up-to-date:') }}</span
 							>
 							<span class="stat-value">{{
 								syncResults.modulesAlreadyUpToDate || 0
@@ -72,14 +105,14 @@
 						</div>
 						<div class="stat-item">
 							<span class="stat-label"
-								>Modules with no standards:</span
+								>{{ t('stackiq', 'Modules with no standards:') }}</span
 							>
 							<span class="stat-value warning-value">{{
 								syncResults.modulesWithNoStandards || 0
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">Standards added:</span>
+							<span class="stat-label">{{ t('stackiq', 'Standards added:') }}</span>
 							<span class="stat-value">{{
 								syncResults.standardsAdded
 							}}</span>
@@ -91,17 +124,21 @@
 						v-if="syncResults.modules && syncResults.modules.length > 0"
 						class="modules-table-section">
 						<h4>
-							Processed Modules ({{ syncResults.modules.length }}):
+							{{
+								t('stackiq', 'Processed Modules ({count}):', {
+									count: syncResults.modules.length,
+								})
+							}}
 						</h4>
 						<div class="modules-table-container">
 							<table class="modules-table">
 								<thead>
 									<tr>
-										<th scope="col">Module Name</th>
-										<th scope="col">Status</th>
-										<th scope="col">Reason</th>
-										<th scope="col">Compliance Count</th>
-										<th scope="col">Standards Count</th>
+										<th scope="col">{{ t('stackiq', 'Module Name') }}</th>
+										<th scope="col">{{ t('stackiq', 'Status') }}</th>
+										<th scope="col">{{ t('stackiq', 'Reason') }}</th>
+										<th scope="col">{{ t('stackiq', 'Compliance Count') }}</th>
+										<th scope="col">{{ t('stackiq', 'Standards Count') }}</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -138,7 +175,7 @@
 					</div>
 
 					<div v-if="syncResults.errors.length > 0" class="errors-section">
-						<h4>Errors:</h4>
+						<h4>{{ t('stackiq', 'Errors:') }}</h4>
 						<ul class="error-list">
 							<li
 								v-for="errorMsg in syncResults.errors"
@@ -149,25 +186,30 @@
 					</div>
 				</div>
 			</div>
-
-			<div class="modal-actions">
-				<NcButton
-					v-if="!syncCompleted"
-					:disabled="bulkSyncLoading"
-					variant="primary"
-					@click="startBulkSync">
-					{{ bulkSyncLoading ? 'Syncing...' : 'Start Sync' }}
-				</NcButton>
-				<NcButton @click="closeBulkSyncDialog">
-					{{ syncCompleted ? 'Close' : 'Cancel' }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				v-if="!syncCompleted"
+				:disabled="bulkSyncLoading"
+				variant="primary"
+				@click="startBulkSync">
+				{{
+					bulkSyncLoading
+						? t('stackiq', 'Syncing…')
+						: t('stackiq', 'Start Sync')
+				}}
+			</NcButton>
+			<NcButton @click="closeBulkSyncDialog">
+				{{ syncCompleted ? t('stackiq', 'Close') : t('stackiq', 'Cancel') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 
 /**
@@ -185,7 +227,7 @@ export default defineComponent({
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -247,6 +289,10 @@ export default defineComponent({
 	},
 
 	methods: {
+		// Imported rather than taken from the app-wide mixin, so the dialog
+		// translates wherever it is mounted.
+		t,
+		n,
 		/**
 		 * Close the bulk sync dialog
 		 *
@@ -302,7 +348,11 @@ export default defineComponent({
 				this.$emit('synced')
 			} catch (error) {
 				console.error('Bulk sync failed:', error)
-				this.syncResults.errors.push(`Sync failed: ${error.message}`)
+				this.syncResults.errors.push(
+					t('stackiq', 'Sync failed: {message}', {
+						message: error.message,
+					}),
+				)
 				this.syncCompleted = true
 			} finally {
 				this.bulkSyncLoading = false
@@ -322,6 +372,7 @@ export default defineComponent({
 				{
 					method: 'POST',
 					headers: {
+						requesttoken: OC.requestToken,
 						'Content-Type': 'application/json',
 						'X-Requested-With': 'XMLHttpRequest',
 					},
@@ -344,17 +395,6 @@ export default defineComponent({
 .bulk-sync-dialog {
 	width: 900px;
 	max-width: 95vw;
-}
-
-.modal-header {
-	padding: 20px 20px 0 20px;
-	border-bottom: 1px solid var(--color-border);
-	margin-bottom: 20px;
-}
-
-.modal-header h2 {
-	margin: 0 0 20px 0;
-	color: var(--color-text);
 }
 
 .modal-content {
@@ -454,15 +494,6 @@ export default defineComponent({
 .error-list li {
 	color: var(--color-error);
 	margin-bottom: 4px;
-}
-
-.modal-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 12px;
-	padding: 20px;
-	border-top: 1px solid var(--color-border);
-	margin-top: 20px;
 }
 
 /* Modules Table Styles */

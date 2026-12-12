@@ -25,13 +25,15 @@
  * Locale: nothing forces the E2E language, so statuses are read from the API
  * and rows are found by their declared titles, which are not translated.
  *
- * @e2e openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#the-page-lists-only-the-rows-of-stackiq
- * @e2e openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#add-integration-goes-to-integriq
- * @e2e openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#the-null-transport-reads-simulated-and-an-empty-one-does-not
+ * @e2e admin-integrations::the-page-lists-only-the-rows-of-stackiq
+ * @e2e admin-integrations::add-integration-goes-to-integriq
+ * @e2e admin-integrations::the-null-transport-reads-simulated-and-an-empty-one-does-not
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { APP_PATH } from '../base-url.ts'
 
 /** Integriq's objects endpoint for stackiq's connection rows. */
@@ -41,12 +43,10 @@ const CONNECTIONS_API =
 /** Stackiq's email settings endpoint, admin only. */
 const EMAIL_SETTINGS_API = `${APP_PATH}/api/settings/email`
 
-/** The declared keys and titles, in declared order. */
-const DECLARED = [
-	{ key: 'email', title: 'Email' },
-	{ key: 'federation', title: 'Catalog federation' },
-	{ key: 'eol-feed', title: 'End-of-life feed' },
-]
+/** The declared keys and titles, read from the declaration integriq syncs. */
+const DECLARED: Array<{ key: string, title: string }> = JSON.parse(
+	readFileSync(resolve(__dirname, '../../../lib/Settings/connections.json'), 'utf8'),
+).connections.map(({ key, title }: { key: string, title: string }) => ({ key, title }))
 
 /** Headers for the JSON API calls. */
 const JSON_HEADERS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
@@ -85,7 +85,7 @@ async function openIntegrations(page: Page): Promise<void> {
 }
 
 test.describe('Integrations over the connection registry', () => {
-	test("lists the three declared connections, all of them stackiq's", async ({
+	test("lists the declared connections, all of them stackiq's", async ({
 		page,
 	}) => {
 		const byKey = await rowsByKey(page.request)

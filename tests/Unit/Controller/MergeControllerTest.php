@@ -170,4 +170,60 @@ class MergeControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 	}//end testExecuteReturns200OnSuccess()
+
+	/**
+	 * The execute() bodies: the blockers on a 409, the service result as-is on a 200,
+	 * and the caller's uid passed on as the actor.
+	 *
+	 * @return void
+	 */
+	public function testExecuteBodiesArePinned(): void {
+		$controller = $this->makeController(isAdmin: true);
+		$blocked    = ['ok' => false, 'sourceUuid' => 'org-a', 'targetUuid' => 'org-a', 'blockers' => [['type' => 'self-merge', 'message' => 'same']]];
+		$done       = ['ok' => true, 'operationId' => 'org_merge_2', 'status' => 'completed', 'counts' => ['usage' => 3]];
+		$actors     = [];
+		$this->mergeService->method('execute')->willReturnCallback(
+			function (string $sourceUuid, string $targetUuid, ?string $actorUid) use (&$actors, $blocked, $done): array {
+				$actors[] = $actorUid;
+				return $sourceUuid === $targetUuid ? $blocked : $done;
+			}
+		);
+
+		$conflict = $controller->execute(uuid: 'org-a', targetUuid: 'org-a');
+		$success  = $controller->execute(uuid: 'org-a', targetUuid: 'org-b');
+
+		$this->assertSame(['message' => 'Merge request rejected.', 'blockers' => [['type' => 'self-merge', 'message' => 'same']]], $conflict->getData());
+		$this->assertSame($done, $success->getData());
+		$this->assertSame(Http::STATUS_OK, $success->getStatus());
+		$this->assertCount(2, $actors);
+		$this->assertSame($actors[0], $actors[1]);
+		$this->assertNotNull($actors[0]);
+
+	}//end testExecuteBodiesArePinned()
+
+	/**
+	 * An anonymous caller is answered 401 on both endpoints and no merge is read or run.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsUnauthorized(): void {
+		$mergeService = $this->createMock(MergeOrganisatieService::class);
+		$mergeService->expects($this->never())->method('dryRun');
+		$mergeService->expects($this->never())->method('execute');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+
+		$controller = new MergeController(
+			$this->createMock(IRequest::class),
+			$session,
+			$this->createMock(IGroupManager::class),
+			$mergeService,
+			$this->createMock(LoggerInterface::class)
+		);
+
+		foreach ([$controller->dryRun(uuid: 'org-a', targetUuid: 'org-b'), $controller->execute(uuid: 'org-a', targetUuid: 'org-b')] as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['message' => 'Not logged in'], $response->getData());
+		}
+	}//end testAnAnonymousCallerIsUnauthorized()
 }//end class

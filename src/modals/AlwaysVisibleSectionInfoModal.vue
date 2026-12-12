@@ -8,7 +8,7 @@
   - imported by its parent.
   -
   - Deliberately NOT shared with CollapsibleSectionInfoModal. The two render
-  - different DOM: this one leans on NcModal's own `title`/`name` chrome and has
+  - different DOM: this one leans on CnDialog's own `name` chrome and has
   - no footer, while the collapsible variant paints its own <h2> header and a
   - Close button inside the body. Folding them together would mean a variant
   - flag switching between two disjoint templates and two disjoint stylesheets —
@@ -22,26 +22,25 @@
   -->
 
 <template>
-	<NcModal
-		:show="show"
-		:title="name + ' Information'"
-		:name="name + ' Info'"
-		@close="$emit('close')">
+	<CnDialog
+		:open="show"
+		:name="name + ' Information'"
+		@closing="$emit('close')">
 		<div class="info-content">
 			<slot />
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { defineComponent } from 'vue'
 
 export default defineComponent({
 	name: 'AlwaysVisibleSectionInfoModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 	},
 
 	props: {

@@ -18,7 +18,10 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/operations-sync-status-and-progress/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
+ * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -91,6 +94,13 @@ class ProgressTrackerTest extends TestCase {
 	private bool $distributedCacheUsed = false;
 
 	/**
+	 * The logger the next tracker gets, or null for a fresh mock.
+	 *
+	 * @var LoggerInterface|null
+	 */
+	private ?LoggerInterface $logger = null;
+
+	/**
 	 * Build the tracker one request would get.
 	 *
 	 * The constructor's parameters are resolved by type, like the DI container
@@ -161,7 +171,7 @@ class ProgressTrackerTest extends TestCase {
 			ISession::class => $session,
 			IUserSession::class => $userSession,
 			ICacheFactory::class => $cacheFactory,
-			LoggerInterface::class => $this->createMock(LoggerInterface::class),
+			LoggerInterface::class => $this->logger ?? $this->createMock(LoggerInterface::class),
 			IConfig::class => $config,
 			IAppConfig::class => $this->appConfigForRequest(),
 		];
@@ -428,4 +438,125 @@ class ProgressTrackerTest extends TestCase {
 		$this->assertArrayHasKey('stackiq/other_setting', $this->appConfigRows);
 	}//end testExpiredAppConfigEntriesAreRemovedWhenAnOperationStarts()
 
+	/**
+	 * The running operation of a type is found from another request without
+	 * its id, and is gone once the operation completes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
+	 */
+	public function testTheCurrentOperationOfATypeIsFoundAndClearedOnCompletion(): void {
+		$writer = $this->trackerForRequest(null);
+		$this->assertNull($writer->getCurrentOperation('organisation_sync'));
+
+		$operationId = $writer->startOperation(operationType: 'organisation_sync');
+		$writer->setPhase('processing_contacts');
+
+		$current = $this->trackerForRequest('admin')->getCurrentOperation('organisation_sync');
+		$this->assertNotNull($current);
+		$this->assertSame($operationId, $current['operation_id']);
+		$this->assertSame('processing_contacts', $current['phase']);
+		$this->assertSame('Processing contact persons', $current['phase_description']);
+		$this->assertNull($this->trackerForRequest('admin')->getCurrentOperation('sbom-import'));
+
+		$writer->completeOperation();
+		$this->assertNull($this->trackerForRequest('admin')->getCurrentOperation('organisation_sync'));
+	}//end testTheCurrentOperationOfATypeIsFoundAndClearedOnCompletion()
+
+	/**
+	 * A failed or cancelled operation is not current; a newer run of the type
+	 * is not cleared by an older one ending.
+	 *
+	 * @return void
+	 */
+	public function testAnEndedOperationIsNotCurrentAndAnOlderOneDoesNotClearANewer(): void {
+		$failed = $this->trackerForRequest(null);
+		$failed->startOperation(operationType: 'organisation_sync');
+		$failed->failOperation('database gone');
+		$this->assertNull($this->trackerForRequest('admin')->getCurrentOperation('organisation_sync'));
+
+		$older = $this->trackerForRequest(null);
+		$older->startOperation(operationType: 'organisation_sync', operationId: 'organisation_sync_old');
+		$newer = $this->trackerForRequest(null);
+		$newer->startOperation(operationType: 'organisation_sync', operationId: 'organisation_sync_new');
+		$older->cancelOperation();
+
+		$this->assertSame('organisation_sync_new', $this->trackerForRequest('admin')->getCurrentOperation('organisation_sync')['operation_id']);
+	}//end testAnEndedOperationIsNotCurrentAndAnOlderOneDoesNotClearANewer()
+
+	/**
+	 * Without a memcache the current operation is found through the app config too.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAMemcacheTheCurrentOperationIsFound(): void {
+		$writer      = $this->trackerForRequest(null, null);
+		$operationId = $writer->startOperation(operationType: 'organisation_sync');
+
+		$this->assertSame($operationId, $this->trackerForRequest('admin', null)->getCurrentOperation('organisation_sync')['operation_id']);
+	}//end testWithoutAMemcacheTheCurrentOperationIsFound()
+
+	/**
+	 * An unknown phase is a warning and leaves the phase as it was.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownPhaseIsIgnored(): void {
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->logger->expects($this->once())->method('warning')->with('Unknown progress phase', ['phase' => 'dreaming']);
+		$tracker = $this->trackerForRequest(uid: 'admin');
+		$tracker->startOperation(operationType: 'archimate_import');
+		$tracker->setPhase('parsing');
+
+		$tracker->setPhase('dreaming', ['total_items' => 99]);
+
+		$progress = $tracker->getProgress();
+		$this->assertSame('parsing', $progress['phase']);
+		$this->assertNotSame(99, $progress['total_items']);
+	}//end testAnUnknownPhaseIsIgnored()
+
+	/**
+	 * The item being processed is shown by name and type.
+	 *
+	 * @return void
+	 */
+	public function testTheCurrentItemIsShown(): void {
+		$tracker = $this->trackerForRequest(uid: 'admin');
+		$operationId = $tracker->startOperation(operationType: 'archimate_import');
+
+		$tracker->updateProgress(processedItems: 3, currentItem: 'Zaaksysteem', itemType: 'element');
+
+		$progress = $this->trackerForRequest(uid: 'admin')->getProgress($operationId);
+		$this->assertSame(['Zaaksysteem', 'element', 3], [$progress['current_item_name'], $progress['current_item_type'], $progress['processed_items']]);
+	}//end testTheCurrentItemIsShown()
+
+	/**
+	 * A tracker that started nothing has no progress, and completing it touches no current operation.
+	 *
+	 * @return void
+	 */
+	public function testATrackerThatStartedNothingHasNoProgress(): void {
+		$running = $this->trackerForRequest(uid: 'admin');
+		$operationId = $running->startOperation(operationType: 'organisation_sync');
+		$idle = $this->trackerForRequest(uid: 'admin');
+
+		$this->assertNull($idle->getProgress());
+		$idle->completeOperation();
+
+		$this->assertSame($operationId, $this->trackerForRequest(uid: 'admin')->getCurrentOperation('organisation_sync')['operation_id']);
+	}//end testATrackerThatStartedNothingHasNoProgress()
+
+	/**
+	 * A current operation whose progress has expired is not running, so none is current.
+	 *
+	 * @return void
+	 */
+	public function testACurrentOperationWithExpiredProgressIsNotCurrent(): void {
+		$operationId = $this->trackerForRequest(uid: 'admin')->startOperation(operationType: 'organisation_sync');
+		unset($this->sharedCache['progress_' . $operationId]);
+
+		$this->assertSame($operationId, $this->sharedCache['current_organisation_sync']);
+		$this->assertNull($this->trackerForRequest(uid: 'admin')->getCurrentOperation('organisation_sync'));
+	}//end testACurrentOperationWithExpiredProgressIsNotCurrent()
 }//end class

@@ -13,7 +13,6 @@ Stackiq SHALL NOT import example data when the app is installed or upgraded. Exa
 - **WHEN** stackiq is installed on a Nextcloud instance with OpenRegister
 - **THEN** no object from `lib/Settings/stackiq_mock_register.json` is imported
 - **AND** the setup wizard offers the example data step
-- @e2e exclude written after the fact; tests/e2e/spec-coverage/demo-data-setup-step.spec.ts drives this but carries no scenario marker yet, and this round adds no test code
 
 #### Scenario: A user who is not a stackiq administrator cannot load example data
 - **WHEN** a signed-in user without the stackiq admin setting posts to `/api/setup/action/load-demo-data`
@@ -30,7 +29,7 @@ Stackiq SHALL NOT import example data when the app is installed or upgraded. Exa
 - **WHEN** an administrator reads `/api/setup/status`
 - **THEN** `datasets` holds `none` and `demo`
 - **AND** the `demo` entry has `objectCount` 133
-- @e2e exclude written after the fact; tests/e2e/spec-coverage/demo-data-setup-step.spec.ts drives this but carries no scenario marker yet, and this round adds no test code
+- @e2e exclude the THEN is the JSON answer of /api/setup/status or /api/setup/action/*, an HTTP contract with no page of its own (API checks belong in Newman); the calls run in tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: Without a usable descriptor only declining is offered
 - **GIVEN** the descriptor is missing or is not valid JSON
@@ -54,7 +53,6 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **WHEN** `/api/setup/action/load-demo-data` is called
 - **THEN** the server answers 400 with "Pick a dataset first."
 - **AND** nothing is imported
-- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Example data is imported through OpenRegister and the outcome is reported
 
@@ -64,7 +62,7 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **WHEN** an administrator loads the `demo` dataset
 - **THEN** the answer is `success: true` with "Imported 133 demo object(s)."
 - **AND** `demo_dataset` holds `demo`
-- @e2e exclude written after the fact; tests/e2e/spec-coverage/demo-data-setup-step.spec.ts drives this but carries no scenario marker yet, and this round adds no test code
+- @e2e exclude the THEN is the JSON answer of /api/setup/status or /api/setup/action/*, an HTTP contract with no page of its own (API checks belong in Newman); the calls run in tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A failed import is reported, not hidden
 - **GIVEN** OpenRegister is not installed
@@ -77,7 +75,7 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **GIVEN** the example data was loaded once
 - **WHEN** the administrator loads it again
 - **THEN** the import succeeds again
-- @e2e exclude written after the fact; tests/e2e/spec-coverage/demo-data-setup-step.spec.ts drives this but carries no scenario marker yet, and this round adds no test code
+- @e2e exclude the THEN is the JSON answer of /api/setup/status or /api/setup/action/*, an HTTP contract with no page of its own (API checks belong in Newman); the calls run in tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 ### Requirement: Each example data card loads itself
 
@@ -113,7 +111,6 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
-- @e2e exclude needs a load that fails on a live instance; covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Setup status reports every manifest step
 

@@ -232,9 +232,28 @@ class CmdbImportControllerTest extends TestCase {
 	 */
 	public function testTheRoutesAreRegistered(): void {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';
-		$byName = array_column($routes['routes'], null, 'name');
+		// The /api/v1 aliases share each route's name and differ by postfix, so
+		// index the unversioned routes and the aliases separately.
+		$byName = array_column(
+			array: array_filter(array: $routes['routes'], callback: static fn (array $route): bool => isset($route['postfix']) === false),
+			column_key: null,
+			index_key: 'name'
+		);
+		$aliases = array_column(
+			array: array_filter(array: $routes['routes'], callback: static fn (array $route): bool => ($route['postfix'] ?? null) === 'v1'),
+			column_key: null,
+			index_key: 'name'
+		);
 		$this->assertSame(['name' => 'cmdbImport#import', 'url' => '/api/cmdb-import', 'verb' => 'POST'], $byName['cmdbImport#import']);
 		$this->assertSame(['name' => 'cmdbImport#cancel', 'url' => '/api/cmdb-import/{operationId}/cancel', 'verb' => 'POST'], $byName['cmdbImport#cancel']);
+		$this->assertSame(
+			expected: ['name' => 'cmdbImport#import', 'url' => '/api/v1/cmdb-import', 'verb' => 'POST', 'postfix' => 'v1'],
+			actual: $aliases['cmdbImport#import']
+		);
+		$this->assertSame(
+			expected: ['name' => 'cmdbImport#cancel', 'url' => '/api/v1/cmdb-import/{operationId}/cancel', 'verb' => 'POST', 'postfix' => 'v1'],
+			actual: $aliases['cmdbImport#cancel']
+		);
 	}//end testTheRoutesAreRegistered()
 
 	/**
@@ -381,7 +400,7 @@ class CmdbImportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-records-missing-from-a-newer-export-shall-be-archived-by-default-or-kept-on-request-req-cmdb-012
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-records-missing-from-a-newer-export-shall-be-archived-by-default-or-kept-on-request-req-cmdb-012
 	 */
 	public function testMissingRecordsDefaultsToArchive(): void {
 		foreach ([[[], 'archive'], [['missingRecords' => 'keep'], 'keep'], [['missingRecords' => 'archive'], 'archive']] as [$params, $expected]) {
@@ -496,7 +515,7 @@ class CmdbImportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	#[DataProvider('mappingMessages')]
 	public function testTheMappingMessageNamesThePack(array $details, string $message): void {
@@ -757,6 +776,12 @@ class CmdbImportControllerTest extends TestCase {
 			'yes' => ['yes', null],
 			'blank' => ['  ', null],
 			'array' => [['false'], null],
+			'bool true' => [true, true],
+			'bool false' => [false, false],
+			'int one' => [1, true],
+			'int zero' => [0, false],
+			'int two' => [2, null],
+			'float one' => [1.0, null],
 		];
 	}//end updateExistingValues()
 
@@ -885,6 +910,72 @@ class CmdbImportControllerTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame('NO_FILE_UPLOADED', $response->getData()['error']);
 	}//end testAnArrayValuedUploadIsNoUpload()
+
+	/**
+	 * An upload entry without a stored file is no upload, even with no error code.
+	 *
+	 * @return void
+	 */
+	public function testAnUploadWithoutAStoredFileIsNoUpload(): void {
+		$service = $this->service();
+		$service->expects($this->never())->method('assertXlsx');
+
+		$response = $this->controller(file: ['tmp_name' => '', 'name' => 'export.xlsx', 'size' => 4, 'error' => UPLOAD_ERR_OK], params: ['municipalityName' => 'X'], service: $service)->import();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('NO_FILE_UPLOADED', $response->getData()['error']);
+	}//end testAnUploadWithoutAStoredFileIsNoUpload()
+
+	/**
+	 * A size the client left out is read from the stored file, so the limit still holds.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSizeIsReadFromTheStoredFile(): void {
+		$service = $this->createMock(CmdbExportImportService::class);
+		$service->method('maxFileBytes')->willReturn(3);
+		$service->method('missingRecordsModes')->willReturn(['keep', 'archive']);
+		$service->expects($this->never())->method('assertXlsx');
+
+		$file = ['tmp_name' => $this->upload(content: "PK\x03\x04"), 'name' => 'export.xlsx', 'size' => 0, 'error' => UPLOAD_ERR_OK];
+		$response = $this->controller(file: $file, params: ['municipalityName' => 'X'], service: $service)->import();
+
+		$this->assertSame(413, $response->getStatus());
+		$this->assertSame('FILE_TOO_LARGE', $response->getData()['error']);
+	}//end testAMissingSizeIsReadFromTheStoredFile()
+
+	/**
+	 * A file name that is not a string reaches the service as no name; a numeric field as its digits.
+	 *
+	 * @return void
+	 */
+	public function testANonStringNameIsNoNameAndANumericFieldIsText(): void {
+		$service = $this->service();
+		$service->expects($this->once())->method('import')
+			->with(
+				$this->anything(),
+				$this->callback(fn (array $options): bool => $options['fileName'] === '' && $options['municipalityName'] === '42')
+			)
+			->willReturn(['success' => true]);
+		$service->expects($this->once())->method('assertXlsx')->with($this->anything(), '');
+
+		$file = ['tmp_name' => $this->upload(), 'name' => 17, 'size' => 4, 'error' => UPLOAD_ERR_OK];
+		$response = $this->controller(file: $file, params: ['municipalityName' => 42], service: $service)->import();
+
+		$this->assertSame(200, $response->getStatus());
+	}//end testANonStringNameIsNoNameAndANumericFieldIsText()
+
+	/**
+	 * A php.ini setting that is not a size reads as unknown.
+	 *
+	 * @return void
+	 */
+	public function testAnIniSettingThatIsNoSizeIsUnknown(): void {
+		$controller = $this->controller(file: null, params: []);
+		$iniBytes = new \ReflectionMethod($controller, 'iniBytes');
+
+		$this->assertNull($iniBytes->invoke($controller, 'stackiq.no_such_setting'));
+	}//end testAnIniSettingThatIsNoSizeIsUnknown()
 
 	/**
 	 * Cancel answers 200 for a running import and 404 OPERATION_NOT_FOUND otherwise.

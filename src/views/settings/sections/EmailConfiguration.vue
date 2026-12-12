@@ -1,4 +1,8 @@
 <!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+<!--
  - @copyright Copyright (c) 2023 Ruben Linde <info@conduction.nl>
  - @license EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  -
@@ -18,26 +22,37 @@
 
 <template>
 	<AlwaysVisibleSection
-		id="section-email"
-		name="Email Configuration"
-		description="Configure email settings for notifications and user management"
+		:id="part === 'templates' ? 'section-email-templates' : 'section-email'"
+		:name="sectionName"
+		:description="sectionDescription"
 		:loading="loading"
-		:showSaveButton="true"
+		:showSaveButton="part !== 'templates'"
 		:canSave="canSave"
 		:saving="saving"
 		saveButtonText="Save Email Settings"
 		:hasInfoContent="true"
 		@save="saveEmailSettings">
-		<StandardTabs
-			:tabs="[
-				{ key: 'settings', title: 'Settings' },
-				{ key: 'email-types', title: 'Email Types' },
-				{ key: 'testing', title: 'Testing' },
-				{ key: 'templates', title: 'Templates' },
-			]"
-			:activeTab="activeTab"
+		<NcNoteCard
+			v-if="transportUnset"
+			type="warning"
+			data-testid="email-transport-warning">
+			<p>{{ t('stackiq', 'No mail transport is set, so registration, activation and account mails are not sent.') }}</p>
+			<!-- On the Access tab (templates only) the transport lives on the General tab. -->
+			<a v-if="part === 'templates'" href="#general" data-testid="email-transport-link">
+				{{ t('stackiq', 'Set up the mail transport') }}
+			</a>
+			<NcButton v-else variant="tertiary" @click="activeTab = 'settings'">
+				{{ t('stackiq', 'Set up the mail transport') }}
+			</NcButton>
+		</NcNoteCard>
+		<!-- Board SkAdminAccess: the Access tab draws only 'E-mailsjablonen'
+		     (part="templates", no sub-tabs); sending, types and testing sit on
+		     the General tab (part="transport"). part="all" keeps all four. -->
+		<component
+			:is="part === 'templates' ? 'div' : 'StandardTabs'"
+			v-bind="part === 'templates' ? {} : { tabs: subTabs, activeTab }"
 			@update:activeTab="activeTab = $event">
-			<div v-show="activeTab === 'settings'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'settings'" class="tab-panel">
 				<div class="email-settings-section">
 					<h3>Email Settings</h3>
 					<p>
@@ -94,6 +109,25 @@
 						<p class="setting-description">
 							If set, all emails will be sent to this address instead
 							of the intended recipients (useful for testing)
+						</p>
+					</div>
+
+					<!-- Portal sign-in -->
+					<div class="setting-group">
+						<h4>Portal sign-in</h4>
+						<NcTextField
+							label="Sign-in portal"
+							placeholder="portal slug"
+							:modelValue="
+								(emailSettings.portalSignInPortal || '').toString()
+							"
+							@update:modelValue="
+								emailSettings.portalSignInPortal = $event
+							" />
+						<p class="setting-description">
+							The Portaliq portal new contacts sign in to. The account mails
+							link to it and new contacts get an account there. Leave empty
+							to link to the Nextcloud login page.
 						</p>
 					</div>
 
@@ -211,7 +245,7 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'email-types'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'email-types'" class="tab-panel">
 				<div class="email-types-section">
 					<h3>Email Types</h3>
 					<p>Configure which types of emails are automatically sent</p>
@@ -266,7 +300,7 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'testing'" class="tab-panel">
+			<div v-if="showsTransport" v-show="activeTab === 'testing'" class="tab-panel">
 				<div class="email-testing-section">
 					<h3>Email Testing</h3>
 					<p>
@@ -338,12 +372,17 @@
 				</div>
 			</div>
 
-			<div v-show="activeTab === 'templates'" class="tab-panel">
+			<div
+				v-if="showsTemplates"
+				v-show="part === 'templates' || activeTab === 'templates'"
+				class="tab-panel"
+				data-testid="email-templates-panel">
 				<div class="email-templates-section">
-					<h3>Email Templates</h3>
+					<h3 v-if="part !== 'templates'">
+						{{ t('stackiq', 'Email templates') }}
+					</h3>
 					<p>
-						Customize email templates for different types of
-						notifications
+						{{ t('stackiq', 'The mails for registration, activation, new accounts and password reset.') }}
 					</p>
 
 					<div class="template-tabs">
@@ -366,7 +405,7 @@
 								<h4>{{ getActiveTemplateName() }}</h4>
 								<p>{{ getActiveTemplateDescription() }}</p>
 								<div class="available-variables">
-									<h5>Available Variables:</h5>
+									<h5>{{ t('stackiq', 'Available variables') }}</h5>
 									<div class="variables-list">
 										<!-- A real button rather than a clickable span: this inserts a
 										     template variable into the editor, so it is a control, and
@@ -390,14 +429,14 @@
 
 							<NcTextArea
 								:modelValue="getActiveTemplateContent()"
-								placeholder="Enter your template content here..."
-								label="Template Content"
+								:placeholder="t('stackiq', 'Enter the template text here…')"
+								:label="t('stackiq', 'Template text')"
 								rows="15"
 								@update:modelValue="updateTemplateContent($event)" />
 
 							<div class="template-actions">
 								<NcButton variant="secondary" @click="resetTemplate">
-									Reset to Default
+									{{ t('stackiq', 'Reset to default') }}
 								</NcButton>
 								<NcButton
 									variant="primary"
@@ -409,7 +448,7 @@
 											:size="20" />
 										<Save v-else :size="20" />
 									</template>
-									Save Template
+									{{ t('stackiq', 'Save template') }}
 								</NcButton>
 							</div>
 
@@ -430,7 +469,7 @@
 					</div>
 				</div>
 			</div>
-		</StandardTabs>
+		</component>
 
 		<!-- Info Content Slot -->
 		<template #info-content>
@@ -558,7 +597,9 @@
  * @version 1.0.0
  */
 
+import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
 // Nextcloud Vue components
 import {
 	NcButton,
@@ -578,6 +619,83 @@ import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
 // Bootstrap Vue components for tabs
 import StandardTabs from '../../../components/StandardTabs.vue'
 import { settingsStore } from '../../../store/store.js'
+import { isTransportUnset, messageOf, templateUrl } from '../../../utils/emailTemplates.js'
+
+/**
+ * The section's initial flags, fields and results.
+ */
+const INITIAL_STATE = {
+	activeTab: 'settings', // Default active tab
+	saving: false,
+	testingConnection: false,
+	testingEmail: false,
+	savingTemplate: false,
+	testEmailAddress: '',
+	connectionTestResult: null,
+	testEmailResult: null,
+	templateSaveResult: null,
+	activeTemplate: 'organization_registration',
+}
+
+/**
+ * The email templates an administrator can edit, with the variables each
+ * one offers; the labels in the reader's language.
+ *
+ * @return {Array<{key: string, name: string, description: string, variables: object}>}
+ */
+function availableTemplateDefinitions() {
+	return [
+		{
+			key: 'organization_registration',
+			name: t('stackiq', 'Registration'),
+			description: t('stackiq', 'Email sent when a new organisation is registered'),
+			variables: {
+				'organization.name': t('stackiq', 'Name of the organisation'),
+				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'organization.website': t('stackiq', 'Website of the organisation'),
+				'user.name': t('stackiq', 'Name of the registering user'),
+				'user.email': t('stackiq', 'Email of the registering user'),
+				activation_url: t('stackiq', 'Address to activate the organisation'),
+			},
+		},
+		{
+			key: 'organization_activation',
+			name: t('stackiq', 'Activation'),
+			description: t('stackiq', 'Email sent when an organisation is activated'),
+			variables: {
+				'organization.name': t('stackiq', 'Name of the organisation'),
+				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'user.name': t('stackiq', 'Name of the contact person'),
+				'user.email': t('stackiq', 'Email of the contact person'),
+				login_url: t('stackiq', 'Address to log in'),
+			},
+		},
+		{
+			key: 'user_creation',
+			name: t('stackiq', 'New account'),
+			description: t('stackiq', 'Email sent when a new user account is created'),
+			variables: {
+				'user.name': t('stackiq', 'Name of the new user'),
+				'user.email': t('stackiq', 'Email of the new user'),
+				'user.username': t('stackiq', 'Username of the new account'),
+				'organization.name': t('stackiq', 'Name of the user\'s organisation'),
+				login_url: t('stackiq', 'Address to log in'),
+				password_reset_url: t('stackiq', 'Address to set the first password'),
+			},
+		},
+		{
+			key: 'password_reset',
+			name: t('stackiq', 'Forgotten password'),
+			description: t('stackiq', 'Email sent when someone asks to reset their password'),
+			variables: {
+				'user.name': t('stackiq', 'Name of the user'),
+				'user.email': t('stackiq', 'Email of the user'),
+				reset_url: t('stackiq', 'Address to reset the password'),
+				expiry_time: t('stackiq', 'When the reset link expires'),
+			},
+		},
+	]
+}
 
 export default {
 	name: 'EmailConfiguration',
@@ -597,6 +715,19 @@ export default {
 		StandardTabs,
 	},
 
+	props: {
+		/**
+		 * Which part of the section to draw: `templates` (the Access tab's
+		 * E-mailsjablonen, board SkAdminAccess), `transport` (sending, types
+		 * and testing, General tab) or `all` (the four sub-tabs).
+		 */
+		part: {
+			type: String,
+			default: 'all',
+			validator: (value) => ['all', 'transport', 'templates'].includes(value),
+		},
+	},
+
 	/**
 	 * @spec openspec/specs/fe-settings-ui/spec.md
 	 */
@@ -608,67 +739,9 @@ export default {
 
 	data() {
 		return {
-			activeTab: 'settings', // Default active tab
-			saving: false,
-			testingConnection: false,
-			testingEmail: false,
-			savingTemplate: false,
-			testEmailAddress: '',
-			connectionTestResult: null,
-			testEmailResult: null,
-			templateSaveResult: null,
-			activeTemplate: 'organization_registration',
-			availableTemplates: [
-				{
-					key: 'organization_registration',
-					name: 'Organization Registration',
-					description: 'Email sent when a new organization is registered',
-					variables: {
-						'organization.name': 'Name of the organization',
-						'organization.email': 'Organization contact email',
-						'organization.website': 'Organization website',
-						'user.name': 'Name of the registering user',
-						'user.email': 'Email of the registering user',
-						activation_url: 'URL to activate the organization',
-					},
-				},
-				{
-					key: 'organization_activation',
-					name: 'Organization Activation',
-					description: 'Email sent when an organization is activated',
-					variables: {
-						'organization.name': 'Name of the organization',
-						'organization.email': 'Organization contact email',
-						'user.name': 'Name of the contact person',
-						'user.email': 'Email of the contact person',
-						login_url: 'URL to log into the system',
-					},
-				},
-				{
-					key: 'user_creation',
-					name: 'User Creation',
-					description: 'Email sent when a new user account is created',
-					variables: {
-						'user.name': 'Name of the new user',
-						'user.email': 'Email of the new user',
-						'user.username': 'Username for the new account',
-						'organization.name': "Name of the user's organization",
-						login_url: 'URL to log into the system',
-						password_reset_url: 'URL to set initial password',
-					},
-				},
-				{
-					key: 'password_reset',
-					name: 'Password Reset',
-					description: 'Email sent for password reset requests',
-					variables: {
-						'user.name': 'Name of the user',
-						'user.email': 'Email of the user',
-						reset_url: 'URL to reset the password',
-						expiry_time: 'When the reset link expires',
-					},
-				},
-			],
+			...INITIAL_STATE,
+			activeTab: this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
+			availableTemplates: availableTemplateDefinitions(),
 
 			templates: {},
 		}
@@ -706,13 +779,77 @@ export default {
 			// Always allow saving for email settings
 			return true
 		},
+
+		/**
+		 * @return {boolean} Whether this part draws sending, types and testing.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsTransport() {
+			return this.part !== 'templates'
+		},
+
+		/**
+		 * @return {boolean} Whether this part draws the template editor.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		showsTemplates() {
+			return this.part !== 'transport'
+		},
+
+		/**
+		 * @return {Array<{key: string, title: string}>} The sub-tabs of this part.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		subTabs() {
+			const tabs = [
+				{ key: 'settings', title: 'Settings' },
+				{ key: 'email-types', title: 'Email Types' },
+				{ key: 'testing', title: 'Testing' },
+			]
+			return this.showsTemplates ? [...tabs, { key: 'templates', title: 'Templates' }] : tabs
+		},
+
+		/**
+		 * @return {string} The card title: the board's E-mailsjablonen on Access.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionName() {
+			return this.part === 'templates' ? t('stackiq', 'Email templates') : 'Email Configuration'
+		},
+
+		/**
+		 * @return {string} The card subtitle.
+		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+		 */
+		sectionDescription() {
+			return this.part === 'templates'
+				? t('stackiq', 'The mails for registration, activation, new accounts and password reset.')
+				: 'Configure email settings for notifications and user management'
+		},
+
+		/**
+		 * @return {boolean} Whether no transport is set, so no mail goes out.
+		 * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-the-settings-say-when-mail-is-not-being-sent-req-011
+		 */
+		transportUnset() {
+			return isTransportUnset(this.emailSettings)
+		},
 	},
 
+	/**
+	 * Load the templates, only where the template editor is drawn.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
+	 */
 	async created() {
-		await this.loadTemplates()
+		if (this.showsTemplates) {
+			await this.loadTemplates()
+		}
 	},
 
 	methods: {
+		t,
+
 		/**
 		 * Save email settings using the settings store
 		 *
@@ -782,16 +919,18 @@ export default {
 		 * @spec openspec/specs/fe-settings-ui/spec.md
 		 */
 		async loadTemplates() {
-			try {
-				// Templates should be loaded from the settings store's consolidated config
-				// For now, we'll use empty templates until the backend provides this data
-				this.templates = {}
-				console.info(
-					'Email templates functionality is not yet implemented in the backend',
-				)
-			} catch (error) {
-				console.error('Failed to load templates:', error)
-			}
+			const templates = {}
+			await Promise.all(
+				this.availableTemplates.map(async ({ key }) => {
+					try {
+						const { data } = await axios.get(templateUrl(key))
+						templates[key] = data?.template || ''
+					} catch {
+						templates[key] = ''
+					}
+				}),
+			)
+			this.templates = templates
 		},
 
 		/**
@@ -845,7 +984,7 @@ export default {
 		 * @spec openspec/specs/fe-settings-ui/spec.md
 		 */
 		updateTemplateContent(content) {
-			this.templates[this.activeTemplate] = content
+			this.templates = { ...this.templates, [this.activeTemplate]: content }
 		},
 
 		/**
@@ -873,56 +1012,47 @@ export default {
 		},
 
 		/**
-		 * Reset template to default
-		 * TODO: Implement template reset functionality when backend supports it
+		 * Load the active template's default into the editor. It is stored
+		 * when the administrator saves, like any other edit.
 		 *
-		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-an-administrator-edits-and-saves-a-mail-template-req-010
 		 */
 		async resetTemplate() {
+			this.templateSaveResult = null
 			try {
-				// Template reset functionality is not yet implemented in the backend
-				console.info(
-					'Template reset functionality is not yet implemented in the backend',
-				)
-				showSuccess(
-					'Template reset functionality will be available in a future update',
-				)
+				const { data } = await axios.get(templateUrl(this.activeTemplate) + '/default')
+				this.updateTemplateContent(data?.template || '')
 			} catch (error) {
-				console.error('Failed to reset template:', error)
-				showError('Failed to reset template: ' + error.message)
+				showError(messageOf(error, 'The default template could not be loaded.'))
 			}
 		},
 
 		/**
-		 * Save template
-		 * TODO: Implement template save functionality when backend supports it
+		 * Store the active template through the backend. Success shows only
+		 * when the backend confirms it; otherwise its message shows.
 		 *
-		 * @spec openspec/specs/fe-settings-ui/spec.md
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-an-administrator-edits-and-saves-a-mail-template-req-010
 		 */
 		async saveTemplate() {
 			this.savingTemplate = true
 			this.templateSaveResult = null
 
 			try {
-				// Template save functionality is not yet implemented in the backend
-				console.info(
-					'Template save functionality is not yet implemented in the backend',
-				)
-				this.templateSaveResult = {
-					success: true,
-					message:
-						'Template saved locally (backend implementation pending)',
+				const { data } = await axios.post(templateUrl(this.activeTemplate), {
+					template: this.getActiveTemplateContent(),
+				})
+				if (data?.success !== true) {
+					throw new Error(data?.message || 'The template could not be saved.')
 				}
-				showSuccess(
-					'Template save functionality will be available in a future update',
-				)
+
+				this.templateSaveResult = { success: true, message: data.message || 'Template saved.' }
+				showSuccess(this.templateSaveResult.message)
 			} catch (error) {
-				console.error('Failed to save template:', error)
-				this.templateSaveResult = {
-					success: false,
-					message: 'Failed to save template: ' + error.message,
-				}
-				showError('Failed to save template: ' + error.message)
+				const message = messageOf(error, 'The template could not be saved.')
+				this.templateSaveResult = { success: false, message }
+				showError(message)
 			} finally {
 				this.savingTemplate = false
 			}

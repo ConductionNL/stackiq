@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
- * E2e coverage for openspec/changes/cmdb-import-mapping-view: the "Mapping"
+ * E2e coverage for openspec/changes/archive/2026-11-20-cmdb-import-mapping-view: the "Mapping"
  * block of the "CMDB import" settings section.
  *
  * Every scenario the delta spec tags
@@ -28,6 +28,7 @@ const MAPPING_PATH = '/index.php/apps/stackiq/api/settings/cmdb-import/mapping'
 // The page builds its URL with generateUrl(), which drops `/index.php` on an
 // instance with pretty URLs, so the browser-side matcher uses the path tail.
 const MAPPING_ROUTE = '**/apps/stackiq/api/settings/cmdb-import/mapping'
+const IMPORT_ROUTE = '**/apps/stackiq/api/cmdb-import'
 const SHEET_PACKS = ['module', 'manufacturer', 'usage', 'businessOwner']
 const SHIPPED_SHEETS = ['Onbeh Applicaties CMDB', 'Beheerde Applicaties CMDB']
 
@@ -37,7 +38,10 @@ const SHIPPED_SHEETS = ['Onbeh Applicaties CMDB', 'Beheerde Applicaties CMDB']
  * @param page The page
  */
 async function gotoCmdbSection(page: Page) {
-	await page.goto('/settings/admin/stackiq', { waitUntil: 'domcontentloaded' })
+	// From a blank page: a goto to the same URL and hash would not reload, and
+	// the section would keep the mapping (or the stub) it read before.
+	await page.goto('about:blank')
+	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
 	const section = page.locator('[data-testid="cmdb-import"]')
 	await expect(section).toBeVisible({ timeout: 30000 })
 	if (await dismissFirstRunWizard(page)) {
@@ -48,7 +52,7 @@ async function gotoCmdbSection(page: Page) {
 }
 
 test.describe('CMDB import mapping block', () => {
-	// @e2e cmdb-export-import::the-section-links-each-pack-to-its-editor
+	// @e2e cmdb-export-import::the-section-lists-the-mapping-and-links-each-pack-to-its-editor
 	test('the section links each pack to its editor in OpenRegister', async ({
 		page,
 	}) => {
@@ -75,6 +79,28 @@ test.describe('CMDB import mapping block', () => {
 		await expect(toggle).toHaveAttribute('aria-expanded', 'false')
 		await toggle.click()
 		await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+		// The export: the sheets read and the match, name, required and date columns.
+		const profile = block.locator('[data-testid="cmdb-import-mapping-profile"]')
+		await expect(profile).toBeVisible({ timeout: 30000 })
+		for (const label of [
+			'Sheets read',
+			'Match column',
+			'Name column',
+			'Required columns',
+			'Date columns',
+		]) {
+			await expect(
+				profile.locator('tr', { has: page.locator(`th:text-is("${label}")`) }),
+				label,
+			).toHaveCount(1)
+		}
+		for (const sheet of SHIPPED_SHEETS) {
+			await expect(profile).toContainText(sheet)
+		}
+		await expect(
+			profile.locator('tr', { has: page.locator('th:text-is("Match column")') }),
+		).toContainText('APPID')
 
 		for (const target of SHEET_PACKS) {
 			const line = block.locator(
@@ -179,5 +205,84 @@ test.describe('CMDB import mapping block', () => {
 		await expect(
 			section.locator('[data-testid="cmdb-import-mapping-usage"]'),
 		).toHaveCount(0)
+	})
+
+	// @e2e cmdb-export-import::the-archive-sheet-in-the-help-comes-from-the-server
+	test('the info text, the missing-applications paragraph and the too-large hint follow the archive sheet of the server', async ({
+		page,
+	}) => {
+		let archiveSheet: string | null = 'Archief'
+		await page.route(MAPPING_ROUTE, async (route) => {
+			const response = await route.fetch()
+			const body = await response.json()
+			body.profile.archiveSheet = archiveSheet
+			await route.fulfill({ response, json: body })
+		})
+		// The import itself is answered here: nothing is read or written.
+		await page.route(IMPORT_ROUTE, (route) =>
+			route.request().method() === 'POST'
+				? route.fulfill({
+						status: 413,
+						json: {
+							success: false,
+							error: 'WORKBOOK_TOO_LARGE',
+							message: 'The workbook is too large.',
+							details: { maxUncompressedBytes: 104857600 },
+						},
+					})
+				: route.continue(),
+		)
+
+		/**
+		 * Load the section, run an import the stub refuses as too large, and
+		 * return the three texts that may name the archive sheet.
+		 */
+		const readTexts = async () => {
+			const section = await gotoCmdbSection(page)
+			const input = page.locator('#cmdb-import-municipality')
+			await input.click()
+			await input.fill(`Gemeente Groot ${RUN_ID}`)
+			await input.press('Enter')
+			await section.locator('[data-testid="cmdb-import-file"]').setInputFiles({
+				name: 'export.xlsx',
+				mimeType:
+					'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+				buffer: Buffer.from('PK stub, answered by the route'),
+			})
+			await section.locator('[data-testid="cmdb-import-start"]').click()
+			const error = section.locator('[data-testid="cmdb-import-error"]')
+			await expect(error).toContainText('Unpacked, the workbook is larger than')
+
+			// The information panel opens in a dialog from the section's header.
+			await page
+				.getByRole('button', { name: 'Show information about CMDB import' })
+				.click()
+			const info = page.locator('.cmdb-import-info')
+			await expect(info).toBeVisible({ timeout: 30000 })
+			const sheetsRead = info
+				.locator('li', { hasText: /only the APPID column|are ignored/ })
+				.first()
+			const missing = info.locator(
+				'h4:text-is("Applications missing from the export") + p',
+			)
+			await expect(missing).toBeVisible()
+			return { sheetsRead, missing, error }
+		}
+
+		let texts = await readTexts()
+		await expect(texts.sheetsRead).toContainText('of the sheet "Archief" only the APPID column')
+		await expect(texts.missing).toContainText('when the sheet "Archief" lists it')
+		await expect(texts.error).toContainText('the APPID column of "Archief"')
+
+		// No archive sheet: none of the three names one, and the import only archives.
+		archiveSheet = null
+		texts = await readTexts()
+		await expect(texts.missing).toContainText('is archived. It disappears from the lists')
+		for (const text of [texts.sheetsRead, texts.missing, texts.error]) {
+			await expect(text).not.toContainText('Archief')
+			await expect(text).not.toContainText('Gearchiveerde Applicaties')
+			await expect(text).not.toContainText('APPID column of')
+		}
+		await expect(texts.error).toContainText('it reads only')
 	})
 })

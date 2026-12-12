@@ -7,7 +7,7 @@
  * ---------------
  * All 49 backend/XML-generation scenarios (Requirements 1–13) are excluded
  * from Playwright coverage: they are pure server-side contracts verified by
- * PHPUnit and Newman/Postman tests (postman/ holds the 518-entry collection).
+ * PHPUnit and Newman/Postman tests (tests/postman holds the collections).
  *
  * The 4 frontend scenarios (Requirement 14: "Frontend MUST provide organization
  * export with data layer toggles") are covered below by driving the REAL DOM
@@ -198,11 +198,11 @@ async function goToArchiMateSettings(page: Page): Promise<void> {
 	// network never goes idle and this wait can only ever time out or be
 	// satisfied by luck (ADR-074 rule 4). The real readiness signal is the
 	// heading assertion below, which waits for the SPA to actually mount.
-	await page.goto('/settings/admin/stackiq', {
+	await page.goto('/settings/admin/stackiq#data', {
 		waitUntil: 'domcontentloaded',
 	})
 	await expect(
-		page.getByRole('heading', { name: 'ArchiMate Import/Export' }),
+		page.getByRole('heading', { name: 'ArchiMate import and export' }),
 	).toBeVisible({ timeout: 30000 })
 }
 

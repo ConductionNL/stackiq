@@ -12,6 +12,9 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -65,7 +68,7 @@ class ItsmExchangeServiceTest extends TestCase {
 	 *
 	 * @return ItsmExchangeService
 	 */
-	private function service(): ItsmExchangeService {
+	private function service(?string $templateDir = null): ItsmExchangeService {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => (string) ($this->settings[$key] ?? $default));
 		$config->method('setValueString')->willReturnCallback(function (string $app, string $key, string $value): bool {
@@ -86,7 +89,8 @@ class ItsmExchangeServiceTest extends TestCase {
 			appConfig: $config,
 			urlGenerator: $urls,
 			logger: $this->createMock(LoggerInterface::class),
-			connectionReports: $this->reports
+			connectionReports: $this->reports,
+			templateDir: $templateDir
 		);
 	}//end service()
 
@@ -105,6 +109,10 @@ class ItsmExchangeServiceTest extends TestCase {
 			static function (string $register, string $schema, string $id): ?array {
 				if ($register === 'stackiq' && $schema === 'organization' && in_array($id, [self::ORG, 'gemeente-rotterdam'], true) === true) {
 					return ['uuid' => self::ORG, 'name' => 'Gemeente Rotterdam'];
+				}
+
+				if ($register === 'directory' && $schema === 'nc-organisation' && $id === 'gemeente-delft') {
+					return ['uuid' => 'org-shared', 'name' => 'Gemeente Delft'];
 				}
 
 				if ($register === 'integriq' && $schema === 'source' && $id === 'topdesk') {
@@ -252,4 +260,137 @@ class ItsmExchangeServiceTest extends TestCase {
 		$this->assertFalse($result['created']);
 		$this->assertStringContainsString('Nothing was created', $result['message']);
 	}//end testAPreflightThatThrowsIsARefusal()
+	/**
+	 * The preconditions in their order, with their exact messages: the engine, the desk, the organisation
+	 * (also one found without a uuid) and the integriq source; met, they give the source and the uuid.
+	 *
+	 * @return void
+	 */
+	public function testThePreconditionsInOrder(): void {
+		$preconditions = new \ReflectionMethod(ItsmExchangeService::class, 'preconditions');
+		$preconditions->setAccessible(true);
+		$service = $this->service();
+
+		$this->assertSame('Unknown service desk "jira".', $preconditions->invoke($service, 'jira', self::ORG));
+		$this->assertSame('The organisation nope does not exist in stackiq.', $preconditions->invoke($service, 'topdesk', 'nope'));
+		$this->assertSame(
+			'Integriq has no source "servicenow". Add the ServiceNow source in integriq first.',
+			$preconditions->invoke($service, 'servicenow', 'gemeente-rotterdam')
+		);
+		$this->assertSame(
+			['source' => ['uuid' => 'src-1', 'slug' => 'topdesk', 'location' => 'https://rotterdam.topdesk.net/tas/api'], 'organisation' => self::ORG],
+			$preconditions->invoke($service, 'topdesk', 'gemeente-rotterdam')
+		);
+
+		$this->assertSame(
+			['source' => ['uuid' => 'src-1', 'slug' => 'topdesk', 'location' => 'https://rotterdam.topdesk.net/tas/api'], 'organisation' => 'org-shared'],
+			$preconditions->invoke($service, 'topdesk', 'gemeente-delft'),
+			'a shared organisation is found in OpenRegister\'s register'
+		);
+
+		$this->gateway = $this->getMockBuilder(ItsmFlowGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['available', 'inspect', 'saveAndPublish', 'run', 'findObject'])
+			->getMock();
+		$this->gateway->method('available')->willReturn(true);
+		$this->gateway->method('findObject')->willReturn(['name' => 'no uuid']);
+		$this->assertSame('The organisation org-x does not exist in stackiq.', $preconditions->invoke($this->service(), 'topdesk', 'org-x'));
+
+		$this->gateway = $this->getMockBuilder(ItsmFlowGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['available', 'inspect', 'saveAndPublish', 'run', 'findObject'])
+			->getMock();
+		$this->gateway->method('available')->willReturn(false);
+		$this->gateway->expects($this->never())->method('findObject');
+		$this->assertSame(
+			'OpenRegister\'s flow engine is not available, so no exchange can be set up.',
+			$preconditions->invoke($this->service(), 'jira', self::ORG)
+		);
+	}//end testThePreconditionsInOrder()
+
+	/**
+	 * An unknown desk is refused with the desks that can be chosen.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownDeskIsRefused(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Unknown service desk "remedy". Choose one of: topdesk');
+
+		$this->service()->buildFlows(desk: 'remedy', organisation: self::ORG, runAs: 'admin', location: '');
+	}//end testAnUnknownDeskIsRefused()
+
+	/**
+	 * A save that fails part way keeps the flows already saved, so a retry updates them instead of adding copies.
+	 *
+	 * @return void
+	 */
+	public function testASaveThatFailsPartWayKeepsTheSavedFlows(): void {
+		$this->gateway->method('inspect')->willReturn(['blocking' => [], 'warnings' => []]);
+		$calls = 0;
+		$this->gateway->method('saveAndPublish')->willReturnCallback(
+			static function () use (&$calls): string {
+				$calls++;
+				if ($calls === 3) {
+					throw new \RuntimeException('engine locked');
+				}
+
+				return 'flow-' . $calls;
+			}
+		);
+
+		$result = $this->service()->setUp(desk: 'topdesk', organisation: self::ORG, runAs: 'admin');
+
+		$this->assertFalse($result['created']);
+		$this->assertSame('Saving the flows failed after 2 of 6: engine locked', $result['message']);
+		$stored = json_decode((string) $this->settings['itsm_exchange'], true);
+		$this->assertSame(['applications' => 'flow-1', 'relations' => 'flow-2'], $stored['flows']);
+		$this->assertArrayNotHasKey('itsm_exchange_enabled', $this->settings, 'a partial set-up is not switched on');
+	}//end testASaveThatFailsPartWayKeepsTheSavedFlows()
+
+	/**
+	 * A stored set-up that is not JSON is read as none, so every flow is created anew.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableStoredSetUpIsReadAsNone(): void {
+		$this->settings['itsm_exchange'] = 'not json';
+		$this->gateway->method('inspect')->willReturn(['blocking' => [], 'warnings' => []]);
+		$uuids = [];
+		$this->gateway->method('saveAndPublish')->willReturnCallback(
+			static function (array $flow, ?string $uuid) use (&$uuids): string {
+				$uuids[] = $uuid;
+				return 'flow';
+			}
+		);
+
+		$this->assertTrue($this->service()->setUp(desk: 'topdesk', organisation: self::ORG, runAs: 'admin')['created']);
+		$this->assertSame([null, null, null, null, null, null], $uuids);
+	}//end testAnUnreadableStoredSetUpIsReadAsNone()
+
+	/**
+	 * The base keeps the scheme, host and port and drops the path; a location without a host has none.
+	 *
+	 * @return void
+	 */
+	public function testTheBaseOfALocation(): void {
+		$this->assertSame('http://desk.local:8443', ItsmExchangeService::baseOf(location: ' http://desk.local:8443/tas/api '));
+		$this->assertSame('https://rotterdam.topdesk.net', ItsmExchangeService::baseOf(location: 'https://rotterdam.topdesk.net/tas/api'));
+		$this->assertSame('', ItsmExchangeService::baseOf(location: '/tas/api'));
+		$this->assertSame('', ItsmExchangeService::baseOf(location: 'http:///broken'));
+	}//end testTheBaseOfALocation()
+
+	/**
+	 * A missing flow template stops the set-up before anything is created.
+	 *
+	 * @return void
+	 */
+	public function testAMissingTemplateCreatesNothing(): void {
+		$this->gateway->expects($this->never())->method('saveAndPublish');
+
+		$result = $this->service(templateDir: sys_get_temp_dir() . '/stackiq-no-templates-' . getmypid())->setUp(desk: 'topdesk', organisation: self::ORG, runAs: 'admin');
+
+		$this->assertFalse($result['created']);
+		$this->assertStringContainsString('The flow template itsm-inbound-applications.json is missing or not JSON.', $result['message']);
+	}//end testAMissingTemplateCreatesNothing()
 }//end class

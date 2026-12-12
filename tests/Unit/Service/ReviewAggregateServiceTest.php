@@ -16,6 +16,9 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/specs/catalog-ratings/spec.md#requirement-module-and-dienst-detail-pages-must-display-an-aggregate-rating-computed-only-from-approved-reviews
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -139,6 +142,75 @@ class ReviewAggregateServiceTest extends TestCase {
 		$this->assertFalse($result['ok']);
 		$this->assertSame('invalid subject type', $result['reason']);
 	}//end testInvalidSubjectTypeRejected()
+
+	/**
+	 * Without a review register or schema nothing is searched and the reason says so.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredReviewSchemaIsNotOk(): void {
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->expects($this->never())->method('searchObjects');
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterIdForObjectType')->willReturn(1);
+		$settings->method('getSchemaIdForObjectType')->willReturn(null);
+
+		$result = (new ReviewAggregateService($this->container($objectService), $settings, $this->logger()))->getAggregate('module', 'module-uuid-1');
+
+		$this->assertSame(
+			['ok' => false, 'reason' => 'review register/schema not configured', 'average' => null, 'count' => 0, 'items' => []],
+			$result
+		);
+	}//end testAnUnconfiguredReviewSchemaIsNotOk()
+
+	/**
+	 * Without OpenRegister's ObjectService the aggregate is not ok and the failure is logged.
+	 *
+	 * @return void
+	 */
+	public function testAMissingObjectServiceIsNotOkAndLogged(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('not bound'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('ReviewAggregateService: ObjectService unavailable', ['error' => 'not bound']);
+
+		$result = (new ReviewAggregateService($container, $this->settings(), $logger))->getAggregate('catalogService', 'dienst-uuid-1');
+
+		$this->assertFalse($result['ok']);
+		$this->assertSame('ObjectService unavailable', $result['reason']);
+		$this->assertNull($result['average']);
+	}//end testAMissingObjectServiceIsNotOkAndLogged()
+
+	/**
+	 * A failing search is not ok, logged, and never reads as zero reviews.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSearchIsNotOkAndLogged(): void {
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willThrowException(new \RuntimeException('database gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('ReviewAggregateService: aggregate query failed', ['error' => 'database gone']);
+
+		$result = (new ReviewAggregateService($this->container($objectService), $this->settings(), $logger))->getAggregate('module', 'module-uuid-1');
+
+		$this->assertSame(['ok' => false, 'reason' => 'query failed', 'average' => null, 'count' => 0, 'items' => []], $result);
+	}//end testAFailingSearchIsNotOkAndLogged()
+
+	/**
+	 * A search that answers a count instead of a list reads as no reviews.
+	 *
+	 * @return void
+	 */
+	public function testACountAnswerReadsAsNoReviews(): void {
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturn(3);
+
+		$result = (new ReviewAggregateService($this->container($objectService), $this->settings(), $this->logger()))->getAggregate('module', 'module-uuid-1');
+
+		$this->assertTrue($result['ok']);
+		$this->assertSame(0, $result['count']);
+	}//end testACountAnswerReadsAsNoReviews()
 
 	/**
 	 * Build an ObjectService mock whose searchObjects returns $found.

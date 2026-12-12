@@ -12,7 +12,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/cmdb-import-mapping-view/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+ * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,6 +32,10 @@ use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
+use OCA\Stackiq\Service\Settings\ArchiMateImportControl;
+use OCA\Stackiq\Service\Settings\RoleGroupSettings;
+use OCA\Stackiq\Service\Settings\EmailSettings;
+use OCA\Stackiq\Service\Settings\CronjobSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
 use OCA\Stackiq\Tests\Unit\Support\FakeMigrationPackService;
@@ -136,10 +140,14 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 			$this->createMock(IGroupManager::class),
 			$this->createMock(IUserSession::class),
 			$this->createMock(SettingsService::class),
+			$this->createMock(CronjobSettings::class),
 			$this->createMock(OrganizationSyncService::class),
 			$this->createMock(ArchiMateService::class),
+			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ProgressTracker::class),
+			$this->createMock(ArchiMateImportControl::class),
 			$this->createMock(EolSyncService::class),
+			$this->createMock(EmailSettings::class),
 			($logger ?? $this->createMock(LoggerInterface::class)),
 			null,
 			$profile,
@@ -185,10 +193,25 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 */
 	public function testTheRouteIsRegistered(): void {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';
-		$byName = array_column($routes['routes'], null, 'name');
+		// The /api/v1 aliases share each route's name and differ by postfix, so
+		// index the unversioned routes and the aliases separately.
+		$byName = array_column(
+			array: array_filter(array: $routes['routes'], callback: static fn (array $route): bool => isset($route['postfix']) === false),
+			column_key: null,
+			index_key: 'name'
+		);
+		$aliases = array_column(
+			array: array_filter(array: $routes['routes'], callback: static fn (array $route): bool => ($route['postfix'] ?? null) === 'v1'),
+			column_key: null,
+			index_key: 'name'
+		);
 		$this->assertSame(
 			['name' => 'settings#getCmdbImportMapping', 'url' => '/api/settings/cmdb-import/mapping', 'verb' => 'GET'],
 			$byName['settings#getCmdbImportMapping']
+		);
+		$this->assertSame(
+			expected: ['name' => 'settings#getCmdbImportMapping', 'url' => '/api/v1/settings/cmdb-import/mapping', 'verb' => 'GET', 'postfix' => 'v1'],
+			actual: $aliases['settings#getCmdbImportMapping']
 		);
 	}//end testTheRouteIsRegistered()
 
@@ -334,7 +357,7 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+	 * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
 	 */
 	public function testTheReasonIsOneBoundedLine(): void {
 		$profile = new class(container: $this->emptyContainer()) extends CmdbImportProfile {
@@ -361,11 +384,38 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	}//end testTheReasonIsOneBoundedLine()
 
 	/**
+	 * A loader failure whose message holds only line breaks answers an empty reason, not the breaks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+	 */
+	public function testAMessageWithoutTextGivesAnEmptyReason(): void {
+		$profile = new class(container: $this->emptyContainer()) extends CmdbImportProfile {
+			/**
+			 * A loader failure whose message is only line breaks.
+			 *
+			 * @return array<string, mixed>
+			 *
+			 * @throws CmdbImportException Always.
+			 */
+			public function mappingOverview(): array {
+				throw new CmdbImportException(errorCode: CmdbImportException::MAPPING_UNAVAILABLE, message: "\r\n\n");
+			}
+		};
+
+		$response = $this->controller(profile: $profile)->getCmdbImportMapping();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('', $response->getData()['details']->reason);
+	}//end testAMessageWithoutTextGivesAnEmptyReason()
+
+	/**
 	 * Without an injected profile the endpoint builds the loader the import uses: the shipped profile and packs.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+	 * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
 	 */
 	public function testWithoutAProfileTheEndpointUsesTheImportsLoader(): void {
 		CmdbTestSupport::loadMigrationPack();
@@ -386,7 +436,7 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+	 * @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
 	 */
 	public function testTheEndpointWritesNothingToOpenRegisterOrTheAppConfig(): void {
 		CmdbTestSupport::loadMigrationPack();
@@ -412,7 +462,7 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-3
 	 */
 	public function testAStoredPackLinksToItsEditorInOpenRegister(): void {
 		CmdbTestSupport::loadMigrationPack();
@@ -467,25 +517,39 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-3
 	 */
 	public function testAnUnknownRouteGivesNoLink(): void {
 		CmdbTestSupport::loadMigrationPack();
 		$service = new FakeMigrationPackService();
 		$config = [];
-		$profile = new CmdbImportProfile(
-			container: $service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $config))
-		);
+		$container = $service->container(test: $this, appConfig: FakeMigrationPackService::appConfig(test: $this, values: $config));
+		// Store the packs first: a pack without an OpenRegister id never asks the router at all.
+		(new CmdbImportProfile(container: $container))->load();
+		$profile = new CmdbImportProfile(container: $container);
 		$urls = $this->createMock(IURLGenerator::class);
-		$urls->method('linkToRouteAbsolute')->willReturn('https://cloud.example/');
+		$urls->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('linkToRouteAbsolute')
+			->willReturn('https://cloud.example/');
 
 		$data = $this->controller(profile: $profile, urlGenerator: $urls)->getCmdbImportMapping()->getData();
+
+		$byTarget = array_column($data['packs'], null, 'target');
+		foreach (CmdbImportProfile::EDITABLE_TARGETS as $target) {
+			$this->assertIsInt($byTarget[$target]['packId'], $target . ' is stored in OpenRegister');
+		}
 
 		$this->assertSame([null], array_values(array_unique(array_column($data['packs'], 'editUrl'))));
 
 		$throwing = $this->createMock(IURLGenerator::class);
-		$throwing->method('linkToRouteAbsolute')->willThrowException(new RuntimeException('no router'));
-		$data = $this->controller(profile: $profile, urlGenerator: $throwing)->getCmdbImportMapping()->getData();
+		$throwing->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('linkToRouteAbsolute')
+			->willThrowException(new RuntimeException('no router'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->exactly(count(CmdbImportProfile::EDITABLE_TARGETS)))
+			->method('info')
+			->with('SettingsController: no link to the OpenRegister pack editor', ['exception' => RuntimeException::class]);
+		$data = $this->controller(profile: $profile, urlGenerator: $throwing, logger: $logger)->getCmdbImportMapping()->getData();
 		$this->assertSame([null], array_values(array_unique(array_column($data['packs'], 'editUrl'))));
 	}//end testAnUnknownRouteGivesNoLink()
 
@@ -494,7 +558,7 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-mapping-view/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-3
 	 */
 	public function testABrokenStoredPackIs503NamingThePack(): void {
 		CmdbTestSupport::loadMigrationPack();

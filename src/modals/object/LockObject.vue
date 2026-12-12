@@ -1,9 +1,13 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'lockObject'"
 		:name="
 			t('stackiq', 'Lock {name}', {
@@ -69,13 +73,13 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				:label="t('stackiq', 'Duration in seconds (optional)')"
 				:disabled="loading" />
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcTextField,
@@ -86,7 +90,7 @@ import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 export default {
 	name: 'LockObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcButton,
 		NcLoadingIcon,

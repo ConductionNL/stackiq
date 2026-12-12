@@ -13,15 +13,23 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @version   GIT: 1.0.0
  * @link      https://github.com/ConductionNL/stackiq
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Stackiq\BackgroundJob;
 
-use OCA\Stackiq\Service\OrganizationSyncService;
-use OCA\Stackiq\Service\SettingsService;
-use OCA\Stackiq\Service\StackiqContactSyncService;
+use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
+use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
+use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
+use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -51,37 +59,58 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @var string
 	 */
-	public const JOB_ID = 'organization_contact_sync';
+	public const JOB_ID = OrganizationContactSyncSchedule::JOB_ID;
+
+	/**
+	 * How often the job runs, in seconds; the cronjob settings show the same value.
+	 *
+	 * @var integer
+	 */
+	public const INTERVAL_SECONDS = OrganizationContactSyncSchedule::INTERVAL_SECONDS;
 
 	/**
 	 * Organization synchronization service
 	 *
-	 * @var OrganizationSyncService The service handling sync operations
+	 * @var OrganizationSyncServiceInterface The service handling sync operations
 	 */
-	private OrganizationSyncService $orgSyncService;
+	private OrganizationSyncServiceInterface $orgSyncService;
+
+	/**
+	 * Where a record's contactsUid link is read from and written to.
+	 *
+	 * @var ContactsUidLink
+	 */
+	private ContactsUidLink $links;
 
 	/**
 	 * Constructor for OrganizationContactSyncJob
 	 *
 	 * @param ITimeFactory $timeFactory The time factory for job scheduling
-	 * @param OrganizationSyncService $orgSyncService The sync service
-	 * @param StackiqContactSyncService $contactSync The Nextcloud-Contacts bridge
-	 * @param SettingsService $settingsService The settings service (register/schema id resolution)
+	 * @param OrganizationSyncServiceInterface $orgSyncService The sync service
+	 * @param StackiqContactSyncServiceInterface $contactSync The Nextcloud-Contacts bridge
+	 * @param RegisterConfigReaderInterface $settingsService The settings service (register/schema id resolution)
+	 * @param CronjobSettingsInterface $cronjobSettings The cronjob settings (whether this job is switched on)
 	 * @param IAppManager $appManager The Nextcloud app manager
 	 * @param LoggerInterface $logger The logger
+	 * @param OrganisationProfileWriter|null $profiles Where an organisation's contactsUid lives once organisations
+	 *                                                 resolve to the shared organisation; null keeps it on the organisation.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
-		OrganizationSyncService $orgSyncService,
-		private readonly StackiqContactSyncService $contactSync,
-		private readonly SettingsService $settingsService,
+		OrganizationSyncServiceInterface $orgSyncService,
+		private readonly StackiqContactSyncServiceInterface $contactSync,
+		private readonly RegisterConfigReaderInterface $settingsService,
+		private readonly CronjobSettingsInterface $cronjobSettings,
 		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
+		?OrganisationProfileWriter $profiles = null,
 	) {
 		parent::__construct(time: $timeFactory);
-		$this->setInterval(seconds: 300);
-		// 5 minutes.
+		$this->setInterval(seconds: self::INTERVAL_SECONDS);
 		$this->orgSyncService = $orgSyncService;
+		$this->links          = new ContactsUidLink(profiles: $profiles);
 	}//end __construct()
 
 	/**
@@ -104,6 +133,17 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * @spec                                          openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
 	protected function run($argument): void {
+		(new SystemContactWrites())->run(fn () => $this->runSync());
+	}//end run()
+
+	/**
+	 * The scheduled sync and link refresh.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
+	 */
+	private function runSync(): void {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
 			$this->logger->info('[OrganizationContactSyncJob] OpenRegister not installed, skipping sync');
 			return;
@@ -111,7 +151,7 @@ class OrganizationContactSyncJob extends TimedJob {
 
 		// An admin can switch the job off in the cronjob settings (for example
 		// during a migration); then neither the sync nor the link refresh runs.
-		if ($this->settingsService->isCronjobEnabled(jobId: self::JOB_ID) === false) {
+		if ($this->cronjobSettings->isCronjobEnabled(jobId: self::JOB_ID) === false) {
 			$this->logger->info('[OrganizationContactSyncJob] Switched off in the cronjob settings, skipping sync');
 			return;
 		}
@@ -143,7 +183,7 @@ class OrganizationContactSyncJob extends TimedJob {
 				]
 			);
 		}//end try
-	}//end run()
+	}//end runSync()
 
 	/**
 	 * Refresh the `contactsUid` link on every contactpersoon/organisatie record.
@@ -154,7 +194,13 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * never deletes a source object — a record that cannot be resolved is left
 	 * intact for a later pass.
 	 *
+	 * Once organisations resolve to the shared organisation they are read from
+	 * the register that serves it, and an organisation's link is read from and
+	 * written to its profile: the shared organisation holds only the identity.
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshContactsUidLinks(): void {
 		if ($this->contactSync->isAvailable() === false) {
@@ -179,29 +225,52 @@ class OrganizationContactSyncJob extends TimedJob {
 				continue;
 			}
 
-			$objects = $objectService->setRegister($registerId)
+			$typeRegisterId = $this->registerIdFor(objectType: $objectType, catalogueRegisterId: $registerId);
+			$onProfile      = ($objectType === 'organization' && $this->links->organisationsOnProfile() === true);
+
+			$objects = $objectService->setRegister($typeRegisterId)
 				->setSchema($schemaId)
-				->findAll([], false, false);
+				->findAll(config: [], _rbac: false, _multitenancy: false);
 
 			foreach ($objects as $object) {
 				$this->refreshOne(
 					objectService: $objectService,
 					object: $object,
-					registerId: $registerId,
-					schemaId: $schemaId,
+					target: ['register' => $typeRegisterId, 'schema' => $schemaId, 'onProfile' => $onProfile],
 					objectType: $objectType
 				);
 			}
-		}
+		}//end foreach
 	}//end refreshContactsUidLinks()
+
+	/**
+	 * The register an object type's records are read from.
+	 *
+	 * Contact persons live in the catalogue register; an organisation lives in
+	 * the register its schema resolves to, which is the register serving the
+	 * shared organisation once organisations resolve to it.
+	 *
+	 * @param string  $objectType          The object type.
+	 * @param integer $catalogueRegisterId The catalogue (voorzieningen) register.
+	 *
+	 * @return integer The register id.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function registerIdFor(string $objectType, int $catalogueRegisterId): int {
+		if ($objectType !== 'organization') {
+			return $catalogueRegisterId;
+		}
+
+		return ($this->settingsService->getRegisterIdForObjectType('organization') ?? $catalogueRegisterId);
+	}//end registerIdFor()
 
 	/**
 	 * Refresh the contactsUid link for a single record.
 	 *
 	 * @param object $objectService The OpenRegister ObjectService.
 	 * @param mixed $object The OpenRegister object entity.
-	 * @param integer $registerId The register id.
-	 * @param integer $schemaId The schema id.
+	 * @param array{register: int, schema: int, onProfile: bool} $target Where the record lives, and whether its link lives on its profile.
 	 * @param string $objectType The object type.
 	 *
 	 * @return void
@@ -214,12 +283,13 @@ class OrganizationContactSyncJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.NPathComplexity) See the CyclomaticComplexity note above — the 217
 	 * paths are the product of those same independent guard clauses, not real logic depth.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshOne(
 		object $objectService,
 		mixed $object,
-		int $registerId,
-		int $schemaId,
+		array $target,
 		string $objectType,
 	): void {
 		try {
@@ -233,6 +303,7 @@ class OrganizationContactSyncJob extends TimedJob {
 				$uuid = (string)$object->getUuid();
 			}
 
+			$data    = $this->links->read(data: $data, uuid: $uuid, target: $target);
 			$current = trim((string)($data['contactsUid'] ?? ''));
 			if ($current !== '' && $this->contactSync->findContactByUid($current) !== null) {
 				// Link already fresh.
@@ -246,12 +317,7 @@ class OrganizationContactSyncJob extends TimedJob {
 
 			$data['contactsUid'] = $resolved;
 
-			$uuidArg = null;
-			if ($uuid !== '') {
-				$uuidArg = $uuid;
-			}
-
-			$objectService->saveObject($data, [], $registerId, $schemaId, $uuidArg, false, false);
+			$this->links->save(objectService: $objectService, data: $data, uuid: $uuid, target: $target);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[OrganizationContactSyncJob] Could not refresh contactsUid link — record left intact',

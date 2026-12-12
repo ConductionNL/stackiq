@@ -1,3 +1,7 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 /** * ChangeOrganisatieStatusDialog.vue * Dialog for changing organisatie status with
 confirmation * @category Components * @package stackiq * @author Ruben Linde *
 @copyright 2024 * @license EUPL-1.2
@@ -9,7 +13,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.dialog === 'changeOrganisatieStatus'"
 		:name="
 			navigationStore.dialogProperties?.dialogTitle
@@ -98,11 +102,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import CloseCircle from 'vue-material-design-icons/CloseCircle.vue'
@@ -111,7 +116,7 @@ export default {
 	name: 'ChangeOrganisatieStatusDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		Cancel,
@@ -168,19 +173,7 @@ export default {
 			this.error = null
 
 			try {
-				const organisatie = objectStore.getActiveObject('organization')
-				const newStatus = navigationStore.dialogProperties?.newStatus
-
-				if (!organisatie || !organisatie.id || !newStatus) {
-					throw new Error(
-						this.t('stackiq', 'Organisation or new status is missing'),
-					)
-				}
-
-				// Prepare the patch data - only include the status property.
-				const patchData = {
-					status: newStatus,
-				}
+				const { organisatie, newStatus } = this.statusChangeTarget()
 
 				console.info('Changing organisation status:', {
 					organisatieId: organisatie.id,
@@ -189,30 +182,16 @@ export default {
 				})
 
 				// Update only the status using PATCH.
-				await objectStore.patchObject(
-					'organization',
-					organisatie.id,
-					patchData,
-				)
+				await objectStore.patchObject('organization', organisatie.id, {
+					status: newStatus,
+				})
 
 				this.success = true
 
-				// If activating an organisation, store it for search filtering.
+				// Deactivation stores nothing: the organisation leaves a filtered view by itself.
 				if (newStatus === 'Active') {
-					const organisatieNaam =
-						organisatie?.name
-						|| organisatie?.name
-						|| organisatie?.['@self']?.name
-
-					// Store the activated organisation info in navigationStore transferData.
-					navigationStore.setTransferData({
-						action: 'organisationActivated',
-						organisationName: organisatieNaam,
-						status: 'Active',
-					})
+					this.announceActivation(organisatie)
 				}
-				// For deactivation, don't fetch - the organisation will just disappear from
-				// the current view if the user has an active filter, which is the expected behavior.
 
 				// Auto-close after 2 seconds on success.
 				setTimeout(() => {
@@ -229,6 +208,41 @@ export default {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * The active organisation and the status chosen in the dialog.
+		 *
+		 * @return {{organisatie: object, newStatus: string}} The organisation and its new status
+		 * @throws {Error} When the organisation, its id or the new status is missing
+		 * @spec openspec/specs/fe-organizations/spec.md
+		 */
+		statusChangeTarget() {
+			const organisatie = objectStore.getActiveObject('organization')
+			const newStatus = navigationStore.dialogProperties?.newStatus
+
+			if (!organisatie || !organisatie.id || !newStatus) {
+				throw new Error(
+					this.t('stackiq', 'Organisation or new status is missing'),
+				)
+			}
+
+			return { organisatie, newStatus }
+		},
+
+		/**
+		 * Store the activated organisation in the transfer data, for search filtering.
+		 *
+		 * @param {object} organisatie The activated organisation
+		 * @return {void}
+		 * @spec openspec/specs/fe-organizations/spec.md
+		 */
+		announceActivation(organisatie) {
+			navigationStore.setTransferData({
+				action: 'organisationActivated',
+				organisationName: organisatie.name || organisatie['@self']?.name,
+				status: 'Active',
+			})
 		},
 	},
 }

@@ -10,6 +10,7 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 @e2e exclude PHP contactpersoon (contact-person) synchronisation backend (Nextcloud-user linking, mapping, upsert) — no UI surface; covered by PHPUnit service tests.
 
 ## Requirements
+
 ### Requirement: The system SHALL process a contact person into a managed Nextcloud user (REQ-001)
 
 `processContactpersoon(contactpersoonObject,isUpdate)` MUST create or update the linked Nextcloud user from the contact record; `handleContactpersoonUpdate(new,old)` MUST reconcile changes; `handleContactDeletion(contactObject)` MUST handle removal. `updateUserGroups(contact,username)` and `ensureOrganizationBeheerder(contact,username)` MUST set group membership / beheerder role. `getUserManager(username)` MUST resolve the user's configured manager.
@@ -34,3 +35,138 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 - WHEN `disableUserForContactpersoon(id)` is called
 - THEN the linked account MUST be disabled
 
+### Requirement: The system SHALL only accept a contact person from someone who may add members to its organisation (REQ-003)
+The contact sync turns a contact person into an account in the contact's organisation, resets the role group of an existing account named by its e-mail address, and writes names and e-mail address to the account named by `username`. A create, or an update that changes any of `organisation`, `organization`, `email`, `e-mailadres` or `username`, SHALL be refused unless the caller is an administrator, or a member of the contact's OpenRegister organisation in `gebruik-beheerder` or `aanbod-beheerder`. Every one of these keys SHALL be checked on its own, and a contact whose two organisation keys or two e-mail keys hold different values SHALL be refused. A contact person SHALL NOT name an existing account other than the caller's own, in its e-mail keys or in `username`, unless that account already belongs to the contact's organisation, and `username` only when it is the caller's own account. A member MAY change the e-mail address of their own contact person in the same organisation. A contact for an organisation that has no OpenRegister organisation yet (a registration under review) is accepted when it names no existing account. Only the writes stackiq's own contact sync job and contact migration mark as system writes are not checked; other command line writes are.
+
+@e2e exclude Enforced in an OpenRegister pre-save listener; tests/Unit/EventListener/ContactPersonOrganisationListenerTest.php drives it with the real guard.
+
+#### Scenario: REQ-003 another organisation
+- GIVEN a signed-in user who is not a member of organisation X
+- WHEN they create a contact person for organisation X
+- THEN the create MUST be refused and no account is made
+
+#### Scenario: REQ-003 an existing account
+- GIVEN an existing account that belongs to organisation A
+- WHEN a member manager of organisation X creates a contact person for X with that account's e-mail address
+- THEN the create MUST be refused and the account's groups are left alone
+
+#### Scenario: REQ-003 own organisation
+- GIVEN a member of organisation X in `gebruik-beheerder`
+- WHEN they create a contact person for X with a new e-mail address
+- THEN the create MUST be accepted
+
+### Requirement: Converting a contact person takes the email address from its linked Nextcloud contact
+
+When a contact person is turned into a user account, manually or automatically, stackiq SHALL read the email address from the Nextcloud contact its `contactsUid` names. The account SHALL get the role group that matches the organisation's type.
+
+#### Scenario: A contact made with the current form becomes a user
+
+- **GIVEN** a contact person of a supplier whose `contactsUid` names a Nextcloud contact with email anna@leverancier.nl
+- **WHEN** a beheerder chooses Convert to user
+- **THEN** a Nextcloud account exists for anna@leverancier.nl
+- **AND** the account is in the role group for suppliers
+
+#### Scenario: A contact without an email address is reported
+
+- **GIVEN** a contact person whose linked contact has no email address
+- **WHEN** a beheerder chooses Convert to user
+- **THEN** stackiq answers with a message that the contact has no email address
+- **AND** no account is created
+
+### Requirement: A changed account e-mail address SHALL reach the user's contact person (REQ-004)
+
+When Nextcloud dispatches `OCP\User\Events\UserChangedEvent` with feature
+`eMailAddress`, the system SHALL store the new address in `e-mailadres` on the
+contact person of that account. It SHALL keep every other field of the contact
+person.
+
+The contact person SHALL be found by `username` equal to the account's user id,
+scoped to the user's organisation. Without a match the system SHALL try, in
+order, the previous address, the current address and the user id as an e-mail
+address, and SHALL backfill `username` on the contact person it finds that way.
+
+Any other feature, except `displayName` (REQ-005), SHALL be ignored before a service is resolved. A failure
+SHALL be logged and SHALL NOT fail the account change.
+
+#### Scenario: The contact person found by username gets the new address
+
+- **GIVEN** a contact person with `username` `alice` and `e-mailadres` `old@example.com`
+- **WHEN** alice's account address changes to `new@example.com`
+- **THEN** the contact person's `e-mailadres` is `new@example.com`
+- **AND** its other fields are unchanged
+
+#### Scenario: The e-mail fallback finds the contact person by the previous address
+
+- **GIVEN** a contact person without a `username` and with `e-mailadres` `OLD@example.com`
+- **WHEN** alice's account address changes from `old@example.com` to `new@example.com`
+- **THEN** that contact person's `e-mailadres` is `new@example.com`
+- **AND** its `username` is `alice`
+
+#### Scenario: Another account change is ignored
+
+- **GIVEN** any contact person
+- **WHEN** an account's quota, enabled state, managers or avatar changes
+- **THEN** no contact person is read or written
+
+#### Scenario: A missing OpenRegister does not fail the account change
+
+- **GIVEN** OpenRegister's object service cannot be resolved
+- **WHEN** an account address changes
+- **THEN** the failure is logged as an error
+- **AND** the account change completes
+
+### Requirement: A changed account e-mail address or display name SHALL reach the linked contact card (REQ-005)
+
+When Nextcloud dispatches `OCP\User\Events\UserChangedEvent` with feature
+`eMailAddress` or `displayName`, the system SHALL find the contact person of
+that account as REQ-004 describes and SHALL write the new value to the
+Nextcloud contact card the contact person links by `contactsUid`: the e-mail
+address to `EMAIL`, the display name to `FN`.
+
+On `EMAIL` the system SHALL replace the previous address and keep its type,
+SHALL keep every other address of the card, and SHALL put the new address first
+when the card does not carry the previous one. An empty display name SHALL
+leave `FN` unchanged.
+
+The system SHALL write the card only in an address book the acting user may
+update, and SHALL NOT write a card of the local system address book. The system
+SHALL keep updating the legacy `e-mailadres` field while it is read as a
+fallback. A display name change SHALL NOT write the contact person record. A
+failing card update SHALL be logged and SHALL NOT stop the legacy field update
+or fail the account change.
+
+#### Scenario: A new address replaces the previous one on the linked card
+
+- **GIVEN** a contact person of alice with `contactsUid` `c-1`
+- **AND** card `c-1` carries `old@example.com` as a work address and `home@example.com`
+- **WHEN** alice's account address changes from `old@example.com` to `new@example.com`
+- **THEN** card `c-1` carries `new@example.com` as a work address and `home@example.com`
+- **AND** the contact person's `e-mailadres` is `new@example.com`
+
+#### Scenario: A new display name becomes the card's name
+
+- **GIVEN** a contact person of alice with `contactsUid` `c-1`
+- **WHEN** alice's display name changes from `Alice` to `Alice Doe`
+- **THEN** the `FN` of card `c-1` is `Alice Doe`
+- **AND** the contact person record is not written
+
+#### Scenario: A contact person without a linked card keeps the legacy update
+
+- **GIVEN** a contact person of alice without `contactsUid`
+- **WHEN** alice's account address changes to `new@example.com`
+- **THEN** no contact card is written
+- **AND** the contact person's `e-mailadres` is `new@example.com`
+
+#### Scenario: A card the user may not update is left alone
+
+- **GIVEN** card `c-1` sits in the local system address book or in an address book the acting user may only read
+- **WHEN** alice's account address changes
+- **THEN** card `c-1` is not written
+
+#### Scenario: A failing card update does not fail the account change
+
+- **GIVEN** the card update throws
+- **WHEN** alice's account address changes
+- **THEN** a warning is logged
+- **AND** the contact person's `e-mailadres` is still updated
+- **AND** the account change completes

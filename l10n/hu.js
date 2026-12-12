@@ -265,7 +265,6 @@ OC.L10N.register(
         "Peer removed": "Peer removed",
         "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.": "Private and loopback hosts are blocked unless explicitly allowlisted via the local_federation_hosts setting.",
         "Pull now": "Pull now",
-        "Pulled {count} peer(s).": "Pulled {count} peer(s).",
         "Refresh queue": "Refresh queue",
         "Refresh status": "Refresh status",
         "Registration approved and published": "Registration approved and published",
@@ -282,7 +281,7 @@ OC.L10N.register(
         "Reports": "Jelentések",
         "Pick a report to open it.": "Válasszon egy jelentést a megnyitásához.",
         "Overlapping and ageing software across the portfolio.": "Átfedő és elavuló szoftverek a portfólióban.",
-        "Store": "Áruház",
+        "Marketplace": "Áruház",
         "Install catalogue configurations that other organisations have published: a way of describing software, or the flows that keep an entry current.": "Telepítsen más szervezetek által közzétett nyilvántartásokat, sémákat és folyamatokat."
     },
     "nplurals=2; plural=(n != 1);"

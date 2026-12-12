@@ -3,6 +3,9 @@
 /**
  * Stackiq Portal Contribution Provider
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Stackiq's contribution to the shared Portaliq external portal (hydra
  * ADR-046 + contract v2.1). Portaliq — the ONE shared portal for people WITHOUT
  * Nextcloud accounts — discovers this class by convention FQCN
@@ -19,9 +22,11 @@
  * `organisationId`). Some collections reach that organisatie UUID through a
  * single `via` one-hop join (contract → dienst/gebruik, compliancy → module)
  * because the schema carries no direct organisatie reference; see
- * openspec/changes/portal-contribution/design.md. This wave is READ-only: the
- * create-actions (dienst self-registration, moduleVersie updates) and the A6
- * accept/deny endpoint actions are deferred and documented in the design.
+ * openspec/changes/portal-contribution/design.md. The create-actions (dienst
+ * self-registration, moduleVersie updates) are deferred and documented in that
+ * design. The one write is the supplier's answer to a claimed usage: two
+ * endpoint row actions on `vendorGebruik` that portaliq forwards to
+ * PortalClaimedUsageController with its signed subject assertion.
  *
  * @category Portal
  * @package  OCA\Stackiq\Portal
@@ -29,9 +34,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @version GIT: <git-id>
  *
@@ -43,6 +45,8 @@
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Portal;
+
+use OCA\Stackiq\Kernel\Contracts\PublicCatalogueRecordsInterface;
 
 /**
  * Declares what an external portal subject may see in Stackiq.
@@ -78,6 +82,226 @@ class PortalContributionProvider {
 	 * @var string
 	 */
 	private const ORG_CLAIM = 'organisationId';
+
+	/**
+	 * Read collections of the `vendor-org` audience; see vendorContribution().
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private const VENDOR_COLLECTIONS = [
+		[
+			'id' => 'vendorDiensten',
+			'register' => self::REGISTER,
+			'schema' => 'catalogService',
+			'scopeField' => 'provider',
+			'scopeClaim' => self::ORG_CLAIM,
+			'label' => 'My services',
+			'listable' => true,
+			'fields' => [
+				'name',
+				'shortDescription',
+				'longDescription',
+				'website',
+				'type',
+				'modules',
+			],
+		],
+		[
+			'id' => 'vendorGebruik',
+			'register' => self::REGISTER,
+			'schema' => 'usage',
+			'scopeField' => 'provider',
+			'scopeClaim' => self::ORG_CLAIM,
+			'label' => 'Deployments of my offerings',
+			'listable' => true,
+			'fields' => [
+				'status',
+				'startDateAcquisition',
+				'startDatePlanned',
+				'startDateInProduction',
+				'startDateOutPhasing',
+				'startDateOutPhased',
+				'consumer',
+				'module',
+				'moduleVersion',
+			],
+			'rowActions' => ['acceptClaimedUsage', 'declineClaimedUsage'],
+		],
+		[
+			'id' => 'vendorContracts',
+			'register' => self::REGISTER,
+			'schema' => 'catalogContract',
+			'scopeField' => 'provider',
+			'via' => 'service',
+			'scopeClaim' => self::ORG_CLAIM,
+			'minTrust' => 'substantial',
+			'label' => 'Contracts for my services',
+			'listable' => true,
+			'fields' => [
+				'service',
+				'usage',
+				'startDate',
+				'endDate',
+				'contractNumber',
+				'contractType',
+				'cost',
+				'costPeriod',
+				'contactPersonProvider',
+				'documentReference',
+				'status',
+			],
+		],
+		[
+			'id' => 'vendorCompliancy',
+			'register' => self::REGISTER,
+			'schema' => 'compliancy',
+			'scopeField' => 'provider',
+			'via' => 'module',
+			'scopeClaim' => self::ORG_CLAIM,
+			'label' => 'Compliance of my modules',
+			'listable' => true,
+			'fields' => [
+				'standardVersion',
+				'standardGemma',
+				'module',
+				'url',
+			],
+		],
+	];
+
+	/**
+	 * Endpoint row actions of the `vendor-org` audience: the supplier's answer
+	 * to a usage another organisation claims of its product. Portaliq proves
+	 * the row through `vendorGebruik`'s scope and stamps its id as `usageId`;
+	 * the receiver accepts the answer only from a member of the usage's
+	 * provider, and refuses it on the supplier's own usages.
+	 *
+	 * @var list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+	 */
+	private const VENDOR_ACTIONS = [
+		[
+			'id' => 'acceptClaimedUsage',
+			'label' => 'Accept claim',
+			'type' => 'endpoint-forward',
+			'endpoint' => '/apps/stackiq/api/portal/claimed-usage/accept',
+			'method' => 'POST',
+			'minTrust' => 'low',
+			'rowField' => 'usageId',
+		],
+		[
+			'id' => 'declineClaimedUsage',
+			'label' => 'Decline claim',
+			'type' => 'endpoint-forward',
+			'endpoint' => '/apps/stackiq/api/portal/claimed-usage/decline',
+			'method' => 'POST',
+			'minTrust' => 'low',
+			'rowField' => 'usageId',
+		],
+	];
+
+	/**
+	 * Read collections of the `participant-org` audience; see participantContribution().
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private const PARTICIPANT_COLLECTIONS = [
+		[
+			'id' => 'participantGebruik',
+			'register' => self::REGISTER,
+			'schema' => 'usage',
+			'scopeField' => 'consumer',
+			'scopeClaim' => self::ORG_CLAIM,
+			'label' => 'Software we use',
+			'listable' => true,
+			'fields' => [
+				'status',
+				'startDateAcquisition',
+				'startDatePlanned',
+				'startDateInProduction',
+				'startDateOutPhasing',
+				'startDateOutPhased',
+				'provider',
+				'module',
+				'moduleVersion',
+				'diensten',
+			],
+		],
+		[
+			'id' => 'participantContracts',
+			'register' => self::REGISTER,
+			'schema' => 'catalogContract',
+			'scopeField' => 'consumer',
+			'via' => 'usage',
+			'scopeClaim' => self::ORG_CLAIM,
+			'minTrust' => 'substantial',
+			'label' => 'Our contracts',
+			'listable' => true,
+			'fields' => [
+				'service',
+				'usage',
+				'startDate',
+				'endDate',
+				'contractNumber',
+				'contractType',
+				'cost',
+				'costPeriod',
+				'contactPersonUser',
+				'documentReference',
+				'status',
+			],
+		],
+	];
+
+	/**
+	 * Constructor.
+	 *
+	 * @param PublicCatalogueRecordsInterface|null $catalogue The published applications; null leaves the public list empty.
+	 */
+	public function __construct(
+		private readonly ?PublicCatalogueRecordsInterface $catalogue = null,
+	) {
+	}//end __construct()
+
+	/**
+	 * The record lists a visitor reads without signing in (portaliq's public
+	 * records block). What they return is stackiq's publication rule, never the
+	 * caller's rights.
+	 *
+	 * @return list<array<string, string>> The declared lists.
+	 *
+	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
+	 */
+	private function publicRecords(): array {
+		return [
+			['id' => 'softwareCatalogue', 'label' => 'Software catalogue', 'listProvider' => 'publicCatalogue', 'recordProvider' => 'publicCatalogueEntry'],
+		];
+	}//end publicRecords()
+
+	/**
+	 * The published applications (softwareCatalogue list).
+	 *
+	 * @return list<array<string, string>> `{id, title, subtitle}` per application.
+	 *
+	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
+	 */
+	public function publicCatalogue(): array {
+		return ($this->catalogue?->entries() ?? []);
+	}//end publicCatalogue()
+
+	/**
+	 * One published application.
+	 *
+	 * @param string $id The application id.
+	 *
+	 * @return array<string, mixed>|null The record, null when it is not published.
+	 *
+	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
+	 */
+	public function publicCatalogueEntry(string $id): ?array {
+		return $this->catalogue?->record(id: $id);
+	}//end publicCatalogueEntry()
 
 	/**
 	 * The audiences this provider contributes to (contract v2, preferred).
@@ -117,9 +341,9 @@ class PortalContributionProvider {
 	 * The subject array is server-derived by portaliq (subjectRef UUID,
 	 * audience, organisation, trust level low|substantial|high). Returns null
 	 * for any audience Stackiq does not serve (fail-closed; the registry
-	 * already filters by audience, but a provider must not rely on that). This
-	 * wave declares READ collections only — no create-actions and no endpoint
-	 * actions (see design.md for the deferral rationale).
+	 * already filters by audience, but a provider must not rely on that). It
+	 * declares read collections, and for `vendor-org` the two claimed-usage
+	 * row actions; no create-actions (see design.md for that deferral).
 	 *
 	 * @param array<string, mixed> $subject The resolved portal subject.
 	 *
@@ -156,93 +380,10 @@ class PortalContributionProvider {
 	 * @return array<string, mixed> The vendor-org manifest.
 	 *
 	 * @spec openspec/specs/portal-contribution/spec.md
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	private function vendorContribution(): array {
-		return [
-			'label' => 'Stackiq',
-			'collections' => [
-				[
-					'id' => 'vendorDiensten',
-					'register' => self::REGISTER,
-					'schema' => 'catalogService',
-					'scopeField' => 'provider',
-					'scopeClaim' => self::ORG_CLAIM,
-					'label' => 'My services',
-					'listable' => true,
-					'fields' => [
-						'name',
-						'shortDescription',
-						'longDescription',
-						'website',
-						'type',
-						'modules',
-					],
-				],
-				[
-					'id' => 'vendorGebruik',
-					'register' => self::REGISTER,
-					'schema' => 'usage',
-					'scopeField' => 'provider',
-					'scopeClaim' => self::ORG_CLAIM,
-					'label' => 'Deployments of my offerings',
-					'listable' => true,
-					'fields' => [
-						'status',
-						'startDateAcquisition',
-						'startDatePlanned',
-						'startDateInProduction',
-						'startDateOutPhasing',
-						'startDateOutPhased',
-						'consumer',
-						'module',
-						'moduleVersion',
-					],
-				],
-				[
-					'id' => 'vendorContracts',
-					'register' => self::REGISTER,
-					'schema' => 'catalogContract',
-					'scopeField' => 'provider',
-					'via' => 'service',
-					'scopeClaim' => self::ORG_CLAIM,
-					'minTrust' => 'substantial',
-					'label' => 'Contracts for my services',
-					'listable' => true,
-					'fields' => [
-						'service',
-						'usage',
-						'startDate',
-						'endDate',
-						'contractNumber',
-						'contractType',
-						'cost',
-						'costPeriod',
-						'contactPersonProvider',
-						'documentReference',
-						'status',
-					],
-				],
-				[
-					'id' => 'vendorCompliancy',
-					'register' => self::REGISTER,
-					'schema' => 'compliancy',
-					'scopeField' => 'provider',
-					'via' => 'module',
-					'scopeClaim' => self::ORG_CLAIM,
-					'label' => 'Compliance of my modules',
-					'listable' => true,
-					'fields' => [
-						'standardVersion',
-						'standardGemma',
-						'module',
-						'url',
-					],
-				],
-			],
-			'actions' => [],
-			'notifications' => [],
-		];
-
+		return $this->manifest(collections: self::VENDOR_COLLECTIONS, actions: self::VENDOR_ACTIONS);
 	}//end vendorContribution()
 
 	/**
@@ -261,58 +402,25 @@ class PortalContributionProvider {
 	 * @spec openspec/specs/portal-contribution/spec.md
 	 */
 	private function participantContribution(): array {
+		return $this->manifest(collections: self::PARTICIPANT_COLLECTIONS);
+	}//end participantContribution()
+
+	/**
+	 * The manifest around a set of read collections and their actions: no
+	 * notifications, and the public record lists.
+	 *
+	 * @param list<array<string, mixed>> $collections The read collections.
+	 * @param list<array<string, mixed>> $actions     The endpoint actions.
+	 *
+	 * @return array<string, mixed> The manifest.
+	 */
+	private function manifest(array $collections, array $actions = []): array {
 		return [
 			'label' => 'Stackiq',
-			'collections' => [
-				[
-					'id' => 'participantGebruik',
-					'register' => self::REGISTER,
-					'schema' => 'usage',
-					'scopeField' => 'consumer',
-					'scopeClaim' => self::ORG_CLAIM,
-					'label' => 'Software we use',
-					'listable' => true,
-					'fields' => [
-						'status',
-						'startDateAcquisition',
-						'startDatePlanned',
-						'startDateInProduction',
-						'startDateOutPhasing',
-						'startDateOutPhased',
-						'provider',
-						'module',
-						'moduleVersion',
-						'diensten',
-					],
-				],
-				[
-					'id' => 'participantContracts',
-					'register' => self::REGISTER,
-					'schema' => 'catalogContract',
-					'scopeField' => 'consumer',
-					'via' => 'usage',
-					'scopeClaim' => self::ORG_CLAIM,
-					'minTrust' => 'substantial',
-					'label' => 'Our contracts',
-					'listable' => true,
-					'fields' => [
-						'service',
-						'usage',
-						'startDate',
-						'endDate',
-						'contractNumber',
-						'contractType',
-						'cost',
-						'costPeriod',
-						'contactPersonUser',
-						'documentReference',
-						'status',
-					],
-				],
-			],
-			'actions' => [],
+			'collections' => $collections,
+			'actions' => $actions,
 			'notifications' => [],
+			'publicRecords' => $this->publicRecords(),
 		];
-
-	}//end participantContribution()
+	}//end manifest()
 }//end class

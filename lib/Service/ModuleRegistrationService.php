@@ -15,6 +15,9 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/specs/method-decomposition/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -22,6 +25,11 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Kernel\Contracts\ModuleRegistrationServiceInterface;
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -32,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * @category Service
  * @package  OCA\Stackiq\Service
  */
-class ModuleRegistrationService {
+class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	/**
 	 * Mapping from organisatie.type to module.registeredBy.
 	 */
@@ -47,12 +55,12 @@ class ModuleRegistrationService {
 	 * Constructor for ModuleRegistrationService.
 	 *
 	 * @param ContainerInterface $container The DI container
-	 * @param SettingsService $settingsService The settings service
+	 * @param RegisterConfigReaderInterface $settingsService The settings service
 	 * @param LoggerInterface $logger The logger instance
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		private readonly SettingsService $settingsService,
+		private readonly RegisterConfigReaderInterface $settingsService,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -125,7 +133,13 @@ class ModuleRegistrationService {
 	 * @param mixed $moduleId The module identifier (for logging)
 	 * @param string $organisationUuid The organisation UUID to look up
 	 *
+	 * The organisation is read from the register its schema lives in: the
+	 * catalogue register while organisations are local, the register serving
+	 * OpenRegister's shared organisation once they resolve to it.
+	 *
 	 * @return string|null The organisation type, or null when not resolvable
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationType($moduleId, string $organisationUuid): ?string {
 		$objectService = $this->getObjectService();
@@ -135,8 +149,7 @@ class ModuleRegistrationService {
 		}
 
 		$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$registerId = $voorzieningenConfig['register'] ?? null;
+		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
 
 		if ($organisationSchemaId === null || $registerId === null) {
 			$this->logger->warning(
@@ -152,8 +165,7 @@ class ModuleRegistrationService {
 		try {
 			$organisationObject = $objectService->find(
 				id: $organisationUuid,
-				register: (int)$registerId,
-				schema: (int)$organisationSchemaId
+				options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$organisationSchemaId)
 			);
 		} catch (\Exception $e) {
 			$this->logger->debug(
@@ -253,9 +265,13 @@ class ModuleRegistrationService {
 
 		$objectService->saveObject(
 			object: $moduleData,
-			register: $moduleObject->getRegister(),
-			schema: $moduleObject->getSchema(),
-			uuid: $moduleObject->getUuid(),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: $moduleObject->getRegister(),
+						schema: $moduleObject->getSchema()
+					),
+				uuid: $moduleObject->getUuid()
+			),
 			_rbac: false,
 			_multitenancy: false
 		);

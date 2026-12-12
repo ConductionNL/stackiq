@@ -71,7 +71,6 @@ The usage schema SHALL declare its lifecycle on the status values its rows hold,
 The contact person page and the Name column of an organisation's contact person list SHALL show the name of the linked Nextcloud contact only to a user who can read that contact in their own or shared address books, and SHALL say why there is no name when there is none.
 
 #### Scenario: A reader of the contact sees the name
-@e2e exclude Needs a Contacts address book per user; tests/vitest/contactPersonName.spec.js asserts the name on the contact person page and tests/vitest/contactNames.spec.js the list column cell.
 
 - **GIVEN** a contact person linked to a contact in the information manager's own address book
 - **WHEN** the information manager opens the contact person, or the organisation it belongs to
@@ -79,7 +78,6 @@ The contact person page and the Name column of an organisation's contact person 
 - **AND** the Name column of the organisation's contact person list shows it
 
 #### Scenario: Without a name the page says why
-@e2e exclude Needs a Contacts address book per user; tests/vitest/contactPersonName.spec.js asserts each empty state, and that none shows before the object has loaded; tests/vitest/contactNames.spec.js asserts a failed request apart from an empty answer.
 
 - **GIVEN** a contact person whose name the signed-in user does not get
 - **WHEN** the user opens the contact person page
@@ -87,3 +85,14 @@ The contact person page and the Name column of an organisation's contact person 
 - **AND** a contact in an address book the user cannot read reads that the name is kept in Nextcloud Contacts, in an address book the user cannot read
 - **AND** a request that failed (for example rate limited) reads that the name could not be loaded, to reload the page
 - **AND** the list column keeps the contact person's id in each of these cases
+
+### Requirement: REQ-UAP-006 A usage records the connections the organisation runs within it
+
+The usage form SHALL let an organisation pick the connections it actually runs for that application. The usage page SHALL list those connections, each opening the connection page.
+
+#### Scenario: An information manager records a running connection
+
+- **GIVEN** a usage of application X and a published connection between X and Y
+- **WHEN** the information manager edits the usage, picks that connection and saves
+- **THEN** the usage page lists the connection under Connections and services
+- **AND** clicking it opens the connection page

@@ -133,7 +133,18 @@ class PortalContributionProviderTest extends TestCase {
 		$this->assertSame('module', $byId['vendorCompliancy']['via']);
 		$this->assertSame('provider', $byId['vendorCompliancy']['scopeField']);
 
-		$this->assertSame([], $manifest['actions'], 'read-only wave: no create actions');
+		// The supplier answers a claimed usage from a vendorGebruik row; no create actions.
+		$this->assertSame(expected: ['acceptClaimedUsage', 'declineClaimedUsage'], actual: $byId['vendorGebruik']['rowActions']);
+		$actions = array_column($manifest['actions'], null, 'id');
+		$this->assertSame(expected: ['acceptClaimedUsage', 'declineClaimedUsage'], actual: array_keys($actions));
+		$this->assertSame(expected: '/apps/stackiq/api/portal/claimed-usage/accept', actual: $actions['acceptClaimedUsage']['endpoint']);
+		$this->assertSame(expected: '/apps/stackiq/api/portal/claimed-usage/decline', actual: $actions['declineClaimedUsage']['endpoint']);
+		foreach ($actions as $action) {
+			$this->assertSame(expected: 'POST', actual: $action['method']);
+			$this->assertSame(expected: 'usageId', actual: $action['rowField']);
+			$this->assertSame(expected: 'endpoint-forward', actual: $action['type']);
+		}
+
 		$this->assertSame([], $manifest['notifications']);
 	}
 
@@ -289,4 +300,22 @@ class PortalContributionProviderTest extends TestCase {
 		$segments = explode('/', $ref);
 		return (string)end($segments);
 	}
+
+	/**
+	 * REQ-PORT-005: both audiences declare the public software catalogue, and
+	 * the methods it names exist and answer empty without OpenRegister.
+	 *
+	 * @return void
+	 */
+	public function testBothAudiencesDeclareThePublicSoftwareCatalogue(): void {
+		foreach (['vendor-org', 'participant-org'] as $audience) {
+			$lists = $this->provider->getContribution(['audience' => $audience])['publicRecords'];
+			$this->assertSame('softwareCatalogue', $lists[0]['id']);
+			$this->assertTrue(method_exists($this->provider, $lists[0]['listProvider']));
+			$this->assertTrue(method_exists($this->provider, $lists[0]['recordProvider']));
+		}
+
+		$this->assertSame([], $this->provider->publicCatalogue());
+		$this->assertNull($this->provider->publicCatalogueEntry('any'));
+	}//end testBothAudiencesDeclareThePublicSoftwareCatalogue()
 }

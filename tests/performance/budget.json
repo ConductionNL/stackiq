@@ -1,0 +1,24 @@
+{
+	"app": "stackiq",
+	"pages": [
+		{ "name": "Dashboard", "path": "/index.php/apps/stackiq/" },
+		{ "name": "Organisations", "path": "/index.php/apps/stackiq/organisaties" },
+		{ "name": "Contracts", "path": "/index.php/apps/stackiq/contracten" },
+		{ "name": "Standards", "path": "/index.php/apps/stackiq/standaarden" },
+		{ "name": "Reviews", "path": "/index.php/apps/stackiq/reviews" },
+		{ "name": "Compliance", "path": "/index.php/apps/stackiq/komplianties" },
+		{ "name": "Settings", "path": "/index.php/settings/admin/stackiq", "floor": "/index.php/settings/admin/sharing" }
+	],
+	"exceptions": [
+		{ "request": "POST /ocs/v2.php/cloud/users", "budgetMs": 600, "expires": "2027-03-01", "reason": "Newman setup only: Nextcloud core hashes the new test user's password; not a stackiq route and not on any page." },
+		{ "request": "GET /ocs/v2.php/core/getapppassword", "budgetMs": 1000, "expires": "2027-03-01", "reason": "Newman setup only: Nextcloud core verifies the login password (a deliberate slow hash) once to issue the app password every later request uses." },
+		{ "request": "GET /index.php/apps/stackiq/api/settings/stats", "budgetMs": 250, "expires": "2027-03-01", "reason": "Measured 638 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), at or over the 300 ms PR budget; it counts the objects of every stackiq schema per call and needs its own speed pass." },
+		{ "request": "GET /index.php/apps/stackiq/api/settings/objects", "budgetMs": 150, "expires": "2027-03-01", "reason": "Measured 399 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), at or over the 300 ms PR budget; it counts the objects of every stackiq schema per call." },
+		{ "request": "GET /index.php/apps/stackiq/api/objects/counts", "budgetMs": 150, "expires": "2027-03-01", "reason": "Measured 378 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), at or over the 300 ms PR budget; it counts the objects of every stackiq schema per call." },
+		{ "request": "GET /index.php/apps/stackiq/api/objects/statistics", "budgetMs": 150, "expires": "2027-03-01", "reason": "Measured 343 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), at or over the 300 ms PR budget; it aggregates every stackiq schema per call." },
+		{ "request": "GET /index.php/apps/stackiq/api/settings/load", "budgetMs": 150, "expires": "2027-03-01", "reason": "Measured 324 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), at or over the 300 ms PR budget; it loads the whole settings tree including the register and schema lookups." },
+		{ "request": "GET /index.php/apps/stackiq/api/settings/archimate", "budgetMs": 120, "expires": "2027-03-01", "reason": "Measured 259 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), within 15% of the 300 ms PR budget; it resolves the ArchiMate register and schemas per call." },
+		{ "request": "GET /index.php/apps/stackiq/api/archimate/*", "budgetMs": 120, "expires": "2027-03-01", "reason": "Measured 257 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of ten calls as admin and non-admin), within 15% of the 300 ms PR budget; config and status resolve the ArchiMate register and schemas per call." },
+		{ "request": "PUT /index.php/apps/stackiq/api/aanbod/*", "budgetMs": 120, "expires": "2027-03-01", "reason": "Measured 268-281 ms for an unknown id on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four runs), within 10% of the 300 ms PR budget; accept and deny resolve the active organisation before the object lookup." }
+	]
+}

@@ -317,6 +317,30 @@ class ConnectionReportServiceTest extends TestCase {
 	}//end testAPullWithFailingPeersIsNeverConfigured()
 
 	/**
+	 * A peer entry that is not an array is not counted as failed, and a pull without `ok` reads failed.
+	 *
+	 * @return void
+	 */
+	public function testAPullCountsOnlyArrayPeersAsFailedAndReadsAMissingOkAsFailed(): void {
+		$service = $this->service();
+		$good    = ['peer' => 'https://good.example/catalog', 'ok' => true];
+		$bad     = ['peer' => 'https://bad.example/catalog', 'reason' => 'Timeout'];
+
+		$this->assertSame(
+			expected: ['configured', 'All 2 peer catalogs answered the last pull.'],
+			actual: $service->describePull(pull: ['ok' => true, 'peers' => ['a' => $good, 'b' => 'not-an-array']])
+		);
+		$this->assertSame(
+			expected: ['limited', '2 of 3 peer catalogs answered the last pull. bad.example did not: Timeout'],
+			actual: $service->describePull(pull: ['ok' => true, 'peers' => [$good, $bad, $good]])
+		);
+		$this->assertSame(
+			expected: ['error', 'The last federation pull failed: '],
+			actual: $service->describePull(pull: ['peers' => [$good]])
+		);
+	}//end testAPullCountsOnlyArrayPeersAsFailedAndReadsAMissingOkAsFailed()
+
+	/**
 	 * A message names a peer by host, never by path, query or credentials, and cuts a long reason.
 	 *
 	 * Every admin reads the row, and a peer URL can carry a token.
@@ -340,6 +364,60 @@ class ConnectionReportServiceTest extends TestCase {
 		$this->assertStringContainsString(needle: str_repeat('x', ConnectionReportService::REASON_LIMIT) . '...', haystack: $message);
 		$this->assertStringNotContainsString(needle: str_repeat('x', ConnectionReportService::REASON_LIMIT + 1), haystack: $message);
 	}//end testAPullMessageCarriesOnlyTheHostAndAShortReason()
+
+	/**
+	 * The service desk set-up reports configured when every flow was created, an error otherwise, with a short message.
+	 *
+	 * @return void
+	 */
+	public function testTheServiceDeskSetUpReportsItsOutcome(): void {
+		$service = $this->service();
+
+		$this->assertTrue(condition: $service->itsmSetUp(created: true, message: '  TOPdesk flows created  '));
+		$this->assertTrue(condition: $service->itsmSetUp(created: false, message: str_repeat('y', 400)));
+
+		$this->assertSame(expected: ['report:itsm:configured', 'report:itsm:error'], actual: $this->sentSummary());
+		$this->assertSame(expected: 'TOPdesk flows created', actual: $this->sent[0]->message);
+		$this->assertSame(expected: str_repeat('y', ConnectionReportService::REASON_LIMIT) . '...', actual: $this->sent[1]->message);
+	}//end testTheServiceDeskSetUpReportsItsOutcome()
+
+	/**
+	 * A peer URL without a host is named "A peer", never by its text.
+	 *
+	 * @return void
+	 */
+	public function testAPeerWithoutAHostIsNamedAPeer(): void {
+		$message = $this->service()->describePull(pull: ['ok' => true, 'peers' => [['peer' => '/catalog?token=abc', 'ok' => false, 'reason' => 'refused']]])[1];
+
+		$this->assertStringContainsString(needle: 'A peer did not', haystack: $message);
+		$this->assertStringNotContainsString(needle: 'token', haystack: $message);
+	}//end testAPeerWithoutAHostIsNamedAPeer()
+
+	/**
+	 * When integriq ships a class that is not an event, nothing is dispatched and the report says so.
+	 *
+	 * @return void
+	 */
+	public function testAClassThatIsNotAnEventIsNotDispatched(): void {
+		$service = new class($this->dispatcher, $this->emailService, $this->logger) extends ConnectionReportService {
+
+			/**
+			 * A class that builds but is no event.
+			 *
+			 * @param string $eventClass The class asked for.
+			 *
+			 * @return string|null
+			 */
+			protected function resolveEventClass(string $eventClass): ?string {
+				return ConnectionReportNotAnEvent::class;
+			}//end resolveEventClass()
+		};
+
+		$this->logger->expects($this->never())->method('warning');
+
+		$this->assertFalse(condition: $service->itsmSetUp(created: true, message: 'ok'));
+		$this->assertSame(expected: [], actual: $this->sent);
+	}//end testAClassThatIsNotAnEventIsNotDispatched()
 
 	/**
 	 * A pull reports without a refresh: it changes no settings.
@@ -494,4 +572,26 @@ class ConnectionReportServiceTest extends TestCase {
 		$this->assertFalse(condition: $service->eolSyncRan(runStatus: ['available' => false, 'reason' => 'object-service-unavailable']));
 		$this->assertFalse(condition: $service->eolSyncConfigSaved());
 	}//end testAThrowingListenerNeverEscapes()
+}//end class
+
+/**
+ * A class with the status event's constructor that is not an event.
+ */
+final class ConnectionReportNotAnEvent {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $app     The app.
+	 * @param string $key     The connection.
+	 * @param string $status  The status.
+	 * @param string $message The message.
+	 */
+	public function __construct(
+		public readonly string $app,
+		public readonly string $key,
+		public readonly string $status,
+		public readonly string $message,
+	) {
+	}//end __construct()
 }//end class

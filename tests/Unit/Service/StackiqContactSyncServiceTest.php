@@ -215,7 +215,7 @@ class StackiqContactSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-owner-identity/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-30-cmdb-import-owner-identity/tasks.md#task-2
 	 */
 	public function testANewContactTakesTheGivenUid(): void {
 		$backend = $this->backend();
@@ -243,7 +243,7 @@ class StackiqContactSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-owner-identity/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-30-cmdb-import-owner-identity/tasks.md#task-2
 	 */
 	public function testAnExistingCardWithTheGivenUidIsReused(): void {
 		$backend = $this->backend();
@@ -266,7 +266,7 @@ class StackiqContactSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-owner-identity/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-30-cmdb-import-owner-identity/tasks.md#task-2
 	 */
 	public function testAGivenUidIsNotOverriddenByAnEmailMatch(): void {
 		$backend = $this->backend();
@@ -285,6 +285,28 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$this->assertSame('stackiq-cmdb-owner-def', $uid);
 		$this->assertCount(1, $backend->cards, 'a new contact, not the one with the same e-mail address');
 	}//end testAGivenUidIsNotOverriddenByAnEmailMatch()
+
+	/**
+	 * A record that already links a contact that still exists keeps it, and nothing is created.
+	 *
+	 * @return void
+	 */
+	public function testALinkedContactThatStillExistsIsKept(): void {
+		$backend = $this->backend();
+		$contacts = [['UID' => 'owners-1', 'FN' => 'Voornaam Achternaam', 'addressbook-key' => '7']];
+		$service = $this->service(backend: $backend, contacts: $contacts);
+
+		$uid = $service->syncToNamedAddressBook(
+			objectType: 'contactPerson',
+			record: ['voornaam' => 'Ander', 'achternaam' => 'Persoon', 'contactsUid' => 'owners-1'],
+			addressBookUri: 'stackiq-cmdb-owners',
+			displayName: 'Stackiq CMDB owners'
+		);
+
+		$this->assertSame('owners-1', $uid);
+		$this->assertSame([], $backend->cards);
+		$this->assertSame([], $backend->books);
+	}//end testALinkedContactThatStillExistsIsKept()
 
 	/**
 	 * An e-mail address matches only a contact in the named address book; a personal contact with it is not linked.
@@ -317,7 +339,7 @@ class StackiqContactSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cmdb-import-owner-identity/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-30-cmdb-import-owner-identity/tasks.md#task-2
 	 */
 	public function testASearchResultListsEveryEmailAddress(): void {
 		$backend = $this->backend();
@@ -329,6 +351,30 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$this->assertSame('eerste@example.org', $found[0]['email']);
 		$this->assertSame(['eerste@example.org', 'tweede@example.org'], $found[0]['emails']);
 	}//end testASearchResultListsEveryEmailAddress()
+
+	/**
+	 * A blank query finds nothing, and results without a UID or from another book are left out.
+	 *
+	 * @return void
+	 */
+	public function testANamedSearchKeepsOnlyCardsOfTheNamedBook(): void {
+		$backend = $this->backend();
+		$backend->books['principals/users/admin|stackiq-cmdb-owners'] = ['id' => 7, 'displayname' => 'Stackiq CMDB owners'];
+		$contacts = [
+			['FN' => 'Zonder Uid', 'EMAIL' => 'a@example.org', 'addressbook-key' => '7'],
+			['UID' => 'other-1', 'FN' => 'Ander Boek', 'EMAIL' => 'a@example.org', 'addressbook-key' => '8'],
+			['UID' => 'owners-1', 'FN' => 'Eigen Boek', 'EMAIL' => 'a@example.org', 'addressbook-key' => 7],
+			['UID' => 'owners-2', 'FN' => 'Zonder Sleutel', 'EMAIL' => 'a@example.org'],
+		];
+		$service = $this->service(backend: $backend, contacts: $contacts);
+
+		$this->assertSame([], $service->searchNamedAddressBook(query: '   ', addressBookUri: 'stackiq-cmdb-owners', properties: ['EMAIL']));
+		$this->assertSame(
+			[['uid' => 'owners-1', 'name' => 'Eigen Boek', 'email' => 'a@example.org', 'emails' => ['a@example.org'], 'addressBookKey' => '7']],
+			$service->searchNamedAddressBook(query: 'a@example.org', addressBookUri: 'stackiq-cmdb-owners', properties: ['EMAIL'])
+		);
+		$this->assertSame('owners-1', $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['achternaam' => 'X', 'e-mailadres' => ' a@example.org '], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
+	}//end testANamedSearchKeepsOnlyCardsOfTheNamedBook()
 
 	/**
 	 * Without the named address book a search finds nothing and creates no address book.

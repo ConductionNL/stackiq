@@ -230,7 +230,7 @@ For issues that changed to CLOSED:
 
 ### Step 12: Update Postman collection for new [API] criteria
 
-Read `stackiq/postman/softwarecatalogus-tests.json` (Postman v2.1 format).
+Read `stackiq/tests/postman/stackiq-api-read.postman_collection.json` for GET routes, or `stackiq/tests/postman/stackiq-api-write-guards.postman_collection.json` for writes (Postman v2.1 format). Their folders are named after the controller that serves the route, so add each test to that controller's folder; the table below maps the old issue folders and is kept for the test steps only.
 
 For each new issue with [API]-tagged criteria, determine the target folder:
 
@@ -304,10 +304,10 @@ For each [API] criterion, create a Postman request item:
 ```bash
 python3 -c "
 import json
-with open('stackiq/postman/softwarecatalogus-tests.json', 'r') as f:
+with open('stackiq/tests/postman/stackiq-api-read.postman_collection.json', 'r') as f:
     collection = json.load(f)
 # ... add new items to the appropriate folder ...
-with open('stackiq/postman/softwarecatalogus-tests.json', 'w') as f:
+with open('stackiq/tests/postman/stackiq-api-read.postman_collection.json', 'w') as f:
     json.dump(collection, f, indent='\t', ensure_ascii=False)
 "
 ```
@@ -387,7 +387,7 @@ Output a structured summary to the user:
 ### Files Modified
 - stackiq/issues.md
 - stackiq/issues/{numbers}.md
-- stackiq/postman/softwarecatalogus-tests.json (if API tests added)
+- stackiq/tests/postman/*.postman_collection.json (if API tests added)
 - stackiq/.claude/skills/test-{persona}.md (list which ones)
 - stackiq/aanvullende-informatie.md
 - stackiq/.last-update
@@ -410,9 +410,8 @@ If the user chooses to test:
 
 **API tests**: Run Newman for only the affected folders:
 ```bash
-newman run stackiq/postman/softwarecatalogus-tests.json \
-  -e stackiq/postman/environment-local.json \
-  --folder "{affected-folder-name}" \
+newman run stackiq/tests/postman/stackiq-api-read.postman_collection.json \
+  --folder "00 setup" --folder "{affected-folder-name}" --folder "99 teardown" \
   --reporters cli 2>&1
 ```
 Repeat for each folder that received new tests.

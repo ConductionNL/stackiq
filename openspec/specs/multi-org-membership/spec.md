@@ -8,8 +8,6 @@ an existing Nextcloud user's membership without an administrator. Both build
 on OpenRegister's existing `OrganisationService`/`OrganisationController`
 (ADR-011, ADR-022) rather than reimplementing membership.
 
-@e2e exclude No live deployment in this change's implementation pass (the shared dev Nextcloud instance was deliberately left untouched — see design.md). Server-side authorization scenarios (REQ-001, REQ-004, REQ-005, REQ-006) are covered by PHPUnit tests exercising both the allowed and denied paths against mocked OpenRegister collaborators; client-side decision-logic scenarios (REQ-002, REQ-003) are covered by pure-logic unit tests on the extracted helper modules. Browser-driven Playwright e2e coverage is deferred to a follow-up verification pass against a live instance, per docs/features/multi-org-membership.md.
-
 ## Requirements
 ### Requirement: Switching the active organisation MUST be verified against server-side membership, never a client-supplied claim (REQ-001)
 
@@ -27,6 +25,9 @@ and MUST NOT change the session's active organisation.
 - AND the session's active organisation MUST become organisation B
 
 #### Scenario: Switch to a non-member organisation is refused
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN an authenticated user who is a member of organisation A only
 - WHEN the user (or a forged request) attempts to switch the active organisation to organisation C, of which the user is not a member
 - THEN the request MUST be refused
@@ -123,6 +124,9 @@ Nextcloud user, resolved server-side, and MUST refuse the grant when no such
 user exists rather than creating a new account or membership placeholder.
 
 #### Scenario: Grant to a non-existent user id is refused
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN an authenticated beheerder of organisation A
 - WHEN the beheerder attempts to grant access to a user id that does not resolve to any existing Nextcloud user
 - THEN the request MUST be refused

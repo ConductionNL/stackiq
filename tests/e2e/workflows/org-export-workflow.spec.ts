@@ -15,7 +15,7 @@ import type { VoorzieningenConfig } from './_fixtures.ts'
  * This spec drives the REAL UI of that workflow end to end against a SEEDED real
  * organisation (the org-export toggle group only renders for a real, non-
  * "Generic" organisation — the "Generic" built-in option has a null value):
- *   - the ArchiMate Import/Export admin section renders;
+ *   - the ArchiMate import and export admin section renders;
  *   - a real seeded organisation is selectable in the combobox;
  *   - selecting it REVEALS the data-layer toggle group (Modules/Deelnames/
  *     Gebruik) and ENABLES the "Organization Export" button;
@@ -85,18 +85,18 @@ test.afterAll(async () => {
 	}
 })
 
-/** Open the ArchiMate Import/Export admin section and wait for it to mount. */
+/** Open the ArchiMate import and export admin section and wait for it to mount. */
 async function goToArchiMateSettings(page: Page): Promise<void> {
 	// `domcontentloaded`, not `networkidle`: Nextcloud keeps long-lived
 	// connections open (notifications polling, dashboard widgets), so the
 	// network never goes idle and this wait can only ever time out or be
 	// satisfied by luck (ADR-074 rule 4). The real readiness signal is the
 	// heading assertion below, which waits for the SPA to actually mount.
-	await page.goto('/settings/admin/stackiq', {
+	await page.goto('/settings/admin/stackiq#data', {
 		waitUntil: 'domcontentloaded',
 	})
 	await expect(
-		page.getByRole('heading', { name: 'ArchiMate Import/Export' }),
+		page.getByRole('heading', { name: 'ArchiMate import and export' }),
 	).toBeVisible({ timeout: 30000 })
 }
 

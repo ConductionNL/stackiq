@@ -18,7 +18,7 @@
  @spec openspec/specs/multi-org-membership/spec.md#requirement-granting-access-must-only-target-an-existing-nextcloud-user-req-005
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="
 			t('stackiq', 'Manage access to {name}', {
@@ -88,15 +88,15 @@
 				{{ t('stackiq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcActionButton,
 	NcAvatar,
 	NcButton,
-	NcDialog,
 	NcListItem,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -110,7 +110,7 @@ export default {
 	name: 'GrantOrganisationAccessModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcSelectUsers,
 		NcLoadingIcon,

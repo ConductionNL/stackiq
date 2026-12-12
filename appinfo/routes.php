@@ -13,9 +13,13 @@ declare(strict_types=1);
  * @author   Conduction b.v. <info@conduction.nl>
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link     https://github.com/ConductionNL/stackiq
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
-return [
+// Every unversioned API route is also served under /api/v1/; see ApiPathAliases.
+return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
     'routes' => [
         // Dashboard routes
         // First-time setup wizard (ADR-042) - the standard CnSetupWizard contract.
@@ -24,6 +28,8 @@ return [
         ['name' => 'setup#saveConfig', 'url' => '/api/setup/config',           'verb' => 'POST'],
         ['name' => 'dashboard#page', 'url' => '/', 'verb' => 'GET'],
         ['name' => 'dashboard#index', 'url' => '/api/dashboard', 'verb' => 'GET'],
+        // The OpenAPI document, public (spec api-contract).
+        ['name' => 'openApi#show', 'url' => '/api/openapi.json', 'verb' => 'GET'],
 
         // Generic per-user preferences (used by shared nextcloud-vue widgets, e.g. CnSupportDialog).
         ['name' => 'preferences#getPreference', 'url' => '/api/preferences/{key}', 'verb' => 'GET'],
@@ -35,6 +41,8 @@ return [
         ['name' => 'contractApproval#config', 'url' => '/api/contracts/approval/config', 'verb' => 'GET'],
         ['name' => 'contractApproval#submit', 'url' => '/api/contracts/{contractUuid}/approval/submit', 'verb' => 'POST'],
         ['name' => 'contractApproval#submitRenewal', 'url' => '/api/contracts/{contractUuid}/approval/renewal', 'verb' => 'POST'],
+        // A reviewer outside the supplier marks a compliance claim verified (REQ-CLR-022).
+        ['name' => 'complianceVerification#verify', 'url' => '/api/compliancy/{id}/verify', 'verb' => 'POST'],
 
         // Core Settings API routes (minimal, for basic app functionality)
         ['name' => 'settings#index', 'url' => '/api/settings', 'verb' => 'GET'],
@@ -81,7 +89,13 @@ return [
         ['name' => 'settings#getEmailTemplateDefault', 'url' => '/api/email/templates/{templateName}/default', 'verb' => 'GET'],
         ['name' => 'settings#getEmailTemplateVariables', 'url' => '/api/email/templates/{templateName}/variables', 'verb' => 'GET'],
 
-        // Note: /api/health is served by settings#status above
+        // Health and metrics (openspec/specs/apphost-adoption): the OpenRegister AppHost
+        // generics, registered as Health/MetricsController in Application.php and
+        // driven by the manifest's `observability` block. Health is public (an
+        // uptime probe needs no session), metrics are administrators only.
+        // `settings#status` above is the settings configuration status, not health.
+        ['name' => 'health#index', 'url' => '/api/health', 'verb' => 'GET'],
+        ['name' => 'metrics#index', 'url' => '/api/metrics', 'verb' => 'GET'],
 
         // Configuration cache management
         ['name' => 'settings#clearCache', 'url' => '/api/settings/clear-cache', 'verb' => 'POST'],
@@ -95,7 +109,13 @@ return [
         // ArchiMate import/export routes
         ['name' => 'settings#importArchiMate', 'url' => '/api/archimate/import', 'verb' => 'POST'],
         ['name' => 'settings#exportArchiMate', 'url' => '/api/archimate/export', 'verb' => 'POST'],
+        // @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-003-only-an-admin-shall-run-the-check-and-the-old-round-trip-endpoint-shall-be-removed
+        ['name' => 'settings#checkArchiMateRoundTrip', 'url' => '/api/archimate/round-trip-check', 'verb' => 'POST'],
+        // @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/archimate-round-trip-check/spec.md#requirement-req-art-005-the-data-tab-shall-show-the-last-round-trip-check
+        ['name' => 'archiMateRoundTrip#last', 'url' => '/api/archimate/round-trip-check/last', 'verb' => 'GET'],
         ['name' => 'settings#exportOrgArchiMate', 'url' => '/api/archimate/export/organization/{organizationUuid}', 'verb' => 'GET'],
+        // Whether the caller may export that organisation: the detail page's action asks before it shows (insight-exports-and-custom-reports).
+        ['name' => 'settings#orgExportAccess', 'url' => '/api/archimate/export/organization/{organizationUuid}/access', 'verb' => 'GET'],
         ['name' => 'settings#downloadArchiMate', 'url' => '/api/archimate/download/{fileName}', 'verb' => 'GET'],
 
         // ArchiMate status management routes (status reading is via main settings endpoint)
@@ -110,8 +130,17 @@ return [
         ['name' => 'cmdbImport#import', 'url' => '/api/cmdb-import', 'verb' => 'POST'],
         ['name' => 'cmdbImport#cancel', 'url' => '/api/cmdb-import/{operationId}/cancel', 'verb' => 'POST'],
         // The mapping the CMDB import uses, read-only — same posture as the import (Nextcloud admins only, CSRF).
-        // @spec openspec/changes/cmdb-import-mapping-view/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
+        // @spec openspec/specs/cmdb-export-import/spec.md#requirement-the-admin-settings-shall-show-the-mapping-the-import-uses-req-cmdb-020
         ['name' => 'settings#getCmdbImportMapping', 'url' => '/api/settings/cmdb-import/mapping', 'verb' => 'GET'],
+
+        // Bring over an export from the previous Softwarecatalogus: the preview writes nothing. Any member of an active
+        // organisation who may create usages (checked in the service before the file is read), CSRF-protected.
+        // @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+        // @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-4
+        ['name' => 'legacyCatalogueImport#access', 'url' => '/api/legacy-import/access', 'verb' => 'GET'],
+        ['name' => 'legacyCatalogueImport#preview', 'url' => '/api/legacy-import/preview', 'verb' => 'POST'],
+        // @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-3
+        ['name' => 'legacyCatalogueImport#apply', 'url' => '/api/legacy-import/apply', 'verb' => 'POST'],
 
         // User Groups management routes
         ['name' => 'settings#getGenericUserGroups', 'url' => '/api/settings/user-groups/generic', 'verb' => 'GET'],
@@ -186,6 +215,13 @@ return [
         ['name' => 'contactpersonen#disableUser', 'url' => '/api/contactpersonen/{contactpersoonId}/disable', 'verb' => 'POST'],
         ['name' => 'contactpersonen#enableUser', 'url' => '/api/contactpersonen/{contactpersoonId}/enable', 'verb' => 'POST'],
 
+        // Access review (organisations-role-mapping-and-access-review): a Nextcloud
+        // admin for any organisation, a functioneel-beheerder or organisatie-beheerder
+        // for their own active organisation; the controller checks before any read.
+        ['name' => 'accessReview#index', 'url' => '/api/access-review/{organisationUuid}', 'verb' => 'GET'],
+        ['name' => 'accessReview#confirm', 'url' => '/api/access-review/{contactPersonId}/confirm', 'verb' => 'POST'],
+        ['name' => 'accessReview#withdraw', 'url' => '/api/access-review/{contactPersonId}/withdraw', 'verb' => 'POST'],
+
         // ========================================================================
         // VIEW API ENDPOINTS - ArchiMate Views with Enrichment Support
         // ========================================================================
@@ -193,6 +229,8 @@ return [
         // View API endpoints for querying and enriching ArchiMate views
         ['name' => 'view#getAllViews', 'url' => '/api/views', 'verb' => 'GET'],
         ['name' => 'view#getApiDocumentation', 'url' => '/api/views/docs', 'verb' => 'GET'],
+        ['name' => 'view#getViewImage', 'url' => '/api/views/{viewId}/image.svg', 'verb' => 'GET'],
+        ['name' => 'viewDocument#createViewDocument', 'url' => '/api/views/{viewId}/document', 'verb' => 'POST'],
         ['name' => 'view#getView', 'url' => '/api/views/{viewId}', 'verb' => 'GET'],
 
         // ========================================================================
@@ -203,14 +241,22 @@ return [
         // @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
         ['name' => 'facet#getFacets', 'url' => '/api/facets/{schema}', 'verb' => 'GET'],
 
+        // The Applications and Services lists as filtered, as CSV or XLSX (insight-exports-and-custom-reports).
+        // @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
+        ['name' => 'catalogExport#export', 'url' => '/api/catalog/{schema}/export', 'verb' => 'GET'],
+
         // ========================================================================
-        // AANBOD API ENDPOINTS - Unified API for all aanbod types
+        // CLAIMED USAGE - a supplier answers the usage claimed of its products
         // ========================================================================
 
-        // Aanbod API endpoints for managing offers (gebruik, dienst, module, koppeling)
-        ['name' => 'aanbod#getAanbod', 'url' => '/api/aanbod', 'verb' => 'GET'],
-        ['name' => 'aanbod#acceptAanbod', 'url' => '/api/aanbod/{uuid}/accept', 'verb' => 'PUT'],
-        ['name' => 'aanbod#denyAanbod', 'url' => '/api/aanbod/{uuid}/deny', 'verb' => 'DELETE'],
+        // Usages other organisations claim of the active organisation's products (supplier-accepts-claimed-usage).
+        ['name' => 'claimedUsage#index', 'url' => '/api/aanbod/claimed', 'verb' => 'GET'],
+        ['name' => 'claimedUsage#accept', 'url' => '/api/aanbod/claimed/{uuid}/accept', 'verb' => 'PUT'],
+        ['name' => 'claimedUsage#decline', 'url' => '/api/aanbod/claimed/{uuid}/decline', 'verb' => 'PUT'],
+        // Derived connection suggestions of a usage (connections-derived-dependencies REQ-DCN-001..003).
+        ['name' => 'connectionSuggestion#index', 'url' => '/api/usages/{uuid}/connection-suggestions', 'verb' => 'GET'],
+        ['name' => 'connectionSuggestion#accept', 'url' => '/api/usages/{uuid}/connection-suggestions/accept', 'verb' => 'POST'],
+        ['name' => 'connectionSuggestion#dismiss', 'url' => '/api/usages/{uuid}/connection-suggestions/dismiss', 'verb' => 'POST'],
 
         // OPEN-DATA PUBLISH ENDPOINTS — set/clear publicatiedatum (the live OR
         // RBAC publish gate). Authenticated + per-object ownership guard (IDOR-safe).
@@ -221,6 +267,11 @@ return [
         // queue (lands as registratiestatus=pending, no publicatiedatum → invisible
         // until an admin approves). Anti-spam rate-limited.
         ['name' => 'intake#submit', 'url' => '/api/intake/register', 'verb' => 'POST'],
+
+        // A supplier's answer to a claimed usage, forwarded by portaliq from the supplier portal (X-Portal-Subject assertion).
+        // @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+        ['name' => 'portalClaimedUsage#accept', 'url' => '/api/portal/claimed-usage/accept', 'verb' => 'POST'],
+        ['name' => 'portalClaimedUsage#decline', 'url' => '/api/portal/claimed-usage/decline', 'verb' => 'POST'],
 
         // REGISTRATION / REVIEW MODERATION / APPROVAL QUEUE — admin-gated
         // (AuthorizedAdminSetting). Selects organisatie (default) or
@@ -234,6 +285,8 @@ return [
         // submission (author/status always server-stamped, never from the
         // client) + public approved-only aggregate for module/dienst detail.
         ['name' => 'review#submit', 'url' => '/api/reviews', 'verb' => 'POST'],
+        // Ask the catalogue (insight-assistant-answers-and-action-trail D1): read only.
+        ['name' => 'ask#ask', 'url' => '/api/ask', 'verb' => 'POST'],
         ['name' => 'review#aggregate', 'url' => '/api/reviews/aggregate', 'verb' => 'GET'],
 
         // ORGANISATION MERGE (gemeentelijke herindeling / leveranciersovername) —
@@ -241,6 +294,16 @@ return [
         // @spec openspec/specs/organisation-merge/spec.md#requirement-both-merge-endpoints-must-be-admin-only-with-an-explicit-per-object-authorization-guard
         ['name' => 'merge#dryRun', 'url' => '/api/organisaties/{uuid}/merge/dry-run', 'verb' => 'POST'],
         ['name' => 'merge#execute', 'url' => '/api/organisaties/{uuid}/merge', 'verb' => 'POST'],
+        // landscape-move-between-organisations: move chosen entries to another organisation, keeping their identity.
+        ['name' => 'ownershipTransfer#plan', 'url' => '/api/ownership-transfers/plan', 'verb' => 'POST'],
+        ['name' => 'ownershipTransfer#execute', 'url' => '/api/ownership-transfers/execute', 'verb' => 'POST'],
+
+        // ENTRY TYPE CHANGE — an application becomes a service or system software and
+        // back without a new uuid. The caller's own rights on both schemas are checked
+        // in EntryTypeService before OpenRegister moves the object.
+        // @spec openspec/changes/archive/2026-11-25-landscape-change-entry-type/specs/entry-type-change/spec.md#requirement-req-etc-001-an-entry-changes-type-and-keeps-its-identity
+        ['name' => 'entryType#preview', 'url' => '/api/entries/{uuid}/type-change', 'verb' => 'GET'],
+        ['name' => 'entryType#change', 'url' => '/api/entries/{uuid}/type-change', 'verb' => 'POST'],
 
         // SELF-SERVICE COLLEAGUE ACCESS (multi-org-membership) — beheerder-of-this-
         // organisation gated (authorizeBeheerder() guard in the controller body,
@@ -255,27 +318,8 @@ return [
         ['name' => 'federation#addPeer', 'url' => '/api/federation/peers', 'verb' => 'POST'],
         ['name' => 'federation#removePeer', 'url' => '/api/federation/peers', 'verb' => 'DELETE'],
         ['name' => 'federation#pull', 'url' => '/api/federation/pull', 'verb' => 'POST'],
-
-        // ========================================================================
-        // AANGEBODEN GEBRUIK API ENDPOINTS - Custom Objects API for Gebruiks (Legacy)
-        // ========================================================================
-
-        // AangebodenGebruik API endpoints for filtering gebruiks by organization involvement
-        ['name' => 'aangebodenGebruik#getGebruiksWhereAfnemer', 'url' => '/api/aangeboden-gebruik/afnemer', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#getAllGebruiksForAmbtenaar', 'url' => '/api/aangeboden-gebruik/ambtenaar', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#getSingleGebruikForAmbtenaar', 'url' => '/api/aangeboden-gebruik/ambtenaar/{gebruikId}', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#getGebruiksWhereDeelnemers', 'url' => '/api/aangeboden-gebruik/deelnemers', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#setGebruikSelfToActiveOrg', 'url' => '/api/aangeboden-gebruik/{gebruikId}/set-self', 'verb' => 'PUT'],
-        ['name' => 'aangebodenGebruik#deleteGebruikAsAfnemer', 'url' => '/api/aangeboden-gebruik/{gebruikId}/deny', 'verb' => 'DELETE'],
-        ['name' => 'aangebodenGebruik#getApiDocumentation', 'url' => '/api/aangeboden-gebruik/docs', 'verb' => 'GET'],
-
-        // ========================================================================
-        // KOPPELINGEN-GEBRUIK API ENDPOINT - UUID-Specific Access for Gebruiks and Koppelingen
-        // ========================================================================
-
-        // Koppelingen-Gebruik API endpoint for UUID-specific access to gebruiks and koppelingen
-        // Supports filtering by organisation UUID, module UUID, or application/product UUID
-        ['name' => 'aangebodenGebruik#getKoppelingenGebruikByUuid', 'url' => '/api/koppelingen-gebruik/{uuid}', 'verb' => 'GET'],
+        ['name' => 'federation#pullPeer', 'url' => '/api/federation/peers/pull', 'verb' => 'POST'],
+        ['name' => 'federation#setEnabled', 'url' => '/api/federation/enabled', 'verb' => 'PUT'],
 
         // ========================================================================
         // MODULE COMPLIANCE MANAGEMENT API ENDPOINTS
@@ -283,6 +327,8 @@ return [
 
         // Bulk sync module standards from compliance objects
         ['name' => 'settings#bulkSyncStandards', 'url' => '/api/bulk-sync-standards', 'verb' => 'POST'],
+        // @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
+        ['name' => 'standardsOverdue#show', 'url' => '/api/standards/overdue', 'verb' => 'GET'],
 
         // ========================================================================
         // CRONJOB CONFIGURATION API ENDPOINTS
@@ -302,6 +348,8 @@ return [
         ['name' => 'settings#updateEolSyncConfig', 'url' => '/api/eol-sync/config', 'verb' => 'POST'],
         ['name' => 'settings#triggerEolSync', 'url' => '/api/eol-sync/trigger', 'verb' => 'POST'],
         ['name' => 'settings#getEolSyncStatus', 'url' => '/api/eol-sync/status', 'verb' => 'GET'],
+        // The organisation sync's schedule, last run and running run (operations-sync-status-and-progress).
+        ['name' => 'syncStatus#status', 'url' => '/api/sync/status', 'verb' => 'GET'],
 
         // SERVICE DESK EXCHANGE (sharing-itsm-exchange): status for the CMDB
         // page, set-up and file import for admins. The flows themselves run
@@ -312,12 +360,34 @@ return [
         ['name' => 'itsmExchange#import', 'url' => '/api/itsm/import', 'verb' => 'POST'],
 
         // Gebruik by group
-        ['name' => 'gebruik#getGebruiken', 'url' => '/api/gebruik', 'verb' => 'GET'],
-        ['name' => 'gebruik#getGebruikenForDeelnemer', 'url' => '/api/gebruik/deelnemer', 'verb' => 'GET'],
+        // @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
+        ['name' => 'gebruik#getSharedConnections', 'url' => '/api/gebruik/shared-connections', 'verb' => 'GET'],
+        // security-baseline-classification REQ-BCL-003/004: the GEMMA suggestion and the anonymous summary.
+        ['name' => 'usageClassification#suggestion', 'url' => '/api/gebruik/{usageId}/classification-suggestion', 'verb' => 'GET'],
+        ['name' => 'usageClassification#summary', 'url' => '/api/modules/{moduleId}/classification-summary', 'verb' => 'GET'],
 
         // Portfolio rationalization report (TIME quadrants + EOL + cloud + cost), JSON or CSV (?format=csv).
         // @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
         ['name' => 'portfolioReport#index', 'url' => '/api/portfolio-report', 'verb' => 'GET'],
+        // @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
+        ['name' => 'dataQualityReport#index', 'url' => '/api/data-quality', 'verb' => 'GET'],
+        // @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-002-a-user-confirms-an-entry-is-current-and-its-freshness-resets
+        [
+            'name'         => 'entryConfirmation#confirm',
+            'url'          => '/api/data-quality/confirm/{kind}/{id}',
+            'verb'         => 'POST',
+            'requirements' => ['kind' => 'module|usage'],
+        ],
+        // @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
+        // @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
+        ['name' => 'referenceComponentCoverage#peers', 'url' => '/api/reference-component-coverage/peers', 'verb' => 'GET'],
+        ['name' => 'referenceComponentCoverage#index', 'url' => '/api/reference-component-coverage', 'verb' => 'GET'],
+        // @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
+        ['name' => 'landscapeComparison#index', 'url' => '/api/landscape-comparison', 'verb' => 'GET'],
+        // @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
+        ['name' => 'attestation#start', 'url' => '/api/attestation-rounds', 'verb' => 'POST'],
+        // @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+        ['name' => 'attestation#confirm', 'url' => '/api/attestation-requests/{id}/confirm', 'verb' => 'POST'],
 
         // SPA catch-all — serves the Vue app for any frontend route (history mode routing)
         // `postfix` keeps this SPA catch-all from colliding with the bare-root
@@ -329,4 +399,4 @@ return [
         // match an empty path.
         ['name' => 'dashboard#page', 'url' => '/{path}', 'verb' => 'GET', 'requirements' => ['path' => '.+'], 'defaults' => ['path' => ''], 'postfix' => 'spa'],
     ],
-];
+]);

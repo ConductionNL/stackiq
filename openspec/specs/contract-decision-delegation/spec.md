@@ -18,7 +18,6 @@ CRUD owned by the `contract-administration` change.
 
 #### Scenario: Contract record stays local and routable
 
-- @e2e exclude record-persistence + federation contract — contract index/detail UI is owned by the contract-administration e2e suite; this scenario asserts no approval workflow is ADDED (a negative, code-review/gate-enforced) plus OR-store/federation persistence covered by Newman/PHPUnit
 - **GIVEN** an instance running stackiq with the `contract` schema
 - **WHEN** a user opens the `Contracten` index or a `ContractDetail` page
 - **THEN** the contract record and all its metadata fields render from the OpenRegister object store
@@ -68,7 +67,6 @@ SHALL NOT mark the contract approved or active.
 
 #### Scenario: decidesk unavailable blocks approval
 
-- @e2e exclude fail-closed backend authorization — the throw-and-leave-in-negotiation path is verified by ContractApprovalServiceTest::testSubmitFailsClosedWhenDelegationNotConfigured (PHPUnit); its UI manifestation (submit hidden) is the e2e-covered REQ-SCCD-005 "Approval action hidden when delegation is not configured"
 - **GIVEN** an `In onderhandeling` contract and no resolvable decidesk endpoint
 - **WHEN** a user clicks "Submit for approval"
 - **THEN** the action fails with a visible error
@@ -159,3 +157,54 @@ catalog-local and is NOT a decision delegated to decidesk.
 - **AND** the `status` enum still has exactly `Actief`, `Verlopen`, `In onderhandeling`
 - **AND** existing contracts are backfilled with `approvalState = none` idempotently without losing data
 
+### Requirement: REQ-SCCD-007 A contract becomes Active only through an approved decision
+
+Stackiq SHALL refuse a create or an edit that sets a contract's status to Active while its `approvalState` is not `approved`. The approved outcome of the decision SHALL remain the only way a contract becomes Active.
+
+#### Scenario: A user cannot create an Active contract
+
+- **GIVEN** an application owner on the Contracts page
+- **WHEN** they create a contract with status Active
+- **THEN** the save is refused with a message that an approval decision is needed
+
+#### Scenario: An approved decision makes the contract Active
+
+- **GIVEN** a contract In negotiation with a pending decision
+- **WHEN** the decision is approved
+- **THEN** the contract status reads Active
+
+### Requirement: REQ-SCCD-008 Contract approval submission is authorized per object
+
+`ContractApprovalController::submit()` and `::submitRenewal()` SHALL verify that the calling user is either an instance admin, or an `aanbod-beheerder` whose active organisation matches the target contract's owning organisation (`_organisation`, falling back to `aanbieder`), before dispatching a `DecisionRequestedEvent`. Authentication alone (`#[NoAdminRequired]` plus a logged-in check) is not sufficient: every submission SHALL pass a per-object ownership guard, mirroring `PublicationController::authorizeEntry()`. The guard fails closed: a contract that cannot be read is refused. This is the cross-app event dispatch guard of ADR-005.
+
+#### Scenario: Non-owning authenticated user submits a contract for approval
+
+- **GIVEN** a contract owned by organisation A
+- **AND** a user who is authenticated, not an instance admin, and whose active organisation is B (or who holds no `aanbod-beheerder` role)
+- **WHEN** `POST /api/contracts/{contractUuid}/approval/submit` is called for the contract owned by A
+- **THEN** the response has status 403
+- **AND** `IEventDispatcher::dispatchTyped()` is not called
+- **AND** the contract's `status` and `approvalState` are unchanged
+
+#### Scenario: Non-owning authenticated user submits a contract renewal
+
+- **GIVEN** the same non-owning user as above
+- **WHEN** `POST /api/contracts/{contractUuid}/approval/renewal` is called for the contract owned by A
+- **THEN** the response has status 403
+- **AND** no decidesk decision is raised
+
+#### Scenario: Owning aanbod-beheerder submits a contract for approval
+
+- **GIVEN** a contract owned by organisation A
+- **AND** a user in group `aanbod-beheerder` whose active organisation is A
+- **WHEN** `POST /api/contracts/{contractUuid}/approval/submit` is called
+- **THEN** the response has status 200
+- **AND** the response body contains `decisionId` and `approvalState=pending`
+- **AND** `DecisionRequestedEvent` is dispatched exactly once
+
+#### Scenario: Instance admin submits any contract for approval
+
+- **GIVEN** a contract owned by any organisation
+- **AND** a user in group `admin`
+- **WHEN** `POST /api/contracts/{contractUuid}/approval/submit` is called
+- **THEN** the response has status 200 (the ownership check is bypassed for admins, matching `PublicationController`'s admin bypass)

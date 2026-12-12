@@ -1,31 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: "#^Parameter \\#2 \\$listener of method OCP\\\\AppFramework\\\\Bootstrap\\\\IRegistrationContext\\:\\:registerEventListener\\(\\) expects class\\-string\\<OCP\\\\EventDispatcher\\\\IEventListener\\<OCP\\\\EventDispatcher\\\\Event\\>\\>, 'OCA\\\\\\\\Stackiq\\\\\\\\EventListener\\\\\\\\UserProfileUpdatedEventListener' given\\.$#"
-			count: 1
-			path: lib/AppInfo/Application.php
-
-		-
-			message: "#^Expression in empty\\(\\) is always falsy\\.$#"
-			count: 3
-			path: lib/Controller/AangebodenGebruikController.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 3
-			path: lib/Controller/AangebodenGebruikController.php
-
-		-
-			message: "#^Strict comparison using \\=\\=\\= between string and true will always evaluate to false\\.$#"
-			count: 3
-			path: lib/Controller/AangebodenGebruikController.php
-
-		-
-			message: "#^Strict comparison using \\=\\=\\= between true and false will always evaluate to false\\.$#"
-			count: 3
-			path: lib/Controller/AangebodenGebruikController.php
-
-		-
 			message: "#^Property OCA\\\\Stackiq\\\\Controller\\\\ContactpersonenController\\:\\:\\$secureRandom is never read, only written\\.$#"
 			count: 1
 			path: lib/Controller/ContactpersonenController.php
@@ -51,52 +26,12 @@ parameters:
 			path: lib/Dashboard/ConceptOrganisatiesWidget.php
 
 		-
-			message: "#^Strict comparison using \\=\\=\\= between false and true will always evaluate to false\\.$#"
-			count: 1
-			path: lib/EventListener/UserProfileUpdatedEventListener.php
-
-		-
-			message: "#^Type OCA\\\\OpenRegister\\\\Event\\\\UserProfileUpdatedEvent in generic type OCP\\\\EventDispatcher\\\\IEventListener\\<OCA\\\\OpenRegister\\\\Event\\\\UserProfileUpdatedEvent\\> in PHPDoc tag @implements is not subtype of template type T of OCP\\\\EventDispatcher\\\\Event of interface OCP\\\\EventDispatcher\\\\IEventListener\\.$#"
-			count: 1
-			path: lib/EventListener/UserProfileUpdatedEventListener.php
-
-		-
-			message: "#^Variable \\$emailCandidate in empty\\(\\) always exists and is not falsy\\.$#"
-			count: 1
-			path: lib/EventListener/UserProfileUpdatedEventListener.php
-
-		-
 			message: "#^Property OCA\\\\Stackiq\\\\Service\\\\AanbodService\\:\\:\\$config is never read, only written\\.$#"
 			count: 1
 			path: lib/Service/AanbodService.php
 
 		-
 			message: "#^Cannot unset offset 'next' on array\\{results\\: array\\<int\\<0, max\\>, mixed\\>, total\\: int\\<0, max\\>, pages\\: int, page\\: mixed, limit\\: mixed, offset\\: mixed\\}\\.$#"
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\AangebodenGebruikService\\:\\:checkOrganisationOwnership\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\AangebodenGebruikService\\:\\:getAllObjectsForSchema\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\AangebodenGebruikService\\:\\:getApplicationsOwnedByOrganisation\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\AangebodenGebruikService\\:\\:getKoppelingenConfiguration\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\AangebodenGebruikService\\:\\:getObjectsRelatedToUuid\\(\\) is unused\\.$#"
 			count: 1
 			path: lib/Service/AangebodenGebruikService.php
 
@@ -118,11 +53,6 @@ parameters:
 		-
 			message: "#^Cannot call method addAttribute\\(\\) on array\\<int, string\\>\\.$#"
 			count: 2
-			path: lib/Service/ArchiMateExportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateExportService\\:\\:addDataToXmlNode\\(\\) is unused\\.$#"
-			count: 1
 			path: lib/Service/ArchiMateExportService.php
 
 		-
@@ -152,61 +82,6 @@ parameters:
 
 		-
 			message: "#^Comparison operation \"\\>\" between \\(array\\|float\\|int\\) and 0 results in an error\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Constant OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:CONFIG_KEYS is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:calculateOptimizedStatistics\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:debugViewNodeHierarchy\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:extractNodesRecursively\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:isAssoc\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:logMemoryUsage\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:saveObjectsDirectToService\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:saveObjectsInParallelBatches\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:saveObjectsInSingleBatch\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:transformSectionObjectsBatch\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateImportService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateImportService\\:\\:transformViewsOptimized\\(\\) is unused\\.$#"
 			count: 1
 			path: lib/Service/ArchiMateImportService.php
 
@@ -291,62 +166,7 @@ parameters:
 			path: lib/Service/ArchiMateImportService.php
 
 		-
-			message: "#^Constant OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:CONFIG_KEYS is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:calculateObjectStatistics\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:calculateOptimizedStatistics\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:convertToOpenRegisterObjects\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:findItemsInSection\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:getAmefSchemaIdForType\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
 			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:getVoorzieningenConfig\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:initializeCache\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:isOperationInProgress\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:logMemoryUsage\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:saveObjectsToDatabase\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/ArchiMateService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\ArchiMateService\\:\\:transformArchiMateXmlToObjectsBatch\\(\\) is unused\\.$#"
 			count: 1
 			path: lib/Service/ArchiMateService.php
 
@@ -447,16 +267,6 @@ parameters:
 
 		-
 			message: "#^Cannot unset offset 'organization' on array\\{username\\: string\\}\\.$#"
-			count: 1
-			path: lib/Service/OrganizationSyncService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\OrganizationSyncService\\:\\:jsonContains\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/OrganizationSyncService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\OrganizationSyncService\\:\\:jsonExtract\\(\\) is unused\\.$#"
 			count: 1
 			path: lib/Service/OrganizationSyncService.php
 
@@ -584,31 +394,6 @@ parameters:
 			message: "#^Strict comparison using \\=\\=\\= between 0\\|1\\|false and true will always evaluate to false\\.$#"
 			count: 1
 			path: lib/Service/Stackiq/GroupHandler.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\StackiqService\\:\\:activateContactpersonenForOrganization\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/StackiqService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\StackiqService\\:\\:activateUsersForOrganization\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/StackiqService.php
-
-		-
-			message: "#^Method OCA\\\\Stackiq\\\\Service\\\\StackiqService\\:\\:ensureContactPersonInOrganization\\(\\) is unused\\.$#"
-			count: 1
-			path: lib/Service/StackiqService.php
-
-		-
-			message: "#^Property OCA\\\\Stackiq\\\\Service\\\\StackiqService\\:\\:\\$_organizationHandler is never read, only written\\.$#"
-			count: 1
-			path: lib/Service/StackiqService.php
-
-		-
-			message: "#^Property OCA\\\\Stackiq\\\\Service\\\\StackiqService\\:\\:\\$appName is never read, only written\\.$#"
-			count: 1
-			path: lib/Service/StackiqService.php
 
 		-
 			message: "#^Property OCA\\\\Stackiq\\\\Service\\\\SymfonyEmailService\\:\\:\\$config is never read, only written\\.$#"

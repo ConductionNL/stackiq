@@ -14,6 +14,9 @@
  * @link      https://github.com/ConductionNL/stackiq
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-9-6
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -116,5 +119,19 @@ class ViewControllerDecompositionTest extends TestCase {
 		$this->assertSame(0, $payload['count']);
 
 	}//end testBuildListErrorPayloadIncludesExceptionMessage()
+
+	/**
+	 * A parameter that is neither a boolean, a number nor a string is off.
+	 *
+	 * @return void
+	 */
+	public function testParseBooleanParamTreatsOtherTypesAsFalse(): void {
+		$controller = $this->makeController();
+
+		$this->assertFalse($this->invoke($controller, 'parseBooleanParam', null));
+		$this->assertFalse($this->invoke($controller, 'parseBooleanParam', ['true']));
+		$this->assertTrue($this->invoke($controller, 'parseBooleanParam', ' Yes '));
+
+	}//end testParseBooleanParamTreatsOtherTypesAsFalse()
 
 }//end class

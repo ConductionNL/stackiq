@@ -35,13 +35,19 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Kernel\Contracts\PublicationServiceInterface;
+use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
+use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Sets/clears the publicatiedatum publish gate on catalog entries.
  */
-class PublicationService {
+class PublicationService implements PublicationServiceInterface {
 	/**
 	 * The object types that carry the open-data publish gate
 	 * (publicatiedatum/depublicatiedatum + the public read predicate).
@@ -54,13 +60,18 @@ class PublicationService {
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container (lazy OR lookup).
-	 * @param SettingsService $settingsService Resolves register/schema ids.
+	 * @param ObjectTypeLocatorInterface $settingsService Resolves register/schema ids.
 	 * @param LoggerInterface $logger Logger.
+	 * @param OrganisationProfileWriter|null $profiles Where an organisation's publication dates go once organisations
+	 *                                                 resolve to the shared organisation; null keeps them on the entry.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		private readonly SettingsService $settingsService,
+		private readonly ObjectTypeLocatorInterface $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly ?OrganisationProfileWriter $profiles = null,
 	) {
 	}//end __construct()
 
@@ -84,10 +95,13 @@ class PublicationService {
 	 * @param string $objectType The catalog object type.
 	 * @param string $uuid The entry uuid.
 	 *
-	 * @return array{register:int, schema:int, data:array<string,mixed>}|null
+	 * @return array{register:int, schema:int, data:array<string,mixed>, onProfile?:bool}|null
 	 *                                                                        The resolved entry, or null when not resolvable/found.
+	 *                                                                        `onProfile` marks an organisation whose catalogue
+	 *                                                                        facts were joined on from its profile.
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function resolveEntry(string $objectType, string $uuid): ?array {
 		if ($this->isPublishableType(objectType: $objectType) === false) {
@@ -112,8 +126,7 @@ class PublicationService {
 		try {
 			$entity = $objectService->find(
 				id: $uuid,
-				register: (string)$registerId,
-				schema: (string)$schemaId
+				options: new ObjectFindOptions(register: (string)$registerId, schema: (string)$schemaId)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->debug(
@@ -127,12 +140,38 @@ class PublicationService {
 			return null;
 		}
 
-		return [
+		$entry = [
 			'register' => (int)$registerId,
 			'schema' => (int)$schemaId,
 			'data' => $entity->getObject(),
 		];
+
+		return $this->withProfile(objectType: $objectType, uuid: $uuid, entry: $entry);
 	}//end resolveEntry()
+
+	/**
+	 * An organisation entry with its profile's catalogue facts, once organisations resolve to the shared organisation.
+	 *
+	 * The publication dates of a shared organisation live on its profile, so the
+	 * entry reads them from there and `save()` writes them back there.
+	 *
+	 * @param string $objectType The catalog object type.
+	 * @param string $uuid The entry uuid.
+	 * @param array{register:int, schema:int, data:array<string,mixed>} $entry The entry as read.
+	 *
+	 * @return array{register:int, schema:int, data:array<string,mixed>, onProfile?:bool} The entry.
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function withProfile(string $objectType, string $uuid, array $entry): array {
+		if ($objectType !== 'organization' || $this->profiles === null || $this->profiles->isOnProfile() === false) {
+			return $entry;
+		}
+
+		$entry['data']      = $this->profiles->read(organisationUuid: $uuid, record: $entry['data']);
+		$entry['onProfile'] = true;
+		return $entry;
+	}//end withProfile()
 
 	/**
 	 * Publish a catalog entry as open data: set `publicatiedatum` to now (when
@@ -233,11 +272,17 @@ class PublicationService {
 		}
 
 		try {
+			if (($entry['onProfile'] ?? false) === true && $this->profiles !== null) {
+				$this->profiles->save(organisationUuid: $uuid, record: $data);
+				return $this->saved(objectType: $objectType, uuid: $uuid, publicationDate: $publicationDate, action: $action);
+			}
+
 			$objectService->saveObject(
 				object: $data,
-				register: $entry['register'],
-				schema: $entry['schema'],
-				uuid: $uuid
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $entry['register'], schema: $entry['schema']),
+					uuid: $uuid
+				)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error(
@@ -247,13 +292,27 @@ class PublicationService {
 			return ['ok' => false, 'reason' => $e->getMessage(), 'publicationDate' => null];
 		}
 
+		return $this->saved(objectType: $objectType, uuid: $uuid, publicationDate: $publicationDate, action: $action);
+	}//end save()
+
+	/**
+	 * Log a saved publication change and report it.
+	 *
+	 * @param string $objectType The object type (logging).
+	 * @param string $uuid The entry uuid.
+	 * @param string|null $publicationDate The resulting publicatiedatum.
+	 * @param string $action 'published'|'depublished'.
+	 *
+	 * @return array{ok:bool, reason:string, publicationDate:?string} Result.
+	 */
+	private function saved(string $objectType, string $uuid, ?string $publicationDate, string $action): array {
 		$this->logger->info(
 			'PublicationService: ' . $action,
 			['objectType' => $objectType, 'uuid' => $uuid, 'publicationDate' => $publicationDate]
 		);
 
 		return ['ok' => true, 'reason' => $action, 'publicationDate' => $publicationDate];
-	}//end save()
+	}//end saved()
 
 	/**
 	 * Normalise a caller-supplied date to a comparable ISO-8601 string, or null

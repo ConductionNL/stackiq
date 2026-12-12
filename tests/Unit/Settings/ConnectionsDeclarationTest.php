@@ -241,38 +241,60 @@ class ConnectionsDeclarationTest extends TestCase {
 	}//end testNoTextBreaksTheVoiceRules()
 
 	/**
-	 * Every settings link points at the stackiq admin section, at an id a section component defines.
+	 * Every settings link points at the stackiq admin page, at a tab the page draws.
 	 *
-	 * The admin section is `stackiq` (StackiqAdmin::getSection()). An anchor
-	 * that no element carries opens the settings page at the top.
+	 * The admin section is `stackiq` (StackiqAdmin::getSection()). The page keeps
+	 * its open tab in the fragment (CnAdminSettingsShell tabInFragment), so a link
+	 * names the tab that holds its section; a fragment that names no tab opens the
+	 * first tab, where the linked section is not mounted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
-	public function testEverySettingsLinkPointsAtASectionThatExists(): void {
-		$sections = '';
-		foreach (glob($this->root() . '/src/views/settings/sections/*.vue') as $file) {
-			$sections .= (string) file_get_contents($file);
-		}
+	public function testEverySettingsLinkPointsAtATabThatHoldsItsSection(): void {
+		$page = (string) file_get_contents($this->root() . '/src/views/settings/StackiqSettings.vue');
 
 		$admin = (string) file_get_contents($this->root() . '/lib/Settings/StackiqAdmin.php');
 		$this->assertStringContainsString(needle: "\$sectionName = 'stackiq';", haystack: $admin);
 
+		// The tab component that holds each connection's section.
+		$tabs = [
+			// The mail transport is on General; Access keeps only the templates (board SkAdminAccess).
+			'email'      => ['general', 'EmailConfiguration part="transport"'],
+			'federation' => ['exchange', 'FederationSettings'],
+			'eol-feed'   => ['data', 'EolSyncSettings'],
+			'itsm'       => ['exchange', 'ItsmExchange'],
+		];
+		$components = ['general' => '../StackiqSettings', 'data' => 'DataTab', 'exchange' => 'ExchangeTab', 'access' => 'AccessTab'];
+
 		foreach ($this->declaration()['connections'] as $connection) {
 			$url = (string) ($connection['settingsUrl'] ?? '');
 			$this->assertMatchesRegularExpression(
-				pattern: '~^/settings/admin/stackiq#section-[a-z0-9-]+$~',
+				pattern: '~^/settings/admin/stackiq#[a-z]+$~',
 				string: $url,
-				message: $connection['key'] . ' links somewhere other than a stackiq admin section'
+				message: $connection['key'] . ' links somewhere other than a stackiq admin tab'
 			);
 
-			$anchor = substr($url, (strpos($url, '#') + 1));
-			$this->assertSame(
-				expected: 1,
-				actual: substr_count($sections, 'id="' . $anchor . '"'),
-				message: $connection['key'] . ' links to #' . $anchor . ', and no section component carries that id once'
+			$tab = substr($url, (strpos($url, '#') + 1));
+			$this->assertStringContainsString(
+				needle: "id: '" . $tab . "'",
+				haystack: $page,
+				message: $connection['key'] . ' links to #' . $tab . ', a tab the admin page does not draw'
+			);
+
+			$this->assertArrayHasKey(key: $connection['key'], array: $tabs, message: $connection['key'] . ' has no expected tab');
+			[$expectedTab, $section] = $tabs[$connection['key']];
+			$this->assertSame(expected: $expectedTab, actual: $tab, message: $connection['key'] . ' links to the wrong tab');
+
+			$holder = (string) file_get_contents($this->root() . '/src/views/settings/tabs/' . $components[$tab] . '.vue');
+			$this->assertStringContainsString(
+				needle: '<' . $section . ' ',
+				haystack: $holder,
+				message: $connection['key'] . ' links to #' . $tab . ', and that tab does not hold ' . $section
 			);
 		}
-	}//end testEverySettingsLinkPointsAtASectionThatExists()
+	}//end testEverySettingsLinkPointsAtATabThatHoldsItsSection()
 
 	/**
 	 * The null transport reads simulated, and an empty or real transport does not.
@@ -298,8 +320,10 @@ class ConnectionsDeclarationTest extends TestCase {
 
 		$emailService = (string) file_get_contents($this->root() . '/lib/Service/SymfonyEmailService.php');
 		$this->assertStringContainsString(needle: "'null' => 'Null (No Emails)'", haystack: $emailService);
-		$this->assertMatchesRegularExpression(pattern: "/case 'null':\s+return Transport::fromDsn\('null:\/\/null'\);/", string: $emailService);
-		$this->assertMatchesRegularExpression(pattern: '/default:.*?return \$this->createSmtpTransport/s', string: $emailService);
+		$transportFactory = (string) file_get_contents($this->root() . '/lib/Service/MailTransportFactory.php');
+		$this->assertMatchesRegularExpression(pattern: "/'null' => 'null:\/\/null',/", string: $transportFactory);
+		$this->assertMatchesRegularExpression(pattern: '/default => \$this->createFallbackSmtpTransport/', string: $transportFactory);
+		$this->assertMatchesRegularExpression(pattern: '/function createFallbackSmtpTransport.*?return \$this->createSmtpTransport/s', string: $transportFactory);
 	}//end testOnlyTheNullTransportReadsSimulated()
 
 	/**
@@ -337,13 +361,13 @@ class ConnectionsDeclarationTest extends TestCase {
 
 		$this->assertTrue(condition: $itsm['reportedOnly']);
 		$this->assertSame(expected: ['configKey' => 'itsm_exchange_enabled'], actual: $itsm['switch']);
-		$this->assertSame(expected: '/settings/admin/stackiq#section-itsm', actual: $itsm['settingsUrl']);
+		$this->assertSame(expected: '/settings/admin/stackiq#exchange', actual: $itsm['settingsUrl']);
 		$this->assertArrayNotHasKey(key: 'sourceTemplate', array: $itsm, message: 'the admin picks the desk, so no single template fits');
 		$this->assertSame(expected: ConnectionReportService::KEY_ITSM, actual: $itsm['key']);
 
 		$service = (string) file_get_contents($this->root() . '/lib/Service/ItsmExchangeService.php');
 		$this->assertStringContainsString(needle: "ENABLED_KEY = 'itsm_exchange_enabled'", haystack: $service);
-		$this->assertStringContainsString(needle: 'setValueBool(Application::APP_ID, self::ENABLED_KEY, true)', haystack: $service);
+		$this->assertStringContainsString(needle: 'setValueBool(AppIdentity::APP_ID, self::ENABLED_KEY, true)', haystack: $service);
 		$this->assertStringContainsString(needle: 'connectionReports?->itsmSetUp(', haystack: $service);
 
 		$section = (string) file_get_contents($this->root() . '/src/views/settings/sections/ItsmExchange.vue');
@@ -371,9 +395,9 @@ class ConnectionsDeclarationTest extends TestCase {
 		}
 
 		$federation = (string) file_get_contents($this->root() . '/lib/Service/Federation/FederationConfig.php');
-		$this->assertStringContainsString(needle: "getValueBool(Application::APP_ID, 'federation_enabled', false)", haystack: $federation);
+		$this->assertStringContainsString(needle: "getValueBool(AppIdentity::APP_ID, 'federation_enabled', false)", haystack: $federation);
 
-		$settings = (string) file_get_contents($this->root() . '/lib/Service/SettingsService.php');
+		$settings = (string) file_get_contents($this->root() . '/lib/Service/Settings/EolSyncSettings.php');
 		$this->assertStringContainsString(needle: "EOL_SYNC_CONFIG_KEY = 'eol_sync_config'", haystack: $settings);
 		$this->assertStringContainsString(needle: "'enabled' => (\$decoded['enabled'] ?? false) === true", haystack: $settings);
 	}//end testFederationAndTheSyncDeclareTheirSwitches()
@@ -390,7 +414,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	public function testTheFeedOffersTheEndoflifeDateSource(): void {
 		$this->assertSame(expected: 'endoflife-date', actual: $this->connectionsByKey()['eol-feed']['sourceTemplate']);
 
-		$settings = (string) file_get_contents($this->root() . '/lib/Service/SettingsService.php');
+		$settings = (string) file_get_contents($this->root() . '/lib/Service/Settings/EolSyncSettings.php');
 		$this->assertStringContainsString(needle: "EOL_DEFAULT_REGISTER = 'integriq'", haystack: $settings);
 	}//end testTheFeedOffersTheEndoflifeDateSource()
 

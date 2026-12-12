@@ -17,6 +17,8 @@
 
 ---
 
+Mirror: https://codeberg.org/Conduction/stackiq (read-only; work and issues on GitHub)
+
 Stackiq brings structured software portfolio management to Nextcloud. Register the applications, modules, and connections (koppelingen) that make up your organization's IT landscape, manage contacts and organizations, and synchronize catalog data across a federated open data network — all aligned with Dutch GEMMA standards.
 
 It integrates with [OpenRegister](https://github.com/ConductionNL/openregister) for data storage and automatic user provisioning, turning register contacts into Nextcloud accounts with role-based group membership.
@@ -136,6 +138,29 @@ npm run build
 php occ app:enable stackiq
 ```
 
+### Try it with Docker
+
+The repository builds an evaluation image: the official Nextcloud image with stackiq and OpenRegister installed and enabled. It is meant for trying the app out and for test environments. For production, install the app from the Nextcloud App Store.
+
+```bash
+docker compose -f docker-compose.yml up -d --build
+```
+
+Open http://localhost:8080/apps/stackiq/ and sign in as `admin` with password `admin`. The first start takes a minute or two. Set `NEXTCLOUD_ADMIN_PASSWORD` and `APP_PORT` to change the password and the port; `docker-compose.yml` lists every setting. `docker compose -f docker-compose.yml down -v` removes the stack and its data.
+
+Released versions are published as `ghcr.io/conductionnl/stackiq`, so leaving out `--build` uses the published image.
+
+### Run it on Kubernetes
+
+`charts/stackiq` wraps the official [Nextcloud Helm chart](https://github.com/nextcloud/helm) and runs the same image with PostgreSQL:
+
+```bash
+helm dependency build charts/stackiq
+helm install stackiq charts/stackiq --set nextcloud.nextcloud.host=stackiq.example.org
+```
+
+Change the passwords in `charts/stackiq/values.yaml` before you install it anywhere that matters.
+
 ## Development
 
 ### Start the environment
@@ -208,25 +233,17 @@ Every commit runs through the [Conduction quality workflow](https://github.com/C
 
 All checks must pass before a release. Run locally with `composer check:strict` (full PHP pipeline) or `npm run lint` (frontend).
 
-### API Tests (454 Assertions)
+### Test coverage
 
-A dedicated Newman/Postman collection validates the entire API surface with **454 automated assertions** across 334 requests organized in 11 test folders:
+<!-- coverage:start -->
+Measured test coverage: 85.7% of statements (PHP 85.0% of 31,623 statements, JavaScript 87.9% of 8,915 statements), at commit `e75ababa` on 2026-11-13. The figures come from [`coverage-summary.json`](coverage-summary.json); refresh them with `composer coverage:publish`.
+<!-- coverage:end -->
 
-| Folder | Coverage |
-|--------|----------|
-| Setup | Test data creation and environment validation |
-| Public API & Search | Faceted search, pagination, UUID resolution |
-| RBAC & Organization Scoping | Multi-tenant access control |
-| Object CRUD | Create, read, update, delete across all entity types |
-| Data Migration & Import | CSV/Magic Mapper imports |
-| ArchiMate & Views | GEMMA architecture elements and relations |
-| User Profile & Authentication | Login, password, session management |
-| Export & Reporting | CSV and Excel export |
-| Aanbod & Gebruik | Supply and usage registration |
-| Data Quality & Naming | Naming conventions and data consistency |
-| Glossary & Content | Glossary terms and CMS content |
+### API tests
 
-Run with: `npx newman run tests/postman_collection.json -e tests/api/.env_00_-_Setup.json`
+Two Newman collections in [`tests/postman/`](tests/postman/README.md) cover every route under `/api`. The read collection calls each GET route as admin, as a non-admin user and anonymously. The write-guards collection checks that each writing route refuses a caller without the right role. CI runs both against a clean Nextcloud on every pull request.
+
+Run with: `newman run tests/postman/stackiq-api-read.postman_collection.json` (and the same for `stackiq-api-write-guards`).
 
 ### Agentic Browser Tests (1,026 Acceptance Criteria)
 
@@ -263,14 +280,14 @@ The master file `issues.md` tracks all 137 IGS (In Review/Scoped) issues with th
 
 ## Required Repositories
 
-Stackiq is not a standalone application — it runs as a Nextcloud app backed by several other apps, with a separate React-based public frontend.
+Stackiq is not a standalone application. It runs as a Nextcloud app backed by several other apps, and Portaliq serves its public site.
 
 | Repository | Role | Required |
 |-----------|------|----------|
 | [OpenRegister](https://github.com/ConductionNL/openregister) | Data storage layer — all objects (applications, modules, organizations, contacts) are stored as JSON objects in OpenRegister. Also provides the Docker environment (`docker-compose.yml`). | Yes |
 | [OpenCatalogi](https://github.com/ConductionNL/opencatalogi) | Publication and catalog management — handles public search, faceted filtering, and federated publishing of catalog data. | Yes |
 | [NL Design](https://github.com/ConductionNL/thematiq) | Design token theming — applies Dutch government (NL Design System) styling via CSS custom properties. | Yes |
-| [Tilburg WOO UI](https://github.com/ConductionNL/tilburg-woo-ui) | **Separate public frontend** — a React/Preact SPA that serves as the citizen-facing interface at `localhost:3000`. Provides public search, detail pages, and registration forms (product, usage, integration, organization). This is **not** a Nextcloud app but a standalone web application that communicates with Nextcloud via the OpenRegister and OpenCatalogi APIs. | Yes |
+| [Portaliq](https://github.com/ConductionNL/portaliq) | **Public site and supplier sign-in.** Portaliq is the shared external portal of the Conduction apps. Its public site runs inside Nextcloud at `/index.php/apps/portaliq/site`. Supplier contacts sign in there, and the mails stackiq sends link to that sign-in. | Yes |
 | [LaunchPad](https://github.com/ConductionNL/launchpad) | Dashboard widgets for the Nextcloud dashboard page. | Recommended |
 
 ## Installation
@@ -282,12 +299,10 @@ The Docker environment is managed from the OpenRegister repository:
 ```bash
 cd openregister
 docker compose up -d            # Core: PostgreSQL + Nextcloud + n8n
-docker compose --profile ui up -d  # Adds the Tilburg WOO UI frontend
 ```
 
 This starts:
 - **Nextcloud** at `http://localhost:8080` (admin:admin)
-- **Tilburg WOO UI** at `http://localhost:3000` (public frontend)
 - **PostgreSQL 16** with pgvector and pg_trgm extensions
 - **n8n** for workflow automation
 
@@ -308,7 +323,10 @@ docker exec -u www-data nextcloud php occ app:enable nldesign
 # 4. Stackiq — depends on OpenRegister and OpenCatalogi
 docker exec -u www-data nextcloud php occ app:enable stackiq
 
-# 5. LaunchPad — optional, for dashboard widgets
+# 5. Portaliq: the public site and supplier sign-in
+docker exec -u www-data nextcloud php occ app:enable portaliq
+
+# 6. LaunchPad: optional, for dashboard widgets
 docker exec -u www-data nextcloud php occ app:enable launchpad
 ```
 
@@ -340,8 +358,8 @@ This creates 7 test users across 4 organizations (leverancier, gemeente, samenwe
 # Nextcloud app frontend (Vue 2)
 cd stackiq && npm install && npm run build
 
-# Public frontend (React) — only needed if not using Docker
-cd tilburg-woo-ui && yarn install && yarn build
+# Portaliq public site (Vue 3): only needed when running Portaliq from source
+cd portaliq && npm install && npm run build && npm run build:site
 ```
 
 ## Support

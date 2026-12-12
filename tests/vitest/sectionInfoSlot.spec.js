@@ -78,7 +78,7 @@ describe('AlwaysVisibleSection info modal', () => {
 			slots: { 'info-content': INFO_CONTENT_MARKUP },
 		})
 
-		expect(wrapper.find('.modal-stub').exists()).toBe(false)
+		expect(wrapper.find('.dialog-stub').exists()).toBe(false)
 		expect(wrapper.find('.probe-info-content').exists()).toBe(false)
 	})
 
@@ -87,7 +87,7 @@ describe('AlwaysVisibleSection info modal', () => {
 			'info-content': INFO_CONTENT_MARKUP,
 		})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.exists()).toBe(true)
 		expect(modal.find('.probe-info-content').exists()).toBe(true)
 		expect(modal.text()).toContain('Info content slot rendered')
@@ -98,7 +98,7 @@ describe('AlwaysVisibleSection info modal', () => {
 			info: INFO_MARKUP,
 		})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.exists()).toBe(true)
 		expect(modal.find('.probe-info').exists()).toBe(true)
 		expect(modal.text()).toContain('Info slot rendered')
@@ -110,7 +110,7 @@ describe('AlwaysVisibleSection info modal', () => {
 			info: INFO_MARKUP,
 		})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.find('.probe-info-content').exists()).toBe(true)
 		expect(modal.find('.probe-info').exists()).toBe(false)
 	})
@@ -122,7 +122,7 @@ describe('CollapsibleSection info modal', () => {
 			'info-content': INFO_CONTENT_MARKUP,
 		})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.exists()).toBe(true)
 		expect(modal.find('.probe-info-content').exists()).toBe(true)
 	})
@@ -132,7 +132,7 @@ describe('CollapsibleSection info modal', () => {
 			info: INFO_MARKUP,
 		})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.exists()).toBe(true)
 		expect(modal.find('.probe-info').exists()).toBe(true)
 	})
@@ -140,7 +140,7 @@ describe('CollapsibleSection info modal', () => {
 	it('falls back to the empty-state text when neither slot is supplied', async () => {
 		const wrapper = await mountAndOpenInfo(CollapsibleSection, {})
 
-		const modal = wrapper.find('.modal-stub')
+		const modal = wrapper.find('.dialog-stub')
 		expect(modal.exists()).toBe(true)
 		expect(modal.text()).toContain('No additional information available.')
 	})
