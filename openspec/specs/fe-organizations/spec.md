@@ -13,7 +13,6 @@ The add-contact-person modal SHALL let the user enter a new contact person for a
 
 `AddContactpersoonModal.vue` validates the form, generates a UUID for new entries, dispatches the save and closes on success.
 
-@e2e exclude Vue add-contact-person modal — form validation + UUID generation + dispatch-create interaction over a mocked store; tested by vitest component tests. Not a navigable manifest-page render.
 
 #### Scenario: Add a valid contact person
 - WHEN the user submits a valid contact-person form
@@ -25,7 +24,6 @@ The contact-persons list SHALL display an organisation's contact persons with th
 
 `ContactpersonenList.vue` fetches contact persons and bulk user info from the store, renders status per person, and dispatches user-management actions with confirmation and result feedback.
 
-@e2e exclude Vue contact-persons list component — list rendering + per-person user-management actions (convert/password/enable-disable/groups) require live contact + linked-user data and dispatch store actions; tested by vitest component tests with a mocked store. The contactpersonen manifest page render is covered separately; the linked-user REST contract is covered by Newman (contactpersonen-api).
 
 #### Scenario: List contact persons with user details
 - WHEN the list is opened for an organisation
@@ -41,7 +39,6 @@ The organisation modal SHALL let the user create or edit an organisation, valida
 
 `OrganisationModal.vue` builds the organisation form, validates it, and dispatches a create/update with success/error feedback.
 
-@e2e exclude Vue organisation create/edit modal — form build + validation + dispatch-save interaction over a mocked store; tested by vitest component tests. Not a navigable manifest-page render.
 
 #### Scenario: Save an organisation
 - WHEN the user submits a valid organisation form
