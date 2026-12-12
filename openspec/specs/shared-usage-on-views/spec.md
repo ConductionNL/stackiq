@@ -72,7 +72,6 @@ When the organisation export includes deelnames, every shared application nested
 - **AND** the element "Suite B" SHALL have the property `Gedeeld door` with value "Gemeente Utrecht"
 
 #### Scenario: The export without deelnames is unchanged
-@e2e exclude Covered by tests/Unit/Service/ArchiMateExportSharedUsageStyleTest.php.
 
 - **GIVEN** the same organisation
 - **WHEN** the export runs with Deelnames not ticked

@@ -54,7 +54,6 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **WHEN** `/api/setup/action/load-demo-data` is called
 - **THEN** the server answers 400 with "Pick a dataset first."
 - **AND** nothing is imported
-- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Example data is imported through OpenRegister and the outcome is reported
 
@@ -113,7 +112,6 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
-- @e2e exclude needs a load that fails on a live instance; covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Setup status reports every manifest step
 
