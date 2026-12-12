@@ -661,7 +661,7 @@ export function stackiqPlugin() {
 			// App settings from /api/settings
 			settings: null,
 
-			// Legacy single-object focus (used by modals: DeleteObject, LockObject, DownloadObject)
+			// Legacy single-object focus (used by modals: DeleteObject, LockObject)
 			objectItem: null,
 
 			// Active object per type (for editing/viewing)
