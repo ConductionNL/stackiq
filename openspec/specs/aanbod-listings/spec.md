@@ -53,7 +53,6 @@ A supplier's organisation page SHALL show, to members of that supplier, a list "
 - THEN the usage stays Oostmaas's record with `providerResponse: declined`, and Oostmaas's usage page says the supplier does not recognise the claim
 
 #### Scenario: Another organisation cannot answer
-<!-- @e2e exclude direct API call refused with 403, an authorization check -->
 - GIVEN a user of Gemeente Zuiddrecht
 - WHEN they call accept on a claim of Centric's product
 - THEN the call is refused with 403 and nothing is written
