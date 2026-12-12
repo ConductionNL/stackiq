@@ -84,11 +84,11 @@ export default {
 				}
 				try {
 					// Loaded on demand: the cell registry is imported where the store is not wanted.
-					const [{ objectStore }, { ensureObjectTypeOrSlug }] = await Promise.all([
+					const [{ objectStore }, { ensureObjectTypeForRead }] = await Promise.all([
 						import('../../store/store.js'),
 						import('../../utils/objectTypes.js'),
 					])
-					ensureObjectTypeOrSlug('organization')
+					await ensureObjectTypeForRead('organization')
 					const organisation = await objectStore.fetchObject('organization', owner)
 					if (owner === this.summary?.owner && typeof organisation?.name === 'string') {
 						this.ownerName = organisation.name

@@ -156,6 +156,28 @@ export function ensureObjectTypeOrSlug(type) {
 }
 
 /**
+ * Register a type for a single read, loading what that needs first: the
+ * page's catalogue or the settings (ensureObjectType), then the slug in the
+ * voorzieningen register (ensureObjectTypeOrSlug) when neither names it.
+ *
+ * A cell or card on a page that loaded no settings (a participant's
+ * Applications in use) registered nothing with ensureObjectTypeOrSlug alone,
+ * so its fetchObject sent no request and the uuid stayed on screen.
+ *
+ * @param {string} type The schema slug.
+ * @return {Promise<void>} Resolves once the type is registered, or known not to be.
+ * @spec openspec/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
+ */
+export async function ensureObjectTypeForRead(type) {
+	try {
+		await ensureObjectType(type)
+	} catch {
+		// A settings read that fails leaves the slug fallback below.
+	}
+	ensureObjectTypeOrSlug(type)
+}
+
+/**
  * Register a type (by settings or by slug) and fetch its collection, at most
  * 1000 objects. A page opened straight from a link has no collection loaded.
  *
