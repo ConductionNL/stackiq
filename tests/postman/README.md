@@ -54,6 +54,17 @@ Every POST, PUT and DELETE route. It never calls a write that could succeed:
 A write without an id is not called as admin: with an empty body it could
 change settings for real.
 
+The `portalClaimedUsage` folder covers the two public portal routes
+(`POST /api/portal/claimed-usage/accept` and `/decline`). They only answer a
+signed `X-Portal-Subject` assertion, so the folder stores a test signing secret
+as portaliq's `jwt_signing_secret` through the provisioning API, signs its own
+HS256 assertions in pre-request scripts, and deletes the secret at the end. It
+asserts every refusal: no, forged or expired assertion 401, a Nextcloud login
+without an assertion 401, another audience 403, no or blank `usageId` 400, an
+unknown usage 404. Each 401/404 registers a brute-force attempt for the route
+(5 per run); more than 10 within the window answer 429, so reset with
+`occ security:bruteforce:reset 127.0.0.1` before re-running locally.
+
 ## Bugs found and fixed (clean NC34 + PG16, 7 Dec 2026)
 
 These answered 500 to a made-up id and now have their calls in
