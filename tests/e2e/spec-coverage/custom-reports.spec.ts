@@ -115,12 +115,7 @@ test('a report runs with its fields in order and only BBN2 rows', async ({ page 
 	}
 })
 
-// Parked (cov-pw-n9, 12 Dec 2026): with valueMode 'raw' OpenRegister refused the
-// other account's profile (400), so `theirs` was never made and this passed without
-// testing anything. With 'stored' it is made, and the admin's page then lists it.
-// The owner filter in customReports.js looks right for an owner of the other uid,
-// so first check which owner OpenRegister stores for a profile posted with basic auth.
-test.fixme('another account\'s report is not listed', async ({ page, playwright }) => {
+test('another account\'s report is not listed', async ({ page, playwright }) => {
 	const uid = `rep-${RUN_ID}`.slice(0, 60)
 	const password = `St-${randomBytes(18).toString('hex')}-Pw1!`
 	const made = await ctx.post('/ocs/v2.php/cloud/users?format=json', { data: { password, userid: uid } })
@@ -129,14 +124,19 @@ test.fixme('another account\'s report is not listed', async ({ page, playwright 
 		baseURL: BASE_URL,
 		extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 		httpCredentials: { password, send: 'always', username: uid },
+		// Without this the context inherits the suite's admin storageState, and
+		// Nextcloud answers the admin's session cookie before the basic auth:
+		// the "other" profile was then the admin's own.
+		storageState: { cookies: [], origins: [] },
 	})
 	try {
 		const theirs = await other.post(PROFILES, {
 			data: { ...target, fields: ['name'], format: 'csv', name: `${RUN_ID} someone else's report`, valueMode: 'stored' },
 		})
-		if (theirs.ok()) {
-			profiles.push(idOf(await theirs.json()))
-		}
+		expect(theirs.ok(), `their profile: HTTP ${theirs.status()} ${await theirs.text()}`).toBe(true)
+		const theirsBody = await theirs.json()
+		profiles.push(idOf(theirsBody))
+		expect(theirsBody.owner, 'the profile belongs to the other account').toBe(uid)
 
 		await page.goto(`${APP_BASE}/reports/custom`)
 		await expect(page.getByTestId('custom-report-row').filter({ hasText: `${RUN_ID} BBN2 applications` })).toBeVisible({ timeout: 30_000 })
