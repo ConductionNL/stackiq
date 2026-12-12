@@ -20,11 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
-use OCA\Stackiq\Controller\AangebodenGebruikController;
 use OCA\Stackiq\Controller\ViewController;
-use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\ViewService;
-use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -39,7 +36,7 @@ use Psr\Log\LoggerInterface;
  */
 class ApiDocumentationGoldenTest extends TestCase {
 	/**
-	 * Both documentation responses: status and body.
+	 * The views documentation response: status and body.
 	 *
 	 * @return void
 	 */
@@ -47,14 +44,6 @@ class ApiDocumentationGoldenTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($this->createMock(IUser::class));
 
-		$gebruik = new AangebodenGebruikController(
-			'stackiq',
-			$this->createMock(IRequest::class),
-			$session,
-			$this->createMock(AangebodenGebruikService::class),
-			$this->createMock(LoggerInterface::class),
-			$this->createMock(IGroupManager::class)
-		);
 		$view    = new ViewController(
 			'stackiq',
 			$this->createMock(IRequest::class),
@@ -64,7 +53,7 @@ class ApiDocumentationGoldenTest extends TestCase {
 		);
 
 		$out = [];
-		foreach (['aangeboden-gebruik' => $gebruik, 'views' => $view] as $name => $controller) {
+		foreach (['views' => $view] as $name => $controller) {
 			$response   = $controller->getApiDocumentation();
 			$out[$name] = [$response->getStatus(), $response->getData()];
 		}

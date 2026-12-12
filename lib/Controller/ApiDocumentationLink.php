@@ -23,9 +23,9 @@ namespace OCA\Stackiq\Controller;
 /**
  * The `documentation` entry the hand-written documentation bodies carry.
  *
- * `GET /api/views/docs` and `GET /api/aangeboden-gebruik/docs` keep their
- * bodies for the integrations that read them, and point to the API
- * documentation page and the OpenAPI document that describe every endpoint.
+ * `GET /api/views/docs` keeps its body for the integrations that read it,
+ * and points to the API documentation page and the OpenAPI document that
+ * describe every endpoint.
  *
  * @category Controller
  * @package  OCA\Stackiq\Controller

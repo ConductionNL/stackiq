@@ -26,11 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
-use OCA\Stackiq\Controller\ListingResponder;
 use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCP\App\IAppManager;
-use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -97,16 +95,6 @@ class EmptyListingPageTest extends TestCase {
 
 	}//end testTheEmptyKoppelingenPage()
 
-	/**
-	 * The controllers' empty listing.
-	 *
-	 * @return void
-	 */
-	public function testTheControllersEmptyListing(): void {
-		$responder = new ListingResponder(logger: new NullLogger(), request: $this->createMock(originalClassName: IRequest::class));
-		$this->assertSame(expected: self::PAGE, actual: $responder->emptyListing());
-
-	}//end testTheControllersEmptyListing()
 
 	/**
 	 * A service without a session, with or without OpenRegister installed.

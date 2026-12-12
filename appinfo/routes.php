@@ -246,17 +246,13 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'catalogExport#export', 'url' => '/api/catalog/{schema}/export', 'verb' => 'GET'],
 
         // ========================================================================
-        // AANBOD API ENDPOINTS - Unified API for all aanbod types
+        // CLAIMED USAGE - a supplier answers the usage claimed of its products
         // ========================================================================
 
-        // Aanbod API endpoints for managing offers (gebruik, dienst, module, koppeling)
-        ['name' => 'aanbod#getAanbod', 'url' => '/api/aanbod', 'verb' => 'GET'],
         // Usages other organisations claim of the active organisation's products (supplier-accepts-claimed-usage).
         ['name' => 'claimedUsage#index', 'url' => '/api/aanbod/claimed', 'verb' => 'GET'],
         ['name' => 'claimedUsage#accept', 'url' => '/api/aanbod/claimed/{uuid}/accept', 'verb' => 'PUT'],
         ['name' => 'claimedUsage#decline', 'url' => '/api/aanbod/claimed/{uuid}/decline', 'verb' => 'PUT'],
-        ['name' => 'aanbod#acceptAanbod', 'url' => '/api/aanbod/{uuid}/accept', 'verb' => 'PUT'],
-        ['name' => 'aanbod#denyAanbod', 'url' => '/api/aanbod/{uuid}/deny', 'verb' => 'DELETE'],
         // Derived connection suggestions of a usage (connections-derived-dependencies REQ-DCN-001..003).
         ['name' => 'connectionSuggestion#index', 'url' => '/api/usages/{uuid}/connection-suggestions', 'verb' => 'GET'],
         ['name' => 'connectionSuggestion#accept', 'url' => '/api/usages/{uuid}/connection-suggestions/accept', 'verb' => 'POST'],
@@ -326,25 +322,6 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'federation#setEnabled', 'url' => '/api/federation/enabled', 'verb' => 'PUT'],
 
         // ========================================================================
-        // AANGEBODEN GEBRUIK API ENDPOINTS - Custom Objects API for Gebruiks (Legacy)
-        // ========================================================================
-
-        // AangebodenGebruik API endpoints for filtering gebruiks by organization involvement
-        ['name' => 'aangebodenGebruik#getGebruiksWhereAfnemer', 'url' => '/api/aangeboden-gebruik/afnemer', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#getGebruiksWhereDeelnemers', 'url' => '/api/aangeboden-gebruik/deelnemers', 'verb' => 'GET'],
-        ['name' => 'aangebodenGebruik#setGebruikSelfToActiveOrg', 'url' => '/api/aangeboden-gebruik/{gebruikId}/set-self', 'verb' => 'PUT'],
-        ['name' => 'aangebodenGebruik#deleteGebruikAsAfnemer', 'url' => '/api/aangeboden-gebruik/{gebruikId}/deny', 'verb' => 'DELETE'],
-        ['name' => 'aangebodenGebruik#getApiDocumentation', 'url' => '/api/aangeboden-gebruik/docs', 'verb' => 'GET'],
-
-        // ========================================================================
-        // KOPPELINGEN-GEBRUIK API ENDPOINT - UUID-Specific Access for Gebruiks and Koppelingen
-        // ========================================================================
-
-        // Koppelingen-Gebruik API endpoint for UUID-specific access to gebruiks and koppelingen
-        // Supports filtering by organisation UUID, module UUID, or application/product UUID
-        ['name' => 'aangebodenGebruik#getKoppelingenGebruikByUuid', 'url' => '/api/koppelingen-gebruik/{uuid}', 'verb' => 'GET'],
-
-        // ========================================================================
         // MODULE COMPLIANCE MANAGEMENT API ENDPOINTS
         // ========================================================================
 
@@ -383,7 +360,6 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'itsmExchange#import', 'url' => '/api/itsm/import', 'verb' => 'POST'],
 
         // Gebruik by group
-        ['name' => 'gebruik#getGebruiken', 'url' => '/api/gebruik', 'verb' => 'GET'],
         // @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
         ['name' => 'gebruik#getSharedConnections', 'url' => '/api/gebruik/shared-connections', 'verb' => 'GET'],
         // security-baseline-classification REQ-BCL-003/004: the GEMMA suggestion and the anonymous summary.

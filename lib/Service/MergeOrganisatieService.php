@@ -33,7 +33,7 @@
  * - contactPerson: `organisatie` (scalar) business field.
  * - aanbod/koppeling: `koppeling.aanbieder` (scalar) business field. The
  *   `aanbod` bucket name is the domain umbrella term (see
- *   AanbodController); `koppeling` is the schema that actually carries an
+ *   AanbodService); `koppeling` is the schema that actually carries an
  *   `aanbieder` ownership field pointing at an organisatie.
  * - contract: the `contract` schema has no business-level organisation
  *   field (no `$ref: organisatie` property), so ownership is carried by
