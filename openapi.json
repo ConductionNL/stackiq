@@ -7775,6 +7775,176 @@
                 }
             }
         },
+        "/environments/summary": {
+            "get": {
+                "operationId": "environment-summary",
+                "summary": "The staff summary of all client environments",
+                "description": "For launchpad's dashboard: active environments per kind, the time-weighted mean availability over the last 30 days (ending yesterday) of active hosted environments with how many were counted and how many read stale, per open release how many environments planned it out of all, app installations per day over the last 7 days with the top app, per client its environments, apps, users and next window, and the environment windows starting in the next 7 days. Only members of the environment staff groups (administrators when none are set) read it; that is checked before anything is read.",
+                "tags": [
+                    "environments"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The summary.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "environments": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "byKind": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "uptime30d": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "uptimePercent": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "downMinutes": {
+                                                    "type": "integer"
+                                                },
+                                                "environments": {
+                                                    "type": "integer"
+                                                },
+                                                "counted": {
+                                                    "type": "integer"
+                                                },
+                                                "stale": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "releasePlan": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "release": {
+                                                        "type": "string"
+                                                    },
+                                                    "planned": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "installsPerDay": {
+                                            "type": "object",
+                                            "properties": {
+                                                "days": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "topApp": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "clients": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "client": {
+                                                        "type": "string"
+                                                    },
+                                                    "clientName": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "environments": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "apps": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "usersTotal": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nextWindow": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "upcomingWindows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller is not in the environment staff groups."
+                    },
+                    "500": {
+                        "description": "The summary could not be read."
+                    }
+                }
+            }
+        },
         "/environments/{id}/health": {
             "get": {
                 "operationId": "environment-health",

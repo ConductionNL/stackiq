@@ -164,7 +164,8 @@ class EnvironmentHealthRowGuard implements IEventListener {
 		if (array_key_exists($key, $this->slugs) === false) {
 			$this->slugs[$key] = null;
 			try {
-				$this->slugs[$key] = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')->find($schemaId, [], false, false)->getSlug();
+				$mapper            = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+				$this->slugs[$key] = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
 			} catch (Throwable $exception) {
 				$this->container->get(LoggerInterface::class)->debug(
 					'EnvironmentHealthRowGuard: schema not readable',
