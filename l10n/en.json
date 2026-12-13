@@ -3074,6 +3074,20 @@
         "No availability recorded yet": "No availability recorded yet",
         "Back-ups": "Back-ups",
         "Back-up runs": "Back-up runs",
-        "No back-up runs recorded yet": "No back-up runs recorded yet"
+        "No back-up runs recorded yet": "No back-up runs recorded yet",
+        "Environment feed": "Environment feed",
+        "Keep client environments current from their Nextcloud instances. Add the instance as a source in integriq first; stackiq never holds its password.": "Keep client environments current from their Nextcloud instances. Add the instance as a source in integriq first; stackiq never holds its password.",
+        "Loading the environment feed…": "Loading the environment feed…",
+        "OpenRegister's flow engine is not available, so the environment feed cannot run.": "OpenRegister's flow engine is not available, so the environment feed cannot run.",
+        "{host}: {kind}, set up on {date}": "{host}: {kind}, set up on {date}",
+        "Kind of environment": "Kind of environment",
+        "Integriq source": "Integriq source",
+        "The slug of the instance source in integriq.": "The slug of the instance source in integriq.",
+        "Set up the feed": "Set up the feed",
+        "Reads the public version once a day. Nothing is installed on the client.": "Reads the public version once a day. Nothing is installed on the client.",
+        "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.": "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.",
+        "Self-hosted by the client": "Self-hosted by the client",
+        "Instance we run": "Instance we run",
+        "The feed for {host} is set up.": "The feed for {host} is set up."
 }
 }

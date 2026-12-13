@@ -88,15 +88,17 @@ class EnvironmentFeedService {
 	/**
 	 * Constructor.
 	 *
-	 * @param ItsmFlowGateway $gateway     OpenRegister's flow store and object reads.
-	 * @param IAppConfig      $appConfig   Where the set-up is kept.
-	 * @param LoggerInterface $logger      The logger.
-	 * @param string|null     $templateDir Where the flow templates live; tests point it elsewhere.
+	 * @param ItsmFlowGateway              $gateway           OpenRegister's flow store and object reads.
+	 * @param IAppConfig                   $appConfig         Where the set-up is kept.
+	 * @param LoggerInterface              $logger            The logger.
+	 * @param ConnectionReportService|null $connectionReports Tells integriq what the set-up met.
+	 * @param string|null                  $templateDir       Where the flow templates live; tests point it elsewhere.
 	 */
 	public function __construct(
 		private readonly ItsmFlowGateway $gateway,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly ?ConnectionReportService $connectionReports = null,
 		private readonly ?string $templateDir = null,
 	) {
 	}//end __construct()
@@ -173,7 +175,7 @@ class EnvironmentFeedService {
 	public function setUp(string $kind, string $source, string $runAs): array {
 		$found = $this->preconditions(kind: $kind, source: $source);
 		if (is_string($found) === true) {
-			return self::refuse(message: $found);
+			return $this->refuse(message: $found);
 		}
 
 		try {
@@ -181,12 +183,12 @@ class EnvironmentFeedService {
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
 			$this->logger->error('[EnvironmentFeedService] Checking the environment flows failed', ['exception' => $e]);
-			return self::refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage());
+			return $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage());
 		}
 
 		if ($blocking !== []) {
 			$entry = (array) (((array) reset($blocking))[0] ?? []);
-			return self::refuse(
+			return $this->refuse(
 				message: 'Nothing was created. OpenRegister refused flow "' . (string) array_key_first($blocking) . '": step '
 					. (string) ($entry['step'] ?? '?') . ', ' . (string) ($entry['reason'] ?? 'unknown reason') . '.',
 				blocking: $blocking
@@ -203,11 +205,15 @@ class EnvironmentFeedService {
 		} catch (Throwable $e) {
 			$this->logger->error('[EnvironmentFeedService] Saving the environment flows failed', ['exception' => $e]);
 			$this->storeSource(found: $found, kind: $kind, flows: array_merge($stored, $saved));
-			return self::refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage());
+			return $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage());
 		}
 
 		$this->storeSource(found: $found, kind: $kind, flows: $saved);
 		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::ENABLED_KEY, true);
+		$this->connectionReports?->environmentFeedSetUp(
+			created: true,
+			message: count($saved) . ' flows set up for ' . $found['host'] . '. The first run follows its schedule.'
+		);
 
 		return ['created' => true, 'kind' => $kind, 'host' => $found['host'], 'sourceRef' => $found['ref'], 'flows' => $saved];
 	}//end setUp()
@@ -347,14 +353,16 @@ class EnvironmentFeedService {
 	}//end storeSource()
 
 	/**
-	 * A refused set-up.
+	 * A refused set-up, reported to the Integrations page.
 	 *
 	 * @param string               $message  What stopped it.
 	 * @param array<string, mixed> $blocking The preflight findings, by flow key.
 	 *
 	 * @return array<string, mixed> The answer.
 	 */
-	private static function refuse(string $message, array $blocking = []): array {
+	private function refuse(string $message, array $blocking = []): array {
+		$this->connectionReports?->environmentFeedSetUp(created: false, message: $message);
+
 		return ['created' => false, 'message' => $message, 'blocking' => $blocking];
 	}//end refuse()
 }//end class

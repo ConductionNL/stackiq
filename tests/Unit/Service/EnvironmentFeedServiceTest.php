@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\EnvironmentFeedService;
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
 use OCP\IAppConfig;
@@ -52,6 +53,13 @@ class EnvironmentFeedServiceTest extends TestCase {
 	private array $settings = [];
 
 	/**
+	 * Reports to integriq.
+	 *
+	 * @var ConnectionReportService&MockObject
+	 */
+	private ConnectionReportService&MockObject $reports;
+
+	/**
 	 * The service under test.
 	 *
 	 * @param string|null $templateDir Where the templates live.
@@ -75,6 +83,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 			gateway: $this->gateway,
 			appConfig: $config,
 			logger: $this->createMock(LoggerInterface::class),
+			connectionReports: $this->reports,
 			templateDir: $templateDir
 		);
 	}//end service()
@@ -102,6 +111,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 				return null;
 			}
 		);
+		$this->reports  = $this->createMock(ConnectionReportService::class);
 		$this->settings = [];
 	}//end setUp()
 
@@ -120,6 +130,8 @@ class EnvironmentFeedServiceTest extends TestCase {
 				return 'flow-' . count($saved);
 			}
 		);
+
+		$this->reports->expects($this->once())->method('environmentFeedSetUp')->with(true, $this->stringContains('zuiddrecht.conduction.cloud'));
 
 		$result = $this->service()->setUp(kind: 'instance', source: 'zuiddrecht', runAs: 'admin');
 
@@ -182,6 +194,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 			}
 		);
 		$this->gateway->expects($this->never())->method('saveAndPublish');
+		$this->reports->expects($this->once())->method('environmentFeedSetUp')->with(false, $this->stringContains('Nothing was created'));
 
 		$result = $this->service()->setUp(kind: 'instance', source: 'zuiddrecht', runAs: 'admin');
 
