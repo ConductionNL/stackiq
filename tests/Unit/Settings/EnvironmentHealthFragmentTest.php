@@ -12,7 +12,7 @@ use ReflectionMethod;
 /**
  * The environment-health-and-backups fragment, merged as the register import does.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-001-each-service-of-an-environment-has-one-current-state
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-001-each-service-of-an-environment-has-one-current-state
  */
 class EnvironmentHealthFragmentTest extends TestCase {
 

@@ -30,7 +30,7 @@ use Throwable;
  * time-weighted mean of its days (D2) and its back-up policy and runs (D3).
  * Everything is read with the caller's rights.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
  */
 class EnvironmentHealthService {
 
@@ -69,7 +69,7 @@ class EnvironmentHealthService {
 	 *
 	 * @return array<string, mixed>|null {checks, availability, backups}
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function health(string $environment, int $days, DateTimeImmutable $now): ?array {
 		try {
@@ -123,7 +123,7 @@ class EnvironmentHealthService {
 	 *
 	 * @return array<string, mixed> The check with state, storedState and lastResultAt.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
 	 */
 	public static function readCheck(array $check, DateTimeImmutable $now): array {
 		$stored = 'unknown';
@@ -158,7 +158,7 @@ class EnvironmentHealthService {
 	 *
 	 * @return array<string, mixed> {from, to, days, knownDays, unknownDays, uptimePercent, downMinutes, incidents}
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function period(array $days, DateTimeImmutable $from, DateTimeImmutable $to): array {
 		$byDate = [];
@@ -217,7 +217,7 @@ class EnvironmentHealthService {
 	 *
 	 * @return array<string, mixed>|null The run.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-005-b-each-back-up-run-is-recorded-with-its-result
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-005-b-each-back-up-run-is-recorded-with-its-result
 	 */
 	public static function newest(array $runs, ?string $kind): ?array {
 		$best     = null;

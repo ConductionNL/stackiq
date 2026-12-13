@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  * A health, availability or back-up row carries its environment's client and
  * is refused for a self-hosted environment.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-006-a-self-hosted-environment-has-no-health-or-back-up-rows
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-006-a-self-hosted-environment-has-no-health-or-back-up-rows
  */
 class EnvironmentHealthRowGuardTest extends TestCase {
 

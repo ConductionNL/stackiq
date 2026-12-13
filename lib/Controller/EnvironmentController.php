@@ -155,7 +155,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse {environment, checks, availability, backups}, 400 for a bad period, 404 when not readable.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	#[NoAdminRequired]
 	public function health(string $id, mixed $days=30): JSONResponse {

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * An outage and its recovery: two failed workplace results from 14.10 on
  * 26 November, passing again at 15.00, give one incident from 14.10 of 50 minutes.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
  */
 class IncidentTransitionTest extends TestCase {
 

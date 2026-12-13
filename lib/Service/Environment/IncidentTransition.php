@@ -23,7 +23,7 @@ use Throwable;
  * incident event from that time, and the first passing result after it
  * closes the incident with its duration. Pure: the listener applies it.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
  */
 class IncidentTransition {
 
@@ -41,7 +41,7 @@ class IncidentTransition {
 	 *
 	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
 	 */
 	public static function decide(array $old, array $new, string $eventId): array {
 		$none = ['patch' => [], 'event' => null];

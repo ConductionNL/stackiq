@@ -30,7 +30,7 @@ use Throwable;
  * stamped here from the stored environment, and is refused for a self-hosted
  * environment (environment-health-and-backups REQ-EHB-001, 006).
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-006-a-self-hosted-environment-has-no-health-or-back-up-rows
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-006-a-self-hosted-environment-has-no-health-or-back-up-rows
  *
  * @template-implements IEventListener<Event>
  */
