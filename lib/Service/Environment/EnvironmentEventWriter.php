@@ -221,7 +221,7 @@ class EnvironmentEventWriter {
 		$this->slugs[$key] = null;
 		try {
 			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$schema = $mapper->find($schemaId, [], false, false);
+			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
 			$this->slugs[$key] = $schema->getSlug();
 		} catch (\Throwable $e) {
 			$this->logger->debug('EnvironmentEventWriter: schema not readable', ['schema' => $key, 'error' => $e->getMessage()]);
