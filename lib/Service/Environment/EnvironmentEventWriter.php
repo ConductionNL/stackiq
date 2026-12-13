@@ -95,9 +95,16 @@ class EnvironmentEventWriter {
 				$event['client'] = $client;
 			}
 
+			// An event with a uuid is written in place, so an incident gets its duration later (REQ-EHB-004).
+			$uuid = null;
+			if (is_string($event['uuid'] ?? null) === true && $event['uuid'] !== '') {
+				$uuid = $event['uuid'];
+			}
+
+			unset($event['uuid']);
 			$objectService->saveObject(
 				object: $event,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT)),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT), uuid: $uuid),
 				_rbac: false,
 				_multitenancy: false
 			);

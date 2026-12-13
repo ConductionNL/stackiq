@@ -39,6 +39,7 @@ use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
 use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
 use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
+use OCA\Stackiq\EventListener\EnvironmentIncidentListener;
 use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
@@ -126,6 +127,7 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatingEvent::class, MaintenanceEnvironmentClientListener::class],
 				[ObjectCreatingEvent::class, EnvironmentHealthRowGuard::class],
 				[ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentIncidentListener::class],
 				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
 				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],

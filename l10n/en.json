@@ -3056,6 +3056,12 @@
         "Back-up encrypted": "Back-up encrypted",
         "Whether the copy is encrypted.": "Whether the copy is encrypted.",
         "Restore target (hours)": "Restore target (hours)",
-        "Within how many hours a restore is promised.": "Within how many hours a restore is promised."
+        "Within how many hours a restore is promised.": "Within how many hours a restore is promised.",
+        "Failing since": "Failing since",
+        "When the current run of failed results began; set by stackiq, empty when the check passes.": "When the current run of failed results began; set by stackiq, empty when the check passes.",
+        "Open incident": "Open incident",
+        "The incident event of the current outage (uuid); set by stackiq, empty when there is none.": "The incident event of the current outage (uuid); set by stackiq, empty when there is none.",
+        "Duration (minutes)": "Duration (minutes)",
+        "How long an incident lasted, in minutes; empty while it lasts.": "How long an incident lasted, in minutes; empty while it lasts."
 }
 }
