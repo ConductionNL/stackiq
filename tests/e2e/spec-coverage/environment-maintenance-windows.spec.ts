@@ -10,7 +10,7 @@
  * scenarios carrying `@e2e exclude` are covered by unit tests (recipient
  * resolver, release plan count, the deferred completed event).
  *
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md
  */
 import type { Page } from '@playwright/test'
 

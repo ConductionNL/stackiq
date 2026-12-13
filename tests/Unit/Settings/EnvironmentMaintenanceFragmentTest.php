@@ -11,7 +11,7 @@ use ReflectionMethod;
 /**
  * The environment-maintenance-windows fragment, merged as the register import does.
  *
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
  */
 class EnvironmentMaintenanceFragmentTest extends TestCase {
 

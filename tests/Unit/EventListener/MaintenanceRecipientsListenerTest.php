@@ -319,7 +319,7 @@ class MaintenanceRecipientsListenerTest extends TestCase {
 	/**
 	 * A window on a client environment notifies no usage owner (REQ-MSR-006, design D2).
 	 *
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
 	 *
 	 * @return void
 	 */

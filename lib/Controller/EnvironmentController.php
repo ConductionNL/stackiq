@@ -101,7 +101,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse The count.
 	 *
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
 	public function releasePlan(string $release): JSONResponse {
@@ -123,7 +123,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse {created, skipped}, 400 for incomplete input, 403 without the right to create windows, 500 when a write failed.
 	 *
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
 	public function planRelease(string $release, mixed $environments=null, mixed $window=null): JSONResponse {

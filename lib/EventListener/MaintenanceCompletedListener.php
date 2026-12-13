@@ -31,7 +31,7 @@ use Throwable;
  * `maintenance-completed` event for the environment's change log; the write
  * runs deferred in EnvironmentEventsJob.
  *
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
  *
  * @template-implements IEventListener<Event>
  */
@@ -60,7 +60,7 @@ class MaintenanceCompletedListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
