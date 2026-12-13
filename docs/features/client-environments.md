@@ -104,7 +104,7 @@ A client that runs Nextcloud itself can report its versions. Staff issue a token
 POST /index.php/apps/stackiq/api/environments/{id}/report-token
 ```
 
-The answer holds the token once; stackiq keeps only a hash of it, and a new token replaces the old one. The client's instance then posts, without a Nextcloud session:
+An administrator can also run `occ stackiq:environment:report-token <environment uuid>`. The answer holds the token once; stackiq keeps only a hash of it, and a new token replaces the old one. The client's instance then posts, without a Nextcloud session:
 
 ```
 POST /index.php/apps/stackiq/api/environments/report

@@ -72,18 +72,19 @@ class EnvironmentReportService {
 	 * Issue a new token for a self-hosted environment, replacing any earlier one. Read with
 	 * the caller's rights, so only who can read the environment issues its token.
 	 *
-	 * @param string $environment The environment uuid.
+	 * @param string  $environment The environment uuid.
+	 * @param boolean $rbac        Read with the caller's rights (false only for occ, which runs as the administrator).
 	 *
 	 * @return string|null The token, shown once; null when the environment is not readable or not self-hosted.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
-	public function issueToken(string $environment): ?string {
+	public function issueToken(string $environment, bool $rbac=true): ?string {
 		if (preg_match(self::UUID, $environment) !== 1) {
 			return null;
 		}
 
-		$row = $this->find(environment: $environment, rbac: true);
+		$row = $this->find(environment: $environment, rbac: $rbac);
 		if ($row === null || ($row['kind'] ?? null) !== 'self-hosted') {
 			return null;
 		}
