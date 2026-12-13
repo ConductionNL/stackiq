@@ -39,7 +39,7 @@ class EnvironmentStaffGroups {
 
 	public const ADMIN = 'admin';
 
-	public const SCHEMAS = ['environment', 'environmentEvent'];
+	public const SCHEMAS = ['environment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'];
 
 	public const ACTIONS = ['read', 'create', 'update', 'delete'];
 
