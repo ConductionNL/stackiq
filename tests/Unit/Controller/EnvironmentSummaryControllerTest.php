@@ -177,4 +177,13 @@ class EnvironmentSummaryControllerTest extends TestCase {
 		$this->assertSame(420, $zuiddrecht['usersTotal']);
 		$this->assertSame('w-1', $zuiddrecht['nextWindow']['id']);
 	}//end testNoorsDashboardReadsTheSummary()
+
+	public function testAnEmptyCountPerKindIsAnObject(): void {
+		$summary = $this->createMock(EnvironmentSummaryService::class);
+		$summary->method('summary')->willReturn(['environments' => ['total' => 0, 'byKind' => []]]);
+
+		$response = $this->controller('admin', true, [], [], $summary)->summary();
+
+		$this->assertSame('{"environments":{"total":0,"byKind":{}}}', $response->render());
+	}//end testAnEmptyCountPerKindIsAnObject()
 }//end class
