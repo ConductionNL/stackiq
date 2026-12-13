@@ -87,3 +87,7 @@ Stackiq records each day itself from the workplace check: the check counts its r
 Every source writes on its own interval, and each write stamps `lastReportedAt` and `reportSource`. Data older than its source's limit reads as stale, with its last time: inventory from the platform or an operator-run instance after 120 minutes, checks after 10 minutes, back-up runs after 26 hours and a self-hosted report after 8 days. An environment that nothing reports (entered by hand) is never stale.
 
 `GET /index.php/apps/stackiq/api/environments/summary` gives launchpad's dashboard one answer: the active environments per kind, the mean availability over the last 30 days of the active hosted environments (with how many had a recorded day and how many read stale), per open release how many environments planned it out of all, app installations per day over the last 7 days with the top app, per client its environments, apps, users and next window, and the environment windows starting in the next 7 days. Only members of the environment staff groups read it (administrators when none are set); anyone else gets 403 before anything is read.
+
+## Environments offered to keepiq
+
+When keepiq hands secrets over to a client, it asks stackiq which environments that client has (`ClientEnvironmentsRequestedEvent`, in-process). Stackiq answers one row per environment of the client that is active or suspended: the environment's id and its address. Planned and retired environments, and environments without a client, are never offered. Without keepiq nothing changes.
