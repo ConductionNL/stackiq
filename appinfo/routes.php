@@ -357,6 +357,9 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // Self-hosted reports and their tokens (environment-status-feed REQ-ESF-004).
         ['name' => 'environmentReport#report', 'url' => '/api/environments/report', 'verb' => 'POST'],
         ['name' => 'environmentReport#issueToken', 'url' => '/api/environments/{id}/report-token', 'verb' => 'POST'],
+        // Environment feed set-up per integriq source (environment-status-feed REQ-ESF-001).
+        ['name' => 'environmentFeed#config', 'url' => '/api/environments/feed', 'verb' => 'GET'],
+        ['name' => 'environmentFeed#setUp', 'url' => '/api/environments/feed', 'verb' => 'POST'],
         // Staff summary for launchpad (environment-status-feed REQ-ESF-007).
         ['name' => 'environmentSummary#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
         ['name' => 'environment#health', 'url' => '/api/environments/{id}/health', 'verb' => 'GET'],
