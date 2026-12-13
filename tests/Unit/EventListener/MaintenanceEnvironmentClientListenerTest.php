@@ -8,7 +8,7 @@ use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
  */
 class MaintenanceEnvironmentClientListenerTest extends TestCase {
 
@@ -37,7 +37,7 @@ class MaintenanceEnvironmentClientListenerTest extends TestCase {
 	}//end testAProductWindowAndAnUnchangedClientAreLeftAlone()
 
 	/**
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
 	 */
 	public function testAnAgreedWindowWithoutADateGetsNow(): void {
 		$this->assertSame(
@@ -51,7 +51,7 @@ class MaintenanceEnvironmentClientListenerTest extends TestCase {
 	}//end testAnAgreedWindowWithoutADateGetsNow()
 
 	/**
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
 	 */
 	public function testARecordedDateAndOtherAnswersAreLeftAlone(): void {
 		$now = '2026-12-13T20:00:00+00:00';

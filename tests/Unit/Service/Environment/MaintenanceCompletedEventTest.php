@@ -8,7 +8,7 @@ use OCA\Stackiq\Service\Environment\MaintenanceCompletedEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
  */
 class MaintenanceCompletedEventTest extends TestCase {
 

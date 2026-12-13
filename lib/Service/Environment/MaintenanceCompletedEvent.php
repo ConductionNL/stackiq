@@ -19,7 +19,7 @@ namespace OCA\Stackiq\Service\Environment;
  * been set to completed. Pure. The window never changes the environment's
  * inventory; the next report does (design D5).
  *
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
  */
 class MaintenanceCompletedEvent {
 
