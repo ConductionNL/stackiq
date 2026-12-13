@@ -93,4 +93,26 @@ class ClientEnvironmentFragmentTest extends TestCase {
 		$this->assertSame(['environment', 'type', 'occurredAt'], $merged['environmentEvent']['required']);
 		$this->assertArrayHasKey('nextcloudAppId', $merged['module']['properties']);
 	}//end testEventTypesAndTheModuleAppId()
+	/**
+	 * OpenRegister refuses a union type such as ["string","null"] and then drops the whole schema
+	 * from the import (seen live: "Invalid type ... at /apps/items/properties/module").
+	 */
+	public function testNoPropertyUsesAUnionType(): void {
+		$fragment = json_decode((string) file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/client-environment-installation.json'), true);
+		$unions   = [];
+		$walk = static function (array $node, string $path) use (&$walk, &$unions): void {
+			foreach ($node as $key => $value) {
+				if ($key === 'type' && is_array($value) === true && array_is_list($value) === true) {
+					$unions[] = $path;
+				}
+
+				if (is_array($value) === true) {
+					$walk($value, $path . '/' . $key);
+				}
+			}
+		};
+		$walk($fragment, '');
+
+		$this->assertSame([], $unions);
+	}//end testNoPropertyUsesAUnionType()
 }//end class
