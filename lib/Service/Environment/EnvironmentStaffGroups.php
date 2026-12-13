@@ -31,7 +31,7 @@ use Throwable;
  * the setting is security relevant, so it fails closed). The register import
  * keeps a stored schema's authorization, so the rule survives upgrades.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
  */
 class EnvironmentStaffGroups {
 

@@ -9,7 +9,7 @@ use OCA\Stackiq\Service\Environment\EnvironmentModuleLinker;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentChangeDiffTest extends TestCase {
 
@@ -85,7 +85,7 @@ class EnvironmentChangeDiffTest extends TestCase {
 	}//end testRowsWithoutAnAppIdAreIgnored()
 
 	/**
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
 	 */
 	public function testAppsLinkToTheCatalogueByNextcloudAppId(): void {
 		$apps = [

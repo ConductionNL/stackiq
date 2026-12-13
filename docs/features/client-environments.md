@@ -7,7 +7,7 @@
 
 A client environment is one Nextcloud installation that you run for a client, or that a client runs itself and reports to you. Stackiq records which environment it is, where it runs, which Nextcloud version and apps run on it, and which client it belongs to. Every change to its apps or its Nextcloud version becomes an entry in its change log, so you can see what changed and when.
 
-Specification: [`openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md`](https://github.com/ConductionNL/stackiq/blob/main/openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md).
+Specification: [`openspec/specs/client-environment-installation/spec.md`](https://github.com/ConductionNL/stackiq/blob/main/openspec/specs/client-environment-installation/spec.md).
 
 ## Who can see environments
 

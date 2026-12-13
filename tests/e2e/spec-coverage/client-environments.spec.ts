@@ -10,7 +10,7 @@
  * `@e2e exclude` are covered by tests/Unit/Settings/ClientEnvironmentFragmentTest.php
  * (schema refusal, RBAC) and tests/Unit/Service/Environment (the deferred diff).
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md
+ * @spec openspec/specs/client-environment-installation/spec.md
  */
 import type { Page } from '@playwright/test'
 

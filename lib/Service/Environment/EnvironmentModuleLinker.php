@@ -18,7 +18,7 @@ namespace OCA\Stackiq\Service\Environment;
  * Links each installed app on an environment to the catalogue application with
  * the same Nextcloud app id. Pure.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
  */
 class EnvironmentModuleLinker {
 

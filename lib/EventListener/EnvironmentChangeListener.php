@@ -32,7 +32,7 @@ use Throwable;
  * EnvironmentEventsJob, never inside the write), then links installed apps to
  * catalogue applications by Nextcloud app id.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  *
  * @template-implements IEventListener<Event>
  */
