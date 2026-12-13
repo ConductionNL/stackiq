@@ -82,6 +82,18 @@ When the workplace check fails twice in a row, **Recent changes** gets a "Workpl
 
 Stackiq records each day itself from the workplace check: the check counts its results and failed results of the day (UTC). The first result on a later date writes the day before as an availability record, with the minutes down (failed results times the check's interval) and that day's incidents; an hourly job writes the day of a check that went quiet. A platform that reports its own figure can write the day directly with basis `platform`.
 
+## Where the data comes from
+
+Integriq reads the instances; stackiq never holds a source's password. Add each instance as a source in integriq first, then set up its feed in the admin settings (tab Exchange, section Environment feed) or with `POST /index.php/apps/stackiq/api/environments/feed` and `{"kind": "instance", "source": "<integriq source slug>"}`. Stackiq fills its flow templates for that source, checks them with OpenRegister's preflight and saves them; when one is refused nothing is saved. Setting up the same source again updates its flows.
+
+| Kind | Flows | Interval |
+| --- | --- | --- |
+| `instance` (an instance we run) | inventory: version from status.php, enabled apps, users | every hour |
+| | probe: status.php answers, how fast, TLS certificate end | every 5 minutes |
+| `self-hosted` (run by the client) | public version from status.php and capabilities | once a day, 06:30 |
+
+The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. The platform feed (tenants, checks and back-up runs from the hosting platform) waits on its API.
+
 ## Freshness and the staff summary
 
 Every source writes on its own interval, and each write stamps `lastReportedAt` and `reportSource`. Data older than its source's limit reads as stale, with its last time: inventory from the platform or an operator-run instance after 120 minutes, checks after 10 minutes, back-up runs after 26 hours and a self-hosted report after 8 days. An environment that nothing reports (entered by hand) is never stale.
