@@ -7529,6 +7529,109 @@
                     }
                 ]
             }
+        },
+        "/settings/environment-staff-groups": {
+            "get": {
+                "operationId": "environment-get-staff-groups",
+                "summary": "The Nextcloud groups whose members see and edit client environments",
+                "description": "Administrators only. An empty list means administrators only.",
+                "tags": [
+                    "settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The configured staff groups.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "administratorsOnly": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "environment-set-staff-groups",
+                "summary": "Save the staff groups for client environments",
+                "description": "Administrators only. Rewrites who may read, create, update and delete environments and environment events; an empty list means administrators only.",
+                "tags": [
+                    "settings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "groups"
+                                ],
+                                "properties": {
+                                    "groups": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The saved staff groups.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "administratorsOnly": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Not a list of existing group ids."
+                    },
+                    "500": {
+                        "description": "The groups could not be saved."
+                    }
+                }
+            }
         }
     },
     "components": {

@@ -348,6 +348,9 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'settings#updateEolSyncConfig', 'url' => '/api/eol-sync/config', 'verb' => 'POST'],
         ['name' => 'settings#triggerEolSync', 'url' => '/api/eol-sync/trigger', 'verb' => 'POST'],
         ['name' => 'settings#getEolSyncStatus', 'url' => '/api/eol-sync/status', 'verb' => 'GET'],
+        // client-environment-installation REQ-CEI-006: admin-only staff groups for environments.
+        ['name' => 'environment#getStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'GET'],
+        ['name' => 'environment#setStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'PUT'],
         // The organisation sync's schedule, last run and running run (operations-sync-status-and-progress).
         ['name' => 'syncStatus#status', 'url' => '/api/sync/status', 'verb' => 'GET'],
 
