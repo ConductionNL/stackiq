@@ -27,8 +27,6 @@ the identity that today exists only as the bare `contactsUid` string.
 - WHEN a user opens the organisation detail page and uses the contacts leaf
 - THEN the leaf MUST offer linking an existing address-book contact
 - AND after linking, the contact MUST appear in the leaf list
-- @e2e exclude Link-picker flow is owned and e2e-covered by OpenRegister's
-  integration-contacts suite; this app only declares the linkedType
 
 ### Requirement: Contract end dates and version end-of-support dates MUST surface as calendar leaf events
 The `contract` and `moduleVersion` schemas SHALL declare `calendar` in
