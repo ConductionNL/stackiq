@@ -59,7 +59,7 @@ Stackiq SHALL answer per release the number of active environments that are not 
 When an environment window is set to completed, stackiq SHALL write a `maintenance-completed` event on the environment naming the release and the changes. It SHALL NOT change the environment's inventory; the next inventory report does. Board: conduction/PtEnvironment (Laatste wijzigingen).
 
 #### Scenario: The upgrade completes
-@e2e exclude spec first: deferred listener, covered by the build change's unit test
+@e2e exclude deferred job: tests/Unit/Service/Environment/MaintenanceCompletedEventTest.php; a browser cannot run the background job; verified live in the build PR
 - **GIVEN** Zuiddrecht's window of 18 December in progress
 - **WHEN** Noor sets it to completed
 - **THEN** the change log holds a `maintenance-completed` event of 18 December naming release 2026.12, and the stored Nextcloud version is unchanged until the next report
