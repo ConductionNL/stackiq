@@ -7951,6 +7951,148 @@
                 }
             }
         },
+        "/environments/feed": {
+            "get": {
+                "operationId": "environment-feed-config",
+                "summary": "The environment feed set-up per integriq source",
+                "description": "Administrators only. Whether OpenRegister's flow engine is there, whether the feed runs, the kinds on offer and the set-up sources with their flow uuids.",
+                "tags": [
+                    "environments"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The set-up.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "available": {
+                                            "type": "boolean"
+                                        },
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "sources": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "environment-feed-set-up",
+                "summary": "Set up the environment feed for one integriq source",
+                "description": "Administrators only. Fills the environment flow templates for the source (an instance gets the hourly inventory and the five-minute probe, a self-hosted instance the daily pull), checks them with OpenRegister's preflight and saves them; nothing is saved when one is refused. Setting up the same source again updates its flows. Stackiq stores no credential.",
+                "tags": [
+                    "environments"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "kind",
+                                    "source"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "instance",
+                                            "self-hosted"
+                                        ]
+                                    },
+                                    "source": {
+                                        "type": "string",
+                                        "description": "The integriq source, by slug, id or uuid."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The flows were set up.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "boolean"
+                                        },
+                                        "kind": {
+                                            "type": "string"
+                                        },
+                                        "host": {
+                                            "type": "string"
+                                        },
+                                        "sourceRef": {
+                                            "type": "string"
+                                        },
+                                        "flows": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Nothing was created; the message says why.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "blocking": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/environments/summary": {
             "get": {
                 "operationId": "environment-summary",

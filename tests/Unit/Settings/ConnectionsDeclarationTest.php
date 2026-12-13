@@ -97,7 +97,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @var array<int, string>
 	 */
-	private const KEYS = ['email', 'federation', 'eol-feed', 'itsm'];
+	private const KEYS = ['email', 'federation', 'eol-feed', 'itsm', 'environments'];
 
 	/**
 	 * The repository root.
@@ -182,7 +182,7 @@ class ConnectionsDeclarationTest extends TestCase {
 		$this->assertSame(expected: self::KEYS, actual: $keys);
 		$this->assertSame(
 			expected: self::KEYS,
-			actual: [ConnectionReportService::KEY_EMAIL, ConnectionReportService::KEY_FEDERATION, ConnectionReportService::KEY_EOL, ConnectionReportService::KEY_ITSM]
+			actual: [ConnectionReportService::KEY_EMAIL, ConnectionReportService::KEY_FEDERATION, ConnectionReportService::KEY_EOL, ConnectionReportService::KEY_ITSM, ConnectionReportService::KEY_ENVIRONMENTS]
 		);
 	}//end testTheKeysAreUniqueAndTheReportedOnes()
 
@@ -265,6 +265,7 @@ class ConnectionsDeclarationTest extends TestCase {
 			'federation' => ['exchange', 'FederationSettings'],
 			'eol-feed'   => ['data', 'EolSyncSettings'],
 			'itsm'       => ['exchange', 'ItsmExchange'],
+			'environments' => ['exchange', 'EnvironmentFeed'],
 		];
 		$components = ['general' => '../StackiqSettings', 'data' => 'DataTab', 'exchange' => 'ExchangeTab', 'access' => 'AccessTab'];
 

@@ -3137,6 +3137,20 @@
         "No availability recorded yet": "Nog geen beschikbaarheid vastgelegd",
         "Back-ups": "Back-ups",
         "Back-up runs": "Back-ups gemaakt",
-        "No back-up runs recorded yet": "Nog geen back-ups vastgelegd"
+        "No back-up runs recorded yet": "Nog geen back-ups vastgelegd",
+        "Environment feed": "Omgevingenfeed",
+        "Keep client environments current from their Nextcloud instances. Add the instance as a source in integriq first; stackiq never holds its password.": "Houd de omgevingen van klanten actueel vanuit hun Nextcloud-instanties. Voeg de instantie eerst als bron toe in integriq; stackiq bewaart nooit het wachtwoord.",
+        "Loading the environment feed…": "De omgevingenfeed wordt geladen…",
+        "OpenRegister's flow engine is not available, so the environment feed cannot run.": "De flow-engine van OpenRegister is niet beschikbaar, dus de omgevingenfeed kan niet draaien.",
+        "{host}: {kind}, set up on {date}": "{host}: {kind}, ingesteld op {date}",
+        "Kind of environment": "Soort omgeving",
+        "Integriq source": "Bron in integriq",
+        "The slug of the instance source in integriq.": "De slug van de bron van de instantie in integriq.",
+        "Set up the feed": "Feed instellen",
+        "Reads the public version once a day. Nothing is installed on the client.": "Leest eenmaal per dag de openbare versie. Bij de klant wordt niets geïnstalleerd.",
+        "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.": "Leest elk uur de versie, apps en gebruikers, en controleert elke 5 minuten of de instantie antwoordt.",
+        "Self-hosted by the client": "Door de klant zelf gehost",
+        "Instance we run": "Instantie die wij beheren",
+        "The feed for {host} is set up.": "De feed voor {host} is ingesteld."
 }
 }

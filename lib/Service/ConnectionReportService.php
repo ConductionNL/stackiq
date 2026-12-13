@@ -92,6 +92,13 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	public const KEY_ITSM = 'itsm';
 
 	/**
+	 * The environment feed connection key in lib/Settings/connections.json.
+	 *
+	 * @var string
+	 */
+	public const KEY_ENVIRONMENTS = 'environments';
+
+	/**
 	 * The pull reason FederationService records for switched-off federation, which is never reported.
 	 *
 	 * The `federation` switch in lib/Settings/connections.json reads
@@ -490,6 +497,25 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		return $this->report(key: self::KEY_ITSM, status: $status, message: $this->shorten(text: $message));
 	}//end itsmSetUp()
+
+	/**
+	 * After the environment feed was set up for a source: report what the set-up met.
+	 *
+	 * @param bool   $created Whether every flow was created.
+	 * @param string $message What the set-up found.
+	 *
+	 * @return bool True when a report was sent.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
+	 */
+	public function environmentFeedSetUp(bool $created, string $message): bool {
+		$status = 'error';
+		if ($created === true) {
+			$status = 'configured';
+		}
+
+		return $this->report(key: self::KEY_ENVIRONMENTS, status: $status, message: $this->shorten(text: $message));
+	}//end environmentFeedSetUp()
 
 	/**
 	 * Ask integriq to resolve one connection again.
