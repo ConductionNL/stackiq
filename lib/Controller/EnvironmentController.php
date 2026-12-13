@@ -16,6 +16,8 @@ namespace OCA\Stackiq\Controller;
 
 use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
+use DateTimeImmutable;
+use OCA\Stackiq\Service\Environment\EnvironmentHealthService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCA\Stackiq\Service\Environment\ReleasePlanService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -41,12 +43,14 @@ class EnvironmentController extends Controller {
 	 * @param EnvironmentStaffGroups $staff   The setting.
 	 * @param LoggerInterface        $logger  The logger.
 	 * @param ReleasePlanService     $plans   The release plans.
+	 * @param EnvironmentHealthService $health The environment health.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly EnvironmentStaffGroups $staff,
 		private readonly LoggerInterface $logger,
 		private readonly ReleasePlanService $plans,
+		private readonly EnvironmentHealthService $health,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -140,4 +144,36 @@ class EnvironmentController extends Controller {
 			return new JSONResponse(['error' => 'The release could not be planned'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end planRelease()
+
+	/**
+	 * The health of one environment: its checks (stale past twice their interval), its availability over
+	 * the last days ending yesterday, and its back-up policy, last run and last restore test.
+	 * Read with the caller's rights.
+	 *
+	 * @param string $id   The environment uuid.
+	 * @param mixed  $days The period in days, 1 to 366 (default 30).
+	 *
+	 * @return JSONResponse {environment, checks, availability, backups}, 400 for a bad period, 404 when not readable.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 */
+	#[NoAdminRequired]
+	public function health(string $id, mixed $days=30): JSONResponse {
+		if (is_numeric($days) === false || (int) $days < 1 || (int) $days > 366) {
+			return new JSONResponse(['error' => 'days must be between 1 and 366'], Http::STATUS_BAD_REQUEST);
+		}
+
+		try {
+			$health = $this->health->health(environment: $id, days: (int) $days, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->error('EnvironmentController: could not read the environment health', ['error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The environment health could not be read'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		if ($health === null) {
+			return new JSONResponse(['error' => 'Environment not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($health);
+	}//end health()
 }//end class
