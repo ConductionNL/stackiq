@@ -49,7 +49,7 @@ An environment window SHALL hold an agreement state (`not-asked`, `awaiting`, `a
 Stackiq SHALL answer per release the number of active environments that are not self-hosted with a window of that release that is planned, in progress or completed, against the number of such environments. Staff SHALL be able to create the windows of one release for several environments in one action. Board: conduction/LpToday (Upgrades gepland: "12 van 31, release 2026.12, voor de kerst").
 
 #### Scenario: Twelve of thirty-one planned
-@e2e exclude spec first: aggregate, covered by the build change's unit test
+@e2e exclude aggregate over 31 environments: tests/Unit/Service/Environment/ReleasePlanServiceTest.php; the endpoint was checked live
 - **GIVEN** 31 active hosted environments, 12 of them with a planned window of release 2026.12
 - **WHEN** staff read the release plan of 2026.12
 - **THEN** the answer is 12 of 31
