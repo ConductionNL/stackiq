@@ -2009,7 +2009,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/convert-to-user": {
+        "/contactpersonen/{contactPersonId}/convert-to-user": {
             "post": {
                 "operationId": "contactpersonen-convert-to-user",
                 "summary": "Convert a contactpersoon to a user account",
@@ -2052,10 +2052,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2078,7 +2078,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/disable": {
+        "/contactpersonen/{contactPersonId}/disable": {
             "post": {
                 "operationId": "contactpersonen-disable-user",
                 "summary": "Disable a user account",
@@ -2115,10 +2115,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2141,7 +2141,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/enable": {
+        "/contactpersonen/{contactPersonId}/enable": {
             "post": {
                 "operationId": "contactpersonen-enable-user",
                 "summary": "Enable a user account",
@@ -2178,10 +2178,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2204,7 +2204,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/user-info": {
+        "/contactpersonen/{contactPersonId}/user-info": {
             "get": {
                 "operationId": "contactpersonen-get-user-info",
                 "summary": "Get user information and available groups for a specific contactpersoon",
@@ -2244,10 +2244,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }

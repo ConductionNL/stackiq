@@ -36,6 +36,7 @@ use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SyncAccessPolicy;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
@@ -618,6 +619,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						]
 					),
 				]
+			);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -1275,6 +1285,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			return new JSONResponse(
 				['success' => true, 'userInfo' => $userInfo, 'availableGroups' => $this->resolveExistingCatalogGroups()]
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersonenController: Failed to get user info',
@@ -1439,6 +1458,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					'message' => 'User account disabled successfully',
 				]
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to disable user account',
@@ -1493,6 +1521,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					'success' => true,
 					'message' => 'User account enabled successfully',
 				]
+			);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
