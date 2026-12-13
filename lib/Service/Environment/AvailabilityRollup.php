@@ -25,7 +25,7 @@ use Throwable;
  * dayFailedSamples. The first result on a later date closes the day before.
  * Pure: the listener and the jobs apply it.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
  */
 class AvailabilityRollup {
 
@@ -56,7 +56,7 @@ class AvailabilityRollup {
 	 *
 	 * @return array{patch: array<string, mixed>, closed: array<string, mixed>|null} The counters to store, and the day that closed.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function count(array $old, array $new): array {
 		$none = ['patch' => [], 'closed' => null];
@@ -123,7 +123,7 @@ class AvailabilityRollup {
 	 *
 	 * @return array<string, mixed>|null The closed day, or null when the counted day is today or there is none.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function stale(array $check, string $today): ?array {
 		if (($check['service'] ?? null) !== IncidentTransition::SERVICE) {
@@ -150,7 +150,7 @@ class AvailabilityRollup {
 	 *
 	 * @return array<string, mixed> The row, without environment and client.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function day(array $closed, array $incidents): array {
 		$interval = max(1, (int) ($closed['interval'] ?? self::DEFAULT_INTERVAL));
@@ -173,7 +173,7 @@ class AvailabilityRollup {
 	 *
 	 * @return list<array<string, mixed>> {startedAt, minutes, text}, oldest first.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function incidentsOn(string $date, array $events): array {
 		$incidents = [];
@@ -202,7 +202,7 @@ class AvailabilityRollup {
 	 *
 	 * @return string|null Y-m-d.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function dateOf(string $time): ?string {
 		try {

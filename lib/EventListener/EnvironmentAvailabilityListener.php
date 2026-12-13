@@ -30,7 +30,7 @@ use Throwable;
  * new date arrives, queues the availabilityDay of the day before (design D2).
  * The day is written by AvailabilityDayJob, deferred.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
  *
  * @template-implements IEventListener<Event>
  */
@@ -48,7 +48,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 *
 	 * @param ContainerInterface $container The DI container.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -62,7 +62,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {

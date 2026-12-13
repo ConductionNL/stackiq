@@ -27,7 +27,7 @@ use Throwable;
  * the day of a check that got no result on a later date (design D2). Writes
  * as the system: the day carries the environment's client, read from the check.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
  */
 class AvailabilityDayWriter {
 
@@ -50,7 +50,7 @@ class AvailabilityDayWriter {
 	 * @param ContainerInterface $container The DI container, for OpenRegister's services.
 	 * @param LoggerInterface    $logger    The logger.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -69,7 +69,7 @@ class AvailabilityDayWriter {
 	 *
 	 * @throws Throwable When OpenRegister refuses or fails the write; the job decides whether to retry.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function write(string $environment, ?string $client, array $closed): bool {
 		$service = $this->objectService();
@@ -107,7 +107,7 @@ class AvailabilityDayWriter {
 	 *
 	 * @return integer The number of days written.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function closeStale(string $today): int {
 		$service = $this->objectService();

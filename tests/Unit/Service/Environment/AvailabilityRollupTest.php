@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  * 5-minute probe that failed from 14.10 to 14.55 on 26 November writes a day of
  * 50 minutes down, and thirty such days read as 99,88% (REQ-EHB-003).
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
  */
 class AvailabilityRollupTest extends TestCase {
 

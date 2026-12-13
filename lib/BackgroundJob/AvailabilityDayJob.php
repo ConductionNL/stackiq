@@ -26,7 +26,7 @@ use Throwable;
  * request that saved the check (EnvironmentAvailabilityListener). A failed
  * write is tried again later, at most three times.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
  */
 class AvailabilityDayJob extends QueuedJob {
 
@@ -42,7 +42,7 @@ class AvailabilityDayJob extends QueuedJob {
 	 * @param IJobList              $jobList To schedule a retry.
 	 * @param LoggerInterface       $logger  The logger.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		ITimeFactory $time,

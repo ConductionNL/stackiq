@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * The read side of environment health: stale checks, the period availability
  * and the last restore test.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
  */
 class EnvironmentHealthServiceTest extends TestCase {
 
@@ -94,7 +94,7 @@ class EnvironmentHealthServiceTest extends TestCase {
 	}//end testAPlatformDayWithOnlyAPercentageIsWeighedByIt()
 
 	/**
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-005-b-each-back-up-run-is-recorded-with-its-result
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-005-b-each-back-up-run-is-recorded-with-its-result
 	 */
 	public function testTheLastRestoreTestIsTheNewestOfItsKind(): void {
 		$runs = [

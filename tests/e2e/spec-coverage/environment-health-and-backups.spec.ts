@@ -10,7 +10,7 @@
  * the platform makes) and removed afterwards. The stale rule and the incident
  * writer are covered by tests/Unit/Service/Environment.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md
+ * @spec openspec/specs/environment-health-and-backups/spec.md
  */
 import type { Locator, Page } from '@playwright/test'
 

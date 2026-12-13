@@ -30,7 +30,7 @@ use Throwable;
  * The check keeps failingSince and incidentEvent; the event is written by
  * EnvironmentEventsJob, deferred.
  *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
  *
  * @template-implements IEventListener<Event>
  */
