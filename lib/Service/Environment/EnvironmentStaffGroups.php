@@ -76,6 +76,33 @@ class EnvironmentStaffGroups {
 	}//end groups()
 
 	/**
+	 * Whether a user is environment staff: an administrator, or a member of a configured group.
+	 *
+	 * @param string $uid The user id.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+	 */
+	public function isStaff(string $uid): bool {
+		if ($uid === '') {
+			return false;
+		}
+
+		if ($this->groupManager->isAdmin($uid) === true) {
+			return true;
+		}
+
+		foreach ($this->groups() as $group) {
+			if ($this->groupManager->isInGroup($uid, $group) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end isStaff()
+
+	/**
 	 * Save the groups and apply them to both schemas.
 	 *
 	 * @param mixed $groups The group ids.
