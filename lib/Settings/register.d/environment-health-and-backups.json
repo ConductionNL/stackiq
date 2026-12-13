@@ -31,7 +31,7 @@
         "slug": "environmentCheck",
         "title": "Environment check",
         "description": "The current state of one service of a client environment. A new result replaces the stored one.",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "icon": "HeartPulse",
         "required": [
           "environment",
@@ -163,6 +163,29 @@
             "description": "The incident event of the current outage (uuid); set by stackiq, empty when there is none.",
             "order": 10,
             "facetable": false
+          },
+          "dayDate": {
+            "type": "string",
+            "title": "Counted day",
+            "description": "The day (UTC) whose results are being counted; set by stackiq.",
+            "order": 11,
+            "facetable": false
+          },
+          "daySamples": {
+            "type": "integer",
+            "title": "Results that day",
+            "description": "How many results came in on the counted day; set by stackiq.",
+            "order": 12,
+            "facetable": false,
+            "minimum": 0
+          },
+          "dayFailedSamples": {
+            "type": "integer",
+            "title": "Failed results that day",
+            "description": "How many of those results failed; set by stackiq.",
+            "order": 13,
+            "facetable": false,
+            "minimum": 0
           }
         }
       },

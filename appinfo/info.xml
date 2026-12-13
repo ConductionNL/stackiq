@@ -103,6 +103,7 @@ Vrij en open source onder de EUPL-licentie.
 		<job>OCA\Stackiq\BackgroundJob\RoleGrantSyncJob</job>
 		<job>OCA\Stackiq\BackgroundJob\AttestationOverdueJob</job>
 		<job>OCA\Stackiq\BackgroundJob\StandardsOverdueJob</job>
+		<job>OCA\Stackiq\BackgroundJob\AvailabilityRollupJob</job>
 	</background-jobs>
 
 	<repair-steps>

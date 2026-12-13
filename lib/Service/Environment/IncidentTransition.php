@@ -49,6 +49,12 @@ class IncidentTransition {
 			return $none;
 		}
 
+		// A save without a new result (stackiq resetting the day counters, an edit) is no result.
+		$checkedAt = self::text(value: $new['checkedAt'] ?? null);
+		if ($checkedAt !== null && $checkedAt === self::text(value: $old['checkedAt'] ?? null)) {
+			return $none;
+		}
+
 		$wasFailing = (($old['state'] ?? null) === 'failed');
 		$isFailing  = (($new['state'] ?? null) === 'failed');
 		$since      = self::text(value: $old['failingSince'] ?? null);
