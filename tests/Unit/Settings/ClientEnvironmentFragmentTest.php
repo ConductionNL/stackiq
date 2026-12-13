@@ -64,6 +64,9 @@ class ClientEnvironmentFragmentTest extends TestCase {
 			$this->assertDoesNotMatchRegularExpression('/contract(ed)?Storage|licen[cs]e/i', $field);
 		}
 
+		// A maximum over 2^31 makes OpenRegister store it in a bigint column; 612 GB overflowed an integer (seen live).
+		$this->assertGreaterThan(2147483647, $props['storageUsedBytes']['maximum']);
+
 		$this->assertSame(
 			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt'],
 			array_keys($props['apps']['items']['properties'])
