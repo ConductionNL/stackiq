@@ -24,6 +24,8 @@ A group that does not exist is refused and nothing changes. An empty list means 
 
 ## The Environments list
 
+![The Environments list](../images/client-environments.png)
+
 Open **Applications** in the navigation menu, then **Environments**. The list shows each environment's client, address, kind, Nextcloud version, status and last report. The filters above the list select the active environments, the self-hosted ones and the retired ones.
 
 An environment has:
@@ -40,6 +42,8 @@ An environment has:
 
 The page shows the environment's data, its use and sign-in, its apps with their installed versions, and **Recent changes**, newest first.
 
+![An environment's apps](../images/client-environment-detail.png)
+
 ## How the change log fills itself
 
 When an environment is saved with a different app list or Nextcloud version, stackiq compares the stored and the new state and writes one change per difference:
@@ -52,5 +56,3 @@ When an environment is saved with a different app list or Nextcloud version, sta
 A report that names the same apps and versions writes nothing. The changes are written in the background, just after the save, and each carries the environment's client.
 
 Each installed app is linked to the application in the catalogue with the same Nextcloud app id. Fill in **Nextcloud app id** on an application (for example `dossiq`) to make the link.
-
-Screenshots follow when the page is checked on a live instance.

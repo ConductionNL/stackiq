@@ -10,6 +10,7 @@
   - Built: `src/manifest.d/client-environment-installation.json`, Applications > Environments (`Omgevingen`, `OmgevingDetail`) on the generic index and detail pages per DECISION (widget-kit-7, 13 Dec) on Q6; apps render as the data widget's array table (item titles added, schema 0.1.1). Not live; pixel match waits for a board.
 - [x] 6. i18n: Dutch and English for every label (ADR-005).
   - Done: en + nl for every schema and manifest label (#2679 and this PR); `check:schema-l10n` at baseline 463, `test:l10n` OK.
-- [ ] 7. Docs: `docs/features/client-environments.md` with screenshots (ADR-010).
-  - Written: `docs/features/client-environments.md` (+ README row). Open: screenshots, which need a live instance.
-- [ ] 8. Playwright per scenario; drop each `@e2e exclude` line as its test lands.
+- [x] 7. Docs: `docs/features/client-environments.md` with screenshots (ADR-010).
+  - Done: `docs/features/client-environments.md` (+ README row), screenshots `docs/images/client-environments.png` and `client-environment-detail.png` from a live NC34 + PG16 + OR main 07115ce8 instance (13 Dec).
+- [x] 8. Playwright per scenario; drop each `@e2e exclude` line as its test lands.
+  - Done: `tests/e2e/spec-coverage/client-environments.spec.ts`, 5 scenarios, 5/5 green twice on NC34 + PG16 + OR main 07115ce8. Their exclude lines dropped; the 4 left excluded (schema refusal, two deferred-job scenarios, RBAC) name their unit test and were checked live through the API (stackiq#2681). Found live and fixed: union types rejected the schema (#2681), storageUsedBytes overflowed a 32-bit column (bigint via maximum, this PR).

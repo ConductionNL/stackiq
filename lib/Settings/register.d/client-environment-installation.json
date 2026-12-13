@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "icon": "Server",
         "required": [
           "host",
@@ -337,7 +337,8 @@
             "title": "Storage in use",
             "description": "Storage in use, in bytes. Contracted storage belongs to the subscription.",
             "order": 23,
-            "facetable": false
+            "facetable": false,
+            "maximum": 9007199254740991
           },
           "usersTotal": {
             "type": "integer",
