@@ -7,7 +7,6 @@
 Stackiq SHALL let staff plan a maintenance window on one client environment with a start and end, the release, what changes per app or Nextcloud from one version to the next, the downtime in minutes and a runbook link. The window SHALL carry the environment's client. A product window without an environment SHALL keep working as before. Board: conduction/PtEnvironment (Onderhoudsvenster, "Lees het draaiboek").
 
 #### Scenario: Noor plans Zuiddrecht's upgrade
-@e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
 - **GIVEN** Zuiddrecht's environment on Nextcloud 31.0.4 with Dossiq 2.4.1 and OpenRegister 3.1.0
 - **WHEN** Noor plans a window on 18 December 20:00 to 22:00, release 2026.12, Nextcloud to 32, Dossiq to 2.5.0, OpenRegister to 3.2.0, downtime 15 minutes, with a runbook link
 - **THEN** the window is stored as planned for client Gemeente Zuiddrecht with those three changes
@@ -23,7 +22,6 @@ Stackiq SHALL let staff plan a maintenance window on one client environment with
 An environment window SHALL hold the date its test environment received the same versions, so the client can check their connections first. Board: commonground/PtEnvironment (Update gepland: "Je testomgeving draait al op 33.0.2 sinds 13 december"), commonground/PtStart (Volgende update).
 
 #### Scenario: The test environment went first
-@e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
 - **GIVEN** Noorderwaard's window for Nextcloud 33.0.1 to 33.0.2 on 20 December
 - **WHEN** staff record that the test environment runs 33.0.2 since 13 December
 - **THEN** the window holds 13 December as its test date
@@ -33,7 +31,6 @@ An environment window SHALL hold the date its test environment received the same
 An environment window SHALL hold an agreement state (`not-asked`, `awaiting`, `agreed`, `move-requested`), who agreed and when, and the pipelinq ticket that carries the answer. The window's date SHALL change only by staff. The usage-owner notifications of REQ-MSR-003 SHALL NOT fire for an environment window. Board: commonground/PtEnvironment (Akkoord, Verplaatsen), conduction/PtEnvironment (Verzet).
 
 #### Scenario: Sanne asks to move the update
-@e2e exclude spec first: no build yet, the build change adds the e2e test and drops this line
 - **GIVEN** Noorderwaard's window on Saturday 20 December 02.00 awaits agreement
 - **WHEN** a ticket from Sanne asking to move it is linked to the window
 - **THEN** the window reads `move-requested` with that ticket, and keeps 20 December until staff change it
