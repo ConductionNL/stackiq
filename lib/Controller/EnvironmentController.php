@@ -28,7 +28,7 @@ use Throwable;
  * Admin-only: which Nextcloud groups may see and edit client environments.
  * No NoAdminRequired attribute, so Nextcloud refuses every non-administrator.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
  */
 class EnvironmentController extends Controller {
 
@@ -54,7 +54,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function getStaffGroups(): JSONResponse {
 		$groups = $this->staff->groups();
@@ -70,7 +70,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function setStaffGroups(mixed $groups=null): JSONResponse {
 		try {

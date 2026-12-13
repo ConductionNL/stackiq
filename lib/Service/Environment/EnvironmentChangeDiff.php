@@ -21,7 +21,7 @@ namespace OCA\Stackiq\Service\Environment;
  * Pure: no I/O. A source that only reports "now" still yields a change log,
  * because the history is the difference between two reports (design.md D3).
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentChangeDiff {
 

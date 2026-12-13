@@ -11,7 +11,7 @@ use ReflectionMethod;
 /**
  * The client-environment-installation fragment, as the register import sees it.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-001-an-environment-is-recorded-with-its-client-address-kind-and-hosting
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-001-an-environment-is-recorded-with-its-client-address-kind-and-hosting
  */
 class ClientEnvironmentFragmentTest extends TestCase {
 
@@ -52,7 +52,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
 
 	/**
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
 	 */
 	public function testInUseNumbersOnlyNoContractedOnes(): void {
 		$props = $this->merged()['components']['schemas']['environment']['properties'];
@@ -74,7 +74,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	}//end testInUseNumbersOnlyNoContractedOnes()
 
 	/**
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function testBothSchemasStartAtAdministratorsOnly(): void {
 		$schemas = $this->merged()['components']['schemas'];

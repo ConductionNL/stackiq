@@ -25,7 +25,7 @@ use Throwable;
  * Writes the change events of one environment write, outside that write
  * (ADR-078, design.md D3). Tries three times, five minutes apart.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentEventsJob extends QueuedJob {
 

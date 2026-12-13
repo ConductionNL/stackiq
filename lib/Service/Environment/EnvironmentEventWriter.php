@@ -28,7 +28,7 @@ use Psr\Container\ContainerInterface;
  * Every event carries the client of its environment, set here from the stored
  * environment and never from a request (design.md D4).
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentEventWriter {
 
