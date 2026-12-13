@@ -91,3 +91,13 @@ removed the three malformed-body calls answer 500 and go red.
 | Route | Was | Now |
 |---|---|---|
 | `POST /api/settings/user-groups/{generic,organization-admin,super-user}` with `groups` not a list | 500 (TypeError from the typed service, not caught by `catch (\Exception)`) | 400 `{"success":false,"message":"groups must be a list of group names"}` |
+
+The same collection also covers `POST /api/settings/sync/config` and
+`POST /api/settings/general/config` (stored and read back, restored at the end).
+Run locally 13 Dec 2026: 29 of 29 assertions pass; with the controller guards removed
+the four malformed-body calls go red.
+
+| Route | Was | Now |
+|---|---|---|
+| `POST /api/settings/sync/config` with `syncTimeWindow` text or a list | 200, stored `abc` or the text `Array` | 400 `syncTimeWindow must be a number` |
+| `POST /api/settings/general/config` with `catalogLocation` a list | 500 (TypeError) | 400 `catalogLocation must be a string` |

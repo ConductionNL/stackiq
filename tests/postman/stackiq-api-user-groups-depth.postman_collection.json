@@ -2,7 +2,7 @@
  "info": {
   "_postman_id": "cccc8344-bf6e-4670-90fe-4c11bf0f99b7",
   "name": "Stackiq API: user-group settings, write and read back",
-  "description": "Success-path depth for the three role-group setters (generic, organization-admin, super-user): an admin write echoes the stored list, a read returns it, a malformed body (a string, not a list) is a 400 and changes nothing, and the original list is restored at the end so the instance is left as found.",
+  "description": "Success-path depth for the three role-group setters (generic, organization-admin, super-user): an admin write echoes the stored list, a read returns it, a malformed body (a string, not a list) is a 400 and changes nothing, and the original list is restored at the end so the instance is left as found. Also the sync window and general catalogue location settings: a valid write is stored and read back, a malformed one is a 400 that changes nothing.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "variable": [
@@ -29,6 +29,14 @@
   {
    "key": "orig_super_user",
    "value": "[]"
+  },
+  {
+   "key": "orig_sync",
+   "value": "10"
+  },
+  {
+   "key": "orig_catalog",
+   "value": ""
   }
  ],
  "item": [
@@ -1305,6 +1313,797 @@
          "pm.test('the original list is restored', function () {",
          "    pm.response.to.have.status(200);",
          "    pm.expect(pm.response.json().groups).to.eql(JSON.parse(pm.collectionVariables.get('orig_super_user')));",
+         "});"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sync config",
+   "item": [
+    {
+     "name": "GET sync config: remember the window",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with a config', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().success).to.equal(true);",
+         "    pm.collectionVariables.set('orig_sync', pm.response.json().config.syncTimeWindow);",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST sync config: a number is stored as a string",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"syncTimeWindow\": 30}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with success and the stored value', function () {",
+         "    pm.response.to.have.status(200);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(true);",
+         "    pm.expect(b.config.syncTimeWindow).to.equal('30');",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST sync config: text is a 400",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"syncTimeWindow\": \"abc\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 400 with success false and a message', function () {",
+         "    pm.response.to.have.status(400);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(false);",
+         "    pm.expect(b.message).to.be.a('string').and.not.empty;",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST sync config: a list is a 400, not the text Array",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"syncTimeWindow\": [\"x\"]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 400 with success false and a message', function () {",
+         "    pm.response.to.have.status(400);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(false);",
+         "    pm.expect(b.message).to.be.a('string').and.not.empty;",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET sync config: refused writes changed nothing",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the refused write changed nothing', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().config.syncTimeWindow).to.equal('30');",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST sync config: restore the window",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/sync/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "sync",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"syncTimeWindow\": \"{{orig_sync}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with success and the stored value', function () {",
+         "    pm.response.to.have.status(200);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(true);",
+         "    pm.expect(b.config.syncTimeWindow).to.equal(pm.collectionVariables.get('orig_sync'));",
+         "});"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "general config",
+   "item": [
+    {
+     "name": "GET general config: remember the location",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/general/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "general",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with a config', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().success).to.equal(true);",
+         "    pm.collectionVariables.set('orig_catalog', pm.response.json().config.catalogLocation);",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST general config: a string location is stored",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/general/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "general",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"catalogLocation\": \"/newman-depth\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with success and the stored value', function () {",
+         "    pm.response.to.have.status(200);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(true);",
+         "    pm.expect(b.config.catalogLocation).to.equal('/newman-depth');",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST general config: a list is a 400, not a 500",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/general/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "general",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"catalogLocation\": [\"a\"]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 400 with success false and a message', function () {",
+         "    pm.response.to.have.status(400);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(false);",
+         "    pm.expect(b.message).to.be.a('string').and.not.empty;",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET general config: the refused write changed nothing",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/general/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "general",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the refused write changed nothing', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().config.catalogLocation).to.equal('/newman-depth');",
+         "});"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST general config: restore the location",
+     "protocolProfileBehavior": {
+      "disableCookies": true
+     },
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "OCS-APIRequest",
+        "value": "true"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/index.php/apps/stackiq/api/settings/general/config",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "index.php",
+        "apps",
+        "stackiq",
+        "api",
+        "settings",
+        "general",
+        "config"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{admin_user}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{admin_password}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"catalogLocation\": \"{{orig_catalog}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('answers 200 with success and the stored value', function () {",
+         "    pm.response.to.have.status(200);",
+         "    const b = pm.response.json();",
+         "    pm.expect(b.success).to.equal(true);",
+         "    pm.expect(b.config.catalogLocation).to.equal(pm.collectionVariables.get('orig_catalog'));",
          "});"
         ]
        }

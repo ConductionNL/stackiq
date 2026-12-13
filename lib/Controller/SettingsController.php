@@ -617,6 +617,13 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 
+			if (isset($data['catalogLocation']) === true && is_string($data['catalogLocation']) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'catalogLocation must be a string'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
+
 			if (isset($data['catalogLocation']) === true) {
 				$this->settingsService->setCatalogLocation($data['catalogLocation']);
 			}
@@ -677,6 +684,13 @@ class SettingsController extends Controller {
 	public function updateSyncConfig(): JSONResponse {
 		try {
 			$data = $this->request->getParams();
+
+			if (isset($data['syncTimeWindow']) === true && is_numeric($data['syncTimeWindow']) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'syncTimeWindow must be a number'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
 
 			if (isset($data['syncTimeWindow']) === true) {
 				$this->config->setValueString($this->appName, 'syncTimeWindow', (string)$data['syncTimeWindow']);
