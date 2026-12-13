@@ -7775,6 +7775,148 @@
                 }
             }
         },
+        "/environments/report": {
+            "post": {
+                "operationId": "environment-report",
+                "summary": "A self-hosted environment reports its versions",
+                "description": "Sent by a self-hosted client's instance with its environment's report token as `Authorization: Bearer <token>`, without a Nextcloud session. The token is checked before the body is used; a token that matches none answers 401 and counts for Nextcloud's brute-force protection. Only the Nextcloud version and the apps (id, version, enabled) are kept; the environment is stamped with the report time and source self-report. At most one report per environment per hour.",
+                "tags": [
+                    "environments"
+                ],
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "nextcloudVersion",
+                                    "apps"
+                                ],
+                                "properties": {
+                                    "nextcloudVersion": {
+                                        "type": "string",
+                                        "example": "31.0.4"
+                                    },
+                                    "apps": {
+                                        "type": "array",
+                                        "maxItems": 500,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "version"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "default": true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "reportedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The report is malformed."
+                    },
+                    "401": {
+                        "description": "The token matches no environment."
+                    },
+                    "409": {
+                        "description": "The environment no longer takes reports (not self-hosted)."
+                    },
+                    "429": {
+                        "description": "The environment reported less than an hour ago."
+                    },
+                    "500": {
+                        "description": "The report could not be stored."
+                    }
+                }
+            }
+        },
+        "/environments/{id}/report-token": {
+            "post": {
+                "operationId": "environment-report-token",
+                "summary": "Issue a report token for a self-hosted environment",
+                "description": "Environment staff only. Creates a new token for the environment, replacing the earlier one; only its hash is stored, so the token is shown in this answer only.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "The environment uuid."
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The token.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller is not in the environment staff groups."
+                    },
+                    "404": {
+                        "description": "No readable self-hosted environment with this id."
+                    }
+                }
+            }
+        },
         "/environments/summary": {
             "get": {
                 "operationId": "environment-summary",

@@ -354,6 +354,9 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // environment-maintenance-windows REQ-MSR-007: release plan count and planning a release for several environments.
         ['name' => 'environment#releasePlan', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'GET'],
         ['name' => 'environment#planRelease', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'POST'],
+        // Self-hosted reports and their tokens (environment-status-feed REQ-ESF-004).
+        ['name' => 'environmentReport#report', 'url' => '/api/environments/report', 'verb' => 'POST'],
+        ['name' => 'environmentReport#issueToken', 'url' => '/api/environments/{id}/report-token', 'verb' => 'POST'],
         // Staff summary for launchpad (environment-status-feed REQ-ESF-007).
         ['name' => 'environmentSummary#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
         ['name' => 'environment#health', 'url' => '/api/environments/{id}/health', 'verb' => 'GET'],

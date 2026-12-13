@@ -95,3 +95,21 @@ When keepiq hands secrets over to a client, it asks stackiq which environments t
 ## In the client portal
 
 Portaliq reads six collections for the `client` audience: `clientEnvironments`, `clientEnvironmentChecks`, `clientEnvironmentAvailability`, `clientEnvironmentBackups`, `clientMaintenance` and `clientEnvironmentEvents`. Each is scoped on the row's `client` by the pipelinq client id of the signed-in person's portal account (`pipelinq.clientId`); a person without that id reads nothing. Only active and suspended environments are listed. The fields are a whitelist: the source reference, subscription and support contract stay with staff.
+
+## Self-hosted reports
+
+A client that runs Nextcloud itself can report its versions. Staff issue a token for the environment (only self-hosted environments take one):
+
+```
+POST /index.php/apps/stackiq/api/environments/{id}/report-token
+```
+
+The answer holds the token once; stackiq keeps only a hash of it, and a new token replaces the old one. The client's instance then posts, without a Nextcloud session:
+
+```
+POST /index.php/apps/stackiq/api/environments/report
+Authorization: Bearer <token>
+{"nextcloudVersion": "31.0.4", "apps": [{"id": "pipelinq", "version": "1.5.2", "enabled": true}]}
+```
+
+Only the Nextcloud version and the apps are kept; anything else in the body is ignored, and the client, status and package stay as staff set them. A wrong token answers 401 and counts for Nextcloud's brute-force protection. One report per environment per hour is accepted (a second answers 429); a report older than 8 days reads as stale.
