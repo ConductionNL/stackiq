@@ -3062,6 +3062,12 @@
         "Open incident": "Open incident",
         "The incident event of the current outage (uuid); set by stackiq, empty when there is none.": "The incident event of the current outage (uuid); set by stackiq, empty when there is none.",
         "Duration (minutes)": "Duration (minutes)",
-        "How long an incident lasted, in minutes; empty while it lasts.": "How long an incident lasted, in minutes; empty while it lasts."
+        "How long an incident lasted, in minutes; empty while it lasts.": "How long an incident lasted, in minutes; empty while it lasts.",
+        "Health": "Health",
+        "No checks reported yet": "No checks reported yet",
+        "No availability recorded yet": "No availability recorded yet",
+        "Back-ups": "Back-ups",
+        "Back-up runs": "Back-up runs",
+        "No back-up runs recorded yet": "No back-up runs recorded yet"
 }
 }

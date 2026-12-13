@@ -3123,6 +3123,12 @@
         "Open incident": "Lopende storing",
         "The incident event of the current outage (uuid); set by stackiq, empty when there is none.": "De storingsmelding van de huidige storing (uuid); door stackiq gezet, leeg als er geen is.",
         "Duration (minutes)": "Duur (minuten)",
-        "How long an incident lasted, in minutes; empty while it lasts.": "Hoe lang een storing duurde, in minuten; leeg zolang die duurt."
+        "How long an incident lasted, in minutes; empty while it lasts.": "Hoe lang een storing duurde, in minuten; leeg zolang die duurt.",
+        "Health": "Gezondheid",
+        "No checks reported yet": "Nog geen controles gemeld",
+        "No availability recorded yet": "Nog geen beschikbaarheid vastgelegd",
+        "Back-ups": "Back-ups",
+        "Back-up runs": "Back-ups gemaakt",
+        "No back-up runs recorded yet": "Nog geen back-ups vastgelegd"
 }
 }
