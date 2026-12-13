@@ -351,6 +351,9 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // client-environment-installation REQ-CEI-006: admin-only staff groups for environments.
         ['name' => 'environment#getStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'GET'],
         ['name' => 'environment#setStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'PUT'],
+        // environment-maintenance-windows REQ-MSR-007: release plan count and planning a release for several environments.
+        ['name' => 'environment#releasePlan', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'GET'],
+        ['name' => 'environment#planRelease', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'POST'],
         // The organisation sync's schedule, last run and running run (operations-sync-status-and-progress).
         ['name' => 'syncStatus#status', 'url' => '/api/sync/status', 'verb' => 'GET'],
 

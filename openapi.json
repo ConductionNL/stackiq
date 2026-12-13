@@ -7632,6 +7632,148 @@
                     }
                 }
             }
+        },
+        "/environments/release-plans/{release}": {
+            "get": {
+                "operationId": "environment-release-plan",
+                "summary": "How many active hosted environments have planned a release",
+                "description": "Counts active environments that are not self-hosted with a maintenance window of the release that is planned, in progress or completed, against all of them. Read with the caller's rights.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The release, for example 2026.12."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The count.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "release": {
+                                            "type": "string"
+                                        },
+                                        "planned": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The plan could not be read."
+                    }
+                }
+            },
+            "post": {
+                "operationId": "environment-plan-release",
+                "summary": "Plan a release for several environments",
+                "description": "Creates one planned maintenance window of the release on each named environment that has none yet. Written with the caller's rights.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The release, for example 2026.12."
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "environments",
+                                    "window"
+                                ],
+                                "properties": {
+                                    "environments": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "window": {
+                                        "type": "object",
+                                        "required": [
+                                            "title",
+                                            "startsAt",
+                                            "endsAt"
+                                        ],
+                                        "additionalProperties": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The windows created and the environments skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "skipped": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Incomplete input."
+                    },
+                    "403": {
+                        "description": "The caller may not create maintenance windows."
+                    },
+                    "500": {
+                        "description": "A window could not be written."
+                    }
+                }
+            }
         }
     },
     "components": {
