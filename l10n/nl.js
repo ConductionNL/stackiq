@@ -3010,7 +3010,13 @@ OC.L10N.register(
         "Back-up encrypted": "Back-up versleuteld",
         "Whether the copy is encrypted.": "Of de kopie versleuteld is.",
         "Restore target (hours)": "Hersteltijd (uren)",
-        "Within how many hours a restore is promised.": "Binnen hoeveel uur herstel is toegezegd."
+        "Within how many hours a restore is promised.": "Binnen hoeveel uur herstel is toegezegd.",
+        "Failing since": "Storing sinds",
+        "When the current run of failed results began; set by stackiq, empty when the check passes.": "Wanneer de huidige reeks mislukte uitkomsten begon; door stackiq gezet, leeg zodra de controle slaagt.",
+        "Open incident": "Lopende storing",
+        "The incident event of the current outage (uuid); set by stackiq, empty when there is none.": "De storingsmelding van de huidige storing (uuid); door stackiq gezet, leeg als er geen is.",
+        "Duration (minutes)": "Duur (minuten)",
+        "How long an incident lasted, in minutes; empty while it lasts.": "Hoe lang een storing duurde, in minuten; leeg zolang die duurt."
     },
     "nplurals=2; plural=(n != 1);"
 )

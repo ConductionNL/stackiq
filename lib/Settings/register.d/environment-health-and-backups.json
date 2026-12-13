@@ -1,5 +1,5 @@
 {
-  "$comment": "environment-health-and-backups (REQ-EHB-001, 003, 005, 006): the current check per environment and service, the availability per day and the back-up runs, plus the back-up policy on the environment. client is stamped from the environment and a row on a self-hosted environment is refused by EnvironmentHealthRowGuard. Authorization starts at administrators only; EnvironmentStaffGroups rewrites it with the environment schemas.",
+  "$comment": "environment-health-and-backups (REQ-EHB-001, 003, 005, 006): the current check per environment and service, the availability per day and the back-up runs, plus the back-up policy on the environment. client is stamped from the environment and a row on a self-hosted environment is refused by EnvironmentHealthRowGuard. Authorization starts at administrators only; EnvironmentStaffGroups rewrites it with the environment schemas. EnvironmentIncidentListener keeps failingSince and incidentEvent on a workplace check and writes the incident event with its duration (REQ-EHB-004).",
   "components": {
     "registers": {
       "stackiq": {
@@ -31,7 +31,7 @@
         "slug": "environmentCheck",
         "title": "Environment check",
         "description": "The current state of one service of a client environment. A new result replaces the stored one.",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "icon": "HeartPulse",
         "required": [
           "environment",
@@ -148,6 +148,21 @@
             "order": 8,
             "facetable": false,
             "minimum": 1
+          },
+          "failingSince": {
+            "type": "string",
+            "title": "Failing since",
+            "description": "When the current run of failed results began; set by stackiq, empty when the check passes.",
+            "order": 9,
+            "facetable": false,
+            "format": "date-time"
+          },
+          "incidentEvent": {
+            "type": "string",
+            "title": "Open incident",
+            "description": "The incident event of the current outage (uuid); set by stackiq, empty when there is none.",
+            "order": 10,
+            "facetable": false
           }
         }
       },
@@ -444,6 +459,19 @@
             "order": 44,
             "facetable": false,
             "minimum": 0
+          }
+        }
+      },
+      "environmentEvent": {
+        "version": "0.1.1",
+        "properties": {
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Duration (minutes)",
+            "description": "How long an incident lasted, in minutes; empty while it lasts.",
+            "order": 11,
+            "facetable": false
           }
         }
       }

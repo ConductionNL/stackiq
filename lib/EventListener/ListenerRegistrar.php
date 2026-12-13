@@ -125,6 +125,8 @@ final class ListenerRegistrar {
 		// A check, availability day or back-up run carries its environment's client; none on a self-hosted one (REQ-EHB-006).
 		$context->registerEventListener(ObjectCreatingEvent::class, EnvironmentHealthRowGuard::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class);
+		// Two failed workplace results open an incident event, a passing one closes it (REQ-EHB-004).
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentIncidentListener::class);
 		// A completed environment window writes maintenance-completed into the change log (REQ-MSR-008).
 		$context->registerEventListener(ObjectUpdatedEvent::class, MaintenanceCompletedListener::class);
 
