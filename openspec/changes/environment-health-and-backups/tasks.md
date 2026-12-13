@@ -11,4 +11,5 @@
   - Built: `env-health`, `env-availability`, `env-backup-policy` and `env-backups` on the environment page (manifest config over CnObjectListWidget and the data widget). The stale state is answered by `GET /api/environments/{id}/health`; the page lists the stored checks. Live NC34 + PG16 + OR main 8742ea96: all four blocks render the seeded check, days, policy and the 3 November restore test.
 - [x] 6. i18n Dutch and English; docs `docs/features/client-environments.md` section health and back-ups.
   - Built: en + nl for the widget labels and the schema strings (`check:schema-l10n` at baseline 463); docs section Health and back-ups in `docs/features/client-environments.md`.
-- [ ] 7. Playwright per scenario; drop each `@e2e exclude` line as its test lands.
+- [x] 7. Playwright per scenario; drop each `@e2e exclude` line as its test lands.
+  - Built: `tests/e2e/spec-coverage/environment-health-and-backups.spec.ts` covers a passing workplace check (client stamped, row on the page), one outage in thirty days (99.88% through the health endpoint, row on the page), the policy as recorded, the last restore test and the refusal for a self-hosted environment. 5/5 green twice on NC34 + PG16 + OR main 8742ea96. The stale rule and the incident writer keep their `@e2e exclude` lines naming their unit tests.
