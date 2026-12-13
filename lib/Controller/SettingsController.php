@@ -2533,6 +2533,12 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 			$groups = $data['groups'] ?? [];
+			if (is_array($groups) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'groups must be a list of group names'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
 
 			// Delegate all business logic (including validation) to service.
 			$result = $this->roleGroupSettings->updateGenericUserGroups($groups);
@@ -2594,6 +2600,12 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 			$groups = $data['groups'] ?? [];
+			if (is_array($groups) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'groups must be a list of group names'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
 
 			// Delegate all business logic (including validation) to service.
 			$result = $this->roleGroupSettings->updateOrganizationAdminGroups($groups);
@@ -2655,6 +2667,12 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 			$groups = $data['groups'] ?? [];
+			if (is_array($groups) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'groups must be a list of group names'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
 
 			// Delegate all business logic (including validation) to service.
 			$result = $this->roleGroupSettings->updateSuperUserGroups($groups);
