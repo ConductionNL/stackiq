@@ -2984,6 +2984,27 @@
         "Self-hosted": "Self-hosted",
         "Use and sign-in": "Use and sign-in",
         "Recent changes": "Recent changes",
-        "No changes recorded yet": "No changes recorded yet"
+        "No changes recorded yet": "No changes recorded yet",
+        "Release": "Release",
+        "Downtime (minutes)": "Downtime (minutes)",
+        "Agreement": "Agreement",
+        "Plan maintenance": "Plan maintenance",
+        "No maintenance planned on this environment": "No maintenance planned on this environment",
+        "Runbook": "Runbook",
+        "On the test environment since": "On the test environment since",
+        "Agreed by": "Agreed by",
+        "Agreed at": "Agreed at",
+        "Ticket": "Ticket",
+        "The client environment the maintenance is on (uuid). Set for an environment window; empty for a product window.": "The client environment the maintenance is on (uuid). Set for an environment window; empty for a product window.",
+        "The release this maintenance belongs to, for example 2026.12.": "The release this maintenance belongs to, for example 2026.12.",
+        "What changes, per app or Nextcloud, from one version to the next.": "What changes, per app or Nextcloud, from one version to the next.",
+        "nextcloud, or the Nextcloud app id.": "nextcloud, or the Nextcloud app id.",
+        "How long the environment is unavailable, in minutes.": "How long the environment is unavailable, in minutes.",
+        "A link to the runbook for this maintenance.": "A link to the runbook for this maintenance.",
+        "The date the test environment received the same versions.": "The date the test environment received the same versions.",
+        "The client's answer: not asked, awaiting, agreed or move requested.": "The client's answer: not asked, awaiting, agreed or move requested.",
+        "Who agreed for the client.": "Who agreed for the client.",
+        "When the client agreed.": "When the client agreed.",
+        "The pipelinq ticket that carries the client's answer (uuid).": "The pipelinq ticket that carries the client's answer (uuid)."
     }
 }
