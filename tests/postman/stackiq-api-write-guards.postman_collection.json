@@ -7731,6 +7731,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -7948,6 +7949,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -8087,6 +8089,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -8373,6 +8376,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -8591,6 +8595,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -11721,6 +11726,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -11796,6 +11802,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -11938,6 +11945,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -12012,6 +12020,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -12673,6 +12682,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
@@ -12747,6 +12757,7 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
 									"});"
 								]
 							}
