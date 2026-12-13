@@ -91,3 +91,7 @@ Every source writes on its own interval, and each write stamps `lastReportedAt` 
 ## Environments offered to keepiq
 
 When keepiq hands secrets over to a client, it asks stackiq which environments that client has (`ClientEnvironmentsRequestedEvent`, in-process). Stackiq answers one row per environment of the client that is active or suspended: the environment's id and its address. Planned and retired environments, and environments without a client, are never offered. Without keepiq nothing changes.
+
+## In the client portal
+
+Portaliq reads six collections for the `client` audience: `clientEnvironments`, `clientEnvironmentChecks`, `clientEnvironmentAvailability`, `clientEnvironmentBackups`, `clientMaintenance` and `clientEnvironmentEvents`. Each is scoped on the row's `client` by the pipelinq client id of the signed-in person's portal account (`pipelinq.clientId`); a person without that id reads nothing. Only active and suspended environments are listed. The fields are a whitelist: the source reference, subscription and support contract stay with staff.
