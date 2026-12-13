@@ -30,6 +30,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\ContactpersonenController;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
@@ -257,6 +258,24 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 			$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData(), $action);
 		}
 	}//end testAThrownNotFoundAnswers404OnEveryAccountAction()
+
+	/**
+	 * A contact person without a user account cannot be disabled or enabled: 409, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAContactWithoutAccountAnswers409OnDisableAndEnable(): void {
+		$this->signIn(admin: true);
+		$noAccount = new ContactPersonWithoutAccountException('No username found for contactpersoon');
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($noAccount);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($noAccount);
+
+		foreach (['disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-1');
+			$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'This contact person has no user account'], $response->getData(), $action);
+		}
+	}//end testAContactWithoutAccountAnswers409OnDisableAndEnable()
 
 	/**
 	 * A contact person that already has an account is refused with 400.

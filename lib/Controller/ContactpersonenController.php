@@ -28,6 +28,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\OrganisationService;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
@@ -1467,6 +1468,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				],
 				Http::STATUS_NOT_FOUND
 			);
+		} catch (ContactPersonWithoutAccountException $e) {
+			// The contact exists but has no user account: nothing to disable.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'This contact person has no user account',
+				],
+				Http::STATUS_CONFLICT
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to disable user account',
@@ -1530,6 +1540,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					'message' => 'Contactpersoon not found',
 				],
 				Http::STATUS_NOT_FOUND
+			);
+		} catch (ContactPersonWithoutAccountException $e) {
+			// The contact exists but has no user account: nothing to enable.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'This contact person has no user account',
+				],
+				Http::STATUS_CONFLICT
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(

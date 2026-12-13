@@ -8765,6 +8765,199 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "POST /api/contactpersonen/{contactPersonId}/disable (admin, contact without account)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/contactpersonen/{{no_account_contact_id}}/disable",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"contactpersonen",
+								"{{no_account_contact_id}}",
+								"disable"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Seed a contact person without a username through OpenRegister (admin).",
+									"pm.sendRequest({",
+									"    url: pm.variables.replaceIn('{{base_url}}/index.php/apps/openregister/api/objects/stackiq/contactPerson'),",
+									"    method: 'POST',",
+									"    header: {",
+									"        'OCS-APIRequest': 'true',",
+									"        'Content-Type': 'application/json',",
+									"        'Accept': 'application/json',",
+									"        'Authorization': 'Basic ' + btoa(pm.variables.get('admin_user') + ':' + pm.variables.get('admin_token')),",
+									"        'Cookie': ''",
+									"    },",
+									"    body: { mode: 'raw', raw: JSON.stringify({ voornaam: 'Noor', achternaam: 'Zonderaccount', email: 'noor.zonderaccount@example.nl' }) }",
+									"}, function (err, res) {",
+									"    const b = err ? {} : res.json();",
+									"    const id = b.id || (b['@self'] || {}).id || '';",
+									"    pm.collectionVariables.set('no_account_contact_id', id);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A contact person that exists but has no Nextcloud account: nothing to disable.",
+									"// The refusal is a 409 with the reason, not a 500 'Failed to disable user account'.",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/disable on a contact without account answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"the answer names the missing account and nothing else\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.success).to.eql(false);",
+									"    pm.expect(b.message).to.eql(\"This contact person has no user account\");",
+									"    pm.expect(b.status).to.eql(409);",
+									"    pm.expect(JSON.stringify(b)).to.not.include('Failed to');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/contactpersonen/{contactPersonId}/enable (admin, contact without account)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/contactpersonen/{{no_account_contact_id}}/enable",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"contactpersonen",
+								"{{no_account_contact_id}}",
+								"enable"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A contact person that exists but has no Nextcloud account: nothing to enable.",
+									"// The refusal is a 409 with the reason, not a 500 'Failed to enable user account'.",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/enable on a contact without account answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"the answer names the missing account and nothing else\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.success).to.eql(false);",
+									"    pm.expect(b.message).to.eql(\"This contact person has no user account\");",
+									"    pm.expect(b.status).to.eql(409);",
+									"    pm.expect(JSON.stringify(b)).to.not.include('Failed to');",
+									"});",
+									"// Remove the seeded contact person again.",
+									"pm.sendRequest({",
+									"    url: pm.variables.replaceIn('{{base_url}}/index.php/apps/openregister/api/objects/stackiq/contactPerson/{{no_account_contact_id}}'),",
+									"    method: 'DELETE',",
+									"    header: {",
+									"        'OCS-APIRequest': 'true',",
+									"        'Authorization': 'Basic ' + btoa(pm.variables.get('admin_user') + ':' + pm.variables.get('admin_token')),",
+									"        'Cookie': ''",
+									"    }",
+									"}, function () { pm.collectionVariables.unset('no_account_contact_id'); });"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
