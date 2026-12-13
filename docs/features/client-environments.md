@@ -64,3 +64,18 @@ When an environment is saved with a different app list or Nextcloud version, sta
 A report that names the same apps and versions writes nothing. The changes are written in the background, just after the save, and each carries the environment's client.
 
 Each installed app is linked to the application in the catalogue with the same Nextcloud app id. Fill in **Nextcloud app id** on an application (for example `dossiq`) to make the link.
+
+## Health and back-ups
+
+The environment's page shows four more blocks:
+
+- **Health**: one line per service (workplace, sign-in, mail, back-up, test environment, certificate) with its last result, a short text such as the response time, and when it was checked. A new result replaces the old one.
+- **Availability**: one line per day with the share of the day the workplace was up and the minutes it was down.
+- **Back-ups**: how often a back-up is made, how long back-ups are kept, where the copy is, whether it is encrypted and within how many hours a restore is promised. Fill these in on the environment itself.
+- **Back-up runs**: each back-up, database copy, copy to the second site and restore test, with its result and size.
+
+Checks, availability and back-up runs carry the environment's client by themselves. An environment the client runs itself (self-hosted) has none of them: stackiq refuses such a row.
+
+When the workplace check fails twice in a row, **Recent changes** gets a "Workplace outage" line from the first failure. When the check passes again, the same line gets its length, for example "Workplace outage, 50 minutes".
+
+`GET /index.php/apps/stackiq/api/environments/{id}/health?days=30` answers the environment's health in one call. A check whose last result is older than twice its expected interval comes back as `stale`, with the time of that last result, and never counts as passing. The availability over the period (ending yesterday) is the mean over the days that have a record; days without one are listed as unknown and do not count as up. The answer also holds the back-up policy, the last back-up run and the last restore test.

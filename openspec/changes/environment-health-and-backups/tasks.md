@@ -7,6 +7,8 @@
 - [ ] 3. Daily roll-up job from workplace results to `availabilityDay`, period mean on read (REQ-EHB-003). Test: same suite, the 50-minute case.
 - [x] 4. Deferred incident writer on consecutive failures and recovery (REQ-EHB-004).
   - Built: `IncidentTransition` (pure: first failure sets `failingSince`, the second opens an incident event with a fresh uuid, the first ok or warning closes it with its duration) applied by `EnvironmentIncidentListener` on updating workplace checks; the event goes through `EnvironmentEventsJob`, which now writes an event carrying a uuid in place. `environmentCheck` 0.1.1 (`failingSince`, `incidentEvent`, plain strings: OpenRegister rejects union types), `environmentEvent` 0.1.1 (`durationMinutes`). Test `tests/Unit/Service/Environment/IncidentTransitionTest.php`. Live NC34 + PG16 + OR main 8742ea96: ok 14.05, failed 14.10 and 14.15 open one incident from 14.10; a third failure opens none; ok at 15.00 turns the same event into 'Workplace outage, 50 minutes', duration 50, incident tone.
-- [ ] 5. Environment detail page: health, availability and back-up widgets on `CnDetailPage`.
-- [ ] 6. i18n Dutch and English; docs `docs/features/client-environments.md` section health and back-ups.
+- [x] 5. Environment detail page: health, availability and back-up widgets on `CnDetailPage`.
+  - Built: `env-health`, `env-availability`, `env-backup-policy` and `env-backups` on the environment page (manifest config over CnObjectListWidget and the data widget). The stale state is answered by `GET /api/environments/{id}/health`; the page lists the stored checks. Live NC34 + PG16 + OR main 8742ea96: all four blocks render the seeded check, days, policy and the 3 November restore test.
+- [x] 6. i18n Dutch and English; docs `docs/features/client-environments.md` section health and back-ups.
+  - Built: en + nl for the widget labels and the schema strings (`check:schema-l10n` at baseline 463); docs section Health and back-ups in `docs/features/client-environments.md`.
 - [ ] 7. Playwright per scenario; drop each `@e2e exclude` line as its test lands.
