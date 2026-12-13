@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
@@ -408,16 +409,23 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 		$service = $this->service();
 
 		$failures = [];
+		$classes  = [];
 		foreach (['missing', 'no-username', 'unknown-user'] as $id) {
 			try {
 				$service->enableUserForContactpersoon($id);
 				$failures[] = 'no exception';
 			} catch (\Exception $e) {
 				$failures[] = $e->getMessage();
+				$classes[]  = get_class($e);
 			}
 		}
 
 		$this->assertSame(['Contactpersoon not found', 'No username found for contactpersoon', 'User not found in Nextcloud'], $failures);
+		// Unknown id is not-found (404); a contact without account is its own refusal (409).
+		$this->assertSame(
+			[DoesNotExistException::class, ContactPersonWithoutAccountException::class, ContactPersonWithoutAccountException::class],
+			$classes
+		);
 		$this->assertCount(3, $this->messages('error'));
 	}//end testEnableRefusesWhatItCannotResolve()
 
@@ -446,6 +454,7 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 	public function testDisableWithoutUsernameThrows(): void {
 		$this->objectService->method('find')->willReturn($this->entity(['username' => '']));
 
+		$this->expectException(ContactPersonWithoutAccountException::class);
 		$this->expectExceptionMessage('No username found for contactpersoon');
 		$this->service()->disableUserForContactpersoon('cp-2');
 	}//end testDisableWithoutUsernameThrows()
@@ -482,16 +491,19 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 		$service = $this->service();
 
 		$failures = [];
+		$classes  = [];
 		foreach (['missing', 'unknown-user'] as $id) {
 			try {
 				$service->disableUserForContactpersoon($id);
 				$failures[] = 'no exception';
 			} catch (\Exception $e) {
 				$failures[] = $e->getMessage();
+				$classes[]  = get_class($e);
 			}
 		}
 
 		$this->assertSame(['Contactpersoon not found', 'User not found in Nextcloud'], $failures);
+		$this->assertSame([DoesNotExistException::class, ContactPersonWithoutAccountException::class], $classes);
 		$this->assertSame(
 			['ContactpersoonService: Failed to disable user for contactpersoon', 'ContactpersoonService: Failed to disable user for contactpersoon'],
 			$this->messages('error')
