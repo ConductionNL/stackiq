@@ -320,30 +320,49 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testBothAudiencesDeclareThePublicSoftwareCatalogue()
 
 	/**
-	 * The client audience reads its own environment data, each collection scoped on the pipelinq client claim.
+	 * The client audience reads its own environments and their rows, each scoped on
+	 * `client` by the pipelinq client id claim, planned and retired environments left
+	 * out, and every whitelisted field present on its schema.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-005-the-portal-reads-environment-data-scoped-to-the-client-of-the-signed-in-person
 	 *
 	 * @return void
 	 */
-	public function testTheClientAudienceReadsItsEnvironmentsScopedOnTheClientClaim(): void {
-		$manifest    = $this->provider->getContribution(['audience' => 'client']);
-		$collections = array_column($manifest['collections'], null, 'id');
-
+	public function testClientManifestIsScopedToTheClient(): void {
+		$manifest = $this->provider->getContribution(['audience' => 'client']);
+		$this->assertIsArray($manifest);
+		$ids = array_column($manifest['collections'], 'id');
 		$this->assertSame(
 			['clientEnvironments', 'clientEnvironmentChecks', 'clientEnvironmentAvailability', 'clientEnvironmentBackups', 'clientMaintenance', 'clientEnvironmentEvents'],
-			array_keys($collections)
+			$ids
 		);
-		foreach ($collections as $id => $collection) {
-			$this->assertSame('client', $collection['scopeField'], $id);
-			$this->assertSame('pipelinq.clientId', $collection['scopeClaim'], $id);
-			$this->assertNotEmpty($collection['fields'], $id . ' declares a field whitelist');
-			$this->assertNotContains('client', $collection['fields'], $id . ' does not project the scope');
-			$this->assertNotContains('sourceRef', $collection['fields'], $id);
-			$this->assertNotContains('subscription', $collection['fields'], $id);
+		$this->assertSame([], $manifest['actions']);
+
+		$properties = [];
+		foreach (glob(__DIR__.'/../../../lib/Settings/register.d/*.json') as $fragment) {
+			$decoded = json_decode((string) file_get_contents($fragment), true);
+			foreach (($decoded['components']['schemas'] ?? []) as $slug => $schema) {
+				$properties[$slug] = array_merge(($properties[$slug] ?? []), array_keys($schema['properties'] ?? []));
+			}
 		}
 
-		$this->assertSame(['status' => ['active', 'suspended']], $collections['clientEnvironments']['filter'], 'planned and retired environments are left out');
-		$this->assertSame([], $manifest['actions'], 'the portal never writes an environment');
-	}//end testTheClientAudienceReadsItsEnvironmentsScopedOnTheClientClaim()
+		foreach (($this->schemas['maintenanceWindow']['properties'] ?? []) as $name => $unused) {
+			$properties['maintenanceWindow'][] = $name;
+		}
+
+		foreach ($manifest['collections'] as $collection) {
+			$this->assertSame('client', $collection['scopeField'], $collection['id']);
+			$this->assertSame('pipelinq.clientId', $collection['scopeClaim'], $collection['id']);
+			$this->assertContains('client', $properties[$collection['schema']], $collection['id'].' rows must store client');
+			foreach ($collection['fields'] as $field) {
+				$this->assertContains($field, $properties[$collection['schema']], $collection['id'].'.'.$field.' is not on the schema');
+			}
+
+			foreach (['client', 'clientName', 'sourceRef', 'subscription', 'supportContract', 'organization'] as $hidden) {
+				$this->assertNotContains($hidden, $collection['fields'], $collection['id'].' must not expose '.$hidden);
+			}
+		}
+
+		$this->assertSame(['status' => ['active', 'suspended']], $manifest['collections'][0]['filter']);
+	}
 }

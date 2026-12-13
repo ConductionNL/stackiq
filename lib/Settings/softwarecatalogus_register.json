@@ -8999,7 +8999,7 @@
             "aanbod-beheerder"
           ],
           "read": [
-            {"group": "public", "crossOrganisation": true, "match": {"environment": {"$exists": false}}}
+            {"group": "public", "crossOrganisation": true}
           ],
           "update": [
             "software-catalog-admins",

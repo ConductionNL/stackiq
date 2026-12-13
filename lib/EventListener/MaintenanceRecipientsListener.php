@@ -31,7 +31,6 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob;
 use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
-use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -43,7 +42,6 @@ use Psr\Log\LoggerInterface;
  * @template-implements IEventListener<Event>
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
  */
 class MaintenanceRecipientsListener implements IEventListener {
 
@@ -98,8 +96,10 @@ class MaintenanceRecipientsListener implements IEventListener {
 			return;
 		}
 
-		// A window on one client environment is told through the portal and its ticket, not to usage owners (REQ-MSR-006).
-		if (MaintenanceRecipientService::isEnvironmentWindow(data: (array) $object->getObject()) === true) {
+		// An environment window belongs to one client: the portal and the ticket tell the
+		// client, so the usage owners of the product are not notified (REQ-MSR-006, design D2).
+		$environment = ($object->getObject()['environment'] ?? null);
+		if (is_string($environment) === true && $environment !== '') {
 			return;
 		}
 

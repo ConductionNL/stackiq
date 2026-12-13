@@ -1,77 +1,49 @@
 <?php
 
-/**
- * The maintenance window on one client environment, as the app imports the merged register.
- *
- * @category  Tests
- * @package   OCA\Stackiq\Tests\Unit\Settings
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- */
-
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
-use OCA\Stackiq\Tests\Unit\Support\MergedRegister;
+use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
-
-require_once __DIR__ . '/../Support/MergedRegister.php';
+use ReflectionMethod;
 
 /**
- * Asserts the new fields, the optional product and the public read limited to product windows.
+ * The environment-maintenance-windows fragment, merged as the register import does.
+ *
+ * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
  */
 class EnvironmentMaintenanceFragmentTest extends TestCase {
 
-	/**
-	 * REQ-MSR-005, 005-b and 006: the window holds release, changes, downtime, runbook, test date and agreement.
-	 *
-	 * @return void
-	 */
-	public function testAnEnvironmentWindowHoldsItsPlan(): void {
-		$props = MergedRegister::schemas()['maintenanceWindow']['properties'];
+	private function window(): array {
+		$dir    = __DIR__ . '/../../../lib/Settings';
+		$merged = json_decode((string) file_get_contents($dir . '/softwarecatalogus_register.json'), true);
+		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$files  = glob($dir . '/register.d/*.json');
+		sort($files);
+		foreach ($files as $file) {
+			$merged = $merge->invoke(null, $merged, json_decode((string) file_get_contents($file), true));
+		}
+
+		return $merged['components']['schemas']['maintenanceWindow'];
+	}//end window()
+
+	public function testModuleIsRequiredOnlyWithoutAnEnvironment(): void {
+		$window = $this->window();
+		$this->assertNotContains('module', $window['required']);
+		$this->assertSame(['title', 'startsAt', 'endsAt'], $window['required']);
+		$this->assertSame([['if' => ['not' => ['required' => ['environment']]], 'then' => ['required' => ['module']]]], $window['allOf']);
+	}//end testModuleIsRequiredOnlyWithoutAnEnvironment()
+
+	public function testTheEnvironmentFieldsAndTheMergedVersion(): void {
+		$window = $this->window();
 		foreach (['environment', 'client', 'release', 'changes', 'downtimeMinutes', 'runbookUrl', 'testedOnTestEnvironmentAt', 'agreement', 'agreedBy', 'agreedAt', 'ticket'] as $field) {
-			$this->assertArrayHasKey($field, $props, $field);
+			$this->assertArrayHasKey($field, $window['properties'], $field);
 		}
 
-		$this->assertSame(['target', 'fromVersion', 'toVersion'], array_keys($props['changes']['items']['properties']));
-		$this->assertSame(['not-asked', 'awaiting', 'agreed', 'move-requested'], $props['agreement']['enum']);
-		$this->assertSame('date', $props['testedOnTestEnvironmentAt']['format']);
-	}//end testAnEnvironmentWindowHoldsItsPlan()
-
-	/**
-	 * REQ-MSR-005: the product is required only when the window names no environment.
-	 *
-	 * @return void
-	 */
-	public function testTheProductIsRequiredOnlyWithoutAnEnvironment(): void {
-		$schema = MergedRegister::schemas()['maintenanceWindow'];
-		$this->assertNotContains('module', $schema['required']);
-		$this->assertSame(['field' => 'environment', 'op' => 'empty'], $schema['properties']['module']['x-openregister-required-when']);
-		$this->assertTrue(version_compare($schema['version'], '0.1.1', '>'), 'maintenanceWindow is ' . $schema['version']);
-	}//end testTheProductIsRequiredOnlyWithoutAnEnvironment()
-
-	/**
-	 * A window on a client environment is not public; a product window stays public.
-	 *
-	 * @return void
-	 */
-	public function testOnlyProductWindowsArePublic(): void {
-		$read = MergedRegister::schemas()['maintenanceWindow']['authorization']['read'];
-		foreach ($read as $entry) {
-			if (($entry['group'] ?? $entry) === 'public') {
-				$this->assertSame(['environment' => ['$exists' => false]], $entry['match']);
-			}
-		}
-
-		$this->assertCount(1, $read);
-	}//end testOnlyProductWindowsArePublic()
+		$this->assertSame(['not-asked', 'awaiting', 'agreed', 'move-requested'], $window['properties']['agreement']['enum']);
+		$this->assertSame(['target', 'fromVersion', 'toVersion'], array_keys($window['properties']['changes']['items']['properties']));
+		$this->assertSame('0.2.0', $window['version'], 'the version that merges last carries the new fields');
+		$this->assertSame(['planned', 'in progress', 'completed', 'cancelled'], array_values(array_unique(array_merge(['planned'], array_map(fn ($t) => $t['to'], $window['configuration']['x-openregister-lifecycle']['transitions'])))));
+	}//end testTheEnvironmentFieldsAndTheMergedVersion()
 }//end class

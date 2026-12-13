@@ -100,10 +100,10 @@ Vrij en open source onder de EUPL-licentie.
 		<job>OCA\Stackiq\BackgroundJob\ContractStatusJob</job>
 		<job>OCA\Stackiq\BackgroundJob\FederationSyncJob</job>
 		<job>OCA\Stackiq\BackgroundJob\EolSyncJob</job>
-		<job>OCA\Stackiq\BackgroundJob\EnvironmentStaffGroupsJob</job>
 		<job>OCA\Stackiq\BackgroundJob\RoleGrantSyncJob</job>
 		<job>OCA\Stackiq\BackgroundJob\AttestationOverdueJob</job>
 		<job>OCA\Stackiq\BackgroundJob\StandardsOverdueJob</job>
+		<job>OCA\Stackiq\BackgroundJob\AvailabilityRollupJob</job>
 	</background-jobs>
 
 	<repair-steps>
@@ -250,8 +250,6 @@ Vrij en open source onder de EUPL-licentie.
 			     existing schema, so an upgraded install can keep an unconditional public read
 			     on software reviews. This rewrites it to approved reviews only. -->
 			<step>OCA\Stackiq\Repair\RestoreReviewReadRule</step>
-			<!-- After the register import: the environment staff groups go back into the environment schemas' authorization. -->
-			<step>OCA\Stackiq\Repair\ApplyEnvironmentStaffGroups</step>
 			<step>OCA\Stackiq\Repair\MigrateContactsToNc</step>
 			<step>OCA\Stackiq\Repair\BackfillContractApprovalState</step>
 			<!-- bio-measures-shipped-and-not-met: existing compliance claims get result=meets after InitializeSettings imports the property. Idempotent. -->
@@ -385,8 +383,6 @@ Vrij en open source onder de EUPL-licentie.
 			     existing schema, so an upgraded install can keep an unconditional public read
 			     on software reviews. This rewrites it to approved reviews only. -->
 			<step>OCA\Stackiq\Repair\RestoreReviewReadRule</step>
-			<!-- After the register import: the environment staff groups go back into the environment schemas' authorization. -->
-			<step>OCA\Stackiq\Repair\ApplyEnvironmentStaffGroups</step>
 			<!-- A fresh install seeds the CMDB import packs too; see <post-migration> above. -->
 			<step>OCA\Stackiq\Repair\SeedCmdbImportPacks</step>
 			<!-- An app-id rename presents as a fresh install; seed the role groups here too. -->
@@ -405,6 +401,8 @@ Vrij en open source onder de EUPL-licentie.
 		     organisation sync leaves an organisatie unlinked when another
 		     organisation already has its name; only an administrator links them. -->
 		<command>OCA\Stackiq\Command\OrganisationLinkCommand</command>
+		<!-- Issue a report token for a self-hosted client environment; shown once. -->
+		<command>OCA\Stackiq\Command\EnvironmentReportTokenCommand</command>
 		<!-- Back-fill the GEMMA standard links an import before the link fix
 		     saved without. Writes only link properties that differ; a second run
 		     writes nothing. dry-run reports without writing. -->

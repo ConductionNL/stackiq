@@ -29,6 +29,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
@@ -1382,21 +1383,21 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				_multitenancy: false
 			);
 			if ($contactObject === null) {
-				throw new \Exception('Contactpersoon not found');
+				throw new DoesNotExistException('Contactpersoon not found');
 			}
 
 			$contactData = $contactObject->getObject();
 			$username = ($contactData['username'] ?? null);
 
 			if (empty($username) === true) {
-				throw new \Exception('No username found for contactpersoon');
+				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
 			}
 
 			$userManager = $this->container->get('OCP\IUserManager');
 			$user = $userManager->get($username);
 
 			if ($user === null) {
-				throw new \Exception('User not found in Nextcloud');
+				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
 			}
 
 			// Enable the user.
@@ -1452,21 +1453,21 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				_multitenancy: false
 			);
 			if ($contactObject === null) {
-				throw new \Exception('Contactpersoon not found');
+				throw new DoesNotExistException('Contactpersoon not found');
 			}
 
 			$contactData = $contactObject->getObject();
 			$username = ($contactData['username'] ?? null);
 
 			if (empty($username) === true) {
-				throw new \Exception('No username found for contactpersoon');
+				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
 			}
 
 			$userManager = $this->container->get('OCP\IUserManager');
 			$user = $userManager->get($username);
 
 			if ($user === null) {
-				throw new \Exception('User not found in Nextcloud');
+				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
 			}
 
 			// Disable the user.

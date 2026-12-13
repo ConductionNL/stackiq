@@ -1,18 +1,13 @@
 <?php
 
 /**
- * Stackiq EnvironmentEventsJob
+ * Stackiq environment events job.
  *
- * @category  BackgroundJob
- * @package   OCA\Stackiq\BackgroundJob
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * @category BackgroundJob
+ * @package  OCA\Stackiq\BackgroundJob
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -21,87 +16,77 @@ namespace OCA\Stackiq\BackgroundJob;
 
 use OCA\Stackiq\Service\Environment\EnvironmentEventWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * One deferred write after an environment, a workplace check or an environment window changed.
+ * Writes the change events of one environment write, outside that write
+ * (ADR-078, design.md D3). Tries three times, five minutes apart.
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentEventsJob extends QueuedJob {
 
-	/**
-	 * An environment's inventory changed.
-	 */
-	public const INVENTORY = 'inventory';
+	public const MAX_ATTEMPTS = 3;
 
-	/**
-	 * A workplace check was written.
-	 */
-	public const WORKPLACE = 'workplace';
-
-	/**
-	 * An environment window was completed.
-	 */
-	public const WINDOW_COMPLETED = 'window-completed';
+	public const RETRY_DELAY = 300;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory           $time   The time factory.
-	 * @param EnvironmentEventWriter $writer The deferred writes.
-	 * @param LoggerInterface        $logger The logger.
+	 * @param ITimeFactory           $time    The clock.
+	 * @param EnvironmentEventWriter $writer  Writes the events.
+	 * @param IJobList               $jobList To schedule a retry.
+	 * @param LoggerInterface        $logger  The logger.
 	 */
 	public function __construct(
 		ITimeFactory $time,
 		private readonly EnvironmentEventWriter $writer,
+		private readonly IJobList $jobList,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
 	}//end __construct()
 
 	/**
-	 * Run the write the argument names.
+	 * Write the events named in the argument.
 	 *
-	 * @param mixed $argument `{kind, id, before?, occurredAt?}`.
+	 * @param mixed $argument {environment: uuid, client: ?uuid, events: list, attempt?: int}.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	protected function run($argument): void {
-		if (is_array($argument) === false || is_string($argument['id'] ?? null) === false) {
+		if (is_array($argument) === false
+			|| is_string($argument['environment'] ?? null) === false
+			|| is_array($argument['events'] ?? null) === false
+		) {
 			return;
 		}
 
-		try {
-			$this->dispatch(argument: $argument);
-		} catch (Throwable $e) {
-			$this->logger->error('EnvironmentEventsJob: the deferred write failed', ['kind' => ($argument['kind'] ?? null), 'id' => $argument['id'], 'error' => $e->getMessage()]);
+		$client = null;
+		if (is_string($argument['client'] ?? null) === true) {
+			$client = $argument['client'];
 		}
-	}//end run()
 
-	/**
-	 * Hand the argument to the writer.
-	 *
-	 * @param array<string, mixed> $argument The job argument.
-	 *
-	 * @return void
-	 */
-	private function dispatch(array $argument): void {
-		$before = (is_array($argument['before'] ?? null) === true) ? $argument['before'] : null;
-		switch ($argument['kind'] ?? '') {
-			case self::INVENTORY:
-				$this->writer->inventoryChanged(environmentId: $argument['id'], before: ($before ?? []), occurredAt: (string) ($argument['occurredAt'] ?? ''));
-				break;
-			case self::WORKPLACE:
-				$this->writer->workplaceResult(checkId: $argument['id'], before: $before);
-				break;
-			case self::WINDOW_COMPLETED:
-				$this->writer->windowCompleted(windowId: $argument['id']);
-				break;
-		}
-	}//end dispatch()
+		try {
+			$this->writer->write(
+				environment: $argument['environment'],
+				client: $client,
+				events: array_values($argument['events'])
+			);
+		} catch (Throwable $e) {
+			$attempt = (int) ($argument['attempt'] ?? 1);
+			$context = ['environment' => $argument['environment'], 'attempt' => $attempt, 'error' => $e->getMessage()];
+			if ($attempt >= self::MAX_ATTEMPTS) {
+				$this->logger->critical('EnvironmentEventsJob: gave up writing the environment events', $context);
+				return;
+			}
+
+			$this->logger->error('EnvironmentEventsJob: could not write the environment events; tried again later', $context);
+			$argument['attempt'] = ($attempt + 1);
+			$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
+		}//end try
+	}//end run()
 }//end class

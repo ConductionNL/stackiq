@@ -1,175 +1,179 @@
 <?php
 
 /**
- * Stackiq EnvironmentController
+ * Stackiq environment controller.
  *
- * @category  Controller
- * @package   OCA\Stackiq\Controller
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * @category Controller
+ * @package  OCA\Stackiq\Controller
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
  */
 
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Controller;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
-use OCA\Stackiq\Service\Environment\EnvironmentService;
-use OCA\Stackiq\Service\Environment\EnvironmentStaffAccess;
-use OCA\Stackiq\Settings\StackiqAdmin;
+use DateTimeImmutable;
+use OCA\Stackiq\Service\Environment\EnvironmentHealthService;
+use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
+use OCA\Stackiq\Service\Environment\ReleasePlanService;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
-use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
-use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUserSession;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
- * Staff endpoints on client environments: the summary launchpad reads, the release plan, the report token, and the staff-group setting.
+ * Admin-only: which Nextcloud groups may see and edit client environments.
+ * No NoAdminRequired attribute, so Nextcloud refuses every non-administrator.
  *
- * Every staff endpoint checks the staff groups before it reads anything.
- *
- * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-c-only-staff-read-the-summary
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
  */
 class EnvironmentController extends Controller {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest               $request      The request.
-	 * @param EnvironmentService     $environments The environment actions.
-	 * @param EnvironmentStaffAccess $staff        The staff groups.
-	 * @param IUserSession           $userSession  The user session.
+	 * @param IRequest               $request The request.
+	 * @param EnvironmentStaffGroups $staff   The setting.
+	 * @param LoggerInterface        $logger  The logger.
+	 * @param ReleasePlanService     $plans   The release plans.
+	 * @param EnvironmentHealthService $health The environment health.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly EnvironmentService $environments,
-		private readonly EnvironmentStaffAccess $staff,
-		private readonly IUserSession $userSession,
+		private readonly EnvironmentStaffGroups $staff,
+		private readonly LoggerInterface $logger,
+		private readonly ReleasePlanService $plans,
+		private readonly EnvironmentHealthService $health,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
 	/**
-	 * The summary of every client environment (launchpad's Conduction dashboard).
+	 * The configured staff groups.
 	 *
-	 * @return JSONResponse 403 for anyone outside the staff groups.
+	 * @return JSONResponse {groups: list<string>, administratorsOnly: bool}
 	 *
-	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
+	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
-	#[NoAdminRequired]
-	public function summary(): JSONResponse {
-		if ($this->staff->isStaff(user: $this->userSession->getUser()) === false) {
-			return self::forbidden();
-		}
-
-		return new JSONResponse($this->environments->summary(now: new DateTimeImmutable()));
-	}//end summary()
+	public function getStaffGroups(): JSONResponse {
+		$groups = $this->staff->groups();
+		return new JSONResponse(['groups' => $groups, 'administratorsOnly' => ($groups === [])]);
+	}//end getStaffGroups()
 
 	/**
-	 * The release plan of one release.
+	 * Save the staff groups and apply them to the environment schemas.
+	 *
+	 * @param mixed $groups The group ids; an empty list means administrators only.
+	 *
+	 * @return JSONResponse The saved groups, 400 for an invalid list, 500 when it could not be applied.
+	 *
+	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+	 */
+	public function setStaffGroups(mixed $groups=null): JSONResponse {
+		try {
+			$saved = $this->staff->save(groups: $groups);
+		} catch (InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (Throwable $e) {
+			$this->logger->error('EnvironmentController: could not save the staff groups', ['error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The staff groups could not be saved'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return new JSONResponse(['groups' => $saved['groups'], 'administratorsOnly' => ($saved['groups'] === []), 'schemas' => $saved['schemas']]);
+	}//end setStaffGroups()
+
+	/**
+	 * How many active hosted environments have planned a release: {release, planned, total}.
+	 * Read with the caller's rights, so outside the staff groups both numbers are 0.
 	 *
 	 * @param string $release The release, for example 2026.12.
 	 *
-	 * @return JSONResponse
+	 * @return JSONResponse The count.
 	 *
 	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
 	public function releasePlan(string $release): JSONResponse {
-		if ($this->staff->isStaff(user: $this->userSession->getUser()) === false) {
-			return self::forbidden();
+		try {
+			return new JSONResponse($this->plans->plan(release: $release));
+		} catch (Throwable $e) {
+			$this->logger->error('EnvironmentController: could not read the release plan', ['error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The release plan could not be read'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
-
-		return new JSONResponse($this->environments->releasePlan(release: trim($release)));
 	}//end releasePlan()
 
 	/**
-	 * Plan one release for several environments in one action.
+	 * Plan a release for several environments: one planned window each, skipping those that have one.
+	 * Written with the caller's rights, so only the environment staff groups can plan.
 	 *
-	 * @return JSONResponse 201 with the windows created, 400 for an incomplete plan.
+	 * @param string $release      The release.
+	 * @param mixed  $environments The environment ids.
+	 * @param mixed  $window       The window's fields (title, startsAt, endsAt, changes, downtimeMinutes, runbookUrl).
+	 *
+	 * @return JSONResponse {created, skipped}, 400 for incomplete input, 403 without the right to create windows, 500 when a write failed.
 	 *
 	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
-	public function planRelease(): JSONResponse {
-		if ($this->staff->isStaff(user: $this->userSession->getUser()) === false) {
-			return self::forbidden();
+	public function planRelease(string $release, mixed $environments=null, mixed $window=null): JSONResponse {
+		if (is_array($window) === false) {
+			return new JSONResponse(['error' => 'window must be an object'], Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
-			$result = $this->environments->planRelease(plan: $this->request->getParams());
+			return new JSONResponse($this->plans->planFor(release: $release, environments: $environments, window: $window), Http::STATUS_CREATED);
 		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(['status' => 'invalid', 'message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
-		}
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (Throwable $e) {
+			if (str_ends_with(get_class($e), 'NotAuthorizedException') === true) {
+				return new JSONResponse(['error' => 'You may not plan maintenance windows'], Http::STATUS_FORBIDDEN);
+			}
 
-		return new JSONResponse($result, Http::STATUS_CREATED);
+			$this->logger->error('EnvironmentController: could not plan the release', ['error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The release could not be planned'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
 	}//end planRelease()
 
 	/**
-	 * Issue the report token of one environment. Shown once; any earlier token stops working.
+	 * The health of one environment: its checks (stale past twice their interval), its availability over
+	 * the last days ending yesterday, and its back-up policy, last run and last restore test.
+	 * Read with the caller's rights.
 	 *
-	 * @param string $id The environment id.
+	 * @param string $id   The environment uuid.
+	 * @param mixed  $days The period in days, 1 to 366 (default 30).
 	 *
-	 * @return JSONResponse
+	 * @return JSONResponse {environment, checks, availability, backups}, 400 for a bad period, 404 when not readable.
 	 *
-	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	#[NoAdminRequired]
-	public function issueReportToken(string $id): JSONResponse {
-		if ($this->staff->isStaff(user: $this->userSession->getUser()) === false) {
-			return self::forbidden();
+	public function health(string $id, mixed $days=30): JSONResponse {
+		if (is_numeric($days) === false || (int) $days < 1 || (int) $days > 366) {
+			return new JSONResponse(['error' => 'days must be between 1 and 366'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$token = $this->environments->issueReportToken(environmentId: $id);
-		if ($token === null) {
-			return new JSONResponse(['status' => 'not_found'], Http::STATUS_NOT_FOUND);
+		try {
+			$health = $this->health->health(environment: $id, days: (int) $days, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->error('EnvironmentController: could not read the environment health', ['error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The environment health could not be read'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		return new JSONResponse(['token' => $token, 'endpoint' => '/index.php/apps/stackiq/api/environments/report'], Http::STATUS_CREATED);
-	}//end issueReportToken()
+		if ($health === null) {
+			return new JSONResponse(['error' => 'Environment not found'], Http::STATUS_NOT_FOUND);
+		}
 
-	/**
-	 * The staff groups.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
-	 */
-	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
-	public function staffGroups(): JSONResponse {
-		return new JSONResponse(['groups' => $this->staff->groups()]);
-	}//end staffGroups()
-
-	/**
-	 * Set the staff groups. An empty list means administrators only.
-	 *
-	 * @param array<int, mixed> $groups The group ids.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
-	 */
-	#[AuthorizedAdminSetting(settings: StackiqAdmin::class)]
-	public function saveStaffGroups(array $groups=[]): JSONResponse {
-		return new JSONResponse($this->staff->setGroups(groups: $groups));
-	}//end saveStaffGroups()
-
-	/**
-	 * The answer for anyone outside the staff groups.
-	 *
-	 * @return JSONResponse
-	 */
-	private static function forbidden(): JSONResponse {
-		return new JSONResponse(['status' => 'forbidden', 'message' => 'Only staff read client environments.'], Http::STATUS_FORBIDDEN);
-	}//end forbidden()
+		return new JSONResponse($health);
+	}//end health()
 }//end class

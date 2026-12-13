@@ -36,10 +36,13 @@ use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
+use OCA\Stackiq\EventListener\EnvironmentChangeListener;
+use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
+use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
+use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
+use OCA\Stackiq\EventListener\EnvironmentIncidentListener;
+use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
-use OCA\Stackiq\EventListener\ClientEnvironmentsListener;
-use OCA\Stackiq\EventListener\EnvironmentEventsListener;
-use OCA\Stackiq\EventListener\EnvironmentRowGuard;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
 use OCA\Stackiq\EventListener\ModuleComponentListener;
 use OCA\Stackiq\EventListener\ModuleRegistrationSubscriber;
@@ -92,7 +95,7 @@ final class ListenerRegistrarTest extends TestCase {
 		$pairs = array_values(
 			array_filter(
 				$this->registered(),
-				static fn (array $pair): bool => in_array($pair[1], [DecisionConcludedListener::class, ClientEnvironmentsListener::class], true) === false
+				static fn (array $pair): bool => $pair[1] !== DecisionConcludedListener::class
 			)
 		);
 
@@ -121,6 +124,15 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatingEvent::class, UsageProviderListener::class],
 				[ObjectUpdatedEvent::class, ModuleRegistrationSubscriber::class],
 				[ObjectCreatedEvent::class, MaintenanceRecipientsListener::class],
+				[ObjectCreatingEvent::class, MaintenanceEnvironmentClientListener::class],
+				[ObjectUpdatingEvent::class, MaintenanceEnvironmentClientListener::class],
+				[ObjectCreatingEvent::class, EnvironmentHealthRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentIncidentListener::class],
+				[ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class],
+				[ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class],
+				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
+				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],
 				[ObjectCreatedEvent::class, ModuleVersionPublicationListener::class],
 				[ObjectUpdatedEvent::class, ModuleVersionPublicationListener::class],
@@ -129,10 +141,6 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, AttestationCorrectionListener::class],
 				[UserChangedEvent::class, UserChangedContactSyncListener::class],
-				[ObjectCreatingEvent::class, EnvironmentRowGuard::class],
-				[ObjectUpdatingEvent::class, EnvironmentRowGuard::class],
-				[ObjectCreatedEvent::class, EnvironmentEventsListener::class],
-				[ObjectUpdatedEvent::class, EnvironmentEventsListener::class],
 			],
 			$pairs
 		);

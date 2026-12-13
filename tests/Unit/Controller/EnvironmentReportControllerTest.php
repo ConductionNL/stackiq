@@ -1,200 +1,206 @@
 <?php
 
-/**
- * The token-guarded report endpoint.
- *
- * @category  Tests
- * @package   OCA\Stackiq\Tests\Unit\Controller
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- */
-
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
+use InvalidArgumentException;
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Controller\EnvironmentReportController;
-use OCA\Stackiq\Service\Environment\EnvironmentService;
-use OCA\Stackiq\Service\Environment\ReportTokens;
-use OCA\Stackiq\Tests\Unit\Support\FakeEnvironmentRecords;
-use OCP\AppFramework\Http;
+use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\IAppConfig;
-use OCP\ICache;
-use OCP\ICacheFactory;
 use OCP\IRequest;
-use OCP\Security\Bruteforce\IThrottler;
-use OCP\Security\IHasher;
-use OCP\Security\ISecureRandom;
+use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
-
-require_once __DIR__ . '/../Support/FakeEnvironmentRecords.php';
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
- * REQ-ESF-004 and REQ-ESF-004-b.
+ * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
  */
 class EnvironmentReportControllerTest extends TestCase {
 
-	private const VELDHUIS = '5b2c0f4e-1111-4a9b-8c1d-9f0e1a2b3c4d';
+	private const VELDHUIS = '0d9e4c1a-7b2f-4c3d-9e8f-1a2b3c4d5e6f';
 
-	/**
-	 * The records.
-	 *
-	 * @var FakeEnvironmentRecords
-	 */
-	private FakeEnvironmentRecords $records;
-
-	/**
-	 * The app config values.
-	 *
-	 * @var array<string, string>
-	 */
+	/** @var array<string, mixed> */
 	private array $config = [];
 
-	/**
-	 * The refused attempts registered.
-	 *
-	 * @var integer
-	 */
-	private int $attempts = 0;
+	/** @var list<array<string, mixed>> */
+	private array $saved = [];
 
-	/**
-	 * Whether the request body was read.
-	 *
-	 * @var boolean
-	 */
-	private bool $bodyRead = false;
+	/** @var array<string, mixed> */
+	private array $environment = [];
 
-	/**
-	 * Veldhuis's environment.
-	 *
-	 * @return void
-	 */
-	protected function setUp(): void {
-		$this->records = new FakeEnvironmentRecords();
-		$this->records->put('environment', self::VELDHUIS, ['host' => 'cloud.veldhuis.nl', 'kind' => 'self-hosted', 'status' => 'active', 'client' => 'client-veldhuis', 'hostingParty' => null]);
-	}//end setUp()
-
-	/**
-	 * The token service over an in-memory app config and a plain hasher.
-	 *
-	 * @return ReportTokens
-	 */
-	private function tokens(): ReportTokens {
+	private function appConfig(): IAppConfig {
 		$config = $this->createMock(IAppConfig::class);
-		$config->method('setValueString')->willReturnCallback(function (string $app, string $key, string $value): bool {
-			$this->config[$key] = $value;
+		$config->method('getValueString')->willReturnCallback(fn (string $a, string $k, string $d = ''): string => (string) ($this->config[$k] ?? $d));
+		$config->method('getValueInt')->willReturnCallback(fn (string $a, string $k, int $d = 0): int => (int) ($this->config[$k] ?? $d));
+		$config->method('setValueString')->willReturnCallback(function (string $a, string $k, string $v): bool {
+			$this->config[$k] = $v;
 			return true;
 		});
-		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default));
-		$hasher = $this->createMock(IHasher::class);
-		$hasher->method('hash')->willReturnCallback(static fn (string $secret): string => 'h:' . hash('sha256', $secret));
-		$hasher->method('verify')->willReturnCallback(static fn (string $secret, string $hash): bool => hash_equals($hash, 'h:' . hash('sha256', $secret)));
-		$random = $this->createMock(ISecureRandom::class);
-		$random->method('generate')->willReturn(str_repeat('a', 48));
-		return new ReportTokens($config, $hasher, $random);
-	}//end tokens()
+		$config->method('setValueInt')->willReturnCallback(function (string $a, string $k, int $v): bool {
+			$this->config[$k] = $v;
+			return true;
+		});
 
-	/**
-	 * The controller for a request with this authorization header and body.
-	 *
-	 * @param ReportTokens         $tokens The tokens.
-	 * @param string               $header The authorization header.
-	 * @param array<string, mixed> $body   The body.
-	 *
-	 * @return EnvironmentReportController
-	 */
-	private function controller(ReportTokens $tokens, string $header, array $body): EnvironmentReportController {
+		return $config;
+	}//end appConfig()
+
+	private function service(): EnvironmentReportService {
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('find')->willReturnCallback(function () {
+			if ($this->environment === []) {
+				return null;
+			}
+
+			$entity = $this->createMock(ObjectEntityInterface::class);
+			$entity->method('getObject')->willReturn($this->environment);
+			return $entity;
+		});
+		$objects->method('saveObject')->willReturnCallback(function (array $object) {
+			$this->saved[] = $object;
+			return $this->createMock(ObjectEntityInterface::class);
+		});
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+
+		return new EnvironmentReportService($container, $this->appConfig());
+	}//end service()
+
+	private function controller(string $authorization, array $params, ?string $uid = null, bool $staff = false, ?EnvironmentReportService $service = null): EnvironmentReportController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getHeader')->willReturn($header);
-		$request->method('getRemoteAddress')->willReturn('203.0.113.7');
-		$request->method('getParams')->willReturnCallback(function () use ($body): array {
-			$this->bodyRead = true;
-			return $body;
-		});
-		$throttler = $this->createMock(IThrottler::class);
-		$throttler->method('registerAttempt')->willReturnCallback(function (): void {
-			$this->attempts++;
-		});
-		$cache = $this->createMock(ICache::class);
-		$caches = $this->createMock(ICacheFactory::class);
-		$caches->method('createDistributed')->willReturn($cache);
+		$request->method('getHeader')->willReturnCallback(static fn (string $name): string => ($name === 'Authorization' ? $authorization : ''));
+		$request->method('getParam')->willReturnCallback(static fn (string $name) => ($params[$name] ?? null));
+		$session = $this->createMock(IUserSession::class);
+		$user    = null;
+		if ($uid !== null) {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+		}
 
-		return new EnvironmentReportController($request, $tokens, new EnvironmentService($this->records, $tokens), $throttler, $caches, new NullLogger());
+		$session->method('getUser')->willReturn($user);
+		$groups = $this->createMock(EnvironmentStaffGroups::class);
+		$groups->method('isStaff')->willReturn($staff);
+
+		return new EnvironmentReportController($request, ($service ?? $this->service()), $groups, $session, $this->createMock(LoggerInterface::class));
 	}//end controller()
 
-	/**
-	 * Scenario "Veldhuis reports": the versions and the report time, nothing else.
-	 *
-	 * @return void
-	 */
+	private function issue(): string {
+		$this->environment = ['host' => 'cloud.veldhuis.nl', 'kind' => 'self-hosted', 'status' => 'active', 'client' => 'c-vh', 'apps' => [['appId' => 'pipelinq', 'name' => 'Pipelinq', 'installedVersion' => '1.5.1', 'enabled' => true, 'firstSeenAt' => '2026-01-02T10:00:00+00:00']]];
+		$response          = $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS);
+		$this->assertSame(201, $response->getStatus());
+
+		return $response->getData()['token'];
+	}//end issue()
+
 	public function testVeldhuisReports(): void {
-		$tokens = $this->tokens();
-		$token  = $tokens->issue(environmentId: self::VELDHUIS);
-		$this->assertStringNotContainsString(substr($token, 37), implode('', $this->config), 'the secret is stored hashed only');
+		$token = $this->issue();
+		$this->assertStringStartsWith(self::VELDHUIS.'.', $token);
+		$this->assertStringNotContainsString(substr($token, 37), implode(' ', array_map('strval', $this->config)), 'only a hash is stored');
 
-		$response = $this->controller($tokens, 'Bearer ' . $token, ['nextcloudVersion' => '31.0.4', 'apps' => [['id' => 'pipelinq', 'version' => '1.5.2', 'enabled' => true]], 'hostingParty' => 'Forged'])->report();
+		$response = $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => [['id' => 'pipelinq', 'version' => '1.5.2', 'enabled' => true]], 'client' => 'other', 'status' => 'retired'])->report();
 
-		$this->assertSame(Http::STATUS_ACCEPTED, $response->getStatus());
-		$stored = $this->records->find('environment', self::VELDHUIS);
-		$this->assertSame('31.0.4', $stored['nextcloudVersion']);
-		$this->assertSame([['appId' => 'pipelinq', 'installedVersion' => '1.5.2', 'enabled' => true]], $stored['apps']);
-		$this->assertSame('self-report', $stored['reportSource']);
-		$this->assertNotEmpty($stored['lastReportedAt']);
-		$this->assertNull($stored['hostingParty'], 'a report writes only the whitelisted fields');
+		$this->assertSame(200, $response->getStatus());
+		$this->assertCount(1, $this->saved);
+		$saved = $this->saved[0];
+		$this->assertSame('31.0.4', $saved['nextcloudVersion']);
+		$this->assertSame([['appId' => 'pipelinq', 'installedVersion' => '1.5.2', 'enabled' => true, 'name' => 'Pipelinq', 'firstSeenAt' => '2026-01-02T10:00:00+00:00']], $saved['apps']);
+		$this->assertSame('self-report', $saved['reportSource']);
+		$this->assertSame($response->getData()['reportedAt'], $saved['lastReportedAt']);
+		$this->assertSame('c-vh', $saved['client'], 'a report never writes what staff own');
+		$this->assertSame('active', $saved['status']);
 	}//end testVeldhuisReports()
 
 	/**
-	 * Scenario "A wrong token changes nothing": 401, nothing stored, the body unread, the failure counted.
-	 *
-	 * @return void
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
 	public function testAWrongTokenChangesNothing(): void {
-		$tokens = $this->tokens();
-		$tokens->issue(environmentId: self::VELDHUIS);
-		$before = $this->records->rows;
-
-		foreach (['Bearer ' . self::VELDHUIS . '.' . str_repeat('b', 48), 'Bearer nonsense', ''] as $header) {
-			$response = $this->controller($tokens, $header, ['nextcloudVersion' => '1.0.0'])->report();
-			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$token = $this->issue();
+		foreach (['Bearer '.substr($token, 0, -1).'x', 'Bearer '.self::VELDHUIS.'.short', 'Bearer nonsense', '', 'Basic '.$token] as $header) {
+			$response = $this->controller($header, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report();
+			$this->assertSame(401, $response->getStatus(), $header);
+			$this->assertTrue($response->isThrottled(), 'the failure counts for brute-force protection');
 		}
 
-		$this->assertSame($before, $this->records->rows);
-		$this->assertFalse($this->bodyRead, 'the token is checked before the body is read');
-		$this->assertSame(3, $this->attempts);
+		$this->assertSame([], $this->saved);
 	}//end testAWrongTokenChangesNothing()
 
-	/**
-	 * A malformed report is refused with 400 and stores nothing.
-	 *
-	 * @return void
-	 */
+	public function testTheBodyIsNotReadBeforeTheToken(): void {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getHeader')->willReturn('Bearer nope');
+		$request->expects($this->never())->method('getParam');
+		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame(401, $controller->report()->getStatus());
+	}//end testTheBodyIsNotReadBeforeTheToken()
+
+	public function testASecondReportWithinTheHourIsRefused(): void {
+		$token = $this->issue();
+		$body  = ['nextcloudVersion' => '31.0.4', 'apps' => []];
+
+		$this->assertSame(200, $this->controller('Bearer '.$token, $body)->report()->getStatus());
+		$this->assertSame(429, $this->controller('Bearer '.$token, $body)->report()->getStatus());
+		$this->assertCount(1, $this->saved);
+	}//end testASecondReportWithinTheHourIsRefused()
+
 	public function testAMalformedReportIsRefused(): void {
-		$tokens = $this->tokens();
-		$token  = $tokens->issue(environmentId: self::VELDHUIS);
-		$before = $this->records->rows;
+		$token = $this->issue();
+		foreach ([
+			['apps' => []],
+			['nextcloudVersion' => 'latest', 'apps' => []],
+			['nextcloudVersion' => '31.0.4', 'apps' => 'pipelinq'],
+			['nextcloudVersion' => '31.0.4', 'apps' => [['id' => 'pipelinq']]],
+			['nextcloudVersion' => '31.0.4', 'apps' => [['id' => '../etc', 'version' => '1.0']]],
+			['nextcloudVersion' => '31.0.4', 'apps' => [['id' => 'pipelinq', 'version' => '1.0', 'enabled' => 'yes']]],
+		] as $body) {
+			$this->assertSame(400, $this->controller('Bearer '.$token, $body)->report()->getStatus(), json_encode($body));
+		}
 
-		$response = $this->controller($tokens, 'Bearer ' . $token, ['apps' => 'everything'])->report();
-
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame($before, $this->records->rows);
+		$this->assertSame([], $this->saved);
 	}//end testAMalformedReportIsRefused()
 
-	/**
-	 * The bearer header is parsed strictly.
-	 *
-	 * @return void
-	 */
-	public function testBearer(): void {
-		$this->assertSame('abc.def', EnvironmentReportController::bearer(header: 'Bearer abc.def'));
-		$this->assertSame('', EnvironmentReportController::bearer(header: 'Basic abc'));
-	}//end testBearer()
+	public function testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport(): void {
+		$token                     = $this->issue();
+		$this->environment['kind'] = 'instance';
+
+		$this->assertSame(409, $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
+		$this->assertSame([], $this->saved);
+	}//end testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport()
+
+	public function testOnlyStaffIssueATokenAndOnlyForSelfHosted(): void {
+		$this->environment = ['kind' => 'self-hosted'];
+		$this->assertSame(403, $this->controller('', [], 'henk', false)->issueToken(self::VELDHUIS)->getStatus());
+		$this->assertSame(403, $this->controller('', [], null, true)->issueToken(self::VELDHUIS)->getStatus());
+
+		$this->environment = ['kind' => 'instance'];
+		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getStatus());
+		$this->environment = [];
+		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getStatus());
+		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken('not-a-uuid')->getStatus());
+		$this->assertSame([], $this->config);
+	}//end testOnlyStaffIssueATokenAndOnlyForSelfHosted()
+
+	public function testANewTokenReplacesTheOld(): void {
+		$first  = $this->issue();
+		$second = $this->issue();
+
+		$this->assertSame(401, $this->controller('Bearer '.$first, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
+		$this->assertSame(200, $this->controller('Bearer '.$second, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
+	}//end testANewTokenReplacesTheOld()
+
+	public function testCleanKeepsOnlyTheAllowedFields(): void {
+		$clean = EnvironmentReportService::clean('31.0.4', [['id' => 'dossiq', 'version' => '0.4.2', 'enabled' => false, 'secret' => 'x'], ['id' => 'files', 'version' => '2.0.0']]);
+
+		$this->assertSame(
+			['nextcloudVersion' => '31.0.4', 'apps' => [['appId' => 'dossiq', 'installedVersion' => '0.4.2', 'enabled' => false], ['appId' => 'files', 'installedVersion' => '2.0.0', 'enabled' => true]]],
+			$clean
+		);
+
+		$this->expectException(InvalidArgumentException::class);
+		EnvironmentReportService::clean('31.0.4', ['a' => ['id' => 'x', 'version' => '1']]);
+	}//end testCleanKeepsOnlyTheAllowedFields()
 }//end class

@@ -36,6 +36,7 @@ let owner = ''
 let participant = ''
 let outsider = ''
 let usage = ''
+let previousActive = ''
 
 /**
  * Create a non-admin gebruik-beheerder whose account belongs to an organisation.
@@ -106,6 +107,18 @@ test.beforeAll(async () => {
 	// which the organisation sync makes from the Active ones.
 	const synced = await admin.post('/index.php/apps/stackiq/api/settings/sync')
 	expect(synced.ok(), `organisation sync: ${synced.status()} ${await synced.text()}`).toBeTruthy()
+	// The usage belongs to its owner's organisation (`@self.organisation`), as a
+	// usage the owner records does: created while the owner is the administrator's active
+	// organisation. Seeded in the administrator's own organisation instead, it would
+	// not be another organisation's row for the participant at all.
+	const me = await admin.get('/index.php/apps/stackiq/api/me')
+	if (me.ok()) {
+		previousActive = (await me.json())?.organisations?.active?.uuid ?? ''
+	}
+	const joinedOwner = await admin.post(`/index.php/apps/openregister/api/organisations/${owner}/join`, { data: {} })
+	expect(joinedOwner.ok() || joinedOwner.status() === 409, `admin joins the owner: ${joinedOwner.status()}`).toBeTruthy()
+	const active = await admin.post(`/index.php/apps/openregister/api/organisations/${owner}/set-active`, { data: {} })
+	expect(active.ok(), `set-active owner: ${active.status()} ${await active.text()}`).toBeTruthy()
 	usage = await seed(config.gebruik_schema, { module, consumer: owner, participants: [participant] })
 })
 
@@ -116,14 +129,14 @@ test.afterAll(async () => {
 	for (const userId of users) {
 		await admin.delete(`/ocs/v2.php/cloud/users/${userId}?format=json`)
 	}
+	if (previousActive !== '') {
+		await admin.post(`/index.php/apps/openregister/api/organisations/${previousActive}/set-active`, { data: {} })
+	}
 	await admin.dispose()
 })
 
-// Not anchored: for a participant the Shared cell shows the owner's uuid, not
-// its name. SharedUsageCell's owner lookup (objectStore.fetchObject on
-// 'organization') sends no request for a non-admin, although the owner
-// organisation is published and readable through the API.
-test.fixme('a participant finds the shared usage in Applications in use, with the owner named', async ({ browser }) => {
+// @e2e deelnames-gebruik::a-participant-opens-applications-in-use
+test('a participant finds the shared usage in Applications in use, with the owner named', async ({ browser }) => {
 	const { context, page } = await loginAs(browser, await gebruikBeheerder(participant, 'alb-list'))
 	await gotoAppRoute(page, '/gebruik')
 	const row = page.locator('tr', { hasText: `Mozard ${RUN_ID}` })
@@ -133,11 +146,8 @@ test.fixme('a participant finds the shared usage in Applications in use, with th
 	await context.close()
 })
 
-// Not anchored: on the usage page a participant is offered Edit, and the
-// Participants card (usage-participants) is not rendered (seen 12 Dec 2026 on
-// development 477ac5d with OpenRegister main). The direct PUT below is the
-// API half and belongs in Newman once the page is fixed.
-test.fixme('a participant sees the shared usage, read only', async ({ browser }) => {
+// @e2e deelnames-gebruik::a-participant-cannot-change-the-shared-usage
+test('a participant sees the shared usage, read only', async ({ browser }) => {
 	const { context, page, api } = await loginAs(browser, await gebruikBeheerder(participant, 'alb'))
 
 	await gotoAppRoute(page, '/gebruik')
@@ -154,7 +164,7 @@ test.fixme('a participant sees the shared usage, read only', async ({ browser })
 	await expect(page.getByRole('button', { name: /^Delete$/ })).toHaveCount(0)
 
 	const put = await api.put(`/index.php/apps/openregister/api/objects/${config.register}/${config.gebruik_schema}/${usage}`, {
-		data: { module: created[3].id, consumer: owner, participants: [participant], status: 'Phased out' },
+		data: { module: created[3].id, consumer: owner, participants: [participant] },
 	})
 	expect([401, 403, 404], `PUT as participant returned ${put.status()}`).toContain(put.status())
 

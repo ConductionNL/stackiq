@@ -1,0 +1,75 @@
+<?php
+
+/**
+ * Stackiq: issue a report token for a self-hosted environment.
+ *
+ * @category Command
+ * @package  OCA\Stackiq\Command
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Command;
+
+use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+
+/**
+ * `occ stackiq:environment:report-token <environment uuid>` prints a new report token for
+ * a self-hosted environment once and replaces the earlier one. Staff without shell access
+ * use `POST /api/environments/{id}/report-token`.
+ *
+ * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+ */
+class EnvironmentReportTokenCommand extends Command {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EnvironmentReportService $reports The reports.
+	 */
+	public function __construct(
+		private readonly EnvironmentReportService $reports,
+	) {
+		parent::__construct();
+	}//end __construct()
+
+	/**
+	 * Name, argument and help.
+	 *
+	 * @return void
+	 */
+	protected function configure(): void {
+		$this->setName(name: 'stackiq:environment:report-token')
+			->setDescription(description: 'Issue a new report token for a self-hosted client environment (shown once; replaces the earlier token).')
+			->addArgument(name: 'environment', mode: InputArgument::REQUIRED, description: 'The environment uuid.');
+	}//end configure()
+
+	/**
+	 * Issue and print the token.
+	 *
+	 * @param InputInterface  $input  The input.
+	 * @param OutputInterface $output The output.
+	 *
+	 * @return integer 0 when issued, 1 when no self-hosted environment has this id.
+	 */
+	protected function execute(InputInterface $input, OutputInterface $output): int {
+		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
+		if ($token === null) {
+			$output->writeln('<error>No self-hosted environment with this id.</error>');
+			return 1;
+		}
+
+		$output->writeln('Report token (shown once, only its hash is kept):');
+		$output->writeln($token);
+		$output->writeln('The client posts its versions to /index.php/apps/stackiq/api/environments/report with "Authorization: Bearer <token>".');
+
+		return 0;
+	}//end execute()
+}//end class

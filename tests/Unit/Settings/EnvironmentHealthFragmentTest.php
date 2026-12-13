@@ -1,92 +1,89 @@
 <?php
 
-/**
- * The health, availability and back-up schemas, as the app imports the merged register.
- *
- * @category  Tests
- * @package   OCA\Stackiq\Tests\Unit\Settings
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- */
-
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
-use OCA\Stackiq\Tests\Unit\Support\MergedRegister;
+use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
+use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
-
-require_once __DIR__ . '/../Support/MergedRegister.php';
+use ReflectionMethod;
 
 /**
- * Asserts the three row schemas, the client stamp on each and the back-up policy on the environment.
+ * The environment-health-and-backups fragment, merged as the register import does.
+ *
+ * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-001-each-service-of-an-environment-has-one-current-state
  */
 class EnvironmentHealthFragmentTest extends TestCase {
 
 	/**
-	 * REQ-EHB-001: one check per environment and service with state, text, latency and time.
+	 * The register with every fragment merged in.
 	 *
-	 * @return void
+	 * @return array<string, mixed>
 	 */
-	public function testACheckHasItsServiceStateAndTime(): void {
-		$props = MergedRegister::schemas()['environmentCheck']['properties'];
-		$this->assertSame(['workplace', 'sign-in', 'mail', 'backup', 'test-environment', 'certificate'], $props['service']['enum']);
-		$this->assertSame(['ok', 'warning', 'failed', 'unknown'], $props['state']['enum']);
-		foreach (['text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'] as $field) {
-			$this->assertArrayHasKey($field, $props, $field);
+	private function merged(): array {
+		$dir    = __DIR__ . '/../../../lib/Settings';
+		$merged = json_decode((string) file_get_contents($dir . '/softwarecatalogus_register.json'), true);
+		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$files  = glob($dir . '/register.d/*.json');
+		sort($files);
+		foreach ($files as $file) {
+			$merged = $merge->invoke(null, $merged, json_decode((string) file_get_contents($file), true));
 		}
-	}//end testACheckHasItsServiceStateAndTime()
 
-	/**
-	 * REQ-EHB-003: a day holds its percentage, its minutes down and its incidents.
-	 *
-	 * @return void
-	 */
-	public function testADayHoldsItsAvailability(): void {
-		$props = MergedRegister::schemas()['availabilityDay']['properties'];
-		$this->assertSame('number', $props['uptimePercent']['type']);
-		$this->assertSame('date', $props['date']['format']);
-		$this->assertSame(['startedAt', 'minutes', 'text', 'withinAgreement'], array_keys($props['incidents']['items']['properties']));
-		$this->assertSame(['probe', 'platform'], $props['basis']['enum']);
-	}//end testADayHoldsItsAvailability()
+		return $merged;
+	}//end merged()
 
-	/**
-	 * REQ-EHB-005 and 005-b: the policy on the environment, the runs as rows.
-	 *
-	 * @return void
-	 */
-	public function testThePolicyIsOnTheEnvironmentAndRunsAreRows(): void {
-		$schemas = MergedRegister::schemas();
+	public function testTheThreeSchemasJoinTheStackiqRegisterNextToTheEnvironments(): void {
+		$register = $this->merged()['components']['registers']['stackiq'];
+		foreach (['environment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'] as $slug) {
+			$this->assertContains($slug, $register['schemas'], $slug);
+		}
+	}//end testTheThreeSchemasJoinTheStackiqRegisterNextToTheEnvironments()
+
+	public function testACheckHoldsOneServiceWithItsStateAndTime(): void {
+		$check = $this->merged()['components']['schemas']['environmentCheck'];
+		$this->assertSame(['environment', 'service', 'state', 'checkedAt'], $check['required']);
+		$this->assertSame(['workplace', 'sign-in', 'mail', 'backup', 'test-environment', 'certificate'], $check['properties']['service']['enum']);
+		$this->assertSame(['ok', 'warning', 'failed', 'unknown'], $check['properties']['state']['enum']);
+		foreach (['client', 'text', 'latencyMs', 'expectedIntervalMinutes'] as $field) {
+			$this->assertArrayHasKey($field, $check['properties'], $field);
+		}
+	}//end testACheckHoldsOneServiceWithItsStateAndTime()
+
+	public function testAnAvailabilityDayHoldsItsPercentageMinutesAndIncidents(): void {
+		$day = $this->merged()['components']['schemas']['availabilityDay'];
+		$this->assertSame(['environment', 'date', 'uptimePercent'], $day['required']);
+		$this->assertSame(100, $day['properties']['uptimePercent']['maximum']);
+		$this->assertSame(['startedAt', 'minutes', 'text', 'withinAgreement'], array_keys($day['properties']['incidents']['items']['properties']));
+		$this->assertSame(['probe', 'platform'], $day['properties']['basis']['enum']);
+	}//end testAnAvailabilityDayHoldsItsPercentageMinutesAndIncidents()
+
+	public function testABackupRunHoldsItsKindResultAndSize(): void {
+		$run = $this->merged()['components']['schemas']['backupRun'];
+		$this->assertSame(['environment', 'kind', 'startedAt', 'result'], $run['required']);
+		$this->assertSame(['daily', 'database', 'offsite-copy', 'restore-test'], $run['properties']['kind']['enum']);
+		$this->assertSame(['succeeded', 'failed', 'running'], $run['properties']['result']['enum']);
+		$this->assertGreaterThan(2 ** 31, $run['properties']['sizeBytes']['maximum'], 'sizes beyond 2 GB are stored as bigint');
+	}//end testABackupRunHoldsItsKindResultAndSize()
+
+	public function testTheEnvironmentHoldsItsBackupPolicy(): void {
+		$environment = $this->merged()['components']['schemas']['environment'];
+		$this->assertSame('0.1.4', $environment['version']);
 		foreach (['backupSchedule', 'backupRetention', 'backupLocation', 'backupEncrypted', 'restoreTargetHours'] as $field) {
-			$this->assertArrayHasKey($field, $schemas['environment']['properties'], $field);
+			$this->assertArrayHasKey($field, $environment['properties'], $field);
 		}
 
-		$run = $schemas['backupRun']['properties'];
-		$this->assertSame(['daily', 'database', 'offsite-copy', 'restore-test'], $run['kind']['enum']);
-		$this->assertSame(['succeeded', 'failed', 'running'], $run['result']['enum']);
-	}//end testThePolicyIsOnTheEnvironmentAndRunsAreRows()
+		$this->assertSame('boolean', $environment['properties']['backupEncrypted']['type']);
+		$this->assertContains('client', $environment['allOf'][0]['then']['required'], 'the environment keeps its own rules');
+	}//end testTheEnvironmentHoldsItsBackupPolicy()
 
-	/**
-	 * Every row carries the client stamped from its environment, and is closed to anyone but staff.
-	 *
-	 * @return void
-	 */
-	public function testEveryRowCarriesTheClientAndIsClosed(): void {
-		$register = MergedRegister::register()['components']['registers']['stackiq']['schemas'];
+	public function testTheRowsStartAdminOnlyAndFollowTheStaffGroupsSetting(): void {
+		$schemas = $this->merged()['components']['schemas'];
 		foreach (['environmentCheck', 'availabilityDay', 'backupRun'] as $slug) {
-			$schema = MergedRegister::schemas()[$slug];
-			$this->assertContains($slug, $register);
-			$this->assertContains('environment', $schema['required'], $slug);
-			$this->assertTrue($schema['properties']['client']['hideOnForm'], $slug);
-			$this->assertSame(['admin'], $schema['authorization']['update'], $slug);
+			$this->assertSame(['admin'], $schemas[$slug]['authorization']['read'], $slug);
+			$this->assertTrue($schemas[$slug]['hardValidation'], $slug);
+			$this->assertContains($slug, EnvironmentStaffGroups::SCHEMAS, $slug);
 		}
-	}//end testEveryRowCarriesTheClientAndIsClosed()
+	}//end testTheRowsStartAdminOnlyAndFollowTheStaffGroupsSetting()
 }//end class

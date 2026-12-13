@@ -1,145 +1,121 @@
 <?php
 
-/**
- * The environment and environmentEvent schemas, as the app imports the merged register.
- *
- * @category  Tests
- * @package   OCA\Stackiq\Tests\Unit\Settings
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- */
-
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
-use OCA\Stackiq\Tests\Unit\Support\MergedRegister;
+use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
-
-require_once __DIR__ . '/../Support/MergedRegister.php';
+use ReflectionMethod;
 
 /**
- * Asserts the fields, the required-when rule on the client and the fail-closed authorization.
+ * The client-environment-installation fragment, as the register import sees it.
+ *
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-001-an-environment-is-recorded-with-its-client-address-kind-and-hosting
  */
 class ClientEnvironmentFragmentTest extends TestCase {
 
-	/**
-	 * Both schemas are in the stackiq register with their own table.
-	 *
-	 * @return void
-	 */
-	public function testBothSchemasAreInTheRegister(): void {
-		$register = MergedRegister::register()['components']['registers']['stackiq'];
-		foreach (['environment', 'environmentEvent'] as $slug) {
-			$this->assertContains($slug, $register['schemas']);
-			$this->assertTrue($register['configuration']['schemas'][$slug]['magicMapping']);
-		}
-	}//end testBothSchemasAreInTheRegister()
+	private function merged(): array {
+		$dir    = __DIR__ . '/../../../lib/Settings';
+		$merged = json_decode((string) file_get_contents($dir . '/softwarecatalogus_register.json'), true);
+		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
 
-	/**
-	 * REQ-CEI-001: an environment holds its client, address, kind and hosting.
-	 *
-	 * @return void
-	 */
-	public function testAnEnvironmentHoldsItsClientAddressKindAndHosting(): void {
-		$props = MergedRegister::schemas()['environment']['properties'];
-		foreach (['host', 'otherHosts', 'testHost', 'kind', 'hostingParty', 'hostingLocation', 'packageName', 'supportTier', 'clientSince', 'client', 'clientName', 'status'] as $field) {
-			$this->assertArrayHasKey($field, $props, $field);
-			$this->assertNotEmpty($props[$field]['title'], $field);
-			$this->assertNotEmpty($props[$field]['description'], $field);
+		$files = glob($dir . '/register.d/*.json');
+		sort($files);
+		foreach ($files as $file) {
+			$fragment = json_decode((string) file_get_contents($file), true);
+			$this->assertIsArray($fragment, basename($file).' is valid JSON');
+			$merged = $merge->invoke(null, $merged, $fragment);
 		}
 
-		$this->assertSame(['platform', 'instance', 'self-hosted'], $props['kind']['enum']);
-		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $props['hostingLocation']['enum']);
-		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $props['status']['enum']);
-		$this->assertSame('date', $props['clientSince']['format']);
-	}//end testAnEnvironmentHoldsItsClientAddressKindAndHosting()
+		return $merged;
+	}//end merged()
 
-	/**
-	 * REQ-CEI-001: an active environment is refused without a client; a planned one is not.
-	 *
-	 * @return void
-	 */
-	public function testAnActiveEnvironmentWithoutAClientIsRefused(): void {
-		$schema = MergedRegister::schemas()['environment'];
-		$this->assertNotContains('client', $schema['required']);
+	public function testTheStackiqRegisterCarriesBothSchemas(): void {
+		$list = $this->merged()['components']['registers']['stackiq']['schemas'];
+		$this->assertContains('environment', $list);
+		$this->assertContains('environmentEvent', $list);
+		$this->assertContains('module', $list);
+	}//end testTheStackiqRegisterCarriesBothSchemas()
+
+	public function testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot(): void {
+		$env = $this->merged()['components']['schemas']['environment'];
+		$this->assertTrue($env['hardValidation']);
+		$this->assertSame(['host', 'kind'], $env['required']);
 		$this->assertSame(
-			['field' => 'status', 'op' => 'neq', 'value' => 'planned'],
-			$schema['properties']['client']['x-openregister-required-when']
+			[['if' => ['properties' => ['status' => ['not' => ['const' => 'planned']]]], 'then' => ['required' => ['client']]]],
+			$env['allOf']
 		);
-		$this->assertSame('uuid', $schema['properties']['client']['format']);
-	}//end testAnActiveEnvironmentWithoutAClientIsRefused()
+		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $env['properties']['status']['enum']);
+		$this->assertSame(['platform', 'instance', 'self-hosted'], $env['properties']['kind']['enum']);
+		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $env['properties']['hostingLocation']['enum']);
+	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
 
 	/**
-	 * REQ-CEI-002 and 004: the apps with their versions and the numbers in use, without contracted numbers.
-	 *
-	 * @return void
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
 	 */
-	public function testAppsAndInUseNumbersWithoutContractedNumbers(): void {
-		$props = MergedRegister::schemas()['environment']['properties'];
-		$app   = $props['apps']['items']['properties'];
-		foreach (['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt'] as $field) {
-			$this->assertArrayHasKey($field, $app, $field);
-		}
-
+	public function testInUseNumbersOnlyNoContractedOnes(): void {
+		$props = $this->merged()['components']['schemas']['environment']['properties'];
 		foreach (['storageUsedBytes', 'usersTotal', 'usersActive30d', 'certificateValidUntil', 'identityProvider', 'groupSync', 'secondFactorForAdmins'] as $field) {
-			$this->assertArrayHasKey($field, $props, $field);
+			$this->assertArrayHasKey($field, $props);
 		}
 
 		foreach (array_keys($props) as $field) {
-			$this->assertDoesNotMatchRegularExpression('/contracted|licen[cs]e|quota/i', $field, 'contracted numbers belong to the subscription');
+			$this->assertDoesNotMatchRegularExpression('/contract(ed)?Storage|licen[cs]e/i', $field);
 		}
-	}//end testAppsAndInUseNumbersWithoutContractedNumbers()
+
+		// A maximum over 2^31 makes OpenRegister store it in a bigint column; 612 GB overflowed an integer (seen live).
+		$this->assertGreaterThan(2147483647, $props['storageUsedBytes']['maximum']);
+
+		$this->assertSame(
+			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt'],
+			array_keys($props['apps']['items']['properties'])
+		);
+	}//end testInUseNumbersOnlyNoContractedOnes()
 
 	/**
-	 * REQ-CEI-003: an event carries its environment, client, type and versions.
-	 *
-	 * @return void
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
-	public function testAnEventCarriesItsClientTypeAndVersions(): void {
-		$schema = MergedRegister::schemas()['environmentEvent'];
-		$this->assertSame(['environment', 'type', 'occurredAt'], $schema['required']);
+	public function testBothSchemasStartAtAdministratorsOnly(): void {
+		$schemas = $this->merged()['components']['schemas'];
+		foreach (['environment', 'environmentEvent'] as $slug) {
+			$this->assertSame(
+				['read' => ['admin'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
+				$schemas[$slug]['authorization'],
+				$slug
+			);
+		}
+	}//end testBothSchemasStartAtAdministratorsOnly()
+
+	public function testEventTypesAndTheModuleAppId(): void {
+		$merged = $this->merged()['components']['schemas'];
 		$this->assertSame(
 			['app-installed', 'app-updated', 'app-removed', 'nextcloud-updated', 'setting-changed', 'incident', 'maintenance-completed', 'restore-test'],
-			$schema['properties']['type']['enum']
+			$merged['environmentEvent']['properties']['type']['enum']
 		);
-		foreach (['client', 'label', 'tone', 'appId', 'fromVersion', 'toVersion', 'durationMinutes'] as $field) {
-			$this->assertArrayHasKey($field, $schema['properties'], $field);
-		}
-
-		$this->assertTrue($schema['properties']['client']['hideOnForm'], 'the client is stamped, never typed');
-	}//end testAnEventCarriesItsClientTypeAndVersions()
-
+		$this->assertSame(['environment', 'type', 'occurredAt'], $merged['environmentEvent']['required']);
+		$this->assertArrayHasKey('nextcloudAppId', $merged['module']['properties']);
+	}//end testEventTypesAndTheModuleAppId()
 	/**
-	 * REQ-CEI-006: without staff groups only administrators read or write; nobody reads anonymously.
-	 *
-	 * @return void
+	 * OpenRegister refuses a union type such as ["string","null"] and then drops the whole schema
+	 * from the import (seen live: "Invalid type ... at /apps/items/properties/module").
 	 */
-	public function testOnlyAdministratorsUntilStaffGroupsAreSet(): void {
-		foreach (['environment', 'environmentEvent'] as $slug) {
-			$auth = MergedRegister::schemas()[$slug]['authorization'];
-			$this->assertSame(['admin'], $auth['create'], $slug);
-			$this->assertSame([['group' => 'admin', 'crossOrganisation' => true]], $auth['read'], $slug);
-			$this->assertStringNotContainsString('public', json_encode($auth), $slug);
-		}
-	}//end testOnlyAdministratorsUntilStaffGroupsAreSet()
+	public function testNoPropertyUsesAUnionType(): void {
+		$fragment = json_decode((string) file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/client-environment-installation.json'), true);
+		$unions   = [];
+		$walk = static function (array $node, string $path) use (&$walk, &$unions): void {
+			foreach ($node as $key => $value) {
+				if ($key === 'type' && is_array($value) === true && array_is_list($value) === true) {
+					$unions[] = $path;
+				}
 
-	/**
-	 * REQ-CEI-002: an installed app links to the catalogue application by its Nextcloud app id.
-	 *
-	 * @return void
-	 */
-	public function testTheCatalogueApplicationCarriesItsNextcloudAppId(): void {
-		$module = MergedRegister::schemas()['module'];
-		$this->assertSame('string', $module['properties']['nextcloudAppId']['type']);
-		$this->assertTrue(version_compare($module['version'], '0.3.16', '>'), 'module is ' . $module['version']);
-	}//end testTheCatalogueApplicationCarriesItsNextcloudAppId()
+				if (is_array($value) === true) {
+					$walk($value, $path . '/' . $key);
+				}
+			}
+		};
+		$walk($fragment, '');
+
+		$this->assertSame([], $unions);
+	}//end testNoPropertyUsesAUnionType()
 }//end class

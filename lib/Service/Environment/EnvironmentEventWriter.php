@@ -1,282 +1,250 @@
 <?php
 
 /**
- * Stackiq EnvironmentEventWriter
+ * Stackiq environment event writer.
  *
- * @category  Service
- * @package   OCA\Stackiq\Service\Environment
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * @category Service
+ * @package  OCA\Stackiq\Service\Environment
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
  */
 
 declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Environment;
 
-use DateTimeImmutable;
-use DateTimeInterface;
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Psr\Log\LoggerInterface;
+use Psr\Container\ContainerInterface;
 
 /**
- * The deferred writes after an environment, a check or a window changed.
+ * Recognises environment objects, writes their change events and links their
+ * installed apps to catalogue applications by Nextcloud app id.
  *
- * Runs from EnvironmentEventsJob, outside the write that changed the
- * object (ADR-078): the change log, the day's availability and the
- * incident events.
+ * Every event carries the client of its environment, set here from the stored
+ * environment and never from a request (design.md D4).
  *
- * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
  */
 class EnvironmentEventWriter {
 
+	public const REGISTER = 'stackiq';
+
+	public const ENVIRONMENT = 'environment';
+
+	public const EVENT = 'environmentEvent';
+
+	public const MODULE = 'module';
+
 	/**
-	 * The label of an incident on the workplace.
+	 * Schema slugs by schema id, read once per request.
+	 *
+	 * @var array<string, string|null>
 	 */
-	private const INCIDENT_LABEL = 'Storing werkplek';
+	private array $slugs = [];
 
 	/**
 	 * Constructor.
 	 *
-	 * @param EnvironmentRecords $records The environment records.
+	 * @param ContainerInterface $container The DI container, for OpenRegister's services.
+	 * @param LoggerInterface    $logger    The logger.
 	 */
 	public function __construct(
-		private readonly EnvironmentRecords $records,
+		private readonly ContainerInterface $container,
+		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
 	/**
-	 * Write one event per difference between the stored inventory and the one before the write.
+	 * Whether an object is an environment.
 	 *
-	 * @param string               $environmentId The environment.
-	 * @param array<string, mixed> $before        `{apps, nextcloudVersion}` before the write.
-	 * @param string               $occurredAt    When the write happened.
+	 * @param ObjectEntityInterface $object The object from the event.
+	 *
+	 * @return boolean True for an environment.
+	 */
+	public function isEnvironment(ObjectEntityInterface $object): bool {
+		return $this->slugOf(schemaId: $object->getSchema()) === self::ENVIRONMENT;
+	}//end isEnvironment()
+
+	/**
+	 * Write one environmentEvent per payload, stamped with the environment and its client.
+	 *
+	 * @param string                           $environment The environment's uuid.
+	 * @param string|null                      $client      The environment's client (uuid).
+	 * @param list<array<string, mixed>>       $events      Payloads from EnvironmentChangeDiff.
 	 *
 	 * @return integer The number of events written.
 	 *
-	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+	 * @throws \Throwable When OpenRegister refuses or fails a write; the job decides whether to retry.
 	 */
-	public function inventoryChanged(string $environmentId, array $before, string $occurredAt): int {
-		$environment = $this->records->find(slug: 'environment', id: $environmentId);
-		if ($environment === null) {
+	public function write(string $environment, ?string $client, array $events): int {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
 			return 0;
 		}
 
 		$written = 0;
-		foreach (InventoryDiff::events(before: $before, after: $environment, occurredAt: $occurredAt) as $event) {
-			$this->records->save(slug: 'environmentEvent', data: $event + ['environment' => $environmentId]);
+		foreach ($events as $event) {
+			$event['environment'] = $environment;
+			$event['source']      = ($event['source'] ?? 'stackiq');
+			if ($client !== null && $client !== '') {
+				$event['client'] = $client;
+			}
+
+			// An event with a uuid is written in place, so an incident gets its duration later (REQ-EHB-004).
+			$uuid = null;
+			if (is_string($event['uuid'] ?? null) === true && $event['uuid'] !== '') {
+				$uuid = $event['uuid'];
+			}
+
+			unset($event['uuid']);
+			$objectService->saveObject(
+				object: $event,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT), uuid: $uuid),
+				_rbac: false,
+				_multitenancy: false
+			);
 			$written++;
 		}
 
 		return $written;
-	}//end inventoryChanged()
+	}//end write()
 
 	/**
-	 * Count a workplace result into its day, and open or close an incident.
+	 * Set apps[].module on an environment where the catalogue has an application
+	 * with that Nextcloud app id (REQ-CEI-002, task 4). Writes only when a link changed.
 	 *
-	 * @param string                    $checkId The check.
-	 * @param array<string, mixed>|null $before  `{state, failingSince, checkedAt}` before the write, null on create.
+	 * @param ObjectEntityInterface $environment The environment as stored.
 	 *
-	 * @return void
+	 * @return boolean True when the environment was written.
 	 *
-	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
+	 * @throws \Throwable When OpenRegister refuses or fails the write.
 	 */
-	public function workplaceResult(string $checkId, ?array $before): void {
-		$check = $this->records->find(slug: 'environmentCheck', id: $checkId);
-		if ($check === null || ($check['service'] ?? '') !== 'workplace') {
-			return;
-		}
-
-		$environmentId = EnvironmentRowRules::idOf(value: ($check['environment'] ?? null));
-		$checkedAt     = Freshness::parse(value: (string) ($check['checkedAt'] ?? ''));
-		if ($environmentId === '' || $checkedAt === null) {
-			return;
-		}
-
-		$this->countIntoDay(environmentId: $environmentId, check: $check, date: $checkedAt->format('Y-m-d'));
-
-		$wasFailing = (($before['state'] ?? '') === 'failed');
-		$isFailing  = (($check['state'] ?? '') === 'failed');
-		if ($wasFailing === true && $isFailing === true) {
-			$this->openIncident(environmentId: $environmentId, startedAt: (string) ($check['failingSince'] ?? ($before['failingSince'] ?? $before['checkedAt'] ?? $check['checkedAt'])));
-		}
-
-		if ($wasFailing === true && $isFailing === false) {
-			$this->closeIncident(environmentId: $environmentId, endedAt: $checkedAt);
-		}
-	}//end workplaceResult()
-
-	/**
-	 * Log a completed environment window, once.
-	 *
-	 * @param string $windowId The window.
-	 *
-	 * @return bool True when the event was written.
-	 *
-	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
-	 */
-	public function windowCompleted(string $windowId): bool {
-		$window = $this->records->find(slug: 'maintenanceWindow', id: $windowId);
-		if ($window === null || ($window['status'] ?? '') !== 'completed') {
+	public function linkModules(ObjectEntityInterface $environment): bool {
+		$data = $environment->getObject();
+		$apps = ($data['apps'] ?? null);
+		if (is_array($apps) === false || $apps === []) {
 			return false;
 		}
 
-		$environmentId = EnvironmentRowRules::idOf(value: ($window['environment'] ?? null));
-		if ($environmentId === '') {
+		$modules = $this->modulesByAppId();
+		$linked  = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: $modules);
+		if ($linked === $apps) {
 			return false;
 		}
 
-		$source = 'maintenance:' . $windowId;
-		if ($this->records->search(slug: 'environmentEvent', filters: ['environment' => $environmentId, 'source' => $source], limit: 1) !== []) {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
 			return false;
 		}
 
-		$this->records->save(slug: 'environmentEvent', data: self::completedEvent(window: $window, environmentId: $environmentId, source: $source));
-		return true;
-	}//end windowCompleted()
-
-	/**
-	 * The maintenance-completed event of a window: its release and changes, at its end.
-	 *
-	 * @param array<string, mixed> $window        The window.
-	 * @param string               $environmentId The environment.
-	 * @param string               $source        The source marker.
-	 *
-	 * @return array<string, mixed>
-	 */
-	public static function completedEvent(array $window, string $environmentId, string $source): array {
-		$release = trim((string) ($window['release'] ?? ''));
-		$label   = 'Onderhoud afgerond';
-		if ($release !== '') {
-			$label = 'Onderhoud release ' . $release . ' afgerond';
-		}
-
-		$changes = [];
-		foreach ((array) ($window['changes'] ?? []) as $change) {
-			if (is_array($change) === true && (string) ($change['target'] ?? '') !== '') {
-				$changes[] = $change['target'] . ' naar ' . ($change['toVersion'] ?? '?');
-			}
-		}
-
-		if ($changes !== []) {
-			$label .= ': ' . implode(', ', $changes);
-		}
-
-		return [
-			'environment' => $environmentId,
-			'type' => 'maintenance-completed',
-			'label' => mb_substr($label, 0, 255),
-			'occurredAt' => (string) ($window['endsAt'] ?? (new DateTimeImmutable())->format(DateTimeInterface::ATOM)),
-			'tone' => 'change',
-			'source' => $source,
-		];
-	}//end completedEvent()
-
-	/**
-	 * Count one result into the environment's day.
-	 *
-	 * @param string               $environmentId The environment.
-	 * @param array<string, mixed> $check         The workplace check.
-	 * @param string               $date          The day.
-	 *
-	 * @return void
-	 */
-	private function countIntoDay(string $environmentId, array $check, string $date): void {
-		$day     = $this->day(environmentId: $environmentId, date: $date);
-		$updated = Availability::withResult(day: $day, check: $check, date: $date);
-		if ($updated === null) {
-			return;
-		}
-
-		$this->records->save(slug: 'availabilityDay', data: $updated + ['environment' => $environmentId], id: ($day['id'] ?? null));
-	}//end countIntoDay()
-
-	/**
-	 * Open an incident unless one is open.
-	 *
-	 * @param string $environmentId The environment.
-	 * @param string $startedAt     When the failures started.
-	 *
-	 * @return void
-	 */
-	private function openIncident(string $environmentId, string $startedAt): void {
-		if ($this->openIncidentOf(environmentId: $environmentId) !== null) {
-			return;
-		}
-
-		$this->records->save(slug: 'environmentEvent', data: [
-			'environment' => $environmentId,
-			'type' => 'incident',
-			'label' => self::INCIDENT_LABEL,
-			'occurredAt' => $startedAt,
-			'tone' => 'incident',
-			'source' => 'health',
-		]);
-	}//end openIncident()
-
-	/**
-	 * Close the open incident with its duration, and add it to its day.
-	 *
-	 * @param string            $environmentId The environment.
-	 * @param DateTimeImmutable $endedAt       When the check passed again.
-	 *
-	 * @return void
-	 */
-	private function closeIncident(string $environmentId, DateTimeImmutable $endedAt): void {
-		$incident = $this->openIncidentOf(environmentId: $environmentId);
-		if ($incident === null) {
-			return;
-		}
-
-		$startedAt = Freshness::parse(value: (string) ($incident['occurredAt'] ?? ''));
-		if ($startedAt === null) {
-			return;
-		}
-
-		$minutes = max(0, (int) round(($endedAt->getTimestamp() - $startedAt->getTimestamp()) / 60));
-		$incident['endedAt']         = $endedAt->format(DateTimeInterface::ATOM);
-		$incident['durationMinutes'] = $minutes;
-		$incident['label']           = self::INCIDENT_LABEL . ', ' . $minutes . ' minuten';
-		$this->records->save(slug: 'environmentEvent', data: $incident, id: (string) $incident['id']);
-
-		$date = $startedAt->format('Y-m-d');
-		$day  = $this->day(environmentId: $environmentId, date: $date);
-		$this->records->save(
-			slug: 'availabilityDay',
-			data: Availability::withIncident(day: $day, date: $date, incident: ['startedAt' => $incident['occurredAt'], 'minutes' => $minutes, 'text' => self::INCIDENT_LABEL]) + ['environment' => $environmentId],
-			id: ($day['id'] ?? null)
+		$objectService->saveObject(
+			object: array_merge($data, ['apps' => $linked]),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
+				uuid: $environment->getUuid()
+			),
+			_rbac: false,
+			_multitenancy: false
 		);
-	}//end closeIncident()
+
+		return true;
+	}//end linkModules()
 
 	/**
-	 * The incident of an environment that has not ended, or null.
+	 * Catalogue applications by their Nextcloud app id.
 	 *
-	 * @param string $environmentId The environment.
-	 *
-	 * @return array<string, mixed>|null
+	 * @return array<string, string> Module uuid by app id.
 	 */
-	private function openIncidentOf(string $environmentId): ?array {
-		foreach ($this->records->search(slug: 'environmentEvent', filters: ['environment' => $environmentId, 'type' => 'incident'], limit: 50) as $event) {
-			if ((string) ($event['endedAt'] ?? '') === '') {
-				return $event;
+	private function modulesByAppId(): array {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
+			return [];
+		}
+
+		try {
+			$result = $objectService->searchObjects(
+				query: [
+					'@self' => ['register' => self::REGISTER, 'schema' => self::MODULE],
+					'_limit' => 1000,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
+			return [];
+		}
+
+		$byAppId = [];
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		foreach ($result as $module) {
+			if (($module instanceof ObjectEntityInterface) === false) {
+				continue;
 			}
+
+			$row   = $module->getObject();
+			$appId = ($row['nextcloudAppId'] ?? null);
+			$uuid  = $module->getUuid();
+			if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
+				$byAppId[$appId] = $uuid;
+			}
+		}
+
+		return $byAppId;
+	}//end modulesByAppId()
+
+	/**
+	 * The slug of a schema id, or null when it cannot be read.
+	 *
+	 * @param mixed $schemaId The schema id on an object.
+	 *
+	 * @return string|null The slug.
+	 */
+	private function slugOf(mixed $schemaId): ?string {
+		if ($schemaId === null || $schemaId === '') {
+			return null;
+		}
+
+		$key = (string) $schemaId;
+		if (array_key_exists($key, $this->slugs) === true) {
+			return $this->slugs[$key];
+		}
+
+		$this->slugs[$key] = null;
+		try {
+			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
+			$this->slugs[$key] = $schema->getSlug();
+		} catch (\Throwable $e) {
+			$this->logger->debug('EnvironmentEventWriter: schema not readable', ['schema' => $key, 'error' => $e->getMessage()]);
+		}
+
+		return $this->slugs[$key];
+	}//end slugOf()
+
+	/**
+	 * OpenRegister's object service, or null when OpenRegister is not there.
+	 *
+	 * @return ObjectServiceInterface|null The service.
+	 */
+	private function objectService(): ?ObjectServiceInterface {
+		try {
+			$service = $this->container->get(ObjectServiceInterface::class);
+			if ($service instanceof ObjectServiceInterface) {
+				return $service;
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('EnvironmentEventWriter: ObjectService not resolvable', ['error' => $e->getMessage()]);
 		}
 
 		return null;
-	}//end openIncidentOf()
-
-	/**
-	 * The stored day row of an environment, or null.
-	 *
-	 * @param string $environmentId The environment.
-	 * @param string $date          The day.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function day(string $environmentId, string $date): ?array {
-		return ($this->records->search(slug: 'availabilityDay', filters: ['environment' => $environmentId, 'date' => $date], limit: 1)[0] ?? null);
-	}//end day()
+	}//end objectService()
 }//end class

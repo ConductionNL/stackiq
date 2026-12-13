@@ -60,7 +60,7 @@ import { CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vue'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
-import { ensureObjectTypeOrSlug } from '../../utils/objectTypes.js'
+import { ensureObjectTypeForRead } from '../../utils/objectTypes.js'
 import { participantsOf, relationId, relationName, sharedSummary } from '../../utils/sharedUsage.js'
 
 /**
@@ -164,8 +164,8 @@ export default {
 			this.error = false
 			this.names = {}
 			try {
-				ensureObjectTypeOrSlug('usage')
-				this.usage = await objectStore.fetchObject('usage', this.objectId)
+				await ensureObjectTypeForRead('usage')
+				this.usage = await objectStore.fetchObject('usage', this.objectId, { extend: ['@self.can'] })
 			} catch {
 				this.error = true
 				this.usage = null
@@ -191,7 +191,7 @@ export default {
 			if (wanted.length === 0) {
 				return
 			}
-			ensureObjectTypeOrSlug('organization')
+			await ensureObjectTypeForRead('organization')
 			const names = {}
 			await Promise.all([...new Set(wanted)].map(async (id) => {
 				try {

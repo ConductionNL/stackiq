@@ -23,7 +23,7 @@ vi.mock('@nextcloud/initial-state', () => ({
 	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'catalogue' && store.catalogue !== null ? store.catalogue : fallback),
 }))
 
-const { ensureObjectType, ensureObjectTypeOrSlug, ensureSettingsLoaded } = await import('../../src/utils/objectTypes.js')
+const { ensureObjectType, ensureObjectTypeForRead, ensureObjectTypeOrSlug, ensureSettingsLoaded } = await import('../../src/utils/objectTypes.js')
 
 /**
  * A store like the real one: getSchemaConfig throws until the settings are loaded.
@@ -162,5 +162,52 @@ describe('ensureObjectType with the page-provided catalogue', () => {
 			['getSchemaConfig', 'usage'],
 			['registerObjectType', 'usage', '49', '26'],
 		])
+	})
+})
+
+describe('ensureObjectTypeForRead (REQ-DLG-010: a participant page loaded no settings)', () => {
+	function storeWithoutOrganisationConfig(trace) {
+		const fake = {
+			settings: null,
+			objectTypeRegistry: {},
+			registerObjectType(type, schema, register) {
+				trace.push(['registerObjectType', type, schema, register])
+				fake.objectTypeRegistry[type] = { schema, register }
+			},
+			getSchemaConfig() {
+				if (!fake.settings) {
+					throw new Error('Settings not loaded')
+				}
+				return null
+			},
+			fetchSettings: async () => {
+				trace.push(['fetchSettings'])
+				fake.settings = { voorzieningen: { register: '28' } }
+			},
+		}
+		return fake
+	}
+
+	it('loads the settings, then registers the type by slug in the voorzieningen register', async () => {
+		const trace = []
+		store.catalogue = null
+		store.objectStore = storeWithoutOrganisationConfig(trace)
+
+		await ensureObjectTypeForRead('organization')
+
+		expect(trace).toEqual([
+			['fetchSettings'],
+			['registerObjectType', 'organization', 'organization', '28'],
+		])
+	})
+
+	it('where the synchronous slug registration alone registers nothing', () => {
+		const trace = []
+		store.catalogue = null
+		store.objectStore = storeWithoutOrganisationConfig(trace)
+
+		ensureObjectTypeOrSlug('organization')
+
+		expect(trace).toEqual([])
 	})
 })

@@ -84,6 +84,131 @@ class PortalContributionProvider {
 	private const ORG_CLAIM = 'organisationId';
 
 	/**
+	 * The claim carrying the pipelinq client id of a client's portal account.
+	 *
+	 * @var string
+	 */
+	private const CLIENT_CLAIM = 'pipelinq.clientId';
+
+	/**
+	 * Read collections of the `client` audience (environment-status-feed REQ-ESF-005):
+	 * a client reads its own environments and their checks, availability, back-ups,
+	 * maintenance windows and events. Every row stores `client`, so each collection
+	 * scopes on it directly; without the claim the portal reads nothing. Environments
+	 * that are planned or retired are left out; a planned environment has no client.
+	 * Field whitelists leave out the source reference, the subscription, the support
+	 * contract and every staff-owned link.
+	 *
+	 * @var list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-005-the-portal-reads-environment-data-scoped-to-the-client-of-the-signed-in-person
+	 */
+	private const CLIENT_COLLECTIONS = [
+		[
+			'id' => 'clientEnvironments',
+			'register' => self::REGISTER,
+			'schema' => 'environment',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'filter' => ['status' => ['active', 'suspended']],
+			'label' => 'My environments',
+			'listable' => true,
+			'fields' => [
+				'host',
+				'otherHosts',
+				'testHost',
+				'kind',
+				'status',
+				'hostingParty',
+				'hostingLocation',
+				'nextcloudVersion',
+				'nextcloudEdition',
+				'packageName',
+				'supportTier',
+				'clientSince',
+				'apps',
+				'storageUsedBytes',
+				'usersTotal',
+				'usersActive30d',
+				'certificateValidUntil',
+				'identityProvider',
+				'groupSync',
+				'secondFactorForAdmins',
+				'backupSchedule',
+				'backupRetention',
+				'backupLocation',
+				'backupEncrypted',
+				'restoreTargetHours',
+				'lastReportedAt',
+				'reportSource',
+			],
+		],
+		[
+			'id' => 'clientEnvironmentChecks',
+			'register' => self::REGISTER,
+			'schema' => 'environmentCheck',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Service checks',
+			'listable' => true,
+			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
+		],
+		[
+			'id' => 'clientEnvironmentAvailability',
+			'register' => self::REGISTER,
+			'schema' => 'availabilityDay',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Availability per day',
+			'listable' => true,
+			'fields' => ['environment', 'date', 'uptimePercent', 'downMinutes', 'incidents'],
+		],
+		[
+			'id' => 'clientEnvironmentBackups',
+			'register' => self::REGISTER,
+			'schema' => 'backupRun',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Back-ups',
+			'listable' => true,
+			'fields' => ['environment', 'kind', 'startedAt', 'finishedAt', 'result', 'sizeBytes'],
+		],
+		[
+			'id' => 'clientMaintenance',
+			'register' => self::REGISTER,
+			'schema' => 'maintenanceWindow',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Maintenance',
+			'listable' => true,
+			'fields' => [
+				'environment',
+				'title',
+				'startsAt',
+				'endsAt',
+				'release',
+				'changes',
+				'downtimeMinutes',
+				'runbookUrl',
+				'testedOnTestEnvironmentAt',
+				'impact',
+				'status',
+				'agreement',
+			],
+		],
+		[
+			'id' => 'clientEnvironmentEvents',
+			'register' => self::REGISTER,
+			'schema' => 'environmentEvent',
+			'scopeField' => 'client',
+			'scopeClaim' => self::CLIENT_CLAIM,
+			'label' => 'Changes and incidents',
+			'listable' => true,
+			'fields' => ['environment', 'type', 'label', 'occurredAt', 'tone', 'appId', 'fromVersion', 'toVersion', 'durationMinutes'],
+		],
+	];
+
+	/**
 	 * Read collections of the `vendor-org` audience; see vendorContribution().
 	 *
 	 * @var list<array<string, mixed>>
@@ -251,118 +376,6 @@ class PortalContributionProvider {
 				'documentReference',
 				'status',
 			],
-		],
-	];
-
-	/**
-	 * The claim carrying the pipelinq client id of the signed-in person.
-	 *
-	 * @var string
-	 */
-	private const CLIENT_CLAIM = 'pipelinq.clientId';
-
-	/**
-	 * Read collections of the `client` audience: the signed-in person's client environments.
-	 *
-	 * Every row stores the environment's `client` (stamped by stackiq, never
-	 * from the request), so each collection scopes on it directly. Rows of a
-	 * planned or retired environment carry no client and are never returned;
-	 * the environment list also filters on its status. `hostingParty` is in
-	 * the projection for mijn.conduction.nl; the mijn-commonground site does not
-	 * render it.
-	 *
-	 * @var list<array<string, mixed>>
-	 *
-	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-005-the-portal-reads-environment-data-scoped-to-the-client-of-the-signed-in-person
-	 */
-	private const CLIENT_COLLECTIONS = [
-		[
-			'id' => 'clientEnvironments',
-			'register' => self::REGISTER,
-			'schema' => 'environment',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'filter' => ['status' => ['active', 'suspended']],
-			'label' => 'Your environment',
-			'listable' => true,
-			'fields' => [
-				'host',
-				'otherHosts',
-				'testHost',
-				'kind',
-				'hostingParty',
-				'hostingLocation',
-				'nextcloudVersion',
-				'nextcloudEdition',
-				'packageName',
-				'supportTier',
-				'clientSince',
-				'apps',
-				'storageUsedBytes',
-				'usersTotal',
-				'usersActive30d',
-				'certificateValidUntil',
-				'identityProvider',
-				'groupSync',
-				'secondFactorForAdmins',
-				'backupSchedule',
-				'backupRetention',
-				'backupLocation',
-				'backupEncrypted',
-				'restoreTargetHours',
-				'lastReportedAt',
-				'reportSource',
-			],
-		],
-		[
-			'id' => 'clientEnvironmentChecks',
-			'register' => self::REGISTER,
-			'schema' => 'environmentCheck',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'label' => 'Health of your environment',
-			'listable' => true,
-			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
-		],
-		[
-			'id' => 'clientEnvironmentAvailability',
-			'register' => self::REGISTER,
-			'schema' => 'availabilityDay',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'label' => 'Availability',
-			'listable' => true,
-			'fields' => ['environment', 'date', 'uptimePercent', 'downMinutes', 'incidents'],
-		],
-		[
-			'id' => 'clientEnvironmentBackups',
-			'register' => self::REGISTER,
-			'schema' => 'backupRun',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'label' => 'Back-ups',
-			'listable' => true,
-			'fields' => ['environment', 'kind', 'startedAt', 'finishedAt', 'result', 'sizeBytes'],
-		],
-		[
-			'id' => 'clientMaintenance',
-			'register' => self::REGISTER,
-			'schema' => 'maintenanceWindow',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'label' => 'Planned maintenance',
-			'listable' => true,
-			'fields' => ['environment', 'startsAt', 'endsAt', 'release', 'changes', 'downtimeMinutes', 'runbookUrl', 'testedOnTestEnvironmentAt', 'impact', 'status', 'agreement'],
-		],
-		[
-			'id' => 'clientEnvironmentEvents',
-			'register' => self::REGISTER,
-			'schema' => 'environmentEvent',
-			'scopeField' => 'client',
-			'scopeClaim' => self::CLIENT_CLAIM,
-			'label' => 'Recent changes',
-			'listable' => true,
-			'fields' => ['environment', 'type', 'label', 'occurredAt', 'tone', 'appId', 'fromVersion', 'toVersion', 'durationMinutes'],
 		],
 	];
 

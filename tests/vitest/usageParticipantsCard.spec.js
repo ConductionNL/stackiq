@@ -21,8 +21,9 @@ const mockFetchObject = vi.hoisted(() => vi.fn())
 vi.mock('../../src/store/store.js', () => ({
 	objectStore: { fetchObject: (...a) => mockFetchObject(...a) },
 }))
+const mockEnsureForRead = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../src/utils/objectTypes.js', () => ({
-	ensureObjectTypeOrSlug: vi.fn(),
+	ensureObjectTypeForRead: (...a) => mockEnsureForRead(...a),
 }))
 vi.mock('@nextcloud/l10n', () => {
 	const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, key) => String(vars?.[key] ?? `{${key}}`))
@@ -92,7 +93,8 @@ describe('UsageParticipantsCard', () => {
 		expect(rows[0].findAll('td')[1].text()).toBe(new Date('2025-03-01').toLocaleDateString())
 		expect(rows[1].findAll('td')[1].text()).toBe('Not recorded')
 		expect(wrapper.find('[data-testid="usage-participants-read-only"]').exists()).toBe(false)
-		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard')
+		// The read-only note reads @self.can, which OpenRegister returns only when asked for.
+		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard', { extend: ['@self.can'] })
 	})
 
 	it('tells a participant it may not change the usage', async () => {
@@ -142,6 +144,18 @@ describe('SharedUsageCell', () => {
 
 		expect(wrapper.text()).toBe('Drechtsteden-Zuid, 3')
 		expect(wrapper.get('[data-testid="shared-usage-cell"]').attributes('title')).toBe('Shared by 3 organisations')
+	})
+
+	it('registers the organisation type, settings first, before it reads the owner', async () => {
+		serve({})
+		const order = []
+		mockEnsureForRead.mockImplementationOnce(async (type) => { order.push('ensure:' + type) })
+		mockFetchObject.mockImplementationOnce(async (type, id) => { order.push('fetch:' + type); return { id, name: organisations[id] } })
+		const wrapper = mount(SharedUsageCell, { props: { value: ['org-alb'], row: { consumer: 'org-zd' } } })
+		await flushPromises()
+
+		expect(order).toEqual(['ensure:organization', 'fetch:organization'])
+		expect(wrapper.text()).toBe('Drechtsteden-Zuid, 2')
 	})
 
 	it('uses an extended owner name without fetching', async () => {

@@ -1,96 +1,113 @@
 <?php
 
-/**
- * Stackiq answers keepiq with the environments of a client.
- *
- * @category  Tests
- * @package   OCA\Stackiq\Tests\Unit\EventListener
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-006-stackiq-answers-keepiq-with-the-environments-of-a-client
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- */
-
 declare(strict_types=1);
 
-namespace OCA\Stackiq\Tests\Unit\EventListener;
+namespace OCA\Keepiq\Event {
+	if (class_exists(ClientEnvironmentsRequestedEvent::class) === false) {
+		/**
+		 * Test double of keepiq's event (keepiq client-organisation-scope REQ-COS-002).
+		 */
+		class ClientEnvironmentsRequestedEvent extends \OCP\EventDispatcher\Event {
+			/** @var list<array{ref: string, label: string}> */
+			public array $rows = [];
 
-use OCA\Keepiq\Event\ClientEnvironmentsRequestedEvent;
-use OCA\Stackiq\EventListener\ClientEnvironmentsListener;
-use OCA\Stackiq\EventListener\ListenerRegistrar;
-use OCA\Stackiq\Tests\Unit\Support\FakeEnvironmentRecords;
-use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use OCP\EventDispatcher\Event;
-use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
+			public function __construct(private string $clientOrganisationId) {
+				parent::__construct();
+			}
 
-require_once __DIR__ . '/../Support/FakeEnvironmentRecords.php';
+			public function getClientOrganisationId(): string {
+				return $this->clientOrganisationId;
+			}
 
-/**
- * REQ-ESF-006 and REQ-ESF-002 (a planned environment is not offered).
- */
-class ClientEnvironmentsListenerTest extends TestCase {
+			public function addEnvironment(string $ref, string $label): void {
+				$this->rows[] = ['ref' => $ref, 'label' => $label];
+			}
+		}
+	}
+}
 
-	/**
-	 * Scenario "Noor hands over to Zuiddrecht": one row, the active environment; not the retired one, not another client's.
-	 *
-	 * @return void
-	 */
-	public function testNoorHandsOverToZuiddrecht(): void {
-		require_once __DIR__ . '/../../Stubs/Keepiq/Event/ClientEnvironmentsRequestedEvent.php';
-		$records = new FakeEnvironmentRecords();
-		$records->put('environment', 'env-zuiddrecht', ['host' => 'zuiddrecht.conduction.cloud', 'status' => 'active', 'client' => 'client-zuiddrecht']);
-		$records->put('environment', 'env-old', ['host' => 'oud.zuiddrecht.nl', 'status' => 'retired', 'client' => 'client-zuiddrecht']);
-		$records->put('environment', 'env-new', ['host' => 'nieuw.commonground.nu', 'status' => 'planned', 'client' => null]);
-		$records->put('environment', 'env-delft', ['host' => 'delft.conduction.cloud', 'status' => 'active', 'client' => 'client-delft']);
+namespace OCA\Stackiq\Tests\Unit\EventListener {
 
-		$event = new ClientEnvironmentsRequestedEvent('client-zuiddrecht');
-		(new ClientEnvironmentsListener($records, new NullLogger()))->handle($event);
-
-		$this->assertSame([['ref' => 'env-zuiddrecht', 'label' => 'zuiddrecht.conduction.cloud']], $event->environments);
-	}//end testNoorHandsOverToZuiddrecht()
+	use OCA\Keepiq\Event\ClientEnvironmentsRequestedEvent;
+	use OCA\OpenRegister\Contract\ObjectServiceInterface;
+	use OCA\Stackiq\Listener\ClientEnvironmentsListener;
+	use OCP\EventDispatcher\Event;
+	use PHPUnit\Framework\TestCase;
+	use Psr\Container\ContainerInterface;
+	use Psr\Log\LoggerInterface;
 
 	/**
-	 * A store that ignores the filters still answers only the client's own live environments.
-	 *
-	 * @return void
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-006-stackiq-answers-keepiq-with-the-environments-of-a-client
 	 */
-	public function testTheRowsAreCheckedAgain(): void {
-		$rows = ClientEnvironmentsListener::rows(
-			environments: [
-				['id' => 'a', 'host' => 'a.nl', 'status' => 'active', 'client' => 'c1'],
-				['id' => 'b', 'host' => 'b.nl', 'status' => 'retired', 'client' => 'c1'],
-				['id' => 'c', 'host' => 'c.nl', 'status' => 'active', 'client' => 'c2'],
-				['id' => 'd', 'host' => '', 'status' => 'suspended', 'client' => 'c1'],
-			],
-			clientId: 'c1'
-		);
+	class ClientEnvironmentsListenerTest extends TestCase {
 
-		$this->assertSame([['ref' => 'a', 'label' => 'a.nl']], $rows);
-	}//end testTheRowsAreCheckedAgain()
+		private const ZD = '6f1c3a52-0000-4000-8000-00000000zd01';
 
-	/**
-	 * Another event is ignored, and the listener is registered only when keepiq's class exists.
-	 *
-	 * @return void
-	 */
-	public function testRegisteredOnlyWhenKeepiqIsThere(): void {
-		(new ClientEnvironmentsListener(new FakeEnvironmentRecords(), new NullLogger()))->handle(new Event());
+		public function testNoorHandsOverToZuiddrecht(): void {
+			$rows = ClientEnvironmentsListener::rows(
+				environments: [
+					['id' => 'e-1', 'client' => self::ZD, 'status' => 'active', 'host' => 'zuiddrecht.conduction.cloud'],
+					['id' => 'e-2', 'client' => self::ZD, 'status' => 'retired', 'host' => 'oud.zuiddrecht.nl'],
+					['id' => 'e-3', 'client' => self::ZD, 'status' => 'planned', 'host' => 'nieuw.zuiddrecht.nl'],
+					['id' => 'e-4', 'client' => 'other', 'status' => 'active', 'host' => 'noorderwaard.commonground.nu'],
+				],
+				client: self::ZD
+			);
 
-		require_once __DIR__ . '/../../Stubs/Keepiq/Event/ClientEnvironmentsRequestedEvent.php';
-		$pairs   = [];
-		$context = $this->createMock(IRegistrationContext::class);
-		$context->method('registerEventListener')->willReturnCallback(static function (string $event, string $listener) use (&$pairs): void {
-			$pairs[] = [$event, $listener];
-		});
-		(new ListenerRegistrar())->register(context: $context);
+			$this->assertSame([['ref' => 'e-1', 'label' => 'zuiddrecht.conduction.cloud']], $rows);
+		}//end testNoorHandsOverToZuiddrecht()
 
-		$this->assertContains([ClientEnvironmentsListener::EVENT_CLASS, ClientEnvironmentsListener::class], $pairs);
-	}//end testRegisteredOnlyWhenKeepiqIsThere()
-}//end class
+		public function testSuspendedIsOfferedAndRowsWithoutIdOrHostAreNot(): void {
+			$rows = ClientEnvironmentsListener::rows(
+				environments: [
+					['id' => 'e-9', 'client' => self::ZD, 'status' => 'suspended', 'host' => 'test.zuiddrecht.nl'],
+					['client' => self::ZD, 'status' => 'active', 'host' => 'noid.zuiddrecht.nl'],
+					['id' => 'e-8', 'client' => self::ZD, 'status' => 'active', 'host' => ' '],
+					['id' => 'e-1', 'client' => self::ZD, 'status' => 'active', 'host' => 'a.zuiddrecht.nl'],
+				],
+				client: self::ZD
+			);
+
+			$this->assertSame(
+				[['ref' => 'e-1', 'label' => 'a.zuiddrecht.nl'], ['ref' => 'e-9', 'label' => 'test.zuiddrecht.nl']],
+				$rows
+			);
+		}//end testSuspendedIsOfferedAndRowsWithoutIdOrHostAreNot()
+
+		public function testTheListenerAnswersTheEvent(): void {
+			$service = $this->createMock(ObjectServiceInterface::class);
+			$service->method('searchObjectsBySlug')->willReturn([
+				'results' => [
+					['id' => 'e-1', 'client' => self::ZD, 'status' => 'active', 'host' => 'zuiddrecht.conduction.cloud'],
+					['id' => 'e-2', 'client' => self::ZD, 'status' => 'retired', 'host' => 'oud.zuiddrecht.nl'],
+				],
+			]);
+			$container = $this->createMock(ContainerInterface::class);
+			$container->method('get')->willReturn($service);
+
+			$event = new ClientEnvironmentsRequestedEvent(self::ZD);
+			(new ClientEnvironmentsListener($container, $this->createMock(LoggerInterface::class)))->handle($event);
+
+			$this->assertSame([['ref' => 'e-1', 'label' => 'zuiddrecht.conduction.cloud']], $event->rows);
+		}//end testTheListenerAnswersTheEvent()
+
+		public function testAFailingReadAnswersNothing(): void {
+			$container = $this->createMock(ContainerInterface::class);
+			$container->method('get')->willThrowException(new \RuntimeException('OpenRegister down'));
+
+			$event = new ClientEnvironmentsRequestedEvent(self::ZD);
+			(new ClientEnvironmentsListener($container, $this->createMock(LoggerInterface::class)))->handle($event);
+
+			$this->assertSame([], $event->rows);
+		}//end testAFailingReadAnswersNothing()
+
+		public function testAnEmptyClientOrAnotherEventReadsNothing(): void {
+			$container = $this->createMock(ContainerInterface::class);
+			$container->expects($this->never())->method('get');
+			$listener = new ClientEnvironmentsListener($container, $this->createMock(LoggerInterface::class));
+
+			$listener->handle(new ClientEnvironmentsRequestedEvent(' '));
+			$listener->handle(new Event());
+		}//end testAnEmptyClientOrAnotherEventReadsNothing()
+	}//end class
+}

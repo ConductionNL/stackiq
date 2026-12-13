@@ -1,18 +1,13 @@
 <?php
 
 /**
- * Stackiq EnvironmentReportController
+ * Stackiq self-hosted environment report controller.
  *
- * @category  Controller
- * @package   OCA\Stackiq\Controller
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @version   GIT: <git_id>
- * @link      https://github.com/ConductionNL/stackiq
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * @category Controller
+ * @package  OCA\Stackiq\Controller
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -20,164 +15,140 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Controller;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
-use OCA\Stackiq\Service\Environment\EnvironmentService;
-use OCA\Stackiq\Service\Environment\ReportPayload;
-use OCA\Stackiq\Service\Environment\ReportTokens;
+use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\BruteForceProtection;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\ICacheFactory;
 use OCP\IRequest;
-use OCP\Security\Bruteforce\IThrottler;
+use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
- * The report a self-hosted client (or the AIO back-up script) sends, guarded by a per-environment token.
- *
- * The token is checked before the body is read. A wrong token counts for
- * Nextcloud's brute-force protection; a valid one is rate-limited per
- * environment. Only the whitelisted fields are stored.
+ * A self-hosted client posts its versions here with its environment's token; staff issue
+ * that token. The token is checked before anything of the body is used; a wrong token
+ * answers 401 and counts for Nextcloud's brute-force protection.
  *
  * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
  */
 class EnvironmentReportController extends Controller {
 
-	/**
-	 * The brute-force action of a refused token.
-	 */
-	public const THROTTLE_ACTION = 'stackiq_environment_report';
-
-	/**
-	 * Reports one environment may send per hour.
-	 */
-	public const REPORTS_PER_HOUR = 6;
+	public const BRUTE_FORCE_ACTION = 'stackiq_environment_report';
 
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest           $request      The request.
-	 * @param ReportTokens       $tokens       The report tokens.
-	 * @param EnvironmentService $environments The environment actions.
-	 * @param IThrottler         $throttler    Nextcloud's brute-force throttler.
-	 * @param ICacheFactory      $caches       The cache factory, for the per-environment rate limit.
-	 * @param LoggerInterface    $logger       The logger.
+	 * @param IRequest                 $request The request.
+	 * @param EnvironmentReportService $reports The reports.
+	 * @param EnvironmentStaffGroups   $staff   The staff groups.
+	 * @param IUserSession             $session The user session.
+	 * @param LoggerInterface          $logger  The logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ReportTokens $tokens,
-		private readonly EnvironmentService $environments,
-		private readonly IThrottler $throttler,
-		private readonly ICacheFactory $caches,
+		private readonly EnvironmentReportService $reports,
+		private readonly EnvironmentStaffGroups $staff,
+		private readonly IUserSession $session,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
 	/**
-	 * Receive a report.
+	 * Accept a report: `Authorization: Bearer <token>`, body {nextcloudVersion, apps: [{id, version, enabled}]}.
 	 *
-	 * @return JSONResponse 202 stored, 400 malformed, 401 wrong token, 404 environment gone, 429 too often.
+	 * @return JSONResponse 200 {reportedAt}, 401 for a token that matches none, 400 for a malformed
+	 *                      report, 429 within an hour of the last report, 409 when the environment no
+	 *                      longer takes reports, 500 when it could not be stored.
+	 *
+	 * @auth public token: a per-environment report token, checked before the body is read.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
-	#[AnonRateLimit(limit: 60, period: 3600)]
-	#[BruteForceProtection(action: self::THROTTLE_ACTION)]
+	#[AnonRateLimit(limit: 30, period: 3600)]
+	#[BruteForceProtection(action: self::BRUTE_FORCE_ACTION)]
 	public function report(): JSONResponse {
-		$environmentId = $this->tokens->verify(token: self::bearer(header: (string) $this->request->getHeader('Authorization')));
-		if ($environmentId === null) {
-			$this->registerRefused();
-			return new JSONResponse(['status' => 'unauthorized'], Http::STATUS_UNAUTHORIZED);
-		}
-
-		if ($this->overLimit(environmentId: $environmentId) === true) {
-			$response = new JSONResponse(['status' => 'too_many_reports'], Http::STATUS_TOO_MANY_REQUESTS);
-			$response->addHeader('Retry-After', '600');
+		$environment = $this->reports->environmentOf(token: self::bearer(header: $this->request->getHeader('Authorization')));
+		if ($environment === null) {
+			$response = new JSONResponse(['error' => 'Unknown report token'], Http::STATUS_UNAUTHORIZED);
+			$response->throttle(['action' => self::BRUTE_FORCE_ACTION]);
 			return $response;
 		}
 
-		$report = ReportPayload::parse(body: $this->body());
-		if ($report['refusal'] !== null) {
-			return new JSONResponse(['status' => 'invalid', 'message' => $report['refusal']], Http::STATUS_BAD_REQUEST);
+		$now = new DateTimeImmutable('now');
+		if ($this->reports->tooSoon(environment: $environment, now: $now) === true) {
+			return new JSONResponse(['error' => 'At most one report per hour'], Http::STATUS_TOO_MANY_REQUESTS);
 		}
 
 		try {
-			$stored = $this->environments->storeReport(environmentId: $environmentId, report: $report, now: new DateTimeImmutable());
+			$fields = $this->reports->accept(
+				environment: $environment,
+				nextcloudVersion: $this->request->getParam('nextcloudVersion'),
+				apps: $this->request->getParam('apps'),
+				now: $now
+			);
+		} catch (InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (RuntimeException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (Throwable $e) {
-			$this->logger->warning('EnvironmentReportController: the report was refused', ['environment' => $environmentId, 'error' => $e->getMessage()]);
-			return new JSONResponse(['status' => 'refused'], Http::STATUS_UNPROCESSABLE_ENTITY);
+			$this->logger->error('EnvironmentReportController: could not store a report', ['environment' => $environment, 'error' => $e->getMessage()]);
+			return new JSONResponse(['error' => 'The report could not be stored'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		if ($stored === false) {
-			return new JSONResponse(['status' => 'not_found'], Http::STATUS_NOT_FOUND);
-		}
-
-		return new JSONResponse(['status' => 'stored'], Http::STATUS_ACCEPTED);
+		return new JSONResponse(['reportedAt' => $fields['lastReportedAt']]);
 	}//end report()
 
 	/**
-	 * The token of a `Bearer` authorization header.
+	 * Issue a new report token for a self-hosted environment; it replaces the earlier one
+	 * and is shown only in this answer.
 	 *
-	 * @param string $header The header.
+	 * @param string $id The environment uuid.
 	 *
-	 * @return string The token, '' when there is none.
+	 * @return JSONResponse 201 {token}, 403 outside the staff groups, 404 when not a readable self-hosted environment.
+	 *
+	 * @auth staff group check on environment_staff_groups (administrators when empty).
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
-	public static function bearer(string $header): string {
+	#[NoAdminRequired]
+	public function issueToken(string $id): JSONResponse {
+		$user = $this->session->getUser();
+		if ($user === null || $this->staff->isStaff(uid: $user->getUID()) === false) {
+			return new JSONResponse(['error' => 'Only environment staff may issue report tokens'], Http::STATUS_FORBIDDEN);
+		}
+
+		$token = $this->reports->issueToken(environment: $id);
+		if ($token === null) {
+			return new JSONResponse(['error' => 'No self-hosted environment with this id'], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse(['token' => $token], Http::STATUS_CREATED);
+	}//end issueToken()
+
+	/**
+	 * The token of a bearer Authorization header, or ''.
+	 *
+	 * @param string $header The header value.
+	 *
+	 * @return string
+	 */
+	private static function bearer(string $header): string {
 		if (preg_match('/^Bearer\s+(\S+)$/i', trim($header), $match) !== 1) {
 			return '';
 		}
 
 		return $match[1];
 	}//end bearer()
-
-	/**
-	 * The request body as parameters, without the framework's own.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function body(): array {
-		$params = $this->request->getParams();
-		unset($params['_route']);
-		return $params;
-	}//end body()
-
-	/**
-	 * Count a refused token for Nextcloud's brute-force protection.
-	 *
-	 * @return void
-	 */
-	private function registerRefused(): void {
-		try {
-			$this->throttler->registerAttempt(action: self::THROTTLE_ACTION, ip: $this->request->getRemoteAddress());
-		} catch (Throwable $e) {
-			$this->logger->warning('EnvironmentReportController: registering a refused token failed', ['error' => $e->getMessage()]);
-		}
-	}//end registerRefused()
-
-	/**
-	 * Count this report against the environment's hour, and say whether it is one too many.
-	 *
-	 * @param string $environmentId The environment.
-	 *
-	 * @return bool
-	 */
-	private function overLimit(string $environmentId): bool {
-		try {
-			$cache = $this->caches->createDistributed('stackiq-environment-report');
-			$key   = $environmentId . '-' . gmdate('YmdH');
-			$count = ((int) ($cache->get($key) ?? 0) + 1);
-			$cache->set($key, $count, 3600);
-		} catch (Throwable $e) {
-			return false;
-		}
-
-		return $count > self::REPORTS_PER_HOUR;
-	}//end overLimit()
 }//end class
