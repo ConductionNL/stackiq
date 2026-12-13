@@ -7778,8 +7778,8 @@
         "/environments/report": {
             "post": {
                 "operationId": "environment-report",
-                "summary": "A self-hosted environment reports its versions",
-                "description": "Sent by a self-hosted client's instance with its environment's report token as `Authorization: Bearer <token>`, without a Nextcloud session. The token is checked before the body is used; a token that matches none answers 401 and counts for Nextcloud's brute-force protection. Only the Nextcloud version and the apps (id, version, enabled) are kept; the environment is stamped with the report time and source self-report. At most one report per environment per hour.",
+                "summary": "An environment reports its versions or its back-up",
+                "description": "Sent by a self-hosted client's instance with its environment's report token as `Authorization: Bearer <token>`, without a Nextcloud session. The token is checked before the body is used; a token that matches none answers 401 and counts for Nextcloud's brute-force protection. A self-hosted environment sends the Nextcloud version and the apps (id, version, enabled); only those are kept and the environment is stamped with the report time and source self-report. An instance whose back-up integriq cannot read (Nextcloud AIO) sends only `backup` {kind daily, database or offsite-copy, startedAt, finishedAt, result succeeded or failed, sizeBytes}; it becomes a back-up run and replaces the environment's back-up check. Any other field is dropped. At most one report per environment per hour.",
                 "tags": [
                     "environments"
                 ],
@@ -7790,10 +7790,6 @@
                         "application/json": {
                             "schema": {
                                 "type": "object",
-                                "required": [
-                                    "nextcloudVersion",
-                                    "apps"
-                                ],
                                 "properties": {
                                     "nextcloudVersion": {
                                         "type": "string",
@@ -7819,6 +7815,44 @@
                                                     "type": "boolean",
                                                     "default": true
                                                 }
+                                            }
+                                        }
+                                    },
+                                    "backup": {
+                                        "type": "object",
+                                        "description": "An instance's back-up result; a self-hosted environment sends none.",
+                                        "required": [
+                                            "startedAt",
+                                            "result"
+                                        ],
+                                        "properties": {
+                                            "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "daily",
+                                                    "database",
+                                                    "offsite-copy"
+                                                ],
+                                                "default": "daily"
+                                            },
+                                            "startedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "finishedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "result": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "succeeded",
+                                                    "failed"
+                                                ]
+                                            },
+                                            "sizeBytes": {
+                                                "type": "integer",
+                                                "minimum": 0
                                             }
                                         }
                                     }
@@ -7856,7 +7890,7 @@
                         "description": "The token matches no environment."
                     },
                     "409": {
-                        "description": "The environment no longer takes reports (not self-hosted)."
+                        "description": "The environment no longer takes reports (neither self-hosted nor an instance)."
                     },
                     "429": {
                         "description": "The environment reported less than an hour ago."
@@ -7870,7 +7904,7 @@
         "/environments/{id}/report-token": {
             "post": {
                 "operationId": "environment-report-token",
-                "summary": "Issue a report token for a self-hosted environment",
+                "summary": "Issue a report token for a self-hosted or instance environment",
                 "description": "Environment staff only. Creates a new token for the environment, replacing the earlier one; only its hash is stored, so the token is shown in this answer only.",
                 "tags": [
                     "environments"
@@ -7912,7 +7946,7 @@
                         "description": "The caller is not in the environment staff groups."
                     },
                     "404": {
-                        "description": "No readable self-hosted environment with this id."
+                        "description": "No readable self-hosted or instance environment with this id."
                     }
                 }
             }

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Stackiq: issue a report token for a self-hosted environment.
+ * Stackiq: issue a report token for a self-hosted or instance environment.
  *
  * @category Command
  * @package  OCA\Stackiq\Command
@@ -22,7 +22,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `occ stackiq:environment:report-token <environment uuid>` prints a new report token for
- * a self-hosted environment once and replaces the earlier one. Staff without shell access
+ * a self-hosted or instance environment once and replaces the earlier one. Staff without shell access
  * use `POST /api/environments/{id}/report-token`.
  *
  * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
@@ -47,7 +47,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'stackiq:environment:report-token')
-			->setDescription(description: 'Issue a new report token for a self-hosted client environment (shown once; replaces the earlier token).')
+			->setDescription(description: 'Issue a new report token for a self-hosted or instance client environment (shown once; replaces the earlier token).')
 			->addArgument(name: 'environment', mode: InputArgument::REQUIRED, description: 'The environment uuid.');
 	}//end configure()
 
@@ -57,12 +57,12 @@ class EnvironmentReportTokenCommand extends Command {
 	 * @param InputInterface  $input  The input.
 	 * @param OutputInterface $output The output.
 	 *
-	 * @return integer 0 when issued, 1 when no self-hosted environment has this id.
+	 * @return integer 0 when issued, 1 when no environment with this id takes reports.
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
 		if ($token === null) {
-			$output->writeln('<error>No self-hosted environment with this id.</error>');
+			$output->writeln('<error>No environment with this id takes reports.</error>');
 			return 1;
 		}
 
