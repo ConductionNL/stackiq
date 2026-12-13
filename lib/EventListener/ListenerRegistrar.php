@@ -127,6 +127,9 @@ final class ListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class);
 		// Two failed workplace results open an incident event, a passing one closes it (REQ-EHB-004).
 		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentIncidentListener::class);
+		// A workplace check counts its results per day; the first result of a new date closes the day before (REQ-EHB-003).
+		$context->registerEventListener(ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class);
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class);
 		// A completed environment window writes maintenance-completed into the change log (REQ-MSR-008).
 		$context->registerEventListener(ObjectUpdatedEvent::class, MaintenanceCompletedListener::class);
 
