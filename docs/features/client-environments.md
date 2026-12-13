@@ -48,6 +48,8 @@ The page shows the environment's data, its use and sign-in, its apps with their 
 
 The environment's page lists its maintenance windows under **Planned maintenance**: the release, when it starts, the downtime in minutes, the client's answer and the status. **Plan maintenance** opens the window form: title, release, start and end, what changes per app or Nextcloud from one version to the next, the downtime, a link to the runbook and the date the test environment got the same versions. The window takes the environment's client by itself.
 
+Staff record the client's answer on the window: **Agreement** (not asked, awaiting, agreed, move requested), who agreed and the pipelinq ticket that carried the answer. When a window is set to agreed without a date, the date of that save is filled in.
+
 A window on an environment notifies no owners of the applications it changes; the client hears about it in their portal and through the ticket. When a window is set to completed, **Recent changes** gets a line naming the release and its changes. The versions on the environment change only with its next report.
 
 To see how far a release is, `GET /index.php/apps/stackiq/api/environments/release-plans/2026.12` answers how many active environments that are not self-hosted have a window of that release, out of all of them. `POST` to the same address with `{"environments": [...], "window": {"title": ..., "startsAt": ..., "endsAt": ...}}` plans the release on those environments at once and skips the ones that already have a window of it.

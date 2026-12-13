@@ -25,4 +25,5 @@ Setting a window to `completed` writes a `maintenance-completed` event. The new 
 ## Open questions
 
 - **Q9.** Should stackiq listen to pipelinq ticket answers (agree, move) and set `agreement` itself, or does staff record it? A listener needs a pipelinq event with a stable ticket type for "update agreement".
+  - Decided 13 Dec 2026 (coordinator, delegated): staff record it on the window; stackiq fills `agreedAt` when it is set to agreed without a date. No listener: pipelinq has no stable ticket type for it, and a listener would let a ticket answer write into the operator's plan (D3). Reversible once such an event exists.
 - **Q10.** CES Q3 named planninq as a candidate planner. Ruben's decision puts the plan in stackiq. Should staff's installation slots ("Installatie Dossiq bij Zuiddrecht, 14:00 tot 16:00" on LpToday) also become a calendar event, or does launchpad read them from stackiq only?
