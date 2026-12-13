@@ -130,6 +130,7 @@ class PortalContributionProvider {
 				'storageUsedBytes',
 				'usersTotal',
 				'usersActive30d',
+				'usersActiveToday',
 				'certificateValidUntil',
 				'identityProvider',
 				'groupSync',

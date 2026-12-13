@@ -38,13 +38,19 @@ Stackiq SHALL stamp each write with the time and the source, and SHALL answer da
 
 ### Requirement: REQ-ESF-004 A self-hosted client reports its versions with a token
 
-Stackiq SHALL accept `POST /apps/stackiq/api/environments/report` without a Nextcloud session only with a valid per-environment token, checked before the body is read. It SHALL store only the Nextcloud version and a list of apps with id, version and enabled. Board: conduction/PtHomeMkb ("cloud.veldhuis.nl · Nextcloud 31.0.4", "Pipelinq v1.5.2 Update klaar").
+Stackiq SHALL accept `POST /apps/stackiq/api/environments/report` without a Nextcloud session only with a valid per-environment token, checked before the body is read. For a self-hosted environment it SHALL store only the Nextcloud version and a list of apps with id, version and enabled; for an instance environment it SHALL store only a back-up result (kind, start, end, result, size). Board: conduction/PtHomeMkb ("cloud.veldhuis.nl · Nextcloud 31.0.4", "Pipelinq v1.5.2 Update klaar").
 
 #### Scenario: Veldhuis reports
 @e2e exclude spec first: API-only endpoint, covered by the build change's controller test and a Newman call
 - **GIVEN** Veldhuis's environment with a token
 - **WHEN** its instance posts Nextcloud 31.0.4 and Pipelinq 1.5.2 with that token
 - **THEN** the environment holds those versions and the report time
+
+#### Scenario: An AIO instance reports its back-up
+@e2e exclude spec first: API-only endpoint, covered by the build change's controller test
+- **GIVEN** an instance environment whose back-up integriq cannot read, with a token
+- **WHEN** a script on the box posts a succeeded daily back-up with that token
+- **THEN** a back-up run is stored and the environment's back-up check reads ok, and before the first report the back-up reads unknown
 
 ### Requirement: REQ-ESF-004-b The report token is kept secret and guessing it is slowed down
 

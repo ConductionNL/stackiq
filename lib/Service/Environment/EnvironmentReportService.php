@@ -28,7 +28,8 @@ use Throwable;
 
 /**
  * A self-hosted client reports its Nextcloud version and apps with a token of its own
- * environment (design "Self-hosted reporting"). The token is `<environment uuid>.<secret>`;
+ * environment (design "Self-hosted reporting"); an instance whose back-up integriq cannot
+ * read (Nextcloud AIO) reports only its back-up result with such a token (design Q11). The token is `<environment uuid>.<secret>`;
  * only a hash of it is stored, in app config, and staff see it once when they issue it.
  * A report is accepted at most once per 60 minutes per environment, keeps only the
  * Nextcloud version and the apps (id, version, enabled), and is stamped with its time
@@ -57,6 +58,13 @@ class EnvironmentReportService {
 	private const APP_ID = '/^[a-z0-9_\-]{1,64}$/i';
 
 	/**
+	 * The kinds that take a report: a self-hosted environment reports its versions and apps,
+	 * an instance only its back-up result (design Q11: an AIO box whose back-up integriq
+	 * cannot read). A platform environment is read from the platform and takes none.
+	 */
+	public const REPORTING_KINDS = ['self-hosted', 'instance'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container, for OpenRegister's ObjectService.
@@ -69,13 +77,13 @@ class EnvironmentReportService {
 	}//end __construct()
 
 	/**
-	 * Issue a new token for a self-hosted environment, replacing any earlier one. Read with
+	 * Issue a new token for a self-hosted or instance environment, replacing any earlier one. Read with
 	 * the caller's rights, so only who can read the environment issues its token.
 	 *
 	 * @param string  $environment The environment uuid.
 	 * @param boolean $rbac        Read with the caller's rights (false only for occ, which runs as the administrator).
 	 *
-	 * @return string|null The token, shown once; null when the environment is not readable or not self-hosted.
+	 * @return string|null The token, shown once; null when the environment is not readable or takes no reports.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
@@ -85,7 +93,7 @@ class EnvironmentReportService {
 		}
 
 		$row = $this->find(environment: $environment, rbac: $rbac);
-		if ($row === null || ($row['kind'] ?? null) !== 'self-hosted') {
+		if ($row === null || in_array(($row['kind'] ?? null), self::REPORTING_KINDS, true) === false) {
 			return null;
 		}
 
@@ -191,6 +199,24 @@ class EnvironmentReportService {
 
 		return $fields;
 	}//end accept()
+
+	/**
+	 * The kind of an environment as stored, read as the system, or null when it is gone.
+	 *
+	 * @param string $environment The environment uuid (from the token).
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
+	 */
+	public function kindOf(string $environment): ?string {
+		$kind = ($this->find(environment: $environment, rbac: false)['kind'] ?? null);
+		if (is_string($kind) === false) {
+			return null;
+		}
+
+		return $kind;
+	}//end kindOf()
 
 	/**
 	 * Validate a report and keep only its allowed fields. Pure.

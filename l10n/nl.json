@@ -2958,6 +2958,8 @@
         "A change or an incident.": "Een wijziging of een storing.",
         "A short name staff use for the environment.": "Een korte naam die medewerkers voor de omgeving gebruiken.",
         "Active users (30 days)": "Actieve gebruikers (30 dagen)",
+        "Active today": "Actief vandaag",
+        "Users active in the last 24 hours, as serverinfo reports them. The feeds fill this figure, not the 30-day one.": "Gebruikers die de afgelopen 24 uur actief waren, zoals serverinfo ze telt. De koppelingen vullen dit getal, niet dat over 30 dagen.",
         "App": "App",
         "Apps": "Apps",
         "Certificate valid until": "Certificaat geldig tot",
