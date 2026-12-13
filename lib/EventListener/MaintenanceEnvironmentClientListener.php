@@ -29,8 +29,11 @@ use Throwable;
 /**
  * An environment maintenance window carries its environment's client, stamped
  * here from the stored environment and never taken from the request (design D1,
- * client-environment-installation D4).
+ * client-environment-installation D4). Staff record the client's answer on the
+ * window (design Q9); when they set it to agreed without a date, the date is
+ * stamped here.
  *
+ * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
  * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
  *
  * @template-implements IEventListener<Event>
@@ -89,6 +92,29 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 	}//end patch()
 
 	/**
+	 * The agreement-date patch for a window: an `agreed` window without `agreedAt` gets now.
+	 *
+	 * @param array<string, mixed> $window The window's data.
+	 * @param string               $now    The current time, ISO 8601.
+	 *
+	 * @return array<string, mixed> The patch.
+	 *
+	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public static function agreementPatch(array $window, string $now): array {
+		if (($window['agreement'] ?? null) !== 'agreed') {
+			return [];
+		}
+
+		$agreedAt = ($window['agreedAt'] ?? null);
+		if (is_string($agreedAt) === true && $agreedAt !== '') {
+			return [];
+		}
+
+		return ['agreedAt' => $now];
+	}//end agreementPatch()
+
+	/**
 	 * Apply the patch to a creating or updating maintenance window.
 	 *
 	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The event.
@@ -126,7 +152,10 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 			$client = null;
 		}
 
-		$patch = self::patch(window: $window, envClient: $client);
+		$patch = array_merge(
+			self::patch(window: $window, envClient: $client),
+			self::agreementPatch(window: $window, now: gmdate('Y-m-d\TH:i:sP'))
+		);
 		if ($patch !== []) {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $patch));
 		}
