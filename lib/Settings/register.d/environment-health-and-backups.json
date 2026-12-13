@@ -1,0 +1,503 @@
+{
+  "$comment": "environment-health-and-backups (REQ-EHB-001, 003, 005, 006): the current check per environment and service, the availability per day and the back-up runs, plus the back-up policy on the environment. client is stamped from the environment and a row on a self-hosted environment is refused by EnvironmentHealthRowGuard. Authorization starts at administrators only; EnvironmentStaffGroups rewrites it with the environment schemas. EnvironmentIncidentListener keeps failingSince and incidentEvent on a workplace check and writes the incident event with its duration (REQ-EHB-004).",
+  "components": {
+    "registers": {
+      "stackiq": {
+        "schemas": [
+          "environmentCheck",
+          "availabilityDay",
+          "backupRun"
+        ],
+        "configuration": {
+          "schemas": {
+            "environmentCheck": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            },
+            "availabilityDay": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            },
+            "backupRun": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "environmentCheck": {
+        "slug": "environmentCheck",
+        "title": "Environment check",
+        "description": "The current state of one service of a client environment. A new result replaces the stored one.",
+        "version": "0.1.2",
+        "icon": "HeartPulse",
+        "required": [
+          "environment",
+          "service",
+          "state",
+          "checkedAt"
+        ],
+        "source": "internal",
+        "hardValidation": true,
+        "immutable": false,
+        "searchable": false,
+        "maxDepth": 0,
+        "authorization": {
+          "read": [
+            "admin"
+          ],
+          "create": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "service",
+          "objectDescriptionField": "text"
+        },
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "The client environment (uuid).",
+            "order": 1,
+            "facetable": true
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The environment's pipelinq client (uuid), stamped by stackiq from the environment.",
+            "order": 2,
+            "facetable": true
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "description": "The service checked.",
+            "order": 3,
+            "facetable": true,
+            "enum": [
+              "workplace",
+              "sign-in",
+              "mail",
+              "backup",
+              "test-environment",
+              "certificate"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "The result of the last check.",
+            "order": 4,
+            "facetable": true,
+            "enum": [
+              "ok",
+              "warning",
+              "failed",
+              "unknown"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "A short text for the result, for example 212 ms.",
+            "order": 5,
+            "facetable": false,
+            "maxLength": 255,
+            "table": {
+              "default": true
+            }
+          },
+          "latencyMs": {
+            "type": "integer",
+            "title": "Latency (ms)",
+            "description": "The response time when measured, in milliseconds.",
+            "order": 6,
+            "facetable": false,
+            "minimum": 0
+          },
+          "checkedAt": {
+            "type": "string",
+            "title": "Checked at",
+            "description": "When the last result arrived.",
+            "order": 7,
+            "facetable": false,
+            "format": "date-time",
+            "table": {
+              "default": true
+            }
+          },
+          "expectedIntervalMinutes": {
+            "type": "integer",
+            "title": "Expected interval (minutes)",
+            "description": "How often a result is expected, in minutes. A check older than twice this reads as stale.",
+            "order": 8,
+            "facetable": false,
+            "minimum": 1
+          },
+          "failingSince": {
+            "type": "string",
+            "title": "Failing since",
+            "description": "When the current run of failed results began; set by stackiq, empty when the check passes.",
+            "order": 9,
+            "facetable": false,
+            "format": "date-time"
+          },
+          "incidentEvent": {
+            "type": "string",
+            "title": "Open incident",
+            "description": "The incident event of the current outage (uuid); set by stackiq, empty when there is none.",
+            "order": 10,
+            "facetable": false
+          },
+          "dayDate": {
+            "type": "string",
+            "title": "Counted day",
+            "description": "The day (UTC) whose results are being counted; set by stackiq.",
+            "order": 11,
+            "facetable": false
+          },
+          "daySamples": {
+            "type": "integer",
+            "title": "Results that day",
+            "description": "How many results came in on the counted day; set by stackiq.",
+            "order": 12,
+            "facetable": false,
+            "minimum": 0
+          },
+          "dayFailedSamples": {
+            "type": "integer",
+            "title": "Failed results that day",
+            "description": "How many of those results failed; set by stackiq.",
+            "order": 13,
+            "facetable": false,
+            "minimum": 0
+          }
+        }
+      },
+      "availabilityDay": {
+        "slug": "availabilityDay",
+        "title": "Availability day",
+        "description": "The availability of a client environment on one day.",
+        "version": "0.1.0",
+        "icon": "ChartLine",
+        "required": [
+          "environment",
+          "date",
+          "uptimePercent"
+        ],
+        "source": "internal",
+        "hardValidation": true,
+        "immutable": false,
+        "searchable": false,
+        "maxDepth": 0,
+        "authorization": {
+          "read": [
+            "admin"
+          ],
+          "create": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "date",
+          "objectDescriptionField": "uptimePercent"
+        },
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "The client environment (uuid).",
+            "order": 1,
+            "facetable": true
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The environment's pipelinq client (uuid), stamped by stackiq from the environment.",
+            "order": 2,
+            "facetable": true
+          },
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "The day.",
+            "order": 3,
+            "facetable": false,
+            "format": "date",
+            "table": {
+              "default": true
+            }
+          },
+          "uptimePercent": {
+            "type": "number",
+            "title": "Availability (%)",
+            "description": "The share of the day the workplace was up, with two decimals.",
+            "order": 4,
+            "facetable": false,
+            "minimum": 0,
+            "maximum": 100,
+            "table": {
+              "default": true
+            }
+          },
+          "downMinutes": {
+            "type": "integer",
+            "title": "Minutes down",
+            "description": "How many minutes the workplace was down.",
+            "order": 5,
+            "facetable": false,
+            "minimum": 0,
+            "table": {
+              "default": true
+            }
+          },
+          "incidents": {
+            "type": "array",
+            "title": "Incidents",
+            "description": "Each outage of the day.",
+            "order": 6,
+            "facetable": false,
+            "items": {
+              "type": "object",
+              "required": [
+                "startedAt"
+              ],
+              "properties": {
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Started at",
+                  "description": "When the outage began."
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Minutes",
+                  "description": "How long it lasted."
+                },
+                "text": {
+                  "type": "string",
+                  "title": "Text",
+                  "description": "What was down."
+                },
+                "withinAgreement": {
+                  "type": "boolean",
+                  "title": "Within the agreement",
+                  "description": "Whether the outage stayed within the service agreement."
+                }
+              }
+            }
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis",
+            "description": "Where the figure comes from: our own checks or the platform.",
+            "order": 7,
+            "facetable": true,
+            "enum": [
+              "probe",
+              "platform"
+            ]
+          }
+        }
+      },
+      "backupRun": {
+        "slug": "backupRun",
+        "title": "Back-up run",
+        "description": "One back-up of a client environment with its result.",
+        "version": "0.1.0",
+        "icon": "DatabaseArrowUp",
+        "required": [
+          "environment",
+          "kind",
+          "startedAt",
+          "result"
+        ],
+        "source": "internal",
+        "hardValidation": true,
+        "immutable": false,
+        "searchable": false,
+        "maxDepth": 0,
+        "authorization": {
+          "read": [
+            "admin"
+          ],
+          "create": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "kind",
+          "objectDescriptionField": "result"
+        },
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "The client environment (uuid).",
+            "order": 1,
+            "facetable": true
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The environment's pipelinq client (uuid), stamped by stackiq from the environment.",
+            "order": 2,
+            "facetable": true
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "What was run.",
+            "order": 3,
+            "facetable": true,
+            "enum": [
+              "daily",
+              "database",
+              "offsite-copy",
+              "restore-test"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "title": "Started at",
+            "description": "When the run began.",
+            "order": 4,
+            "facetable": false,
+            "format": "date-time",
+            "table": {
+              "default": true
+            }
+          },
+          "finishedAt": {
+            "type": "string",
+            "title": "Finished at",
+            "description": "When the run ended.",
+            "order": 5,
+            "facetable": false,
+            "format": "date-time"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result",
+            "description": "How the run ended.",
+            "order": 6,
+            "facetable": true,
+            "enum": [
+              "succeeded",
+              "failed",
+              "running"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "title": "Size (bytes)",
+            "description": "The size of the back-up in bytes.",
+            "order": 7,
+            "facetable": false,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "A short note on the run.",
+            "order": 8,
+            "facetable": false,
+            "maxLength": 1000
+          }
+        }
+      },
+      "environment": {
+        "version": "0.1.4",
+        "properties": {
+          "backupSchedule": {
+            "type": "string",
+            "title": "Back-up schedule",
+            "description": "How often a back-up is made, for example daily.",
+            "order": 40,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "backupRetention": {
+            "type": "string",
+            "title": "Back-up retention",
+            "description": "How long back-ups are kept, for example 30 days, 12 weeks, 12 months.",
+            "order": 41,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "backupLocation": {
+            "type": "string",
+            "title": "Back-up location",
+            "description": "Where the copy is kept, for example a second data centre in NL.",
+            "order": 42,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "backupEncrypted": {
+            "type": "boolean",
+            "title": "Back-up encrypted",
+            "description": "Whether the copy is encrypted.",
+            "order": 43,
+            "facetable": false
+          },
+          "restoreTargetHours": {
+            "type": "integer",
+            "title": "Restore target (hours)",
+            "description": "Within how many hours a restore is promised.",
+            "order": 44,
+            "facetable": false,
+            "minimum": 0
+          }
+        }
+      },
+      "environmentEvent": {
+        "version": "0.1.1",
+        "properties": {
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Duration (minutes)",
+            "description": "How long an incident lasted, in minutes; empty while it lasts.",
+            "order": 11,
+            "facetable": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -40,6 +40,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
+use OCA\Stackiq\Listener\ClientEnvironmentsListener;
 use OCA\Stackiq\Listener\McpToolProvidersListener;
 use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
@@ -386,6 +387,12 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(
 			event: 'OCA\\OpenRegister\\Event\\OrganisationPublicationRequestedEvent',
 			listener: OrganisationPublicationListener::class
+		);
+		// Keepiq asks the environments of a client (environment-status-feed REQ-ESF-006).
+		// The event class is keepiq's and only named here, so without keepiq this never fires.
+		$context->registerEventListener(
+			event: ClientEnvironmentsListener::EVENT,
+			listener: ClientEnvironmentsListener::class
 		);
 	}//end registerMcpToolProvider()
 }//end class

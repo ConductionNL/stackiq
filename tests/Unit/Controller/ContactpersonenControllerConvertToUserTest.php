@@ -30,10 +30,12 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\ContactpersonenController;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -237,6 +239,43 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->assertSame(404, $response->getStatus());
 		$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData());
 	}//end testAnUnknownContactPersonIsNotFound()
+
+	/**
+	 * OpenRegister throws for an unknown id: every contact-person account action answers 404, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAThrownNotFoundAnswers404OnEveryAccountAction(): void {
+		$this->signIn(admin: true);
+		$notFound = new DoesNotExistException('Object not found in magic table');
+		$this->objectService->method('find')->willThrowException($notFound);
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($notFound);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($notFound);
+
+		foreach (['convertToUser', 'getUserInfo', 'disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-x');
+			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData(), $action);
+		}
+	}//end testAThrownNotFoundAnswers404OnEveryAccountAction()
+
+	/**
+	 * A contact person without a user account cannot be disabled or enabled: 409, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAContactWithoutAccountAnswers409OnDisableAndEnable(): void {
+		$this->signIn(admin: true);
+		$noAccount = new ContactPersonWithoutAccountException('No username found for contactpersoon');
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($noAccount);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($noAccount);
+
+		foreach (['disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-1');
+			$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'This contact person has no user account'], $response->getData(), $action);
+		}
+	}//end testAContactWithoutAccountAnswers409OnDisableAndEnable()
 
 	/**
 	 * A contact person that already has an account is refused with 400.

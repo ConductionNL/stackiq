@@ -119,6 +119,22 @@ final class ListenerRegistrar {
 
 		// Queue the owner resolution when a supplier announces maintenance (lifecycle-maintenance-and-supplier-roadmap).
 		$context->registerEventListener(ObjectCreatedEvent::class, MaintenanceRecipientsListener::class);
+		// An environment maintenance window carries its environment's client (environment-maintenance-windows).
+		$context->registerEventListener(ObjectCreatingEvent::class, MaintenanceEnvironmentClientListener::class);
+		$context->registerEventListener(ObjectUpdatingEvent::class, MaintenanceEnvironmentClientListener::class);
+		// A check, availability day or back-up run carries its environment's client; none on a self-hosted one (REQ-EHB-006).
+		$context->registerEventListener(ObjectCreatingEvent::class, EnvironmentHealthRowGuard::class);
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class);
+		// Two failed workplace results open an incident event, a passing one closes it (REQ-EHB-004).
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentIncidentListener::class);
+		// A workplace check counts its results per day; the first result of a new date closes the day before (REQ-EHB-003).
+		$context->registerEventListener(ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class);
+		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class);
+		// A completed environment window writes maintenance-completed into the change log (REQ-MSR-008).
+		$context->registerEventListener(ObjectUpdatedEvent::class, MaintenanceCompletedListener::class);
+
+		// A changed app list or Nextcloud version of a client environment becomes environment events (client-environment-installation).
+		$context->registerEventListener(ObjectUpdatedEvent::class, EnvironmentChangeListener::class);
 
 		// A module version is public only while its application is (publication-field-rules).
 		// operations-record-reconciliation D3: after OpenRegister merges two

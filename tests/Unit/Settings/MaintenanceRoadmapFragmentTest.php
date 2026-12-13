@@ -74,7 +74,8 @@ class MaintenanceRoadmapFragmentTest extends TestCase {
 		$window = $this->window();
 		$props  = $window['properties'];
 
-		$this->assertSame(['module', 'title', 'startsAt', 'endsAt'], $window['required']);
+		// environment-maintenance-windows D1: module is required for a product window only (if/then in that fragment, see EnvironmentMaintenanceFragmentTest).
+		$this->assertSame(['title', 'startsAt', 'endsAt'], $window['required']);
 		$this->assertSame('#/components/schemas/module', $props['module']['$ref']);
 		$this->assertSame('#/components/schemas/moduleVersion', $props['moduleVersion']['$ref']);
 		$this->assertSame(['module' => '@object.module'], $props['moduleVersion']['x-relation-filter']);

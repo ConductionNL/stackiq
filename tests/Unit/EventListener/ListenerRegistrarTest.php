@@ -36,6 +36,12 @@ use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
+use OCA\Stackiq\EventListener\EnvironmentChangeListener;
+use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
+use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
+use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
+use OCA\Stackiq\EventListener\EnvironmentIncidentListener;
+use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
 use OCA\Stackiq\EventListener\ModuleComponentListener;
@@ -118,6 +124,15 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatingEvent::class, UsageProviderListener::class],
 				[ObjectUpdatedEvent::class, ModuleRegistrationSubscriber::class],
 				[ObjectCreatedEvent::class, MaintenanceRecipientsListener::class],
+				[ObjectCreatingEvent::class, MaintenanceEnvironmentClientListener::class],
+				[ObjectUpdatingEvent::class, MaintenanceEnvironmentClientListener::class],
+				[ObjectCreatingEvent::class, EnvironmentHealthRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentHealthRowGuard::class],
+				[ObjectUpdatingEvent::class, EnvironmentIncidentListener::class],
+				[ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class],
+				[ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class],
+				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
+				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],
 				[ObjectCreatedEvent::class, ModuleVersionPublicationListener::class],
 				[ObjectUpdatedEvent::class, ModuleVersionPublicationListener::class],

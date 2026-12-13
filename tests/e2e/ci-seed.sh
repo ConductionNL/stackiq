@@ -472,6 +472,21 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 	esac
 fi
 
+# ── System address book ──────────────────────────────────────────────────────
+# A contact person names its Nextcloud user by `contactsUid`, the user's card in
+# the system address book (owner-attestation, maintenance recipients). On a fresh
+# install the administrator, created before the dav app, has no card there until
+# a sync runs, so every owner resolves to nobody and a confirmation round sends
+# no requests. The sync is idempotent; it needs `occ`, so it only runs where this
+# script runs from the server root (CI) and is skipped elsewhere.
+if [ -f occ ]; then
+	if php occ dav:sync-system-addressbook >/dev/null 2>&1; then
+		echo "[ci-seed] system address book synced."
+	else
+		echo "[ci-seed] WARNING: occ dav:sync-system-addressbook failed; owner lookups by contactsUid may find nobody." >&2
+	fi
+fi
+
 echo "[ci-seed] done."
 
 # ── Settle the demo-data decision ────────────────────────────────────────────

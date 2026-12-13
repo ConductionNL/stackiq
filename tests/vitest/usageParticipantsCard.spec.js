@@ -93,7 +93,8 @@ describe('UsageParticipantsCard', () => {
 		expect(rows[0].findAll('td')[1].text()).toBe(new Date('2025-03-01').toLocaleDateString())
 		expect(rows[1].findAll('td')[1].text()).toBe('Not recorded')
 		expect(wrapper.find('[data-testid="usage-participants-read-only"]').exists()).toBe(false)
-		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard')
+		// The read-only note reads @self.can, which OpenRegister returns only when asked for.
+		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard', { extend: ['@self.can'] })
 	})
 
 	it('tells a participant it may not change the usage', async () => {

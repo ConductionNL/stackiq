@@ -317,6 +317,26 @@ class MaintenanceRecipientsListenerTest extends TestCase {
 	}//end testTheOwnersOfEveryUsageAreRecorded()
 
 	/**
+	 * A window on a client environment notifies no usage owner (REQ-MSR-006, design D2).
+	 *
+	 * @spec openspec/changes/environment-maintenance-windows/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 *
+	 * @return void
+	 */
+	public function testAnEnvironmentWindowNotifiesNoUsageOwner(): void {
+		$listener = $this->listener();
+		$window   = $this->entity('w9', self::SCHEMAS['maintenanceWindow'], ['module' => ['id' => 'x'], 'environment' => 'env-zuiddrecht', 'title' => 'Release 2026.12', 'status' => 'planned'], self::SUPPLIER, 'jan');
+
+		$this->windows['w9'] = $window;
+
+		$listener->handle(new ObjectCreatedEvent($window));
+		$this->runQueuedJobs();
+
+		$this->assertSame([], $this->queued, 'no owner resolution is queued');
+		$this->assertSame([], $this->saved);
+	}//end testAnEnvironmentWindowNotifiesNoUsageOwner()
+
+	/**
 	 * A supplier announcing maintenance on another supplier's product reaches nobody.
 	 *
 	 * @return void
