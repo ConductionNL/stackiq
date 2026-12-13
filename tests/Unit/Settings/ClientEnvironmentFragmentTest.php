@@ -74,6 +74,18 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	}//end testInUseNumbersOnlyNoContractedOnes()
 
 	/**
+	 * Active users come from serverinfo's 24-hour figure (design Q12, decided 13 Dec 2026).
+	 *
+	 * @spec openspec/changes/environment-status-feed/design.md
+	 */
+	public function testActiveUsersAreTheTwentyFourHourFigure(): void {
+		$props = $this->merged()['components']['schemas']['environment']['properties'];
+		$this->assertSame('integer', $props['usersActiveToday']['type']);
+		$this->assertSame(0, $props['usersActiveToday']['minimum']);
+		$this->assertSame('Active today', $props['usersActiveToday']['title']);
+	}//end testActiveUsersAreTheTwentyFourHourFigure()
+
+	/**
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function testBothSchemasStartAtAdministratorsOnly(): void {

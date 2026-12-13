@@ -364,5 +364,7 @@ class PortalContributionProviderTest extends TestCase {
 		}
 
 		$this->assertSame(['status' => ['active', 'suspended']], $manifest['collections'][0]['filter']);
+		// Design Q12: the portal shows serverinfo's 24-hour figure as "actief vandaag".
+		$this->assertContains('usersActiveToday', $manifest['collections'][0]['fields']);
 	}
 }
