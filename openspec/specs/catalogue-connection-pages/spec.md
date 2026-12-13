@@ -76,6 +76,7 @@ The connection form SHALL record application A and application B, the direction 
 - **THEN** the connection page shows X, Y, the direction A to B and StUF-ZKN 3.10
 
 #### Scenario: A connection lists in the direction it was given
+@e2e tests/e2e/workflows/connections.spec.ts
 
 - **GIVEN** a connection from X to Y with direction A to B
 - **WHEN** the owner of X opens the page of X

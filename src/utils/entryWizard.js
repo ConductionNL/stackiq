@@ -30,6 +30,8 @@ export const ENTRY_WIZARD_KINDS = Object.freeze({
 			Object.freeze({ key: 'shortDescription', label: () => t('stackiq', 'Short description') }),
 			Object.freeze({ key: 'type', label: () => t('stackiq', 'Type'), options: ['n/a', 'file transfer', 'digikoppeling', 'message que', 'upload to portal', 'webservices', 'api'] }),
 			Object.freeze({ key: 'status', label: () => t('stackiq', 'Status'), options: ['in development', 'in use', 'end of support', 'withdrawn'] }),
+			// The connection schema requires the direction, so without this field the save is refused.
+			Object.freeze({ key: 'dataExchangeDirection', label: () => t('stackiq', 'Data exchange direction'), required: true, options: ['AtoB', 'BtoA', 'bi-directional'] }),
 		]),
 		relations: Object.freeze([
 			Object.freeze({ key: 'moduleA', label: () => t('stackiq', 'From application'), schema: 'module', required: true }),

@@ -21,7 +21,7 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from './_fixtures.ts'
-import { dismissSupportDialog, gotoAppRoute } from './_ui.ts'
+import { dismissSupportDialog, gotoAppRoute, openCreateDialog } from './_ui.ts'
 
 let apiCtx: APIRequestContext
 let cfg: VoorzieningenConfig
@@ -144,4 +144,53 @@ test('a connection in development can be released from its page', async ({
 			timeout: 30000,
 		})
 		.toBe('in use')
+})
+
+test('an information manager registers a connection from X to Y in the wizard', async ({
+	page,
+}) => {
+	const name = `${RUN_ID} wizard connection`
+	await gotoAppRoute(page, '/koppelingen')
+	await dismissSupportDialog(page)
+	const dialog = await openCreateDialog(page, /^Add$/)
+	await dialog.getByLabel('Name (required)').fill(name)
+	// The direction is required by the schema; Type and Status come before it.
+	await dialog.getByRole('combobox').nth(2).click()
+	await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: 'AtoB' }).first().click()
+	await dialog.getByRole('button', { name: 'Next' }).click()
+	// Step 2 names the two applications; each picker is a combobox.
+	const pick = async (index: number, application: string): Promise<void> => {
+		await dialog.getByRole('combobox').nth(index).click()
+		// The picker lists only a first page; typing narrows it to the application.
+		await page.keyboard.type(application)
+		// The dropdown highlights the match in bold, which splits its accessible name.
+		await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: application }).first().click()
+	}
+	await pick(0, `${RUN_ID} application X`)
+	await pick(1, `${RUN_ID} application Y`)
+	await dialog.getByRole('button', { name: 'Next' }).click()
+	// The Confirm step repeats what is about to be saved.
+	await expect(dialog.getByText(name)).toBeVisible()
+	await expect(dialog.getByText(`${RUN_ID} application X`)).toBeVisible()
+	await expect(dialog.getByText(`${RUN_ID} application Y`)).toBeVisible()
+	await dialog.getByRole('button', { name: 'Create connection' }).click()
+	// The saved row exists, carries both applications, and its page shows them.
+	const search = `/index.php/apps/openregister/api/objects/${cfg.register}/connection?_limit=200`
+	let saved: Record<string, any> | undefined
+	await expect
+		.poll(async () => {
+			const body = await (await apiCtx.get(search)).json()
+			saved = (body?.results ?? []).find((row: Record<string, any>) => row.name === name)
+			return saved?.name
+		}, { timeout: 30000 })
+		.toBe(name)
+	const id = String(saved?.['@self']?.id ?? saved?.id)
+	seeded.push(['connection', id])
+	expect(saved?.moduleA).toBe(ids.x)
+	expect(saved?.moduleB).toBe(ids.y)
+	expect(saved?.dataExchangeDirection).toBe('AtoB')
+	await gotoAppRoute(page, `/koppelingen/${id}`)
+	await dismissSupportDialog(page)
+	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 })
