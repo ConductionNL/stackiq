@@ -1390,14 +1390,14 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$username = ($contactData['username'] ?? null);
 
 			if (empty($username) === true) {
-				throw new ContactPersonWithoutAccountException('No username found for contactpersoon');
+				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
 			}
 
 			$userManager = $this->container->get('OCP\IUserManager');
 			$user = $userManager->get($username);
 
 			if ($user === null) {
-				throw new ContactPersonWithoutAccountException('User not found in Nextcloud');
+				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
 			}
 
 			// Enable the user.
@@ -1460,14 +1460,14 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$username = ($contactData['username'] ?? null);
 
 			if (empty($username) === true) {
-				throw new ContactPersonWithoutAccountException('No username found for contactpersoon');
+				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
 			}
 
 			$userManager = $this->container->get('OCP\IUserManager');
 			$user = $userManager->get($username);
 
 			if ($user === null) {
-				throw new ContactPersonWithoutAccountException('User not found in Nextcloud');
+				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
 			}
 
 			// Disable the user.
