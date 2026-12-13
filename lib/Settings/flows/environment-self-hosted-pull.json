@@ -1,0 +1,146 @@
+{
+  "name": "Self-hosted environment: %HOST%",
+  "app": "stackiq",
+  "description": "Reads the version of an instance a client runs itself from its public status.php and capabilities, once a day, with nothing installed on the client. Updates the environment that matches the source, or creates it as planned without a client. A client that wants to report its apps too uses the report endpoint instead.",
+  "trigger": "schedule",
+  "cron": "%CRON%",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-schedule",
+      "config": {
+        "cron": "%CRON%",
+        "runAs": "%RUN_AS%"
+      }
+    },
+    {
+      "id": "probe",
+      "type": "openconnector.source-probe",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/status.php",
+        "output": "probe"
+      }
+    },
+    {
+      "id": "capabilities",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/ocs/v2.php/cloud/capabilities",
+        "output": "capabilities",
+        "onError": "continue"
+      }
+    },
+    {
+      "id": "version",
+      "type": "openregister.set-fields",
+      "config": {
+        "compute": {
+          "nextcloudVersion": {
+            "coalesce": [
+              {
+                "var": "json.probe.body.versionstring"
+              },
+              {
+                "var": "json.capabilities.body.ocs.data.version.string"
+              }
+            ]
+          },
+          "nextcloudEdition": {
+            "coalesce": [
+              {
+                "var": "json.probe.body.edition"
+              },
+              {
+                "var": "json.capabilities.body.ocs.data.version.edition"
+              }
+            ]
+          },
+          "reportedAt": {
+            "now": []
+          }
+        }
+      }
+    },
+    {
+      "id": "answered",
+      "type": "openregister.filter",
+      "config": {
+        "condition": {
+          "!!": {
+            "var": "json.nextcloudVersion"
+          }
+        }
+      }
+    },
+    {
+      "id": "environment",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "environment",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "sourceRef",
+            "value": "%SOURCE_REF%"
+          }
+        ],
+        "fields": {
+          "sourceRef": "%SOURCE_REF%",
+          "host": "%HOST%",
+          "reportSource": "self-report",
+          "lastReportedAt": "{{ reportedAt }}",
+          "kind": "self-hosted",
+          "nextcloudVersion": "{{ nextcloudVersion }}",
+          "nextcloudEdition": "{{ nextcloudEdition }}",
+          "certificateValidUntil": "{{ probe.certificateValidUntil }}",
+          "source": "self-report"
+        },
+        "output": "environment"
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-probe",
+      "from": "start",
+      "to": "probe"
+    },
+    {
+      "id": "e-probe-capabilities",
+      "from": "probe",
+      "to": "capabilities"
+    },
+    {
+      "id": "e-capabilities-version",
+      "from": "capabilities",
+      "to": "version"
+    },
+    {
+      "id": "e-version-answered",
+      "from": "version",
+      "to": "answered"
+    },
+    {
+      "id": "e-answered-environment",
+      "from": "answered",
+      "to": "environment"
+    },
+    {
+      "id": "e-environment-end",
+      "from": "environment",
+      "to": "end"
+    }
+  ]
+}
