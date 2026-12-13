@@ -350,7 +350,7 @@ The request SHALL carry `publish`, `true` by default, parsed like `updateExistin
 - **AND** the module with APPID `2` SHALL keep its `depublicationDate` and SHALL NOT get a new `publicationDate`
 
 #### Scenario: An import with publishing off creates unpublished modules
-@e2e exclude The outcome is the absence of a field on the stored module; tests/Unit/Service/CmdbExportImportServiceTest.php testPublishDecidesThePublicationDateOfCreatedModulesOnly imports with publish false and asserts no publicationDate on the created modules, the unpublished count, and an updated module's publicationDate unchanged, then with publish true and absent asserts it is set, and src/utils/cmdbImport.spec.js asserts the section sends the switch as publish.
+@e2e exclude The outcome is the absence of a field on the stored module; tests/Unit/Service/CmdbExportImportServiceTest.php testPublishDecidesThePublicationDateOfCreatedModulesOnly imports with publish false and asserts no publicationDate on the created modules, the unpublished count, and an updated module's publicationDate unchanged, then with publish true and absent asserts it is set, and tests/vitest/cmdbImport.spec.js asserts the section sends the switch as publish.
 
 - **GIVEN** a module with APPID `1` that was published on 2026-01-01, and an export with APPID `1`, `2` and `3`
 - **WHEN** a Nextcloud admin turns off "Publish the applications this import creates" and imports it

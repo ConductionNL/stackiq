@@ -68,7 +68,7 @@ A municipal information manager narrows the Applications and Services lists by s
 `FacetService::DIMENSIONS`, `FacetController::parseFilters()` and `FACET_DIMENSIONS` in `src/services/facets.js` MUST hold the same five names. A cached facet answer MUST NOT be served after the set changes.
 
 #### Scenario: The backend reads every dimension the client sends
-@e2e exclude A contract between two files; tests/Unit/Controller/FacetControllerTest.php asserts parseFilters() reads a supplier[] parameter, and src/services/facets.spec.js asserts FACET_DIMENSIONS holds the same five names.
+@e2e exclude A contract between two files; tests/Unit/Controller/FacetControllerTest.php asserts parseFilters() reads a supplier[] parameter, and tests/vitest/facets.spec.js asserts FACET_DIMENSIONS holds the same five names.
 
 - **GIVEN** the client sends `supplier[]` with one organisation id
 - **WHEN** `FacetController` parses the request

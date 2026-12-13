@@ -41,7 +41,7 @@ A functional administrator or a Nextcloud admin sees whether the organisation an
 The scheduled and the manual organisation sync SHALL start an `organisation_sync` operation, report progress per batch through the organisations, contact persons and users phases, and complete it. When a run ends it SHALL store the start, the end, the trigger (scheduled or manual), the counts and the number of errors as the last run.
 
 #### Scenario: A finished run leaves its result
-@e2e exclude The sync touches every organisation; tests/Unit/Service/OrganizationSyncServiceTest.php asserts performScheduledSync() starts and completes an operation and writes last_sync_result with trigger scheduled and its counts.
+@e2e exclude The sync touches every organisation; tests/Unit/Service/OrganizationSyncOrchestrationTest.php asserts performScheduledSync() starts and completes an operation and writes last_sync_result with trigger scheduled and its counts.
 
 - **GIVEN** a scheduled run that processes 12 organisations and 30 contact persons with 1 error
 - **WHEN** the run ends

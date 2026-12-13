@@ -78,7 +78,7 @@ The `OrganisatieDetail` page SHALL show an Export as ArchiMate action to a user 
 - **THEN** the browser SHALL download an ArchiMate XML file for that organisation
 
 #### Scenario: Another organisation's export is refused
-@e2e exclude An authorisation rule; tests/Unit/Service/OrganisationScopeGuardTest.php asserts refusal for a user of another organisation and access for admin and ambtenaar, and tests/Unit/Controller/SettingsControllerOrgExportTest.php asserts the 403.
+@e2e exclude An authorisation rule; tests/Unit/Controller/SettingsControllerOrgExportTest.php and SettingsControllerOrgExportPermissionTest.php assert the 403 for another organisation.
 
 - **GIVEN** a user whose active organisation is Gemeente Voorbeeld and who is not an admin or `ambtenaar`
 - **WHEN** they call the export for Gemeente Anders
