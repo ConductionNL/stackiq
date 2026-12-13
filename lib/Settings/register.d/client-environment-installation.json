@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "icon": "Server",
         "required": [
           "host",
@@ -289,22 +289,27 @@
               "type": "object",
               "properties": {
                 "appId": {
+                  "title": "App id",
                   "type": "string",
                   "description": "The Nextcloud app id, for example dossiq."
                 },
                 "name": {
+                  "title": "Name",
                   "type": "string",
                   "description": "The app's name as the environment reports it."
                 },
                 "installedVersion": {
+                  "title": "Installed version",
                   "type": "string",
                   "description": "The installed version."
                 },
                 "enabled": {
+                  "title": "Enabled",
                   "type": "boolean",
                   "description": "Whether the app is enabled."
                 },
                 "module": {
+                  "title": "Application",
                   "type": [
                     "string",
                     "null"
@@ -312,6 +317,7 @@
                   "description": "The catalogue application with this Nextcloud app id, set by stackiq."
                 },
                 "firstSeenAt": {
+                  "title": "First seen",
                   "type": [
                     "string",
                     "null"
@@ -320,6 +326,7 @@
                   "description": "When the app was first reported."
                 },
                 "updatedAt": {
+                  "title": "Updated",
                   "type": [
                     "string",
                     "null"

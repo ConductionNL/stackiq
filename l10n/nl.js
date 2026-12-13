@@ -2930,7 +2930,15 @@ OC.L10N.register(
         "Whether administrators need a second step to sign in.": "Of beheerders een tweede stap nodig hebben om in te loggen.",
         "Whether the app is enabled.": "Of de app aan staat.",
         "Who hosts it, for example Procolix, Ede. Shown on mijn.conduction.nl only; empty for a self-hosted environment.": "Wie de omgeving host, bijvoorbeeld Procolix, Ede. Alleen getoond op mijn.conduction.nl; leeg bij een omgeving in eigen beheer.",
-        "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.": "Wie de omgeving beheert: op het platform, op een instantie van de beheerder, of in eigen beheer bij de klant."
+        "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.": "Wie de omgeving beheert: op het platform, op een instantie van de beheerder, of in eigen beheer bij de klant.",
+        "App id": "App-id",
+        "First seen": "Eerst gezien",
+        "Environments": "Omgevingen",
+        "The Nextcloud environments of your clients: who they belong to, where they run, which version and which apps.": "De Nextcloud-omgevingen van je klanten: bij wie ze horen, waar ze draaien, welke versie en welke apps.",
+        "Self-hosted": "Eigen beheer",
+        "Use and sign-in": "Gebruik en inloggen",
+        "Recent changes": "Laatste wijzigingen",
+        "No changes recorded yet": "Nog geen wijzigingen vastgelegd"
     },
     "nplurals=2; plural=(n != 1);"
 )

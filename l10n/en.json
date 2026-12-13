@@ -2976,6 +2976,14 @@
         "Whether administrators need a second step to sign in.": "Whether administrators need a second step to sign in.",
         "Whether the app is enabled.": "Whether the app is enabled.",
         "Who hosts it, for example Procolix, Ede. Shown on mijn.conduction.nl only; empty for a self-hosted environment.": "Who hosts it, for example Procolix, Ede. Shown on mijn.conduction.nl only; empty for a self-hosted environment.",
-        "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.": "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client."
+        "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.": "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.",
+        "App id": "App id",
+        "First seen": "First seen",
+        "Environments": "Environments",
+        "The Nextcloud environments of your clients: who they belong to, where they run, which version and which apps.": "The Nextcloud environments of your clients: who they belong to, where they run, which version and which apps.",
+        "Self-hosted": "Self-hosted",
+        "Use and sign-in": "Use and sign-in",
+        "Recent changes": "Recent changes",
+        "No changes recorded yet": "No changes recorded yet"
     }
 }
