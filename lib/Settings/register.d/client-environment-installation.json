@@ -556,6 +556,18 @@
             "maxLength": 255
           }
         }
+      },
+      "module": {
+        "properties": {
+          "nextcloudAppId": {
+            "type": "string",
+            "title": "Nextcloud app id",
+            "description": "The id of the Nextcloud app this application is, for example dossiq. An installed app on a client environment links to the application by this id.",
+            "maxLength": 255,
+            "facetable": false,
+            "order": 90
+          }
+        }
       }
     }
   }

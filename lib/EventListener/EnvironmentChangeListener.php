@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * Stackiq environment change listener.
+ *
+ * @category EventListener
+ * @package  OCA\Stackiq\EventListener
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\EventListener;
+
+use DateTimeInterface;
+use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use OCA\Stackiq\BackgroundJob\EnvironmentEventsJob;
+use OCA\Stackiq\Service\Environment\EnvironmentChangeDiff;
+use OCA\Stackiq\Service\Environment\EnvironmentEventWriter;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJobList;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventListener;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * On an update of an environment, diffs the stored and the new app list and
+ * Nextcloud version and queues the events (written deferred by
+ * EnvironmentEventsJob, never inside the write), then links installed apps to
+ * catalogue applications by Nextcloud app id.
+ *
+ * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ *
+ * @template-implements IEventListener<Event>
+ */
+class EnvironmentChangeListener implements IEventListener {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EnvironmentEventWriter $writer  Recognises environments, links modules.
+	 * @param EnvironmentChangeDiff  $diff    Names the differences.
+	 * @param IJobList               $jobList Queues the event write.
+	 * @param ITimeFactory           $time    The clock.
+	 * @param LoggerInterface        $logger  The logger.
+	 */
+	public function __construct(
+		private readonly EnvironmentEventWriter $writer,
+		private readonly EnvironmentChangeDiff $diff,
+		private readonly IJobList $jobList,
+		private readonly ITimeFactory $time,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * Handle an OpenRegister object update.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return void
+	 */
+	public function handle(Event $event): void {
+		if (($event instanceof ObjectUpdatedEvent) === false) {
+			return;
+		}
+
+		$new = $event->getNewObject();
+		try {
+			if ($this->writer->isEnvironment(object: $new) === false) {
+				return;
+			}
+
+			$old    = $event->getOldObject();
+			$data   = $new->getObject();
+			$events = $this->diff->events(
+				old: ($old !== null ? $old->getObject() : []),
+				new: $data,
+				occurredAt: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
+			);
+			if ($events !== []) {
+				$this->jobList->add(
+					EnvironmentEventsJob::class,
+					[
+						'environment' => $new->getUuid(),
+						'client'      => (is_string($data['client'] ?? null) === true ? $data['client'] : null),
+						'events'      => $events,
+					]
+				);
+			}
+
+			$this->writer->linkModules(environment: $new);
+		} catch (Throwable $e) {
+			$this->logger->error('EnvironmentChangeListener: could not record the environment change', ['uuid' => $new->getUuid(), 'error' => $e->getMessage()]);
+		}//end try
+	}//end handle()
+}//end class
