@@ -1,6 +1,7 @@
 # Tasks: environment-status-feed
 
 - [ ] 1. Integriq flow templates and mappings `lib/Settings/flows/environment-platform-inventory.json`, `environment-instance-inventory.json`, `environment-probe.json`, plus a `connections.json` entry; set-up action in admin settings like the ITSM exchange (REQ-ESF-001, 002). Test: `tests/Unit/Settings/EnvironmentFlowTemplatesTest.php`. Platform template waits on design.md Q4.
+  - Flows `environment-instance-inventory.json` (S2), `environment-probe.json` (S3) and `environment-self-hosted-pull.json` (self-hosted pull, coordinator decision D-N2) shipped with `EnvironmentFlowTemplatesTest`; they run on integriq's `nextcloud-instance` and `nextcloud-public` source templates and its `openconnector.source-probe` step (integriq change `environment-status-sources`). Open: the set-up action and the `connections.json` entry, and the platform template (Q4).
 - [x] 2. Freshness stamping and stale limits per source (REQ-ESF-003). Test: `tests/Unit/Service/EnvironmentFreshnessTest.php`.
   Built: `EnvironmentFreshness` (limits, `stamp()`, read side); the report endpoint (3) and the flow mappings (1) stamp through it.
 - [x] 3. Report endpoint with per-environment hashed token, field whitelist, rate limit and brute-force protection; route in `appinfo/routes.php` with `#[PublicPage]`, `#[NoCSRFRequired]` (REQ-ESF-004). Test: `tests/Unit/Controller/EnvironmentReportControllerTest.php`.
