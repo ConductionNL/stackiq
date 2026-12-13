@@ -47,6 +47,8 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -59,23 +61,15 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 * @param Event $event The event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
 			return;
 		}
 
-		$object = null;
-		$old    = [];
-		if ($event instanceof ObjectCreatingEvent) {
-			$object = $event->getObject();
-		}
-
-		if ($event instanceof ObjectUpdatingEvent) {
-			$object = $event->getNewObject();
-			$old    = (array) ($event->getOldObject()?->getObject() ?? []);
-		}
-
+		[$object, $old] = $this->objectAndOld(event: $event);
 		if ($this->slugOf(schemaId: $object->getSchema()) !== 'environmentCheck') {
 			return;
 		}
@@ -86,21 +80,50 @@ class EnvironmentAvailabilityListener implements IEventListener {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $decision['patch']));
 		}
 
-		$environment = ($new['environment'] ?? null);
-		if ($decision['closed'] === null || is_string($environment) === false || $environment === '') {
+		if ($decision['closed'] !== null) {
+			$this->queue(check: $new, closed: $decision['closed']);
+		}
+	}//end handle()
+
+	/**
+	 * The object being written and the stored data ([] on a create).
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 *
+	 * @return array{0: \OCA\OpenRegister\Db\ObjectEntity, 1: array<string, mixed>}
+	 */
+	private function objectAndOld(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		if ($event instanceof ObjectCreatingEvent) {
+			return [$event->getObject(), []];
+		}
+
+		return [$event->getNewObject(), (array) ($event->getOldObject()?->getObject() ?? [])];
+	}//end objectAndOld()
+
+	/**
+	 * Queue the write of a closed day for the check's environment.
+	 *
+	 * @param array<string, mixed> $check  The check as it will be stored.
+	 * @param array<string, mixed> $closed The closed day.
+	 *
+	 * @return void
+	 */
+	private function queue(array $check, array $closed): void {
+		$environment = ($check['environment'] ?? null);
+		if (is_string($environment) === false || $environment === '') {
 			return;
 		}
 
 		$client = null;
-		if (is_string($new['client'] ?? null) === true) {
-			$client = $new['client'];
+		if (is_string($check['client'] ?? null) === true) {
+			$client = $check['client'];
 		}
 
 		$this->container->get(IJobList::class)->add(
 			AvailabilityDayJob::class,
-			['environment' => $environment, 'client' => $client, 'closed' => $decision['closed']]
+			['environment' => $environment, 'client' => $client, 'closed' => $closed]
 		);
-	}//end handle()
+	}//end queue()
 
 	/**
 	 * The slug of a schema id, or null when it cannot be read.

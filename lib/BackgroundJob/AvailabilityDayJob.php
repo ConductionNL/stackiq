@@ -41,6 +41,8 @@ class AvailabilityDayJob extends QueuedJob {
 	 * @param AvailabilityDayWriter $writer  Writes the day.
 	 * @param IJobList              $jobList To schedule a retry.
 	 * @param LoggerInterface       $logger  The logger.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		ITimeFactory $time,

@@ -55,21 +55,12 @@ class AvailabilityRollup {
 	 * @param array<string, mixed> $new The check as it will be stored.
 	 *
 	 * @return array{patch: array<string, mixed>, closed: array<string, mixed>|null} The counters to store, and the day that closed.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function count(array $old, array $new): array {
 		$none = ['patch' => [], 'closed' => null];
-		if (($new['service'] ?? null) !== IncidentTransition::SERVICE
-			|| in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === false
-		) {
-			return $none;
-		}
-
-		$checkedAt = ($new['checkedAt'] ?? null);
-		if (is_string($checkedAt) === false || $checkedAt === '' || $checkedAt === ($old['checkedAt'] ?? null)) {
-			return $none;
-		}
-
-		$date = self::dateOf(time: $checkedAt);
+		$date = self::newResultDate(old: $old, new: $new);
 		if ($date === null) {
 			return $none;
 		}
@@ -102,12 +93,37 @@ class AvailabilityRollup {
 	}//end count()
 
 	/**
+	 * The UTC date of a new workplace result, or null when the save carries none.
+	 *
+	 * @param array<string, mixed> $old The stored check.
+	 * @param array<string, mixed> $new The check as it will be stored.
+	 *
+	 * @return string|null Y-m-d.
+	 */
+	private static function newResultDate(array $old, array $new): ?string {
+		if (($new['service'] ?? null) !== IncidentTransition::SERVICE
+			|| in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === false
+		) {
+			return null;
+		}
+
+		$checkedAt = ($new['checkedAt'] ?? null);
+		if (is_string($checkedAt) === false || $checkedAt === '' || $checkedAt === ($old['checkedAt'] ?? null)) {
+			return null;
+		}
+
+		return self::dateOf(time: $checkedAt);
+	}//end newResultDate()
+
+	/**
 	 * The day a check still counts when no result came in on a later date.
 	 *
 	 * @param array<string, mixed> $check The stored check.
 	 * @param string               $today Today's date (Y-m-d, UTC).
 	 *
 	 * @return array<string, mixed>|null The closed day, or null when the counted day is today or there is none.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function stale(array $check, string $today): ?array {
 		if (($check['service'] ?? null) !== IncidentTransition::SERVICE) {
@@ -125,14 +141,16 @@ class AvailabilityRollup {
 	/**
 	 * The availabilityDay row of a closed day.
 	 *
-	 * downMinutes is the failed results times the interval, at most a day;
-	 * uptimePercent is the rest of the day, two decimals. A failed sample is
+	 * The minutes down are the failed results times the interval, at most a
+	 * day; the uptime is the rest of the day, two decimals. A failed sample is
 	 * read as down for its whole interval, as the probe knows nothing finer.
 	 *
 	 * @param array<string, mixed>       $closed    The closed day: date, samples, failed, interval.
 	 * @param list<array<string, mixed>> $incidents The incident events on that day.
 	 *
 	 * @return array<string, mixed> The row, without environment and client.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function day(array $closed, array $incidents): array {
 		$interval = max(1, (int) ($closed['interval'] ?? self::DEFAULT_INTERVAL));
@@ -154,6 +172,8 @@ class AvailabilityRollup {
 	 * @param list<array<string, mixed>> $events Environment events.
 	 *
 	 * @return list<array<string, mixed>> {startedAt, minutes, text}, oldest first.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function incidentsOn(string $date, array $events): array {
 		$incidents = [];
@@ -181,6 +201,8 @@ class AvailabilityRollup {
 	 * @param string $time The time.
 	 *
 	 * @return string|null Y-m-d.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function dateOf(string $time): ?string {
 		try {

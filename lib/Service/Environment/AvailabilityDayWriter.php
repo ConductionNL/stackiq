@@ -49,6 +49,8 @@ class AvailabilityDayWriter {
 	 *
 	 * @param ContainerInterface $container The DI container, for OpenRegister's services.
 	 * @param LoggerInterface    $logger    The logger.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -66,6 +68,8 @@ class AvailabilityDayWriter {
 	 * @return boolean True when a day was written.
 	 *
 	 * @throws Throwable When OpenRegister refuses or fails the write; the job decides whether to retry.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function write(string $environment, ?string $client, array $closed): bool {
 		$service = $this->objectService();
@@ -102,6 +106,8 @@ class AvailabilityDayWriter {
 	 * @param string $today Today's date (Y-m-d, UTC).
 	 *
 	 * @return integer The number of days written.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function closeStale(string $today): int {
 		$service = $this->objectService();

@@ -42,6 +42,8 @@ class AvailabilityRollupJob extends TimedJob {
 	 * @param ITimeFactory          $timeFactory The clock.
 	 * @param AvailabilityDayWriter $writer      Writes the days.
 	 * @param LoggerInterface       $logger      The logger.
+	 *
+	 * @spec openspec/changes/environment-health-and-backups/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
