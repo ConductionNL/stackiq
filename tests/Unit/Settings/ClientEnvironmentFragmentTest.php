@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Tests\Unit\Settings;
+
+use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+
+/**
+ * The client-environment-installation fragment, as the register import sees it.
+ *
+ * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-001-an-environment-is-recorded-with-its-client-address-kind-and-hosting
+ */
+class ClientEnvironmentFragmentTest extends TestCase {
+
+	private function merged(): array {
+		$dir    = __DIR__ . '/../../../lib/Settings';
+		$merged = json_decode((string) file_get_contents($dir . '/softwarecatalogus_register.json'), true);
+		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+
+		$files = glob($dir . '/register.d/*.json');
+		sort($files);
+		foreach ($files as $file) {
+			$fragment = json_decode((string) file_get_contents($file), true);
+			$this->assertIsArray($fragment, basename($file).' is valid JSON');
+			$merged = $merge->invoke(null, $merged, $fragment);
+		}
+
+		return $merged;
+	}//end merged()
+
+	public function testTheStackiqRegisterCarriesBothSchemas(): void {
+		$list = $this->merged()['components']['registers']['stackiq']['schemas'];
+		$this->assertContains('environment', $list);
+		$this->assertContains('environmentEvent', $list);
+		$this->assertContains('module', $list);
+	}//end testTheStackiqRegisterCarriesBothSchemas()
+
+	public function testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot(): void {
+		$env = $this->merged()['components']['schemas']['environment'];
+		$this->assertTrue($env['hardValidation']);
+		$this->assertSame(['host', 'kind'], $env['required']);
+		$this->assertSame(
+			[['if' => ['properties' => ['status' => ['not' => ['const' => 'planned']]]], 'then' => ['required' => ['client']]]],
+			$env['allOf']
+		);
+		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $env['properties']['status']['enum']);
+		$this->assertSame(['platform', 'instance', 'self-hosted'], $env['properties']['kind']['enum']);
+		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $env['properties']['hostingLocation']['enum']);
+	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
+
+	/**
+	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
+	 */
+	public function testInUseNumbersOnlyNoContractedOnes(): void {
+		$props = $this->merged()['components']['schemas']['environment']['properties'];
+		foreach (['storageUsedBytes', 'usersTotal', 'usersActive30d', 'certificateValidUntil', 'identityProvider', 'groupSync', 'secondFactorForAdmins'] as $field) {
+			$this->assertArrayHasKey($field, $props);
+		}
+
+		foreach (array_keys($props) as $field) {
+			$this->assertDoesNotMatchRegularExpression('/contract(ed)?Storage|licen[cs]e/i', $field);
+		}
+
+		$this->assertSame(
+			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt'],
+			array_keys($props['apps']['items']['properties'])
+		);
+	}//end testInUseNumbersOnlyNoContractedOnes()
+
+	/**
+	 * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
+	 */
+	public function testBothSchemasStartAtAdministratorsOnly(): void {
+		$schemas = $this->merged()['components']['schemas'];
+		foreach (['environment', 'environmentEvent'] as $slug) {
+			$this->assertSame(
+				['read' => ['admin'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
+				$schemas[$slug]['authorization'],
+				$slug
+			);
+		}
+	}//end testBothSchemasStartAtAdministratorsOnly()
+
+	public function testEventTypesAndTheModuleAppId(): void {
+		$merged = $this->merged()['components']['schemas'];
+		$this->assertSame(
+			['app-installed', 'app-updated', 'app-removed', 'nextcloud-updated', 'setting-changed', 'incident', 'maintenance-completed', 'restore-test'],
+			$merged['environmentEvent']['properties']['type']['enum']
+		);
+		$this->assertSame(['environment', 'type', 'occurredAt'], $merged['environmentEvent']['required']);
+		$this->assertArrayHasKey('nextcloudAppId', $merged['module']['properties']);
+	}//end testEventTypesAndTheModuleAppId()
+}//end class

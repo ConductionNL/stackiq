@@ -76,8 +76,18 @@ class EnvironmentChangeListener implements IEventListener {
 
 			$old    = $event->getOldObject();
 			$data   = $new->getObject();
+			$before = [];
+			if ($old !== null) {
+				$before = $old->getObject();
+			}
+
+			$client = null;
+			if (is_string($data['client'] ?? null) === true) {
+				$client = $data['client'];
+			}
+
 			$events = $this->diff->events(
-				old: ($old !== null ? $old->getObject() : []),
+				old: $before,
 				new: $data,
 				occurredAt: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
 			);
@@ -86,7 +96,7 @@ class EnvironmentChangeListener implements IEventListener {
 					EnvironmentEventsJob::class,
 					[
 						'environment' => $new->getUuid(),
-						'client'      => (is_string($data['client'] ?? null) === true ? $data['client'] : null),
+						'client'      => $client,
 						'events'      => $events,
 					]
 				);
@@ -94,7 +104,8 @@ class EnvironmentChangeListener implements IEventListener {
 
 			$this->writer->linkModules(environment: $new);
 		} catch (Throwable $e) {
-			$this->logger->error('EnvironmentChangeListener: could not record the environment change', ['uuid' => $new->getUuid(), 'error' => $e->getMessage()]);
+			$context = ['uuid' => $new->getUuid(), 'error' => $e->getMessage()];
+			$this->logger->error('EnvironmentChangeListener: could not record the environment change', $context);
 		}//end try
 	}//end handle()
 }//end class

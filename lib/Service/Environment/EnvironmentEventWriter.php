@@ -174,10 +174,18 @@ class EnvironmentEventWriter {
 		}
 
 		$byAppId = [];
-		foreach ((is_array($result) === true ? $result : []) as $module) {
-			$row   = ($module instanceof ObjectEntityInterface) ? $module->getObject() : (array) $module;
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		foreach ($result as $module) {
+			if (($module instanceof ObjectEntityInterface) === false) {
+				continue;
+			}
+
+			$row   = $module->getObject();
 			$appId = ($row['nextcloudAppId'] ?? null);
-			$uuid  = ($module instanceof ObjectEntityInterface) ? $module->getUuid() : ($row['id'] ?? ($row['@self']['id'] ?? null));
+			$uuid  = $module->getUuid();
 			if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
 				$byAppId[$appId] = $uuid;
 			}

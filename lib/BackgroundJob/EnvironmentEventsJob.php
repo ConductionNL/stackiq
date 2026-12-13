@@ -65,10 +65,15 @@ class EnvironmentEventsJob extends QueuedJob {
 			return;
 		}
 
+		$client = null;
+		if (is_string($argument['client'] ?? null) === true) {
+			$client = $argument['client'];
+		}
+
 		try {
 			$this->writer->write(
 				environment: $argument['environment'],
-				client: (is_string($argument['client'] ?? null) === true ? $argument['client'] : null),
+				client: $client,
 				events: array_values($argument['events'])
 			);
 		} catch (Throwable $e) {
