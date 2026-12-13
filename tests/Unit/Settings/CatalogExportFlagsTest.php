@@ -80,17 +80,17 @@ class CatalogExportFlagsTest extends TestCase {
 	}//end testTheFourListSchemasAreExportable()
 
 	/**
-	 * Compliance and module versions offer the Export menu; contracts and organisations wait for the
-	 * library release that forwards their page filter and quick filter.
+	 * The four list pages REQ-CER-001 names offer the Export menu: compliance, module versions,
+	 * contracts and organisations (the last two since #2664, which turned it on for them).
 	 *
 	 * @return void
 	 */
-	public function testOnlyThePagesWhoseFilterReachesTheFileOfferExport(): void {
+	public function testTheFourListPagesOfferExport(): void {
 		$pages = self::pages();
 
 		self::assertTrue($pages['Komplianties']['config']['allowExport']);
 		self::assertTrue($pages['Moduleversies']['config']['allowExport']);
-		self::assertArrayNotHasKey('allowExport', $pages['Contracten']['config']);
-		self::assertArrayNotHasKey('allowExport', $pages['Organisaties']['config']);
-	}//end testOnlyThePagesWhoseFilterReachesTheFileOfferExport()
+		self::assertTrue($pages['Contracten']['config']['allowExport']);
+		self::assertTrue($pages['Organisaties']['config']['allowExport']);
+	}//end testTheFourListPagesOfferExport()
 }//end class
