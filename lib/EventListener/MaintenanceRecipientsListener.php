@@ -96,6 +96,13 @@ class MaintenanceRecipientsListener implements IEventListener {
 			return;
 		}
 
+		// An environment window belongs to one client: the portal and the ticket tell the
+		// client, so the usage owners of the product are not notified (REQ-MSR-006, design D2).
+		$environment = ($object->getObject()['environment'] ?? null);
+		if (is_string($environment) === true && $environment !== '') {
+			return;
+		}
+
 		$this->jobList->add(
 			MaintenanceRecipientsJob::class,
 			[
