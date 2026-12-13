@@ -65,19 +65,6 @@ class EnvironmentReportService {
 	public const REPORTING_KINDS = ['self-hosted', 'instance'];
 
 	/**
-	 * The back-up kinds a report may name; a restore test is recorded by staff.
-	 */
-	public const BACKUP_KINDS = ['daily', 'database', 'offsite-copy'];
-
-	/**
-	 * The interval a reported back-up check expects: one a day, so a script that stops
-	 * reporting turns the check stale after two days (REQ-EHB-002).
-	 */
-	public const BACKUP_INTERVAL_MINUTES = 1440;
-
-	private const MAX_BYTES = 9007199254740991;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container, for OpenRegister's ObjectService.
@@ -219,155 +206,17 @@ class EnvironmentReportService {
 	 * @param string $environment The environment uuid (from the token).
 	 *
 	 * @return string|null
-	 */
-	public function kindOf(string $environment): ?string {
-		$kind = ($this->find(environment: $environment, rbac: false)['kind'] ?? null);
-
-		return is_string($kind) === true ? $kind : null;
-	}//end kindOf()
-
-	/**
-	 * Store the back-up result an instance reports (design Q11): one backupRun row and the
-	 * environment's back-up check, which the report replaces. Until a first report the
-	 * environment has neither, and its back-up reads as unknown ("onbekend").
-	 *
-	 * @param string            $environment The environment uuid (from the token).
-	 * @param mixed             $backup      The reported back-up: {kind, startedAt, finishedAt, result, sizeBytes}.
-	 * @param DateTimeImmutable $now         The time of the report.
-	 *
-	 * @return array<string, mixed> The stored back-up run.
-	 *
-	 * @throws InvalidArgumentException When the back-up is malformed.
-	 * @throws RuntimeException         When the environment is gone or no longer an instance.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
-	public function acceptBackup(string $environment, mixed $backup, DateTimeImmutable $now): array {
-		$run = self::cleanBackup(backup: $backup, now: $now);
-		$row = $this->find(environment: $environment, rbac: false);
-		if ($row === null || ($row['kind'] ?? null) !== 'instance') {
-			throw new RuntimeException('The environment does not take back-up reports');
-		}
-
-		$client  = (is_string($row['client'] ?? null) === true ? ['client' => $row['client']] : []);
-		$run     = ['environment' => $environment] + $client + $run;
-		$objects = $this->container->get(ObjectServiceInterface::class);
-		$objects->saveObject(
-			object: $run,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: 'backupRun')),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$objects->saveObject(
-			object: ['environment' => $environment] + $client + [
-				'service'                 => 'backup',
-				'state'                   => ($run['result'] === 'succeeded' ? 'ok' : 'failed'),
-				'checkedAt'               => ($run['finishedAt'] ?? $run['startedAt']),
-				'expectedIntervalMinutes' => self::BACKUP_INTERVAL_MINUTES,
-			],
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: 'environmentCheck'),
-				uuid: self::backupCheckId(environment: $environment)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, $now->getTimestamp());
-
-		return $run;
-	}//end acceptBackup()
-
-	/**
-	 * Validate a reported back-up and keep only its allowed fields. Pure.
-	 *
-	 * @param mixed             $backup The back-up: {kind (default daily), startedAt, finishedAt, result, sizeBytes}.
-	 * @param DateTimeImmutable $now    The time of the report; a back-up cannot start after it.
-	 *
-	 * @return array<string, mixed> {kind, startedAt, finishedAt?, result, sizeBytes?} with times in ATOM.
-	 *
-	 * @throws InvalidArgumentException When a field is missing or malformed.
-	 */
-	public static function cleanBackup(mixed $backup, DateTimeImmutable $now): array {
-		if (is_array($backup) === false || array_is_list($backup) === true) {
-			throw new InvalidArgumentException('backup must be an object {kind, startedAt, finishedAt, result, sizeBytes}');
-		}
-
-		$kind = ($backup['kind'] ?? 'daily');
-		if (in_array($kind, self::BACKUP_KINDS, true) === false) {
-			throw new InvalidArgumentException('backup.kind must be one of '.implode(', ', self::BACKUP_KINDS));
-		}
-
-		if (in_array(($backup['result'] ?? null), ['succeeded', 'failed'], true) === false) {
-			throw new InvalidArgumentException('backup.result must be succeeded or failed');
-		}
-
-		$started = self::moment(value: ($backup['startedAt'] ?? null));
-		if ($started === null || $started > $now) {
-			throw new InvalidArgumentException('backup.startedAt must be a past date-time such as 2026-12-12T02:10:00+01:00');
-		}
-
-		$clean = ['kind' => $kind, 'startedAt' => $started->format(DATE_ATOM)];
-		if (isset($backup['finishedAt']) === true) {
-			$finished = self::moment(value: $backup['finishedAt']);
-			if ($finished === null || $finished < $started || $finished > $now) {
-				throw new InvalidArgumentException('backup.finishedAt must be a date-time between startedAt and now');
-			}
-
-			$clean['finishedAt'] = $finished->format(DATE_ATOM);
-		}
-
-		$clean['result'] = $backup['result'];
-		if (isset($backup['sizeBytes']) === true) {
-			if (is_int($backup['sizeBytes']) === false || $backup['sizeBytes'] < 0 || $backup['sizeBytes'] > self::MAX_BYTES) {
-				throw new InvalidArgumentException('backup.sizeBytes must be a whole number of bytes');
-			}
-
-			$clean['sizeBytes'] = $backup['sizeBytes'];
-		}
-
-		return $clean;
-	}//end cleanBackup()
-
-	/**
-	 * A date-time with an offset, or null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private static function moment(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/', $value) !== 1) {
+	public function kindOf(string $environment): ?string {
+		$kind = ($this->find(environment: $environment, rbac: false)['kind'] ?? null);
+		if (is_string($kind) === false) {
 			return null;
 		}
 
-		try {
-			return new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end moment()
-
-	/**
-	 * The fixed uuid of an environment's reported back-up check, so each report replaces it.
-	 *
-	 * @param string $environment The environment uuid.
-	 *
-	 * @return string A version-5 style uuid.
-	 */
-	public static function backupCheckId(string $environment): string {
-		$hash = sha1('stackiq:environment-backup-check:'.strtolower($environment));
-
-		return sprintf(
-			'%s-%s-5%s-%x%s-%s',
-			substr($hash, 0, 8),
-			substr($hash, 8, 4),
-			substr($hash, 13, 3),
-			((hexdec(substr($hash, 16, 1)) & 0x3) | 0x8),
-			substr($hash, 17, 3),
-			substr($hash, 20, 12)
-		);
-	}//end backupCheckId()
+		return $kind;
+	}//end kindOf()
 
 	/**
 	 * Validate a report and keep only its allowed fields. Pure.

@@ -17,6 +17,7 @@ namespace OCA\Stackiq\Controller;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
+use OCA\Stackiq\Service\Environment\BackupReport;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\AppFramework\Controller;
@@ -49,6 +50,7 @@ class EnvironmentReportController extends Controller {
 	 *
 	 * @param IRequest                 $request The request.
 	 * @param EnvironmentReportService $reports The reports.
+	 * @param BackupReport             $backups The back-up reports of instances.
 	 * @param EnvironmentStaffGroups   $staff   The staff groups.
 	 * @param IUserSession             $session The user session.
 	 * @param LoggerInterface          $logger  The logger.
@@ -56,6 +58,7 @@ class EnvironmentReportController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly EnvironmentReportService $reports,
+		private readonly BackupReport $backups,
 		private readonly EnvironmentStaffGroups $staff,
 		private readonly IUserSession $session,
 		private readonly LoggerInterface $logger,
@@ -95,7 +98,7 @@ class EnvironmentReportController extends Controller {
 
 		try {
 			if ($this->reports->kindOf(environment: $environment) === 'instance') {
-				$this->reports->acceptBackup(environment: $environment, backup: $this->request->getParam('backup'), now: $now);
+				$this->backups->accept(environment: $environment, backup: $this->request->getParam('backup'), now: $now);
 				return new JSONResponse(['reportedAt' => $now->format(DATE_ATOM)]);
 			}
 

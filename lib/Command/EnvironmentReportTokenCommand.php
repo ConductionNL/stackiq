@@ -47,7 +47,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'stackiq:environment:report-token')
-			->setDescription(description: 'Issue a new report token for a self-hosted or instance client environment (shown once; replaces the earlier token).')
+			->setDescription(description: 'Issue a new report token for a self-hosted or instance environment (shown once; replaces the earlier one).')
 			->addArgument(name: 'environment', mode: InputArgument::REQUIRED, description: 'The environment uuid.');
 	}//end configure()
 

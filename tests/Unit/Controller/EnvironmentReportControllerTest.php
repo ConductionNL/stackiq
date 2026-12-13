@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Controller\EnvironmentReportController;
+use OCA\Stackiq\Service\Environment\BackupReport;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\IAppConfig;
@@ -68,8 +69,12 @@ class EnvironmentReportControllerTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 
+		$this->container = $container;
+
 		return new EnvironmentReportService($container, $this->appConfig());
 	}//end service()
+
+	private ?ContainerInterface $container = null;
 
 	private function controller(string $authorization, array $params, ?string $uid = null, bool $staff = false, ?EnvironmentReportService $service = null): EnvironmentReportController {
 		$request = $this->createMock(IRequest::class);
@@ -86,7 +91,9 @@ class EnvironmentReportControllerTest extends TestCase {
 		$groups = $this->createMock(EnvironmentStaffGroups::class);
 		$groups->method('isStaff')->willReturn($staff);
 
-		return new EnvironmentReportController($request, ($service ?? $this->service()), $groups, $session, $this->createMock(LoggerInterface::class));
+		$service = ($service ?? $this->service());
+
+		return new EnvironmentReportController($request, $service, new BackupReport($this->container, $this->appConfig()), $groups, $session, $this->createMock(LoggerInterface::class));
 	}//end controller()
 
 	private function issue(): string {
@@ -133,7 +140,7 @@ class EnvironmentReportControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('Bearer nope');
 		$request->expects($this->never())->method('getParam');
-		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
+		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(BackupReport::class), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
 
 		$this->assertSame(401, $controller->report()->getStatus());
 	}//end testTheBodyIsNotReadBeforeTheToken()
@@ -240,10 +247,10 @@ class EnvironmentReportControllerTest extends TestCase {
 		$this->assertSame('failed', $this->saved[1]['state']);
 		$this->assertSame('2026-12-12T02:00:00+01:00', $this->saved[1]['checkedAt']);
 		$this->assertArrayNotHasKey('client', $this->saved[1]);
-		$id = EnvironmentReportService::backupCheckId(self::VELDHUIS);
+		$id = BackupReport::checkId(self::VELDHUIS);
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $id);
-		$this->assertSame($id, EnvironmentReportService::backupCheckId(strtoupper(self::VELDHUIS)));
-		$this->assertNotSame($id, EnvironmentReportService::backupCheckId('11111111-2222-3333-4444-555555555555'));
+		$this->assertSame($id, BackupReport::checkId(strtoupper(self::VELDHUIS)));
+		$this->assertNotSame($id, BackupReport::checkId('11111111-2222-3333-4444-555555555555'));
 	}//end testAFailedBackupFailsTheCheckWithAStableId()
 
 	public function testANewTokenReplacesTheOld(): void {
