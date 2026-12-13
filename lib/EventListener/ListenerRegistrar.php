@@ -120,6 +120,9 @@ final class ListenerRegistrar {
 		// Queue the owner resolution when a supplier announces maintenance (lifecycle-maintenance-and-supplier-roadmap).
 		$context->registerEventListener(ObjectCreatedEvent::class, MaintenanceRecipientsListener::class);
 
+		// A changed app list or Nextcloud version of a client environment becomes environment events (client-environment-installation).
+		$context->registerEventListener(ObjectUpdatedEvent::class, EnvironmentChangeListener::class);
+
 		// A module version is public only while its application is (publication-field-rules).
 		// operations-record-reconciliation D3: after OpenRegister merges two
 		// applications or services, the catalogue's references follow the survivor.

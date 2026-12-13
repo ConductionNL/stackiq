@@ -1,0 +1,574 @@
+{
+  "$comment": "client-environment-installation (REQ-CEI-001..006): environments and their events. Authorization starts at administrators only; the admin setting environment_staff_groups (EnvironmentStaffGroups) rewrites read/create/update/delete of both schemas to the chosen groups, and an empty setting means administrators only (ADR-102).",
+  "components": {
+    "registers": {
+      "stackiq": {
+        "schemas": [
+          "environment",
+          "environmentEvent"
+        ],
+        "configuration": {
+          "schemas": {
+            "environment": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            },
+            "environmentEvent": {
+              "magicMapping": true,
+              "autoCreateTable": true
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "environment": {
+        "slug": "environment",
+        "title": "Environment",
+        "x-schema-org": "schema:Service",
+        "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
+        "version": "0.1.0",
+        "icon": "Server",
+        "required": [
+          "host",
+          "kind"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "not": {
+                    "const": "planned"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "client"
+              ]
+            }
+          }
+        ],
+        "source": "internal",
+        "hardValidation": true,
+        "immutable": false,
+        "searchable": true,
+        "maxDepth": 0,
+        "authorization": {
+          "read": [
+            "admin"
+          ],
+          "create": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "name",
+          "objectDescriptionField": "host"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A short name staff use for the environment.",
+            "order": 1,
+            "facetable": false,
+            "maxLength": 255,
+            "table": {
+              "default": true
+            }
+          },
+          "host": {
+            "type": "string",
+            "title": "Address",
+            "description": "The environment's main address, for example zuiddrecht.conduction.cloud.",
+            "order": 2,
+            "facetable": false,
+            "maxLength": 255,
+            "table": {
+              "default": true
+            }
+          },
+          "otherHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Other addresses",
+            "description": "Other addresses the environment answers on.",
+            "order": 3,
+            "facetable": false
+          },
+          "testHost": {
+            "type": "string",
+            "title": "Test address",
+            "description": "The address of its test environment.",
+            "order": 4,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.",
+            "order": 5,
+            "facetable": true,
+            "enum": [
+              "platform",
+              "instance",
+              "self-hosted"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Where its data comes from.",
+            "order": 6,
+            "facetable": true,
+            "enum": [
+              "platform",
+              "instance",
+              "self-report",
+              "manual"
+            ]
+          },
+          "sourceRef": {
+            "type": "string",
+            "title": "Source reference",
+            "description": "The id of the environment at its source.",
+            "order": 7,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The pipelinq client the environment belongs to (uuid). Required unless the environment is planned.",
+            "order": 8,
+            "facetable": true,
+            "format": "uuid"
+          },
+          "clientName": {
+            "type": "string",
+            "title": "Client name",
+            "description": "The client's name, a snapshot for staff lists.",
+            "order": 9,
+            "facetable": false,
+            "maxLength": 255,
+            "table": {
+              "default": true
+            }
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organisation",
+            "description": "The Nextcloud organisation, when there is one.",
+            "order": 10,
+            "facetable": false
+          },
+          "technologyComponent": {
+            "type": "string",
+            "title": "Server",
+            "description": "The CMDB record of the server it runs on, when there is one.",
+            "order": 11,
+            "facetable": false
+          },
+          "hostingParty": {
+            "type": "string",
+            "title": "Hosting party",
+            "description": "Who hosts it, for example Procolix, Ede. Shown on mijn.conduction.nl only; empty for a self-hosted environment.",
+            "order": 12,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "hostingLocation": {
+            "type": "string",
+            "title": "Hosting location",
+            "description": "Where it is hosted.",
+            "order": 13,
+            "facetable": true,
+            "enum": [
+              "NL",
+              "EU",
+              "US",
+              "Elsewhere"
+            ]
+          },
+          "nextcloudVersion": {
+            "type": "string",
+            "title": "Nextcloud version",
+            "description": "The installed Nextcloud version.",
+            "order": 14,
+            "facetable": false,
+            "maxLength": 64,
+            "table": {
+              "default": true
+            }
+          },
+          "nextcloudEdition": {
+            "type": "string",
+            "title": "Nextcloud edition",
+            "description": "The Nextcloud edition, for example Enterprise.",
+            "order": 15,
+            "facetable": false,
+            "maxLength": 64
+          },
+          "packageName": {
+            "type": "string",
+            "title": "Package",
+            "description": "The package the client has.",
+            "order": 16,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "subscription": {
+            "type": "string",
+            "title": "Subscription",
+            "description": "The shillinq subscription (uuid).",
+            "order": 17,
+            "facetable": false
+          },
+          "supportTier": {
+            "type": "string",
+            "title": "Support tier",
+            "description": "The client's support tier.",
+            "order": 18,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "supportContract": {
+            "type": "string",
+            "title": "Support contract",
+            "description": "The contract that carries the service level (uuid).",
+            "order": 19,
+            "facetable": false
+          },
+          "clientSince": {
+            "type": "string",
+            "title": "Client since",
+            "description": "The date the organisation became a client.",
+            "order": 20,
+            "facetable": false,
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Planned (ordered, not live), active, suspended or retired. A retired environment keeps its history.",
+            "order": 21,
+            "facetable": true,
+            "enum": [
+              "planned",
+              "active",
+              "suspended",
+              "retired"
+            ],
+            "default": "active",
+            "table": {
+              "default": true
+            }
+          },
+          "apps": {
+            "type": "array",
+            "title": "Apps",
+            "description": "The installed apps, replaced as a whole on each report.",
+            "order": 22,
+            "facetable": false,
+            "items": {
+              "type": "object",
+              "properties": {
+                "appId": {
+                  "type": "string",
+                  "description": "The Nextcloud app id, for example dossiq."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The app's name as the environment reports it."
+                },
+                "installedVersion": {
+                  "type": "string",
+                  "description": "The installed version."
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Whether the app is enabled."
+                },
+                "module": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The catalogue application with this Nextcloud app id, set by stackiq."
+                },
+                "firstSeenAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "When the app was first reported."
+                },
+                "updatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "When its version last changed."
+                }
+              },
+              "required": [
+                "appId"
+              ]
+            }
+          },
+          "storageUsedBytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "title": "Storage in use",
+            "description": "Storage in use, in bytes. Contracted storage belongs to the subscription.",
+            "order": 23,
+            "facetable": false
+          },
+          "usersTotal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "title": "Users",
+            "description": "Users in total. Contracted licences belong to the subscription.",
+            "order": 24,
+            "facetable": false
+          },
+          "usersActive30d": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "title": "Active users (30 days)",
+            "description": "Users active in the last 30 days.",
+            "order": 25,
+            "facetable": false
+          },
+          "certificateValidUntil": {
+            "type": "string",
+            "title": "Certificate valid until",
+            "description": "The end date of its certificate.",
+            "order": 26,
+            "facetable": false,
+            "format": "date"
+          },
+          "identityProvider": {
+            "type": "string",
+            "title": "Identity provider",
+            "description": "How users sign in.",
+            "order": 27,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "groupSync": {
+            "type": "string",
+            "title": "Group synchronisation",
+            "description": "How groups are synchronised.",
+            "order": 28,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "secondFactorForAdmins": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Second step for administrators",
+            "description": "Whether administrators need a second step to sign in.",
+            "order": 29,
+            "facetable": false
+          },
+          "lastReportedAt": {
+            "type": "string",
+            "title": "Last report",
+            "description": "When the environment last reported.",
+            "order": 30,
+            "facetable": false,
+            "format": "date-time",
+            "table": {
+              "default": true
+            }
+          },
+          "reportSource": {
+            "type": "string",
+            "title": "Report source",
+            "description": "What sent the last report.",
+            "order": 31,
+            "facetable": false,
+            "maxLength": 255
+          }
+        }
+      },
+      "environmentEvent": {
+        "slug": "environmentEvent",
+        "title": "Environment event",
+        "x-schema-org": "schema:Event",
+        "description": "One change on a client environment: an app installed, updated or removed, a Nextcloud upgrade, or an incident.",
+        "version": "0.1.0",
+        "icon": "History",
+        "required": [
+          "environment",
+          "type",
+          "occurredAt"
+        ],
+        "source": "internal",
+        "hardValidation": true,
+        "immutable": false,
+        "searchable": true,
+        "maxDepth": 0,
+        "authorization": {
+          "read": [
+            "admin"
+          ],
+          "create": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "configuration": {
+          "objectNameField": "label"
+        },
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "The environment (uuid).",
+            "order": 1,
+            "facetable": true
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The environment's pipelinq client (uuid), stamped by stackiq from the environment.",
+            "order": 2,
+            "facetable": true
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "What happened.",
+            "order": 3,
+            "facetable": true,
+            "enum": [
+              "app-installed",
+              "app-updated",
+              "app-removed",
+              "nextcloud-updated",
+              "setting-changed",
+              "incident",
+              "maintenance-completed",
+              "restore-test"
+            ],
+            "table": {
+              "default": true
+            }
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The change in words.",
+            "order": 4,
+            "facetable": false,
+            "maxLength": 255,
+            "table": {
+              "default": true
+            }
+          },
+          "occurredAt": {
+            "type": "string",
+            "title": "Occurred at",
+            "description": "When it happened.",
+            "order": 5,
+            "facetable": false,
+            "format": "date-time",
+            "table": {
+              "default": true
+            }
+          },
+          "tone": {
+            "type": "string",
+            "title": "Tone",
+            "description": "A change or an incident.",
+            "order": 6,
+            "facetable": true,
+            "enum": [
+              "change",
+              "incident"
+            ]
+          },
+          "appId": {
+            "type": "string",
+            "title": "App",
+            "description": "The Nextcloud app id, for app events.",
+            "order": 7,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "fromVersion": {
+            "type": "string",
+            "title": "From version",
+            "description": "The version before.",
+            "order": 8,
+            "facetable": false,
+            "maxLength": 64
+          },
+          "toVersion": {
+            "type": "string",
+            "title": "To version",
+            "description": "The version after.",
+            "order": 9,
+            "facetable": false,
+            "maxLength": 64
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "What reported it.",
+            "order": 10,
+            "facetable": false,
+            "maxLength": 255
+          }
+        }
+      },
+      "module": {
+        "properties": {
+          "nextcloudAppId": {
+            "type": "string",
+            "title": "Nextcloud app id",
+            "description": "The id of the Nextcloud app this application is, for example dossiq. An installed app on a client environment links to the application by this id.",
+            "maxLength": 255,
+            "facetable": false,
+            "order": 90
+          }
+        }
+      }
+    }
+  }
+}

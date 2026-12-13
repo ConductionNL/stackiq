@@ -1,0 +1,243 @@
+<?php
+
+/**
+ * Stackiq environment event writer.
+ *
+ * @category Service
+ * @package  OCA\Stackiq\Service\Environment
+ * @author   Conduction Development Team <dev@conduction.nl>
+ * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link     https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Service\Environment;
+
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Psr\Log\LoggerInterface;
+use Psr\Container\ContainerInterface;
+
+/**
+ * Recognises environment objects, writes their change events and links their
+ * installed apps to catalogue applications by Nextcloud app id.
+ *
+ * Every event carries the client of its environment, set here from the stored
+ * environment and never from a request (design.md D4).
+ *
+ * @spec openspec/changes/client-environment-installation/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
+ */
+class EnvironmentEventWriter {
+
+	public const REGISTER = 'stackiq';
+
+	public const ENVIRONMENT = 'environment';
+
+	public const EVENT = 'environmentEvent';
+
+	public const MODULE = 'module';
+
+	/**
+	 * Schema slugs by schema id, read once per request.
+	 *
+	 * @var array<string, string|null>
+	 */
+	private array $slugs = [];
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface $container The DI container, for OpenRegister's services.
+	 * @param LoggerInterface    $logger    The logger.
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * Whether an object is an environment.
+	 *
+	 * @param ObjectEntityInterface $object The object from the event.
+	 *
+	 * @return boolean True for an environment.
+	 */
+	public function isEnvironment(ObjectEntityInterface $object): bool {
+		return $this->slugOf(schemaId: $object->getSchema()) === self::ENVIRONMENT;
+	}//end isEnvironment()
+
+	/**
+	 * Write one environmentEvent per payload, stamped with the environment and its client.
+	 *
+	 * @param string                           $environment The environment's uuid.
+	 * @param string|null                      $client      The environment's client (uuid).
+	 * @param list<array<string, mixed>>       $events      Payloads from EnvironmentChangeDiff.
+	 *
+	 * @return integer The number of events written.
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails a write; the job decides whether to retry.
+	 */
+	public function write(string $environment, ?string $client, array $events): int {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
+			return 0;
+		}
+
+		$written = 0;
+		foreach ($events as $event) {
+			$event['environment'] = $environment;
+			$event['source']      = ($event['source'] ?? 'stackiq');
+			if ($client !== null && $client !== '') {
+				$event['client'] = $client;
+			}
+
+			$objectService->saveObject(
+				object: $event,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT)),
+				_rbac: false,
+				_multitenancy: false
+			);
+			$written++;
+		}
+
+		return $written;
+	}//end write()
+
+	/**
+	 * Set apps[].module on an environment where the catalogue has an application
+	 * with that Nextcloud app id (REQ-CEI-002, task 4). Writes only when a link changed.
+	 *
+	 * @param ObjectEntityInterface $environment The environment as stored.
+	 *
+	 * @return boolean True when the environment was written.
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write.
+	 */
+	public function linkModules(ObjectEntityInterface $environment): bool {
+		$data = $environment->getObject();
+		$apps = ($data['apps'] ?? null);
+		if (is_array($apps) === false || $apps === []) {
+			return false;
+		}
+
+		$modules = $this->modulesByAppId();
+		$linked  = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: $modules);
+		if ($linked === $apps) {
+			return false;
+		}
+
+		$objectService = $this->objectService();
+		if ($objectService === null) {
+			return false;
+		}
+
+		$objectService->saveObject(
+			object: array_merge($data, ['apps' => $linked]),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
+				uuid: $environment->getUuid()
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return true;
+	}//end linkModules()
+
+	/**
+	 * Catalogue applications by their Nextcloud app id.
+	 *
+	 * @return array<string, string> Module uuid by app id.
+	 */
+	private function modulesByAppId(): array {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
+			return [];
+		}
+
+		try {
+			$result = $objectService->searchObjects(
+				query: [
+					'@self' => ['register' => self::REGISTER, 'schema' => self::MODULE],
+					'_limit' => 1000,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
+			return [];
+		}
+
+		$byAppId = [];
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		foreach ($result as $module) {
+			if (($module instanceof ObjectEntityInterface) === false) {
+				continue;
+			}
+
+			$row   = $module->getObject();
+			$appId = ($row['nextcloudAppId'] ?? null);
+			$uuid  = $module->getUuid();
+			if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
+				$byAppId[$appId] = $uuid;
+			}
+		}
+
+		return $byAppId;
+	}//end modulesByAppId()
+
+	/**
+	 * The slug of a schema id, or null when it cannot be read.
+	 *
+	 * @param mixed $schemaId The schema id on an object.
+	 *
+	 * @return string|null The slug.
+	 */
+	private function slugOf(mixed $schemaId): ?string {
+		if ($schemaId === null || $schemaId === '') {
+			return null;
+		}
+
+		$key = (string) $schemaId;
+		if (array_key_exists($key, $this->slugs) === true) {
+			return $this->slugs[$key];
+		}
+
+		$this->slugs[$key] = null;
+		try {
+			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+			$schema = $mapper->find($schemaId, [], false, false);
+			$this->slugs[$key] = $schema->getSlug();
+		} catch (\Throwable $e) {
+			$this->logger->debug('EnvironmentEventWriter: schema not readable', ['schema' => $key, 'error' => $e->getMessage()]);
+		}
+
+		return $this->slugs[$key];
+	}//end slugOf()
+
+	/**
+	 * OpenRegister's object service, or null when OpenRegister is not there.
+	 *
+	 * @return ObjectServiceInterface|null The service.
+	 */
+	private function objectService(): ?ObjectServiceInterface {
+		try {
+			$service = $this->container->get(ObjectServiceInterface::class);
+			if ($service instanceof ObjectServiceInterface) {
+				return $service;
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('EnvironmentEventWriter: ObjectService not resolvable', ['error' => $e->getMessage()]);
+		}
+
+		return null;
+	}//end objectService()
+}//end class
