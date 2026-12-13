@@ -34,6 +34,7 @@ use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -237,6 +238,25 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->assertSame(404, $response->getStatus());
 		$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData());
 	}//end testAnUnknownContactPersonIsNotFound()
+
+	/**
+	 * OpenRegister throws for an unknown id: every contact-person account action answers 404, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAThrownNotFoundAnswers404OnEveryAccountAction(): void {
+		$this->signIn(admin: true);
+		$notFound = new DoesNotExistException('Object not found in magic table');
+		$this->objectService->method('find')->willThrowException($notFound);
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($notFound);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($notFound);
+
+		foreach (['convertToUser', 'getUserInfo', 'disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-x');
+			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData(), $action);
+		}
+	}//end testAThrownNotFoundAnswers404OnEveryAccountAction()
 
 	/**
 	 * A contact person that already has an account is refused with 400.

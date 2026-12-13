@@ -7664,7 +7664,7 @@
 			"name": "contactpersonen",
 			"item": [
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/convert-to-user (admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/convert-to-user (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -7725,13 +7725,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/convert-to-user as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/convert-to-user (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"success\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Contactpersoon not found\");",
+									"    pm.expect(b.status).to.eql(404);",
 									"});"
 								]
 							}
@@ -7739,7 +7743,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/convert-to-user (non-admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/convert-to-user (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -7800,7 +7804,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/convert-to-user as non-admin (admin-only route) answers 403\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/convert-to-user as non-admin (admin-only route) answers 403\", function () {",
 									"    pm.response.to.have.status(403);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
@@ -7816,7 +7820,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/convert-to-user (anonymous)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/convert-to-user (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -7865,7 +7869,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/convert-to-user as anonymous is refused (401 or 403)\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/convert-to-user as anonymous is refused (401 or 403)\", function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
 									"});",
 									"pm.test('no data is returned', function () {",
@@ -7934,7 +7938,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"username\": \"newman-missing-0000\", \"newPassword\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -7943,13 +7947,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/change-password as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/contactpersonen/change-password (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Insufficient permissions\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -8074,7 +8082,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"username\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -8083,13 +8091,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/update-groups as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/contactpersonen/update-groups (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Insufficient permissions\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -8309,7 +8321,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/disable (admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/disable (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8370,13 +8382,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/disable as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/disable (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"success\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Contactpersoon not found\");",
+									"    pm.expect(b.status).to.eql(404);",
 									"});"
 								]
 							}
@@ -8384,7 +8400,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/disable (non-admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/disable (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8445,7 +8461,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/disable as non-admin (admin-only route) answers 403\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/disable as non-admin (admin-only route) answers 403\", function () {",
 									"    pm.response.to.have.status(403);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
@@ -8461,7 +8477,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/disable (anonymous)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/disable (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8510,7 +8526,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/disable as anonymous is refused (401 or 403)\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/disable as anonymous is refused (401 or 403)\", function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
 									"});",
 									"pm.test('no data is returned', function () {",
@@ -8528,7 +8544,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/enable (admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/enable (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8589,13 +8605,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/enable as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/enable (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"success\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Contactpersoon not found\");",
+									"    pm.expect(b.status).to.eql(404);",
 									"});"
 								]
 							}
@@ -8603,7 +8623,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/enable (non-admin)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/enable (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8664,7 +8684,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/enable as non-admin (admin-only route) answers 403\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/enable as non-admin (admin-only route) answers 403\", function () {",
 									"    pm.response.to.have.status(403);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
@@ -8680,7 +8700,7 @@
 					]
 				},
 				{
-					"name": "POST /api/contactpersonen/{contactpersoonId}/enable (anonymous)",
+					"name": "POST /api/contactpersonen/{contactPersonId}/enable (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -8729,7 +8749,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/contactpersonen/{contactpersoonId}/enable as anonymous is refused (401 or 403)\", function () {",
+									"pm.test(\"POST /api/contactpersonen/{contactPersonId}/enable as anonymous is refused (401 or 403)\", function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
 									"});",
 									"pm.test('no data is returned', function () {",
@@ -11711,7 +11731,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"targetUuid\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -11720,13 +11740,20 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisaties/{uuid}/merge/dry-run as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisaties/{uuid}/merge/dry-run (admin) answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"blockers\", \"counts\", \"sourceUuid\", \"targetUuid\"]);",
+									"});",
+									"pm.test('an unknown source and target are both named as blockers, nothing is counted', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.blockers.map(function (x) { return x.type; })).to.have.members(['source-not-found', 'target-not-found']);",
+									"    if (b.counts) { Object.keys(b.counts).forEach(function (k) { pm.expect(b.counts[k], k).to.eql(0); }); }",
 									"});"
 								]
 							}
@@ -11787,7 +11814,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"targetUuid\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -11796,13 +11823,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisaties/{uuid}/merge/dry-run as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisaties/{uuid}/merge/dry-run (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Only administrators may merge organisations\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -11930,7 +11961,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"targetUuid\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -11939,13 +11970,22 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisaties/{uuid}/merge as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisaties/{uuid}/merge (admin) answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"blockers\", \"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Merge request rejected.\");",
+									"    pm.expect(b.status).to.eql(409);",
+									"});",
+									"pm.test('an unknown source and target are both named as blockers, nothing is counted', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.blockers.map(function (x) { return x.type; })).to.have.members(['source-not-found', 'target-not-found']);",
+									"    if (b.counts) { Object.keys(b.counts).forEach(function (k) { pm.expect(b.counts[k], k).to.eql(0); }); }",
 									"});"
 								]
 							}
@@ -12005,7 +12045,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"targetUuid\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -12014,13 +12054,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisaties/{uuid}/merge as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisaties/{uuid}/merge (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Only administrators may merge organisations\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -12667,7 +12711,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"userId\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -12676,13 +12720,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisations/{uuid}/members as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisations/{uuid}/members (admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"error\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.error).to.eql(\"Only a beheerder of this organisation may grant or revoke access\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -12742,7 +12790,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"userId\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -12751,13 +12799,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/organisations/{uuid}/members as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/organisations/{uuid}/members (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"error\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.error).to.eql(\"Only a beheerder of this organisation may grant or revoke access\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}

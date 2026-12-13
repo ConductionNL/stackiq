@@ -10474,7 +10474,7 @@
 					]
 				},
 				{
-					"name": "GET /api/contactpersonen/{contactpersoonId}/user-info (admin)",
+					"name": "GET /api/contactpersonen/{contactPersonId}/user-info (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -10527,13 +10527,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/contactpersonen/{contactpersoonId}/user-info as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"GET /api/contactpersonen/{contactPersonId}/user-info (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"success\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Contactpersoon not found\");",
+									"    pm.expect(b.status).to.eql(404);",
 									"});"
 								]
 							}
@@ -10541,7 +10545,7 @@
 					]
 				},
 				{
-					"name": "GET /api/contactpersonen/{contactpersoonId}/user-info (non-admin)",
+					"name": "GET /api/contactpersonen/{contactPersonId}/user-info (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -10594,13 +10598,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/contactpersonen/{contactpersoonId}/user-info as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"GET /api/contactpersonen/{contactPersonId}/user-info (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Insufficient permissions\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
@@ -10608,7 +10616,7 @@
 					]
 				},
 				{
-					"name": "GET /api/contactpersonen/{contactpersoonId}/user-info (anonymous)",
+					"name": "GET /api/contactpersonen/{contactPersonId}/user-info (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -10649,7 +10657,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/contactpersonen/{contactpersoonId}/user-info as anonymous is refused (401 or 403)\", function () {",
+									"pm.test(\"GET /api/contactpersonen/{contactPersonId}/user-info as anonymous is refused (401 or 403)\", function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
 									"});",
 									"pm.test('no data is returned', function () {",
