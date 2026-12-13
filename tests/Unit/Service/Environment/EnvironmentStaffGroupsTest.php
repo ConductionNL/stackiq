@@ -66,7 +66,7 @@ class EnvironmentStaffGroupsTest extends TestCase {
 		$this->service(config: $this->createMock(IAppConfig::class))->save(groups: ['a' => 'beheer']);
 	}//end testANonListIsRefused()
 
-	public function testSavingRewritesBothSchemasAndKeepsOtherActions(): void {
+	public function testSavingRewritesEveryEnvironmentSchemaAndKeepsOtherActions(): void {
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->once())->method('setValueString')->with('stackiq', 'environment_staff_groups', '["beheer"]');
 
@@ -83,12 +83,12 @@ class EnvironmentStaffGroupsTest extends TestCase {
 
 		$saved = $this->service(config: $config, db: $db)->save(groups: ['beheer']);
 
-		$this->assertSame(['groups' => ['beheer'], 'schemas' => 2], $saved);
-		$this->assertCount(2, $writes);
+		$this->assertSame(['groups' => ['beheer'], 'schemas' => 5], $saved, 'environment, environmentEvent, environmentCheck, availabilityDay, backupRun');
+		$this->assertCount(5, $writes);
 		$this->assertSame(
 			['read' => ['beheer'], 'publish' => ['x'], 'create' => ['beheer'], 'update' => ['beheer'], 'delete' => ['beheer']],
 			json_decode($writes[0][0], true)
 		);
 		$this->assertSame(7, $writes[0][1]);
-	}//end testSavingRewritesBothSchemasAndKeepsOtherActions()
+	}//end testSavingRewritesEveryEnvironmentSchemaAndKeepsOtherActions()
 }//end class
