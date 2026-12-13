@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "icon": "Server",
         "required": [
           "host",
@@ -310,27 +310,18 @@
                 },
                 "module": {
                   "title": "Application",
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": "string",
                   "description": "The catalogue application with this Nextcloud app id, set by stackiq."
                 },
                 "firstSeenAt": {
                   "title": "First seen",
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": "string",
                   "format": "date-time",
                   "description": "When the app was first reported."
                 },
                 "updatedAt": {
                   "title": "Updated",
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": "string",
                   "format": "date-time",
                   "description": "When its version last changed."
                 }
@@ -341,10 +332,7 @@
             }
           },
           "storageUsedBytes": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "minimum": 0,
             "title": "Storage in use",
             "description": "Storage in use, in bytes. Contracted storage belongs to the subscription.",
@@ -352,10 +340,7 @@
             "facetable": false
           },
           "usersTotal": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "minimum": 0,
             "title": "Users",
             "description": "Users in total. Contracted licences belong to the subscription.",
@@ -363,10 +348,7 @@
             "facetable": false
           },
           "usersActive30d": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "minimum": 0,
             "title": "Active users (30 days)",
             "description": "Users active in the last 30 days.",
@@ -398,10 +380,7 @@
             "maxLength": 255
           },
           "secondFactorForAdmins": {
-            "type": [
-              "boolean",
-              "null"
-            ],
+            "type": "boolean",
             "title": "Second step for administrators",
             "description": "Whether administrators need a second step to sign in.",
             "order": 29,
