@@ -12,3 +12,5 @@
 - [x] 6. Summary endpoint with the group check before the read (REQ-ESF-007). Test: `tests/Unit/Controller/EnvironmentSummaryControllerTest.php`.
 - [ ] 7. Docs `docs/features/client-environments.md`: sources, intervals, the self-hosted token; i18n Dutch and English for admin labels.
 - [ ] 8. Live set-up against the sources is a human step (no agent touches Nextcloud-base, the cluster or cloud.conduction.nl).
+
+Live check 13 Dec 2026 (NC 34 + PostgreSQL 16 + OpenRegister main, stackiq main 4edcd61): report token 404 for an instance environment, 201 for a self-hosted one (only the SHA-256 in app config); a wrong token 401 with a brute-force row; a report 200 stored version and apps (client and status untouched), app-updated and app-installed events followed; a second report 429. Summary: non-staff 403, staff 200 with kinds, release plan 1 of 1, one install today (dossiq), the client's next window. A dispatched ClientEnvironmentsRequestedEvent answered each client with only its own environment, and an unknown client with none.

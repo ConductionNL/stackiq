@@ -26,6 +26,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
+use stdClass;
 use Throwable;
 
 /**
@@ -75,11 +76,18 @@ class EnvironmentSummaryController extends Controller {
 		}
 
 		try {
-			return new JSONResponse($this->summary->summary(now: new DateTimeImmutable('now')));
+			$summary = $this->summary->summary(now: new DateTimeImmutable('now'));
 		} catch (Throwable $e) {
 			$this->logger->error('EnvironmentSummaryController: could not read the summary', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => 'The summary could not be read'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
+
+		// An empty count per kind is still an object in JSON, never a list.
+		if (($summary['environments']['byKind'] ?? null) === []) {
+			$summary['environments']['byKind'] = new stdClass();
+		}
+
+		return new JSONResponse($summary);
 	}//end summary()
 
 	/**
