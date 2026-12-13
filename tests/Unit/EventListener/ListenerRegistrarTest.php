@@ -37,6 +37,7 @@ use OCA\Stackiq\EventListener\DecisionConcludedListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
+use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
 use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
@@ -122,6 +123,7 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectCreatedEvent::class, MaintenanceRecipientsListener::class],
 				[ObjectCreatingEvent::class, MaintenanceEnvironmentClientListener::class],
 				[ObjectUpdatingEvent::class, MaintenanceEnvironmentClientListener::class],
+				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
 				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],
 				[ObjectCreatedEvent::class, ModuleVersionPublicationListener::class],
