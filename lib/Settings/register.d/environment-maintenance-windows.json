@@ -1,0 +1,140 @@
+{
+  "$comment": "environment-maintenance-windows D1: a maintenanceWindow with environment set is an environment window. module is required only when environment is empty (the main register no longer lists module in required; the if/then below does). client is stamped from the environment by MaintenanceEnvironmentClientListener, never taken from the request. The schema version lives in maintenance-recipient-rules.json, which merges last.",
+  "components": {
+    "schemas": {
+      "maintenanceWindow": {
+        "allOf": [
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "environment"
+                ]
+              }
+            },
+            "then": {
+              "required": [
+                "module"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "The client environment the maintenance is on (uuid). Set for an environment window; empty for a product window.",
+            "order": 20,
+            "facetable": true
+          },
+          "client": {
+            "type": "string",
+            "title": "Client",
+            "description": "The environment's pipelinq client (uuid), stamped by stackiq from the environment.",
+            "order": 21,
+            "facetable": true
+          },
+          "release": {
+            "type": "string",
+            "title": "Release",
+            "description": "The release this maintenance belongs to, for example 2026.12.",
+            "order": 22,
+            "facetable": true,
+            "maxLength": 64
+          },
+          "changes": {
+            "type": "array",
+            "title": "Changes",
+            "description": "What changes, per app or Nextcloud, from one version to the next.",
+            "order": 23,
+            "facetable": false,
+            "items": {
+              "type": "object",
+              "required": [
+                "target"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "title": "App",
+                  "description": "nextcloud, or the Nextcloud app id."
+                },
+                "fromVersion": {
+                  "type": "string",
+                  "title": "From version",
+                  "description": "The version before."
+                },
+                "toVersion": {
+                  "type": "string",
+                  "title": "To version",
+                  "description": "The version after."
+                }
+              }
+            }
+          },
+          "downtimeMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Downtime (minutes)",
+            "description": "How long the environment is unavailable, in minutes.",
+            "order": 24,
+            "facetable": false
+          },
+          "runbookUrl": {
+            "type": "string",
+            "title": "Runbook",
+            "description": "A link to the runbook for this maintenance.",
+            "order": 25,
+            "facetable": false,
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "testedOnTestEnvironmentAt": {
+            "type": "string",
+            "title": "On the test environment since",
+            "description": "The date the test environment received the same versions.",
+            "order": 26,
+            "facetable": false,
+            "format": "date"
+          },
+          "agreement": {
+            "type": "string",
+            "title": "Agreement",
+            "description": "The client's answer: not asked, awaiting, agreed or move requested.",
+            "order": 27,
+            "facetable": true,
+            "enum": [
+              "not-asked",
+              "awaiting",
+              "agreed",
+              "move-requested"
+            ]
+          },
+          "agreedBy": {
+            "type": "string",
+            "title": "Agreed by",
+            "description": "Who agreed for the client.",
+            "order": 28,
+            "facetable": false,
+            "maxLength": 255
+          },
+          "agreedAt": {
+            "type": "string",
+            "title": "Agreed at",
+            "description": "When the client agreed.",
+            "order": 29,
+            "facetable": false,
+            "format": "date-time"
+          },
+          "ticket": {
+            "type": "string",
+            "title": "Ticket",
+            "description": "The pipelinq ticket that carries the client's answer (uuid).",
+            "order": 30,
+            "facetable": false
+          }
+        }
+      }
+    }
+  }
+}
