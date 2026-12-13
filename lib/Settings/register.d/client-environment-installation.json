@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "icon": "Server",
         "required": [
           "host",
@@ -354,6 +354,14 @@
             "title": "Active users (30 days)",
             "description": "Users active in the last 30 days.",
             "order": 25,
+            "facetable": false
+          },
+          "usersActiveToday": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Active today",
+            "description": "Users active in the last 24 hours, as serverinfo reports them. The feeds fill this figure, not the 30-day one.",
+            "order": 26,
             "facetable": false
           },
           "certificateValidUntil": {

@@ -2897,6 +2897,8 @@
         "A change or an incident.": "A change or an incident.",
         "A short name staff use for the environment.": "A short name staff use for the environment.",
         "Active users (30 days)": "Active users (30 days)",
+        "Active today": "Active today",
+        "Users active in the last 24 hours, as serverinfo reports them. The feeds fill this figure, not the 30-day one.": "Users active in the last 24 hours, as serverinfo reports them. The feeds fill this figure, not the 30-day one.",
         "App": "App",
         "Apps": "Apps",
         "Certificate valid until": "Certificate valid until",

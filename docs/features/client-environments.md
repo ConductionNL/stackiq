@@ -96,9 +96,25 @@ When keepiq hands secrets over to a client, it asks stackiq which environments t
 
 Portaliq reads six collections for the `client` audience: `clientEnvironments`, `clientEnvironmentChecks`, `clientEnvironmentAvailability`, `clientEnvironmentBackups`, `clientMaintenance` and `clientEnvironmentEvents`. Each is scoped on the row's `client` by the pipelinq client id of the signed-in person's portal account (`pipelinq.clientId`); a person without that id reads nothing. Only active and suspended environments are listed. The fields are a whitelist: the source reference, subscription and support contract stay with staff.
 
-## Self-hosted reports
+## Where the data comes from
 
-A client that runs Nextcloud itself can report its versions. Staff issue a token for the environment (only self-hosted environments take one):
+Integriq does every outbound call and holds every credential; stackiq stores what it gets. Each source writes on its own interval:
+
+| Source | What it gives | Interval | Stale after |
+| --- | --- | --- | --- |
+| The platform | inventory, checks and back-up runs of platform environments | 60 minutes, checks 5 minutes, back-ups daily | 120 minutes, 10 minutes, 26 hours |
+| An instance you run | `status.php`, the enabled apps and serverinfo (storage, users, active users) | 60 minutes | 120 minutes |
+| The probe | whether the workplace answers, and the certificate's end date | 5 minutes | 10 minutes |
+| A self-hosted instance | `status.php` and the capabilities, without a credential | daily | 8 days |
+| A report to stackiq | see below | when sent, at most once an hour | 8 days |
+
+Integriq never writes the client, status, package, subscription, support tier or hosting party: you own those. An environment that integriq finds for the first time is planned and has no client, so no portal shows it until you link one.
+
+**Active today** is serverinfo's count of users active in the last 24 hours. Serverinfo has no 30-day figure, so **Active users (30 days)** is only filled by hand.
+
+## Reports to stackiq
+
+By default integriq reads a self-hosted instance's public `status.php` and capabilities, which keeps at least its Nextcloud version current. A client that also wants its apps shown opts in to a report. Staff issue a token for the environment (self-hosted and instance environments take one):
 
 ```
 POST /index.php/apps/stackiq/api/environments/{id}/report-token
@@ -113,3 +129,19 @@ Authorization: Bearer <token>
 ```
 
 Only the Nextcloud version and the apps are kept; anything else in the body is ignored, and the client, status and package stay as staff set them. A wrong token answers 401 and counts for Nextcloud's brute-force protection. One report per environment per hour is accepted (a second answers 429); a report older than 8 days reads as stale.
+
+### Back-ups of a Nextcloud AIO box
+
+Nextcloud AIO keeps its back-up result inside its master container, where integriq cannot read it. Until the box reports, its back-up reads as unknown. Give the instance environment a token and let a script on the box post each back-up:
+
+```
+POST /index.php/apps/stackiq/api/environments/report
+Authorization: Bearer <token>
+{"backup": {"kind": "daily", "startedAt": "2026-12-12T02:00:00+01:00", "finishedAt": "2026-12-12T02:41:00+01:00", "result": "succeeded", "sizeBytes": 418000000000}}
+```
+
+`kind` is `daily`, `database` or `offsite-copy` (daily when left out), `result` is `succeeded` or `failed`. Each report becomes a back-up run and replaces the environment's back-up check, which then reads ok or failed. The check expects a report every day, so a script that stops turns it stale after two days. An instance's report carries only the back-up: its versions and apps come from integriq.
+
+## Example data
+
+The Conduction example set holds the three client environments of the design boards: Gemeente Zuiddrecht on `zuiddrecht.conduction.cloud`, Veldhuis Engineering self-hosted on `cloud.veldhuis.nl` and Gemeente Noorderwaard on `noorderwaard.commonground.nu`, with their checks, availability, back-ups, changes and planned maintenance. Each finds its client in pipelinq's part of the same set, so install that first: `occ openregister:example-set:install conduction`.

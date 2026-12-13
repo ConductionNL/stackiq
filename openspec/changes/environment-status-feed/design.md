@@ -24,7 +24,7 @@ Stackiq owns the environment data (`client-environment-installation`, `environme
 | `versionstring` (status.php), platform version | `nextcloudVersion`; `edition` to `nextcloudEdition` |
 | enabled apps with version | `apps[]` (`appId`, `name`, `installedVersion`, `enabled`) |
 | serverinfo `storage` used, platform storage | `storageUsedBytes` |
-| serverinfo users, active users | `usersTotal`, `usersActive30d` (Q12) |
+| serverinfo users, active users | `usersTotal`, `usersActiveToday` (serverinfo's 24-hour figure, D-Q12) |
 | TLS `notAfter` | `certificateValidUntil` and the `certificate` check |
 | status.php answered, latency | `workplace` check |
 | platform checks (sign-in, mail, back-up, test) | the matching `environmentCheck` rows |
@@ -46,7 +46,7 @@ Each write sets `lastReportedAt` and `reportSource`. Reads mark anything past it
 
 ### Self-hosted reporting
 
-A self-hosted client gets a token per environment from staff (shown once, stored hashed). Its instance posts `{nextcloudVersion, apps: [{id, version, enabled}]}`. Stackiq checks the token before it reads the body, accepts only those fields, rate-limits per environment and uses Nextcloud's brute-force protection on failures. What sends the report on the client's side is open (Q5). Without a report, integriq's daily `status.php` probe keeps at least the Nextcloud version current.
+A self-hosted client gets a token per environment from staff (shown once, stored hashed). Its instance posts `{nextcloudVersion, apps: [{id, version, enabled}]}`. Stackiq checks the token before it reads the body, accepts only those fields, rate-limits per environment and uses Nextcloud's brute-force protection on failures. The report is the opt-in (D-Q5): by default integriq pulls `status.php` and the capabilities of a self-hosted instance, which keeps at least the Nextcloud version current. An instance whose back-up integriq cannot read (Nextcloud AIO) gets a token too and posts only `{backup: {kind, startedAt, finishedAt, result, sizeBytes}}` (D-Q11).
 
 ## Read API
 
@@ -56,7 +56,7 @@ All collections declare `scopeClaim: "pipelinq.clientId"` and `scopeField: "clie
 
 | Collection | Schema | Fields projected | Answers |
 | --- | --- | --- | --- |
-| `clientEnvironments` | `environment` | host, otherHosts, testHost, kind, hostingParty, hostingLocation, nextcloudVersion, nextcloudEdition, packageName, supportTier, clientSince, apps, storageUsedBytes, usersTotal, usersActive30d, certificateValidUntil, identityProvider, groupSync, secondFactorForAdmins, backup policy fields, lastReportedAt, freshness | REQ-CES-002, 005, 006 (in use), 008 (policy), 010, 012 |
+| `clientEnvironments` | `environment` | host, otherHosts, testHost, kind, hostingParty, hostingLocation, nextcloudVersion, nextcloudEdition, packageName, supportTier, clientSince, apps, storageUsedBytes, usersTotal, usersActive30d, usersActiveToday, certificateValidUntil, identityProvider, groupSync, secondFactorForAdmins, backup policy fields, lastReportedAt, freshness | REQ-CES-002, 005, 006 (in use), 008 (policy), 010, 012 |
 | `clientEnvironmentChecks` | `environmentCheck` | service, state, text, latencyMs, checkedAt | REQ-CES-003 |
 | `clientEnvironmentAvailability` | `availabilityDay` | date, uptimePercent, downMinutes, incidents | REQ-CES-004 |
 | `clientEnvironmentBackups` | `backupRun` | kind, startedAt, finishedAt, result, sizeBytes | REQ-CES-008 |
@@ -78,14 +78,17 @@ Stackiq registers a listener for `OCA\Keepiq\Event\ClientEnvironmentsRequestedEv
 | `environments` | active environments, per kind | LpToday "31 omgevingen" |
 | `uptime30d` | time-weighted mean availability over active hosted environments, with the count included and the count stale | LpToday "Uptime klanten 99,97%" |
 | `releasePlan` | per open release: planned against total (REQ-MSR-007) | LpToday "Upgrades gepland 12 van 31" |
-| `installsPerDay` | count of `app-installed` events per day for the last 7 days, and the top app | LpToday "Installaties deze week" (only environments stackiq knows, Q13) |
+| `installsPerDay` | count of `app-installed` events per day for the last 7 days, and the top app | LpToday "Installaties deze week": installs in client environments only (D-Q13) |
 | `clients[]` | per client: environments, apps, usersTotal, next window | LpToday "Mijn klanten" (tickets stay pipelinq's) |
 | `upcomingWindows[]` | windows starting in the next 7 days | LpToday "Installatie Dossiq bij Zuiddrecht" |
+
+## Decisions (13 Dec 2026)
+
+- **D-Q5.** Self-hosted clients are read by integriq by default: it pulls `GET /status.php` and `GET /ocs/v2.php/cloud/capabilities` of the instance, which need no credential. The report endpoint (S4) is the opt-in for a client that wants its apps shown. Openconnector has no raw-URL flow step by design, so each environment host gets its own Source; the set-up action creates that Source and fills the flow template for it (task 1).
+- **D-Q11.** Back-ups of a Nextcloud AIO box read as unknown ("onbekend") until a script on the box posts its result to the report endpoint. An `instance` environment can get a report token; its report carries only `backup`, which becomes a `backupRun` and replaces the environment's back-up check (stable id, interval one day, so a script that stops turns the check stale). A self-hosted environment keeps no back-up rows (REQ-EHB guard).
+- **D-Q12.** Active users are serverinfo's 24-hour figure, stored in `usersActiveToday` and shown as "actief vandaag". `usersActive30d` stays on the schema for a manual value; no feed fills it.
+- **D-Q13.** "Installaties" counts `app-installed` events in client environments stackiq knows, not app store downloads.
 
 ## Open questions
 
 - **Q4.** The Argo platform API: does Nextcloud-base expose a read-only tenant inventory, checks and back-up runs? Which endpoint and token? No agent touches the platform; this needs Robert or Ruben.
-- **Q5.** Self-hosted sender: a small reporter (a background job in a Conduction app the client already runs, for example OpenRegister, with the client's consent), a documented cron `curl`, or only the public `status.php` version? Each changes what PtHomeMkb can show.
-- **Q11.** cloud.conduction.nl runs Nextcloud AIO. AIO's back-up result lives in the mastercontainer and has no API integriq can read. Options: AIO's daily back-up notification mail parsed by integriq, a script on the box posting to S4, or "unknown" for back-ups on AIO. Only Ruben touches that box.
-- **Q12.** serverinfo reports active users over 5 minutes, 1 hour and 24 hours, not 30 days. Accept the 24-hour figure, or count from the instance's last-login data through a report?
-- **Q13.** "Installaties deze week, app store, 312" on LpToday counts installs across the whole app store. Stackiq only sees environments it knows. Is the widget meant to show fleet-wide app store installs (a different source, for example the app store's download counts) or installs in Conduction's client environments?

@@ -17,6 +17,7 @@ namespace OCA\Stackiq\Controller;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
+use OCA\Stackiq\Service\Environment\BackupReport;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\AppFramework\Controller;
@@ -49,6 +50,7 @@ class EnvironmentReportController extends Controller {
 	 *
 	 * @param IRequest                 $request The request.
 	 * @param EnvironmentReportService $reports The reports.
+	 * @param BackupReport             $backups The back-up reports of instances.
 	 * @param EnvironmentStaffGroups   $staff   The staff groups.
 	 * @param IUserSession             $session The user session.
 	 * @param LoggerInterface          $logger  The logger.
@@ -56,6 +58,7 @@ class EnvironmentReportController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly EnvironmentReportService $reports,
+		private readonly BackupReport $backups,
 		private readonly EnvironmentStaffGroups $staff,
 		private readonly IUserSession $session,
 		private readonly LoggerInterface $logger,
@@ -64,7 +67,9 @@ class EnvironmentReportController extends Controller {
 	}//end __construct()
 
 	/**
-	 * Accept a report: `Authorization: Bearer <token>`, body {nextcloudVersion, apps: [{id, version, enabled}]}.
+	 * Accept a report: `Authorization: Bearer <token>`. A self-hosted environment posts
+	 * {nextcloudVersion, apps: [{id, version, enabled}]}; an instance posts only
+	 * {backup: {kind, startedAt, finishedAt, result, sizeBytes}} (design Q11). Any other field is dropped.
 	 *
 	 * @return JSONResponse 200 {reportedAt}, 401 for a token that matches none, 400 for a malformed
 	 *                      report, 429 within an hour of the last report, 409 when the environment no
@@ -92,6 +97,11 @@ class EnvironmentReportController extends Controller {
 		}
 
 		try {
+			if ($this->reports->kindOf(environment: $environment) === 'instance') {
+				$this->backups->accept(environment: $environment, backup: $this->request->getParam('backup'), now: $now);
+				return new JSONResponse(['reportedAt' => $now->format(DATE_ATOM)]);
+			}
+
 			$fields = $this->reports->accept(
 				environment: $environment,
 				nextcloudVersion: $this->request->getParam('nextcloudVersion'),
@@ -111,12 +121,12 @@ class EnvironmentReportController extends Controller {
 	}//end report()
 
 	/**
-	 * Issue a new report token for a self-hosted environment; it replaces the earlier one
-	 * and is shown only in this answer.
+	 * Issue a new report token for a self-hosted or instance environment; it replaces the
+	 * earlier one and is shown only in this answer.
 	 *
 	 * @param string $id The environment uuid.
 	 *
-	 * @return JSONResponse 201 {token}, 403 outside the staff groups, 404 when not a readable self-hosted environment.
+	 * @return JSONResponse 201 {token}, 403 outside the staff groups, 404 when not a readable environment that takes reports.
 	 *
 	 * @auth staff group check on environment_staff_groups (administrators when empty).
 	 *
@@ -131,7 +141,7 @@ class EnvironmentReportController extends Controller {
 
 		$token = $this->reports->issueToken(environment: $id);
 		if ($token === null) {
-			return new JSONResponse(['error' => 'No self-hosted environment with this id'], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['error' => 'No environment with this id takes reports'], Http::STATUS_NOT_FOUND);
 		}
 
 		return new JSONResponse(['token' => $token], Http::STATUS_CREATED);

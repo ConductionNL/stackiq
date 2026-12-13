@@ -29,6 +29,6 @@ class EnvironmentReportTokenCommandTest extends TestCase {
 		$tester = new CommandTester(new EnvironmentReportTokenCommand($reports));
 
 		$this->assertSame(1, $tester->execute(['environment' => 'env-2']));
-		$this->assertStringContainsString('No self-hosted environment', $tester->getDisplay());
+		$this->assertStringContainsString('No environment with this id takes reports', $tester->getDisplay());
 	}//end testRefusesAnEnvironmentThatIsNotSelfHosted()
 }//end class

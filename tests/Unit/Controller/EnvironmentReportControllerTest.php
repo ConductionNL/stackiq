@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Controller\EnvironmentReportController;
+use OCA\Stackiq\Service\Environment\BackupReport;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\IAppConfig;
@@ -68,8 +69,12 @@ class EnvironmentReportControllerTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 
+		$this->container = $container;
+
 		return new EnvironmentReportService($container, $this->appConfig());
 	}//end service()
+
+	private ?ContainerInterface $container = null;
 
 	private function controller(string $authorization, array $params, ?string $uid = null, bool $staff = false, ?EnvironmentReportService $service = null): EnvironmentReportController {
 		$request = $this->createMock(IRequest::class);
@@ -86,7 +91,9 @@ class EnvironmentReportControllerTest extends TestCase {
 		$groups = $this->createMock(EnvironmentStaffGroups::class);
 		$groups->method('isStaff')->willReturn($staff);
 
-		return new EnvironmentReportController($request, ($service ?? $this->service()), $groups, $session, $this->createMock(LoggerInterface::class));
+		$service = ($service ?? $this->service());
+
+		return new EnvironmentReportController($request, $service, new BackupReport($this->container, $this->appConfig()), $groups, $session, $this->createMock(LoggerInterface::class));
 	}//end controller()
 
 	private function issue(): string {
@@ -133,7 +140,7 @@ class EnvironmentReportControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('Bearer nope');
 		$request->expects($this->never())->method('getParam');
-		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
+		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(BackupReport::class), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
 
 		$this->assertSame(401, $controller->report()->getStatus());
 	}//end testTheBodyIsNotReadBeforeTheToken()
@@ -165,24 +172,86 @@ class EnvironmentReportControllerTest extends TestCase {
 
 	public function testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport(): void {
 		$token                     = $this->issue();
-		$this->environment['kind'] = 'instance';
+		$this->environment['kind'] = 'platform';
 
 		$this->assertSame(409, $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
 		$this->assertSame([], $this->saved);
 	}//end testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport()
 
-	public function testOnlyStaffIssueATokenAndOnlyForSelfHosted(): void {
+	public function testOnlyStaffIssueATokenAndNotForAPlatformEnvironment(): void {
 		$this->environment = ['kind' => 'self-hosted'];
 		$this->assertSame(403, $this->controller('', [], 'henk', false)->issueToken(self::VELDHUIS)->getStatus());
 		$this->assertSame(403, $this->controller('', [], null, true)->issueToken(self::VELDHUIS)->getStatus());
 
-		$this->environment = ['kind' => 'instance'];
+		$this->environment = ['kind' => 'platform'];
 		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getStatus());
 		$this->environment = [];
 		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getStatus());
 		$this->assertSame(404, $this->controller('', [], 'noor', true)->issueToken('not-a-uuid')->getStatus());
 		$this->assertSame([], $this->config);
 	}//end testOnlyStaffIssueATokenAndOnlyForSelfHosted()
+
+	/**
+	 * Design Q11: an AIO instance's back-up is unknown until a script on the box posts it.
+	 */
+	public function testAnInstancePostsItsBackupResult(): void {
+		$this->environment = ['host' => 'cloud.conduction.nl', 'kind' => 'instance', 'status' => 'active', 'client' => 'c-cd'];
+		$response          = $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS);
+		$this->assertSame(201, $response->getStatus(), 'an instance gets a token too');
+		$token = $response->getData()['token'];
+
+		$body     = [
+			'backup'           => ['startedAt' => '2026-12-12T02:00:00+01:00', 'finishedAt' => '2026-12-12T02:41:00+01:00', 'result' => 'succeeded', 'sizeBytes' => 418000000000, 'path' => '/mnt/backup'],
+			'nextcloudVersion' => '99.0.0',
+			'client'           => 'other',
+		];
+		$response = $this->controller('Bearer '.$token, $body)->report();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertCount(2, $this->saved, 'one back-up run and the back-up check; the environment itself is not written');
+		$this->assertSame(
+			['environment' => self::VELDHUIS, 'client' => 'c-cd', 'kind' => 'daily', 'startedAt' => '2026-12-12T02:00:00+01:00', 'finishedAt' => '2026-12-12T02:41:00+01:00', 'result' => 'succeeded', 'sizeBytes' => 418000000000],
+			$this->saved[0]
+		);
+		$this->assertSame(
+			['environment' => self::VELDHUIS, 'client' => 'c-cd', 'service' => 'backup', 'state' => 'ok', 'checkedAt' => '2026-12-12T02:41:00+01:00', 'expectedIntervalMinutes' => 1440],
+			$this->saved[1]
+		);
+		$this->assertSame(429, $this->controller('Bearer '.$token, $body)->report()->getStatus());
+	}//end testAnInstancePostsItsBackupResult()
+
+	public function testAnInstanceWithoutABackupIsRefused(): void {
+		$this->environment = ['kind' => 'instance', 'client' => 'c-cd'];
+		$token             = $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getData()['token'];
+		foreach ([
+			['nextcloudVersion' => '31.0.4', 'apps' => []],
+			['backup' => ['result' => 'succeeded']],
+			['backup' => ['startedAt' => '2026-12-12T02:00:00+01:00', 'result' => 'maybe']],
+			['backup' => ['startedAt' => '2999-01-01T02:00:00+01:00', 'result' => 'failed']],
+			['backup' => ['startedAt' => '2026-12-12T02:00:00+01:00', 'finishedAt' => '2026-12-11T02:00:00+01:00', 'result' => 'failed']],
+			['backup' => ['startedAt' => '2026-12-12T02:00:00+01:00', 'result' => 'failed', 'kind' => 'restore-test']],
+			['backup' => ['startedAt' => '2026-12-12T02:00:00+01:00', 'result' => 'failed', 'sizeBytes' => '12']],
+			['backup' => ['startedAt' => 'yesterday', 'result' => 'failed']],
+		] as $body) {
+			$this->assertSame(400, $this->controller('Bearer '.$token, $body)->report()->getStatus(), json_encode($body));
+		}
+
+		$this->assertSame([], $this->saved);
+	}//end testAnInstanceWithoutABackupIsRefused()
+
+	public function testAFailedBackupFailsTheCheckWithAStableId(): void {
+		$this->environment = ['kind' => 'instance'];
+		$token             = $this->controller('', [], 'noor', true)->issueToken(self::VELDHUIS)->getData()['token'];
+		$this->controller('Bearer '.$token, ['backup' => ['startedAt' => '2026-12-12T02:00:00+01:00', 'result' => 'failed']])->report();
+
+		$this->assertSame('failed', $this->saved[1]['state']);
+		$this->assertSame('2026-12-12T02:00:00+01:00', $this->saved[1]['checkedAt']);
+		$this->assertArrayNotHasKey('client', $this->saved[1]);
+		$id = BackupReport::checkId(self::VELDHUIS);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $id);
+		$this->assertSame($id, BackupReport::checkId(strtoupper(self::VELDHUIS)));
+		$this->assertNotSame($id, BackupReport::checkId('11111111-2222-3333-4444-555555555555'));
+	}//end testAFailedBackupFailsTheCheckWithAStableId()
 
 	public function testANewTokenReplacesTheOld(): void {
 		$first  = $this->issue();
