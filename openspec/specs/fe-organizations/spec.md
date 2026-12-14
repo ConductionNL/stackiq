@@ -79,12 +79,14 @@ The concept-organisations dashboard widget SHALL list organisations still in con
 The Organisations page SHALL list organisations and SHALL let a user search them by name, narrow them by type and filter them by status.
 
 #### Scenario: A buyer finds the suppliers
+@e2e tests/e2e/spec-coverage/fe-organizations-filters.spec.ts
 
 - **GIVEN** the catalogue holds municipalities and suppliers
 - **WHEN** a municipal buyer opens Organisations and picks the type Supplier
 - **THEN** only suppliers remain in the list
 
 #### Scenario: A search narrows the list
+@e2e tests/e2e/spec-coverage/fe-organizations-filters.spec.ts
 
 - **GIVEN** the Organisations page
 - **WHEN** the user types part of a supplier's name
