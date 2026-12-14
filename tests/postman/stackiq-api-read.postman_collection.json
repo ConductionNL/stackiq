@@ -18111,6 +18111,158 @@
 			]
 		},
 		{
+			"name": "anonymous refusals (facets, preferences)",
+			"item": [
+				{
+					"name": "GET /api/facets/{schema} (anonymous, catalogService)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/stackiq/api/facets/catalogService",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"anonymous is refused (401 or 403)\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});",
+									"pm.test('no data is returned', function () {",
+									"    let b = null;",
+									"    try { b = JSON.parse(pm.response.text()); } catch (e) { b = null; }",
+									"    if (b && typeof b === 'object') {",
+									"        pm.expect(b).to.not.have.property('results');",
+									"        pm.expect(b).to.not.have.property('facets');",
+									"        pm.expect(b).to.not.have.property('value');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/facets/{schema} (anonymous, module)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/stackiq/api/facets/module",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"anonymous is refused (401 or 403)\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});",
+									"pm.test('no data is returned', function () {",
+									"    let b = null;",
+									"    try { b = JSON.parse(pm.response.text()); } catch (e) { b = null; }",
+									"    if (b && typeof b === 'object') {",
+									"        pm.expect(b).to.not.have.property('results');",
+									"        pm.expect(b).to.not.have.property('facets');",
+									"        pm.expect(b).to.not.have.property('value');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/preferences/{key} (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/stackiq/api/preferences/newman-reach-preference",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"anonymous is refused (401 or 403)\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});",
+									"pm.test('no data is returned', function () {",
+									"    let b = null;",
+									"    try { b = JSON.parse(pm.response.text()); } catch (e) { b = null; }",
+									"    if (b && typeof b === 'object') {",
+									"        pm.expect(b).to.not.have.property('results');",
+									"        pm.expect(b).to.not.have.property('facets');",
+									"        pm.expect(b).to.not.have.property('value');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "99 teardown",
 			"item": [
 				{
