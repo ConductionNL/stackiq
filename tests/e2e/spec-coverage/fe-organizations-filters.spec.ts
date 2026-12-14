@@ -60,6 +60,7 @@ async function openColumnFilter(page: Page, column: string): Promise<void> {
 }
 
 test.describe('fe-organizations list filters', () => {
+	// @e2e fe-organizations::a-buyer-finds-the-suppliers
 	test('a buyer picks the type Supplier and only suppliers remain', async ({ page }) => {
 		await openTable(page)
 		await openColumnFilter(page, 'Organization type')
@@ -72,6 +73,7 @@ test.describe('fe-organizations list filters', () => {
 		await expect(rows.filter({ hasText: 'Collaboration' })).toHaveCount(0)
 	})
 
+	// @e2e fe-organizations::a-search-narrows-the-list
 	test('typing part of a name narrows the list to the matching organisations', async ({ page }) => {
 		await openTable(page)
 		await openColumnFilter(page, 'Name')

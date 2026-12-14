@@ -41,6 +41,7 @@ test.afterAll(async () => {
 const ADD = /^Add Organi[sz]ation$/i
 
 test.describe('fe-organizations create', () => {
+	// @e2e fe-organizations::the-type-is-required
 	test('the type is required: saving is refused until it is filled in', async ({ page }) => {
 		await gotoAppRoute(page, '/organisaties')
 		const dialog = await openCreateDialog(page, ADD)
@@ -54,6 +55,7 @@ test.describe('fe-organizations create', () => {
 		await expect(dialog.getByText('Fill in: Organization type')).toHaveCount(0)
 	})
 
+	// @e2e fe-organizations::a-functional-administrator-registers-a-cooperation
 	test('a functional administrator registers a cooperation and sees it listed with that type', async ({ page }) => {
 		await gotoAppRoute(page, '/organisaties')
 		const dialog = await openCreateDialog(page, ADD)

@@ -47,6 +47,7 @@ async function tileValue(page: Page, label: string): Promise<number> {
 	return Number(text)
 }
 
+// @e2e fe-shell-navigation::an-information-manager-opens-the-dashboard
 test('the dashboard tiles read the number of organisations and applications in the catalogue', async ({ page }) => {
 	await gotoAppRoute(page, '/')
 	const orgsBefore = await tileValue(page, 'Organisaties')

@@ -21,6 +21,7 @@ const facetGroup = (page: Page, label: string) =>
 	}).first()
 
 test.describe('gemma-faceted-search UI', () => {
+	// @e2e gemma-faceted-search::facet-panel-renders-alongside-the-existing-index-page-toolbar
 	test('the facet panel renders next to the list and shows all four GEMMA dimensions', async ({ page }) => {
 		await gotoAppRoute(page, '/modules')
 		await expect(page.locator('.cn-facet-sidebar__title')).toHaveText('GEMMA filters')
@@ -33,6 +34,7 @@ test.describe('gemma-faceted-search UI', () => {
 		await expect(page.getByRole('tab', { name: 'Search' }).or(page.getByText('Search').first())).toBeVisible()
 	})
 
+	// @e2e gemma-faceted-search::a-facet-dimension-with-zero-available-values-is-visibly-disabled
 	test('a dimension without any value offers no option to pick', async ({ page }) => {
 		await gotoAppRoute(page, '/modules')
 		for (const label of DIMENSIONS) {

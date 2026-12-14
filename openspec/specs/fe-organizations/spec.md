@@ -79,14 +79,12 @@ The concept-organisations dashboard widget SHALL list organisations still in con
 The Organisations page SHALL list organisations and SHALL let a user search them by name, narrow them by type and filter them by status.
 
 #### Scenario: A buyer finds the suppliers
-@e2e tests/e2e/spec-coverage/fe-organizations-filters.spec.ts
 
 - **GIVEN** the catalogue holds municipalities and suppliers
 - **WHEN** a municipal buyer opens Organisations and picks the type Supplier
 - **THEN** only suppliers remain in the list
 
 #### Scenario: A search narrows the list
-@e2e tests/e2e/spec-coverage/fe-organizations-filters.spec.ts
 
 - **GIVEN** the Organisations page
 - **WHEN** the user types part of a supplier's name
@@ -97,14 +95,12 @@ The Organisations page SHALL list organisations and SHALL let a user search them
 The organisation form SHALL require a type: municipality, supplier, collaboration or community. The type SHALL show on the organisation's card and page.
 
 #### Scenario: A functional administrator registers a cooperation
-@e2e tests/e2e/spec-coverage/fe-organizations-create.spec.ts
 
 - **GIVEN** a functional administrator on the Organisations page
 - **WHEN** they add an organisation with type Collaboration and save
 - **THEN** the new organisation shows type Collaboration
 
 #### Scenario: The type is required
-@e2e tests/e2e/spec-coverage/fe-organizations-create.spec.ts
 
 - **GIVEN** the organisation form without a type
 - **WHEN** the user saves
