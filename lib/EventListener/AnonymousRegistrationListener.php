@@ -73,6 +73,7 @@ class AnonymousRegistrationListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/organisation-registration/spec.md#requirement-req-orr-001-an-organisation-registered-without-an-account-is-pending-until-reviewed
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false || $this->isAnonymousRequest() === false) {
 			return;

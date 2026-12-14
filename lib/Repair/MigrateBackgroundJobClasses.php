@@ -86,6 +86,7 @@ class MigrateBackgroundJobClasses implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-background-job-classes-survive-the-rename
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Deregister background jobs orphaned by the OCA\\SoftwareCatalog namespace rename';
 	}//end getName()
@@ -103,6 +104,7 @@ class MigrateBackgroundJobClasses implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-background-job-classes-survive-the-rename
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		try {
 			$removed = $this->removeLegacyJobs();

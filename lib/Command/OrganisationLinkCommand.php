@@ -89,6 +89,7 @@ class OrganisationLinkCommand extends Command {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('stackiq:organisation:link')
 			->setDescription('Link an organisatie to an existing OpenRegister organisation.')
@@ -107,6 +108,7 @@ class OrganisationLinkCommand extends Command {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		try {
 			$outcome = $this->linkOutcome(input: $input, output: $output);

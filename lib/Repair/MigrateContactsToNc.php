@@ -97,6 +97,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Migrate Stackiq contacts/organisations to the Nextcloud addressbook';
 	}//end getName()
@@ -110,6 +111,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		(new SystemContactWrites())->run(fn () => $this->migrate(output: $output));
 	}//end run()

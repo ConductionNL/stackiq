@@ -82,6 +82,7 @@ class EolSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 * @spec                                          openspec/specs/eol-feed-integration/spec.md#requirement-eol-sync-runs-on-a-schedule-with-a-manual-trigger
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		try {
 			$status = $this->eolSyncService->run();

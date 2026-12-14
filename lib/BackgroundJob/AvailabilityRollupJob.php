@@ -63,6 +63,7 @@ class AvailabilityRollupJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$today = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format('Y-m-d');
 		try {

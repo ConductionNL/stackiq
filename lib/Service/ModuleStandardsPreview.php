@@ -44,6 +44,7 @@ class ModuleStandardsPreview extends ModuleComplianceService {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
+	#[\Override]
 	protected function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
 	}//end updateModuleStandards()
 }//end class

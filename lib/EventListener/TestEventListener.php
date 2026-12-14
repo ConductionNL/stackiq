@@ -64,6 +64,7 @@ class TestEventListener implements IEventListener {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		// Log that we received ANY event first.
 		$this->logger->info(

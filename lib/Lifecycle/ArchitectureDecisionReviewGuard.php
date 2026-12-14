@@ -92,6 +92,7 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-architecture-decision-register/tasks.md#task-2-review-guard
 	 */
+	#[\Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		return match ($action) {
 			'submit' => $this->checkSubmit(reviewer: self::reviewerOf(object: $object), userId: $userId),

@@ -100,6 +100,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Re-point the EOL sync configuration at the current register and schema slugs';
 	}//end getName()
@@ -155,6 +156,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$config = $this->storedConfig(output: $output);
 		if ($config === null) {

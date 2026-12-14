@@ -117,6 +117,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Rename Dutch Stackiq schema slugs';
 	}//end getName()
@@ -130,6 +131,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md#requirement-renaming-a-stored-property-ships-a-data-migration
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$schemaIds = $this->inScopeSchemaIds();
 		if ($schemaIds === []) {

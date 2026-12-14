@@ -1124,7 +1124,7 @@ XML;
 				'xml_length' => strlen($xml),
 				'db_time_seconds' => round($dbTime, 3),
 				'total_time_seconds' => round($totalTime, 3),
-				'objects_per_second' => round(count($objects) / $totalTime, 0),
+				'objects_per_second' => round((float) count($objects) / $totalTime, 0),
 			]
 		);
 

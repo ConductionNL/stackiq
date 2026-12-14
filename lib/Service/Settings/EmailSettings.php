@@ -94,6 +94,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function redactEmailSecrets(array $settings): array {
 		foreach (self::SECRET_EMAIL_FIELDS as $field) {
 			if (array_key_exists($field, $settings) === false) {
@@ -121,6 +122,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Email settings configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getEmailSettings(): array {
 		$this->logger->debug('Stackiq: Loading email settings from configuration');
 
@@ -296,6 +298,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Updated email settings
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function updateEmailSettings(array $emailSettings): array {
 		$allowedSettings = [
 			'enabled' => 'email_enabled',
@@ -391,6 +394,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string The template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getEmailTemplate(string $templateName): string {
 		$configKey = "email_template_{$templateName}";
 		$defaultTemplate = $this->getDefaultEmailTemplate(templateName: $templateName);
@@ -407,6 +411,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return bool True if update was successful
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function updateEmailTemplate(string $templateName, string $templateContent): bool {
 		try {
 			$configKey = "email_template_{$templateName}";
@@ -439,6 +444,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string Default template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getDefaultEmailTemplate(string $templateName): string {
 		return (new EmailTemplateDefaults())->template(templateName: $templateName);
 	}//end getDefaultEmailTemplate()
@@ -451,6 +457,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Available template variables
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getEmailTemplateVariables(string $templateName): array {
 		return (new EmailTemplateDefaults())->variables(templateName: $templateName);
 	}//end getEmailTemplateVariables()
@@ -462,6 +469,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array All email templates
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getAllEmailTemplates(): array {
 		$templateTypes = [
 			'organization_registration',

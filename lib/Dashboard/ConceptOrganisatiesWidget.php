@@ -43,6 +43,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-externally-owned-identifiers-stay-frozen
 	 */
+	#[\Override]
 	public function getId(): string {
 		// FROZEN across the softwarecatalog -> stackiq rename. The Dashboard app
 		// stores each user's chosen widgets BY WIDGET ID, in its own `dashboard`
@@ -63,6 +64,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 *
 	 * @spec openspec/specs/concept-organizations-widget/spec.md
 	 */
+	#[\Override]
 	public function getTitle(): string {
 		return $this->l10n->t('Draft organisations');
 	}//end getTitle()
@@ -72,6 +74,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 *
 	 * @return int The widget order value
 	 */
+	#[\Override]
 	public function getOrder(): int {
 		return 10;
 	}//end getOrder()
@@ -81,6 +84,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 *
 	 * @return string The icon CSS class name
 	 */
+	#[\Override]
 	public function getIconClass(): string {
 		return 'icon-stackiq-widget';
 	}//end getIconClass()
@@ -90,6 +94,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 *
 	 * @return string|null The URL or null if no dedicated page
 	 */
+	#[\Override]
 	public function getUrl(): ?string {
 		return null;
 	}//end getUrl()
@@ -104,6 +109,7 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 * @spec openspec/specs/concept-organizations-widget/spec.md
 	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
 	 */
+	#[\Override]
 	public function load(): void {
 		$appId = AppIdentity::APP_ID;
 		// The webpack runtime and the widget's small registrar only: Nextcloud runs load()

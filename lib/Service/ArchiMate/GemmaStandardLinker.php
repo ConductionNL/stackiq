@@ -87,6 +87,7 @@ class GemmaStandardLinker implements GemmaStandardLinkerInterface {
 	 *
 	 * @spec openspec/specs/archimate-import/spec.md
 	 */
+	#[\Override]
 	public function link(array $objects): array {
 		$state = $this->index(objects: $objects);
 		foreach ($objects as $object) {

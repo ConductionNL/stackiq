@@ -92,6 +92,7 @@ class FederationService implements FederationServiceInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[\Override]
 	public function isAvailable(): bool {
 		if (in_array(self::OPENCATALOGI_APP_ID, $this->appManager->getInstalledApps(), true) === false) {
 			return false;
@@ -119,6 +120,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 	 */
+	#[\Override]
 	public function getStatus(): array {
 		$available = $this->isAvailable();
 		$staleAfter = $this->config->getStaleAfterFailures();
@@ -228,6 +230,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[\Override]
 	public function addPeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
 		if ($peerUrl === '') {
@@ -262,6 +265,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[\Override]
 	public function removePeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
 		$peers = $this->config->getPeers();
@@ -287,6 +291,7 @@ class FederationService implements FederationServiceInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[\Override]
 	public function announce(): array {
 		if ($this->config->isEnabled() === false) {
 			return ['ok' => false, 'reason' => 'federation disabled'];
@@ -376,6 +381,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[\Override]
 	public function pullAllPeers(): array {
 		$result = $this->pullEveryPeer();
 		$this->connectionReports?->federationPulled(pull: $result);
@@ -400,6 +406,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 */
+	#[\Override]
 	public function pullOnePeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
 		if ($this->config->isEnabled() === false) {

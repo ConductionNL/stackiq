@@ -86,6 +86,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('stackiq:organisations:profiles')
 			->setDescription('Copy each organisation\'s own catalogue facts onto its organisation profile, before openregister:organisations:adopt.')
@@ -102,6 +103,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		if ($this->appManager->isInstalled('openregister') === false) {
 			$output->writeln('<error>OpenRegister is not installed: there are no organisations to copy.</error>');

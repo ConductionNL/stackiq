@@ -57,6 +57,7 @@ class EnvironmentEventsJob extends QueuedJob {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		if (is_array($argument) === false
 			|| is_string($argument['environment'] ?? null) === false

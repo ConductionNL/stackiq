@@ -81,6 +81,7 @@ class InitializeSettings implements IRepairStep {
 	 *
 	 * @spec openspec/specs/repair-init/spec.md
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Initialize Stackiq settings';
 	}//end getName()
@@ -93,6 +94,7 @@ class InitializeSettings implements IRepairStep {
 	 * @return void
 	 * @spec   openspec/specs/repair-init/spec.md
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$output->startProgress(1);
 

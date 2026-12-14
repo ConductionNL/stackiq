@@ -62,6 +62,7 @@ class SeedRolesFromGroups implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Stackiq: write the role of each role group member onto their contact person';
 	}//end getName()
@@ -75,6 +76,7 @@ class SeedRolesFromGroups implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		try {
 			if ($this->roleGroupMap->grantsSeeded() === true) {

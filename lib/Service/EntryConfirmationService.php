@@ -94,6 +94,7 @@ class EntryConfirmationService implements EntryConfirmationServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-002-a-user-confirms-an-entry-is-current-and-its-freshness-resets
 	 */
+	#[\Override]
 	public function confirm(string $kind, string $id): array {
 		$source = $this->source(kind: $kind);
 		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');

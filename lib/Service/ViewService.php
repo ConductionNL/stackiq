@@ -122,6 +122,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function getAllViews(array $options = []): array {
 		$this->logger->info(
 			'Getting all views',
@@ -180,6 +181,7 @@ class ViewService implements ViewServiceInterface {
 	 * @return array View object with optional enrichments or error response.
 	 * @spec   openspec/specs/dashboard-views-api/spec.md
 	 */
+	#[\Override]
 	public function getView(string $viewId, array $options = []): array {
 		$this->logger->info(
 			'Getting specific view',
@@ -208,6 +210,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
 	 */
+	#[\Override]
 	public function findStoredView(string $viewId): ?array {
 		if (trim($viewId) === '') {
 			return null;

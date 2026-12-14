@@ -160,6 +160,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
 	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-report-aggregation-queries-are-bounded
 	 */
+	#[\Override]
 	public function buildReport(string $organisationUuid): array {
 		$this->relationCache = [];
 		$rows = $this->buildRows(organisationUuid: $organisationUuid);
@@ -213,6 +214,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 *
 	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
 	 */
+	#[\Override]
 	public function buildCsv(string $organisationUuid): string {
 		$this->relationCache = [];
 		$built = $this->buildRows(organisationUuid: $organisationUuid);

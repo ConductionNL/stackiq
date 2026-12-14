@@ -81,6 +81,7 @@ class BackfillModuleVersionPublication implements IRepairStep {
 	 *
 	 * @return string The name.
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Copy each application\'s publication onto its versions';
 	}//end getName()
@@ -94,6 +95,7 @@ class BackfillModuleVersionPublication implements IRepairStep {
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;

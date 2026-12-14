@@ -262,6 +262,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @return int|null The schema ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getSchemaIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->schemaIdCache) === true) {
@@ -485,7 +486,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function logSchemaLookup(string $objectType, ?int $result, float $startTime): void {
-		$lookupTime = round((microtime(true) - $startTime) * 1000, 2);
+		$lookupTime = round((microtime(true) - $startTime) * 1000.0, 2);
 
 		if ($result !== null) {
 			$this->logger->info(
@@ -493,7 +494,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				[
 					'objectType' => $objectType,
 					'schemaId' => $result,
-					'lookupTime' => $lookupTime . 'ms',
+					'lookupTime' => (string) $lookupTime . 'ms',
 					'fromCache' => false,
 				]
 			);
@@ -504,7 +505,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			'SettingsService: No schema ID found, cached null result',
 			[
 				'objectType' => $objectType,
-				'lookupTime' => $lookupTime . 'ms',
+				'lookupTime' => (string) $lookupTime . 'ms',
 				'fromCache' => false,
 			]
 		);
@@ -534,6 +535,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
+	#[\Override]
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->registerIdCache) === true) {
@@ -770,7 +772,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found voorzieningen organisatie register',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -801,7 +803,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found voorzieningen contactpersoon register',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -823,7 +825,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found organization register for backward compatibility',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -837,7 +839,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 					'voorzieningen_contactpersoon_register' => true,
 					'organization_register' => true,
 				],
-				'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 			]
 		);
 

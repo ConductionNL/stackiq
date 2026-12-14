@@ -111,6 +111,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
 	 */
+	#[\Override]
 	public function build(string $organisationUuid): array {
 		$source = $this->source();
 		$own = $this->profiles->join(organisations: $this->lookup(query: [

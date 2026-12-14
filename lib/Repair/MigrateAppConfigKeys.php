@@ -94,6 +94,7 @@ class MigrateAppConfigKeys implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-app-config-survives-the-rename
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Migrate app config from the stackiq app id to stackiq';
 	}//end getName()
@@ -113,6 +114,7 @@ class MigrateAppConfigKeys implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-app-config-survives-the-rename
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		try {
 			$this->reportCopied(output: $output, counts: $this->copyLegacyKeys());

@@ -247,7 +247,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		// Remove any remaining characters not allowed in Nextcloud usernames.
 		$lowered = preg_replace(pattern: '/[^a-z0-9._@\-]/', replacement: '', subject: $lowered);
 
-		return $lowered;
+		return $lowered ?? '';
 	}//end sanitizeEmailForUsername()
 
 	/**
@@ -263,6 +263,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return string|null Null if valid, error message if invalid.
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[\Override]
 	public function validateEmailForUsername(string $email): ?string {
 		if (empty($email) === true) {
 			return 'No email address found on the contact person.';
@@ -322,6 +323,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
 	 * @spec                                        openspec/specs/sc-handlers/spec.md
 	 */
+	#[\Override]
 	public function createUserAccount(object $contactPersonObject, bool $isFirstContact = false): ?\OCP\IUser {
 		$startTime = microtime(true);
 
@@ -599,7 +601,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 						'email' => $email,
 						'displayName' => $displayName,
 						'organizationUuid' => $organizationUuid,
-						'creationTime' => $creationTime . 's',
+						'creationTime' => (string) $creationTime . 's',
 					]
 				);
 
@@ -890,6 +892,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[\Override]
 	public function updateUserGroupsFromContactData(\OCP\IUser $user, array $contactData): void {
 		try {
 			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
@@ -2327,6 +2330,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[\Override]
 	public function addUserToOrganizationEntity(
 		object $contactPersonObject,
 		string $username,

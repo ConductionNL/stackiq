@@ -64,6 +64,7 @@ class ContractApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$this->check(event: $event, object: $event->getObject(), oldData: null);

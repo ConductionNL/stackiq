@@ -545,6 +545,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 *
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
 	 */
+	#[\Override]
 	public function getCurrentOperation(string $operationType): ?array {
 		$operationId = $this->store->getCurrent(operationType: $operationType);
 		if ($operationId === null) {
@@ -585,6 +586,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 *
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
 	 */
+	#[\Override]
 	public function getProgress(?string $operationId = null): ?array {
 		if ($operationId !== null && $operationId !== $this->progress['operation_id']) {
 			// Load an operation another request or a background job wrote.

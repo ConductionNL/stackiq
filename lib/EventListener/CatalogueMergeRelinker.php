@@ -88,6 +88,7 @@ class CatalogueMergeRelinker implements IEventListener {
 	 *
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-003-after-openregister-merges-two-applications-or-services-every-catalogue-reference-shall-point-at-the-survivor
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectsMergedEvent === false || $event->isReversal() === true) {
 			return;
