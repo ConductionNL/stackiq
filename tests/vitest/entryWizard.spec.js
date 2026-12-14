@@ -57,13 +57,17 @@ beforeEach(() => {
 
 describe('the connection kind', () => {
 	it('starts empty and refuses an unknown kind', () => {
-		expect(wizardDefaults('connection')).toEqual({ name: '', shortDescription: '', type: '', status: '', moduleA: null, moduleB: null })
+		expect(wizardDefaults('connection')).toEqual({ name: '', shortDescription: '', type: '', status: '', dataExchangeDirection: '', moduleA: null, moduleB: null })
 		expect(() => wizardKind('spaceship')).toThrow('Unknown entry wizard kind: spaceship')
 	})
 
 	it('keeps the details step open and names the missing name', () => {
 		expect(validateWizardStep('connection', 'details', { name: '  ' })).toBe('Name is required.')
-		expect(validateWizardStep('connection', 'details', { name: 'Zaken naar portaal' })).toBe(true)
+		expect(validateWizardStep('connection', 'details', { name: 'Zaken naar portaal', dataExchangeDirection: 'AtoB' })).toBe(true)
+	})
+
+	it('needs the direction the schema requires', () => {
+		expect(validateWizardStep('connection', 'details', { name: 'Zaken naar portaal', dataExchangeDirection: '' })).toBe('Data exchange direction is required.')
 	})
 
 	it('needs both applications on the related step', () => {
@@ -90,6 +94,7 @@ describe('the connection kind', () => {
 			{ key: 'shortDescription', label: 'Short description', value: '' },
 			{ key: 'type', label: 'Type', value: '' },
 			{ key: 'status', label: 'Status', value: '' },
+			{ key: 'dataExchangeDirection', label: 'Data exchange direction', value: '' },
 			{ key: 'moduleA', label: 'From application', value: 'Zaaksysteem' },
 			{ key: 'moduleB', label: 'To application', value: 'Burgerportaal' },
 		])
