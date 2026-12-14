@@ -24,7 +24,8 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 	// The real helper wraps vue-router's history; the test keeps vue-router's own.
 	createLeanWebHistory: (createHistory, base) => createHistory(base),
 	defaultPageTypes: { index: 'IndexPage' },
-	registerBuiltinDashboardWidgets: (...args) => lib.registerBuiltinDashboardWidgets(...args),
+	registerBuiltinDashboardWidgets: (...args) =>
+		lib.registerBuiltinDashboardWidgets(...args),
 	registerDashboardWidget: (...args) => lib.registerDashboardWidget(...args),
 	registerIcons: (...args) => lib.registerIcons(...args),
 	registerTranslations: (...args) => lib.registerTranslations(...args),
@@ -35,7 +36,8 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 vi.mock('@nextcloud/l10n', () => ({
 	loadTranslations: (...args) => l10n.loadTranslations(...args),
 	translate: (app, text) => app + ':' + text,
-	translatePlural: (app, one, many, count) => app + ':' + (count === 1 ? one : many),
+	translatePlural: (app, one, many, count) =>
+		app + ':' + (count === 1 ? one : many),
 }))
 
 /**
@@ -59,24 +61,42 @@ async function marker(name, props = []) {
 					'data-props': JSON.stringify(shown),
 					'data-t': this.t('stackiq', 'Hello'),
 					'data-n': this.n('stackiq', 'item', 'items', 2),
-					'data-base': this.$router ? this.$router.options.history.base : '',
+					'data-base': this.$router
+						? this.$router.options.history.base
+						: '',
 				})
 			},
 		}),
 	}
 }
 
-vi.mock('../../src/App.vue', () => marker('App', ['manifest', 'customComponents', 'pageTypes', 'registry']))
-vi.mock('../../src/components/api/ApiDocumentationWidget.vue', () => ({ default: { name: 'ApiDocumentationWidget' } }))
-vi.mock('../../src/components/CatalogPanels.vue', () => ({ default: { name: 'CatalogPanels' } }))
-vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => ({ default: { name: 'UpcomingMaintenanceWidget' } }))
-vi.mock('../../src/views/cmdb/CmdbOverview.vue', () => ({ default: { name: 'CmdbOverview' } }))
-vi.mock('../../src/views/architecture/LandscapeComparisonView.vue', () => ({ default: { name: 'LandscapeComparisonView' } }))
+vi.mock('../../src/App.vue', () =>
+	marker('App', ['manifest', 'customComponents', 'pageTypes', 'registry']),
+)
+vi.mock('../../src/components/api/ApiDocumentationWidget.vue', () => ({
+	default: { name: 'ApiDocumentationWidget' },
+}))
+vi.mock('../../src/components/CatalogPanels.vue', () => ({
+	default: { name: 'CatalogPanels' },
+}))
+vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => ({
+	default: { name: 'UpcomingMaintenanceWidget' },
+}))
+vi.mock('../../src/views/cmdb/CmdbOverview.vue', () => ({
+	default: { name: 'CmdbOverview' },
+}))
+vi.mock('../../src/views/architecture/LandscapeComparisonView.vue', () => ({
+	default: { name: 'LandscapeComparisonView' },
+}))
 vi.mock('../../src/customComponents.js', () => ({ default: { Custom: 'custom' } }))
 vi.mock('../../src/icons.js', () => ({ default: { Icon: 'icon' } }))
 vi.mock('../../src/registry.js', () => ({ default: { Registry: 'registry' } }))
-vi.mock('../../src/views/settings/StackiqSettings.vue', () => marker('StackiqSettings'))
-vi.mock('../../src/views/widgets/ConceptOrganisatiesWidget.vue', () => marker('ConceptOrganisatiesWidget', ['title']))
+vi.mock('../../src/views/settings/StackiqSettings.vue', () =>
+	marker('StackiqSettings'),
+)
+vi.mock('../../src/views/widgets/ConceptOrganisatiesWidget.vue', () =>
+	marker('ConceptOrganisatiesWidget', ['title']),
+)
 
 /**
  * The rendered marker's dataset, or null.
@@ -96,21 +116,34 @@ describe('main.js', () => {
 		vi.resetModules()
 		document.body.innerHTML = '<div id="stackiq"></div>'
 		window.history.replaceState(null, '', '/')
-		lib.buildManifest = vi.fn(() => ({ pages: [{ id: 'Dashboard', route: '/' }], merged: true }))
+		lib.buildManifest = vi.fn(() => ({
+			pages: [{ id: 'Dashboard', route: '/' }],
+			merged: true,
+		}))
 		lib.registerBuiltinDashboardWidgets = vi.fn()
 		lib.registerDashboardWidget = vi.fn()
 		lib.registerIcons = vi.fn()
 		lib.registerTranslations = vi.fn()
-		lib.resolveManifestSentinels = vi.fn(async (manifest) => ({ manifest: { ...manifest, resolved: true } }))
-		lib.useAppManifest = vi.fn(({ manifest }) => ({ manifest: { value: manifest } }))
+		lib.resolveManifestSentinels = vi.fn(async (manifest) => ({
+			manifest: { ...manifest, resolved: true },
+		}))
+		lib.useAppManifest = vi.fn(({ manifest }) => ({
+			manifest: { value: manifest },
+		}))
 		l10n.loadTranslations = vi.fn(() => Promise.resolve())
 		fragments = { './b.json': { id: 'b' }, './a.json': { id: 'a' } }
-		const context = Object.assign((key) => fragments[key], { keys: () => Object.keys(fragments) })
+		const context = Object.assign((key) => fragments[key], {
+			keys: () => Object.keys(fragments),
+		})
 		requireContext = vi.fn(() => context)
 		// main.js calls webpack's `require.context`. Under vitest each module
 		// gets its own Node `require`, which no global stub reaches, so the
 		// method is lent to every function for the duration of a test.
-		Object.defineProperty(Function.prototype, 'context', { configurable: true, writable: true, value: requireContext })
+		Object.defineProperty(Function.prototype, 'context', {
+			configurable: true,
+			writable: true,
+			value: requireContext,
+		})
 	})
 
 	afterEach(() => {
@@ -124,14 +157,49 @@ describe('main.js', () => {
 
 		expect(lib.registerIcons).toHaveBeenCalledWith({ Icon: 'icon' })
 		expect(lib.registerBuiltinDashboardWidgets).toHaveBeenCalledTimes(1)
-		expect(lib.registerDashboardWidget.mock.calls.map(([id, def]) => [id, def.renderer.name, def.displayName, def.icon, def.card])).toEqual([
-			['catalog-panels', 'CatalogPanels', 'Catalogue panels', 'DatabaseOutline', true],
-			['upcoming-maintenance', 'UpcomingMaintenanceWidget', 'Planned maintenance', 'Calendar', true],
+		expect(
+			lib.registerDashboardWidget.mock.calls.map(([id, def]) => [
+				id,
+				def.renderer.name,
+				def.displayName,
+				def.icon,
+				def.card,
+			]),
+		).toEqual([
+			[
+				'catalog-panels',
+				'CatalogPanels',
+				'Catalogue panels',
+				'DatabaseOutline',
+				true,
+			],
+			[
+				'upcoming-maintenance',
+				'UpcomingMaintenanceWidget',
+				'Planned maintenance',
+				'Calendar',
+				true,
+			],
 			['cmdb-overview', 'CmdbOverview', 'CMDB', 'Sitemap', true],
-			['landscape-comparison', 'LandscapeComparisonView', 'Compare with the plan', 'CompareHorizontal', true],
-			['api-documentation', 'ApiDocumentationWidget', 'API documentation', 'Api', true],
+			[
+				'landscape-comparison',
+				'LandscapeComparisonView',
+				'Compare with the plan',
+				'CompareHorizontal',
+				true,
+			],
+			[
+				'api-documentation',
+				'ApiDocumentationWidget',
+				'API documentation',
+				'Api',
+				true,
+			],
 		])
-		expect(l10n.loadTranslations).toHaveBeenCalledWith('stackiq', expect.any(Function))
+		expect(l10n.loadTranslations).toHaveBeenCalledWith(
+			'stackiq',
+			expect.any(Function),
+		)
 	})
 
 	it('merges the bundled manifest with the sorted fragments and the menu layout', async () => {
@@ -140,13 +208,20 @@ describe('main.js', () => {
 		await import('../../src/main.js')
 		await flushPromises()
 
-		expect(requireContext).toHaveBeenCalledWith('./manifest.d/', false, /\.json$/)
+		expect(requireContext).toHaveBeenCalledWith(
+			'./manifest.d/',
+			false,
+			/\.json$/,
+		)
 		expect(lib.buildManifest).toHaveBeenCalledTimes(1)
 		const [manifest, parts, layout] = lib.buildManifest.mock.calls[0]
 		expect(manifest).toEqual(bundled)
 		expect(parts).toEqual([{ id: 'a' }, { id: 'b' }])
 		expect(layout).toEqual(menuLayout)
-		expect(lib.resolveManifestSentinels).toHaveBeenCalledWith({ pages: [{ id: 'Dashboard', route: '/' }], merged: true }, 'stackiq')
+		expect(lib.resolveManifestSentinels).toHaveBeenCalledWith(
+			{ pages: [{ id: 'Dashboard', route: '/' }], merged: true },
+			'stackiq',
+		)
 	})
 
 	it('mounts the app root with the resolved manifest, the app props and the t/n mixin', async () => {
@@ -156,7 +231,11 @@ describe('main.js', () => {
 		const shown = renderedMarker()
 		expect(shown.name).toBe('App')
 		expect(JSON.parse(shown.props)).toEqual({
-			manifest: { pages: [{ id: 'Dashboard', route: '/' }], merged: true, resolved: true },
+			manifest: {
+				pages: [{ id: 'Dashboard', route: '/' }],
+				merged: true,
+				resolved: true,
+			},
 			customComponents: { Custom: 'custom' },
 			pageTypes: { index: 'IndexPage' },
 			registry: { Registry: 'registry' },
@@ -167,7 +246,11 @@ describe('main.js', () => {
 	})
 
 	it('takes the router base from the current app URL', async () => {
-		window.history.replaceState(null, '', '/custom/index.php/apps/stackiq/modules/1')
+		window.history.replaceState(
+			null,
+			'',
+			'/custom/index.php/apps/stackiq/modules/1',
+		)
 		await import('../../src/main.js')
 		await flushPromises()
 		expect(renderedMarker().base).toBe('/custom/index.php/apps/stackiq')
@@ -181,7 +264,10 @@ describe('main.js', () => {
 		l10n.loadTranslations = vi.fn(() => Promise.reject(new Error('offline')))
 		await import('../../src/main.js')
 		await flushPromises()
-		expect(warn).toHaveBeenCalledWith('[stackiq] registerTranslations failed; falling back to English', expect.any(Error))
+		expect(warn).toHaveBeenCalledWith(
+			'[stackiq] registerTranslations failed; falling back to English',
+			expect.any(Error),
+		)
 		expect(renderedMarker().name).toBe('App')
 	})
 
@@ -198,7 +284,8 @@ describe('main.js', () => {
 describe('settings.js', () => {
 	beforeEach(() => {
 		vi.resetModules()
-		document.body.innerHTML = '<div id="settings"></div><div id="stackiq-settings"></div>'
+		document.body.innerHTML =
+			'<div id="settings"></div><div id="stackiq-settings"></div>'
 	})
 
 	it('mounts the admin settings inside the app-named host with the t/n mixin', async () => {
@@ -242,7 +329,10 @@ describe('conceptOrganisatiesWidget.js', () => {
 	it('imports nothing heavy itself: Vue, pinia, the widget and the library load when it is drawn', async () => {
 		const { readFileSync } = await import('node:fs')
 		const { resolve } = await import('node:path')
-		const source = readFileSync(resolve(__dirname, '../../src/conceptOrganisatiesWidget.js'), 'utf8')
+		const source = readFileSync(
+			resolve(__dirname, '../../src/conceptOrganisatiesWidget.js'),
+			'utf8',
+		)
 		expect(source).not.toMatch(/^import /m)
 	})
 })

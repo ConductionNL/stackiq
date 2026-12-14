@@ -22,12 +22,12 @@ import { objectStore } from '../../store/store.js'
 		:buttonLabel="t('stackiq', 'Unlock')"
 		:action="massAction">
 		<template #note>
-				{{
-					t(
-						'stackiq',
-						'Objects will be unlocked and made available for editing by other users. Only objects that are currently locked can be unlocked.',
-					)
-				}}
+			{{
+				t(
+					'stackiq',
+					'Objects will be unlocked and made available for editing by other users. Only objects that are currently locked can be unlocked.',
+				)
+			}}
 		</template>
 		<template #icon>
 			<LockOpenOutline :size="20" />
@@ -85,7 +85,13 @@ export default {
 				run: () => objectStore.massUnlockObjects([...this.objectsToUnlock]),
 
 				failedText: (count) =>
-					this.n('stackiq', 'Failed to unlock {count} object', 'Failed to unlock {count} objects', count, { count }),
+					this.n(
+						'stackiq',
+						'Failed to unlock {count} object',
+						'Failed to unlock {count} objects',
+						count,
+						{ count },
+					),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while unlocking objects'),

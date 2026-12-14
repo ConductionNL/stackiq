@@ -27,12 +27,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import {
-	createObject,
-	deleteObject,
-	newApiContext,
-	RUN_ID,
-} from './_fixtures.ts'
+import { createObject, deleteObject, newApiContext, RUN_ID } from './_fixtures.ts'
 import { dismissSupportDialog, gotoAppRoute } from './_ui.ts'
 
 let apiCtx: APIRequestContext
@@ -40,7 +35,11 @@ let register = ''
 const seeded: Array<[string, string]> = []
 const ids: Record<string, string> = {}
 const viewName = `${RUN_ID} case handling today`
-const nodeNames = [`${RUN_ID} case system`, `${RUN_ID} document store`, `${RUN_ID} case register`]
+const nodeNames = [
+	`${RUN_ID} case system`,
+	`${RUN_ID} document store`,
+	`${RUN_ID} case register`,
+]
 
 /**
  * Create a row in the AMEF register and remember it for cleanup.
@@ -119,7 +118,9 @@ test.afterAll(async () => {
 
 // @e2e architecture-view-office-export::an-application-owner-downloads-a-view-as-svg
 // The Export menu is not mounted in ArchitectureViewEditor.vue; src/services/viewExport.js holds its actions only.
-test('Export, then Download SVG, gives an SVG file named after the view holding its nodes', async ({ page }) => {
+test('Export, then Download SVG, gives an SVG file named after the view holding its nodes', async ({
+	page,
+}) => {
 	await openExportMenu(page, ids.view)
 	const downloading = page.waitForEvent('download')
 	await page.getByRole('menuitem', { name: 'Download SVG' }).click()
@@ -139,12 +140,16 @@ test('Export, then Download SVG, gives an SVG file named after the view holding 
 
 // @e2e architecture-view-office-export::without-filinq-the-image-still-downloads
 // The Export menu is not mounted in ArchitectureViewEditor.vue; src/services/viewExport.js holds its actions only.
-test('without filinq the document actions are disabled with the reason and Download SVG is enabled', async ({ page }) => {
+test('without filinq the document actions are disabled with the reason and Download SVG is enabled', async ({
+	page,
+}) => {
 	await openExportMenu(page, ids.view)
 	const word = page.getByRole('menuitem', { name: 'Create Word document' })
 	const slide = page.getByRole('menuitem', { name: 'Create PowerPoint slide' })
 	await expect(word).toBeDisabled()
 	await expect(slide).toBeDisabled()
-	await expect(page.getByText('Word and PowerPoint need the document app filinq').first()).toBeVisible()
+	await expect(
+		page.getByText('Word and PowerPoint need the document app filinq').first(),
+	).toBeVisible()
 	await expect(page.getByRole('menuitem', { name: 'Download SVG' })).toBeEnabled()
 })

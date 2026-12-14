@@ -21,7 +21,8 @@ test.describe('API documentation', () => {
 		await expect(
 			page
 				.locator(APP_MAIN)
-				.getByRole('heading', { name: 'API documentation' }).first(),
+				.getByRole('heading', { name: 'API documentation' })
+				.first(),
 		).toBeVisible()
 	})
 

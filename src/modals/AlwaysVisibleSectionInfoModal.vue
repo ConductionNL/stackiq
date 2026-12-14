@@ -22,10 +22,7 @@
   -->
 
 <template>
-	<CnDialog
-		:open="show"
-		:name="name + ' Information'"
-		@closing="$emit('close')">
+	<CnDialog :open="show" :name="name + ' Information'" @closing="$emit('close')">
 		<div class="info-content">
 			<slot />
 		</div>

@@ -115,7 +115,9 @@ function registration(wrapper) {
  * @return {string} The filled text.
  */
 function fill(text, vars = {}) {
-	return text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match))
+	return text.replace(/{(\w+)}/g, (match, key) =>
+		key in vars ? vars[key] : match,
+	)
 }
 
 beforeEach(() => {

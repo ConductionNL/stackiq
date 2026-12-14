@@ -13,14 +13,24 @@ unknown (loading, or refused for a user without a gebruik role).
 -->
 
 <template>
-	<span v-if="organisations !== null" class="shared-with-cell" data-testid="shared-with-cell">{{
-		organisations.length === 0 ? t('stackiq', 'nobody') : organisations.map(nameOf).join(', ')
-	}}</span>
+	<span
+		v-if="organisations !== null"
+		class="shared-with-cell"
+		data-testid="shared-with-cell"
+		>{{
+			organisations.length === 0
+				? t('stackiq', 'nobody')
+				: organisations.map(nameOf).join(', ')
+		}}</span
+	>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { loadSharedConnections, sharedWithOf } from '../../utils/sharedConnections.js'
+import {
+	loadSharedConnections,
+	sharedWithOf,
+} from '../../utils/sharedConnections.js'
 import { relationId } from '../../utils/sharedUsage.js'
 
 export default {
@@ -92,22 +102,28 @@ export default {
 		async loadNames(ids) {
 			try {
 				// Loaded on demand: the cell registry is imported where the store is not wanted.
-				const [{ objectStore }, { ensureObjectTypeOrSlug }] = await Promise.all([
-					import('../../store/store.js'),
-					import('../../utils/objectTypes.js'),
-				])
+				const [{ objectStore }, { ensureObjectTypeOrSlug }] =
+					await Promise.all([
+						import('../../store/store.js'),
+						import('../../utils/objectTypes.js'),
+					])
 				ensureObjectTypeOrSlug('organization')
 				const names = {}
-				await Promise.all(ids.map(async (id) => {
-					try {
-						const organisation = await objectStore.fetchObject('organization', id)
-						if (typeof organisation?.name === 'string') {
-							names[id] = organisation.name
+				await Promise.all(
+					ids.map(async (id) => {
+						try {
+							const organisation = await objectStore.fetchObject(
+								'organization',
+								id,
+							)
+							if (typeof organisation?.name === 'string') {
+								names[id] = organisation.name
+							}
+						} catch {
+							// Not readable: the uuid stays.
 						}
-					} catch {
-						// Not readable: the uuid stays.
-					}
-				}))
+					}),
+				)
 				this.names = names
 			} catch {
 				// No store: the uuids stay.

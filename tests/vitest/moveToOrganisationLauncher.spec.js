@@ -15,7 +15,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MoveToOrganisationLauncher from '../../src/components/organisations/MoveToOrganisationLauncher.vue'
-import { MOVE_DIALOG, MOVE_LAUNCHER, openMoveForRecord } from '../../src/services/moveToOrganisation.js'
+import {
+	MOVE_DIALOG,
+	MOVE_LAUNCHER,
+	openMoveForRecord,
+} from '../../src/services/moveToOrganisation.js'
 
 const navigation = vi.hoisted(() => ({ setDialog: vi.fn() }))
 vi.mock('../../src/store/store.js', () => ({ navigationStore: navigation }))
@@ -28,7 +32,10 @@ describe('openMoveForRecord', () => {
 		const setDialog = vi.fn()
 
 		expect(openMoveForRecord(setDialog, 'connection', 42)).toBe(true)
-		expect(setDialog).toHaveBeenCalledWith(MOVE_DIALOG, { schema: 'connection', ids: ['42'] })
+		expect(setDialog).toHaveBeenCalledWith(MOVE_DIALOG, {
+			schema: 'connection',
+			ids: ['42'],
+		})
 	})
 
 	it('opens nothing without a schema or an id', () => {
@@ -54,7 +61,10 @@ describe('MoveToOrganisationLauncher', () => {
 		})
 
 		expect(navigation.setDialog).toHaveBeenCalledTimes(1)
-		expect(navigation.setDialog).toHaveBeenCalledWith(MOVE_DIALOG, { schema: 'usage', ids: ['u-7'] })
+		expect(navigation.setDialog).toHaveBeenCalledWith(MOVE_DIALOG, {
+			schema: 'usage',
+			ids: ['u-7'],
+		})
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 
@@ -75,8 +85,10 @@ describe('the detail pages', () => {
 		...json('src/manifest.d/connections.json').pages,
 		...json('src/manifest.d/usages.json').pages,
 	]
-	const moveAction = (id) => (pages.find((page) => page.id === id)?.config?.headerActions || [])
-		.find((action) => action.id === 'move-to-organisation')
+	const moveAction = (id) =>
+		(pages.find((page) => page.id === id)?.config?.headerActions || []).find(
+			(action) => action.id === 'move-to-organisation',
+		)
 
 	it.each([
 		['ModuleDetail', 'module'],
@@ -88,13 +100,22 @@ describe('the detail pages', () => {
 		const action = moveAction(id)
 
 		expect(page.config.schema).toBe(schema)
-		expect(action).toMatchObject({ type: 'open-modal', target: MOVE_LAUNCHER, label: 'Move to organisation', props: { schema } })
+		expect(action).toMatchObject({
+			type: 'open-modal',
+			target: MOVE_LAUNCHER,
+			label: 'Move to organisation',
+			props: { schema },
+		})
 	})
 
 	it('the launcher is registered as a modal', () => {
 		// Read as text: importing the registry mounts every app page component.
 		const source = readFileSync(resolve(root, 'src/registry.js'), 'utf8')
 
-		expect(source).toMatch(new RegExp(`${MOVE_LAUNCHER}: \\{ kind: 'modal', component: MoveToOrganisationLauncher \\}`))
+		expect(source).toMatch(
+			new RegExp(
+				`${MOVE_LAUNCHER}:\\s*\\{\\s*kind: 'modal',\\s*component: MoveToOrganisationLauncher,?\\s*\\}`,
+			),
+		)
 	})
 })

@@ -12,18 +12,34 @@
 	<AlwaysVisibleSection
 		id="section-integrations"
 		:name="t('stackiq', 'Integrations')"
-		:description="t('stackiq', 'The outside connections of stackiq, added and checked from one overview (through integriq)')"
+		:description="
+			t(
+				'stackiq',
+				'The outside connections of stackiq, added and checked from one overview (through integriq)',
+			)
+		"
 		:loading="loading"
 		:loadingText="t('stackiq', 'Loading integrations…')">
 		<NcNoteCard v-if="error" type="warning">
 			{{ error }}
 		</NcNoteCard>
-		<NcNoteCard v-if="checkMessage" :type="checkFailed ? 'error' : 'success'" data-testid="integrations-check-result">
+		<NcNoteCard
+			v-if="checkMessage"
+			:type="checkFailed ? 'error' : 'success'"
+			data-testid="integrations-check-result">
 			{{ checkMessage }}
 		</NcNoteCard>
 
-		<p v-else-if="rows.length === 0" class="integrations-empty" data-testid="integrations-empty">
-			{{ t('stackiq', 'Integriq has not listed the connections of stackiq yet.') }}
+		<p
+			v-else-if="rows.length === 0"
+			class="integrations-empty"
+			data-testid="integrations-empty">
+			{{
+				t(
+					'stackiq',
+					'Integriq has not listed the connections of stackiq yet.',
+				)
+			}}
 		</p>
 
 		<ul v-else class="integrations-list">
@@ -36,7 +52,9 @@
 					<span class="integrations-name">{{ row.title || row.key }}</span>
 					<span class="integrations-line">{{ line(row) }}</span>
 				</span>
-				<span class="integrations-chip" :class="'integrations-chip--' + tone(row)">
+				<span
+					class="integrations-chip"
+					:class="'integrations-chip--' + tone(row)">
 					{{ label(row) }}
 				</span>
 			</li>
@@ -158,15 +176,24 @@ export default defineComponent({
 			this.error = ''
 			this.unavailable = false
 			try {
-				const { data } = await axios.get(generateUrl(APP_CONNECTIONS_PATH), { params: { app: 'stackiq', _limit: 50 } })
+				const { data } = await axios.get(generateUrl(APP_CONNECTIONS_PATH), {
+					params: { app: 'stackiq', _limit: 50 },
+				})
 				this.rows = connectionRows(data)
 			} catch (error) {
 				this.rows = []
 				if (error?.response?.status === 404) {
 					this.unavailable = true
-					this.error = t('stackiq', 'Integriq is not installed, so there is no overview of the integrations.')
+					this.error = t(
+						'stackiq',
+						'Integriq is not installed, so there is no overview of the integrations.',
+					)
 				} else {
-					this.error = t('stackiq', 'Could not load the integrations: {message}', { message: error.message })
+					this.error = t(
+						'stackiq',
+						'Could not load the integrations: {message}',
+						{ message: error.message },
+					)
 				}
 			} finally {
 				this.loading = false
@@ -213,17 +240,41 @@ export default defineComponent({
 			this.checkMessage = ''
 			this.checkFailed = false
 			try {
-				const { data } = await axios.post(generateUrl(CHECK_ALL_PATH), { app: 'stackiq' })
+				const { data } = await axios.post(generateUrl(CHECK_ALL_PATH), {
+					app: 'stackiq',
+				})
 				const probed = Number(data?.probed ?? 0)
-				this.checkMessage = probed === 0
-					? t('stackiq', 'No integration has a linked source to check.')
-					: n('stackiq', 'Checked {count} integration.', 'Checked {count} integrations.', probed, { count: probed })
+				this.checkMessage =
+					probed === 0
+						? t(
+								'stackiq',
+								'No integration has a linked source to check.',
+							)
+						: n(
+								'stackiq',
+								'Checked {count} integration.',
+								'Checked {count} integrations.',
+								probed,
+								{ count: probed },
+							)
 				await this.load()
 			} catch (error) {
 				this.checkFailed = true
-				this.checkMessage = error?.response?.status === 404
-					? t('stackiq', 'This version of integriq cannot check the integrations yet.')
-					: t('stackiq', 'Could not check the integrations: {message}', { message: error?.response?.data?.error || error.message })
+				this.checkMessage =
+					error?.response?.status === 404
+						? t(
+								'stackiq',
+								'This version of integriq cannot check the integrations yet.',
+							)
+						: t(
+								'stackiq',
+								'Could not check the integrations: {message}',
+								{
+									message:
+										error?.response?.data?.error
+										|| error.message,
+								},
+							)
 			} finally {
 				this.checking = false
 			}
@@ -236,7 +287,10 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		openIntegriq() {
-			createConnectionHandlers({ generateUrl, assign: (url) => window.location.assign(url) }).openIntegriqConnections()
+			createConnectionHandlers({
+				generateUrl,
+				assign: (url) => window.location.assign(url),
+			}).openIntegriqConnections()
 		},
 	},
 })

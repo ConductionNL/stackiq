@@ -40,8 +40,13 @@ const BASE = '/index.php/apps/stackiq/api/email/templates/'
  * @return {Promise<object>} The wrapper.
  */
 async function mountSection() {
-	holder.store = reactive({ loading: false, emailSettings: { enabled: true, transportType: 'smtp' } })
-	const wrapper = mount(EmailConfiguration, { global: { stubs: { Save: true, Email: true } } })
+	holder.store = reactive({
+		loading: false,
+		emailSettings: { enabled: true, transportType: 'smtp' },
+	})
+	const wrapper = mount(EmailConfiguration, {
+		global: { stubs: { Save: true, Email: true } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -55,7 +60,9 @@ beforeEach(() => {
 		if (url.endsWith('/default')) {
 			return { data: { success: true, template: 'Default activation text' } }
 		}
-		return { data: { success: true, template: 'Stored ' + url.slice(BASE.length) } }
+		return {
+			data: { success: true, template: 'Stored ' + url.slice(BASE.length) },
+		}
 	})
 })
 
@@ -70,40 +77,69 @@ describe('the mail template editor', () => {
 	})
 
 	it('saves an edited template and says so only when the backend confirms it', async () => {
-		http.post.mockResolvedValue({ data: { success: true, message: 'Template organization_activation updated successfully' } })
+		http.post.mockResolvedValue({
+			data: {
+				success: true,
+				message: 'Template organization_activation updated successfully',
+			},
+		})
 		const wrapper = await mountSection()
 		wrapper.vm.activeTemplate = 'organization_activation'
 		wrapper.vm.updateTemplateContent('Welkom {{ user.name }}')
 
 		await wrapper.vm.saveTemplate()
 
-		expect(http.post).toHaveBeenCalledWith(BASE + 'organization_activation', { template: 'Welkom {{ user.name }}' })
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('Template organization_activation updated successfully')
+		expect(http.post).toHaveBeenCalledWith(BASE + 'organization_activation', {
+			template: 'Welkom {{ user.name }}',
+		})
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'Template organization_activation updated successfully',
+		)
 		expect(dialogs.showError).not.toHaveBeenCalled()
-		expect(wrapper.vm.templateSaveResult).toEqual({ success: true, message: 'Template organization_activation updated successfully' })
+		expect(wrapper.vm.templateSaveResult).toEqual({
+			success: true,
+			message: 'Template organization_activation updated successfully',
+		})
 		expect(wrapper.vm.savingTemplate).toBe(false)
 	})
 
 	it('shows the backend refusal and no success for an empty template', async () => {
-		http.post.mockRejectedValue({ response: { status: 400, data: { success: false, message: 'Template content is required' } } })
+		http.post.mockRejectedValue({
+			response: {
+				status: 400,
+				data: { success: false, message: 'Template content is required' },
+			},
+		})
 		const wrapper = await mountSection()
 		wrapper.vm.updateTemplateContent('')
 
 		await wrapper.vm.saveTemplate()
 
-		expect(dialogs.showError).toHaveBeenCalledWith('Template content is required')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Template content is required',
+		)
 		expect(dialogs.showSuccess).not.toHaveBeenCalled()
-		expect(wrapper.vm.templateSaveResult).toEqual({ success: false, message: 'Template content is required' })
+		expect(wrapper.vm.templateSaveResult).toEqual({
+			success: false,
+			message: 'Template content is required',
+		})
 	})
 
 	it('treats an answer without success as a failure', async () => {
-		http.post.mockResolvedValue({ data: { success: false, message: 'Failed to update template user_creation' } })
+		http.post.mockResolvedValue({
+			data: {
+				success: false,
+				message: 'Failed to update template user_creation',
+			},
+		})
 		const wrapper = await mountSection()
 
 		await wrapper.vm.saveTemplate()
 
 		expect(dialogs.showSuccess).not.toHaveBeenCalled()
-		expect(dialogs.showError).toHaveBeenCalledWith('Failed to update template user_creation')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Failed to update template user_creation',
+		)
 	})
 
 	it('resets to the default, which a save then stores', async () => {
@@ -112,17 +148,23 @@ describe('the mail template editor', () => {
 		wrapper.vm.activeTemplate = 'organization_activation'
 
 		await wrapper.vm.resetTemplate()
-		expect(http.get).toHaveBeenCalledWith(BASE + 'organization_activation/default')
+		expect(http.get).toHaveBeenCalledWith(
+			BASE + 'organization_activation/default',
+		)
 		expect(wrapper.vm.getActiveTemplateContent()).toBe('Default activation text')
 
 		await wrapper.vm.saveTemplate()
-		expect(http.post).toHaveBeenCalledWith(BASE + 'organization_activation', { template: 'Default activation text' })
+		expect(http.post).toHaveBeenCalledWith(BASE + 'organization_activation', {
+			template: 'Default activation text',
+		})
 	})
 
 	it('says when the default cannot be loaded and keeps the edit', async () => {
 		const wrapper = await mountSection()
 		wrapper.vm.updateTemplateContent('My edit')
-		http.get.mockRejectedValue({ response: { data: { message: 'Template not found' } } })
+		http.get.mockRejectedValue({
+			response: { data: { message: 'Template not found' } },
+		})
 
 		await wrapper.vm.resetTemplate()
 

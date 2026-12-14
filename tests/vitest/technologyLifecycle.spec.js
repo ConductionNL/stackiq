@@ -9,7 +9,12 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { exposure, loadUsageExposure, supportState, worse } from '../../src/utils/technologyLifecycle.js'
+import {
+	exposure,
+	loadUsageExposure,
+	supportState,
+	worse,
+} from '../../src/utils/technologyLifecycle.js'
 
 const TODAY = '2026-11-14'
 
@@ -29,9 +34,16 @@ describe('supportState', () => {
 	})
 
 	it('reads a date-time as its day, and a missing component as unknown', () => {
-		expect(supportState({ endOfSupport: '2026-11-13T23:59:59Z' }, TODAY)).toBe('ended')
+		expect(supportState({ endOfSupport: '2026-11-13T23:59:59Z' }, TODAY)).toBe(
+			'ended',
+		)
 		expect(supportState(null, TODAY)).toBe('unknown')
-		expect(supportState({ endOfSupport: '2026-11-13' }, new Date('2026-11-14T08:00:00Z'))).toBe('ended')
+		expect(
+			supportState(
+				{ endOfSupport: '2026-11-13' },
+				new Date('2026-11-14T08:00:00Z'),
+			),
+		).toBe('ended')
 	})
 })
 
@@ -39,7 +51,12 @@ describe('exposure', () => {
 	const components = {
 		host: { id: 'host', name: 'Host 01', endOfSupport: '2026-01-31' },
 		vm: { id: 'vm', name: 'App server 01', runsOn: ['host'] },
-		db: { id: 'db', name: 'Database 01', endOfSupport: '2026-03-03', runsOn: [{ id: 'vm' }] },
+		db: {
+			id: 'db',
+			name: 'Database 01',
+			endOfSupport: '2026-03-03',
+			runsOn: [{ id: 'vm' }],
+		},
 		new: { id: 'new', name: 'Host 02', endOfSupport: '2030-01-01' },
 	}
 
@@ -57,7 +74,9 @@ describe('exposure', () => {
 		const result = exposure([{ id: 'db' }, 'new'], components, TODAY)
 
 		expect(result.state).toBe('ended')
-		expect(result.components.map((row) => [row.name, row.state, row.through])).toEqual([
+		expect(
+			result.components.map((row) => [row.name, row.state, row.through]),
+		).toEqual([
 			['Database 01', 'ended', null],
 			['App server 01', 'unknown', 'db'],
 			['Host 02', 'supported', null],
@@ -66,14 +85,26 @@ describe('exposure', () => {
 
 	it('is supported only when every component is', () => {
 		expect(exposure(['new'], components, TODAY).state).toBe('supported')
-		expect(exposure([], components, TODAY)).toEqual({ state: 'unknown', components: [] })
+		expect(exposure([], components, TODAY)).toEqual({
+			state: 'unknown',
+			components: [],
+		})
 		expect(exposure(undefined, components, TODAY).state).toBe('unknown')
 	})
 
 	it('uses an embedded component when it is not in the lookup', () => {
-		const result = exposure([{ id: 'x', name: 'Router', endOfSupport: '2027-01-01' }], {}, TODAY)
+		const result = exposure(
+			[{ id: 'x', name: 'Router', endOfSupport: '2027-01-01' }],
+			{},
+			TODAY,
+		)
 
-		expect(result.components[0]).toEqual({ id: 'x', name: 'Router', state: 'ending', through: null })
+		expect(result.components[0]).toEqual({
+			id: 'x',
+			name: 'Router',
+			state: 'ending',
+			through: null,
+		})
 	})
 
 	it('orders the states from supported to ended', () => {
@@ -87,7 +118,13 @@ describe('loadUsageExposure', () => {
 	const store = {
 		usage: { u1: { object: { runsOn: [{ id: 'db' }, 'gone'] } } },
 		technologyComponent: {
-			db: { object: { name: 'Database 01', endOfSupport: '2026-03-03', runsOn: ['vm'] } },
+			db: {
+				object: {
+					name: 'Database 01',
+					endOfSupport: '2026-03-03',
+					runsOn: ['vm'],
+				},
+			},
 			vm: { name: 'App server 01', runsOn: ['host'] },
 			host: { name: 'Host 01', endOfSupport: '2029-12-31' },
 		},
@@ -111,9 +148,27 @@ describe('loadUsageExposure', () => {
 		])
 		expect(result.state).toBe('ended')
 		expect(result.components).toEqual([
-			{ id: 'db', name: 'Database 01', state: 'ended', through: null, endOfSupport: '2026-03-03' },
-			{ id: 'vm', name: 'App server 01', state: 'unknown', through: 'db', endOfSupport: null },
-			{ id: 'gone', name: 'gone', state: 'unknown', through: null, endOfSupport: null },
+			{
+				id: 'db',
+				name: 'Database 01',
+				state: 'ended',
+				through: null,
+				endOfSupport: '2026-03-03',
+			},
+			{
+				id: 'vm',
+				name: 'App server 01',
+				state: 'unknown',
+				through: 'db',
+				endOfSupport: null,
+			},
+			{
+				id: 'gone',
+				name: 'gone',
+				state: 'unknown',
+				through: null,
+				endOfSupport: null,
+			},
 		])
 	})
 

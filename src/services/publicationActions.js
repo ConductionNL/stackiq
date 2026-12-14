@@ -120,10 +120,7 @@ export function refusalMessage(error) {
 export async function publishEntry(objectType, uuid, options = {}) {
 	const client = options.client || axios
 	const body = options.when ? { when: options.when } : {}
-	const response = await client.put(
-		endpointUrl(objectType, uuid, 'publish'),
-		body,
-	)
+	const response = await client.put(endpointUrl(objectType, uuid, 'publish'), body)
 	return (response && response.data) || {}
 }
 
@@ -139,9 +136,7 @@ export async function publishEntry(objectType, uuid, options = {}) {
  */
 export async function withdrawEntry(objectType, uuid, options = {}) {
 	const client = options.client || axios
-	const response = await client.delete(
-		endpointUrl(objectType, uuid, 'depublish'),
-	)
+	const response = await client.delete(endpointUrl(objectType, uuid, 'depublish'))
 	return (response && response.data) || {}
 }
 

@@ -28,8 +28,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				|| objectStore.objectItem?.name
 				|| objectStore.objectItem?.['@self']?.title
 				|| objectStore.objectItem?.id
-			}}</b
-			>{{ t('stackiq', '? This action cannot be undone.') }}
+			}}</b>{{ t('stackiq', '? This action cannot be undone.') }}
 		</p>
 
 		<NcNoteCard v-if="success" type="success">

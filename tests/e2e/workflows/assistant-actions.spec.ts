@@ -75,7 +75,9 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  * @return The schema id.
  */
 async function schemaIdOf(schema: string, id: string): Promise<string> {
-	const res = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/${schema}/${id}`)
+	const res = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/${schema}/${id}`,
+	)
 	expect(res.ok(), await res.text()).toBe(true)
 	const body = await res.json()
 	return String(body?.['@self']?.schema ?? '')
@@ -90,7 +92,12 @@ async function schemaIdOf(schema: string, id: string): Promise<string> {
  * @param objectUuid The record.
  * @return The row.
  */
-function auditRow(id: string, toolId: string, schema: string, objectUuid: string): Record<string, unknown> {
+function auditRow(
+	id: string,
+	toolId: string,
+	schema: string,
+	objectUuid: string,
+): Record<string, unknown> {
 	return {
 		id,
 		created: WHEN,
@@ -113,7 +120,11 @@ test.beforeAll(async () => {
 		contactsUid: `${RUN_ID}-municipality`,
 	})
 	ids.app = await seed('module', { name: `${RUN_ID} application` })
-	ids.usage = await seed('usage', { module: ids.app, consumer: ids.org, status: 'In production' })
+	ids.usage = await seed('usage', {
+		module: ids.app,
+		consumer: ids.org,
+		status: 'In production',
+	})
 	ids.contract = await seed('catalogContract', {
 		contractNumber,
 		contractType: 'Licence',
@@ -136,7 +147,9 @@ test.afterAll(async () => {
 })
 
 // @e2e assistant-insight::an-administrator-reviews-what-an-assistant-changed
-test('filtering on the submit tool leaves one row whose record link opens the contract', async ({ page }) => {
+test('filtering on the submit tool leaves one row whose record link opens the contract', async ({
+	page,
+}) => {
 	const asked: URLSearchParams[] = []
 	await page.route(`**${AUDIT_TRAILS}*`, async (route: Route) => {
 		const params = new URL(route.request().url()).searchParams
@@ -145,12 +158,22 @@ test('filtering on the submit tool leaves one row whose record link opens the co
 		if (!params.has('tool')) {
 			rows.push(auditRow(`${RUN_ID}-2`, OTHER_TOOL, moduleSchemaId, ids.app))
 		}
-		await route.fulfill({ json: { results: rows.filter((row) => !params.has('tool') || row.toolId === params.get('tool')), nextCursor: null } })
+		await route.fulfill({
+			json: {
+				results: rows.filter(
+					(row) =>
+						!params.has('tool') || row.toolId === params.get('tool'),
+				),
+				nextCursor: null,
+			},
+		})
 	})
 
 	await navClickTo(page, 'Assistant actions')
 	await dismissSupportDialog(page)
-	await expect(page.getByRole('heading', { name: 'Assistant actions' }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByRole('heading', { name: 'Assistant actions' }).first(),
+	).toBeVisible({ timeout: 30000 })
 	await expect(page.getByTestId('aa-row')).toHaveCount(2, { timeout: 30000 })
 
 	await page.getByLabel('Tool', { exact: true }).fill('submitContractApproval')
@@ -176,5 +199,7 @@ test('filtering on the submit tool leaves one row whose record link opens the co
 	await expect(record).toBeVisible({ timeout: 30000 })
 	await record.click()
 	await expect(page).toHaveURL(new RegExp(`/contracten/${ids.contract}`))
-	await expect(page.getByText(contractNumber).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(contractNumber).first()).toBeVisible({
+		timeout: 30000,
+	})
 })

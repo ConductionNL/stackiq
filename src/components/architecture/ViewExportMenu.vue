@@ -11,7 +11,9 @@
 -->
 <template>
 	<div class="view-export">
-		<NcActions :menuName="t('stackiq', 'Export')" :aria-label="t('stackiq', 'Export')">
+		<NcActions
+			:menuName="t('stackiq', 'Export')"
+			:aria-label="t('stackiq', 'Export')">
 			<template v-for="action in actions" :key="action.id">
 				<NcActionLink
 					v-if="action.id === 'svg'"
@@ -31,10 +33,7 @@
 				{{ unavailableReason }}
 			</NcActionText>
 		</NcActions>
-		<a
-			v-if="savedLink"
-			class="view-export__saved"
-			:href="savedLink">
+		<a v-if="savedLink" class="view-export__saved" :href="savedLink">
 			{{ openLabel }}
 		</a>
 	</div>
@@ -43,7 +42,12 @@
 <script>
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcActions, NcActionText } from '@nextcloud/vue'
+import {
+	NcActionButton,
+	NcActionLink,
+	NcActions,
+	NcActionText,
+} from '@nextcloud/vue'
 import {
 	createViewDocument,
 	documentExportAvailable,
@@ -128,7 +132,9 @@ export default {
 		 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
 		 */
 		downloadName() {
-			const base = (this.viewName || 'view').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'view'
+			const base =
+				(this.viewName || 'view').replace(/[^\p{L}\p{N} _-]+/gu, '').trim()
+				|| 'view'
 			return `${base}.svg`
 		},
 

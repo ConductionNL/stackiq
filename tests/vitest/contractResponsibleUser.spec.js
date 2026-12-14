@@ -16,12 +16,18 @@ import register from '../../lib/Settings/softwarecatalogus_register.json'
 import { fieldsFromSchema } from '../../node_modules/@conduction/nextcloud-vue/src/utils/schema.js'
 
 const contract = register.components.schemas.catalogContract
-const responsibleUser = fragment.components.schemas.catalogContract.properties.responsibleUser
+const responsibleUser =
+	fragment.components.schemas.catalogContract.properties.responsibleUser
 
 describe('the responsible user field', () => {
 	it('is a user picker in the contract form', () => {
-		const schema = { ...contract, properties: { ...contract.properties, responsibleUser } }
-		const field = fieldsFromSchema(schema).find((f) => f.key === 'responsibleUser')
+		const schema = {
+			...contract,
+			properties: { ...contract.properties, responsibleUser },
+		}
+		const field = fieldsFromSchema(schema).find(
+			(f) => f.key === 'responsibleUser',
+		)
 
 		expect(field).toBeDefined()
 		expect(field.widget).toBe('user')

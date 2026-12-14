@@ -57,8 +57,15 @@ export function participantsOf(usage) {
 			continue
 		}
 		seen.add(id)
-		const since = entry && typeof entry === 'object' ? (entry.since ?? entry.joinedAt ?? '') : ''
-		out.push({ id, name: relationName(entry), since: typeof since === 'string' ? since : '' })
+		const since =
+			entry && typeof entry === 'object'
+				? (entry.since ?? entry.joinedAt ?? '')
+				: ''
+		out.push({
+			id,
+			name: relationName(entry),
+			since: typeof since === 'string' ? since : '',
+		})
 	}
 	return out
 }
@@ -86,7 +93,10 @@ export function sharedSummary(usage) {
 	return {
 		owner: relationId(marker?.cooperation) || owner,
 		ownerName: relationName(usage?.consumer),
-		count: typeof marker?.participantCount === 'number' ? marker.participantCount : ids.size,
+		count:
+			typeof marker?.participantCount === 'number'
+				? marker.participantCount
+				: ids.size,
 	}
 }
 

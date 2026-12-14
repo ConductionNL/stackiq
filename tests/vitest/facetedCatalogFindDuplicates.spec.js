@@ -17,15 +17,21 @@ import { defineComponent, h } from 'vue'
 
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))
 vi.mock('../../src/modals/SaveFacetViewModal.vue', () => ({
 	default: defineComponent({ name: 'SaveFacetViewModal', render: () => h('div') }),
 }))
-vi.mock('vue-material-design-icons/ContentDuplicate.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/ContentDuplicate.vue', () => ({
+	default: { render: () => null },
+}))
 
-const { default: FacetedCatalogIndexView } = await import('../../src/views/FacetedCatalogIndexView.vue')
+const { default: FacetedCatalogIndexView } =
+	await import('../../src/views/FacetedCatalogIndexView.vue')
 
 /**
  * Mount the view with `/api/me` answering `me` (or failing).
@@ -34,18 +40,25 @@ const { default: FacetedCatalogIndexView } = await import('../../src/views/Facet
  * @return {Promise<object>} The wrapper.
  */
 async function open(me) {
-	vi.stubGlobal('fetch', vi.fn(async (url) => {
-		if (String(url).endsWith('/apps/stackiq/api/me')) {
-			if (me instanceof Error) {
-				throw me
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url) => {
+			if (String(url).endsWith('/apps/stackiq/api/me')) {
+				if (me instanceof Error) {
+					throw me
+				}
+				return { ok: me !== null, json: async () => me }
 			}
-			return { ok: me !== null, json: async () => me }
-		}
-		return { ok: false, json: async () => ({}) }
-	}))
+			return { ok: false, json: async () => ({}) }
+		}),
+	)
 	setActivePinia(createPinia())
 	const wrapper = mount(FacetedCatalogIndexView, {
-		props: { schema: 'module', register: 'voorzieningen', title: 'Applications' },
+		props: {
+			schema: 'module',
+			register: 'voorzieningen',
+			title: 'Applications',
+		},
 		global: {
 			mocks: {
 				$route: { query: {} },
@@ -77,9 +90,14 @@ describe('Find duplicates on the faceted catalogue pages', () => {
 	it("links an administrator to OpenRegister's duplicate candidates", async () => {
 		const wrapper = await open({ mayFindDuplicates: true })
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/me', expect.anything())
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/stackiq/api/me',
+			expect.anything(),
+		)
 		expect(button(wrapper).exists()).toBe(true)
-		expect(button(wrapper).attributes('href')).toBe('/index.php/apps/openregister/duplicates')
+		expect(button(wrapper).attributes('href')).toBe(
+			'/index.php/apps/openregister/duplicates',
+		)
 		expect(button(wrapper).text()).toBe('Find duplicates')
 	})
 

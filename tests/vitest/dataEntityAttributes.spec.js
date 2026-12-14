@@ -24,7 +24,8 @@ const http = {
 		calls.push(['GET', url])
 		const id = decodeURIComponent(url.slice(BASE.length).split('/')[1])
 		const found = db.element.find((o) => o['@self'].id === id)
-		if (!found) throw Object.assign(new Error('404'), { response: { status: 404 } })
+		if (!found)
+			throw Object.assign(new Error('404'), { response: { status: 404 } })
 		return { data: JSON.parse(JSON.stringify(found)) }
 	},
 	async put(url, body) {
@@ -39,7 +40,10 @@ const http = {
 
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/l10n', () => {
-	const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m))
+	const fill = (text, vars) =>
+		String(text).replace(/\{(\w+)\}/g, (m, k) =>
+			vars && k in vars ? String(vars[k]) : m,
+		)
 	return { translate: (app, text, vars) => fill(text, vars) }
 })
 
@@ -54,17 +58,33 @@ function passthrough(name, tag = 'div') {
 	return defineComponent({
 		name,
 		inheritAttrs: false,
-		props: ['name', 'type', 'variant', 'disabled', 'label', 'inputLabel', 'modelValue', 'options', 'reduce'],
+		props: [
+			'name',
+			'type',
+			'variant',
+			'disabled',
+			'label',
+			'inputLabel',
+			'modelValue',
+			'options',
+			'reduce',
+		],
 		emits: ['click', 'update:modelValue'],
 		setup(props, { slots, emit, attrs }) {
-			return () => h(tag, {
-				...attrs,
-				'data-stub': name,
-				'data-label': props.inputLabel ?? props.label ?? '',
-				type: tag === 'button' ? (props.type ?? 'button') : undefined,
-				disabled: props.disabled,
-				onClick: () => emit('click'),
-			}, [props.name ? h('span', props.name) : null, slots.default?.()])
+			return () =>
+				h(
+					tag,
+					{
+						...attrs,
+						'data-stub': name,
+						'data-label': props.inputLabel ?? props.label ?? '',
+						type:
+							tag === 'button' ? (props.type ?? 'button') : undefined,
+						disabled: props.disabled,
+						onClick: () => emit('click'),
+					},
+					[props.name ? h('span', props.name) : null, slots.default?.()],
+				)
 		},
 	})
 }
@@ -89,7 +109,8 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 	}),
 }))
 
-const { default: DataEntityAttributes } = await import('../../src/views/architecture/DataEntityAttributes.vue')
+const { default: DataEntityAttributes } =
+	await import('../../src/views/architecture/DataEntityAttributes.vue')
 
 const melding = {
 	'@self': { id: 'uuid-melding' },
@@ -104,8 +125,21 @@ const melding = {
 		{ name: 'locatie', dataType: 'text', isKey: false },
 	],
 }
-const werknemer = { '@self': { id: 'uuid-werknemer' }, identifier: 'id-ggm-werknemer', type: 'BusinessObject', name: 'Werknemer', origin: 'imported', properties: [] }
-const legacy = { '@self': { id: 'uuid-legacy' }, identifier: 'id-ggm-legacy', type: 'BusinessObject', name: 'Aanvraag', properties: [] }
+const werknemer = {
+	'@self': { id: 'uuid-werknemer' },
+	identifier: 'id-ggm-werknemer',
+	type: 'BusinessObject',
+	name: 'Werknemer',
+	origin: 'imported',
+	properties: [],
+}
+const legacy = {
+	'@self': { id: 'uuid-legacy' },
+	identifier: 'id-ggm-legacy',
+	type: 'BusinessObject',
+	name: 'Aanvraag',
+	properties: [],
+}
 
 /**
  * Mount the widget for one entity.
@@ -119,11 +153,17 @@ async function open(objectId) {
 	return wrapper
 }
 
-const button = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
-const shown = (wrapper) => wrapper.findAll('[data-testid="data-entity-attribute"]').map((row) => row.findAll('td').map((td) => td.text()))
+const button = (wrapper, text) =>
+	wrapper.findAll('button').find((b) => b.text() === text)
+const shown = (wrapper) =>
+	wrapper
+		.findAll('[data-testid="data-entity-attribute"]')
+		.map((row) => row.findAll('td').map((td) => td.text()))
 
 beforeEach(() => {
-	db.element = [melding, werknemer, legacy].map((o) => JSON.parse(JSON.stringify(o)))
+	db.element = [melding, werknemer, legacy].map((o) =>
+		JSON.parse(JSON.stringify(o)),
+	)
 	calls.length = 0
 	failPut = false
 })
@@ -137,16 +177,25 @@ describe('DataEntityAttributes', () => {
 			['locatie', 'Text', '', ''],
 		])
 		expect(button(wrapper, 'Edit attributes')).toBeTruthy()
-		expect(wrapper.find('[data-testid="data-entity-attributes-imported"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="data-entity-attributes-imported"]').exists(),
+		).toBe(false)
 	})
 
-	it.each([['uuid-werknemer'], ['uuid-legacy']])('shows no edit control and the GGM notice on imported entity %s', async (id) => {
-		const wrapper = await open(id)
-		expect(wrapper.find('[data-testid="data-entity-attributes-imported"]').text()).toBe('The GGM does not publish attributes in this file.')
-		expect(button(wrapper, 'Edit attributes')).toBeUndefined()
-		expect(wrapper.find('form').exists()).toBe(false)
-		expect(wrapper.find('[data-stub="NcTextField"]').exists()).toBe(false)
-	})
+	it.each([['uuid-werknemer'], ['uuid-legacy']])(
+		'shows no edit control and the GGM notice on imported entity %s',
+		async (id) => {
+			const wrapper = await open(id)
+			expect(
+				wrapper
+					.find('[data-testid="data-entity-attributes-imported"]')
+					.text(),
+			).toBe('The GGM does not publish attributes in this file.')
+			expect(button(wrapper, 'Edit attributes')).toBeUndefined()
+			expect(wrapper.find('form').exists()).toBe(false)
+			expect(wrapper.find('[data-stub="NcTextField"]').exists()).toBe(false)
+		},
+	)
 
 	it('adds a key attribute and saves the list key-first, keeping the other fields', async () => {
 		const wrapper = await open('uuid-melding')
@@ -157,15 +206,24 @@ describe('DataEntityAttributes', () => {
 
 		await button(wrapper, 'Add attribute').trigger('click')
 		const added = wrapper.findAll('[data-testid="data-entity-attribute-row"]')[3]
-		added.findAllComponents({ name: 'NcTextField' })[0].vm.$emit('update:modelValue', 'zaaknummer')
-		added.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit('update:modelValue', true)
+		added
+			.findAllComponents({ name: 'NcTextField' })[0]
+			.vm.$emit('update:modelValue', 'zaaknummer')
+		added
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', true)
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
 		const put = calls.find(([verb]) => verb === 'PUT')
 		expect(put[1]).toBe(BASE + 'element/uuid-melding')
 		expect(put[2]).not.toHaveProperty('@self')
-		expect(put[2]).toMatchObject({ identifier: 'id-seed-el-melding', type: 'BusinessObject', origin: 'drawn', name: 'Melding openbare ruimte' })
+		expect(put[2]).toMatchObject({
+			identifier: 'id-seed-el-melding',
+			type: 'BusinessObject',
+			origin: 'drawn',
+			name: 'Melding openbare ruimte',
+		})
 		expect(put[2].attributes).toEqual([
 			{ name: 'meldingnummer', dataType: 'text', isKey: true },
 			{ name: 'zaaknummer', dataType: 'text', isKey: true },
@@ -179,18 +237,26 @@ describe('DataEntityAttributes', () => {
 			['datum melding', ''],
 			['locatie', ''],
 		])
-		expect(wrapper.find('[data-testid="data-entity-attributes-message"]').text()).toBe('The attributes are saved.')
+		expect(
+			wrapper.find('[data-testid="data-entity-attributes-message"]').text(),
+		).toBe('The attributes are saved.')
 	})
 
 	it('removes an attribute and drops a row left without a name', async () => {
 		const wrapper = await open('uuid-melding')
 		await button(wrapper, 'Edit attributes').trigger('click')
-		await wrapper.findAll('[data-testid="data-entity-attribute-row"]')[2].findAll('button').find((b) => b.text() === 'Remove').trigger('click')
+		await wrapper
+			.findAll('[data-testid="data-entity-attribute-row"]')[2]
+			.findAll('button')
+			.find((b) => b.text() === 'Remove')
+			.trigger('click')
 		await button(wrapper, 'Add attribute').trigger('click')
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
-		expect(calls.find(([verb]) => verb === 'PUT')[2].attributes.map((a) => a.name)).toEqual(['meldingnummer', 'datum melding'])
+		expect(
+			calls.find(([verb]) => verb === 'PUT')[2].attributes.map((a) => a.name),
+		).toEqual(['meldingnummer', 'datum melding'])
 	})
 
 	it('keeps the form open and says so when the save fails', async () => {
@@ -201,7 +267,9 @@ describe('DataEntityAttributes', () => {
 		await flushPromises()
 
 		expect(wrapper.find('form').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="data-entity-attributes-message"]').text()).toBe('The attributes could not be saved.')
+		expect(
+			wrapper.find('[data-testid="data-entity-attributes-message"]').text(),
+		).toBe('The attributes could not be saved.')
 	})
 
 	it('cancels without writing', async () => {

@@ -20,7 +20,8 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/dialogs', () => dialogs)
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('../../src/utils/adminApi.js', () => ({
 	apiRequest: async (route, init) => {
@@ -31,11 +32,17 @@ vi.mock('../../src/utils/adminApi.js', () => ({
 		return api.answer
 	},
 }))
-vi.mock('../../src/store/modules/settings.js', () => ({ useSettingsStore: () => ({ from: 'pinia' }) }))
-vi.mock('../../src/modals/BulkSyncDialog.vue', () => ({ default: { name: 'BulkSyncDialog', render: () => null } }))
+vi.mock('../../src/store/modules/settings.js', () => ({
+	useSettingsStore: () => ({ from: 'pinia' }),
+}))
+vi.mock('../../src/modals/BulkSyncDialog.vue', () => ({
+	default: { name: 'BulkSyncDialog', render: () => null },
+}))
 
-const { default: StatisticsOverview } = await import('../../src/views/settings/sections/StatisticsOverview.vue')
-const { default: ModerationQueue } = await import('../../src/views/settings/sections/ModerationQueue.vue')
+const { default: StatisticsOverview } =
+	await import('../../src/views/settings/sections/StatisticsOverview.vue')
+const { default: ModerationQueue } =
+	await import('../../src/views/settings/sections/ModerationQueue.vue')
 
 /**
  * A plain instance: data, bound methods and computed getters.
@@ -51,7 +58,10 @@ function instance(Component, overrides = {}) {
 		self[name] = typeof method === 'function' ? method.bind(self) : method
 	}
 	for (const [name, getter] of Object.entries(Component.computed ?? {})) {
-		Object.defineProperty(self, name, { get: () => getter.call(self), configurable: true })
+		Object.defineProperty(self, name, {
+			get: () => getter.call(self),
+			configurable: true,
+		})
 	}
 	return self
 }
@@ -79,19 +89,35 @@ describe('StatisticsOverview', () => {
 	})
 
 	it('takes the settings store from setup', () => {
-		expect(StatisticsOverview.setup()).toEqual({ settingsStore: { from: 'pinia' } })
+		expect(StatisticsOverview.setup()).toEqual({
+			settingsStore: { from: 'pinia' },
+		})
 	})
 
 	it('reads statistics, loading state and error from the store', () => {
-		const vm = instance(StatisticsOverview, { settingsStore: settingsStore({ loadingStatistics: true, error: 'Forbidden' }) })
+		const vm = instance(StatisticsOverview, {
+			settingsStore: settingsStore({
+				loadingStatistics: true,
+				error: 'Forbidden',
+			}),
+		})
 
-		expect([vm.statistics, vm.loadingStats, vm.error]).toEqual([{ total: 3 }, true, 'Forbidden'])
+		expect([vm.statistics, vm.loadingStats, vm.error]).toEqual([
+			{ total: 3 },
+			true,
+			'Forbidden',
+		])
 		expect([vm.showSyncDialog, vm.bulkSyncLoading]).toEqual([false, false])
 	})
 
 	it('hands the dialog the compliance count, or zero without one', () => {
 		const vm = instance(StatisticsOverview, {
-			settingsStore: settingsStore({ formattedStatistics: [{ type: 'Module', count: 40 }, { type: 'Compliancy', count: 7 }] }),
+			settingsStore: settingsStore({
+				formattedStatistics: [
+					{ type: 'Module', count: 40 },
+					{ type: 'Compliancy', count: 7 },
+				],
+			}),
 		})
 		expect(vm.complianceCount).toBe(7)
 
@@ -106,7 +132,9 @@ describe('StatisticsOverview', () => {
 		expect(vm.formatNumber(1234567)).toBe((1234567).toLocaleString())
 		expect(vm.formatTimestamp(0)).toBe('Unknown')
 		expect(vm.formatTimestamp(null)).toBe('Unknown')
-		expect(vm.formatTimestamp(1700000000)).toBe(new Date(1700000000 * 1000).toLocaleString())
+		expect(vm.formatTimestamp(1700000000)).toBe(
+			new Date(1700000000 * 1000).toLocaleString(),
+		)
 	})
 
 	it('refreshes on mount and opens the bulk sync dialog', async () => {
@@ -128,9 +156,13 @@ describe('ModerationQueue', () => {
 		expect(props.type.default).toBe('organization')
 		expect(props.entityLabel.default).toBe('registration')
 		expect(props.name.default()).toBe('Registration moderation')
-		expect(props.description.default()).toContain('Approving an entry publishes it')
+		expect(props.description.default()).toContain(
+			'Approving an entry publishes it',
+		)
 		expect(props.loadingText.default()).toBe('Loading pending registrations…')
-		expect(props.emptyDescription.default()).toBe('There are no pending registrations right now.')
+		expect(props.emptyDescription.default()).toBe(
+			'There are no pending registrations right now.',
+		)
 	})
 
 	it('loads the pending items of its type on creation', async () => {
@@ -146,7 +178,10 @@ describe('ModerationQueue', () => {
 
 	it('shows an empty queue for an answer without a list', async () => {
 		api.answer = { items: 'none' }
-		const vm = instance(ModerationQueue, { type: 'organization', items: [{ id: 'stale' }] })
+		const vm = instance(ModerationQueue, {
+			type: 'organization',
+			items: [{ id: 'stale' }],
+		})
 
 		await vm.loadPending()
 
@@ -155,11 +190,16 @@ describe('ModerationQueue', () => {
 
 	it('reports a failed load and keeps the previous items', async () => {
 		api.answer = new Error('Forbidden')
-		const vm = instance(ModerationQueue, { type: 'organization', items: [{ id: 'kept' }] })
+		const vm = instance(ModerationQueue, {
+			type: 'organization',
+			items: [{ id: 'kept' }],
+		})
 
 		await vm.loadPending()
 
-		expect(dialogs.showError).toHaveBeenCalledWith('Could not load the moderation queue: Forbidden')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Could not load the moderation queue: Forbidden',
+		)
 		expect(vm.items).toEqual([{ id: 'kept' }])
 		expect(vm.loading).toBe(false)
 	})

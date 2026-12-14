@@ -24,12 +24,16 @@ vi.mock('@nextcloud/vue', () => ({
 	NcButton: {
 		name: 'NcButton',
 		props: ['href', 'variant'],
-		template: '<a class="nc-button" :href="href"><slot name="icon" /><slot /></a>',
+		template:
+			'<a class="nc-button" :href="href"><slot name="icon" /><slot /></a>',
 	},
 }))
-vi.mock('vue-material-design-icons/Download.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/Download.vue', () => ({
+	default: { render: () => null },
+}))
 
-const { default: OrganisationExportAction } = await import('../../src/components/organisations/OrganisationExportAction.vue')
+const { default: OrganisationExportAction } =
+	await import('../../src/components/organisations/OrganisationExportAction.vue')
 const {
 	mayExportFrom,
 	organisationExportAccessUrl,
@@ -37,19 +41,28 @@ const {
 	organisationUuidOf,
 } = await import('../../src/components/organisations/organisationExport.js')
 
-const url = (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key])
+const url = (path, params = {}) =>
+	'/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key])
 
 describe('organisationExport helpers', () => {
 	it('takes the route id first, else the object id', () => {
-		expect(organisationUuidOf({ id: 'from-object' }, 'from-route')).toBe('from-route')
-		expect(organisationUuidOf({ '@self': { id: 'self-id' }, id: 'plain' }, '')).toBe('self-id')
+		expect(organisationUuidOf({ id: 'from-object' }, 'from-route')).toBe(
+			'from-route',
+		)
+		expect(
+			organisationUuidOf({ '@self': { id: 'self-id' }, id: 'plain' }, ''),
+		).toBe('self-id')
 		expect(organisationUuidOf({ uuid: 'u-1' }, '')).toBe('u-1')
 		expect(organisationUuidOf(null, '')).toBe('')
 	})
 
 	it('builds the export and the access URLs for one organisation', () => {
-		expect(organisationExportUrl(url, 'org-a')).toBe('/index.php/apps/stackiq/api/archimate/export/organization/org-a')
-		expect(organisationExportAccessUrl(url, 'org-a')).toBe('/index.php/apps/stackiq/api/archimate/export/organization/org-a/access')
+		expect(organisationExportUrl(url, 'org-a')).toBe(
+			'/index.php/apps/stackiq/api/archimate/export/organization/org-a',
+		)
+		expect(organisationExportAccessUrl(url, 'org-a')).toBe(
+			'/index.php/apps/stackiq/api/archimate/export/organization/org-a/access',
+		)
 	})
 
 	it('shows only on a plain yes', () => {
@@ -68,35 +81,51 @@ describe('OrganisationExportAction', () => {
 	it('shows the export of the page organisation when the server says yes', async () => {
 		get.mockResolvedValue({ data: { mayExport: true } })
 
-		const wrapper = mount(OrganisationExportAction, { props: { objectId: 'org-a', object: { id: 'org-a' } } })
+		const wrapper = mount(OrganisationExportAction, {
+			props: { objectId: 'org-a', object: { id: 'org-a' } },
+		})
 		await flushPromises()
 
-		expect(get).toHaveBeenCalledWith('/index.php/apps/stackiq/api/archimate/export/organization/org-a/access')
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/stackiq/api/archimate/export/organization/org-a/access',
+		)
 		const button = wrapper.find('[data-testid="organisation-export-archimate"]')
 		expect(button.exists()).toBe(true)
-		expect(button.attributes('href')).toBe('/index.php/apps/stackiq/api/archimate/export/organization/org-a')
+		expect(button.attributes('href')).toBe(
+			'/index.php/apps/stackiq/api/archimate/export/organization/org-a',
+		)
 		expect(button.text()).toContain('Export as ArchiMate')
 	})
 
 	it('hides on another organisation the server refuses', async () => {
 		get.mockResolvedValue({ data: { mayExport: false } })
 
-		const wrapper = mount(OrganisationExportAction, { props: { objectId: 'org-b' } })
+		const wrapper = mount(OrganisationExportAction, {
+			props: { objectId: 'org-b' },
+		})
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="organisation-export-archimate"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="organisation-export-archimate"]').exists(),
+		).toBe(false)
 	})
 
 	it('hides when the probe fails, and asks nothing without an organisation', async () => {
 		get.mockRejectedValue(new Error('403'))
-		const failed = mount(OrganisationExportAction, { props: { objectId: 'org-a' } })
+		const failed = mount(OrganisationExportAction, {
+			props: { objectId: 'org-a' },
+		})
 		await flushPromises()
-		expect(failed.find('[data-testid="organisation-export-archimate"]').exists()).toBe(false)
+		expect(
+			failed.find('[data-testid="organisation-export-archimate"]').exists(),
+		).toBe(false)
 
 		get.mockReset()
 		const none = mount(OrganisationExportAction, { props: {} })
 		await flushPromises()
 		expect(get).not.toHaveBeenCalled()
-		expect(none.find('[data-testid="organisation-export-archimate"]').exists()).toBe(false)
+		expect(
+			none.find('[data-testid="organisation-export-archimate"]').exists(),
+		).toBe(false)
 	})
 })

@@ -95,7 +95,10 @@ async function awaitOrganisation(uuid: string): Promise<void> {
  */
 async function join(uuid: string): Promise<void> {
 	const res = await api.post(`${OR_API}/organisations/${uuid}/join`, { data: {} })
-	expect(res.ok() || res.status() === 409, `join ${uuid} returned ${res.status()}`).toBe(true)
+	expect(
+		res.ok() || res.status() === 409,
+		`join ${uuid} returned ${res.status()}`,
+	).toBe(true)
 }
 
 /**
@@ -105,7 +108,9 @@ async function join(uuid: string): Promise<void> {
  * @return Nothing; throws when refused.
  */
 async function setActive(uuid: string): Promise<void> {
-	const res = await api.post(`${OR_API}/organisations/${uuid}/set-active`, { data: {} })
+	const res = await api.post(`${OR_API}/organisations/${uuid}/set-active`, {
+		data: {},
+	})
 	expect(res.ok(), `set-active ${uuid} returned ${res.status()}`).toBe(true)
 }
 
@@ -130,26 +135,73 @@ test.beforeAll(async () => {
 		previousActive = (await me.json())?.organisations?.active?.uuid ?? ''
 	}
 
-	ids.supplier = await seed('organization', { name: supplierName, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-supplier` })
-	ids.north = await seed('organization', { name: northName, type: 'Municipality', status: 'Active', contactsUid: `${RUN_ID}-north` })
-	ids.east = await seed('organization', { name: eastName, type: 'Municipality', status: 'Active', contactsUid: `${RUN_ID}-east` })
+	ids.supplier = await seed('organization', {
+		name: supplierName,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-supplier`,
+	})
+	ids.north = await seed('organization', {
+		name: northName,
+		type: 'Municipality',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-north`,
+	})
+	ids.east = await seed('organization', {
+		name: eastName,
+		type: 'Municipality',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-east`,
+	})
 	for (const uuid of [ids.supplier, ids.north, ids.east]) {
 		await awaitOrganisation(uuid)
 		await join(uuid)
 	}
 
 	await setActive(ids.supplier)
-	ids.suite = await seed('module', { name: `${RUN_ID} case suite`, provider: ids.supplier })
-	ids.suiteVersion = await seed('moduleVersion', { module: ids.suite, version: '10.4', status: 'in use' })
-	ids.finance = await seed('module', { name: `${RUN_ID} finance suite`, provider: ids.supplier })
-	ids.financeVersion = await seed('moduleVersion', { module: ids.finance, version: '2026.1', status: 'in use' })
+	ids.suite = await seed('module', {
+		name: `${RUN_ID} case suite`,
+		provider: ids.supplier,
+	})
+	ids.suiteVersion = await seed('moduleVersion', {
+		module: ids.suite,
+		version: '10.4',
+		status: 'in use',
+	})
+	ids.finance = await seed('module', {
+		name: `${RUN_ID} finance suite`,
+		provider: ids.supplier,
+	})
+	ids.financeVersion = await seed('moduleVersion', {
+		module: ids.finance,
+		version: '2026.1',
+		status: 'in use',
+	})
 
 	// Created while the municipality is active, so it owns the usage.
 	await setActive(ids.north)
-	ids.accepted = await seed('usage', { consumer: ids.north, provider: ids.supplier, module: ids.suite, moduleVersion: ids.suiteVersion, status: 'In production' })
-	ids.refused = await seed('usage', { consumer: ids.north, provider: ids.supplier, module: ids.finance, moduleVersion: ids.financeVersion, status: 'In production' })
+	ids.accepted = await seed('usage', {
+		consumer: ids.north,
+		provider: ids.supplier,
+		module: ids.suite,
+		moduleVersion: ids.suiteVersion,
+		status: 'In production',
+	})
+	ids.refused = await seed('usage', {
+		consumer: ids.north,
+		provider: ids.supplier,
+		module: ids.finance,
+		moduleVersion: ids.financeVersion,
+		status: 'In production',
+	})
 	await setActive(ids.east)
-	ids.declined = await seed('usage', { consumer: ids.east, provider: ids.supplier, module: ids.finance, moduleVersion: ids.financeVersion, status: 'In production' })
+	ids.declined = await seed('usage', {
+		consumer: ids.east,
+		provider: ids.supplier,
+		module: ids.finance,
+		moduleVersion: ids.financeVersion,
+		status: 'In production',
+	})
 })
 
 test.afterAll(async () => {
@@ -158,13 +210,17 @@ test.afterAll(async () => {
 		await deleteObject(api, config.register, schema, id)
 	}
 	if (previousActive !== '') {
-		await api.post(`${OR_API}/organisations/${previousActive}/set-active`, { data: {} })
+		await api.post(`${OR_API}/organisations/${previousActive}/set-active`, {
+			data: {},
+		})
 	}
 	await api.dispose()
 })
 
 // @e2e aanbod-listings::a-supplier-accepts-a-claim
-test('a member of the supplier accepts a claim on its organisation page and the claim leaves the list', async ({ page }) => {
+test('a member of the supplier accepts a claim on its organisation page and the claim leaves the list', async ({
+	page,
+}) => {
 	await setActive(ids.supplier)
 	await gotoAppRoute(page, `/organisaties/${ids.supplier}`)
 
@@ -179,7 +235,9 @@ test('a member of the supplier accepts a claim on its organisation page and the 
 	await expect(claim).toContainText(/\d{4}-\d{2}-\d{2}/)
 
 	await list.getByTestId(`claim-accept-${ids.accepted}`).click()
-	await expect(list.getByTestId(`claim-${ids.accepted}`)).toHaveCount(0, { timeout: 30000 })
+	await expect(list.getByTestId(`claim-${ids.accepted}`)).toHaveCount(0, {
+		timeout: 30000,
+	})
 
 	const usage = await readUsage(ids.accepted)
 	expect(usage.providerResponse).toBe('accepted')
@@ -188,22 +246,30 @@ test('a member of the supplier accepts a claim on its organisation page and the 
 })
 
 // @e2e aanbod-listings::a-supplier-declines-a-claim
-test('a declined claim stays the municipality\'s usage and its page says the supplier does not recognise it', async ({ page }) => {
+test("a declined claim stays the municipality's usage and its page says the supplier does not recognise it", async ({
+	page,
+}) => {
 	await setActive(ids.supplier)
 	await gotoAppRoute(page, `/organisaties/${ids.supplier}`)
 
 	const list = page.getByTestId('claimed-usage-list')
-	await expect(list.getByTestId(`claim-${ids.declined}`)).toBeVisible({ timeout: 30000 })
+	await expect(list.getByTestId(`claim-${ids.declined}`)).toBeVisible({
+		timeout: 30000,
+	})
 	await list.getByTestId(`claim-decline-${ids.declined}`).click()
 	const dialog = page.getByTestId('decline-claim-dialog')
 	await expect(dialog).toBeVisible({ timeout: 15000 })
 	await expect(dialog).toContainText(eastName)
 	await page.getByTestId('decline-claim-confirm').click()
-	await expect(list.getByTestId(`claim-${ids.declined}`)).toHaveCount(0, { timeout: 30000 })
+	await expect(list.getByTestId(`claim-${ids.declined}`)).toHaveCount(0, {
+		timeout: 30000,
+	})
 
 	const usage = await readUsage(ids.declined)
 	expect(usage.providerResponse).toBe('declined')
-	expect((usage['@self'] as { organisation?: string } | undefined)?.organisation).toBe(ids.east)
+	expect(
+		(usage['@self'] as { organisation?: string } | undefined)?.organisation,
+	).toBe(ids.east)
 
 	await setActive(ids.east)
 	await gotoAppRoute(page, `/gebruik/${ids.declined}`)
@@ -214,7 +280,9 @@ test('a declined claim stays the municipality\'s usage and its page says the sup
 })
 
 // @e2e aanbod-listings::another-organisation-cannot-answer
-test('accepting a claim with a municipality active is refused with 403 and nothing is written', async ({ page }) => {
+test('accepting a claim with a municipality active is refused with 403 and nothing is written', async ({
+	page,
+}) => {
 	await setActive(ids.north)
 	const res = await api.put(`${CLAIMED}/${ids.refused}/accept`)
 	expect(res.status(), await res.text()).toBe(403)
@@ -222,6 +290,8 @@ test('accepting a claim with a municipality active is refused with 403 and nothi
 
 	// Nor does the municipality's own page offer the supplier's list.
 	await gotoAppRoute(page, `/organisaties/${ids.supplier}`)
-	await expect(page.getByText(supplierName).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(supplierName).first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByTestId('claimed-usage-list')).toHaveCount(0)
 })

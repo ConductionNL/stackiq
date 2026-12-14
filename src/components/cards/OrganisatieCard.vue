@@ -63,8 +63,18 @@
 						v-if="provenance"
 						class="sourceBadge"
 						data-testid="organisatie-source"
-						:title="t('stackiq', 'Mirrored from {catalogue}; edit it there.', { catalogue: provenance.name })">
-						{{ t('stackiq', 'From: {catalogue}', { catalogue: provenance.name }) }}
+						:title="
+							t(
+								'stackiq',
+								'Mirrored from {catalogue}; edit it there.',
+								{ catalogue: provenance.name },
+							)
+						">
+						{{
+							t('stackiq', 'From: {catalogue}', {
+								catalogue: provenance.name,
+							})
+						}}
 					</span>
 					<span
 						v-if="item.status"
@@ -79,7 +89,14 @@
 					v-if="isCooperation"
 					class="organisatieParticipants"
 					data-testid="organisatie-participants">
-					{{ n('stackiq', 'Cooperation · %n participant', 'Cooperation · %n participants', participantCount) }}
+					{{
+						n(
+							'stackiq',
+							'Cooperation · %n participant',
+							'Cooperation · %n participants',
+							participantCount,
+						)
+					}}
 				</p>
 
 				<!-- Organisation Description -->
@@ -292,7 +309,9 @@ export default {
 			if (!this.provenance) {
 				return this.objectActions
 			}
-			return this.objectActions.filter((action) => !['edit', 'delete'].includes(action?.id))
+			return this.objectActions.filter(
+				(action) => !['edit', 'delete'].includes(action?.id),
+			)
 		},
 
 		/**
@@ -338,7 +357,6 @@ export default {
 				// Add a small delay to prevent rapid successive calls
 				setTimeout(() => this.loadContactUserInfo(), 100)
 			},
-
 
 			immediate: false,
 		},

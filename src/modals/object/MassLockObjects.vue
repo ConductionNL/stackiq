@@ -22,25 +22,25 @@ import { objectStore } from '../../store/store.js'
 		:buttonLabel="t('stackiq', 'Lock')"
 		:action="massAction">
 		<template #note>
-				{{
-					t(
-						'stackiq',
-						"Locking objects prevents other users from modifying them until they are unlocked. You can specify an optional process name to indicate why they're locked and a duration after which they will automatically unlock. Only the user who locked the objects or an administrator can unlock them before the duration expires.",
-					)
-				}}
+			{{
+				t(
+					'stackiq',
+					"Locking objects prevents other users from modifying them until they are unlocked. You can specify an optional process name to indicate why they're locked and a duration after which they will automatically unlock. Only the user who locked the objects or an administrator can unlock them before the duration expires.",
+				)
+			}}
 		</template>
 		<template #form="{ loading, success }">
-		<div v-if="!success" class="formContainer">
-			<NcTextField
-				v-model="process"
-				:label="t('stackiq', 'Process Name (optional)')"
-				:disabled="loading" />
-			<NcTextField
-				v-model="duration"
-				type="number"
-				:label="t('stackiq', 'Duration in seconds (optional)')"
-				:disabled="loading" />
-		</div>
+			<div v-if="!success" class="formContainer">
+				<NcTextField
+					v-model="process"
+					:label="t('stackiq', 'Process Name (optional)')"
+					:disabled="loading" />
+				<NcTextField
+					v-model="duration"
+					type="number"
+					:label="t('stackiq', 'Duration in seconds (optional)')"
+					:disabled="loading" />
+			</div>
 		</template>
 		<template #icon>
 			<LockOutline :size="20" />
@@ -110,7 +110,13 @@ export default {
 					),
 
 				failedText: (count) =>
-					this.n('stackiq', 'Failed to lock {count} object', 'Failed to lock {count} objects', count, { count }),
+					this.n(
+						'stackiq',
+						'Failed to lock {count} object',
+						'Failed to lock {count} objects',
+						count,
+						{ count },
+					),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while locking objects'),

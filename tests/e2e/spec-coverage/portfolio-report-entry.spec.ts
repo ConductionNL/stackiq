@@ -21,13 +21,11 @@ test('Reports in the navigation shows the portfolio card, and the card opens /po
 	await expect(page).toHaveURL(/\/apps\/stackiq\/reports\/?$/)
 
 	const main = page.locator(APP_MAIN).first()
-	const card = main
-		.locator('[data-testid="cn-report-card"]')
-		.filter({
-			has: page.locator(
-				'.cn-reports-page__card-title:text-is("Portfolio rationalization")',
-			),
-		})
+	const card = main.locator('[data-testid="cn-report-card"]').filter({
+		has: page.locator(
+			'.cn-reports-page__card-title:text-is("Portfolio rationalization")',
+		),
+	})
 	await expect(card).toHaveCount(1, { timeout: 30000 })
 	await expect(card).toBeVisible()
 

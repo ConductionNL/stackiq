@@ -3,12 +3,24 @@ SPDX-License-Identifier: EUPL-1.2
 Copyright (C) 2026 Conduction B.V.
 -->
 <script>
-import { CnIcon, CnRelationshipGraph, CnWidgetWrapper } from '@conduction/nextcloud-vue'
+import {
+	CnIcon,
+	CnRelationshipGraph,
+	CnWidgetWrapper,
+} from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
-import { connectionsCsv, downloadText, svgDocument } from '../../utils/connectionExport.js'
-import { moduleNames, unnamedModuleIds, withEndNames } from '../../utils/connectionLayout.js'
+import {
+	connectionsCsv,
+	downloadText,
+	svgDocument,
+} from '../../utils/connectionExport.js'
+import {
+	moduleNames,
+	unnamedModuleIds,
+	withEndNames,
+} from '../../utils/connectionLayout.js'
 import { connectionLinks, connectionMap } from '../../utils/connectionMap.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
 
@@ -57,7 +69,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-001-the-application-page-draws-the-applications-connections-as-a-map
 		 */
 		graph() {
-			return connectionMap(this.objectId, t('stackiq', 'This application'), this.connections)
+			return connectionMap(
+				this.objectId,
+				t('stackiq', 'This application'),
+				this.connections,
+			)
 		},
 
 		/**
@@ -104,10 +120,19 @@ export default {
 			try {
 				await ensureObjectType('connection')
 				const [outgoing, incoming] = await Promise.all([
-					objectStore.fetchCollectionForOptions('connection', { moduleA: this.objectId, _limit: 200 }),
-					objectStore.fetchCollectionForOptions('connection', { moduleB: this.objectId, _limit: 200 }),
+					objectStore.fetchCollectionForOptions('connection', {
+						moduleA: this.objectId,
+						_limit: 200,
+					}),
+					objectStore.fetchCollectionForOptions('connection', {
+						moduleB: this.objectId,
+						_limit: 200,
+					}),
 				])
-				this.connections = await this.named([...(outgoing || []), ...(incoming || [])])
+				this.connections = await this.named([
+					...(outgoing || []),
+					...(incoming || []),
+				])
 			} catch {
 				this.error = true
 				this.connections = []
@@ -132,7 +157,10 @@ export default {
 				return connections
 			}
 			await ensureObjectType('module')
-			const modules = await objectStore.fetchCollectionForOptions('module', { _ids: missing, _limit: missing.length })
+			const modules = await objectStore.fetchCollectionForOptions('module', {
+				_ids: missing,
+				_limit: missing.length,
+			})
 			return withEndNames(connections, moduleNames(modules))
 		},
 
@@ -145,7 +173,10 @@ export default {
 		 */
 		openNode(node) {
 			if (node?.kind === 'application' && node.id !== this.objectId) {
-				this.$router.push({ name: 'ModuleDetail', params: { id: String(node.id) } })
+				this.$router.push({
+					name: 'ModuleDetail',
+					params: { id: String(node.id) },
+				})
 			}
 		},
 
@@ -157,9 +188,14 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-001-the-application-page-draws-the-applications-connections-as-a-map
 		 */
 		openEdge(event) {
-			const id = event?.target?.closest?.('[data-edge-id]')?.getAttribute('data-edge-id')
+			const id = event?.target
+				?.closest?.('[data-edge-id]')
+				?.getAttribute('data-edge-id')
 			if (id) {
-				this.$router.push({ name: 'KoppelingDetail', params: { id: String(id) } })
+				this.$router.push({
+					name: 'KoppelingDetail',
+					params: { id: String(id) },
+				})
 			}
 		},
 
@@ -205,7 +241,9 @@ export default {
 				const canvas = document.createElement('canvas')
 				canvas.width = width * 2
 				canvas.height = height * 2
-				canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+				canvas
+					.getContext('2d')
+					.drawImage(image, 0, 0, canvas.width, canvas.height)
 				canvas.toBlob((blob) => {
 					if (!blob) {
 						return
@@ -218,7 +256,9 @@ export default {
 					URL.revokeObjectURL(url)
 				}, 'image/png')
 			}
-			image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDocument(svg))
+			image.src =
+				'data:image/svg+xml;charset=utf-8,'
+				+ encodeURIComponent(svgDocument(svg))
 		},
 
 		/**
@@ -228,7 +268,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-003-a-user-can-download-an-applications-map-and-its-links
 		 */
 		downloadCsv() {
-			downloadText(connectionsCsv(this.connections), 'connections.csv', 'text/csv;charset=utf-8')
+			downloadText(
+				connectionsCsv(this.connections),
+				'connections.csv',
+				'text/csv;charset=utf-8',
+			)
 		},
 	},
 }
@@ -244,7 +288,9 @@ export default {
 			<CnIcon name="TransitConnectionVariant" :size="20" />
 		</template>
 		<template #actions>
-			<NcActions v-if="graph.edges.length > 0" :aria-label="t('stackiq', 'Download')">
+			<NcActions
+				v-if="graph.edges.length > 0"
+				:aria-label="t('stackiq', 'Download')">
 				<NcActionButton @click="downloadSvg">
 					{{ t('stackiq', 'Download as SVG') }}
 				</NcActionButton>
@@ -274,9 +320,15 @@ export default {
 				:aria-label="t('stackiq', 'Connection map')"
 				@click="openEdge"
 				@nodeClick="openNode" />
-			<ul class="connection-map__links" :aria-label="t('stackiq', 'Connections on the map')">
+			<ul
+				class="connection-map__links"
+				:aria-label="t('stackiq', 'Connections on the map')">
 				<li v-for="link in links" :key="link.id">
-					<router-link :to="{ name: 'KoppelingDetail', params: { id: String(link.id) } }">
+					<router-link
+						:to="{
+							name: 'KoppelingDetail',
+							params: { id: String(link.id) },
+						}">
 						{{ link.text }}
 					</router-link>
 				</li>

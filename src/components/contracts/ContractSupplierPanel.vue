@@ -11,7 +11,9 @@
 		<template #title-icon>
 			<CnIcon name="OfficeBuildingOutline" :size="20" />
 		</template>
-		<section class="contract-supplier-panel" data-testid="contract-supplier-panel">
+		<section
+			class="contract-supplier-panel"
+			data-testid="contract-supplier-panel">
 			<NcLoadingIcon
 				v-if="loading"
 				:size="32"
@@ -139,7 +141,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/vendor-product-master-data/spec.md#requirement-a-contract-shows-its-supplier-through-the-service-it-is-for-req-clr-014
 		 */
 		supplierRoute() {
-			return { name: 'OrganisatieDetail', params: { id: String(this.supplier?.id ?? '') } }
+			return {
+				name: 'OrganisatieDetail',
+				params: { id: String(this.supplier?.id ?? '') },
+			}
 		},
 
 		/**
@@ -151,7 +156,10 @@ export default {
 		emptyLabel() {
 			return this.hasService
 				? t('stackiq', 'The service of this contract names no supplier.')
-				: t('stackiq', 'This contract names no service, so its supplier is not known.')
+				: t(
+						'stackiq',
+						'This contract names no service, so its supplier is not known.',
+					)
 		},
 	},
 
@@ -178,7 +186,10 @@ export default {
 				if (!this.objectId) {
 					return
 				}
-				const contract = await this.fetchObject(this.schema, String(this.objectId))
+				const contract = await this.fetchObject(
+					this.schema,
+					String(this.objectId),
+				)
 				const serviceId = referenceId(contract.service)
 				if (serviceId === '') {
 					return
@@ -190,8 +201,14 @@ export default {
 				if (providerId === '') {
 					return
 				}
-				const provider = await this.fetchObject(this.organisationSchema, providerId)
-				this.supplier = { id: providerId, name: provider.name || provider.title || providerId }
+				const provider = await this.fetchObject(
+					this.organisationSchema,
+					providerId,
+				)
+				this.supplier = {
+					id: providerId,
+					name: provider.name || provider.title || providerId,
+				}
 			} catch {
 				this.error = true
 			} finally {

@@ -69,18 +69,30 @@
 					:title="t('stackiq', 'Register score')"
 					:count="report.summary.score ?? 0"
 					:countLabel="
-						n('stackiq', 'of 100, against {count} rule', 'of 100, against {count} rules', report.summary.ruleCount || 0, {
-							count: report.summary.ruleCount,
-						})
+						n(
+							'stackiq',
+							'of 100, against {count} rule',
+							'of 100, against {count} rules',
+							report.summary.ruleCount || 0,
+							{
+								count: report.summary.ruleCount,
+							},
+						)
 					"
 					showZeroCount />
 				<CnStatsBlock
 					:title="t('stackiq', 'Average completeness')"
 					:count="report.summary.completeness ?? 0"
 					:countLabel="
-						n('stackiq', '% of {count} application in use', '% of {count} applications in use', report.summary.entries || 0, {
-							count: report.summary.entries,
-						})
+						n(
+							'stackiq',
+							'% of {count} application in use',
+							'% of {count} applications in use',
+							report.summary.entries || 0,
+							{
+								count: report.summary.entries,
+							},
+						)
 					"
 					showZeroCount />
 				<CnStatsBlock

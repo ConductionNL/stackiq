@@ -7,10 +7,20 @@
 	     run reads, and one button that brings every application's standards in line. -->
 	<NcSettingsSection
 		:name="t('stackiq', 'Update standards in bulk')"
-		:description="t('stackiq', 'Brings the standards of every application in line with their compliance claims in one run')"
+		:description="
+			t(
+				'stackiq',
+				'Brings the standards of every application in line with their compliance claims in one run',
+			)
+		"
 		data-testid="stackiq-standards-bulk-update">
 		<p v-if="!configured && !loading" class="standards-bulk-update__empty">
-			{{ t('stackiq', 'The catalogue register is not configured yet, so there is nothing to update.') }}
+			{{
+				t(
+					'stackiq',
+					'The catalogue register is not configured yet, so there is nothing to update.',
+				)
+			}}
 		</p>
 		<dl v-else class="standards-bulk-update__facts">
 			<dt>{{ t('stackiq', 'Compliance claims') }}</dt>
@@ -100,7 +110,11 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		complianceRow() {
-			return (this.store.formattedStatistics || []).find((row) => row.type === 'Compliancy') || null
+			return (
+				(this.store.formattedStatistics || []).find(
+					(row) => row.type === 'Compliancy',
+				) || null
+			)
 		},
 
 		/**
@@ -110,7 +124,9 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		configured() {
-			return this.complianceRow !== null && this.complianceRow.configured === true
+			return (
+				this.complianceRow !== null && this.complianceRow.configured === true
+			)
 		},
 
 		/**
@@ -164,7 +180,10 @@ export default defineComponent({
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 	 */
 	mounted() {
-		if (!this.loading && !(this.store.statistics && this.store.statistics.timestamp)) {
+		if (
+			!this.loading
+			&& !(this.store.statistics && this.store.statistics.timestamp)
+		) {
 			this.refresh()
 		}
 		this.loadOverdue()
@@ -193,7 +212,9 @@ export default defineComponent({
 		async loadOverdue() {
 			this.overdueLoading = true
 			try {
-				const { data } = await axios.get(generateUrl('/apps/stackiq/api/standards/overdue'))
+				const { data } = await axios.get(
+					generateUrl('/apps/stackiq/api/standards/overdue'),
+				)
 				this.overdue = data?.overdue ?? null
 			} catch {
 				this.overdue = null

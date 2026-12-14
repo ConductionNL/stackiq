@@ -4,14 +4,30 @@
 // The read-only step flow of a business process (REQ-BPM-004).
 
 import { describe, expect, it } from 'vitest'
-import { buildStepFlow, orderSteps, stepNeedsAttention } from '../../src/utils/processStepFlow.js'
+import {
+	buildStepFlow,
+	orderSteps,
+	stepNeedsAttention,
+} from '../../src/utils/processStepFlow.js'
 
-const step = (id, position, extra = {}) => ({ id, name: 'Step ' + id, position, ...extra })
+const step = (id, position, extra = {}) => ({
+	id,
+	name: 'Step ' + id,
+	position,
+	...extra,
+})
 
 describe('processStepFlow', () => {
 	it('runs edges in position order when no step names what it follows', () => {
-		const { edges, nodes } = buildStepFlow([step('c', 3), step('a', 1), step('b', 2)])
-		expect(edges.map((edge) => [edge.source, edge.target])).toEqual([['a', 'b'], ['b', 'c']])
+		const { edges, nodes } = buildStepFlow([
+			step('c', 3),
+			step('a', 1),
+			step('b', 2),
+		])
+		expect(edges.map((edge) => [edge.source, edge.target])).toEqual([
+			['a', 'b'],
+			['b', 'c'],
+		])
 		expect(nodes.map((node) => node.id)).toEqual(['a', 'b', 'c'])
 		const x = nodes.map((node) => node.position.x)
 		expect(x[0]).toBeLessThan(x[1])
@@ -25,12 +41,23 @@ describe('processStepFlow', () => {
 			step('check-b', 2, { follows: ['intake'] }),
 			step('decide', 3, { follows: ['check-a', 'check-b'] }),
 		])
-		expect(edges.filter((edge) => edge.target === 'decide').map((edge) => edge.source)).toEqual(['check-a', 'check-b'])
-		expect(edges.filter((edge) => edge.target === 'check-a').map((edge) => edge.source)).toEqual(['intake'])
+		expect(
+			edges
+				.filter((edge) => edge.target === 'decide')
+				.map((edge) => edge.source),
+		).toEqual(['check-a', 'check-b'])
+		expect(
+			edges
+				.filter((edge) => edge.target === 'check-a')
+				.map((edge) => edge.source),
+		).toEqual(['intake'])
 	})
 
 	it('ignores a follows entry that is not a step of this process', () => {
-		const { edges } = buildStepFlow([step('a', 1), step('b', 2, { follows: ['elsewhere'] })])
+		const { edges } = buildStepFlow([
+			step('a', 1),
+			step('b', 2, { follows: ['elsewhere'] }),
+		])
 		expect(edges.map((edge) => [edge.source, edge.target])).toEqual([['a', 'b']])
 	})
 
@@ -43,14 +70,30 @@ describe('processStepFlow', () => {
 			],
 			{ u1: 'TOPdesk', u2: 'Zaaksysteem' },
 		)
-		expect(nodes.map((node) => node.data.needsAttention)).toEqual([true, true, false])
+		expect(nodes.map((node) => node.data.needsAttention)).toEqual([
+			true,
+			true,
+			false,
+		])
 		expect(nodes[0].data.applications).toEqual(['TOPdesk', 'Zaaksysteem'])
-		expect(nodes[2].data).toMatchObject({ stepType: 'task', riskLevel: 'medium', complianceCheck: 'compliant' })
+		expect(nodes[2].data).toMatchObject({
+			stepType: 'task',
+			riskLevel: 'medium',
+			complianceCheck: 'compliant',
+		})
 	})
 
 	it('orders steps of the same position by name and drops ones without an id', () => {
-		expect(orderSteps([step('b', 1, { name: 'Zeta' }), step('a', 1, { name: 'Alpha' }), { name: 'no id', position: 0 }]).map((s) => s.id)).toEqual(['a', 'b'])
-		expect(stepNeedsAttention({ riskLevel: 'low', complianceCheck: 'not checked' })).toBe(false)
+		expect(
+			orderSteps([
+				step('b', 1, { name: 'Zeta' }),
+				step('a', 1, { name: 'Alpha' }),
+				{ name: 'no id', position: 0 },
+			]).map((s) => s.id),
+		).toEqual(['a', 'b'])
+		expect(
+			stepNeedsAttention({ riskLevel: 'low', complianceCheck: 'not checked' }),
+		).toBe(false)
 		expect(buildStepFlow([])).toEqual({ nodes: [], edges: [] })
 	})
 })

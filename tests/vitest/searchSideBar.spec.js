@@ -31,13 +31,26 @@ vi.mock('vue', async (importOriginal) => {
 vi.mock('@nextcloud/vue', async (importOriginal) => {
 	const actual = await importOriginal()
 	const { defineComponent, h } = await import('vue')
-	const slotted = (name, tag) => defineComponent({
-		name,
-		props: { name: { type: String, default: '' }, subname: { type: String, default: '' } },
-		setup(props, { slots }) {
-			return () => h(tag, { class: name, 'data-name': props.name, 'data-subname': props.subname }, slots.default ? slots.default() : [])
-		},
-	})
+	const slotted = (name, tag) =>
+		defineComponent({
+			name,
+			props: {
+				name: { type: String, default: '' },
+				subname: { type: String, default: '' },
+			},
+			setup(props, { slots }) {
+				return () =>
+					h(
+						tag,
+						{
+							class: name,
+							'data-name': props.name,
+							'data-subname': props.subname,
+						},
+						slots.default ? slots.default() : [],
+					)
+			},
+		})
 	return {
 		...actual,
 		NcAppSidebar: slotted('NcAppSidebar', 'aside'),
@@ -106,10 +119,15 @@ describe('SearchSideBar', () => {
 	it('renders a switch per catalogus and publication type, with a fallback title', () => {
 		catalogiStore.catalogiList = [{ id: 1, title: 'Cat' }, { id: 2 }]
 		metadataStore.metaDataList = [{ id: 7, title: 'Type' }]
-		const wrapper = mount(SearchSideBar, { props: { search: '', metadata: {}, catalogi: {} } })
+		const wrapper = mount(SearchSideBar, {
+			props: { search: '', metadata: {}, catalogi: {} },
+		})
 
-		expect(wrapper.findAll('.NcAppSidebarTab').map((tab) => tab.attributes('data-name')))
-			.toEqual(['Zoeken', 'Catalogi', 'Publicatie typen'])
+		expect(
+			wrapper
+				.findAll('.NcAppSidebarTab')
+				.map((tab) => tab.attributes('data-name')),
+		).toEqual(['Zoeken', 'Catalogi', 'Publicatie typen'])
 		const text = wrapper.text()
 		expect(text).toContain('Cat')
 		expect(text).toContain('Geen titel')

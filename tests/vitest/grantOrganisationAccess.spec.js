@@ -10,7 +10,10 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { extractUserId, removeMember } from '../../src/modals/grantOrganisationAccess.js'
+import {
+	extractUserId,
+	removeMember,
+} from '../../src/modals/grantOrganisationAccess.js'
 
 describe('grantOrganisationAccess.extractUserId', () => {
 	it('extracts the id from an { id } shaped selection', () => {

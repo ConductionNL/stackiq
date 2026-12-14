@@ -54,7 +54,9 @@ export function relationId(value) {
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-004-a-scenario-shall-move-through-a-declared-lifecycle-and-an-adopted-scenario-shall-be-applied-to-the-landscape
  */
 function relationIds(values) {
-	return (Array.isArray(values) ? values : []).map(relationId).filter((id) => id !== null)
+	return (Array.isArray(values) ? values : [])
+		.map(relationId)
+		.filter((id) => id !== null)
 }
 
 /**
@@ -91,8 +93,14 @@ export function effectiveDate(change, scenario) {
  */
 export function orderChanges(changes, scenario) {
 	return (changes || [])
-		.map((change, index) => ({ change, index, date: effectiveDate(change, scenario) || '￿' }))
-		.sort((a, b) => (a.date === b.date ? a.index - b.index : (a.date < b.date ? -1 : 1)))
+		.map((change, index) => ({
+			change,
+			index,
+			date: effectiveDate(change, scenario) || '￿',
+		}))
+		.sort((a, b) =>
+			a.date === b.date ? a.index - b.index : a.date < b.date ? -1 : 1,
+		)
 		.map((entry) => entry.change)
 }
 
@@ -144,7 +152,9 @@ export function changeFields(change, scenario) {
 	}
 	if (change?.action === ACTIONS.REPLACE) {
 		if (!usage || !module) {
-			throw new Error('A replacement needs the application in use and its successor.')
+			throw new Error(
+				'A replacement needs the application in use and its successor.',
+			)
 		}
 		return { plannedReplacement: module, plannedReplacementDate: date }
 	}
@@ -167,10 +177,17 @@ export function changeFields(change, scenario) {
  * @return {Promise<{applied: string[], skipped: string[], failed: ({change: object, message: string}|null), appliedAt: (string|null)}>}
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-004-a-scenario-shall-move-through-a-declared-lifecycle-and-an-adopted-scenario-shall-be-applied-to-the-landscape
  */
-export async function applyScenario({ scenario, changes, objects, now = () => new Date() }) {
+export async function applyScenario({
+	scenario,
+	changes,
+	objects,
+	now = () => new Date(),
+}) {
 	const result = { applied: [], skipped: [], failed: null, appliedAt: null }
 	if (!canApply(scenario)) {
-		throw new Error('Only an adopted scenario that was not applied before can be applied.')
+		throw new Error(
+			'Only an adopted scenario that was not applied before can be applied.',
+		)
 	}
 
 	for (const change of orderChanges(changes, scenario)) {
@@ -181,7 +198,10 @@ export async function applyScenario({ scenario, changes, objects, now = () => ne
 		}
 		try {
 			const usageId = await writeUsage(change, scenario, objects)
-			const saved = await objects.save('scenarioChange', { ...writable(change), appliedTo: usageId })
+			const saved = await objects.save('scenarioChange', {
+				...writable(change),
+				appliedTo: usageId,
+			})
 			if (!saved) {
 				throw new Error('The change could not be marked as applied.')
 			}
@@ -193,9 +213,15 @@ export async function applyScenario({ scenario, changes, objects, now = () => ne
 	}
 
 	const appliedAt = now().toISOString()
-	const saved = await objects.save('scenario', { ...writable(scenario), appliedAt })
+	const saved = await objects.save('scenario', {
+		...writable(scenario),
+		appliedAt,
+	})
 	if (!saved) {
-		result.failed = { change: null, message: 'The scenario could not be marked as applied.' }
+		result.failed = {
+			change: null,
+			message: 'The scenario could not be marked as applied.',
+		}
 		return result
 	}
 	result.appliedAt = appliedAt
@@ -221,7 +247,9 @@ async function writeUsage(change, scenario, objects) {
 	if (!usage) {
 		throw new Error('The application in use could not be read.')
 	}
-	const id = relationId(await objects.save('usage', { ...writable(usage), ...fields }))
+	const id = relationId(
+		await objects.save('usage', { ...writable(usage), ...fields }),
+	)
 	if (!id) {
 		throw new Error('The application in use could not be written.')
 	}

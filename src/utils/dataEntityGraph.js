@@ -18,10 +18,21 @@ import { generateUrl } from '@nextcloud/router'
 import { isImported, uuidOf } from '../store/modules/architectureView.js'
 
 /** The relation types a data model draws. */
-export const DATA_RELATION_TYPES = Object.freeze(['Association', 'Aggregation', 'Composition', 'Specialization'])
+export const DATA_RELATION_TYPES = Object.freeze([
+	'Association',
+	'Aggregation',
+	'Composition',
+	'Specialization',
+])
 
 /** The data types an attribute can take, in the order the editor offers them. */
-export const ATTRIBUTE_DATA_TYPES = Object.freeze(['text', 'number', 'date', 'boolean', 'reference'])
+export const ATTRIBUTE_DATA_TYPES = Object.freeze([
+	'text',
+	'number',
+	'date',
+	'boolean',
+	'reference',
+])
 
 /** The cardinalities a drawn relation's ends can take. */
 export const CARDINALITIES = Object.freeze(['0..1', '1', '0..*', '1..*'])
@@ -70,7 +81,10 @@ export function edgeLabel(relation, t) {
 		return name
 	}
 
-	const cardinalities = t('stackiq', '{from} to {to}', { from: from || '?', to: to || '?' })
+	const cardinalities = t('stackiq', '{from} to {to}', {
+		from: from || '?',
+		to: to || '?',
+	})
 	return name ? `${name}, ${cardinalities}` : cardinalities
 }
 
@@ -90,8 +104,12 @@ export function entityRelations(identifier, asSource, asTarget) {
 	const out = []
 	for (const relation of [...asSource, ...asTarget]) {
 		if (!isDataRelation(relation)) continue
-		if (relation.source !== identifier && relation.target !== identifier) continue
-		const key = uuidOf(relation) ?? relation.identifier ?? `${relation.source}|${relation.type}|${relation.target}`
+		if (relation.source !== identifier && relation.target !== identifier)
+			continue
+		const key =
+			uuidOf(relation)
+			?? relation.identifier
+			?? `${relation.source}|${relation.type}|${relation.target}`
 		if (seen.has(key)) continue
 		seen.add(key)
 		out.push(relation)
@@ -111,7 +129,8 @@ export function entityRelations(identifier, asSource, asTarget) {
 export function neighbourIdentifiers(identifier, relations) {
 	const out = []
 	for (const relation of relations) {
-		const other = relation.source === identifier ? relation.target : relation.source
+		const other =
+			relation.source === identifier ? relation.target : relation.source
 		if (other && other !== identifier && !out.includes(other)) {
 			out.push(other)
 		}
@@ -135,10 +154,21 @@ export function neighbourIdentifiers(identifier, relations) {
  */
 export function buildEntityGraph(entity, relations, neighbours, t) {
 	const identifier = entity.identifier
-	const nodes = [{ id: identifier, label: entity.name || identifier, isRoot: true, uuid: uuidOf(entity) }]
+	const nodes = [
+		{
+			id: identifier,
+			label: entity.name || identifier,
+			isRoot: true,
+			uuid: uuidOf(entity),
+		},
+	]
 	for (const other of neighbourIdentifiers(identifier, relations)) {
 		const element = neighbours.get(other) ?? null
-		nodes.push({ id: other, label: element?.name || other, uuid: element ? uuidOf(element) : null })
+		nodes.push({
+			id: other,
+			label: element?.name || other,
+			uuid: element ? uuidOf(element) : null,
+		})
 	}
 
 	const edges = []
@@ -147,7 +177,8 @@ export function buildEntityGraph(entity, relations, neighbours, t) {
 		const label = edgeLabel(relation, t)
 		const outgoing = relation.source === identifier
 		const other = outgoing ? relation.target : relation.source
-		const element = other === identifier ? entity : (neighbours.get(other) ?? null)
+		const element =
+			other === identifier ? entity : (neighbours.get(other) ?? null)
 		edges.push({
 			id: uuidOf(relation) ?? relation.identifier,
 			source: relation.source,
@@ -204,7 +235,9 @@ export function attributesToSave(attributes) {
 		.map((attribute) => {
 			const out = {
 				name: (attribute.name ?? '').trim(),
-				dataType: ATTRIBUTE_DATA_TYPES.includes(attribute.dataType) ? attribute.dataType : 'text',
+				dataType: ATTRIBUTE_DATA_TYPES.includes(attribute.dataType)
+					? attribute.dataType
+					: 'text',
 				isKey: attribute.isKey === true,
 			}
 			const description = (attribute.description ?? '').trim()
@@ -213,7 +246,11 @@ export function attributesToSave(attributes) {
 		})
 		.filter((attribute) => attribute.name !== '')
 	return sortedAttributes({ attributes: kept }).map((attribute) => {
-		const out = { name: attribute.name, dataType: attribute.dataType, isKey: attribute.isKey }
+		const out = {
+			name: attribute.name,
+			dataType: attribute.dataType,
+			isKey: attribute.isKey,
+		}
 		if (attribute.description) out.description = attribute.description
 		return out
 	})
@@ -243,11 +280,13 @@ export function isOwnEntity(entity) {
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
  */
 export function createDataEntityApi({ http, register }) {
-	const url = (schema, id = null) => generateUrl(
-		`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`
-		+ (id ? `/${encodeURIComponent(id)}` : ''),
-	)
-	const list = async (schema, params) => resultsOf((await http.get(url(schema), { params })).data)
+	const url = (schema, id = null) =>
+		generateUrl(
+			`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`
+				+ (id ? `/${encodeURIComponent(id)}` : ''),
+		)
+	const list = async (schema, params) =>
+		resultsOf((await http.get(url(schema), { params })).data)
 
 	return {
 		/**
@@ -281,7 +320,9 @@ export function createDataEntityApi({ http, register }) {
 			])
 			return {
 				relations: entityRelations(identifier, asSource, asTarget),
-				limited: asSource.length >= RELATION_LIMIT || asTarget.length >= RELATION_LIMIT,
+				limited:
+					asSource.length >= RELATION_LIMIT
+					|| asTarget.length >= RELATION_LIMIT,
 			}
 		},
 
@@ -295,14 +336,19 @@ export function createDataEntityApi({ http, register }) {
 		 */
 		async loadElements(identifiers) {
 			const found = new Map()
-			await Promise.all(identifiers.map(async (identifier) => {
-				try {
-					const [element] = await list('element', { identifier, _limit: 1 })
-					if (element) found.set(identifier, element)
-				} catch {
-					// Unreadable: the node keeps its identifier as label.
-				}
-			}))
+			await Promise.all(
+				identifiers.map(async (identifier) => {
+					try {
+						const [element] = await list('element', {
+							identifier,
+							_limit: 1,
+						})
+						if (element) found.set(identifier, element)
+					} catch {
+						// Unreadable: the node keeps its identifier as label.
+					}
+				}),
+			)
 			return found
 		},
 
@@ -324,7 +370,9 @@ export function createDataEntityApi({ http, register }) {
 
 			const body = {
 				...entity,
-				properties: Array.isArray(entity.properties) ? entity.properties : [],
+				properties: Array.isArray(entity.properties)
+					? entity.properties
+					: [],
 				attributes: attributesToSave(attributes),
 			}
 			delete body['@self']

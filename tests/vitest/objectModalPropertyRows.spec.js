@@ -61,21 +61,37 @@ describe('orderedPropertyRows', () => {
 					['z', 2, { order: 1 }],
 					['a', 3, { order: 2 }],
 				],
-				withoutOrder: [['y', 4, {}], ['c', 5, {}]],
+				withoutOrder: [
+					['y', 4, {}],
+					['c', 5, {}],
+				],
 			},
-			[['m', 6], ['d', 7]],
+			[
+				['m', 6],
+				['d', 7],
+			],
 		)
 
-		expect(rows).toEqual([['z', 2], ['a', 3], ['b', 1], ['c', 5], ['y', 4], ['d', 7], ['m', 6]])
+		expect(rows).toEqual([
+			['z', 2],
+			['a', 3],
+			['b', 1],
+			['c', 5],
+			['y', 4],
+			['d', 7],
+			['m', 6],
+		])
 	})
 
 	it('falls back to the basic rows when there is nothing to show', () => {
-		expect(orderedPropertyRows({ withOrder: [], withoutOrder: [] }, [])).toEqual([
-			['title', ''],
-			['description', ''],
-			['omschrijving', ''],
-			['category', ''],
-			['status', 'draft'],
-		])
+		expect(orderedPropertyRows({ withOrder: [], withoutOrder: [] }, [])).toEqual(
+			[
+				['title', ''],
+				['description', ''],
+				['omschrijving', ''],
+				['category', ''],
+				['status', 'draft'],
+			],
+		)
 	})
 })

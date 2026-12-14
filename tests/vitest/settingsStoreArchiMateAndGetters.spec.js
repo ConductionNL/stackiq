@@ -13,7 +13,10 @@
 
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetSharedReads, useSettingsStore } from '../../src/store/modules/settings.js'
+import {
+	forgetSharedReads,
+	useSettingsStore,
+} from '../../src/store/modules/settings.js'
 
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
@@ -62,7 +65,11 @@ describe('settings store getters and setters', () => {
 			loadingAmefSchemas: false,
 			isExportRunning: true,
 		})
-		store.settings.availableRegisters = [{ id: 1, title: 'Voorzieningen' }, { id: 2, name: 'amef' }, { id: 3 }]
+		store.settings.availableRegisters = [
+			{ id: 1, title: 'Voorzieningen' },
+			{ id: 2, name: 'amef' },
+			{ id: 3 },
+		]
 
 		expect(store.hasOpenRegisters).toBe(true)
 		expect(store.getIsAdmin).toBe(true)
@@ -89,7 +96,10 @@ describe('settings store getters and setters', () => {
 	})
 
 	it('loads the schemas of the chosen register, or none', () => {
-		store.settings.availableRegisters = [{ id: 1, schemas: [{ id: 10 }] }, { id: 2 }]
+		store.settings.availableRegisters = [
+			{ id: 1, schemas: [{ id: 10 }] },
+			{ id: 2 },
+		]
 
 		store.handleVoorzieningenRegisterChange({ value: '1' })
 		store.handleAmefRegisterChange({ value: '2' })
@@ -109,7 +119,9 @@ describe('settings store getters and setters', () => {
 
 		await expect(store.saveEmailSettings()).resolves.toBeUndefined()
 		expect(globalThis.fetch).toHaveBeenCalled()
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('Configuration saved successfully')
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'Configuration saved successfully',
+		)
 		expect(dialogs.showError).not.toHaveBeenCalled()
 	})
 })
@@ -132,7 +144,10 @@ describe('settings store ArchiMate import', () => {
 		const [url, options] = globalThis.fetch.mock.calls[0]
 		expect(url).toBe('/index.php/apps/stackiq/api/archimate/import')
 		expect(options.method).toBe('POST')
-		expect(options.headers).toEqual({ requesttoken: 'tok', 'X-Requested-With': 'XMLHttpRequest' })
+		expect(options.headers).toEqual({
+			requesttoken: 'tok',
+			'X-Requested-With': 'XMLHttpRequest',
+		})
 		expect(options.body.get('updateExisting')).toBe('true')
 		expect(options.body.get('deleteOrphaned')).toBe('false')
 		expect(options.body.get('preserveIds')).toBe('true')
@@ -140,25 +155,35 @@ describe('settings store ArchiMate import', () => {
 		expect(store.isImportRunning).toBe(true)
 		expect(store.importing).toBe(false)
 		expect(store.archimateStatus.import.status).toBe('running')
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('ArchiMate import started - monitoring progress...')
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'ArchiMate import started - monitoring progress...',
+		)
 	})
 
 	it('marks the import failed on a server error', async () => {
-		globalThis.fetch.mockImplementation(async (url) => (url.endsWith('/import') ? response({}, 500) : response({})))
+		globalThis.fetch.mockImplementation(async (url) =>
+			url.endsWith('/import') ? response({}, 500) : response({}),
+		)
 		store.selectedFile = new Blob(['x'])
 
 		store.importArchiMateFile()
-		await vi.waitFor(() => expect(store.archimateStatus.import.status).toBe('failed'))
+		await vi.waitFor(() =>
+			expect(store.archimateStatus.import.status).toBe('failed'),
+		)
 
 		expect(store.archimateStatus.import.error).toBe('Server error (500)')
 		expect(store.isImportRunning).toBe(false)
 		expect(store.statusPollingInterval).toBeNull()
-		expect(dialogs.showError).toHaveBeenCalledWith('Import failed: Server error. Please try with a smaller file or check server logs.')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Import failed: Server error. Please try with a smaller file or check server logs.',
+		)
 	})
 
 	it('marks the import failed on a network error but ignores an abort', async () => {
 		store.selectedFile = new Blob(['x'])
-		globalThis.fetch.mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+		globalThis.fetch.mockRejectedValueOnce(
+			Object.assign(new Error('aborted'), { name: 'AbortError' }),
+		)
 		store.importArchiMateFile()
 		await Promise.resolve()
 		await Promise.resolve()
@@ -166,14 +191,18 @@ describe('settings store ArchiMate import', () => {
 
 		globalThis.fetch.mockRejectedValueOnce(new Error('offline'))
 		store.importArchiMateFile()
-		await vi.waitFor(() => expect(store.archimateStatus.import.status).toBe('failed'))
+		await vi.waitFor(() =>
+			expect(store.archimateStatus.import.status).toBe('failed'),
+		)
 		expect(store.archimateStatus.import.error).toBe('offline')
 		expect(dialogs.showError).toHaveBeenCalledWith('Import failed: offline')
 	})
 
 	it('polls the status after half a second and every five seconds, and stops when nothing runs', async () => {
 		vi.useFakeTimers()
-		globalThis.fetch.mockResolvedValue(response({ success: true, status: { import: { status: 'running' } } }))
+		globalThis.fetch.mockResolvedValue(
+			response({ success: true, status: { import: { status: 'running' } } }),
+		)
 
 		store.startStatusPolling()
 		const first = store.statusPollingInterval
@@ -181,10 +210,15 @@ describe('settings store ArchiMate import', () => {
 		expect(store.statusPollingInterval).not.toBe(first)
 
 		await vi.advanceTimersByTimeAsync(500)
-		expect(globalThis.fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/archimate/status', undefined)
+		expect(globalThis.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/stackiq/api/archimate/status',
+			undefined,
+		)
 		expect(store.isImportRunning).toBe(true)
 
-		globalThis.fetch.mockResolvedValue(response({ success: true, status: { import: { status: 'done' } } }))
+		globalThis.fetch.mockResolvedValue(
+			response({ success: true, status: { import: { status: 'done' } } }),
+		)
 		await vi.advanceTimersByTimeAsync(5000)
 		expect(store.isImportRunning).toBe(false)
 		expect(store.statusPollingInterval).toBeNull()

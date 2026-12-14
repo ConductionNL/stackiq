@@ -18,7 +18,9 @@ import { generateUrl } from '@nextcloud/router'
  * @spec openspec/changes/mail-template-editor-saves/specs/email-delivery/spec.md#requirement-an-administrator-edits-and-saves-a-mail-template-req-010
  */
 export function templateUrl(templateName) {
-	return generateUrl('/apps/stackiq/api/email/templates/' + encodeURIComponent(templateName))
+	return generateUrl(
+		'/apps/stackiq/api/email/templates/' + encodeURIComponent(templateName),
+	)
 }
 
 /**
@@ -42,5 +44,10 @@ export function messageOf(error, fallback) {
  */
 export function isTransportUnset(emailSettings) {
 	const transport = emailSettings?.transportType
-	return transport === null || transport === undefined || transport === '' || transport === 'null'
+	return (
+		transport === null
+		|| transport === undefined
+		|| transport === ''
+		|| transport === 'null'
+	)
 }
