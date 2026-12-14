@@ -21,16 +21,19 @@ read access only to objects whose `status` property equals `approved`. The
 schema MUST NOT grant an unconditional `public` read rule.
 
 #### Scenario: An approved review is publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "approved"`
 - **WHEN** an unauthenticated client reads it (directly, or via the module/dienst aggregate endpoint)
 - **THEN** the review is returned
 
 #### Scenario: A pending review is not publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "pending"`
 - **WHEN** an unauthenticated client attempts to read it, either directly or via a list request
 - **THEN** the review is absent from list responses and a direct fetch returns not-found or forbidden
 
 #### Scenario: A rejected review is not publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "rejected"`
 - **WHEN** an unauthenticated client attempts to read it
 - **THEN** the review is absent from list responses and a direct fetch returns not-found or forbidden
@@ -64,11 +67,13 @@ limited to authenticated catalog-user groups (never `public`). `update` and
 MUST be restricted to catalog-admin groups only.
 
 #### Scenario: An authenticated catalog user can submit a review
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user in the `software-catalog-users` group
 - **WHEN** the user submits a review through `POST /api/reviews`
 - **THEN** the review is created with `status: "pending"`
 
 #### Scenario: An unauthenticated request cannot create a review
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** no active Nextcloud session
 - **WHEN** a request is made to `POST /api/reviews`
 - **THEN** the request is rejected (401/403) and no `beoordeeling` object is created
@@ -80,11 +85,13 @@ persisting, and MUST set `auteur` from the authenticated
 `IUserSession::getUser()` display name.
 
 #### Scenario: The stored review carries the authenticated user's name
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user "Jan Jansen" is authenticated
 - **WHEN** they submit a review with no `auteur` field in the payload
 - **THEN** the persisted object's `auteur` equals "Jan Jansen"
 
 #### Scenario: A client-supplied author is ignored
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user "Jan Jansen" is authenticated
 - **WHEN** they submit a review with `auteur: "Someone Else"` in the payload
 - **THEN** the persisted object's `auteur` equals "Jan Jansen", not "Someone Else"
@@ -124,6 +131,7 @@ Every review created through `ReviewService::submit()` MUST be created with
 explicit admin approval decision MAY transition it to `status: "approved"`.
 
 #### Scenario: A submission lands pending and is not yet public
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **WHEN** an authenticated user submits a valid review
 - **THEN** the stored object has `status: "pending"`
 - **AND** it is not returned to unauthenticated readers
