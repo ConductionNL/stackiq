@@ -37,6 +37,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\IntakeServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -138,7 +139,7 @@ class IntakeService implements IntakeServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 */
-	#[\Override]
+	#[Override]
 	public function submit(array $payload): array {
 		$validation = $this->validate(payload: $payload);
 		if ($validation !== null) {

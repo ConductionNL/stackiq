@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use DateTimeZone;
 use DomainException;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -29,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\AttestationAnswerServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OutOfBoundsException;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -120,7 +122,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function confirm(string $requestId, string $uid): array {
 		$this->objectService();
 		$request = $this->findRequest(requestId: $requestId);
@@ -158,7 +160,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function markCorrected(string $entrySchema, string $entryId, string $uid): int {
 		if ($uid === '' || $entryId === '' || array_key_exists($entrySchema, AttestationService::SCOPES) === false) {
 			return 0;
@@ -189,7 +191,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function markOverdue(): int {
 		$this->objectService();
 		$today  = $this->time->now()->format('Y-m-d');
@@ -221,7 +223,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function isChangedByHand(array $before, array $after): bool {
 		return self::changedByHand(before: $before, after: $after);
 	}//end isChangedByHand()
@@ -536,7 +538,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @return string
 	 */
 	private function now(): string {
-		return $this->time->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+		return $this->time->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 	}//end now()
 
 	/**

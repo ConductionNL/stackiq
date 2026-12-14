@@ -18,6 +18,7 @@ use DateTimeZone;
 use OCA\Stackiq\Service\Environment\AvailabilityDayWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -63,7 +64,7 @@ class AvailabilityRollupJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		$today = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format('Y-m-d');
 		try {

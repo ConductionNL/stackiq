@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -102,7 +103,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function processSpecificGebruik(ObjectEntity $gebruikObject): array {
 		$startTime = microtime(true);
 		$stats = [

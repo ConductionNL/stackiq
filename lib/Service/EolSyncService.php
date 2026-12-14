@@ -39,6 +39,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -85,7 +86,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
-	#[\Override]
+	#[Override]
 	public function getConfig(): array {
 		return $this->eolSyncSettings->getEolSyncConfig();
 	}//end getConfig()
@@ -103,7 +104,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
-	#[\Override]
+	#[Override]
 	public function updateConfig(array $data): array {
 		$result = $this->eolSyncSettings->updateEolSyncConfig($data);
 		$this->connectionReports?->eolSyncConfigSaved();
@@ -118,7 +119,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-the-feature-degrades-gracefully-when-the-feed-is-unavailable
 	 */
-	#[\Override]
+	#[Override]
 	public function getStatus(): array {
 		return $this->eolSyncSettings->getEolSyncStatus();
 	}//end getStatus()
@@ -153,7 +154,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * transaction whose steps all feed the single status array returned at the end; extracting
 	 * the middle steps would mean threading that accumulator through helpers for no real gain.
 	 */
-	#[\Override]
+	#[Override]
 	public function run(): array {
 		$config = $this->eolSyncSettings->getEolSyncConfig();
 

@@ -34,6 +34,7 @@ use OCA\Stackiq\Service\ProfileFieldMapper;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\User\Events\UserChangedEvent;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -79,7 +80,7 @@ class UserChangedContactSyncListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof UserChangedEvent === false) {
 			return;

@@ -38,6 +38,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -94,7 +95,7 @@ class ModuleVersionPublicationJob extends QueuedJob {
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		$moduleUuid = self::moduleOf(argument: $argument);
 		if ($moduleUuid === '') {

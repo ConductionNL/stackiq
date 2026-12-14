@@ -72,6 +72,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -148,7 +149,7 @@ class MigrateRegisterSlug implements IRepairStep {
 	 *  register-slug migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Rename Stackiq register slugs';
 	}//end getName()
@@ -164,7 +165,7 @@ class MigrateRegisterSlug implements IRepairStep {
 	 *  register-slug migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$existing = $this->existingSlugs();
 		$plan = $this->decisions->plan(map: self::SLUG_MAP, existing: $existing);

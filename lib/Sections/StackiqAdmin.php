@@ -20,6 +20,7 @@ namespace OCA\Stackiq\Sections;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\Settings\IIconSection;
+use Override;
 
 class StackiqAdmin implements IIconSection {
 
@@ -53,7 +54,7 @@ class StackiqAdmin implements IIconSection {
 	 *
 	 * @return string The icon URL
 	 */
-	#[\Override]
+	#[Override]
 	public function getIcon(): string {
 		// phpcs:ignore -- named parameters unsafe for Nextcloud core methods (param names vary by NC version)
 		return $this->urlGenerator->imagePath('stackiq', 'app-dark.svg');
@@ -64,7 +65,7 @@ class StackiqAdmin implements IIconSection {
 	 *
 	 * @return string The section ID
 	 */
-	#[\Override]
+	#[Override]
 	public function getID(): string {
 		return 'stackiq';
 	}//end getID()
@@ -74,7 +75,7 @@ class StackiqAdmin implements IIconSection {
 	 *
 	 * @return string The translated section name
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return $this->l10n->t('Stackiq');
 	}//end getName()
@@ -84,7 +85,7 @@ class StackiqAdmin implements IIconSection {
 	 *
 	 * @return int The priority value
 	 */
-	#[\Override]
+	#[Override]
 	public function getPriority(): int {
 		return 97;
 	}//end getPriority()

@@ -36,6 +36,7 @@ use OCA\Stackiq\Kernel\Contracts\LandscapeComparisonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OutOfBoundsException;
+use Override;
 
 /**
  * Builds today's landscape and the landscape on a date and returns their differences.
@@ -111,7 +112,7 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
 	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-003-an-information-manager-shall-write-a-scenario-of-additions-phase-outs-and-replacements
 	 */
-	#[\Override]
+	#[Override]
 	public function compare(string $organisationUuid, string $date='', string $scenarioId=''): array {
 		$today    = new DateTimeImmutable($this->time->now()->format('Y-m-d'));
 		$scenario = null;

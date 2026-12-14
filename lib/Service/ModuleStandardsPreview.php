@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use Override;
+
 /**
  * Counts what the standards bulk sync would change, saving nothing.
  *
@@ -44,7 +46,7 @@ class ModuleStandardsPreview extends ModuleComplianceService {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
-	#[\Override]
+	#[Override]
 	protected function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
 	}//end updateModuleStandards()
 }//end class

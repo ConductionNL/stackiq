@@ -36,6 +36,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -154,7 +155,7 @@ class RenameDutchCatalogValues implements IRepairStep {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Translate stored Dutch Stackiq enum values';
 	}//end getName()
@@ -168,7 +169,7 @@ class RenameDutchCatalogValues implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md#requirement-the-migration-is-non-destructive-and-idempotent
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$tables = $this->shardTables();
 		if ($tables === []) {

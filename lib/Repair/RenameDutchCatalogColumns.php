@@ -110,6 +110,7 @@ use OCP\DB\IPreparedStatement;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -307,7 +308,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Move catalog data from the Dutch columns to the English ones';
 	}//end getName()
@@ -321,7 +322,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$tables = $this->inScopeShardTables();
 		if ($tables === []) {

@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Service\Settings;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\ArchiMateImportControlInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -127,7 +128,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	 * @return array Clear operation result
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function clearArchiMateImportStatus(): array {
 		// The status lives only in the app config; ArchiMateService has no clear method.
 		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
@@ -150,7 +151,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	 * @deprecated Use cancelArchiMateImport() instead
 	 * @spec       openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function killArchiMateImport(): array {
 		// The import runs in a request, not a process this can kill: clear the status
 		// (cancelArchiMateImport() also stops a running import before its next batch).
@@ -177,7 +178,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/archimate-import-progress/spec.md#requirement-req-aip-002-an-admin-shall-be-able-to-cancel-a-running-import
 	 */
-	#[\Override]
+	#[Override]
 	public function cancelArchiMateImport(?string $operationId = null): array {
 		try {
 			// Get ArchiMateService from container to avoid circular dependency.
@@ -216,7 +217,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function clearArchiMateExportStatus(): void {
 		// The status lives only in the app config; ArchiMateService has no clear method.
 		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_export_status');

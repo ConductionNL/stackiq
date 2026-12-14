@@ -36,6 +36,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -88,7 +89,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	#[\Override]
+	#[Override]
 	public function isMaintenanceWindow(ObjectEntityInterface $object): bool {
 		$schemaId = $this->settingsService->getSchemaIdForObjectType('maintenanceWindow');
 		return $schemaId !== null && (string) $schemaId === (string) $object->getSchema();
@@ -109,7 +110,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	#[\Override]
+	#[Override]
 	public function recordRecipientsFor(string $uuid, string|int|null $register, string|int|null $schema): ?array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {

@@ -37,6 +37,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -1482,7 +1483,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function linkOrganisationEntity(string $organisatieUuid, string $entityUuid): string {
 		$run     = $this->linkRun(organisatieUuid: $organisatieUuid);
 		$outcome = $this->linkRefusal(run: $run, uuids: [$organisatieUuid, $entityUuid]);
@@ -1519,7 +1520,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function checkOrganisationLink(string $organisatieUuid, string $entityUuid): ?string {
 		return $this->linkRefusal(
 			run: $this->linkRun(organisatieUuid: $organisatieUuid),
@@ -2602,7 +2603,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Processing results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function processSpecificOrganization($organizationObject): array {
 		$startTime = microtime(true);
 		$stats = [
@@ -4143,7 +4144,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Comprehensive synchronization results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
 		$allResults = [
@@ -4245,7 +4246,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results with detailed logging information
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performScheduledSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4355,7 +4356,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results formatted for API response
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performManualSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4434,7 +4435,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Status information with error handling.
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getSyncStatusWithErrorHandling(int $minutesBack = 10): array {
 		try {
 			$status = $this->getSyncStatus(minutesBack: $minutesBack);

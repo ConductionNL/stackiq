@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Service\Federation;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\FederationConfigInterface;
 use OCP\IAppConfig;
+use Override;
 
 /**
  * Immutable view of the federation configuration.
@@ -171,7 +172,7 @@ class FederationConfig implements FederationConfigInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getSyncInterval(): int {
 		$value = $this->appConfig->getValueInt(AppIdentity::APP_ID, 'federation_sync_interval', 3600);
 		if ($value > 0) {

@@ -37,6 +37,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Mailer;
@@ -144,7 +145,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @throws \RuntimeException If the service is not available
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getObjectService(): ?\OCA\OpenRegister\Contract\ObjectServiceInterface {
 		return $this->catalogue->getObjectService();
 	}//end getObjectService()
@@ -159,7 +160,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return int|null
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getSchemaIdForObjectType(string $objectType): ?int {
 		return $this->catalogue->getSchemaIdForObjectType(objectType: $objectType);
 	}//end getSchemaIdForObjectType()
@@ -174,7 +175,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return int|null
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		return $this->catalogue->getRegisterIdForObjectType(objectType: $objectType);
 	}//end getRegisterIdForObjectType()
@@ -187,7 +188,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function clearConfigurationCache(): void {
 		$this->catalogue->clearConfigurationCache();
 	}//end clearConfigurationCache()
@@ -200,7 +201,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return int|null
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getVoorzieningenRegisterId(): ?int {
 		return $this->catalogue->getVoorzieningenRegisterId();
 	}//end getVoorzieningenRegisterId()
@@ -213,7 +214,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getVoorzieningenConfig(): array {
 		return $this->catalogue->getVoorzieningenConfig();
 	}//end getVoorzieningenConfig()
@@ -226,7 +227,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getAmefConfig(): array {
 		return $this->catalogue->getAmefConfig();
 	}//end getAmefConfig()
@@ -476,7 +477,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateSettings(array $data): array {
 		try {
 			// Update each setting in the configuration.
@@ -543,7 +544,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function autoConfigure(bool $force = false): array {
 		return $this->performConsolidatedAutoConfiguration(force: $force);
 	}//end autoConfigure()
@@ -782,7 +783,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return bool True if all object types have schemas configured
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function isFullyConfigured(): bool {
 		// Use contactpersoon instead of contact to match the actual schema naming.
 		$objectTypes = ['organization', 'contactPerson'];
@@ -803,7 +804,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Configuration status information
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getConfigurationStatus(): array {
 		return [
 			'organization' => $this->buildObjectTypeStatusEntry(objectType: 'organization'),
@@ -909,7 +910,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array The initialization results
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function initialize(?string $minOpenRegisterVersion = CatalogueLocator::MIN_OPENREGISTER_VERSION): array {
 		$startTime = microtime(true);
 		$results = [
@@ -1144,7 +1145,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $force is a simple re-import toggle
 	 * @spec                                        openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function loadSettings(bool $force = false): array {
 		$results = [];
 
@@ -1801,7 +1802,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Debug information
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getDebugInfo(): array {
 		$debugInfo = [];
 
@@ -1885,7 +1886,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Result of the test email
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function sendTestEmail(string $email, array $emailSettings = []): array {
 		// Validate email address first (business logic moved from controller).
 		if (empty($email) === true) {
@@ -2032,7 +2033,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Result of the connection test
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function testEmailConnection(array $emailSettings = []): array {
 		$this->logger->info(
 			'Stackiq: Starting email connection test',
@@ -2442,7 +2443,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @throws \RuntimeException If version retrieval fails.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getVersionInfo(): array {
 		try {
 			// Get the current app version.
@@ -2529,7 +2530,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array The force update results
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function forceUpdate(): array {
 		try {
 			$this->logger->info('SettingsService: Starting force update');
@@ -2618,7 +2619,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $resetConfiguration is a simple scope toggle
 	 * @spec                                        openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function resetAutoConfiguration(bool $resetConfiguration = false): array {
 		try {
 			$this->logger->info(
@@ -2692,7 +2693,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $forceImport is a simple re-import toggle
 	 * @spec                                        openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function manualImport(bool $forceImport = false): array {
 		try {
 			$this->logger->info(
@@ -2833,7 +2834,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $force is a simple re-import toggle
 	 * @spec                                        openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performConsolidatedAutoConfiguration(bool $force = false): array {
 		$this->logger->info(
 			'SettingsService: Starting consolidated auto-configuration',
@@ -3523,7 +3524,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array The ArchiMate status with object counts
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getArchiMateStatus(): array {
 		try {
 			// Get ArchiMateService from container to avoid circular dependency.
@@ -3705,7 +3706,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Complete settings data
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getAllSettings(): array {
 		try {
 			// Provide only lightweight settings data. Section-specific data is.
@@ -3770,7 +3771,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Statistics for all registers with object counts
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getObjectCountsStatistics(): array {
 		return $this->objectCounts()->statistics();
 	}//end getObjectCountsStatistics()
@@ -3785,7 +3786,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array ArchiMate configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getArchiMateConfig(): array {
 		try {
 			$config = $this->catalogue->getAmefConfig();
@@ -3819,7 +3820,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Result of the update operation
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateArchiMateConfig(array $config): array {
 		try {
 			$this->catalogue->setAmefConfig(config: $config);
@@ -3850,7 +3851,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Email configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getEmailConfigFocused(): array {
 		try {
 			// Redact before this leaves the process. getEmailSettings() returns the real
@@ -3888,7 +3889,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Result of the update operation
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateEmailConfig(array $config): array {
 		try {
 			// No isset($config) guard: it is a required, non-nullable parameter.
@@ -3925,7 +3926,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array AMEF configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getAmefConfigFocused(): array {
 		try {
 			$config = $this->catalogue->getAmefConfig();
@@ -3957,7 +3958,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Result of the update operation
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateAmefConfig(array $config): array {
 		try {
 			// Remove framework routing keys.
@@ -4089,7 +4090,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Voorzieningen configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getVoorzieningenConfigFocused(): array {
 		try {
 			$config = $this->catalogue->getVoorzieningenConfig();
@@ -4130,7 +4131,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateVoorzieningenConfig(array $config): array {
 		try {
 			$this->catalogue->setVoorzieningenConfig(config: array_merge($this->catalogue->getVoorzieningenConfig(), $config));
@@ -4161,7 +4162,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Object counts for all registers
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getObjectsCounts(): array {
 		try {
 			$counts = [
@@ -4194,7 +4195,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Full object statistics
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getObjectsStatistics(): array {
 		try {
 			$statistics = $this->getObjectCountsStatistics();
@@ -4224,7 +4225,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getCatalogLocation(): string {
 		return $this->config->getValueString($this->appName, 'catalog_location', '');
 	}//end getCatalogLocation()
@@ -4238,7 +4239,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function setCatalogLocation(string $location): void {
 		$this->config->setValueString($this->appName, 'catalog_location', $location);
 	}//end setCatalogLocation()
@@ -4256,7 +4257,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array Sync results with performance metrics
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function syncOrganisationsToVoorzieningenOptimized(array $options = []): array {
 		$startTime = microtime(true);
 		$batchSize = $options['batch_size'] ?? 500;

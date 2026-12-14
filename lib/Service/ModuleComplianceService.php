@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -107,7 +108,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function handleModuleComplianceUpdate(object $moduleObject): void {
 		$startTime = microtime(true);
 		$moduleId = $moduleObject->getId();
@@ -625,7 +626,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function bulkSyncModuleStandards(): array {
 		$startTime = microtime(true);
 

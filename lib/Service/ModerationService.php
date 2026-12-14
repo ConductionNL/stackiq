@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModerationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -116,7 +117,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-review-moderation-must-reuse-the-existing-moderation-queue-mechanism-not-a-second-one
 	 */
-	#[\Override]
+	#[Override]
 	public function listPending(string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		$target = $this->resolveTarget(type: $type);
@@ -170,7 +171,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-a-newly-submitted-review-must-require-moderation-approval-before-becoming-public
 	 */
-	#[\Override]
+	#[Override]
 	public function approve(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
@@ -206,7 +207,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-a-newly-submitted-review-must-require-moderation-approval-before-becoming-public
 	 */
-	#[\Override]
+	#[Override]
 	public function reject(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
