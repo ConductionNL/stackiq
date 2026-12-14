@@ -39,6 +39,8 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -87,6 +89,7 @@ class SetupController extends Controller {
 	 * @param IAppConfig      $appConfig       Records the demo-data decision.
 	 * @param LoggerInterface $logger          Records a failed import.
 	 * @param DemoDataServiceInterface $demoDataService Imports the shipped demo dataset.
+	 * @param ILockingProvider|null    $lockingProvider Serialises imports, so two clicks cannot run two.
 	 *
 	 * @return void
 	 */
@@ -95,6 +98,7 @@ class SetupController extends Controller {
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly DemoDataServiceInterface $demoDataService,
+		private readonly ?ILockingProvider $lockingProvider = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
@@ -209,7 +213,7 @@ class SetupController extends Controller {
 	 *
 	 * Admin-only by Nextcloud's default for an un-attributed method.
 	 *
-	 * @param string $actionId One of `install-demo-data` | `skip-demo-data`.
+	 * @param string $actionId One of `load-example-set` | `skip-example-set`, or the older `load-demo-data` | `install-demo-data` | `skip-demo-data`.
 	 *
 	 * @return JSONResponse `{ success, message }`.
 	 *
@@ -220,7 +224,10 @@ class SetupController extends Controller {
 		// `install-demo-data` is the id the step used before it asked WHICH
 		// dataset, and it still means "import the one this app ships". Kept so
 		// an older manifest, a runbook or a script that posts it keeps working.
-		if ($actionId === 'load-demo-data' || $actionId === 'install-demo-data') {
+		// `load-example-set` and `skip-example-set` are the ADR-042 ids every
+		// fleet app answers; `load-demo-data` and `skip-demo-data` are the ids
+		// this app used first and stay as aliases.
+		if ($actionId === 'load-example-set' || $actionId === 'load-demo-data' || $actionId === 'install-demo-data') {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
@@ -229,7 +236,7 @@ class SetupController extends Controller {
 		// 🔴 AND IT ANSWERS *BOTH* STEPS. The wizard now has a choice step and a
 		// run-action step; closing only the second leaves the first outstanding,
 		// and CnAppRoot opens the wizard while ANY optional step is outstanding.
-		if ($actionId === 'skip-demo-data') {
+		if ($actionId === 'skip-example-set' || $actionId === 'skip-demo-data') {
 			return $this->skipDataset();
 		}
 
@@ -340,10 +347,24 @@ class SetupController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function installDataset(string $picked): JSONResponse {
+		// 🔴 ONE IMPORT AT A TIME. Two concurrent imports write the same
+		// register and the second erases the first's record.
+		$lock = 'stackiq/setup/example-set';
+		try {
+			$this->lockingProvider?->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE, 'Stackiq example data');
+		} catch (LockedException) {
+			return new JSONResponse(
+				data: ['success' => false, 'message' => 'An example data import is already running.'],
+				statusCode: Http::STATUS_CONFLICT,
+			);
+		}
+
 		try {
 			$imported = $this->demoDataService->install();
 		} catch (\Throwable $e) {
 			return $this->installFailure(error: $e);
+		} finally {
+			$this->lockingProvider?->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		}
 
 		// Loading IS choosing the set, so the pick is recorded too.
