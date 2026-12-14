@@ -133,6 +133,7 @@ The selected facet values and active free-text query on the module/dienst index 
 The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pages SHALL present a facet filter panel listing the four GEMMA dimensions (referentiecomponent, standaard, applicatieservice, domein), each showing its available values with counts, using `@conduction/nextcloud-vue` components per ADR-012.
 
 #### Scenario: Facet panel renders alongside the existing index page toolbar
+@e2e tests/e2e/spec-coverage/gemma-faceted-search-ui.spec.ts
 
 - GIVEN a user navigates to the module index page
 - WHEN the page renders
@@ -148,6 +149,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 - AND no full browser page reload MUST occur
 
 #### Scenario: A facet dimension with zero available values is visibly disabled
+@e2e tests/e2e/spec-coverage/gemma-faceted-search-ui.spec.ts
 
 - GIVEN the currently filtered set has no objects linking to any `applicatieservice` value
 - WHEN the facet panel renders
