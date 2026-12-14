@@ -35,7 +35,8 @@
              ObjectSaveOptions, ...) that this app passes since openregister's
              contract migration. Until a hydra-gates release ships them, these are
              verbatim copies of openregister/lib/Contract/ and the
-             lib/Kernel/Contracts/Value/ subclasses the app names. -->
+             lib/Kernel/Contracts/Value/ subclasses the app names, plus the other openregister classes it
+             names (events, object requests) that no stub covered. -->
         <file name="tests/analysis-stubs/openregister/Contract/BulkBatchDefaults.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Contract/BulkSaveOptions.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Contract/LockRequest.php" preloadClasses="true" />
@@ -53,6 +54,15 @@
         <file name="tests/analysis-stubs/openregister/Contract/SavePolicy.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Contract/SearchOptions.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Contract/UnlockRequest.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Event/ObjectsMergedEvent.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Event/OrganisationPublicationRequestedEvent.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Notifications/Service/Notification/RecipientResolverInterface.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/MigrationPack/PackRevision.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/Object/MoveAddress.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/Object/ObjectMove.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/Object/ObjectStateRequest.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/Object/PermissionAsk.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Service/Organisation/NewOrganisation.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Value/BulkBatchDefaults.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Value/BulkSaveOptions.php" preloadClasses="true" />
         <file name="tests/analysis-stubs/openregister/Value/ObjectDeletion.php" preloadClasses="true" />

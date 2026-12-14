@@ -75,6 +75,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
 	 */
+	#[\Override]
 	public function resolve(ObjectEntity $object, array $context): array {
 		$moduleIds = self::applicationIds(data: (array) ($object->getObject() ?? []));
 		if ($moduleIds === []) {
