@@ -78,3 +78,26 @@ These answered 500 to a made-up id and now have their calls in
 
 OpenRegister throws its `DoesNotExistException` for an unknown id; both catch-alls
 now answer it as a missing record instead of a failed save.
+
+## stackiq-api-user-groups-depth.postman_collection.json
+
+Success-path depth for the three role-group setters (`generic`, `organization-admin`,
+`super-user` under `/api/settings/user-groups/`): remember the current list, an admin
+write echoes the stored list, a read returns it, a string instead of a list is a 400
+that changes nothing, and the remembered list is written back so the instance is left
+as found. Run locally 13 Dec 2026: 18 of 18 assertions pass; with the controller guard
+removed the three malformed-body calls answer 500 and go red.
+
+| Route | Was | Now |
+|---|---|---|
+| `POST /api/settings/user-groups/{generic,organization-admin,super-user}` with `groups` not a list | 500 (TypeError from the typed service, not caught by `catch (\Exception)`) | 400 `{"success":false,"message":"groups must be a list of group names"}` |
+
+The same collection also covers `POST /api/settings/sync/config` and
+`POST /api/settings/general/config` (stored and read back, restored at the end).
+Run locally 13 Dec 2026: 29 of 29 assertions pass; with the controller guards removed
+the four malformed-body calls go red.
+
+| Route | Was | Now |
+|---|---|---|
+| `POST /api/settings/sync/config` with `syncTimeWindow` text or a list | 200, stored `abc` or the text `Array` | 400 `syncTimeWindow must be a number` |
+| `POST /api/settings/general/config` with `catalogLocation` a list | 500 (TypeError) | 400 `catalogLocation must be a string` |
