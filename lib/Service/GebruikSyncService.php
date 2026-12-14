@@ -146,7 +146,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 					'app' => 'stackiq',
 					'gebruikId' => $gebruikUuid,
 					'stats' => $stats,
-					'processingTime' => $stats['duration'] . 's',
+					'processingTime' => (string) $stats['duration'] . 's',
 				]
 			);
 

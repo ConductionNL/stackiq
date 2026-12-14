@@ -950,7 +950,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 
 			$results['openRegister'] = true;
-			$results['timing']['openregister_check'] = round((microtime(true) - $checkStart) * 1000, 2) . 'ms';
+			$results['timing']['openregister_check'] = (string) round((microtime(true) - $checkStart) * 1000.0, 2) . 'ms';
 
 			$this->logger->info('SettingsService: OpenRegister is available');
 
@@ -984,7 +984,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				);
 			}//end try
 
-			$results['timing']['settings_load'] = round((microtime(true) - $loadStart) * 1000, 2) . 'ms';
+			$results['timing']['settings_load'] = (string) round((microtime(true) - $loadStart) * 1000.0, 2) . 'ms';
 
 			// Try auto-configuration after import if not already configured.
 			$autoConfigStart = microtime(true);
@@ -1035,7 +1035,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->logger->info('SettingsService: App is already fully configured');
 			}//end if
 
-			$results['timing']['auto_config'] = round((microtime(true) - $autoConfigStart) * 1000, 2) . 'ms';
+			$results['timing']['auto_config'] = (string) round((microtime(true) - $autoConfigStart) * 1000.0, 2) . 'ms';
 
 			// Final configuration status check.
 			$results['fullyConfigured'] = $this->isFullyConfigured();
@@ -1051,7 +1051,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				);
 			}
 
-			$results['timing']['total'] = round((microtime(true) - $startTime) * 1000, 2) . 'ms';
+			$results['timing']['total'] = (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms';
 
 			$this->logger->info(
 				'SettingsService: Initialization completed',
@@ -4462,7 +4462,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					);
 
 					$batchTime = microtime(true) - $batchStartTime;
-					$objectsPerSecond = count($batch) / $batchTime;
+					$objectsPerSecond = (float) count($batch) / $batchTime;
 
 					$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
 					$results['failed_count'] += $bulkResult['statistics']['errors'] ?? 0;

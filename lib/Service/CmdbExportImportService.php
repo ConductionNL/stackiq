@@ -3553,7 +3553,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			$engine = (new OpenRegisterInstance(container: $this->container))->build(class: $class);
 		}
 
-		if (self::isMappingEngine(engine: $engine) === true) {
+		if ($engine !== null && self::isMappingEngine(engine: $engine) === true) {
 			return $engine;
 		}
 

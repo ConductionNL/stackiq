@@ -383,13 +383,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				);
 			}
 
-			$processingTime = round(((microtime(true) - $startTime) * 1000), 2);
+			$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
 			$this->logger->info(
 				'ContactpersoonService: Successfully processed contactpersoon',
 				[
 					'contactId' => $contactId,
 					'username' => $username,
-					'processingTime' => $processingTime . 'ms',
+					'processingTime' => (string) $processingTime . 'ms',
 				]
 			);
 
@@ -403,7 +403,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 					'line' => $e->getLine(),
 					'trace' => $e->getTraceAsString(),
 					'objectId' => ($contactPersonObject->getId() ?? 'unknown'),
-					'processingTime' => round(((microtime(true) - $startTime) * 1000), 2) . 'ms',
+					'processingTime' => (string) round(((microtime(true) - $startTime) * 1000.0), 2) . 'ms',
 				]
 			);
 			throw $e;

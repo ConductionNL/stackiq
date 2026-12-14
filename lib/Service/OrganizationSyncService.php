@@ -435,7 +435,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function activeStatusCondition(IQueryBuilder $qb): IQueryFunction {
 		$statuses = $qb->createNamedParameter(self::ACTIVE_STATUSES, IQueryBuilder::PARAM_STR_ARRAY);
-		return $qb->createFunction('LOWER(o.status) IN (' . $statuses . ')');
+		return $qb->createFunction('LOWER(o.status) IN (' . (string) $statuses . ')');
 
 	}//end activeStatusCondition()
 
@@ -579,7 +579,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			->innerJoin('o', 'accounts_data', 'a', 'o.e_mailadres = a.value')
 			->where(
 				$qb->createFunction(
-					'(o.username IS NULL OR o.username = ' . $qb->createNamedParameter('') . ')'
+					'(o.username IS NULL OR o.username = ' . (string) $qb->createNamedParameter('') . ')'
 				)
 			)
 			->andWhere($qb->createFunction('o.organization IS NOT NULL'))
@@ -676,7 +676,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			->from($contactTableName, 'o')
 			->leftJoin('o', 'openregister_organisations', 'oo', 'oo.uuid = o.organization')
 			->where($qb->createFunction('o.username IS NOT NULL'))
-			->andWhere($qb->createFunction('o.username <> ' . $qb->createNamedParameter('')))
+			->andWhere($qb->createFunction('o.username <> ' . (string) $qb->createNamedParameter('')))
 			->andWhere($qb->createFunction('o.organization IS NOT NULL'))
 			->andWhere($qb->createFunction($jsonContainsCheck));
 
@@ -2360,7 +2360,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return $status + [
 			// Efficiency metrics.
-			'efficiencyImprovement' => $this->efficiencyImprovement(totalObjects: $totalObjects, objectsToProcess: $objectsToProcess) . '%',
+			'efficiencyImprovement' => ((string) $this->efficiencyImprovement(totalObjects: $totalObjects, objectsToProcess: $objectsToProcess)) . '%',
 			'processingReduction' => ($totalObjects - $objectsToProcess),
 
 			// Configuration.
@@ -2462,8 +2462,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function efficiencyImprovement(int $totalObjects, int $objectsToProcess): int|float {
 		if ($totalObjects > 0) {
-			$ratio = $objectsToProcess / $totalObjects;
-			return round(((1 - $ratio) * 100), 1);
+			$ratio = (float) $objectsToProcess / (float) $totalObjects;
+			return round(((1.0 - $ratio) * 100.0), 1);
 		}
 
 		return 0;
@@ -2702,7 +2702,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					'app' => 'stackiq',
 					'organizationId' => $organizationUuid,
 					'stats' => $stats,
-					'processingTime' => $stats['duration'] . 's',
+					'processingTime' => (string) $stats['duration'] . 's',
 				]
 			);
 

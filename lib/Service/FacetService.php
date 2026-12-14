@@ -281,7 +281,7 @@ class FacetService implements FacetServiceInterface {
 			excludeDimension: null
 		);
 
-		$processingTimeMs = round((microtime(true) - $startTime) * 1000, 2);
+		$processingTimeMs = round((microtime(true) - $startTime) * 1000.0, 2);
 
 		// `matchedObjectIds` — the RBAC/filter/search-scoped object id set this
 		// response's counts describe (proposal.md's Approach: "the RBAC-filtered

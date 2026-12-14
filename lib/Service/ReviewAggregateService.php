@@ -253,7 +253,7 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 			$sum += (float)($review['rating'] ?? 0);
 		}
 
-		return round($sum / $count, 2);
+		return round((float) $sum / (float) $count, 2);
 	}//end averageRating()
 
 	/**

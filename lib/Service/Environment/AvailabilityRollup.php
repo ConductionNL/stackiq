@@ -158,7 +158,7 @@ class AvailabilityRollup {
 
 		return [
 			'date'          => (string) ($closed['date'] ?? ''),
-			'uptimePercent' => round(100 * (1 - ($down / self::DAY_MINUTES)), 2),
+			'uptimePercent' => round(100.0 * (1.0 - ((float) $down / (float) self::DAY_MINUTES)), 2),
 			'downMinutes'   => $down,
 			'incidents'     => self::incidentsOn(date: (string) ($closed['date'] ?? ''), events: $incidents),
 			'basis'         => 'probe',

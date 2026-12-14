@@ -158,7 +158,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			);
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed module compliance update handling',
@@ -671,7 +671,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			}
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed bulk sync of module standards',

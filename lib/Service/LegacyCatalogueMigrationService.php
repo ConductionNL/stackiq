@@ -155,7 +155,8 @@ class LegacyCatalogueMigrationService {
 				$outcome = $writer->write(row: $row, consumer: $consumer);
 			}
 
-			$result[$outcome['outcome']]++;
+			$counter = (string) $outcome['outcome'];
+			$result[$counter] = ((int) $result[$counter]) + 1;
 			if ($outcome['outcome'] === 'skipped') {
 				$result['skippedRows'][] = ['row' => $row['row'], 'legacyId' => $row['legacyId'], 'reason' => $outcome['reason'], 'errors' => $row['errors']];
 			}

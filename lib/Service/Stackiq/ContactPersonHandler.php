@@ -247,7 +247,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		// Remove any remaining characters not allowed in Nextcloud usernames.
 		$lowered = preg_replace(pattern: '/[^a-z0-9._@\-]/', replacement: '', subject: $lowered);
 
-		return $lowered;
+		return $lowered ?? '';
 	}//end sanitizeEmailForUsername()
 
 	/**
@@ -601,7 +601,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 						'email' => $email,
 						'displayName' => $displayName,
 						'organizationUuid' => $organizationUuid,
-						'creationTime' => $creationTime . 's',
+						'creationTime' => (string) $creationTime . 's',
 					]
 				);
 
