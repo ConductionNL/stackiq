@@ -1807,6 +1807,13 @@ class SettingsController extends Controller {
 				$organization = $data['organization'] ?? null;
 			}
 
+			if ($organization !== null && is_string($organization) === false) {
+				return new JSONResponse(
+					['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+					Http::STATUS_BAD_REQUEST
+				);
+			}
+
 			$result = $this->archiMateService->exportToArchiMate($organization);
 
 			if ($result['success'] === false) {
