@@ -12,7 +12,8 @@ an `@newman exclude` reason: they were written for a developer container's
 paths and test OpenRegister's API, not stackiq's routes.
 
 Both collections here cover every route in `appinfo/routes.php` under `/api`
-(178 of 178, measured 7 Dec 2026). `00 setup` creates the non-admin user
+(178 of 178, measured 7 Dec 2026); the ten environment routes added after that
+measure are in `stackiq-api-environments.postman_collection.json`. `00 setup` creates the non-admin user
 `newman-reach-user` and an app password per user; `99 teardown` revokes them.
 Basic auth with the login password costs a slow password hash per request, an
 app password does not, which keeps the requests inside the request budget
@@ -64,6 +65,31 @@ without an assertion 401, another audience 403, no or blank `usageId` 400, an
 unknown usage 404. Each 401/404 registers a brute-force attempt for the route
 (5 per run); more than 10 within the window answer 429, so reset with
 `occ security:bruteforce:reset 127.0.0.1` before re-running locally.
+
+## stackiq-api-environments.postman_collection.json
+
+The ten environment routes that came after the 7 Dec measure: the staff groups
+(`/api/settings/environment-staff-groups`), release plans
+(`/api/environments/release-plans/{release}`), the self-hosted report and its
+token, the feed set-up (`/api/environments/feed`), the staff summary and the
+health read (`/api/environments/{id}/health`). Per route:
+
+- the admin answer: the body shape of the reads (staff groups, release plan
+  counts, feed status, summary), and the error path of every write (a groups
+  value that is no list or names an unknown group, a window that is no object or
+  has no environments, a feed set-up without a kind, a report token or health
+  read for an unknown environment, a health period outside 1..366).
+- the non-admin answer: 403 on the admin-only and staff-only routes, the 404 of
+  an unreadable environment on the health read, and 403 for planning a complete
+  window (the role check runs after the input check, so the body is valid).
+- the anonymous refusal (401, no data). The public report route gets one
+  anonymous call without a token (401 `Unknown report token`): it is
+  brute-force protected.
+
+Nothing is stored: every write call is refused before it saves. Measured on NC34
+(sqlite) with openregister main, 14 Dec 2026: 36 requests, 69 assertions, green
+twice; red under each of four mutants (summary staff check off, report-token
+staff check inverted, window type check off, health period bound raised).
 
 ## Bugs found and fixed (clean NC34 + PG16, 7 Dec 2026)
 
