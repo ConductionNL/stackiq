@@ -58,6 +58,13 @@ require_once __DIR__ . '/../vendor/autoload.php';
 // RESOLVABLE, not who registered first. Appending a fallback autoloader does
 // NOT work: spl_autoload_register appends relative to registration order, and
 // that order across independently loaded apps is what nobody controls.
+// OpenRegister main's ObjectServiceInterface, as bootstrap-unit.php loads it: hydra-gates still ships the
+// release's copy, which predates the value-object signatures. Loaded first so the hydra-gates loop below
+// skips it, and kept out of the stub glob further down, which would otherwise declare it a second time.
+if (interface_exists('\\OCA\\OpenRegister\\Contract\\ObjectServiceInterface') === false) {
+	require_once __DIR__ . '/Stubs/Contract/ObjectServiceInterface.php';
+}
+
 foreach (['ObjectEntityInterface', 'ObjectServiceInterface'] as $contract) {
 	if (interface_exists('\\OCA\\OpenRegister\\Contract\\' . $contract) === false) {
 		$shipped = __DIR__ . '/../vendor/conduction/hydra-gates/hydra-gates/contracts/' . $contract . '.php';
@@ -77,6 +84,11 @@ foreach (['ObjectEntityInterface', 'ObjectServiceInterface'] as $contract) {
 // OpenRegister classes in any deployment whose vendor/ retains dev autoload
 // entries (breaking every OR-backed app, see PR #232 / issue #230).
 foreach (glob(__DIR__ . '/Stubs/{,**/}*.php', GLOB_BRACE) ?: [] as $stub) {
+	if (str_starts_with($stub, __DIR__ . '/Stubs/Contract/') === true) {
+		// Loaded above, only when the interface was not declared yet.
+		continue;
+	}
+
 	require_once $stub;
 }
 
