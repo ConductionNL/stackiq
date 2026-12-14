@@ -13,6 +13,7 @@
  * @spec openspec/specs/fe-settings-ui/spec.md
  */
 
+import { showSuccess } from '@nextcloud/dialogs'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,6 +31,7 @@ const progress = vi.hoisted(() => ({
 }))
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 vi.mock('../../src/utils/heartbeat.js', () => ({ withHeartbeat: (op) => op() }))
 vi.mock('../../src/utils/archiMateImportProgress.js', () => progress)
@@ -96,7 +98,7 @@ beforeEach(() => {
 	vi.clearAllMocks()
 	vi.spyOn(console, 'error').mockImplementation(() => {})
 	vi.spyOn(console, 'warn').mockImplementation(() => {})
-	global.OC = { requestToken: 'tok', Notification: { showTemporary: vi.fn() } }
+	global.OC = { requestToken: 'tok' }
 	global.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['x']), headers: { get: () => 'attachment; filename="a.xml"' } }))
 })
 
@@ -195,7 +197,7 @@ describe('ArchiMateImportExport mounted', () => {
 		await button(wrapper, 'Export Base').trigger('click')
 		await flushPromises()
 		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/archimate/export', expect.objectContaining({ method: 'POST' }))
-		expect(OC.Notification.showTemporary).toHaveBeenCalled()
+		expect(showSuccess).toHaveBeenCalledWith(expect.stringContaining('exported successfully'))
 		expect(wrapper.vm.exporting).toBe(false)
 	})
 })

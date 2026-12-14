@@ -17,6 +17,8 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /**
  * Open the app's admin settings page on a tab and wait for its shell.
@@ -220,4 +222,47 @@ test('settings: a schema the admin maps in the OpenRegister integration is saved
 			await expect(toast(page, 'OpenRegister configuration saved successfully')).toBeVisible({ timeout: 30000 })
 		}
 	}
+})
+
+// @e2e fe-settings-ui::import-an-archimate-file
+test('settings: an ArchiMate file the admin picks is imported and the section shows the import summary', async ({ page }) => {
+	test.setTimeout(180000)
+	const main = await gotoSettings(page, 'data')
+	const input = main.getByTestId('archimate-file-input')
+	await expect(input).toBeAttached({ timeout: 30000 })
+
+	// The import starts on the pick (board SkSettingsData has no separate Import step).
+	await input.setInputFiles(path.resolve(__dirname, '../fixtures/shared-usage-docs-view.xml'))
+
+	const summary = main.locator('.result-card').filter({ hasText: 'Import Summary' })
+	await expect(summary).toBeVisible({ timeout: 150000 })
+	// The section reports the result: the model's three elements, its view and
+	// the model itself were processed.
+	await expect(page.getByText(/Successfully imported 5 objects in/).first()).toBeVisible({ timeout: 30000 })
+	await expect(summary.getByRole('button', { name: 'Show details for 0 import errors' })).toBeDisabled()
+	await expect(main.getByText('Import Failed')).toHaveCount(0)
+})
+
+// @e2e fe-settings-ui::export-to-archimate
+test('settings: Export Base hands the admin an ArchiMate exchange file', async ({ page }) => {
+	test.setTimeout(180000)
+	const main = await gotoSettings(page, 'data')
+	const exportButton = main.getByRole('button', { name: 'Export Base' })
+	await expect(exportButton).toBeVisible({ timeout: 30000 })
+
+	const downloadPromise = page.waitForEvent('download', { timeout: 150000 })
+	await exportButton.click()
+	const download = await downloadPromise
+
+	expect(download.suggestedFilename()).toMatch(/\.(xml|archimate)$/)
+	const file = await download.path()
+	const xml = fs.readFileSync(file, 'utf8')
+	// An ArchiMate Open Exchange model, with the catalogue's elements in it.
+	expect(xml).toContain('http://www.opengroup.org/xsd/archimate/3.0/')
+	expect(xml).toMatch(/<model[\s>]/)
+	expect(xml).toMatch(/<element[\s>]/)
+	// The section reports the export.
+	await expect(toast(page, 'ArchiMate file exported successfully')).toBeVisible({ timeout: 30000 })
+	// The button is usable again once the export finished.
+	await expect(main.getByRole('button', { name: 'Export Base' })).toBeEnabled()
 })

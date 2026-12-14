@@ -21,6 +21,12 @@ import ArchiMateImportExport from '../../src/views/settings/sections/ArchiMateIm
 const trace = []
 
 vi.mock('../../src/store/store.js', () => ({ settingsStore: {} }))
+// The section reports through @nextcloud/dialogs (OC.Notification is gone on
+// Nextcloud 34); the trace keeps the shape the golden file recorded.
+vi.mock('@nextcloud/dialogs', () => ({
+	showSuccess: (message) => trace.push(['notify', message, { type: 'success' }]),
+	showError: (message) => trace.push(['notify', message, { type: 'error' }]),
+}))
 vi.mock('../../src/utils/heartbeat.js', () => ({
 	withHeartbeat: async (fn, interval) => {
 		trace.push(['withHeartbeat', interval])
@@ -235,12 +241,8 @@ describe('ArchiMate import and export', () => {
 	const recorded = {}
 
 	beforeEach(() => {
-		globalThis.OC = {
-			requestToken: 'token-1',
-			Notification: {
-				showTemporary: (...args) => trace.push(['notify', ...args]),
-			},
-		}
+		// No OC.Notification: Nextcloud 34 does not provide it.
+		globalThis.OC = { requestToken: 'token-1' }
 		window.URL.createObjectURL = (blob) => {
 			trace.push(['createObjectURL', blob])
 			return 'blob:1'

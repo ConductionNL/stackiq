@@ -31,6 +31,7 @@ const progress = vi.hoisted(() => ({
 }))
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 vi.mock('../../src/utils/heartbeat.js', () => ({ withHeartbeat: (op) => op() }))
 vi.mock('../../src/utils/archiMateImportProgress.js', () => progress)
@@ -97,7 +98,7 @@ beforeEach(() => {
 	vi.clearAllMocks()
 	vi.spyOn(console, 'error').mockImplementation(() => {})
 	vi.spyOn(console, 'warn').mockImplementation(() => {})
-	global.OC = { requestToken: 'tok', Notification: { showTemporary: vi.fn() } }
+	global.OC = { requestToken: 'tok' }
 	global.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['x']), headers: { get: () => 'attachment; filename="a.xml"' } }))
 })
 
