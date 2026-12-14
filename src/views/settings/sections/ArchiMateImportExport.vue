@@ -666,6 +666,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 // Nextcloud Vue components
 import {
@@ -1059,7 +1060,7 @@ export default {
 				return
 			}
 			this.importResult = result
-			OC.Notification.showTemporary(
+			showSuccess(
 				n(
 					'stackiq',
 					'Successfully imported {count} object in {time}',
@@ -1071,8 +1072,7 @@ export default {
 							result.performance_metrics.total_time_seconds,
 						),
 					},
-				),
-				{ type: 'success' },
+				)
 			)
 		},
 
@@ -1092,11 +1092,10 @@ export default {
 
 				details: error.details || null,
 			}
-			OC.Notification.showTemporary(
+			showError(
 				t('stackiq', 'Import failed: {message}', {
 					message: this.importError.message,
-				}),
-				{ type: 'error' },
+				})
 			)
 		},
 
@@ -1181,26 +1180,22 @@ export default {
 								(opt) => opt.value === this.selectedOrganization,
 							)?.label
 						: t('stackiq', 'Generic')
-					OC.Notification.showTemporary(
+					showSuccess(
 						t(
 							'stackiq',
 							'ArchiMate file exported successfully for {organization}',
 							{ organization: orgName },
-						),
-						{ type: 'success' },
+						)
 					)
 				}, 30000) // 30-second heartbeat interval
 			} catch (error) {
 				console.error('Error exporting ArchiMate file:', error)
 
 				// Show error notification
-				OC.Notification.showTemporary(
+				showError(
 					t('stackiq', 'Export failed: {message}', {
 						message: error.message,
-					}),
-					{
-						type: 'error',
-					},
+					})
 				)
 			} finally {
 				this.exporting = false
@@ -1249,22 +1244,20 @@ export default {
 					const orgLabel =
 						this.organizationOptions.find((opt) => opt.value === orgUuid)
 							?.label ?? t('stackiq', 'Organization')
-					OC.Notification.showTemporary(
+					showSuccess(
 						t(
 							'stackiq',
 							'Organization ArchiMate file exported for {organization}',
 							{ organization: orgLabel },
-						),
-						{ type: 'success' },
+						)
 					)
 				}, 30000)
 			} catch (error) {
 				console.error('Error exporting organization ArchiMate file:', error)
-				OC.Notification.showTemporary(
+				showError(
 					t('stackiq', 'Organization export failed: {message}', {
 						message: error.message,
-					}),
-					{ type: 'error' },
+					})
 				)
 			} finally {
 				this.exportingOrg = false
