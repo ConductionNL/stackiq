@@ -1388,6 +1388,11 @@ class SettingsController extends Controller {
 		try {
 			// Get force parameter from request.
 			$force = $this->request->getParam('force', false);
+			if (is_scalar($force) === false && $force !== null) {
+				return new JSONResponse(['error' => 'force must be a boolean'], Http::STATUS_BAD_REQUEST);
+			}
+
+			$force = filter_var($force, FILTER_VALIDATE_BOOLEAN);
 
 			// Delegate all business logic to the service.
 			$results = $this->settingsService->performConsolidatedAutoConfiguration($force);
