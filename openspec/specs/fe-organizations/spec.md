@@ -97,12 +97,14 @@ The Organisations page SHALL list organisations and SHALL let a user search them
 The organisation form SHALL require a type: municipality, supplier, collaboration or community. The type SHALL show on the organisation's card and page.
 
 #### Scenario: A functional administrator registers a cooperation
+@e2e tests/e2e/spec-coverage/fe-organizations-create.spec.ts
 
 - **GIVEN** a functional administrator on the Organisations page
 - **WHEN** they add an organisation with type Collaboration and save
 - **THEN** the new organisation shows type Collaboration
 
 #### Scenario: The type is required
+@e2e tests/e2e/spec-coverage/fe-organizations-create.spec.ts
 
 - **GIVEN** the organisation form without a type
 - **WHEN** the user saves
