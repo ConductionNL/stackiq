@@ -120,6 +120,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[\Override]
 	public function confirm(string $requestId, string $uid): array {
 		$this->objectService();
 		$request = $this->findRequest(requestId: $requestId);
@@ -157,6 +158,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[\Override]
 	public function markCorrected(string $entrySchema, string $entryId, string $uid): int {
 		if ($uid === '' || $entryId === '' || array_key_exists($entrySchema, AttestationService::SCOPES) === false) {
 			return 0;
@@ -187,6 +189,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[\Override]
 	public function markOverdue(): int {
 		$this->objectService();
 		$today  = $this->time->now()->format('Y-m-d');
@@ -218,6 +221,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[\Override]
 	public function isChangedByHand(array $before, array $after): bool {
 		return self::changedByHand(before: $before, after: $after);
 	}//end isChangedByHand()

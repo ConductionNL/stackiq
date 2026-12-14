@@ -64,6 +64,7 @@ class ContactPersonOrganisationListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->systemWrites->isActive() === true) {
 			return;

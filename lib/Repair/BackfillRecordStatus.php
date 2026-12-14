@@ -88,6 +88,7 @@ class BackfillRecordStatus implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Mark every existing application and service as an active record';
 	}//end getName()
@@ -101,6 +102,7 @@ class BackfillRecordStatus implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-operations-record-reconciliation/tasks.md#task-1-declare-the-duplicate-and-merge-rules-and-the-record-status
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;

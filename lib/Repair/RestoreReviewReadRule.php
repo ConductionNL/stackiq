@@ -81,6 +81,7 @@ class RestoreReviewReadRule implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Show anonymous readers approved software reviews only';
 	}//end getName()
@@ -94,6 +95,7 @@ class RestoreReviewReadRule implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		try {
 			$rows = $this->db->executeQuery(

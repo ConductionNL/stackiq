@@ -65,6 +65,7 @@ class CmdbReadFilter implements IReadFilter {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
+	#[\Override]
 	public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool {
 		if ($row === 1) {
 			return $this->lastRow === 1;

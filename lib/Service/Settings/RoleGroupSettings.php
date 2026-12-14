@@ -96,6 +96,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Array of generic user groups
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getGenericUserGroups(): array {
 		$groupsJson = $this->config->getValueString(AppIdentity::APP_ID, 'generic_user_groups', '');
 
@@ -123,6 +124,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function setGenericUserGroups(array $groups): void {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'generic_user_groups', $groupsJson);
@@ -149,6 +151,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Array of organization admin groups
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getOrganizationAdminGroups(): array {
 		$groupsJson = $this->config->getValueString(AppIdentity::APP_ID, 'organization_admin_groups', '');
 
@@ -172,6 +175,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function setOrganizationAdminGroups(array $groups): void {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'organization_admin_groups', $groupsJson);
@@ -190,6 +194,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Array of super user groups
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getSuperUserGroups(): array {
 		$groupsJson = $this->config->getValueString(AppIdentity::APP_ID, 'super_user_groups', '');
 
@@ -217,6 +222,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function setSuperUserGroups(array $groups): void {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'super_user_groups', $groupsJson);
@@ -237,6 +243,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Array with validation results
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function validateGroups(array $groups): array {
 		$results = [
 			'valid' => [],
@@ -270,6 +277,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Array of group information
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getAllGroups(): array {
 		$groups = [];
 
@@ -303,6 +311,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Update result with validation.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function updateGenericUserGroups(array $groups): array {
 		return $this->updateRoleGroups(groups: $groups, role: 'generic');
 	}//end updateGenericUserGroups()
@@ -315,6 +324,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Update result with validation.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function updateOrganizationAdminGroups(array $groups): array {
 		return $this->updateRoleGroups(groups: $groups, role: 'organizationAdmin');
 	}//end updateOrganizationAdminGroups()
@@ -327,6 +337,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array Update result with validation.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function updateSuperUserGroups(array $groups): array {
 		return $this->updateRoleGroups(groups: $groups, role: 'superUser');
 	}//end updateSuperUserGroups()
@@ -385,6 +396,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
+	#[\Override]
 	public function getUserGroupsConfig(): array {
 		try {
 			$config = array_merge(
@@ -529,6 +541,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
+	#[\Override]
 	public function updateUserGroupsConfig(array $config): array {
 		try {
 			$results = [];

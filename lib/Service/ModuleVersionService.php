@@ -74,6 +74,7 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-9-5
 	 */
+	#[\Override]
 	public function ensureDefaultVersion(object $moduleObject): void {
 		$moduleUuid = $moduleObject->getUuid();
 

@@ -262,6 +262,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @return int|null The schema ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[\Override]
 	public function getSchemaIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->schemaIdCache) === true) {
@@ -534,6 +535,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
+	#[\Override]
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->registerIdCache) === true) {

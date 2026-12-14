@@ -101,6 +101,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-landscape-dependent-field-options/specs/dependent-field-options/spec.md#requirement-req-dfo-002-existing-rows-that-break-a-table-are-cleaned-before-it-applies
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Clear stored values that a dependent value table does not allow';
 	}//end getName()
@@ -114,6 +115,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-landscape-dependent-field-options/tasks.md#task-2-clear-disallowed-values-in-existing-rows
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;

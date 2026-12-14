@@ -58,6 +58,7 @@ class BackfillConnectionSharing implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Let participants of a shared usage read its connections';
 	}//end getName()
@@ -71,6 +72,7 @@ class BackfillConnectionSharing implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		try {
 			$written = $this->sync->backfill();

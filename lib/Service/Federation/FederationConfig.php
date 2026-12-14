@@ -171,6 +171,7 @@ class FederationConfig implements FederationConfigInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[\Override]
 	public function getSyncInterval(): int {
 		$value = $this->appConfig->getValueInt(AppIdentity::APP_ID, 'federation_sync_interval', 3600);
 		if ($value > 0) {

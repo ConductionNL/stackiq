@@ -107,6 +107,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
+	#[\Override]
 	public function handleModuleComplianceUpdate(object $moduleObject): void {
 		$startTime = microtime(true);
 		$moduleId = $moduleObject->getId();
@@ -624,6 +625,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function bulkSyncModuleStandards(): array {
 		$startTime = microtime(true);
 

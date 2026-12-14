@@ -72,6 +72,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
 	 */
+	#[\Override]
 	public function build(string $organisationUuid): array {
 		$source   = $this->usageSource();
 		$page     = $this->organisationUsages(organisationUuid: $organisationUuid, source: $source);
@@ -222,6 +223,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
 	 */
+	#[\Override]
 	public function buildCsv(string $organisationUuid): string {
 		$coverage = $this->build(organisationUuid: $organisationUuid);
 

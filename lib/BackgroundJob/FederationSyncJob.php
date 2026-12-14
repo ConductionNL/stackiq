@@ -63,6 +63,7 @@ class FederationSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 * @spec                                          openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		if ($this->federation->isAvailable() === false) {
 			$this->logger->info('[FederationSyncJob] OpenCatalogi unavailable, skipping run');

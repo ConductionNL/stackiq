@@ -2038,6 +2038,7 @@ class SettingsController extends Controller {
 			 *
 			 * @spec exclude framework passthrough — inline DataDownloadResponse subclass returning prebuilt content unchanged
 			 */
+			#[\Override]
 			public function render(): string {
 				return $this->content;
 			}//end render()

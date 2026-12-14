@@ -53,6 +53,7 @@ final class ProgressStreamResponse extends Response {
 	 *
 	 * @spec openspec/specs/settings-admin-controller/spec.md
 	 */
+	#[\Override]
 	public function render(): string {
 		// Enable output buffering and turn off compression.
 		if (ob_get_level() !== 0) {

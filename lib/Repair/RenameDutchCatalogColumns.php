@@ -307,6 +307,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Move catalog data from the Dutch columns to the English ones';
 	}//end getName()
@@ -320,6 +321,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$tables = $this->inScopeShardTables();
 		if ($tables === []) {

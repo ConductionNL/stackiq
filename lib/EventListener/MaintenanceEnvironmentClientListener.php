@@ -59,6 +59,7 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$this->apply(event: $event, object: $event->getObject());

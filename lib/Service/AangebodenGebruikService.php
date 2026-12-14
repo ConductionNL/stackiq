@@ -123,6 +123,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @throws Exception When OpenRegister service is not available.
 	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
+	#[\Override]
 	public function getGebruiksWhereAfnemer(array $options = []): array {
 		$this->logger->info(
 			'Getting gebruiks objects where active org is afnemer',
@@ -334,6 +335,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isAmbtenaar is a simple privilege toggle
 	 * @spec                                        openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
+	#[\Override]
 	public function getKoppelingenGebruikByUuid(string $uuid, array $options = [], bool $isAmbtenaar = false): array {
 		$request = [
 			'uuid' => $uuid,
@@ -589,6 +591,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @throws Exception When OpenRegister service is not available
 	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
+	#[\Override]
 	public function getGebruiksWhereDeelnemers(array $options = []): array {
 		$this->logger->info(
 			'Getting gebruiks objects where active org is in deelnemers',
@@ -716,6 +719,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @throws Exception When OpenRegister service is not available or operation fails
 	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
+	#[\Override]
 	public function setGebruikSelfToActiveOrg(string $gebruikId, array $options = []): array {
 		$this->logger->info(
 			'Setting gebruik @self property to active organisation',
@@ -1101,6 +1105,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @return array Result array with success status and details
 	 * @spec   openspec/specs/aangeboden-gebruik-api/spec.md
 	 */
+	#[\Override]
 	public function deleteGebruikAsAfnemer(string $gebruikId, array $options = []): array {
 		$this->logger->info(
 			'Deleting gebruik object as afnemer or aanbieder',

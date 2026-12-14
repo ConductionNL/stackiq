@@ -71,6 +71,7 @@ class DecisionConcludedListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		// BOTH SPELLINGS. The decision app renamed its PSR-4 root from
 		// OCA\Decidesk to OCA\Decidiq with no compatibility alias, so an

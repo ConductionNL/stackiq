@@ -94,6 +94,7 @@ class ModuleVersionPublicationJob extends QueuedJob {
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$moduleUuid = self::moduleOf(argument: $argument);
 		if ($moduleUuid === '') {

@@ -88,6 +88,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
+	#[\Override]
 	public function isMaintenanceWindow(ObjectEntityInterface $object): bool {
 		$schemaId = $this->settingsService->getSchemaIdForObjectType('maintenanceWindow');
 		return $schemaId !== null && (string) $schemaId === (string) $object->getSchema();
@@ -108,6 +109,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
+	#[\Override]
 	public function recordRecipientsFor(string $uuid, string|int|null $register, string|int|null $schema): ?array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {

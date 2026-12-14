@@ -112,6 +112,7 @@ class StackiqEventListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		try {
 			$logger = $this->container->get(LoggerInterface::class);

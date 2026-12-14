@@ -93,6 +93,7 @@ class ItsmFileImportService implements ItsmFileImportServiceInterface {
 	 *
 	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 	 */
+	#[\Override]
 	public function import(string $path, string $name): array {
 		$flow = $this->fileFlow();
 		if ($flow === null) {

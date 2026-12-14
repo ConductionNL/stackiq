@@ -70,6 +70,7 @@ final class OpenRegisterLookup implements OpenRegisterLookupInterface {
 	 *
 	 * @spec openspec/specs/aangeboden-gebruik-api/spec.md#requirement-the-system-shall-list-offered-usage-records-scoped-to-the-callers-role-req-001
 	 */
+	#[\Override]
 	public function activeOrganisationUuid(): ?string {
 		if ($this->userSession->getUser() === null) {
 			return null;

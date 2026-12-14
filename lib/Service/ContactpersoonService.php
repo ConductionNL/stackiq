@@ -157,6 +157,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function processContactpersoon(object $contactPersonObject, bool $isUpdate = false): bool {
 		$startTime = microtime(true);
 		$contactId = $contactPersonObject->getId();
@@ -799,6 +800,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @return void
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function handleContactDeletion(object $contactObject): void {
 		try {
 			$contactData = $contactObject->getObject();
@@ -928,6 +930,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If contact person retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function getContactPersonsWithUserDetailsForOrganization(string $organizationUuid): array {
 		try {
 			return $this->enhanceOrganisationContactPersons(organizationUuid: $organizationUuid);
@@ -1062,6 +1065,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If bulk user info retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function getBulkUserInfo(array $contactPersonIds): array {
 		try {
 			$this->logger->info(
@@ -1364,6 +1368,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If enabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(
@@ -1434,6 +1439,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If disabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(

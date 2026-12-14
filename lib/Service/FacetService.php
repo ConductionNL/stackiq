@@ -162,6 +162,7 @@ class FacetService implements FacetServiceInterface {
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
 	 */
+	#[\Override]
 	public function getFacets(string $schema, array $filters = [], ?string $search = null, ?string $organization = null): array {
 		$this->assertSupportedSchema(schema: $schema);
 

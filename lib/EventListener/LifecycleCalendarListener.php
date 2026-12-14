@@ -66,6 +66,7 @@ class LifecycleCalendarListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-adopt-integration-leaves/tasks.md#2.2
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$object = null;
 		if ($event instanceof ObjectCreatedEvent) {

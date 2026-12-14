@@ -112,6 +112,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('stackiq:references:audit')
 			->setDescription(
@@ -135,6 +136,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @spec openspec/specs/contract-administration/spec.md
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$run = $this->prepareAudit(input: $input, output: $output);
 		if ($run === null) {

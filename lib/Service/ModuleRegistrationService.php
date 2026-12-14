@@ -75,6 +75,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function handleModuleRegistration(object $moduleObject): void {
 		$moduleId = $moduleObject->getId();
 		$organisationUuid = $moduleObject->getOrganisation();

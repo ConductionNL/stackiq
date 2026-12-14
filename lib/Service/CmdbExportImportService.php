@@ -397,6 +397,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 */
+	#[\Override]
 	public function maxFileBytes(): int {
 		return $this->profile->maxFileBytes();
 	}//end maxFileBytes()
@@ -413,6 +414,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 */
+	#[\Override]
 	public function assertXlsx(string $path, string $fileName): void {
 		$this->reader->assertXlsx(path: $path, fileName: $fileName);
 	}//end assertXlsx()
@@ -425,6 +427,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-records-missing-from-a-newer-export-shall-be-archived-by-default-or-kept-on-request-req-cmdb-012
 	 */
+	#[\Override]
 	public function missingRecordsModes(): array {
 		return $this->profile->missingRecordsModes();
 	}//end missingRecordsModes()
@@ -438,6 +441,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
+	#[\Override]
 	public function requestCancel(string $operationId): bool {
 		if (preg_match(self::OPERATION_ID_PATTERN, $operationId) !== 1) {
 			return false;
@@ -482,6 +486,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
+	#[\Override]
 	public function import(string $path, array $options): array {
 		$this->resetRun();
 		$this->keepRunning();

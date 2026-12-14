@@ -74,6 +74,7 @@ class DataQualityReportService implements DataQualityReportServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
 	 */
+	#[\Override]
 	public function build(string $organisationUuid): array {
 		$usageSource = $this->usageSource();
 		$page        = $this->organisationUsages(organisationUuid: $organisationUuid, usageSource: $usageSource);

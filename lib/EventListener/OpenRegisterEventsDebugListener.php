@@ -109,6 +109,7 @@ class OpenRegisterEventsDebugListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$eventClass = get_class($event);
 		$eventType = $this->getEventTypeName(eventClass: $eventClass);

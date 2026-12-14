@@ -180,6 +180,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[\Override]
 	public function emailSettingsSaved(): bool {
 		if ($this->refresh(key: self::KEY_EMAIL) === false) {
 			return false;

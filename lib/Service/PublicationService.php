@@ -84,6 +84,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */
+	#[\Override]
 	public function isPublishableType(string $objectType): bool {
 		return in_array($objectType, self::PUBLISHABLE_TYPES, true);
 	}//end isPublishableType()
@@ -103,6 +104,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
+	#[\Override]
 	public function resolveEntry(string $objectType, string $uuid): ?array {
 		if ($this->isPublishableType(objectType: $objectType) === false) {
 			return null;
@@ -192,6 +194,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */
+	#[\Override]
 	public function publish(string $objectType, string $uuid, ?string $when = null): array {
 		$entry = $this->resolveEntry(objectType: $objectType, uuid: $uuid);
 		if ($entry === null) {
@@ -226,6 +229,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */
+	#[\Override]
 	public function depublish(string $objectType, string $uuid): array {
 		$entry = $this->resolveEntry(objectType: $objectType, uuid: $uuid);
 		if ($entry === null) {

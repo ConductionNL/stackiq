@@ -102,6 +102,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[\Override]
 	public function processSpecificGebruik(ObjectEntity $gebruikObject): array {
 		$startTime = microtime(true);
 		$stats = [

@@ -58,6 +58,7 @@ class ContactPersonEmail implements ContactPersonEmailInterface {
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function of(array $contactData): string {
 		$linked = $this->linkedContactEmail(contactsUid: $contactData['contactsUid'] ?? null);
 		if ($linked !== '') {

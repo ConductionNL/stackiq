@@ -116,6 +116,7 @@ class AskService implements AskServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-insight-assistant-answers-and-action-trail/specs/assistant-insight/spec.md#requirement-req-ask-001-an-answer-lists-the-catalogue-entries-it-used
 	 */
+	#[\Override]
 	public function ask(string $question, ?string $sessionId, string $userId): array {
 		$assistant = $this->assistant();
 		$searched  = $this->search(question: $question);

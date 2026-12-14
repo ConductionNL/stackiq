@@ -69,6 +69,7 @@ class ModuleComplianceSubscriber implements IEventListener {
 	 *
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$logger = $this->container->get(LoggerInterface::class);
 		$logger->info(

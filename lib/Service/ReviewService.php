@@ -139,6 +139,7 @@ class ReviewService implements ReviewServiceInterface {
 	 *
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-the-submitting-users-identity-must-be-bound-server-side-and-must-not-be-accepted-from-client-input
 	 */
+	#[\Override]
 	public function submit(array $payload, string $subjectType, string $subjectId): array {
 		$user = $this->userSession->getUser();
 		$reason = $this->guardSubmission(user: $user, subjectType: $subjectType, subjectId: $subjectId, payload: $payload);

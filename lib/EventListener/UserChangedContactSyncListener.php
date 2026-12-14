@@ -79,6 +79,7 @@ class UserChangedContactSyncListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof UserChangedEvent === false) {
 			return;
