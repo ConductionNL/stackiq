@@ -59,6 +59,7 @@ The reusable section and icon components SHALL render their content/state consis
 The dashboard SHALL show four counts: organisations, applications, services and contracts.
 
 #### Scenario: An information manager opens the dashboard
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-tiles.spec.ts
 
 - **GIVEN** a catalogue with 12 organisations, 40 applications, 8 services and 5 contracts
 - **WHEN** the user opens the dashboard
