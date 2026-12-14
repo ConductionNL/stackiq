@@ -168,7 +168,7 @@
     "slug": "portfolio-reporting",
     "title": "Configurable portfolio reporting",
     "summary": "Build and export your own reports over the whole portfolio.",
-    "status": "soon",
+    "status": "beta",
     "docsUrl": "openspec/specs/portfolio-reporting/spec.md",
     "title_nl": "Instelbare portfoliorapportage",
     "summary_nl": "Bouw en exporteer je eigen rapportages over de hele portfolio."
