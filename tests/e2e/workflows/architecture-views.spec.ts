@@ -153,6 +153,7 @@ test('the views list filters on drawn, imported and mine, and on tag and status'
 	expect(((await byStatus.json()).results ?? []).map((v: any) => v.id ?? v['@self']?.id)).toEqual([ids.tagged])
 })
 
+// @e2e architecture-views-editor::an-application-owner-draws-a-view-and-opens-it-again
 test('an owner draws two elements, connects them, saves, and finds them again', async ({ page }) => {
 	const editor = await openEditor(page, 'new')
 	await editor.getByLabel('Name').fill(`${RUN_ID} drawn view`)
@@ -194,6 +195,7 @@ test('an owner draws two elements, connects them, saves, and finds them again', 
 	await expect(page.getByTestId('architecture-view-editor').locator('.vue-flow__edge')).toHaveCount(1)
 })
 
+// @e2e architecture-views-editor::a-municipal-information-manager-copies-a-gemma-view-to-adapt-it
 test('an imported view is read-only and Copy to edit opens a drawn copy', async ({ page }) => {
 	const editor = await openEditor(page, ids.imported)
 	await expect(editor.getByText(/comes from the GEMMA import and is read-only/)).toBeVisible()
@@ -236,6 +238,7 @@ test('an owner saves two versions and compares them', async ({ page }) => {
 	await expect(compare.getByText(`${RUN_ID} archive`).first()).toBeVisible()
 })
 
+// @e2e architecture-views-editor::a-second-editor-sees-the-lock
 test('a view a colleague is editing opens read-only and names them', async ({ page, playwright }) => {
 	const uid = `ave-${RUN_ID}`.slice(0, 60)
 	const password = `St-${randomBytes(18).toString('hex')}-Pw1!`

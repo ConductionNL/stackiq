@@ -153,6 +153,27 @@ final class SettingsControllerArchiMateExportTest extends TestCase {
 	}//end testFullExportNeedsAnAdmin()
 
 	/**
+	 * A non-string organisation is a 400, not a TypeError 500; nothing is exported.
+	 *
+	 * @return void
+	 */
+	public function testFullExportRefusesANonStringOrganisation(): void {
+		$this->archiMate->expects($this->never())->method('exportToArchiMate');
+
+		foreach ([['a'], ['o' => 1], 5] as $organization) {
+			$this->params = ['organization' => $organization];
+			$response = $this->controller()->exportArchiMate();
+
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame(
+				['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+				$response->getData()
+			);
+		}
+
+	}//end testFullExportRefusesANonStringOrganisation()
+
+	/**
 	 * A successful full export downloads the XML, for the organisation given as a parameter, and is logged.
 	 *
 	 * @return void
