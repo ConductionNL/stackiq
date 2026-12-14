@@ -105,6 +105,8 @@ test('a buyer reads the short description of a product on its page', async ({
 	})
 })
 
+// @e2e application-page::an-information-manager-finds-the-contract-behind-an-application
+// @e2e contract-administration::application-detail-lists-its-contracts
 test('the application page lists the usage and the contract, once, and the contract opens', async ({
 	page,
 }) => {
@@ -120,11 +122,16 @@ test('the application page lists the usage and the contract, once, and the contr
 	// The contract is reachable through both the usage and the service; it is listed once.
 	const contractLink = page.getByRole('link', { name: contractNumber })
 	await expect(contractLink).toHaveCount(1, { timeout: 30000 })
-	await expect(page.getByText('2027-12-31').first()).toBeVisible()
+	// The Contracts list shows number, type, end date and status in the contract's row.
+	const contractRow = page.getByRole('row').filter({ has: contractLink })
+	await expect(contractRow.getByRole('cell', { name: 'Licence', exact: true })).toBeVisible()
+	await expect(contractRow.getByRole('cell', { name: '2027-12-31', exact: true })).toBeVisible()
+	await expect(contractRow.getByRole('cell', { name: 'In negotiation', exact: true })).toBeVisible()
 	await contractLink.click()
 	await expect(page).toHaveURL(new RegExp(`/contracten/${ids.contract}`))
 })
 
+// @e2e application-page::a-user-opens-an-application-from-the-list
 test('a user opens an application from the Applications list', async ({ page }) => {
 	await gotoAppRoute(page, '/modules')
 	await dismissSupportDialog(page)
