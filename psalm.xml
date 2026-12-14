@@ -30,8 +30,38 @@
             so it needs the shape declared here instead. 213 UndefinedClass
             errors without it.
         -->
-        <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectServiceInterface.php" />
-        <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectEntityInterface.php" />
+        <!-- The hydra-gates copies above stopped at v1.19.0 (3 Nov), before
+             ObjectServiceInterface took the value objects (ObjectFindOptions,
+             ObjectSaveOptions, ...) that this app passes since openregister's
+             contract migration. Until a hydra-gates release ships them, these are
+             verbatim copies of openregister/lib/Contract/ and the
+             lib/Kernel/Contracts/Value/ subclasses the app names. -->
+        <file name="tests/analysis-stubs/openregister/Contract/BulkBatchDefaults.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/BulkSaveOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/LockRequest.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/LockRunStep.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectDeletion.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectEntityInterface.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectFindOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectFindTarget.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectPatch.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectSaveOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectSelection.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectServiceInterface.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/ObjectValidationVerdict.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/SaveActor.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/SavePolicy.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/SearchOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Contract/UnlockRequest.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/BulkBatchDefaults.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/BulkSaveOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/ObjectDeletion.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/ObjectFindOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/ObjectFindTarget.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/ObjectPatch.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/ObjectSaveOptions.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/SaveActor.php" preloadClasses="true" />
+        <file name="tests/analysis-stubs/openregister/Value/SavePolicy.php" preloadClasses="true" />
         <!-- decidesk decision-event contract (DecisionRequestedEvent +
              DecisionConcludedEvent). decidesk is a sibling Nextcloud app, not a
              Composer dependency, so it is absent from the analysis path. The
