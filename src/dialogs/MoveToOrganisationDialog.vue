@@ -21,14 +21,30 @@
 		@closing="close">
 		<div class="move-to-organisation">
 			<p class="move-to-organisation__intro">
-				{{ n('stackiq', 'Move {count} entry from {source} to another organisation.', 'Move {count} entries from {source} to another organisation.', ids.length, { count: ids.length, source: sourceName }) }}
+				{{
+					n(
+						'stackiq',
+						'Move {count} entry from {source} to another organisation.',
+						'Move {count} entries from {source} to another organisation.',
+						ids.length,
+						{ count: ids.length, source: sourceName },
+					)
+				}}
 			</p>
 
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
 			<NcNoteCard v-if="movedCount !== null" type="success">
-				{{ n('stackiq', '{count} entry moved.', '{count} entries moved.', movedCount, { count: movedCount }) }}
+				{{
+					n(
+						'stackiq',
+						'{count} entry moved.',
+						'{count} entries moved.',
+						movedCount,
+						{ count: movedCount },
+					)
+				}}
 			</NcNoteCard>
 
 			<NcSelect
@@ -54,20 +70,34 @@
 					</p>
 				</section>
 
-				<section v-if="split.skipped.length > 0" class="move-to-organisation__group">
+				<section
+					v-if="split.skipped.length > 0"
+					class="move-to-organisation__group">
 					<h3>{{ t('stackiq', 'Skipped') }}</h3>
 					<ul>
 						<li v-for="item in split.skipped" :key="'skip-' + item.id">
 							{{ entryLabel(item) }}
-							<span class="move-to-organisation__reason">— {{ reasonText(item.reason) }}</span>
+							<span class="move-to-organisation__reason"
+								>— {{ reasonText(item.reason) }}</span
+							>
 						</li>
 					</ul>
 				</section>
 
-				<section v-if="split.staysBehind.length > 0" class="move-to-organisation__group">
-					<h3>{{ t('stackiq', 'Staying with {source}', { source: sourceName }) }}</h3>
+				<section
+					v-if="split.staysBehind.length > 0"
+					class="move-to-organisation__group">
+					<h3>
+						{{
+							t('stackiq', 'Staying with {source}', {
+								source: sourceName,
+							})
+						}}
+					</h3>
 					<ul>
-						<li v-for="item in split.staysBehind" :key="'stay-' + item.schema + '-' + item.id">
+						<li
+							v-for="item in split.staysBehind"
+							:key="'stay-' + item.schema + '-' + item.id">
 							{{ entryLabel(item) }}
 						</li>
 					</ul>
@@ -77,7 +107,11 @@
 
 		<template #actions>
 			<NcButton @click="close">
-				{{ movedCount !== null ? t('stackiq', 'Close') : t('stackiq', 'Cancel') }}
+				{{
+					movedCount !== null
+						? t('stackiq', 'Close')
+						: t('stackiq', 'Cancel')
+				}}
 			</NcButton>
 			<NcButton
 				v-if="movedCount === null"
@@ -123,10 +157,19 @@ import { navigationStore } from '../store/store.js'
  */
 function reasonTexts() {
 	return {
-		'This kind of entry cannot move between organisations': t('stackiq', 'This kind of entry cannot move between organisations'),
-		'The target organisation is unknown or the same as the source': t('stackiq', 'The target organisation is unknown or the same as the source'),
+		'This kind of entry cannot move between organisations': t(
+			'stackiq',
+			'This kind of entry cannot move between organisations',
+		),
+		'The target organisation is unknown or the same as the source': t(
+			'stackiq',
+			'The target organisation is unknown or the same as the source',
+		),
 		'Not found': t('stackiq', 'Not found'),
-		'Not owned by the source organisation': t('stackiq', 'Not owned by the source organisation'),
+		'Not owned by the source organisation': t(
+			'stackiq',
+			'Not owned by the source organisation',
+		),
 	}
 }
 
@@ -207,7 +250,12 @@ export default {
 		 * @return {boolean} Whether it can.
 		 */
 		canPreview() {
-			return !this.busy && Boolean(this.source && this.target && this.schema && this.ids.length > 0)
+			return (
+				!this.busy
+				&& Boolean(
+					this.source && this.target && this.schema && this.ids.length > 0,
+				)
+			)
 		},
 
 		/**
@@ -216,7 +264,9 @@ export default {
 		 * @return {boolean} Whether it can.
 		 */
 		canMove() {
-			return this.canPreview && this.plan !== null && this.split.moving.length > 0
+			return (
+				this.canPreview && this.plan !== null && this.split.moving.length > 0
+			)
 		},
 	},
 
@@ -298,9 +348,16 @@ export default {
 				)
 				return data
 			} catch (e) {
-				this.error = e?.response?.status === 403
-					? t('stackiq', 'Only an administrator of both organisations may move entries.')
-					: t('stackiq', 'The move could not be planned or carried out.')
+				this.error =
+					e?.response?.status === 403
+						? t(
+								'stackiq',
+								'Only an administrator of both organisations may move entries.',
+							)
+						: t(
+								'stackiq',
+								'The move could not be planned or carried out.',
+							)
 				return null
 			} finally {
 				this.busy = false

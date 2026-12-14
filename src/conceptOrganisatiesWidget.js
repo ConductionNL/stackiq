@@ -13,6 +13,8 @@
 OCA.Dashboard.register(
 	// FROZEN: must equal ConceptOrganisatiesWidget::getId(), which kept its pre-rename value.
 	'softwarecatalog_concept_organisaties_widget',
-	(el, { widget }) => import(/* webpackChunkName: "concept-organisaties-widget-app" */ './conceptOrganisatiesWidgetApp.js')
-		.then((module) => module.mountWidget(el, widget.title)),
+	(el, { widget }) =>
+		import(
+			/* webpackChunkName: "concept-organisaties-widget-app" */ './conceptOrganisatiesWidgetApp.js'
+		).then((module) => module.mountWidget(el, widget.title)),
 )

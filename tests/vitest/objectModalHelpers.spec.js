@@ -22,7 +22,8 @@ const stores = vi.hoisted(() => ({
 
 vi.mock('../../src/store/store.js', () => stores)
 
-const { default: ObjectModal } = await import('../../src/modals/object/ObjectModal.vue')
+const { default: ObjectModal } =
+	await import('../../src/modals/object/ObjectModal.vue')
 
 /**
  * A modal instance: its data, bound methods and computed getters.
@@ -36,7 +37,10 @@ function modal(state = {}) {
 		vm[name] = fn.bind(vm)
 	}
 	for (const [name, getter] of Object.entries(ObjectModal.computed)) {
-		Object.defineProperty(vm, name, { get: () => getter.call(vm), configurable: true })
+		Object.defineProperty(vm, name, {
+			get: () => getter.call(vm),
+			configurable: true,
+		})
 	}
 	vm.$nextTick = (callback) => callback()
 	return vm
@@ -57,7 +61,9 @@ describe('formatJSON', () => {
 
 		vm.formatJSON()
 
-		expect(vm.jsonData).toBe('{\n  "title": "Kaart",\n  "tags": [\n    "a"\n  ]\n}')
+		expect(vm.jsonData).toBe(
+			'{\n  "title": "Kaart",\n  "tags": [\n    "a"\n  ]\n}',
+		)
 	})
 
 	it('keeps invalid or empty JSON as it is', () => {
@@ -88,7 +94,13 @@ describe('one form field', () => {
 		expect(vm.formData).toEqual({ title: 'Kaart', summary: 'Een kaart' })
 
 		const spy = vi.fn()
-		vm.formData = new Proxy(formData, { set: (target, key, value) => { spy(key); target[key] = value; return true } })
+		vm.formData = new Proxy(formData, {
+			set: (target, key, value) => {
+				spy(key)
+				target[key] = value
+				return true
+			},
+		})
 		vm.setFieldValue('title', 'Kaart')
 		expect(spy).not.toHaveBeenCalled()
 	})

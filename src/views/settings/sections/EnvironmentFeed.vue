@@ -31,7 +31,10 @@
 			}}
 		</NcNoteCard>
 
-		<ul v-if="sources.length > 0" class="environment-feed-sources" data-testid="environment-feed-sources">
+		<ul
+			v-if="sources.length > 0"
+			class="environment-feed-sources"
+			data-testid="environment-feed-sources">
 			<li v-for="entry in sources" :key="entry.ref">
 				{{
 					t('stackiq', '{host}: {kind}, set up on {date}', {
@@ -56,7 +59,9 @@
 			<NcTextField
 				v-model="source"
 				:label="t('stackiq', 'Integriq source')"
-				:helperText="t('stackiq', 'The slug of the instance source in integriq.')" />
+				:helperText="
+					t('stackiq', 'The slug of the instance source in integriq.')
+				" />
 			<NcButton
 				variant="primary"
 				:disabled="!kind || source.trim() === '' || saving"
@@ -152,14 +157,16 @@ export default defineComponent({
 		 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
 		 */
 		sources() {
-			return Object.entries(this.status.sources || {}).map(([ref, source]) => ({
-				ref,
-				host: source.host || source.source || ref,
-				kind: source.kind,
-				date: source.setUpAt
-					? new Date(source.setUpAt).toLocaleDateString()
-					: '',
-			}))
+			return Object.entries(this.status.sources || {}).map(
+				([ref, source]) => ({
+					ref,
+					host: source.host || source.source || ref,
+					kind: source.kind,
+					date: source.setUpAt
+						? new Date(source.setUpAt).toLocaleDateString()
+						: '',
+				}),
+			)
 		},
 	},
 

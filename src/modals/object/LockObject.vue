@@ -28,8 +28,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				|| objectStore.objectItem?.name
 				|| objectStore.objectItem?.['@self']?.title
 				|| objectStore.objectItem?.id
-			}}</b
-			>{{
+			}}</b>{{
 				t(
 					'stackiq',
 					"? Locking an object prevents other users from modifying it until it is unlocked. You can specify an optional process name to indicate why it's locked and a duration after which it will automatically unlock. Only the user who locked the object or an administrator can unlock it before the duration expires.",
@@ -78,12 +77,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 

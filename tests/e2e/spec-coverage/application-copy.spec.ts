@@ -52,7 +52,9 @@ let sourceId = ''
  * @return The rows, or null.
  */
 async function relationRows(id: string): Promise<unknown[] | null> {
-	const res = await ctx.get(`/index.php/apps/openregister/api/objects/${config.register}/module/${id}/relation-rows`)
+	const res = await ctx.get(
+		`/index.php/apps/openregister/api/objects/${config.register}/module/${id}/relation-rows`,
+	)
 	if (!res.ok()) return null
 	const body = await res.json()
 	const rows = Array.isArray(body) ? body : (body?.results ?? body?.rows)
@@ -67,7 +69,10 @@ async function relationRows(id: string): Promise<unknown[] | null> {
  */
 async function openCopyDialog(page: Page) {
 	await gotoAppRoute(page, '/modules')
-	const search = page.locator('main').getByRole('textbox', { name: /search|zoek/i }).first()
+	const search = page
+		.locator('main')
+		.getByRole('textbox', { name: /search|zoek/i })
+		.first()
 	if (await search.count()) {
 		await search.fill(RUN_ID)
 	}
@@ -93,7 +98,12 @@ test.afterAll(async () => {
 	if (!ctx || !config) return
 	for (const row of await findAll(ctx, config.register, 'module')) {
 		if (nameOf(row).includes(RUN_ID)) {
-			await deleteObject(ctx, config.register, 'module', String(row.id ?? (row['@self'] as { id?: string })?.id))
+			await deleteObject(
+				ctx,
+				config.register,
+				'module',
+				String(row.id ?? (row['@self'] as { id?: string })?.id),
+			)
 		}
 	}
 
@@ -104,26 +114,40 @@ test.describe('applications-copy-with-links', () => {
 	/**
 	 * @e2e application-copy::an-application-is-copied-with-the-links-the-user-picks
 	 */
-	test('a copy with its connections ticked holds the same connections, unpublished', async ({ page }) => {
+	test('a copy with its connections ticked holds the same connections, unpublished', async ({
+		page,
+	}) => {
 		const bag = collectAppErrors(page)
 		const dialog = await openCopyDialog(page)
 
 		const links = dialog.locator('[data-testid="cn-copy-links"]')
 		test.skip(
-			(await dialog.locator('[data-testid="cn-copy-links-unavailable"]').count()) > 0,
+			(await dialog
+				.locator('[data-testid="cn-copy-links-unavailable"]')
+				.count()) > 0,
 			'This instance has no OpenRegister copy endpoint; the read-only case is the next test.',
 		)
 		await expect(links).toBeVisible()
-		const connections = dialog.locator('[data-testid="cn-copy-kind-relationRows"]')
+		const connections = dialog.locator(
+			'[data-testid="cn-copy-kind-relationRows"]',
+		)
 		if (await connections.count()) {
-			await expect(connections.locator('input[type="checkbox"]').first()).toBeChecked()
+			await expect(
+				connections.locator('input[type="checkbox"]').first(),
+			).toBeChecked()
 		}
 
-		await dialog.getByRole('button', { name: /^(Copy|Kopiëren)$/ }).first().click()
-		await expect(dialog.locator('[data-testid="cn-copy-new-object"]')).toBeVisible({ timeout: 30000 })
+		await dialog
+			.getByRole('button', { name: /^(Copy|Kopiëren)$/ })
+			.first()
+			.click()
+		await expect(
+			dialog.locator('[data-testid="cn-copy-new-object"]'),
+		).toBeVisible({ timeout: 30000 })
 
 		const copies = (await findAll(ctx, config.register, 'module')).filter(
-			(row) => nameOf(row).includes(RUN_ID) && String(row.id ?? '') !== sourceId,
+			(row) =>
+				nameOf(row).includes(RUN_ID) && String(row.id ?? '') !== sourceId,
 		)
 		expect(copies, 'exactly one copy of the source').toHaveLength(1)
 		const copy = copies[0]
@@ -132,8 +156,14 @@ test.describe('applications-copy-with-links', () => {
 
 		const sourceRows = await relationRows(sourceId)
 		const copyRows = await relationRows(String(copy.id))
-		test.skip(sourceRows === null || copyRows === null, 'This instance does not answer relation-rows; the connections cannot be compared.')
-		expect(copyRows?.length, 'the copy holds the same connections as its source').toBe(sourceRows?.length)
+		test.skip(
+			sourceRows === null || copyRows === null,
+			'This instance does not answer relation-rows; the connections cannot be compared.',
+		)
+		expect(
+			copyRows?.length,
+			'the copy holds the same connections as its source',
+		).toBe(sourceRows?.length)
 
 		expectNoAppErrors(bag)
 	})
@@ -141,19 +171,31 @@ test.describe('applications-copy-with-links', () => {
 	/**
 	 * @e2e application-copy::without-the-copy-endpoint-the-links-show-read-only
 	 */
-	test('without the copy endpoint the links show read only with the note', async ({ page }) => {
+	test('without the copy endpoint the links show read only with the note', async ({
+		page,
+	}) => {
 		const bag = collectAppErrors(page)
 		const dialog = await openCopyDialog(page)
 
-		const unavailable = dialog.locator('[data-testid="cn-copy-links-unavailable"]')
-		test.skip((await unavailable.count()) === 0, 'This instance has the OpenRegister copy endpoint; the copy with links is the previous test.')
+		const unavailable = dialog.locator(
+			'[data-testid="cn-copy-links-unavailable"]',
+		)
+		test.skip(
+			(await unavailable.count()) === 0,
+			'This instance has the OpenRegister copy endpoint; the copy with links is the previous test.',
+		)
 		await expect(unavailable).toBeVisible()
 		await expect(unavailable).not.toBeEmpty()
-		for (const box of await dialog.locator('[data-testid^="cn-copy-kind-"] input[type="checkbox"]').all()) {
+		for (const box of await dialog
+			.locator('[data-testid^="cn-copy-kind-"] input[type="checkbox"]')
+			.all()) {
 			await expect(box).toBeDisabled()
 		}
 
-		await dialog.getByRole('button', { name: /^(Cancel|Annuleren)$/ }).first().click()
+		await dialog
+			.getByRole('button', { name: /^(Cancel|Annuleren)$/ })
+			.first()
+			.click()
 		expectNoAppErrors(bag)
 	})
 })

@@ -21,23 +21,39 @@ const TABS = [
 
 for (const tab of TABS) {
 	// @e2e fe-settings-ui::a-link-opens-the-tab-of-its-section
-	test(`admin settings tabs: the ${tab.label} tab passes axe (WCAG 2.2 AA)`, async ({ page }) => {
+	test(`admin settings tabs: the ${tab.label} tab passes axe (WCAG 2.2 AA)`, async ({
+		page,
+	}) => {
 		await page.goto(`${ADMIN}#${tab.id}`, { waitUntil: 'domcontentloaded' })
-		const strip = page.locator('#stackiq-settings [data-testid="cn-admin-settings-tabs"]')
+		const strip = page.locator(
+			'#stackiq-settings [data-testid="cn-admin-settings-tabs"]',
+		)
 		await expect(strip).toBeVisible({ timeout: 30000 })
-		await expect(strip.getByRole('tab', { name: tab.label })).toHaveAttribute('aria-selected', 'true')
+		await expect(strip.getByRole('tab', { name: tab.label })).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
 		if (tab.id !== 'general') {
-			await expect(page.getByTestId(`stackiq-settings-tab-${tab.id}`)).toBeVisible({ timeout: 30000 })
+			await expect(
+				page.getByTestId(`stackiq-settings-tab-${tab.id}`),
+			).toBeVisible({ timeout: 30000 })
 		}
 		// The tab's sections fill in from their own reads; wait for the loading indicators to go.
-		await expect(page.locator('#stackiq-settings .loading-icon, #stackiq-settings [aria-busy="true"]')).toHaveCount(0, { timeout: 30000 })
+		await expect(
+			page.locator(
+				'#stackiq-settings .loading-icon, #stackiq-settings [aria-busy="true"]',
+			),
+		).toHaveCount(0, { timeout: 30000 })
 
 		const result = await new AxeBuilder({ page })
 			.include('#stackiq-settings')
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 			.analyze()
 
-		const found = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+		const found = result.violations.map(
+			(v) =>
+				`${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+		)
 		expect(found, found.join('\n')).toEqual([])
 	})
 }

@@ -71,7 +71,10 @@
 				     for assistive technology (axe definition-list). -->
 				<span
 					class="federation-registration"
-					:class="{ 'federation-registration--failed': status.registration.state === 'failed' }"
+					:class="{
+						'federation-registration--failed':
+							status.registration.state === 'failed',
+					}"
 					data-testid="federation-registration"
 					role="status">
 					{{ registrationText }}
@@ -89,7 +92,10 @@
 
 		<!-- Add-peer control: open from Add peer under the table (board
 		     SkSettingsExchange), and always open while no peer is subscribed. -->
-		<div v-if="addFormShown" class="federation-add-peer" data-testid="federation-add-peer">
+		<div
+			v-if="addFormShown"
+			class="federation-add-peer"
+			data-testid="federation-add-peer">
 			<h3>{{ t('stackiq', 'Add a federation peer') }}</h3>
 			<p class="help-text">
 				{{
@@ -158,7 +164,10 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="peer in status.peers" :key="peer.url" class="peer-item">
+						<tr
+							v-for="peer in status.peers"
+							:key="peer.url"
+							class="peer-item">
 							<td>
 								<span class="peer-name">{{ peer.name }}</span>
 								<span class="peer-badges">
@@ -181,13 +190,26 @@
 								{{ peer.url }}
 							</td>
 							<td>
-								<span v-if="peer.lastError" class="peer-error" role="status">
-									{{ t('stackiq', 'Error: {reason}', { reason: errorReason(peer.lastError) }) }}
+								<span
+									v-if="peer.lastError"
+									class="peer-error"
+									role="status">
+									{{
+										t('stackiq', 'Error: {reason}', {
+											reason: errorReason(peer.lastError),
+										})
+									}}
 								</span>
-								<span class="peer-last-pulled" :class="{ 'help-text': peer.lastError }">
+								<span
+									class="peer-last-pulled"
+									:class="{ 'help-text': peer.lastError }">
 									{{
 										peer.lastPulledAt
-											? t('stackiq', 'Last pulled {date}', { date: pulledAt(peer.lastPulledAt) })
+											? t('stackiq', 'Last pulled {date}', {
+													date: pulledAt(
+														peer.lastPulledAt,
+													),
+												})
 											: t('stackiq', 'Never pulled')
 									}}
 								</span>
@@ -207,15 +229,32 @@
 								</span>
 							</td>
 							<td class="peer-objects">
-								{{ n('stackiq', '{count} object', '{count} objects', peer.objectCount, { count: peer.objectCount }) }}
+								{{
+									n(
+										'stackiq',
+										'{count} object',
+										'{count} objects',
+										peer.objectCount,
+										{ count: peer.objectCount },
+									)
+								}}
 							</td>
 							<td class="peer-actions-cell">
 								<!-- Board SkSettingsExchange: the peer's action menu;
 								     Pull now fetches this peer alone, Remove peer asks first. -->
-								<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: peer.name || peer.url })">
+								<NcActions
+									:aria-label="
+										t('stackiq', 'Actions for {address}', {
+											address: peer.name || peer.url,
+										})
+									">
 									<NcActionButton
 										class="peer-pull"
-										:disabled="!status.enabled || pulling || pullingUrl === peer.url"
+										:disabled="
+											!status.enabled
+											|| pulling
+											|| pullingUrl === peer.url
+										"
 										@click="pullOne(peer)">
 										<template #icon>
 											<NcLoadingIcon
@@ -260,11 +299,7 @@
 			<NcButton
 				variant="secondary"
 				data-testid="federation-pull"
-				:disabled="
-					!status.enabled
-					|| pulling
-					|| status.peers.length === 0
-				"
+				:disabled="!status.enabled || pulling || status.peers.length === 0"
 				@click="triggerPull">
 				<template #icon>
 					<NcLoadingIcon v-if="pulling" :size="20" />
@@ -308,7 +343,11 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
 import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
 import RemovePeerDialog from '../../../modals/federation/RemovePeerDialog.vue'
-import { apiRequest, federationRegistrationText, normaliseFederationStatus } from '../../../utils/adminApi.js'
+import {
+	apiRequest,
+	federationRegistrationText,
+	normaliseFederationStatus,
+} from '../../../utils/adminApi.js'
 
 /**
  * Federation settings admin section.
@@ -383,9 +422,16 @@ export default defineComponent({
 		originText() {
 			const peer = this.status.peers.find((p) => p && p.name)
 			if (!peer) {
-				return t('stackiq', 'Fetched objects show the catalogue they came from')
+				return t(
+					'stackiq',
+					'Fetched objects show the catalogue they came from',
+				)
 			}
-			return t('stackiq', 'Fetched objects show their source, for example "From: {name}"', { name: peer.name })
+			return t(
+				'stackiq',
+				'Fetched objects show their source, for example "From: {name}"',
+				{ name: peer.name },
+			)
 		},
 
 		/**
@@ -395,7 +441,10 @@ export default defineComponent({
 		 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
 		 */
 		registrationText() {
-			return federationRegistrationText(this.status.registration, (text, vars) => t('stackiq', text, vars))
+			return federationRegistrationText(
+				this.status.registration,
+				(text, vars) => t('stackiq', text, vars),
+			)
 		},
 	},
 
@@ -478,13 +527,25 @@ export default defineComponent({
 					body: { enabled: enabled === true },
 				})
 				this.status = normaliseFederationStatus(data)
-				if (enabled === true && this.status.registration.state === 'registered') {
-					showSuccess(t('stackiq', 'Federation is on and this catalog is registered'))
+				if (
+					enabled === true
+					&& this.status.registration.state === 'registered'
+				) {
+					showSuccess(
+						t(
+							'stackiq',
+							'Federation is on and this catalog is registered',
+						),
+					)
 				} else if (enabled !== true) {
 					showSuccess(t('stackiq', 'Federation is off'))
 				}
 			} catch (error) {
-				showError(t('stackiq', 'Could not switch federation') + ': ' + error.message)
+				showError(
+					t('stackiq', 'Could not switch federation')
+						+ ': '
+						+ error.message,
+				)
 			} finally {
 				this.switching = false
 			}
@@ -594,15 +655,34 @@ export default defineComponent({
 					method: 'POST',
 					body: { peerUrl: peer.url },
 				})
-				const answer = Array.isArray(result.peers) && result.peers.length > 0 ? result.peers[0] : {}
+				const answer =
+					Array.isArray(result.peers) && result.peers.length > 0
+						? result.peers[0]
+						: {}
 				if (answer.ok === false) {
-					showError(t('stackiq', 'Could not pull {address}', { address: peer.name || peer.url }) + ': ' + (answer.reason || ''))
+					showError(
+						t('stackiq', 'Could not pull {address}', {
+							address: peer.name || peer.url,
+						})
+							+ ': '
+							+ (answer.reason || ''),
+					)
 				} else {
-					showSuccess(t('stackiq', 'Pulled {address}', { address: peer.name || peer.url }))
+					showSuccess(
+						t('stackiq', 'Pulled {address}', {
+							address: peer.name || peer.url,
+						}),
+					)
 				}
 				await this.loadStatus()
 			} catch (error) {
-				showError(t('stackiq', 'Could not pull {address}', { address: peer.name || peer.url }) + ': ' + error.message)
+				showError(
+					t('stackiq', 'Could not pull {address}', {
+						address: peer.name || peer.url,
+					})
+						+ ': '
+						+ error.message,
+				)
 			} finally {
 				this.pullingUrl = null
 			}
@@ -622,9 +702,15 @@ export default defineComponent({
 					method: 'POST',
 				})
 				const peers = Array.isArray(result.peers) ? result.peers : []
-				this.pullSummary = n('stackiq', 'Pulled {count} peer.', 'Pulled {count} peers.', peers.length, {
-					count: peers.length,
-				})
+				this.pullSummary = n(
+					'stackiq',
+					'Pulled {count} peer.',
+					'Pulled {count} peers.',
+					peers.length,
+					{
+						count: peers.length,
+					},
+				)
 				showSuccess(t('stackiq', 'Federation pull completed'))
 				await this.loadStatus()
 			} catch (error) {

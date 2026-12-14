@@ -33,7 +33,12 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from './_fixtures.ts'
-import { dismissSupportDialog, gotoAppRoute, openCreateDialog, revealSection } from './_ui.ts'
+import {
+	dismissSupportDialog,
+	gotoAppRoute,
+	openCreateDialog,
+	revealSection,
+} from './_ui.ts'
 
 const OR = '/index.php/apps/openregister/api/objects'
 const SCHEMA = 'architectureDecision'
@@ -71,9 +76,17 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  * @param status The status to reach.
  * @return Resolves once the status is stored.
  */
-async function moveTo(ctx: APIRequestContext, id: string, status: string): Promise<void> {
-	const res = await ctx.patch(`${OR}/${cfg.register}/${SCHEMA}/${id}`, { data: { status } })
-	expect(res.ok(), `${status}: HTTP ${res.status()} ${await res.text()}`).toBe(true)
+async function moveTo(
+	ctx: APIRequestContext,
+	id: string,
+	status: string,
+): Promise<void> {
+	const res = await ctx.patch(`${OR}/${cfg.register}/${SCHEMA}/${id}`, {
+		data: { status },
+	})
+	expect(res.ok(), `${status}: HTTP ${res.status()} ${await res.text()}`).toBe(
+		true,
+	)
 }
 
 /**
@@ -83,7 +96,9 @@ async function moveTo(ctx: APIRequestContext, id: string, status: string): Promi
  * @return The id, or an empty string.
  */
 function idOf(row: Record<string, unknown>): string {
-	return String(row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	return String(
+		row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '',
+	)
 }
 
 /**
@@ -93,7 +108,10 @@ function idOf(row: Record<string, unknown>): string {
  * @return The logged-in page.
  */
 async function reviewerPage(browser: Browser): Promise<Page> {
-	const context = await browser.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	const context = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 	// A fresh account gets the welcome tour and the support note; the shared
 	// storage state that suppresses them belongs to the admin only.
 	await context.addInitScript(() => {
@@ -106,12 +124,20 @@ async function reviewerPage(browser: Browser): Promise<Page> {
 	})
 	const page = await context.newPage()
 	await page.goto('/index.php/login', { timeout: 60000 })
-	const user = page.locator('input[autocomplete="username"], input[name="user"], input[id="user"]')
+	const user = page.locator(
+		'input[autocomplete="username"], input[name="user"], input[id="user"]',
+	)
 	await user.waitFor({ state: 'visible', timeout: 45000 })
 	await user.fill(reviewer)
-	await page.locator('input[autocomplete="current-password"], input[type="password"], input[name="password"]').fill(password)
+	await page
+		.locator(
+			'input[autocomplete="current-password"], input[type="password"], input[name="password"]',
+		)
+		.fill(password)
 	await page.locator('button[type="submit"], input[type="submit"]').first().click()
-	await page.waitForFunction(() => !window.location.pathname.includes('/login'), { timeout: 30000 })
+	await page.waitForFunction(() => !window.location.pathname.includes('/login'), {
+		timeout: 30000,
+	})
 	return page
 }
 
@@ -131,7 +157,10 @@ test.beforeAll(async () => {
 		extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 	})
 
-	ids.org = await seed('organization', { name: organisation, type: 'Municipality' })
+	ids.org = await seed('organization', {
+		name: organisation,
+		type: 'Municipality',
+	})
 	ids.module = await seed('module', { name: application })
 	ids.usage = await seed('usage', {
 		consumer: ids.org,
@@ -175,21 +204,31 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, cfg.register, schema, id)
 	}
 	await reviewerCtx?.dispose()
-	await apiCtx.delete(`/ocs/v2.php/cloud/users/${encodeURIComponent(reviewer)}?format=json`).catch(() => undefined)
+	await apiCtx
+		.delete(
+			`/ocs/v2.php/cloud/users/${encodeURIComponent(reviewer)}?format=json`,
+		)
+		.catch(() => undefined)
 	await apiCtx.dispose()
 })
 
 // @e2e architecture-decision-register::an-information-manager-records-a-decision
-test('a recorded decision is listed as draft and its page shows the rejected alternative', async ({ page }) => {
+test('a recorded decision is listed as draft and its page shows the rejected alternative', async ({
+	page,
+}) => {
 	const title = `${RUN_ID} new integrations only through APIs`
 	await gotoAppRoute(page, '/architectuurbesluiten')
 	await dismissSupportDialog(page)
 
 	const dialog = await openCreateDialog(page, /Add/)
 	await dialog.getByLabel('Title').fill(title)
-	await dialog.getByLabel('Context').fill('File exchange over FTP cannot be traced.')
+	await dialog
+		.getByLabel('Context')
+		.fill('File exchange over FTP cannot be traced.')
 	// exact: "Board decisions" also contains "Decision".
-	await dialog.getByLabel('Decision', { exact: true }).fill('A new integration uses a documented API.')
+	await dialog
+		.getByLabel('Decision', { exact: true })
+		.fill('A new integration uses a documented API.')
 	await dialog.getByLabel('Category').click()
 	await page.getByRole('option', { name: 'Integration', exact: true }).click()
 	await dialog.getByLabel('Impact').click()
@@ -198,48 +237,76 @@ test('a recorded decision is listed as draft and its page shows the rejected alt
 	// `alternatives` is an array of objects, which CnFormDialog edits as a
 	// sub-objects table: Add row opens a nested dialog over the item schema.
 	await dialog.getByTestId('cn-sub-objects-add').click()
-	const row = page.getByRole('dialog').filter({ has: page.getByLabel('Reason rejected') }).last()
+	const row = page
+		.getByRole('dialog')
+		.filter({ has: page.getByLabel('Reason rejected') })
+		.last()
 	await expect(row).toBeVisible({ timeout: 15000 })
 	await row.getByLabel('Option').fill('File transfer')
 	await row.getByLabel('Reason rejected').fill('Transfers cannot be traced.')
-	await row.getByRole('button', { name: /Save|Create|Add/ }).last().click()
-	await expect(dialog.getByRole('row').filter({ hasText: 'File transfer' })).toBeVisible({ timeout: 30000 })
-	await dialog.getByRole('button', { name: /Save|Create/ }).last().click()
+	await row
+		.getByRole('button', { name: /Save|Create|Add/ })
+		.last()
+		.click()
+	await expect(
+		dialog.getByRole('row').filter({ hasText: 'File transfer' }),
+	).toBeVisible({ timeout: 30000 })
+	await dialog
+		.getByRole('button', { name: /Save|Create/ })
+		.last()
+		.click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
 	const listed = page.getByRole('row').filter({ hasText: title })
 	await expect(listed).toContainText(/draft/i, { timeout: 30000 })
 	await listed.click()
 	await expect(page).toHaveURL(/\/architectuurbesluiten\//)
-	await expect(page.getByText('File transfer').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('File transfer').first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByText('Transfers cannot be traced.').first()).toBeVisible()
 })
 
 // @e2e architecture-decision-register::a-reviewer-accepts-a-decision
-test('the reviewer applies Accept and the History tab shows the transition', async ({ browser }) => {
+test('the reviewer applies Accept and the History tab shows the transition', async ({
+	browser,
+}) => {
 	const page = await reviewerPage(browser)
 	try {
 		await gotoAppRoute(page, `/architectuurbesluiten/${ids.inReview}`)
 		await dismissSupportDialog(page)
-		await expect(page.getByText(inReview).first()).toBeVisible({ timeout: 30000 })
+		await expect(page.getByText(inReview).first()).toBeVisible({
+			timeout: 30000,
+		})
 
 		// Accept is the reviewer's action in the page's Actions menu.
 		await page.getByRole('button', { name: 'Actions' }).first().click()
-		await page.getByRole('menuitem', { name: /Accept/ }).first().click()
-		await expect(page.getByText('Accepted', { exact: true }).first()).toBeVisible({ timeout: 30000 })
+		await page
+			.getByRole('menuitem', { name: /Accept/ })
+			.first()
+			.click()
+		await expect(
+			page.getByText('Accepted', { exact: true }).first(),
+		).toBeVisible({ timeout: 30000 })
 		await page.getByRole('button', { name: 'Actions' }).first().click()
 		await expect(page.getByRole('menuitem', { name: /Accept/ })).toHaveCount(0)
 		await page.keyboard.press('Escape')
 
-		const res = await apiCtx.get(`${OR}/${cfg.register}/${SCHEMA}/${ids.inReview}`)
+		const res = await apiCtx.get(
+			`${OR}/${cfg.register}/${SCHEMA}/${ids.inReview}`,
+		)
 		expect((await res.json()).status).toBe('accepted')
 
 		// The sidebar reads the history when the page loads and does not refresh
 		// it after a transition (reported for nextcloud-vue), so reload first.
 		await page.reload()
-		await expect(page.getByText(inReview).first()).toBeVisible({ timeout: 30000 })
+		await expect(page.getByText(inReview).first()).toBeVisible({
+			timeout: 30000,
+		})
 		// The History tab lives in the record sidebar, which a fresh account starts closed.
-		const openSidebar = page.getByRole('button', { name: /Open sidebar|Zijbalk openen/i })
+		const openSidebar = page.getByRole('button', {
+			name: /Open sidebar|Zijbalk openen/i,
+		})
 		if (await openSidebar.isVisible().catch(() => false)) {
 			await openSidebar.click()
 		}
@@ -250,7 +317,10 @@ test('the reviewer applies Accept and the History tab shows the transition', asy
 		}
 		// The transition is the reviewer's own update entry.
 		await expect(
-			page.getByRole('region', { name: 'History' }).getByRole('link', { name: new RegExp(`${reviewer} update`) }).first(),
+			page
+				.getByRole('region', { name: 'History' })
+				.getByRole('link', { name: new RegExp(`${reviewer} update`) })
+				.first(),
 		).toBeVisible({ timeout: 30000 })
 	} finally {
 		await page.context().close()
@@ -258,7 +328,9 @@ test('the reviewer applies Accept and the History tab shows the transition', asy
 })
 
 // @e2e architecture-decision-register::an-application-owner-sees-the-decisions-about-their-application
-test('the usage page lists the accepted decision about it and opens the decision page', async ({ page }) => {
+test('the usage page lists the accepted decision about it and opens the decision page', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gebruik/${ids.usage}`)
 	await dismissSupportDialog(page)
 	// The decisions widget sits below the fold and mounts when scrolled into view.
@@ -269,6 +341,9 @@ test('the usage page lists the accepted decision about it and opens the decision
 	await expect(page.getByRole('row').filter({ hasText: inReview })).toHaveCount(0)
 
 	await row.click()
-	await expect(page).toHaveURL(new RegExp(`/architectuurbesluiten/${ids.accepted}`), { timeout: 30000 })
+	await expect(page).toHaveURL(
+		new RegExp(`/architectuurbesluiten/${ids.accepted}`),
+		{ timeout: 30000 },
+	)
 	await expect(page.getByText(accepted).first()).toBeVisible({ timeout: 30000 })
 })

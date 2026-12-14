@@ -24,16 +24,26 @@ vi.mock('@nextcloud/vue', async () => {
 		NcNoteCard: {
 			props: { type: { default: '' } },
 			render() {
-				return h('div', { class: 'note-' + this.type }, this.$slots.default?.())
+				return h(
+					'div',
+					{ class: 'note-' + this.type },
+					this.$slots.default?.(),
+				)
 			},
 		},
 	}
 })
 
-const { default: MergedRecordBanner } = await import('../../src/components/merge/MergedRecordBanner.vue')
+const { default: MergedRecordBanner } =
+	await import('../../src/components/merge/MergedRecordBanner.vue')
 
 const RECORDS = {
-	'u-1': { id: 'u-1', name: 'Zaaksysteem (dubbel)', recordStatus: 'Merged', mergedInto: 'u-2' },
+	'u-1': {
+		id: 'u-1',
+		name: 'Zaaksysteem (dubbel)',
+		recordStatus: 'Merged',
+		mergedInto: 'u-2',
+	},
 	'u-2': { id: 'u-2', name: 'Zaaksysteem', recordStatus: 'Active' },
 	'u-3': { id: 'u-3', name: 'DMS', recordStatus: 'Active' },
 }
@@ -55,7 +65,9 @@ async function open(objectId) {
 
 describe('MergedRecordBanner', () => {
 	beforeEach(() => {
-		store.fetchObject.mockReset().mockImplementation(async (type, id) => RECORDS[id] ?? null)
+		store.fetchObject
+			.mockReset()
+			.mockImplementation(async (type, id) => RECORDS[id] ?? null)
 		types.ensureObjectType.mockReset()
 	})
 
@@ -63,12 +75,22 @@ describe('MergedRecordBanner', () => {
 		const wrapper = await open('u-1')
 
 		expect(types.ensureObjectType).toHaveBeenCalledWith('module')
-		expect(store.fetchObject.mock.calls).toEqual([['module', 'u-1'], ['module', 'u-2']])
-		expect(wrapper.find('.note-warning').text()).toContain('This entry was merged into another one.')
+		expect(store.fetchObject.mock.calls).toEqual([
+			['module', 'u-1'],
+			['module', 'u-2'],
+		])
+		expect(wrapper.find('.note-warning').text()).toContain(
+			'This entry was merged into another one.',
+		)
 		// The test hook the e2e spec reads sits on an element that reaches the DOM.
-		expect(wrapper.find('[data-testid="merged-record-banner"]').text()).toContain('This entry was merged into another one.')
+		expect(
+			wrapper.find('[data-testid="merged-record-banner"]').text(),
+		).toContain('This entry was merged into another one.')
 		const link = wrapper.findComponent(RouterLinkStub)
-		expect(link.props('to')).toEqual({ name: 'ModuleDetail', params: { id: 'u-2' } })
+		expect(link.props('to')).toEqual({
+			name: 'ModuleDetail',
+			params: { id: 'u-2' },
+		})
 		expect(link.text()).toBe('Merged into Zaaksysteem')
 	})
 
@@ -76,7 +98,9 @@ describe('MergedRecordBanner', () => {
 		const wrapper = await open('u-3')
 
 		expect(wrapper.find('.note-warning').exists()).toBe(false)
-		expect(wrapper.find('[data-testid="merged-record-banner"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="merged-record-banner"]').exists()).toBe(
+			false,
+		)
 		expect(store.fetchObject).toHaveBeenCalledTimes(1)
 	})
 

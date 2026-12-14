@@ -20,14 +20,21 @@ vi.mock('@nextcloud/capabilities', () => ({
 	getCapabilities: () => ({}),
 }))
 
-const { APP_ID, buildiqOverrideEndpoint, loadManifest } = await import('../../src/manifestOverride.js')
+const { APP_ID, buildiqOverrideEndpoint, loadManifest } =
+	await import('../../src/manifestOverride.js')
 
-const manifest = { version: '1.0.0', pages: [{ id: 'dashboard', title: 'Dashboard' }] }
+const manifest = {
+	version: '1.0.0',
+	pages: [{ id: 'dashboard', title: 'Dashboard' }],
+}
 
 describe('buildiqOverrideEndpoint', () => {
 	it('points at the Buildiq override of this app when Buildiq is enabled', () => {
-		expect(buildiqOverrideEndpoint(() => ({ buildiq: { enabled: true, canEdit: false } })))
-			.toBe('/index.php/apps/buildiq/api/app-overrides/stackiq')
+		expect(
+			buildiqOverrideEndpoint(() => ({
+				buildiq: { enabled: true, canEdit: false },
+			})),
+		).toBe('/index.php/apps/buildiq/api/app-overrides/stackiq')
 	})
 
 	it('is null without Buildiq in the capabilities', () => {
@@ -36,14 +43,20 @@ describe('buildiqOverrideEndpoint', () => {
 	})
 
 	it('is null when Buildiq reports itself not enabled', () => {
-		expect(buildiqOverrideEndpoint(() => ({ buildiq: { enabled: false } }))).toBeNull()
-		expect(buildiqOverrideEndpoint(() => ({ buildiq: { enabled: 'yes' } }))).toBeNull()
+		expect(
+			buildiqOverrideEndpoint(() => ({ buildiq: { enabled: false } })),
+		).toBeNull()
+		expect(
+			buildiqOverrideEndpoint(() => ({ buildiq: { enabled: 'yes' } })),
+		).toBeNull()
 	})
 
 	it('is null when the capabilities cannot be read', () => {
-		expect(buildiqOverrideEndpoint(() => {
-			throw new Error('no capabilities')
-		})).toBeNull()
+		expect(
+			buildiqOverrideEndpoint(() => {
+				throw new Error('no capabilities')
+			}),
+		).toBeNull()
 	})
 
 	it('reads the real capabilities by default', () => {
@@ -57,7 +70,9 @@ describe('loadManifest', () => {
 	})
 
 	it('merges the stored delta over the bundled manifest when Buildiq is enabled', () => {
-		const result = loadManifest(manifest, () => ({ buildiq: { enabled: true, canEdit: true } }))
+		const result = loadManifest(manifest, () => ({
+			buildiq: { enabled: true, canEdit: true },
+		}))
 
 		expect(result.manifest.value).toBe('loaded')
 		expect(lib.useAppManifest).toHaveBeenCalledTimes(1)

@@ -15,13 +15,10 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import CmdbImport from '../../src/views/settings/sections/CmdbImport.vue'
 
-vi.mock(
-	'@nextcloud/axios',
-	() => ({
-		__esModule: true,
-		default: { get: vi.fn(), post: vi.fn() },
-	}),
-)
+vi.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url, params = {}) =>
 		url.replace(/{(\w+)}/g, (match, key) => String(params[key] ?? match)),
@@ -31,93 +28,99 @@ vi.mock('@nextcloud/router', () => ({
 // shallowMount replaces them with empty stubs. The ones below also render what
 // the tests that mount the section for real (`mountFull`) need to see: the
 // slots, the radio's value and the table's cell slots.
-vi.mock(
-	'@nextcloud/vue',
-	async () => {
-		const { h } = await import('vue')
-		const withSlot = {
+vi.mock('@nextcloud/vue', async () => {
+	const { h } = await import('vue')
+	const withSlot = {
+		render() {
+			return h('div', this.$slots.default?.())
+		},
+	}
+	return {
+		NcButton: {
 			render() {
-				return h('div', this.$slots.default?.())
+				return h('button', this.$slots.default?.())
 			},
-		}
-		return {
-			NcButton: {
-				render() {
-					return h('button', this.$slots.default?.())
-				},
+		},
+		NcCheckboxRadioSwitch: {
+			props: {
+				modelValue: { default: null },
+				value: { default: null },
+				name: { default: '' },
+				type: { default: 'checkbox' },
+				disabled: { default: false },
 			},
-			NcCheckboxRadioSwitch: {
-				props: {
-					modelValue: { default: null },
-					value: { default: null },
-					name: { default: '' },
-					type: { default: 'checkbox' },
-					disabled: { default: false },
-				},
-				emits: ['update:modelValue'],
-				render() {
-					const radio = this.type === 'radio'
-					return h('label', [
-						h('input', {
-							type: radio ? 'radio' : 'checkbox',
-							name: this.name,
-							value: this.value,
-							disabled: this.disabled,
-							checked: radio
-								? this.modelValue === this.value
-								: Boolean(this.modelValue),
-							onChange: (event) =>
-								this.$emit(
-									'update:modelValue',
-									radio ? this.value : event.target.checked,
-								),
-						}),
-						this.$slots.default?.(),
-					])
-				},
+			emits: ['update:modelValue'],
+			render() {
+				const radio = this.type === 'radio'
+				return h('label', [
+					h('input', {
+						type: radio ? 'radio' : 'checkbox',
+						name: this.name,
+						value: this.value,
+						disabled: this.disabled,
+						checked: radio
+							? this.modelValue === this.value
+							: Boolean(this.modelValue),
+						onChange: (event) =>
+							this.$emit(
+								'update:modelValue',
+								radio ? this.value : event.target.checked,
+							),
+					}),
+					this.$slots.default?.(),
+				])
 			},
-			NcLoadingIcon: { render: () => null },
-			NcNoteCard: withSlot,
-			NcProgressBar: { render: () => null },
-			NcSelect: { render: () => null },
-		}
-	},
-)
-vi.mock(
-	'@conduction/nextcloud-vue',
-	async () => {
-		const { h } = await import('vue')
-		return {
-			// One element per row, with the cell slots the section fills.
-			CnDataTable: {
-				props: { rows: { default: () => [] } },
-				render() {
-					return h(
-						'div',
-						this.rows.map((row) =>
-							h('div', { 'data-testid': 'table-row' }, [
-								h(
-									'span',
-									{ 'data-testid': 'table-row-number' },
-									this.$slots['column-row']?.({ row }),
-								),
-								h('span', this.$slots['column-name']?.({ row })),
-							]),
-						),
-					)
-				},
+		},
+		NcLoadingIcon: { render: () => null },
+		NcNoteCard: withSlot,
+		NcProgressBar: { render: () => null },
+		NcSelect: { render: () => null },
+	}
+})
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { h } = await import('vue')
+	return {
+		// One element per row, with the cell slots the section fills.
+		CnDataTable: {
+			props: { rows: { default: () => [] } },
+			render() {
+				return h(
+					'div',
+					this.rows.map((row) =>
+						h('div', { 'data-testid': 'table-row' }, [
+							h(
+								'span',
+								{ 'data-testid': 'table-row-number' },
+								this.$slots['column-row']?.({ row }),
+							),
+							h('span', this.$slots['column-name']?.({ row })),
+						]),
+					),
+				)
 			},
-			CnStatusBadge: { render: () => null },
-		}
-	},
-)
+		},
+		CnStatusBadge: { render: () => null },
+	}
+})
 // The icon SFCs are stubbed.
-vi.mock('vue-material-design-icons/Close.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/DatabaseImport.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/TrayArrowUp.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/ChevronUp.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/OpenInNew.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/Close.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/DatabaseImport.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/TrayArrowUp.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/ChevronUp.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/OpenInNew.vue', () => ({
+	default: { render: () => null },
+}))
 vi.mock('../../src/components/AlwaysVisibleSection.vue', async () => {
 	const { h } = await import('vue')
 	return {
@@ -130,8 +133,18 @@ vi.mock('../../src/components/AlwaysVisibleSection.vue', async () => {
 })
 
 const ORGANISATIONS = [
-	{ id: 'aaaaaaaa-1111', name: 'Gemeente Bergen', type: 'Municipality', status: 'Active' },
-	{ id: 'cccccccc-3333', name: 'Gemeente Zuid', type: 'Municipality', status: 'Active' },
+	{
+		id: 'aaaaaaaa-1111',
+		name: 'Gemeente Bergen',
+		type: 'Municipality',
+		status: 'Active',
+	},
+	{
+		id: 'cccccccc-3333',
+		name: 'Gemeente Zuid',
+		type: 'Municipality',
+		status: 'Active',
+	},
 ]
 
 /**
@@ -180,12 +193,17 @@ describe('CmdbImport choosing a file', () => {
 		expect(wrapper.vm.report).toBeNull()
 	})
 
-	it('refuses another kind of file in the server\'s error shape', async () => {
+	it("refuses another kind of file in the server's error shape", async () => {
 		const wrapper = await mountSection()
 
 		wrapper.vm.handleFileSelect(fileEvent({ name: 'export.csv' }))
 
-		expect(wrapper.vm.error).toEqual({ error: 'NOT_XLSX', details: {}, message: '', status: 0 })
+		expect(wrapper.vm.error).toEqual({
+			error: 'NOT_XLSX',
+			details: {},
+			message: '',
+			status: 0,
+		})
 	})
 
 	it('clears the choice when the input is emptied', async () => {
@@ -205,7 +223,10 @@ describe('CmdbImport showing a report', () => {
 		const chosen = wrapper.vm.municipalityOptions[0]
 		wrapper.vm.municipality = chosen
 		wrapper.vm.visibleRowCount = 300
-		const report = { rows: [], municipality: { uuid: 'aaaaaaaa-1111', name: 'Gemeente Bergen' } }
+		const report = {
+			rows: [],
+			municipality: { uuid: 'aaaaaaaa-1111', name: 'Gemeente Bergen' },
+		}
 
 		wrapper.vm.showReport(report)
 
@@ -218,22 +239,38 @@ describe('CmdbImport showing a report', () => {
 	it('selects the municipality the import created, sorted in among the others', async () => {
 		const wrapper = await mountSection()
 		// The server's spelling of the created name wins over what was typed.
-		wrapper.vm.municipality = { id: null, label: 'gemeente noord', name: 'gemeente noord', isNew: true }
+		wrapper.vm.municipality = {
+			id: null,
+			label: 'gemeente noord',
+			name: 'gemeente noord',
+			isNew: true,
+		}
 
-		wrapper.vm.showReport({ rows: [], municipality: { uuid: 'nnnnnnnn-9999', name: 'Gemeente Noord' } })
+		wrapper.vm.showReport({
+			rows: [],
+			municipality: { uuid: 'nnnnnnnn-9999', name: 'Gemeente Noord' },
+		})
 
-		const created = { id: 'nnnnnnnn-9999', label: 'Gemeente Noord', name: 'Gemeente Noord', isNew: false }
+		const created = {
+			id: 'nnnnnnnn-9999',
+			label: 'Gemeente Noord',
+			name: 'Gemeente Noord',
+			isNew: false,
+		}
 		expect(wrapper.vm.municipality).toEqual(created)
-		expect(wrapper.vm.municipalityOptions.map((option) => option.label)).toEqual([
-			'Gemeente Bergen',
-			'Gemeente Noord',
-			'Gemeente Zuid',
-		])
+		expect(wrapper.vm.municipalityOptions.map((option) => option.label)).toEqual(
+			['Gemeente Bergen', 'Gemeente Noord', 'Gemeente Zuid'],
+		)
 	})
 
 	it('takes the typed name when the report names none', async () => {
 		const wrapper = await mountSection()
-		wrapper.vm.municipality = { id: null, label: 'Gemeente Oost', name: 'Gemeente Oost', isNew: true }
+		wrapper.vm.municipality = {
+			id: null,
+			label: 'Gemeente Oost',
+			name: 'Gemeente Oost',
+			isNew: true,
+		}
 
 		wrapper.vm.showReport({ rows: [], municipality: { uuid: 'oooooooo-5555' } })
 
@@ -244,11 +281,21 @@ describe('CmdbImport showing a report', () => {
 	it('selects the listed option when the created municipality is already offered', async () => {
 		const wrapper = await mountSection()
 		const before = wrapper.vm.municipalityOptions.length
-		wrapper.vm.municipality = { id: null, label: 'Gemeente Zuid', name: 'Gemeente Zuid', isNew: true }
+		wrapper.vm.municipality = {
+			id: null,
+			label: 'Gemeente Zuid',
+			name: 'Gemeente Zuid',
+			isNew: true,
+		}
 
-		wrapper.vm.showReport({ rows: [], municipality: { uuid: 'cccccccc-3333', name: 'Gemeente Zuid' } })
+		wrapper.vm.showReport({
+			rows: [],
+			municipality: { uuid: 'cccccccc-3333', name: 'Gemeente Zuid' },
+		})
 
-		expect(wrapper.vm.municipality).toStrictEqual(wrapper.vm.municipalityOptions[1])
+		expect(wrapper.vm.municipality).toStrictEqual(
+			wrapper.vm.municipalityOptions[1],
+		)
 		expect(wrapper.vm.municipalityOptions).toHaveLength(before)
 	})
 })
@@ -258,11 +305,18 @@ describe('CmdbImport recovering an interrupted import', () => {
 		const wrapper = await mountSection()
 		wrapper.vm.operationId = 'cmdb_import_abc'
 		const report = { rows: [{ row: 2 }] }
-		axios.get.mockResolvedValue({ data: { progress: { status: 'completed', statistics: { report } } } })
+		axios.get.mockResolvedValue({
+			data: { progress: { status: 'completed', statistics: { report } } },
+		})
 
-		await wrapper.vm.recoverInterruptedImport({ error: 'NETWORK_ERROR', status: 504 })
+		await wrapper.vm.recoverInterruptedImport({
+			error: 'NETWORK_ERROR',
+			status: 504,
+		})
 
-		expect(axios.get).toHaveBeenLastCalledWith('/apps/stackiq/api/progress/cmdb_import_abc')
+		expect(axios.get).toHaveBeenLastCalledWith(
+			'/apps/stackiq/api/progress/cmdb_import_abc',
+		)
 		expect(wrapper.vm.report).toEqual(report)
 		expect(wrapper.vm.progress.status).toBe('completed')
 	})
@@ -272,7 +326,10 @@ describe('CmdbImport recovering an interrupted import', () => {
 		wrapper.vm.operationId = 'cmdb_import_abc'
 		axios.get.mockResolvedValue({ data: { progress: { status: 'failed' } } })
 
-		await wrapper.vm.recoverInterruptedImport({ error: 'IMPORT_INTERRUPTED', status: 502 })
+		await wrapper.vm.recoverInterruptedImport({
+			error: 'IMPORT_INTERRUPTED',
+			status: 502,
+		})
 
 		expect(wrapper.vm.error).toEqual({
 			message: '',
@@ -299,11 +356,15 @@ describe('CmdbImport cancelling', () => {
 	it('lets the admin press Cancel again when the server refuses', async () => {
 		const wrapper = await mountSection()
 		wrapper.vm.operationId = 'cmdb_import_abc'
-		axios.post.mockRejectedValue({ response: { status: 404, data: { error: 'OPERATION_NOT_FOUND' } } })
+		axios.post.mockRejectedValue({
+			response: { status: 404, data: { error: 'OPERATION_NOT_FOUND' } },
+		})
 
 		await wrapper.vm.cancelImport()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/stackiq/api/cmdb-import/cmdb_import_abc/cancel')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/stackiq/api/cmdb-import/cmdb_import_abc/cancel',
+		)
 		expect(wrapper.vm.cancelling).toBe(false)
 		expect(wrapper.vm.cancelStatus).toContain('cannot be cancelled now')
 	})
@@ -365,7 +426,10 @@ describe('CmdbImport report table', () => {
 		}
 
 		wrapper.vm.outcomeFilter = { id: 'created' }
-		expect(wrapper.vm.filteredRows.map((row) => row.name)).toEqual(['One', 'Three'])
+		expect(wrapper.vm.filteredRows.map((row) => row.name)).toEqual([
+			'One',
+			'Three',
+		])
 
 		wrapper.vm.outcomeFilter = { id: 'all' }
 		expect(wrapper.vm.filteredRows).toHaveLength(3)

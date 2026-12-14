@@ -53,7 +53,10 @@ function effectiveUsage() {
 		// that only sets `status.default` (lifecycle-initial-defaults) keeps
 		// the main register's enum.
 		for (const [name, definition] of Object.entries(extra)) {
-			schema.properties[name] = { ...(schema.properties[name] ?? {}), ...definition }
+			schema.properties[name] = {
+				...(schema.properties[name] ?? {}),
+				...definition,
+			}
 		}
 	}
 	return schema

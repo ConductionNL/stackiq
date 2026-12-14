@@ -149,7 +149,10 @@ test('an AI agent linked to a business process is listed on the process page', a
 	const picker = dialog.getByLabel('Business processes').first()
 	await picker.click()
 	await picker.fill(caseProcess)
-	await page.getByRole('option', { name: new RegExp(caseProcess) }).first().click()
+	await page
+		.getByRole('option', { name: new RegExp(caseProcess) })
+		.first()
+		.click()
 	await dialog.getByRole('button', { name: /save/i }).last().click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 	await expect(page.getByText(caseProcess).first()).toBeVisible({ timeout: 30000 })

@@ -14,10 +14,18 @@
 			{{ t('stackiq', 'Assistant actions') }}
 		</h2>
 		<p class="aa-intro">
-			{{ t('stackiq', 'What assistants did on catalogue records through stackiq\'s tools, read from the OpenRegister audit trail.') }}
+			{{
+				t(
+					'stackiq',
+					"What assistants did on catalogue records through stackiq's tools, read from the OpenRegister audit trail.",
+				)
+			}}
 		</p>
 
-		<form class="aa-filters" data-testid="aa-filters" @submit.prevent="load(true)">
+		<form
+			class="aa-filters"
+			data-testid="aa-filters"
+			@submit.prevent="load(true)">
 			<NcTextField
 				v-model="filters.tool"
 				:label="t('stackiq', 'Tool')"
@@ -46,7 +54,10 @@
 				{{ failure }}
 			</NcNoteCard>
 
-			<p v-else-if="!loading && rows.length === 0" class="aa-muted" data-testid="aa-empty">
+			<p
+				v-else-if="!loading && rows.length === 0"
+				class="aa-muted"
+				data-testid="aa-empty">
 				{{ t('stackiq', 'No assistant actions match these filters.') }}
 			</p>
 
@@ -74,17 +85,29 @@
 					<tr v-for="row in rows" :key="row.id" data-testid="aa-row">
 						<td>{{ formatWhen(row.when) }}</td>
 						<td>{{ row.user }}</td>
-						<td><code>{{ row.tool }}</code></td>
 						<td>
-							<router-link v-if="locationOf(row)" :to="locationOf(row)">
+							<code>{{ row.tool }}</code>
+						</td>
+						<td>
+							<router-link
+								v-if="locationOf(row)"
+								:to="locationOf(row)">
 								{{ row.recordId }}
 							</router-link>
 							<span v-else>{{ row.recordId || '—' }}</span>
 						</td>
 						<td>
-							<span v-if="row.outcome.ok">{{ t('stackiq', 'Succeeded') }}</span>
+							<span v-if="row.outcome.ok">{{
+								t('stackiq', 'Succeeded')
+							}}</span>
 							<span v-else class="aa-failed">
-								{{ row.outcome.error ? t('stackiq', 'Failed: {error}', { error: row.outcome.error }) : t('stackiq', 'Failed') }}
+								{{
+									row.outcome.error
+										? t('stackiq', 'Failed: {error}', {
+												error: row.outcome.error,
+											})
+										: t('stackiq', 'Failed')
+								}}
 							</span>
 						</td>
 					</tr>
@@ -152,7 +175,10 @@ export default {
 			this.failure = ''
 			try {
 				const { data } = await axios.get(generateUrl(AUDIT_TRAIL_PATH), {
-					params: actionsQuery(this.filters, fresh ? null : this.nextCursor),
+					params: actionsQuery(
+						this.filters,
+						fresh ? null : this.nextCursor,
+					),
 				})
 				const page = readActionsPage(data)
 				this.rows = fresh ? page.rows : this.rows.concat(page.rows)
@@ -178,15 +204,27 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async resolveSchemas(rows) {
-			const missing = [...new Set(rows.map((row) => row.schemaId).filter((id) => id !== '' && !(id in this.schemaSlugs)))]
-			const found = await Promise.all(missing.map(async (id) => {
-				try {
-					const { data } = await axios.get(generateUrl('/apps/openregister/api/schemas/{id}', { id }))
-					return [id, String(data?.slug ?? '')]
-				} catch {
-					return [id, '']
-				}
-			}))
+			const missing = [
+				...new Set(
+					rows
+						.map((row) => row.schemaId)
+						.filter((id) => id !== '' && !(id in this.schemaSlugs)),
+				),
+			]
+			const found = await Promise.all(
+				missing.map(async (id) => {
+					try {
+						const { data } = await axios.get(
+							generateUrl('/apps/openregister/api/schemas/{id}', {
+								id,
+							}),
+						)
+						return [id, String(data?.slug ?? '')]
+					} catch {
+						return [id, '']
+					}
+				}),
+			)
 			this.schemaSlugs = { ...this.schemaSlugs, ...Object.fromEntries(found) }
 		},
 

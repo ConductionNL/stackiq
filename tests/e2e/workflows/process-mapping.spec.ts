@@ -34,7 +34,12 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from './_fixtures.ts'
-import { dismissSupportDialog, gotoAppRoute, openCreateDialog, revealSection } from './_ui.ts'
+import {
+	dismissSupportDialog,
+	gotoAppRoute,
+	openCreateDialog,
+	revealSection,
+} from './_ui.ts'
 
 const OR = '/index.php/apps/openregister/api/objects'
 
@@ -71,7 +76,9 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  * @return The id, or an empty string.
  */
 function idOf(row: Record<string, unknown>): string {
-	return String(row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	return String(
+		row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '',
+	)
 }
 
 /**
@@ -83,7 +90,12 @@ function idOf(row: Record<string, unknown>): string {
  * @param option The option text.
  * @return Resolves once picked.
  */
-async function pick(page: Page, dialog: Locator, label: string, option: RegExp): Promise<void> {
+async function pick(
+	page: Page,
+	dialog: Locator,
+	label: string,
+	option: RegExp,
+): Promise<void> {
 	await dialog.getByLabel(label, { exact: true }).first().click()
 	await page.getByRole('option', { name: option }).first().click()
 }
@@ -103,7 +115,10 @@ async function openDialog(page: Page): Promise<Locator> {
 test.beforeAll(async () => {
 	apiCtx = await newApiContext()
 	cfg = await resolveConfig(apiCtx)
-	ids.org = await seed('organization', { name: organisation, type: 'Municipality' })
+	ids.org = await seed('organization', {
+		name: organisation,
+		type: 'Municipality',
+	})
 	ids.module = await seed('module', { name: application })
 	ids.usage = await seed('usage', {
 		consumer: ids.org,
@@ -111,7 +126,11 @@ test.beforeAll(async () => {
 		status: 'In production',
 		startDateInProduction: '2022-01-01',
 	})
-	ids.permit = await seed('process', { name: permitProcess, status: 'active', tags: [RUN_ID] })
+	ids.permit = await seed('process', {
+		name: permitProcess,
+		status: 'active',
+		tags: [RUN_ID],
+	})
 	ids.intake = await seed('processStep', {
 		process: ids.permit,
 		name: intake,
@@ -168,7 +187,9 @@ test.afterAll(async () => {
 })
 
 // @e2e business-process-mapping::an-information-manager-adds-a-process-with-three-steps
-test('a new process with three steps lists them in position order and reads draft', async ({ page }) => {
+test('a new process with three steps lists them in position order and reads draft', async ({
+	page,
+}) => {
 	const name = `${RUN_ID} handling a report`
 	const steps = [`${RUN_ID} register`, `${RUN_ID} assess`, `${RUN_ID} complete`]
 	await gotoAppRoute(page, '/processen')
@@ -177,23 +198,39 @@ test('a new process with three steps lists them in position order and reads draf
 	const create = await openCreateDialog(page, /Add/)
 	// A required field's label carries an asterisk ("Name *").
 	await create.getByLabel(/^Name( \*)?$/).fill(name)
-	await create.getByRole('button', { name: /Save|Create/ }).last().click()
+	await create
+		.getByRole('button', { name: /Save|Create/ })
+		.last()
+		.click()
 	await expect(create).toBeHidden({ timeout: 30000 })
 
 	await page.getByRole('row').filter({ hasText: name }).first().click()
 	await expect(page).toHaveURL(/\/processen\//, { timeout: 30000 })
 
 	for (const [index, step] of steps.entries()) {
-		await page.getByRole('button', { name: 'Add step', exact: true }).first().click()
+		await page
+			.getByRole('button', { name: 'Add step', exact: true })
+			.first()
+			.click()
 		const dialog = await openDialog(page)
 		await dialog.getByLabel(/^Name( \*)?$/).fill(step)
 		await dialog.getByLabel(/^Position( \*)?$/).fill(String(index + 1))
-		await dialog.getByRole('button', { name: /Save|Create/ }).last().click()
+		await dialog
+			.getByRole('button', { name: /Save|Create/ })
+			.last()
+			.click()
 		await expect(dialog).toBeHidden({ timeout: 30000 })
-		await expect(page.getByRole('row').filter({ hasText: step })).toBeVisible({ timeout: 30000 })
+		await expect(page.getByRole('row').filter({ hasText: step })).toBeVisible({
+			timeout: 30000,
+		})
 	}
 
-	const listed = (await page.getByRole('row').filter({ hasText: `${RUN_ID} ` }).allInnerTexts())
+	const listed = (
+		await page
+			.getByRole('row')
+			.filter({ hasText: `${RUN_ID} ` })
+			.allInnerTexts()
+	)
 		.map((text) => steps.findIndex((step) => text.includes(step)))
 		.filter((index) => index >= 0)
 	expect(listed).toEqual([0, 1, 2])
@@ -204,23 +241,34 @@ test('a new process with three steps lists them in position order and reads draf
 })
 
 // @e2e business-process-mapping::an-application-owner-sees-which-process-steps-their-application-supports
-test('the usage page lists the step it supports with its process and opens the step page', async ({ page }) => {
+test('the usage page lists the step it supports with its process and opens the step page', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gebruik/${ids.usage}`)
 	await dismissSupportDialog(page)
 	await revealSection(page, 'Process steps this application supports')
-	await expect(page.getByText('Process steps this application supports').first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByText('Process steps this application supports').first(),
+	).toBeVisible({ timeout: 30000 })
 	const row = page.getByRole('row').filter({ hasText: intake })
 	await expect(row).toBeVisible({ timeout: 30000 })
 	await expect(row).toContainText(permitProcess, { timeout: 30000 })
 	await expect(page.getByRole('row').filter({ hasText: review })).toHaveCount(0)
 
 	await row.click()
-	await expect(page).toHaveURL(new RegExp(`/processtappen/${ids.intake}`), { timeout: 30000 })
-	await expect(page.getByTestId('process-step-usages')).toContainText(application, { timeout: 30000 })
+	await expect(page).toHaveURL(new RegExp(`/processtappen/${ids.intake}`), {
+		timeout: 30000,
+	})
+	await expect(page.getByTestId('process-step-usages')).toContainText(
+		application,
+		{ timeout: 30000 },
+	)
 })
 
 // @e2e business-process-mapping::an-information-manager-marks-a-step-as-not-compliant
-test('a step edited to high risk and not compliant shows both on the process page', async ({ page }) => {
+test('a step edited to high risk and not compliant shows both on the process page', async ({
+	page,
+}) => {
 	const note = `${RUN_ID} the requirements are not checked against the regulation.`
 	await gotoAppRoute(page, `/processtappen/${ids.review}`)
 	await dismissSupportDialog(page)
@@ -236,7 +284,11 @@ test('a step edited to high risk and not compliant shows both on the process pag
 	await expect(page.getByText(note).first()).toBeVisible({ timeout: 30000 })
 
 	const res = await apiCtx.get(`${OR}/${cfg.register}/processStep/${ids.review}`)
-	expect(await res.json()).toMatchObject({ riskLevel: 'high', complianceCheck: 'not compliant', complianceNote: note })
+	expect(await res.json()).toMatchObject({
+		riskLevel: 'high',
+		complianceCheck: 'not compliant',
+		complianceNote: note,
+	})
 
 	await gotoAppRoute(page, `/processen/${ids.permit}`)
 	const row = page.getByRole('row').filter({ hasText: review })
@@ -245,19 +297,26 @@ test('a step edited to high risk and not compliant shows both on the process pag
 })
 
 // @e2e business-process-mapping::a-reader-sees-the-flow-of-a-process
-test('the process page draws three steps in position order and marks the decision step', async ({ page }) => {
+test('the process page draws three steps in position order and marks the decision step', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/processen/${ids.permit}`)
 	await dismissSupportDialog(page)
 	const flow = page.getByTestId('process-step-flow')
 	// The flow is a body widget below the fold, mounted once scrolled to.
 	await page.mouse.move(800, 450)
-	await expect.poll(async () => {
-		if (await flow.count() > 0) {
-			return 1
-		}
-		await page.mouse.wheel(0, 800)
-		return 0
-	}, { timeout: 30000 }).toBe(1)
+	await expect
+		.poll(
+			async () => {
+				if ((await flow.count()) > 0) {
+					return 1
+				}
+				await page.mouse.wheel(0, 800)
+				return 0
+			},
+			{ timeout: 30000 },
+		)
+		.toBe(1)
 	await flow.scrollIntoViewIfNeeded()
 	await expect(flow.locator('.vue-flow__node')).toHaveCount(3, { timeout: 30000 })
 	await expect(flow.locator('.vue-flow__edge')).toHaveCount(2)
@@ -267,20 +326,31 @@ test('the process page draws three steps in position order and marks the decisio
 	await expect(node).toContainText('Compliance: Not compliant')
 	await expect(node).toContainText('Needs attention')
 	await expect(node.locator('.process-step-flow__node--attention')).toHaveCount(1)
-	await expect(flow.locator('.vue-flow__node').filter({ hasText: intake })).not.toContainText('Needs attention')
+	await expect(
+		flow.locator('.vue-flow__node').filter({ hasText: intake }),
+	).not.toContainText('Needs attention')
 })
 
 // @e2e business-process-mapping::an-owner-activates-a-process
-test('applying Activate makes the process active and the History tab shows it', async ({ page }) => {
+test('applying Activate makes the process active and the History tab shows it', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/processen/${ids.draft}`)
 	await dismissSupportDialog(page)
-	await expect(page.getByText(draftProcess).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(draftProcess).first()).toBeVisible({
+		timeout: 30000,
+	})
 
 	// Lifecycle transitions are entries in the page's Actions menu.
 	await page.getByRole('button', { name: 'Actions', exact: true }).first().click()
-	await page.getByRole('menuitem', { name: /^Activate/ }).first().click()
+	await page
+		.getByRole('menuitem', { name: /^Activate/ })
+		.first()
+		.click()
 	await expect(page.getByTestId('cn-lifecycle-actions-error')).toHaveCount(0)
-	await expect(page.getByText('Active', { exact: true }).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Active', { exact: true }).first()).toBeVisible({
+		timeout: 30000,
+	})
 
 	const res = await apiCtx.get(`${OR}/${cfg.register}/process/${ids.draft}`)
 	expect((await res.json()).status).toBe('active')
@@ -288,13 +358,20 @@ test('applying Activate makes the process active and the History tab shows it', 
 	// The sidebar read its history when the page loaded and does not refresh
 	// after a transition (nextcloud-vue), so the page is opened again.
 	await page.reload({ waitUntil: 'domcontentloaded' })
-	await expect(page.getByText(draftProcess).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(draftProcess).first()).toBeVisible({
+		timeout: 30000,
+	})
 	// The object sidebar holds the history; with no other tab it shows no tab bar.
 	const historyTab = page.getByRole('tab', { name: 'History' })
-	if (await historyTab.count() > 0) {
+	if ((await historyTab.count()) > 0) {
 		await historyTab.first().click()
 	} else {
 		await page.getByRole('button', { name: 'Open sidebar' }).click()
 	}
-	await expect(page.locator('.app-sidebar, aside').filter({ hasText: /update/i }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page
+			.locator('.app-sidebar, aside')
+			.filter({ hasText: /update/i })
+			.first(),
+	).toBeVisible({ timeout: 30000 })
 })

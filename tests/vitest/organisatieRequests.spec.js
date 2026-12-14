@@ -64,13 +64,17 @@ describe('httpError', () => {
 
 	it('falls back to the status', () => {
 		expect(httpError({ status: 404 }).message).toBe('HTTP error! status: 404')
-		expect(httpError({ status: 404 }, '').message).toBe('HTTP error! status: 404')
+		expect(httpError({ status: 404 }, '').message).toBe(
+			'HTTP error! status: 404',
+		)
 	})
 })
 
 describe('okJson', () => {
 	it('returns the body of a successful answer', async () => {
-		await expect(okJson(response(true, 200, async () => ({ a: 1 })))).resolves.toEqual({ a: 1 })
+		await expect(
+			okJson(response(true, 200, async () => ({ a: 1 }))),
+		).resolves.toEqual({ a: 1 })
 	})
 
 	it('refuses a failed status without reading the body', async () => {
@@ -89,43 +93,71 @@ describe('requireSuccess', () => {
 	})
 
 	it('throws the answer message, else the fallback', () => {
-		expect(() => requireSuccess({ success: false, message: 'Name taken' }, 'Failed')).toThrow('Name taken')
+		expect(() =>
+			requireSuccess({ success: false, message: 'Name taken' }, 'Failed'),
+		).toThrow('Name taken')
 		expect(() => requireSuccess({}, 'Failed to save')).toThrow('Failed to save')
 	})
 })
 
 describe('messageJson', () => {
 	it('returns the body of a successful answer', async () => {
-		await expect(messageJson(response(true, 200, async () => ({ ok: 1 })))).resolves.toEqual({ ok: 1 })
+		await expect(
+			messageJson(response(true, 200, async () => ({ ok: 1 }))),
+		).resolves.toEqual({ ok: 1 })
 	})
 
 	it('throws the message a failed answer carries', async () => {
-		await expect(messageJson(response(false, 422, async () => ({ message: 'Invalid KVK' }))))
-			.rejects.toThrow('Invalid KVK')
+		await expect(
+			messageJson(
+				response(false, 422, async () => ({ message: 'Invalid KVK' })),
+			),
+		).rejects.toThrow('Invalid KVK')
 	})
 
 	it('falls back to the status without a message', async () => {
-		await expect(messageJson(response(false, 500, async () => ({})))).rejects.toThrow('HTTP error! status: 500')
+		await expect(
+			messageJson(response(false, 500, async () => ({}))),
+		).rejects.toThrow('HTTP error! status: 500')
 	})
 })
 
 describe('lenientJson', () => {
 	it('returns the body of a successful answer', async () => {
-		await expect(lenientJson(response(true, 200, async () => ({ a: 1 })))).resolves.toEqual({ a: 1 })
+		await expect(
+			lenientJson(response(true, 200, async () => ({ a: 1 }))),
+		).resolves.toEqual({ a: 1 })
 	})
 
 	it('reads an unparseable successful answer as empty', async () => {
-		await expect(lenientJson(response(true, 204, async () => { throw new Error('no json') }))).resolves.toEqual({})
+		await expect(
+			lenientJson(
+				response(true, 204, async () => {
+					throw new Error('no json')
+				}),
+			),
+		).resolves.toEqual({})
 	})
 
 	it('throws the error field of a failed answer', async () => {
-		await expect(lenientJson(response(false, 400, async () => ({ error: 'Bad input', message: 'ignored' }))))
-			.rejects.toThrow('Bad input')
+		await expect(
+			lenientJson(
+				response(false, 400, async () => ({
+					error: 'Bad input',
+					message: 'ignored',
+				})),
+			),
+		).rejects.toThrow('Bad input')
 	})
 
 	it('falls back to the status when a failed answer is not JSON', async () => {
-		await expect(lenientJson(response(false, 502, async () => { throw new Error('html') })))
-			.rejects.toThrow('HTTP error! status: 502')
+		await expect(
+			lenientJson(
+				response(false, 502, async () => {
+					throw new Error('html')
+				}),
+			),
+		).rejects.toThrow('HTTP error! status: 502')
 	})
 })
 
@@ -138,7 +170,17 @@ describe('assertOk', () => {
 	})
 
 	it('throws the message of a failed answer, else the fallback', async () => {
-		await expect(assertOk(response(false, 409, async () => ({ message: 'Exists' })), 'Failed')).rejects.toThrow('Exists')
-		await expect(assertOk(response(false, 409, async () => ({})), 'Failed to delete')).rejects.toThrow('Failed to delete')
+		await expect(
+			assertOk(
+				response(false, 409, async () => ({ message: 'Exists' })),
+				'Failed',
+			),
+		).rejects.toThrow('Exists')
+		await expect(
+			assertOk(
+				response(false, 409, async () => ({})),
+				'Failed to delete',
+			),
+		).rejects.toThrow('Failed to delete')
 	})
 })

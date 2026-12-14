@@ -9,12 +9,22 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { isParticipantOnly, participantsOf, relationId, sharedSummary } from '../../src/utils/sharedUsage.js'
+import {
+	isParticipantOnly,
+	participantsOf,
+	relationId,
+	sharedSummary,
+} from '../../src/utils/sharedUsage.js'
 
 const mozard = {
 	id: 'u-mozard',
 	consumer: { id: 'org-zd', name: 'Drechtsteden-Zuid' },
-	participants: ['org-alb', { id: 'org-pap', name: 'Papendrecht', since: '2025-03-01' }, 'org-alb', ''],
+	participants: [
+		'org-alb',
+		{ id: 'org-pap', name: 'Papendrecht', since: '2025-03-01' },
+		'org-alb',
+		'',
+	],
 }
 
 describe('sharedUsage', () => {
@@ -36,16 +46,32 @@ describe('sharedUsage', () => {
 	})
 
 	it('summarises a shared usage as its owner and three organisations', () => {
-		expect(sharedSummary(mozard)).toEqual({ owner: 'org-zd', ownerName: 'Drechtsteden-Zuid', count: 3 })
+		expect(sharedSummary(mozard)).toEqual({
+			owner: 'org-zd',
+			ownerName: 'Drechtsteden-Zuid',
+			count: 3,
+		})
 	})
 
 	it('counts the owner once when it is also listed', () => {
-		expect(sharedSummary({ consumer: 'org-zd', participants: ['org-zd', 'org-alb'] }).count).toBe(2)
+		expect(
+			sharedSummary({
+				consumer: 'org-zd',
+				participants: ['org-zd', 'org-alb'],
+			}).count,
+		).toBe(2)
 	})
 
 	it('prefers the gebruik API marker', () => {
-		const usage = { ...mozard, _shared: { cooperation: 'org-coop', participantCount: 5 } }
-		expect(sharedSummary(usage)).toEqual({ owner: 'org-coop', ownerName: 'Drechtsteden-Zuid', count: 5 })
+		const usage = {
+			...mozard,
+			_shared: { cooperation: 'org-coop', participantCount: 5 },
+		}
+		expect(sharedSummary(usage)).toEqual({
+			owner: 'org-coop',
+			ownerName: 'Drechtsteden-Zuid',
+			count: 5,
+		})
 	})
 
 	it('is not shared without participants', () => {

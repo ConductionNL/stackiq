@@ -46,7 +46,11 @@ async function requestToken(page: Page): Promise<string> {
  * @param query The query string, without the leading `?`.
  * @return The objects.
  */
-async function list(page: Page, schema: string, query: string): Promise<Array<Record<string, unknown>>> {
+async function list(
+	page: Page,
+	schema: string,
+	query: string,
+): Promise<Array<Record<string, unknown>>> {
 	const res = await page.request.get(`${OBJECTS}/${schema}?${query}`)
 	expect(res.ok(), await res.text()).toBe(true)
 	const body = await res.json()
@@ -73,8 +77,12 @@ function idOf(object: Record<string, unknown>): string {
  */
 async function organisation(page: Page): Promise<string> {
 	const named = await list(page, 'organization', '_limit=1&_search=Voorbeeld')
-	const any = named.length > 0 ? named : await list(page, 'organization', '_limit=1')
-	expect(any.length, 'the instance has an organisation to own the components').toBeGreaterThan(0)
+	const any =
+		named.length > 0 ? named : await list(page, 'organization', '_limit=1')
+	expect(
+		any.length,
+		'the instance has an organisation to own the components',
+	).toBeGreaterThan(0)
 	return idOf(any[0])
 }
 
@@ -88,10 +96,17 @@ test.describe('technology components', () => {
 	 * @param fields The component.
 	 * @return Its id.
 	 */
-	async function createComponent(page: Page, fields: Record<string, unknown>): Promise<string> {
+	async function createComponent(
+		page: Page,
+		fields: Record<string, unknown>,
+	): Promise<string> {
 		const res = await page.request.post(`${OBJECTS}/technologyComponent`, {
 			headers: { requesttoken: await requestToken(page) },
-			data: { status: 'In use', organization: await organisation(page), ...fields },
+			data: {
+				status: 'In use',
+				organization: await organisation(page),
+				...fields,
+			},
 		})
 		expect(res.ok(), await res.text()).toBe(true)
 		const id = idOf(await res.json())
@@ -104,22 +119,35 @@ test.describe('technology components', () => {
 		const token = await requestToken(page).catch(() => '')
 		for (const id of created.splice(0).reverse()) {
 			await page.request
-				.delete(`${OBJECTS}/technologyComponent/${id}`, { headers: { requesttoken: token } })
+				.delete(`${OBJECTS}/technologyComponent/${id}`, {
+					headers: { requesttoken: token },
+				})
 				.catch(() => {})
 		}
 	})
 
 	// @e2e technology-components::an-information-manager-registers-a-database-server
-	test('a database server shows its class, owner and what it runs on', async ({ page }) => {
+	test('a database server shows its class, owner and what it runs on', async ({
+		page,
+	}) => {
 		const bag = collectAppErrors(page)
 		await gotoAppRoute(page, '/technologie')
-		const host = await createComponent(page, { name: `App server E2E ${RUN}`, class: 'Virtual machine' })
-		const db = await createComponent(page, { name: `Database E2E ${RUN}`, class: 'Database', runsOn: [host] })
+		const host = await createComponent(page, {
+			name: `App server E2E ${RUN}`,
+			class: 'Virtual machine',
+		})
+		const db = await createComponent(page, {
+			name: `Database E2E ${RUN}`,
+			class: 'Database',
+			runsOn: [host],
+		})
 
 		await gotoAppRoute(page, `/technologie/${db}`)
 		const main = page.locator('main')
 		await expect(main.getByText(`Database E2E ${RUN}`).first()).toBeVisible()
-		await expect(main.getByText('Database', { exact: true }).first()).toBeVisible()
+		await expect(
+			main.getByText('Database', { exact: true }).first(),
+		).toBeVisible()
 		await expect(main.getByText(`App server E2E ${RUN}`).first()).toBeVisible()
 		expectNoAppErrors(bag)
 	})
@@ -140,47 +168,91 @@ test.describe('technology components', () => {
 		await expect(main.getByText(`Laptop E2E ${RUN}`).first()).toBeVisible()
 		await expect(main.getByText('Dell', { exact: true }).first()).toBeVisible()
 		await expect(main.getByText(`SN-${RUN}`).first()).toBeVisible()
-		await expect(main.getByText('Stadhuis', { exact: true }).first()).toBeVisible()
+		await expect(
+			main.getByText('Stadhuis', { exact: true }).first(),
+		).toBeVisible()
 	})
 
 	// @e2e technology-components::a-component-moves-through-its-lifecycle
-	test('Phase out moves a component in use to To be phased out', async ({ page }) => {
+	test('Phase out moves a component in use to To be phased out', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/technologie')
-		const id = await createComponent(page, { name: `Phase out E2E ${RUN}`, class: 'Physical server' })
+		const id = await createComponent(page, {
+			name: `Phase out E2E ${RUN}`,
+			class: 'Physical server',
+		})
 
 		await gotoAppRoute(page, `/technologie/${id}`)
 		const direct = page.getByTestId('cn-lifecycle-action-phase-out')
 		if (!(await direct.isVisible().catch(() => false))) {
-			await page.locator('main').getByRole('button', { name: /actions/i }).first().click()
+			await page
+				.locator('main')
+				.getByRole('button', { name: /actions/i })
+				.first()
+				.click()
 		}
-		await page.getByRole('menuitem', { name: 'Phase out' }).or(direct).first().click()
-		const confirm = page.getByRole('dialog').getByRole('button', { name: 'Phase out' })
+		await page
+			.getByRole('menuitem', { name: 'Phase out' })
+			.or(direct)
+			.first()
+			.click()
+		const confirm = page
+			.getByRole('dialog')
+			.getByRole('button', { name: 'Phase out' })
 		if (await confirm.isVisible().catch(() => false)) {
 			await confirm.click()
 		}
 
-		await expect.poll(async () => {
-			const res = await page.request.get(`${OBJECTS}/technologyComponent/${id}`)
-			return (await res.json()).status
-		}, { timeout: 15000 }).toBe('To be phased out')
+		await expect
+			.poll(
+				async () => {
+					const res = await page.request.get(
+						`${OBJECTS}/technologyComponent/${id}`,
+					)
+					return (await res.json()).status
+				},
+				{ timeout: 15000 },
+			)
+			.toBe('To be phased out')
 	})
 
 	// @e2e technology-components::an-information-manager-sees-what-runs-on-a-host
-	test('a host lists what runs on it, and a component lists the applications in use on it', async ({ page }) => {
+	test('a host lists what runs on it, and a component lists the applications in use on it', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/technologie')
-		const host = await createComponent(page, { name: `Host E2E ${RUN}`, class: 'Physical server' })
-		await createComponent(page, { name: `VM E2E ${RUN}`, class: 'Virtual machine', runsOn: [host] })
+		const host = await createComponent(page, {
+			name: `Host E2E ${RUN}`,
+			class: 'Physical server',
+		})
+		await createComponent(page, {
+			name: `VM E2E ${RUN}`,
+			class: 'Virtual machine',
+			runsOn: [host],
+		})
 
 		await gotoAppRoute(page, `/technologie/${host}`)
-		const runsHere = page.locator('main').locator('section, div', { hasText: 'Runs on this component' }).last()
-		await expect(page.locator('main').getByText('Runs on this component').first()).toBeVisible()
+		const runsHere = page
+			.locator('main')
+			.locator('section, div', { hasText: 'Runs on this component' })
+			.last()
+		await expect(
+			page.locator('main').getByText('Runs on this component').first(),
+		).toBeVisible()
 		await expect(runsHere.getByText(`VM E2E ${RUN}`).first()).toBeVisible()
 
 		// The demo App server 01 has an application in use running on it.
-		const servers = await list(page, 'technologyComponent', '_limit=1&_search=App%20server%2001')
+		const servers = await list(
+			page,
+			'technologyComponent',
+			'_limit=1&_search=App%20server%2001',
+		)
 		test.skip(servers.length === 0, 'needs the demo data import (App server 01)')
 		await gotoAppRoute(page, `/technologie/${idOf(servers[0])}`)
-		await expect(page.locator('main').getByText('Applications in use here').first()).toBeVisible()
+		await expect(
+			page.locator('main').getByText('Applications in use here').first(),
+		).toBeVisible()
 		const usageLink = page.locator('main a[href*="/gebruik/"]').first()
 		await expect(usageLink).toBeVisible()
 		await usageLink.click()
@@ -190,10 +262,21 @@ test.describe('technology components', () => {
 	// @e2e technology-components::an-application-runs-on-a-database-past-its-end-of-support
 	test('the Runs on panel lists Database 01 as ended', async ({ page }) => {
 		await gotoAppRoute(page, '/technologie')
-		const databases = await list(page, 'technologyComponent', '_limit=1&_search=Database%2001')
+		const databases = await list(
+			page,
+			'technologyComponent',
+			'_limit=1&_search=Database%2001',
+		)
 		test.skip(databases.length === 0, 'needs the demo data import (Database 01)')
-		const usages = await list(page, 'usage', `_limit=1&runsOn=${encodeURIComponent(idOf(databases[0]))}`)
-		test.skip(usages.length === 0, 'needs the demo application in use running on Database 01')
+		const usages = await list(
+			page,
+			'usage',
+			`_limit=1&runsOn=${encodeURIComponent(idOf(databases[0]))}`,
+		)
+		test.skip(
+			usages.length === 0,
+			'needs the demo application in use running on Database 01',
+		)
 
 		await gotoAppRoute(page, `/gebruik/${idOf(usages[0])}`)
 		const panel = page.getByTestId('usage-runs-on')
@@ -201,6 +284,8 @@ test.describe('technology components', () => {
 		const row = panel.locator('tr', { hasText: 'Database 01' }).first()
 		await expect(row).toHaveAttribute('data-state', 'ended')
 		await expect(row.getByText('Support ended')).toBeVisible()
-		await expect(page.getByTestId('usage-runs-on-worst')).toContainText('past its end of support')
+		await expect(page.getByTestId('usage-runs-on-worst')).toContainText(
+			'past its end of support',
+		)
 	})
 })

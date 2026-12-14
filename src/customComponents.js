@@ -107,8 +107,7 @@ export default {
 	// My confirmation requests. Confirm POSTs the request's confirm endpoint and
 	// refetches the list.
 	...createAttestationHandlers({
-		setDialog: (name, properties) =>
-			navigationStore.setDialog(name, properties),
+		setDialog: (name, properties) => navigationStore.setDialog(name, properties),
 		post: (url) => axios.post(url),
 		generateUrl,
 		assign: (url) => window.location.assign(url),
@@ -123,7 +122,9 @@ export default {
 	// action opens the app's own MoveToOrganisationDialog with the selection,
 	// which a bulk action's `open-modal` does not reach (CnPageRenderer has
 	// no listener for the index page's `open-modal` event).
-	...createMoveHandlers((name, properties) => navigationStore.setDialog(name, properties)),
+	...createMoveHandlers((name, properties) =>
+		navigationStore.setDialog(name, properties),
+	),
 
 	// OrganisatieCard — the bespoke card (inline contactpersoon toggle) used as
 	// the `cardComponent` of the now-decomposed Organisaties type='index' page

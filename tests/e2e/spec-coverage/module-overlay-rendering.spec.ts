@@ -27,7 +27,13 @@
 import type { APIRequestContext, Locator, Page, Route } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from '../workflows/_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from '../workflows/_fixtures.ts'
 import { dismissFirstRunWizard, gotoAppRoute } from './_helpers.ts'
 
 const PARTNER = 'Gemeente Utrecht'
@@ -47,7 +53,7 @@ let admin: APIRequestContext
 let config: Awaited<ReturnType<typeof resolveConfig>>
 let view: ImportedView | null = null
 let topdeskUsage = ''
-const created: Array<{ schema: string, id: string }> = []
+const created: Array<{ schema: string; id: string }> = []
 
 /**
  * The first imported GEMMA view with three components tall enough for three rows.
@@ -64,23 +70,38 @@ async function importedView(api: APIRequestContext): Promise<ImportedView | null
 		if (id === '') {
 			continue
 		}
-		const one = await api.get(`/index.php/apps/stackiq/api/views/${encodeURIComponent(id)}`)
+		const one = await api.get(
+			`/index.php/apps/stackiq/api/views/${encodeURIComponent(id)}`,
+		)
 		if (!one.ok()) {
 			continue
 		}
-		const nodes: Array<Record<string, any>> = (await one.json()).view?.viewNodes ?? []
+		const nodes: Array<Record<string, any>> =
+			(await one.json()).view?.viewNodes ?? []
 		// Header 32 + padding 6 + three rows of 28: at least 122 high for three applications.
 		const seen = new Set<string>()
 		const big = nodes.filter((node) => {
 			const name = String(node.name ?? node.label ?? '')
-			if (!(node.viewNodeId ?? node.identifier) || name === '' || seen.has(name) || Number(node.height) < 130 || Number(node.width) < 140) {
+			if (
+				!(node.viewNodeId ?? node.identifier)
+				|| name === ''
+				|| seen.has(name)
+				|| Number(node.height) < 130
+				|| Number(node.width) < 140
+			) {
 				return false
 			}
 			seen.add(name)
 			return true
 		})
 		if (big.length >= 3) {
-			return { id, components: big.slice(0, 3).map((node) => ({ id: String(node.viewNodeId ?? node.identifier), name: String(node.name ?? node.label) })) }
+			return {
+				id,
+				components: big.slice(0, 3).map((node) => ({
+					id: String(node.viewNodeId ?? node.identifier),
+					name: String(node.name ?? node.label),
+				})),
+			}
 		}
 	}
 	return null
@@ -97,11 +118,23 @@ async function enrichView(page: Page, v: ImportedView): Promise<void> {
 	const own: Record<string, Array<Record<string, string>>> = {
 		[first.id]: [
 			{ id: topdeskUsage, module: `topdesk-${RUN_ID}`, moduleName: 'Topdesk' },
-			{ id: `zaak-${RUN_ID}`, module: `zaak-${RUN_ID}`, moduleName: 'Zaaksysteem' },
-			{ id: `dms-${RUN_ID}`, module: `dms-${RUN_ID}`, moduleName: 'Documentbeheer' },
+			{
+				id: `zaak-${RUN_ID}`,
+				module: `zaak-${RUN_ID}`,
+				moduleName: 'Zaaksysteem',
+			},
+			{
+				id: `dms-${RUN_ID}`,
+				module: `dms-${RUN_ID}`,
+				moduleName: 'Documentbeheer',
+			},
 		],
 		[second.id]: [
-			{ id: `topdesk-2-${RUN_ID}`, module: `topdesk-${RUN_ID}`, moduleName: 'Topdesk' },
+			{
+				id: `topdesk-2-${RUN_ID}`,
+				module: `topdesk-${RUN_ID}`,
+				moduleName: 'Topdesk',
+			},
 		],
 		[third.id]: [
 			{ id: `long-${RUN_ID}`, module: `long-${RUN_ID}`, moduleName: LONG },
@@ -109,27 +142,41 @@ async function enrichView(page: Page, v: ImportedView): Promise<void> {
 	}
 	const shared: Record<string, Array<Record<string, string>>> = {
 		[second.id]: [
-			{ id: `gis-${RUN_ID}`, module: `gis-${RUN_ID}`, moduleName: 'Geo Suite', _sourceOrganization: PARTNER },
-			{ id: `crm-${RUN_ID}`, module: `crm-${RUN_ID}`, moduleName: 'Klantbeeld', _sourceOrganization: PARTNER },
+			{
+				id: `gis-${RUN_ID}`,
+				module: `gis-${RUN_ID}`,
+				moduleName: 'Geo Suite',
+				_sourceOrganization: PARTNER,
+			},
+			{
+				id: `crm-${RUN_ID}`,
+				module: `crm-${RUN_ID}`,
+				moduleName: 'Klantbeeld',
+				_sourceOrganization: PARTNER,
+			},
 		],
 	}
-	await page.route(new RegExp(`/apps/stackiq/api/views/${v.id}(\\?|$)`), async (route: Route) => {
-		const url = new URL(route.request().url())
-		const gebruik = url.searchParams.get('include_gebruik') === 'true'
-		const deelnames = url.searchParams.get('include_deelnames_gebruik') === 'true'
-		try {
-			const response = await route.fetch()
-			const body = await response.json()
-			for (const node of body.view?.viewNodes ?? []) {
-				const key = String(node.viewNodeId ?? node.identifier)
-				node.usage = gebruik ? (own[key] ?? []) : []
-				node.deelnamesGebruik = deelnames ? (shared[key] ?? []) : []
+	await page.route(
+		new RegExp(`/apps/stackiq/api/views/${v.id}(\\?|$)`),
+		async (route: Route) => {
+			const url = new URL(route.request().url())
+			const gebruik = url.searchParams.get('include_gebruik') === 'true'
+			const deelnames =
+				url.searchParams.get('include_deelnames_gebruik') === 'true'
+			try {
+				const response = await route.fetch()
+				const body = await response.json()
+				for (const node of body.view?.viewNodes ?? []) {
+					const key = String(node.viewNodeId ?? node.identifier)
+					node.usage = gebruik ? (own[key] ?? []) : []
+					node.deelnamesGebruik = deelnames ? (shared[key] ?? []) : []
+				}
+				await route.fulfill({ response, json: body })
+			} catch {
+				// The page moved on (a click opened a usage) while the view was still loading.
 			}
-			await route.fulfill({ response, json: body })
-		} catch {
-			// The page moved on (a click opened a usage) while the view was still loading.
-		}
-	})
+		},
+	)
 }
 
 /**
@@ -139,7 +186,9 @@ async function enrichView(page: Page, v: ImportedView): Promise<void> {
  * @param name The application name.
  */
 function applicationNodes(page: Page, name: string): Locator {
-	return page.locator('.view-editor__usage-node').filter({ has: page.locator('.view-editor__usage-name', { hasText: name }) })
+	return page
+		.locator('.view-editor__usage-node')
+		.filter({ has: page.locator('.view-editor__usage-name', { hasText: name }) })
 }
 
 /**
@@ -159,7 +208,9 @@ function componentNode(page: Page, component: Component): Locator {
  * @param label The switch label.
  */
 function usageSwitch(page: Page, label: string): Locator {
-	return page.getByTestId('view-editor-usage-control').getByRole('switch', { name: label })
+	return page
+		.getByTestId('view-editor-usage-control')
+		.getByRole('switch', { name: label })
 }
 
 /**
@@ -188,18 +239,22 @@ async function expectInside(inner: Locator, outer: Locator) {
  * @param b A CSS colour.
  */
 async function contrast(page: Page, a: string, b: string): Promise<number> {
-	return page.evaluate(([x, y]) => {
-		const parse = (c: string) => (c.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number)
-		const lum = (rgb: number[]) => {
-			const [r, g, bl] = rgb.map((v) => {
-				const s = v / 255
-				return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-			})
-			return 0.2126 * r + 0.7152 * g + 0.0722 * bl
-		}
-		const [l1, l2] = [lum(parse(x)), lum(parse(y))].sort((m, n) => n - m)
-		return (l1 + 0.05) / (l2 + 0.05)
-	}, [a, b])
+	return page.evaluate(
+		([x, y]) => {
+			const parse = (c: string) =>
+				(c.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number)
+			const lum = (rgb: number[]) => {
+				const [r, g, bl] = rgb.map((v) => {
+					const s = v / 255
+					return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+				})
+				return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+			}
+			const [l1, l2] = [lum(parse(x)), lum(parse(y))].sort((m, n) => n - m)
+			return (l1 + 0.05) / (l2 + 0.05)
+		},
+		[a, b],
+	)
 }
 
 /**
@@ -239,11 +294,27 @@ test.beforeAll(async () => {
 	if (view === null) {
 		return
 	}
-	const org = await createObject(admin, config.register, config.organisatie_schema, { name: `Gemeente Zuidwaard ${RUN_ID}`, type: 'Municipality', status: 'Active' })
+	const org = await createObject(
+		admin,
+		config.register,
+		config.organisatie_schema,
+		{
+			name: `Gemeente Zuidwaard ${RUN_ID}`,
+			type: 'Municipality',
+			status: 'Active',
+		},
+	)
 	created.push({ schema: config.organisatie_schema, id: org })
-	const module = await createObject(admin, config.register, config.module_schema, { name: `Topdesk ${RUN_ID}` })
+	const module = await createObject(admin, config.register, config.module_schema, {
+		name: `Topdesk ${RUN_ID}`,
+	})
 	created.push({ schema: config.module_schema, id: module })
-	topdeskUsage = await createObject(admin, config.register, config.gebruik_schema, { module, consumer: org })
+	topdeskUsage = await createObject(
+		admin,
+		config.register,
+		config.gebruik_schema,
+		{ module, consumer: org },
+	)
 	created.push({ schema: config.gebruik_schema, id: topdeskUsage })
 })
 
@@ -256,7 +327,10 @@ test.afterAll(async () => {
 
 test.describe('Applications drawn inside GEMMA reference components', () => {
 	test.beforeEach(() => {
-		test.skip(view === null, 'The instance has no imported GEMMA view with three components tall enough for three rows.')
+		test.skip(
+			view === null,
+			'The instance has no imported GEMMA view with three components tall enough for three rows.',
+		)
 	})
 
 	// @e2e module-overlay-rendering::module-node-with-parent-reference-renders-inside-referentiecomponent
@@ -265,7 +339,9 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 	// @e2e module-overlay-rendering::referentiecomponent-with-no-modules-renders-normally
 	// @e2e module-overlay-rendering::view-with-no-overlay-nodes-renders-unchanged
 	// @e2e module-overlay-rendering::single-module-uses-available-space
-	test('an application sits inside each component it is linked to', async ({ page }) => {
+	test('an application sits inside each component it is linked to', async ({
+		page,
+	}) => {
 		await openView(page)
 		const [first, second, third] = view!.components
 		const componentCount = await page.locator('.vue-flow__node').count()
@@ -275,8 +351,12 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		// Topdesk is linked to two components: two nodes, one in each.
 		const topdesk = applicationNodes(page, 'Topdesk')
 		await expect(topdesk).toHaveCount(2)
-		const inFirst = page.locator(`.vue-flow__node[data-id^="${first.id}::usage::"]`)
-		const inSecond = page.locator(`.vue-flow__node[data-id^="${second.id}::usage::"]`)
+		const inFirst = page.locator(
+			`.vue-flow__node[data-id^="${first.id}::usage::"]`,
+		)
+		const inSecond = page.locator(
+			`.vue-flow__node[data-id^="${second.id}::usage::"]`,
+		)
 		await expect(inFirst.filter({ hasText: 'Topdesk' })).toHaveCount(1)
 		await expect(inSecond.filter({ hasText: 'Topdesk' })).toHaveCount(1)
 		for (const node of await inFirst.all()) {
@@ -284,7 +364,9 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		}
 
 		// One application in a component: inside, with a margin from its edges.
-		const single = page.locator(`.vue-flow__node[data-id^="${third.id}::usage::"]`)
+		const single = page.locator(
+			`.vue-flow__node[data-id^="${third.id}::usage::"]`,
+		)
 		await expect(single).toHaveCount(1)
 		const { o, i } = await expectInside(single, componentNode(page, third))
 		// The poster opens zoomed out: margins are a fraction of a pixel per
@@ -299,9 +381,17 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		expect(i.width).toBeGreaterThan(o.width * 0.9)
 
 		// A component without applications gets no child and no placeholder.
-		const plain = page.locator('.vue-flow__node').filter({ has: page.locator('.view-editor__node') }).filter({ hasNotText: first.name }).filter({ hasNotText: second.name }).filter({ hasNotText: third.name }).first()
+		const plain = page
+			.locator('.vue-flow__node')
+			.filter({ has: page.locator('.view-editor__node') })
+			.filter({ hasNotText: first.name })
+			.filter({ hasNotText: second.name })
+			.filter({ hasNotText: third.name })
+			.first()
 		const plainId = await plain.getAttribute('data-id')
-		await expect(page.locator(`.vue-flow__node[data-id^="${plainId}::usage::"]`)).toHaveCount(0)
+		await expect(
+			page.locator(`.vue-flow__node[data-id^="${plainId}::usage::"]`),
+		).toHaveCount(0)
 		await expect(plain.locator('.view-editor__node')).toBeVisible()
 
 		// Switched off again, the view is the one it was.
@@ -311,7 +401,9 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 	})
 
 	// @e2e module-overlay-rendering::three-modules-stacked-vertically-inside-referentiecomponent
-	test('three applications stack in one component without overlap', async ({ page }) => {
+	test('three applications stack in one component without overlap', async ({
+		page,
+	}) => {
 		await openView(page)
 		await usageSwitch(page, 'Our applications').check({ force: true })
 		const first = view!.components[0]
@@ -325,39 +417,63 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		boxes.sort((a, b) => a.y - b.y)
 		for (let n = 1; n < boxes.length; n++) {
 			expect(Math.abs(boxes[n].x - boxes[0].x)).toBeLessThanOrEqual(1)
-			expect(Math.abs(boxes[n].height - boxes[0].height)).toBeLessThanOrEqual(1)
-			expect(boxes[n].y).toBeGreaterThanOrEqual(boxes[n - 1].y + boxes[n - 1].height - 0.5)
+			expect(Math.abs(boxes[n].height - boxes[0].height)).toBeLessThanOrEqual(
+				1,
+			)
+			expect(boxes[n].y).toBeGreaterThanOrEqual(
+				boxes[n - 1].y + boxes[n - 1].height - 0.5,
+			)
 		}
 	})
 
 	// @e2e module-overlay-rendering::module-node-receives-distinct-fill-color
 	// @e2e module-overlay-rendering::module-node-displays-application-name
 	// @e2e module-overlay-rendering::module-nodes-have-sufficient-color-contrast
-	test('an application looks unlike a GEMMA element, shows its name and stays legible', async ({ page }) => {
+	test('an application looks unlike a GEMMA element, shows its name and stays legible', async ({
+		page,
+	}) => {
 		await openView(page)
 		await usageSwitch(page, 'Our applications').check({ force: true })
 		const topdesk = applicationNodes(page, 'Topdesk').first()
-		await expect(topdesk.locator('.view-editor__usage-name')).toHaveText('Topdesk')
-		const element = componentNode(page, view!.components[1]).locator('.view-editor__node')
-		const style = async (node: Locator) => node.evaluate((el) => {
-			const s = getComputedStyle(el)
-			return { border: `${s.borderTopStyle} ${s.borderTopWidth} ${s.borderTopColor}`, borderColor: s.borderTopColor, color: s.color, fill: s.backgroundColor }
-		})
+		await expect(topdesk.locator('.view-editor__usage-name')).toHaveText(
+			'Topdesk',
+		)
+		const element = componentNode(page, view!.components[1]).locator(
+			'.view-editor__node',
+		)
+		const style = async (node: Locator) =>
+			node.evaluate((el) => {
+				const s = getComputedStyle(el)
+				return {
+					border: `${s.borderTopStyle} ${s.borderTopWidth} ${s.borderTopColor}`,
+					borderColor: s.borderTopColor,
+					color: s.color,
+					fill: s.backgroundColor,
+				}
+			})
 		const app = await style(topdesk)
 		const gemma = await style(element)
 		expect(app.border).not.toBe(gemma.border)
 
 		// A long name is cut off with an ellipsis inside the node.
-		const long = applicationNodes(page, 'Gemeentelijk zaaksysteem').locator('.view-editor__usage-name')
+		const long = applicationNodes(page, 'Gemeentelijk zaaksysteem').locator(
+			'.view-editor__usage-name',
+		)
 		await expect(long).toBeVisible()
-		expect(await long.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis')
-		expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+		expect(await long.evaluate((el) => getComputedStyle(el).textOverflow)).toBe(
+			'ellipsis',
+		)
+		expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+			true,
+		)
 
 		// Text against its fill at least 4.5:1, the border against the canvas at least 3:1.
 		const fill = await backgroundOf(topdesk)
 		expect(await contrast(page, app.color, fill)).toBeGreaterThanOrEqual(4.5)
 		const canvas = await backgroundOf(page.locator('.vue-flow').first())
-		expect(await contrast(page, app.borderColor, canvas)).toBeGreaterThanOrEqual(3)
+		expect(await contrast(page, app.borderColor, canvas)).toBeGreaterThanOrEqual(
+			3,
+		)
 	})
 
 	// @e2e module-overlay-rendering::module-node-from-deelnames-has-different-styling
@@ -365,7 +481,9 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 	// @e2e module-overlay-rendering::legend-shows-owned-module-style
 	// @e2e module-overlay-rendering::legend-shows-deelnames-module-style
 	// @e2e module-overlay-rendering::legend-updates-when-toggles-change
-	test('shared applications are marked the same way, and the legend follows the switches', async ({ page }) => {
+	test('shared applications are marked the same way, and the legend follows the switches', async ({
+		page,
+	}) => {
 		await openView(page)
 		const legend = page.getByTestId('usage-overlay-legend')
 		await expect(legend).toHaveCount(0)
@@ -381,19 +499,34 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		await expect(legend).toContainText('Shared with a partner')
 		await expect(legend.locator('.usage-legend__swatch--shared')).toBeVisible()
 
-		const shared = [applicationNodes(page, 'Geo Suite'), applicationNodes(page, 'Klantbeeld')]
+		const shared = [
+			applicationNodes(page, 'Geo Suite'),
+			applicationNodes(page, 'Klantbeeld'),
+		]
 		const own = applicationNodes(page, 'Topdesk').first()
-		const ownStyle = await own.evaluate((el) => getComputedStyle(el).borderTopStyle)
+		const ownStyle = await own.evaluate(
+			(el) => getComputedStyle(el).borderTopStyle,
+		)
 		expect(ownStyle).toBe('solid')
 		await expect(own).not.toContainText('Shared')
 		for (const node of shared) {
 			await expect(node).toHaveCount(1)
-			await expect(node.locator('.view-editor__usage-badge')).toHaveText('Shared')
-			expect(await node.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed')
+			await expect(node.locator('.view-editor__usage-badge')).toHaveText(
+				'Shared',
+			)
+			expect(
+				await node.evaluate((el) => getComputedStyle(el).borderTopStyle),
+			).toBe('dashed')
 		}
 		// The legend's own swatch looks like the own node, its shared swatch like a shared node.
-		expect(await legend.locator('.usage-legend__swatch--shared').evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed')
-		expect(await ownSwatch.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid')
+		expect(
+			await legend
+				.locator('.usage-legend__swatch--shared')
+				.evaluate((el) => getComputedStyle(el).borderTopStyle),
+		).toBe('dashed')
+		expect(
+			await ownSwatch.evaluate((el) => getComputedStyle(el).borderTopStyle),
+		).toBe('solid')
 
 		await usageSwitch(page, 'Shared with partners').uncheck({ force: true })
 		await expect(legend).not.toContainText('Shared with a partner')
@@ -402,11 +535,15 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 
 	// @e2e module-overlay-rendering::click-on-module-node-opens-detail-panel
 	// @e2e module-overlay-rendering::click-on-module-node-does-not-interfere-with-parent-click
-	test('a click on an application opens its usage, not the component', async ({ page }) => {
+	test('a click on an application opens its usage, not the component', async ({
+		page,
+	}) => {
 		await openView(page)
 		await usageSwitch(page, 'Our applications').check({ force: true })
 		const first = view!.components[0]
-		const wrapper = page.locator(`.vue-flow__node[data-id="${first.id}::usage::${topdeskUsage}"]`)
+		const wrapper = page.locator(
+			`.vue-flow__node[data-id="${first.id}::usage::${topdeskUsage}"]`,
+		)
 		await expect(wrapper).toBeVisible()
 
 		// The node takes keyboard focus and shows it. (Enter does not open the
@@ -415,7 +552,9 @@ test.describe('Applications drawn inside GEMMA reference components', () => {
 		await page.keyboard.press('Shift')
 		await focusable.focus()
 		await expect(focusable).toBeFocused()
-		expect(await focusable.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+		expect(await focusable.evaluate((el) => el.matches(':focus-visible'))).toBe(
+			true,
+		)
 
 		// Dispatched on the node: the poster opens zoomed out, where neighbours cover the pointer.
 		await wrapper.locator('.view-editor__usage-node').dispatchEvent('click')

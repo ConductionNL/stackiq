@@ -37,18 +37,43 @@
 				<template v-for="field in config.fields" :key="field.key">
 					<NcSelect
 						v-if="field.options"
-						:modelValue="field.multiple ? (stepData[field.key] || []) : (stepData[field.key] || null)"
+						:modelValue="
+							field.multiple
+								? stepData[field.key] || []
+								: stepData[field.key] || null
+						"
 						:options="field.options"
 						:multiple="Boolean(field.multiple)"
-						:inputLabel="field.required ? t('stackiq', '{field} (required)', { field: field.label() }) : field.label()"
+						:inputLabel="
+							field.required
+								? t('stackiq', '{field} (required)', {
+										field: field.label(),
+									})
+								: field.label()
+						"
 						:data-testid="`entry-wizard-field-${field.key}`"
-						@update:modelValue="(value) => setStepData({ ...stepData, [field.key]: value || (field.multiple ? [] : '') })" />
+						@update:modelValue="
+							(value) =>
+								setStepData({
+									...stepData,
+									[field.key]: value || (field.multiple ? [] : ''),
+								})
+						" />
 					<NcTextField
 						v-else
 						:modelValue="stepData[field.key]"
-						:label="field.required ? t('stackiq', '{field} (required)', { field: field.label() }) : field.label()"
+						:label="
+							field.required
+								? t('stackiq', '{field} (required)', {
+										field: field.label(),
+									})
+								: field.label()
+						"
 						:data-testid="`entry-wizard-field-${field.key}`"
-						@update:modelValue="(value) => setStepData({ ...stepData, [field.key]: value })" />
+						@update:modelValue="
+							(value) =>
+								setStepData({ ...stepData, [field.key]: value })
+						" />
 				</template>
 				<NcSelect
 					v-for="relation in relationsOf('details')"
@@ -57,11 +82,24 @@
 					:options="optionsFor(relation.schema)"
 					:multiple="Boolean(relation.multiple)"
 					:loading="loading"
-					:inputLabel="relation.required ? t('stackiq', '{field} (required)', { field: relation.label() }) : relation.label()"
+					:inputLabel="
+						relation.required
+							? t('stackiq', '{field} (required)', {
+									field: relation.label(),
+								})
+							: relation.label()
+					"
 					trackBy="uuid"
 					label="label"
 					:data-testid="`entry-wizard-relation-${relation.key}`"
-					@update:modelValue="(value) => setStepData({ ...stepData, [relation.key]: value || (relation.multiple ? [] : null) })" />
+					@update:modelValue="
+						(value) =>
+							setStepData({
+								...stepData,
+								[relation.key]:
+									value || (relation.multiple ? [] : null),
+							})
+					" />
 			</div>
 		</template>
 
@@ -77,11 +115,24 @@
 					:options="optionsFor(relation.schema)"
 					:multiple="Boolean(relation.multiple)"
 					:loading="loading"
-					:inputLabel="relation.required ? t('stackiq', '{field} (required)', { field: relation.label() }) : relation.label()"
+					:inputLabel="
+						relation.required
+							? t('stackiq', '{field} (required)', {
+									field: relation.label(),
+								})
+							: relation.label()
+					"
 					trackBy="uuid"
 					label="label"
 					:data-testid="`entry-wizard-relation-${relation.key}`"
-					@update:modelValue="(value) => setStepData({ ...stepData, [relation.key]: value || (relation.multiple ? [] : null) })" />
+					@update:modelValue="
+						(value) =>
+							setStepData({
+								...stepData,
+								[relation.key]:
+									value || (relation.multiple ? [] : null),
+							})
+					" />
 			</div>
 		</template>
 
@@ -239,7 +290,9 @@ export default {
 		 * @spec openspec/specs/guided-entry-wizard/spec.md#requirement-req-gew-001-applications-services-and-connections-are-added-through-a-step-by-step-wizard
 		 */
 		optionsFor(schema) {
-			const collection = objectStore.getCollection ? objectStore.getCollection(schema) : null
+			const collection = objectStore.getCollection
+				? objectStore.getCollection(schema)
+				: null
 			return mapApplicationOptions(collection)
 		},
 
@@ -250,7 +303,10 @@ export default {
 		 * @spec openspec/specs/guided-entry-wizard/spec.md#requirement-req-gew-001-applications-services-and-connections-are-added-through-a-step-by-step-wizard
 		 */
 		registerId() {
-			const settings = objectStore.settings?.voorzieningen || objectStore.settings?.voorzieningenConfig || {}
+			const settings =
+				objectStore.settings?.voorzieningen
+				|| objectStore.settings?.voorzieningenConfig
+				|| {}
 			return settings.register
 		},
 
@@ -263,8 +319,15 @@ export default {
 		 */
 		registerType(schema) {
 			const registerId = this.registerId()
-			if (typeof objectStore.registerObjectType === 'function' && registerId && !objectStore.objectTypeRegistry?.[schema]) {
-				objectStore.registerObjectType(schema, schema, registerId, { registerSlug: 'stackiq', schemaSlug: schema })
+			if (
+				typeof objectStore.registerObjectType === 'function'
+				&& registerId
+				&& !objectStore.objectTypeRegistry?.[schema]
+			) {
+				objectStore.registerObjectType(schema, schema, registerId, {
+					registerSlug: 'stackiq',
+					schemaSlug: schema,
+				})
 			}
 		},
 
@@ -278,21 +341,33 @@ export default {
 			this.loading = true
 			this.loadError = ''
 			try {
-				if (!objectStore.settings && typeof objectStore.fetchSettings === 'function') {
+				if (
+					!objectStore.settings
+					&& typeof objectStore.fetchSettings === 'function'
+				) {
 					await objectStore.fetchSettings()
 				}
 				const queries = new Map()
 				for (const relation of this.config.relations) {
-					queries.set(relation.schema, { ...(queries.get(relation.schema) || {}), ...(relation.query || {}) })
+					queries.set(relation.schema, {
+						...(queries.get(relation.schema) || {}),
+						...(relation.query || {}),
+					})
 				}
 				for (const [schema, query] of queries) {
 					this.registerType(schema)
 					if (typeof objectStore.fetchCollection === 'function') {
-						await objectStore.fetchCollection(schema, { ...query, _limit: 1000 })
+						await objectStore.fetchCollection(schema, {
+							...query,
+							_limit: 1000,
+						})
 					}
 				}
 			} catch {
-				this.loadError = t('stackiq', 'The records to link could not be loaded.')
+				this.loadError = t(
+					'stackiq',
+					'The records to link could not be loaded.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -307,15 +382,26 @@ export default {
 		 */
 		async onSubmit(stepData) {
 			try {
-				if (!objectStore.settings && typeof objectStore.fetchSettings === 'function') {
+				if (
+					!objectStore.settings
+					&& typeof objectStore.fetchSettings === 'function'
+				) {
 					await objectStore.fetchSettings()
 				}
 				this.registerType(this.config.schema)
-				const created = await objectStore.saveObject(this.config.schema, buildWizardPayload(this.kind, stepData))
+				const created = await objectStore.saveObject(
+					this.config.schema,
+					buildWizardPayload(this.kind, stepData),
+				)
 				this.$refs.wizard?.setResult({ success: true })
-				this.$emit('created', created?.id || created?.uuid || created?.['@self']?.id)
+				this.$emit(
+					'created',
+					created?.id || created?.uuid || created?.['@self']?.id,
+				)
 			} catch (error) {
-				this.$refs.wizard?.setError(error?.message || t('stackiq', 'The record could not be saved.'))
+				this.$refs.wizard?.setError(
+					error?.message || t('stackiq', 'The record could not be saved.'),
+				)
 			}
 		},
 

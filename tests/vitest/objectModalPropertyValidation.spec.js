@@ -36,15 +36,26 @@ describe('isValidDateString', () => {
 describe('isValidPropertyValue', () => {
 	it('accepts an empty value only when not required', () => {
 		expect(isValidPropertyValue('', { type: 'string' })).toBe(true)
-		expect(isValidPropertyValue(null, { type: 'string', required: true })).toBe(false)
-		expect(isValidPropertyValue(undefined, { type: 'number', required: true })).toBe(false)
+		expect(isValidPropertyValue(null, { type: 'string', required: true })).toBe(
+			false,
+		)
+		expect(
+			isValidPropertyValue(undefined, { type: 'number', required: true }),
+		).toBe(false)
 	})
 
 	it('checks each type', () => {
 		expect(isValidPropertyValue('x', { type: 'string' })).toBe(true)
 		expect(isValidPropertyValue(1, { type: 'string' })).toBe(false)
-		expect(isValidPropertyValue('2026-03-05T09:00:00Z', { type: 'string', format: 'date-time' })).toBe(true)
-		expect(isValidPropertyValue('soon', { type: 'string', format: 'date-time' })).toBe(false)
+		expect(
+			isValidPropertyValue('2026-03-05T09:00:00Z', {
+				type: 'string',
+				format: 'date-time',
+			}),
+		).toBe(true)
+		expect(
+			isValidPropertyValue('soon', { type: 'string', format: 'date-time' }),
+		).toBe(false)
 		expect(isValidPropertyValue('a', { type: 'string', const: 'a' })).toBe(true)
 		expect(isValidPropertyValue('b', { type: 'string', const: 'a' })).toBe(false)
 		expect(isValidPropertyValue(1.5, { type: 'number' })).toBe(true)
@@ -68,16 +79,41 @@ describe('propertyErrorMessage', () => {
 	})
 
 	it('reports required, then type, then constraint problems', () => {
-		expect(propertyErrorMessage({ key: 'a', value: '', property: { type: 'string', required: true } }))
-			.toBe("Required property 'a' is missing or empty")
-		expect(propertyErrorMessage({ key: 'b', value: [1], property: { type: 'object' } }))
-			.toBe("Property 'b' should be object but is array")
-		expect(propertyErrorMessage({ key: 'c', value: 'soon', property: { type: 'string', format: 'date-time' } }))
-			.toBe("Property 'c' should be a valid date-time format")
-		expect(propertyErrorMessage({ key: 'd', value: 'b', property: { type: 'string', const: 'a' } }))
-			.toBe("Property 'd' should be 'a' but is 'b'")
-		expect(propertyErrorMessage({ key: 'e', value: 'ok', property: { type: 'string' } }))
-			.toBe("Property 'e' has an invalid value")
+		expect(
+			propertyErrorMessage({
+				key: 'a',
+				value: '',
+				property: { type: 'string', required: true },
+			}),
+		).toBe("Required property 'a' is missing or empty")
+		expect(
+			propertyErrorMessage({
+				key: 'b',
+				value: [1],
+				property: { type: 'object' },
+			}),
+		).toBe("Property 'b' should be object but is array")
+		expect(
+			propertyErrorMessage({
+				key: 'c',
+				value: 'soon',
+				property: { type: 'string', format: 'date-time' },
+			}),
+		).toBe("Property 'c' should be a valid date-time format")
+		expect(
+			propertyErrorMessage({
+				key: 'd',
+				value: 'b',
+				property: { type: 'string', const: 'a' },
+			}),
+		).toBe("Property 'd' should be 'a' but is 'b'")
+		expect(
+			propertyErrorMessage({
+				key: 'e',
+				value: 'ok',
+				property: { type: 'string' },
+			}),
+		).toBe("Property 'e' has an invalid value")
 	})
 })
 

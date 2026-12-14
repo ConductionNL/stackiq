@@ -12,14 +12,25 @@
 			<CnIcon name="ShieldLockOutline" :size="20" />
 		</template>
 		<div class="usage-classification" data-testid="usage-classification">
-			<NcLoadingIcon v-if="loading" :size="32" :name="t('stackiq', 'Loading the classification')" />
+			<NcLoadingIcon
+				v-if="loading"
+				:size="32"
+				:name="t('stackiq', 'Loading the classification')" />
 			<NcNoteCard v-else-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
 			<form v-else class="usage-classification__form" @submit.prevent="save">
-				<div v-for="aspect in aspects" :key="aspect.key" class="usage-classification__aspect">
-					<label :for="`classification-${aspect.key}`">{{ aspect.label }}</label>
-					<select :id="`classification-${aspect.key}`" v-model="form[aspect.level]" :data-testid="`classification-${aspect.key}`">
+				<div
+					v-for="aspect in aspects"
+					:key="aspect.key"
+					class="usage-classification__aspect">
+					<label :for="`classification-${aspect.key}`">{{
+						aspect.label
+					}}</label>
+					<select
+						:id="`classification-${aspect.key}`"
+						v-model="form[aspect.level]"
+						:data-testid="`classification-${aspect.key}`">
 						<option value="">
 							{{ t('stackiq', 'Not classified') }}
 						</option>
@@ -37,16 +48,32 @@
 					{{ overall || t('stackiq', 'Not classified') }}
 				</p>
 				<p v-if="classifiedAt" class="usage-classification__stamp">
-					{{ t('stackiq', 'Classified on {date} by {user}', { date: classifiedAt, user: classifiedBy || '' }) }}
+					{{
+						t('stackiq', 'Classified on {date} by {user}', {
+							date: classifiedAt,
+							user: classifiedBy || '',
+						})
+					}}
 				</p>
-				<p v-if="suggestionNote" class="usage-classification__stamp" data-testid="classification-suggestion-note">
+				<p
+					v-if="suggestionNote"
+					class="usage-classification__stamp"
+					data-testid="classification-suggestion-note">
 					{{ suggestionNote }}
 				</p>
 				<div class="usage-classification__actions">
-					<NcButton variant="secondary" :disabled="busy" data-testid="classification-suggest" @click="suggest">
+					<NcButton
+						variant="secondary"
+						:disabled="busy"
+						data-testid="classification-suggest"
+						@click="suggest">
 						{{ t('stackiq', 'Suggest from GEMMA') }}
 					</NcButton>
-					<NcButton type="submit" variant="primary" :disabled="busy || !dirty" data-testid="classification-save">
+					<NcButton
+						type="submit"
+						variant="primary"
+						:disabled="busy || !dirty"
+						data-testid="classification-save">
 						{{ t('stackiq', 'Save') }}
 					</NcButton>
 				</div>
@@ -67,7 +94,14 @@ import { objectStore } from '../../store/store.js'
 export const LEVELS = ['BBN1', 'BBN2', 'BBN3']
 
 /** The usage properties the panel edits. */
-export const FIELDS = ['availabilityLevel', 'availabilityReason', 'integrityLevel', 'integrityReason', 'confidentialityLevel', 'confidentialityReason']
+export const FIELDS = [
+	'availabilityLevel',
+	'availabilityReason',
+	'integrityLevel',
+	'integrityReason',
+	'confidentialityLevel',
+	'confidentialityReason',
+]
 
 /**
  * The highest of the given levels, or '' when none is set (what the server derives as bbnLevel).
@@ -76,7 +110,12 @@ export const FIELDS = ['availabilityLevel', 'availabilityReason', 'integrityLeve
  * @return {string}
  */
 export function highestLevel(values) {
-	return values.filter((value) => LEVELS.includes(value)).sort().pop() ?? ''
+	return (
+		values
+			.filter((value) => LEVELS.includes(value))
+			.sort()
+			.pop() ?? ''
+	)
 }
 
 /**
@@ -90,7 +129,14 @@ export function highestLevel(values) {
 export default {
 	name: 'UsageClassificationPanel',
 
-	components: { CnIcon, CnWidgetWrapper, NcButton, NcLoadingIcon, NcNoteCard, NcTextField },
+	components: {
+		CnIcon,
+		CnWidgetWrapper,
+		NcButton,
+		NcLoadingIcon,
+		NcNoteCard,
+		NcTextField,
+	},
 
 	props: {
 		/** The usage. */
@@ -128,9 +174,24 @@ export default {
 		 */
 		aspects() {
 			return [
-				{ key: 'availability', label: t('stackiq', 'Availability'), level: 'availabilityLevel', reason: 'availabilityReason' },
-				{ key: 'integrity', label: t('stackiq', 'Integrity'), level: 'integrityLevel', reason: 'integrityReason' },
-				{ key: 'confidentiality', label: t('stackiq', 'Confidentiality'), level: 'confidentialityLevel', reason: 'confidentialityReason' },
+				{
+					key: 'availability',
+					label: t('stackiq', 'Availability'),
+					level: 'availabilityLevel',
+					reason: 'availabilityReason',
+				},
+				{
+					key: 'integrity',
+					label: t('stackiq', 'Integrity'),
+					level: 'integrityLevel',
+					reason: 'integrityReason',
+				},
+				{
+					key: 'confidentiality',
+					label: t('stackiq', 'Confidentiality'),
+					level: 'confidentialityLevel',
+					reason: 'confidentialityReason',
+				},
 			]
 		},
 
@@ -139,7 +200,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/tasks.md#task-4
 		 */
 		overall() {
-			return highestLevel([this.form.availabilityLevel, this.form.integrityLevel, this.form.confidentialityLevel])
+			return highestLevel([
+				this.form.availabilityLevel,
+				this.form.integrityLevel,
+				this.form.confidentialityLevel,
+			])
 		},
 
 		/**
@@ -147,7 +212,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/tasks.md#task-4
 		 */
 		dirty() {
-			return FIELDS.some((field) => (this.form[field] || '') !== (this.stored[field] || ''))
+			return FIELDS.some(
+				(field) => (this.form[field] || '') !== (this.stored[field] || ''),
+			)
 		},
 	},
 
@@ -176,8 +243,11 @@ export default {
 			this.loading = true
 			this.error = ''
 			try {
-				const usage = (await objectStore.fetchObject('usage', this.objectId)) ?? {}
-				this.stored = Object.fromEntries(FIELDS.map((field) => [field, usage[field] ?? '']))
+				const usage =
+					(await objectStore.fetchObject('usage', this.objectId)) ?? {}
+				this.stored = Object.fromEntries(
+					FIELDS.map((field) => [field, usage[field] ?? '']),
+				)
 				this.form = { ...this.stored }
 				this.classifiedAt = usage.classifiedAt ?? ''
 				this.classifiedBy = usage.classifiedBy ?? ''
@@ -196,14 +266,24 @@ export default {
 		async suggest() {
 			this.busy = true
 			try {
-				const { data } = await axios.get(generateUrl('/apps/stackiq/api/gebruik/{id}/classification-suggestion', { id: this.objectId }))
+				const { data } = await axios.get(
+					generateUrl(
+						'/apps/stackiq/api/gebruik/{id}/classification-suggestion',
+						{ id: this.objectId },
+					),
+				)
 				for (const aspect of this.aspects) {
 					const level = data?.levels?.[aspect.key]
 					if (LEVELS.includes(level)) {
 						this.form[aspect.level] = level
 					}
 				}
-				this.suggestionNote = n('stackiq', 'Suggested from %n reference component with a GEMMA score', 'Suggested from %n reference components with a GEMMA score', data?.scored ?? 0)
+				this.suggestionNote = n(
+					'stackiq',
+					'Suggested from %n reference component with a GEMMA score',
+					'Suggested from %n reference components with a GEMMA score',
+					data?.scored ?? 0,
+				)
 			} catch {
 				this.suggestionNote = t('stackiq', 'No suggestion could be made.')
 			} finally {
@@ -215,7 +295,9 @@ export default {
 		async save() {
 			this.busy = true
 			try {
-				const changes = Object.fromEntries(FIELDS.map((field) => [field, this.form[field] || null]))
+				const changes = Object.fromEntries(
+					FIELDS.map((field) => [field, this.form[field] || null]),
+				)
 				await objectStore.patchObject('usage', this.objectId, changes)
 				await this.load()
 			} catch {

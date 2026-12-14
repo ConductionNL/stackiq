@@ -102,7 +102,10 @@ describe('SbomComponentsPanel importSbom', () => {
 					'fetch',
 					'/apps/stackiq/api/moduleversies/{moduleVersieUuid}/sbom {"moduleVersieUuid":"42"}',
 					'POST',
-					{ requesttoken: 'token-1', 'X-Requested-With': 'XMLHttpRequest' },
+					{
+						requesttoken: 'token-1',
+						'X-Requested-With': 'XMLHttpRequest',
+					},
 					[
 						['sbomFile', 'sbom.json'],
 						['format', 'cyclonedx-json'],

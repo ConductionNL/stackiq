@@ -69,7 +69,11 @@ test.describe.configure({ mode: 'serial' })
  * @param data The object.
  * @return The new id.
  */
-async function seed(register: string, schema: string, data: Record<string, unknown>): Promise<string> {
+async function seed(
+	register: string,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
 	const id = await createObject(apiCtx, register, schema, data)
 	seeded.push([register, schema, id])
 	return id
@@ -105,7 +109,9 @@ async function awaitOrganisation(uuid: string): Promise<void> {
 		const res = await apiCtx.get(`${OR_API}/organisations/${uuid}`)
 		if (res.ok()) return
 		if (attempt % 5 === 0) {
-			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', { data: { minutesBack: 5 } })
+			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', {
+				data: { minutesBack: 5 },
+			})
 		}
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 	}
@@ -152,11 +158,16 @@ test.beforeAll(async () => {
 		contactsUid: `${RUN_ID}-suggesting-municipality`,
 	})
 	await awaitOrganisation(ids.org)
-	const join = await apiCtx.post(`${OR_API}/organisations/${ids.org}/join`, { data: {} })
+	const join = await apiCtx.post(`${OR_API}/organisations/${ids.org}/join`, {
+		data: {},
+	})
 	if (!join.ok() && join.status() !== 409) {
 		console.warn(`join ${ids.org} returned ${join.status()}`)
 	}
-	const active = await apiCtx.post(`${OR_API}/organisations/${ids.org}/set-active`, { data: {} })
+	const active = await apiCtx.post(
+		`${OR_API}/organisations/${ids.org}/set-active`,
+		{ data: {} },
+	)
 	expect(active.ok(), `set-active returned ${active.status()}`).toBe(true)
 
 	// Shared landscape: a published connection X-Y, the municipality uses Y,
@@ -172,15 +183,31 @@ test.beforeAll(async () => {
 		status: 'in use',
 		publicationDate: published,
 	})
-	ids.usageY = await seed(reg, 'usage', { consumer: ids.org, module: ids.y, status: 'In production' })
-	ids.usageX = await seed(reg, 'usage', { consumer: ids.org, module: ids.x, status: 'In production' })
+	ids.usageY = await seed(reg, 'usage', {
+		consumer: ids.org,
+		module: ids.y,
+		status: 'In production',
+	})
+	ids.usageX = await seed(reg, 'usage', {
+		consumer: ids.org,
+		module: ids.x,
+		status: 'In production',
+	})
 
 	// Carry-over: a usage of V at version 1 with connections to W and to a
 	// national provision, and a usage of V at version 2.
 	ids.v = await seed(reg, 'module', { name: appV })
 	ids.w = await seed(reg, 'module', { name: appW })
-	ids.v1 = await seed(reg, 'moduleVersion', { module: ids.v, version: '1', status: 'in use' })
-	ids.v2 = await seed(reg, 'moduleVersion', { module: ids.v, version: '2', status: 'in use' })
+	ids.v1 = await seed(reg, 'moduleVersion', {
+		module: ids.v,
+		version: '1',
+		status: 'in use',
+	})
+	ids.v2 = await seed(reg, 'moduleVersion', {
+		module: ids.v,
+		version: '2',
+		status: 'in use',
+	})
 	ids.provision = await seed(amef.register, amef.element_schema, {
 		identifier: `id-${RUN_ID}-national-register`,
 		type: 'ApplicationComponent',
@@ -227,7 +254,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, register, schema, id)
 	}
 	if (previousActive !== '') {
-		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, { data: {} })
+		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, {
+			data: {},
+		})
 	}
 	await apiCtx.dispose()
 })
@@ -238,20 +267,31 @@ test('the usage of X is offered the connection to Y and accepting adds it to the
 }) => {
 	await gotoAppRoute(page, `/gebruik/${ids.usageX}`)
 	await dismissSupportDialog(page)
-	await expect(page.getByText('Suggested connections').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Suggested connections').first()).toBeVisible({
+		timeout: 30000,
+	})
 	const item = suggestion(page, linkXY)
 	await expect(item).toBeVisible({ timeout: 30000 })
 	await expect(item).toContainText('Both applications are in your landscape')
 
 	await item.getByRole('button', { name: `Accept ${linkXY}` }).click()
-	await expect(page.getByText('Connections added: 1').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Connections added: 1').first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(suggestion(page, linkXY)).toHaveCount(0)
 
 	// After a reload it is one of the usage's connections, no longer a suggestion.
 	await page.reload()
 	await dismissSupportDialog(page)
-	await expect(page.getByText('Suggested connections').first()).toBeVisible({ timeout: 30000 })
-	await expect(suggestionsPanel(page).locator('li').first().or(suggestionsPanel(page).getByText(/No suggestions/))).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Suggested connections').first()).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(
+		suggestionsPanel(page)
+			.locator('li')
+			.first()
+			.or(suggestionsPanel(page).getByText(/No suggestions/)),
+	).toBeVisible({ timeout: 30000 })
 	await expect(suggestion(page, linkXY)).toHaveCount(0)
 	await expect(page.getByText(linkXY).first()).toBeVisible({ timeout: 30000 })
 })
@@ -262,7 +302,9 @@ test('the usage of version 2 is offered both connections of version 1 as carried
 }) => {
 	await gotoAppRoute(page, `/gebruik/${ids.usageV2}`)
 	await dismissSupportDialog(page)
-	await expect(page.getByText('Suggested connections').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Suggested connections').first()).toBeVisible({
+		timeout: 30000,
+	})
 	for (const name of [linkVW, linkVNational]) {
 		const item = suggestion(page, name)
 		await expect(item).toBeVisible({ timeout: 30000 })

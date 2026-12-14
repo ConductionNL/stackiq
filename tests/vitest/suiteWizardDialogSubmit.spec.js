@@ -19,7 +19,9 @@ const store = vi.hoisted(() => {
 vi.mock('../../src/store/store.js', () => store)
 vi.mock('@conduction/nextcloud-vue', () => ({ CnWizardDialog: {} }))
 vi.mock('../../src/dialogs/SuiteWizard/Step1Details.vue', () => ({ default: {} }))
-vi.mock('../../src/dialogs/SuiteWizard/Step2Applications.vue', () => ({ default: {} }))
+vi.mock('../../src/dialogs/SuiteWizard/Step2Applications.vue', () => ({
+	default: {},
+}))
 vi.mock('../../src/dialogs/SuiteWizard/Step3Confirm.vue', () => ({ default: {} }))
 
 const { default: SuiteWizardDialog } =
@@ -64,18 +66,25 @@ describe('SuiteWizardDialog', () => {
 
 	it('blocks the details step until name and short description are set', () => {
 		const ctx = context()
-		expect(ctx.validateStep('details', { name: 'Suite', shortDescription: ' ' }))
-			.toBe('Enter a name and a short description.')
-		expect(ctx.validateStep('details', { name: 'Suite', shortDescription: 'Short' }))
-			.toBe(true)
+		expect(
+			ctx.validateStep('details', { name: 'Suite', shortDescription: ' ' }),
+		).toBe('Enter a name and a short description.')
+		expect(
+			ctx.validateStep('details', {
+				name: 'Suite',
+				shortDescription: 'Short',
+			}),
+		).toBe(true)
 	})
 
 	it('blocks the applications step until one is attached', () => {
 		const ctx = context()
-		expect(ctx.validateStep('applications', { applications: [] }))
-			.toBe('Attach at least one existing application before continuing.')
-		expect(ctx.validateStep('applications', { applications: [{ id: 'm1' }] }))
-			.toBe(true)
+		expect(ctx.validateStep('applications', { applications: [] })).toBe(
+			'Attach at least one existing application before continuing.',
+		)
+		expect(
+			ctx.validateStep('applications', { applications: [{ id: 'm1' }] }),
+		).toBe(true)
 		expect(ctx.validateStep('confirm', {})).toBe(true)
 	})
 
@@ -111,7 +120,9 @@ describe('SuiteWizardDialog', () => {
 	})
 
 	it('surfaces the save error on the wizard and emits nothing', async () => {
-		store.objectStore.saveObject = vi.fn().mockRejectedValue(new Error('Conflict'))
+		store.objectStore.saveObject = vi
+			.fn()
+			.mockRejectedValue(new Error('Conflict'))
 		const ctx = context()
 
 		await ctx.onSubmit({ name: 'S' })
@@ -127,7 +138,9 @@ describe('SuiteWizardDialog', () => {
 
 		await ctx.onSubmit({})
 
-		expect(ctx.$refs.wizard.setError).toHaveBeenCalledWith('Failed to create the suite.')
+		expect(ctx.$refs.wizard.setError).toHaveBeenCalledWith(
+			'Failed to create the suite.',
+		)
 	})
 
 	it('does not throw on a failure when the wizard ref is gone', async () => {

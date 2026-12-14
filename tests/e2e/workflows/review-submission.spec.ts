@@ -13,7 +13,14 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { BASE_URL, createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	BASE_URL,
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 const REVIEW = 'software-review'
 const GROUP = 'software-catalog-users'
@@ -27,7 +34,10 @@ const DISPLAY_NAME = `Rater ${RUN_ID}`
  * @return The context; the caller disposes it.
  */
 async function anonymousApi(): Promise<APIRequestContext> {
-	return await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	return await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 }
 
 test.describe('review submission', () => {
@@ -62,7 +72,9 @@ test.describe('review submission', () => {
 	 * @return The stored object.
 	 */
 	async function stored(id: string): Promise<Record<string, unknown>> {
-		const res = await admin.get(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`)
+		const res = await admin.get(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`,
+		)
 		expect(res.status()).toBe(200)
 
 		return await res.json()
@@ -75,14 +87,28 @@ test.describe('review submission', () => {
 	 * @param name The review name.
 	 * @return The direct status and whether the list names it.
 	 */
-	async function publicView(id: string, name: string): Promise<{ direct: number, listed: boolean }> {
+	async function publicView(
+		id: string,
+		name: string,
+	): Promise<{ direct: number; listed: boolean }> {
 		const anon = await anonymousApi()
-		const direct = await anon.get(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`)
-		const list = await anon.get(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}?_limit=500`)
-		const rows = list.ok() ? (((await list.json())?.results ?? []) as Array<Record<string, unknown>>) : []
+		const direct = await anon.get(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`,
+		)
+		const list = await anon.get(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}?_limit=500`,
+		)
+		const rows = list.ok()
+			? (((await list.json())?.results ?? []) as Array<
+					Record<string, unknown>
+				>)
+			: []
 		await anon.dispose()
 
-		return { direct: direct.status(), listed: rows.some((row) => row.name === name) }
+		return {
+			direct: direct.status(),
+			listed: rows.some((row) => row.name === name),
+		}
 	}
 
 	/**
@@ -91,8 +117,14 @@ test.describe('review submission', () => {
 	 * @param id     The review uuid.
 	 * @param status The moderation decision.
 	 */
-	async function moderate(id: string, status: 'approved' | 'rejected'): Promise<void> {
-		const res = await admin.patch(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`, { data: { status } })
+	async function moderate(
+		id: string,
+		status: 'approved' | 'rejected',
+	): Promise<void> {
+		const res = await admin.patch(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`,
+			{ data: { status } },
+		)
 		expect(res.ok(), await res.text()).toBe(true)
 	}
 
@@ -100,16 +132,27 @@ test.describe('review submission', () => {
 		admin = await newApiContext()
 		register = (await resolveConfig(admin)).register
 		const created = await admin.post('/ocs/v2.php/cloud/users?format=json', {
-			form: { userid: SUBMITTER, password: PASSWORD, displayName: DISPLAY_NAME, 'groups[]': GROUP },
+			form: {
+				userid: SUBMITTER,
+				password: PASSWORD,
+				displayName: DISPLAY_NAME,
+				'groups[]': GROUP,
+			},
 		})
 		expect(created.ok(), await created.text()).toBe(true)
 		submitter = await playwrightRequest.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: SUBMITTER, password: PASSWORD, send: 'always' },
+			httpCredentials: {
+				username: SUBMITTER,
+				password: PASSWORD,
+				send: 'always',
+			},
 			extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 		})
-		moduleId = await createObject(admin, register, 'module', { name: `Reviewed module ${RUN_ID}` })
+		moduleId = await createObject(admin, register, 'module', {
+			name: `Reviewed module ${RUN_ID}`,
+		})
 	})
 
 	test.afterAll(async () => {
@@ -141,25 +184,37 @@ test.describe('review submission', () => {
 		const name = `Anonymous ${RUN_ID}`
 		const anon = await anonymousApi()
 		const res = await anon.post('/index.php/apps/stackiq/api/reviews', {
-			data: { subjectType: 'module', subjectId: moduleId, review: { name, rating: 5 } },
+			data: {
+				subjectType: 'module',
+				subjectId: moduleId,
+				review: { name, rating: 5 },
+			},
 		})
 		await anon.dispose()
 		expect([401, 403]).toContain(res.status())
 
-		const list = await admin.get(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}?_limit=500`)
-		const rows = ((await list.json())?.results ?? []) as Array<Record<string, unknown>>
+		const list = await admin.get(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}?_limit=500`,
+		)
+		const rows = ((await list.json())?.results ?? []) as Array<
+			Record<string, unknown>
+		>
 		expect(rows.some((row) => row.name === name)).toBe(false)
 	})
 
 	// @e2e openspec/specs/catalog-ratings/spec.md#scenario-the-stored-review-carries-the-authenticated-users-name
-	test('the stored review carries the submitter\'s display name', async () => {
+	test("the stored review carries the submitter's display name", async () => {
 		const id = await submit({ name: `Named ${RUN_ID}`, rating: 6 })
 		expect((await stored(id)).auteur).toBe(DISPLAY_NAME)
 	})
 
 	// @e2e openspec/specs/catalog-ratings/spec.md#scenario-a-client-supplied-author-is-ignored
 	test('a client-supplied author is replaced by the submitter', async () => {
-		const id = await submit({ name: `Spoofed ${RUN_ID}`, rating: 6, auteur: 'Someone Else' })
+		const id = await submit({
+			name: `Spoofed ${RUN_ID}`,
+			rating: 6,
+			auteur: 'Someone Else',
+		})
 		expect((await stored(id)).auteur).toBe(DISPLAY_NAME)
 	})
 
@@ -176,8 +231,14 @@ test.describe('review submission', () => {
 		await moderate(approvedId, 'approved')
 		await moderate(rejectedId, 'rejected')
 
-		expect(await publicView(approvedId, approved)).toEqual({ direct: 200, listed: true })
-		for (const [id, name] of [[pendingId, pending], [rejectedId, rejected]]) {
+		expect(await publicView(approvedId, approved)).toEqual({
+			direct: 200,
+			listed: true,
+		})
+		for (const [id, name] of [
+			[pendingId, pending],
+			[rejectedId, rejected],
+		]) {
 			const view = await publicView(id, name)
 			expect([403, 404]).toContain(view.direct)
 			expect(view.listed).toBe(false)

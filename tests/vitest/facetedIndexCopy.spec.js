@@ -20,7 +20,10 @@ import manifest from '../../src/manifest.json'
 
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({
 		name: 'CnIndexPage',
 		props: { copy: { type: Object, default: null } },
@@ -46,50 +49,83 @@ const LINKS = ['relationRows', 'incoming', 'files']
 function mountView(props = {}) {
 	setActivePinia(createPinia())
 	return mount(FacetedCatalogIndexView, {
-		props: { schema: 'module', register: 'voorzieningen', title: 'Applications', ...props },
+		props: {
+			schema: 'module',
+			register: 'voorzieningen',
+			title: 'Applications',
+			...props,
+		},
 		global: {
 			mocks: {
 				$route: { query: {} },
 				$router: { push: vi.fn(), replace: vi.fn(async () => {}) },
 				t: (app, text) => text,
 			},
-			stubs: { NcTextField: true, NcButton: true, NcActions: true, NcActionButton: true, NcActionCaption: true },
-			plugins: [(app) => { app.config.globalProperties.t = (a, text) => text }],
+			stubs: {
+				NcTextField: true,
+				NcButton: true,
+				NcActions: true,
+				NcActionButton: true,
+				NcActionCaption: true,
+			},
+			plugins: [
+				(app) => {
+					app.config.globalProperties.t = (a, text) => text
+				},
+			],
 		},
 	})
 }
 
 describe('applications are copied with their links', () => {
-	it.each(['Modules', 'Diensten'])('the %s page lets a copy take its connections, incoming links and files', (id) => {
-		const page = manifest.pages.find((p) => p.id === id)
+	it.each(['Modules', 'Diensten'])(
+		'the %s page lets a copy take its connections, incoming links and files',
+		(id) => {
+			const page = manifest.pages.find((p) => p.id === id)
 
-		expect(page.component).toBe('FacetedCatalogIndexView')
-		expect(page.config.copy.include).toEqual(LINKS)
-	})
+			expect(page.component).toBe('FacetedCatalogIndexView')
+			expect(page.config.copy.include).toEqual(LINKS)
+		},
+	)
 
-	it.each(['Modules', 'Diensten'])('a copy on the %s page starts unpublished', (id) => {
-		const page = manifest.pages.find((p) => p.id === id)
+	it.each(['Modules', 'Diensten'])(
+		'a copy on the %s page starts unpublished',
+		(id) => {
+			const page = manifest.pages.find((p) => p.id === id)
 
-		// The library applies copy.overrides to every copy, single or mass, with links or fields only.
-		expect(page.config.copy.overrides).toEqual({ publicationDate: null, depublicationDate: null })
-	})
+			// The library applies copy.overrides to every copy, single or mass, with links or fields only.
+			expect(page.config.copy.overrides).toEqual({
+				publicationDate: null,
+				depublicationDate: null,
+			})
+		},
+	)
 
 	it('hands the copy overrides to the embedded index page', () => {
-		const copy = { include: LINKS, overrides: { publicationDate: null, depublicationDate: null } }
+		const copy = {
+			include: LINKS,
+			overrides: { publicationDate: null, depublicationDate: null },
+		}
 		const wrapper = mountView({ copy })
 
-		expect(wrapper.findComponent({ name: 'CnIndexPage' }).props('copy')).toEqual(copy)
+		expect(wrapper.findComponent({ name: 'CnIndexPage' }).props('copy')).toEqual(
+			copy,
+		)
 	})
 
 	it('hands the page copy config to the embedded index page', () => {
 		const wrapper = mountView({ copy: { include: LINKS } })
 
-		expect(wrapper.findComponent({ name: 'CnIndexPage' }).props('copy')).toEqual({ include: LINKS })
+		expect(wrapper.findComponent({ name: 'CnIndexPage' }).props('copy')).toEqual(
+			{ include: LINKS },
+		)
 	})
 
 	it('copies the fields only when the page declares no links', () => {
 		const wrapper = mountView()
 
-		expect(wrapper.findComponent({ name: 'CnIndexPage' }).props('copy')).toBeNull()
+		expect(
+			wrapper.findComponent({ name: 'CnIndexPage' }).props('copy'),
+		).toBeNull()
 	})
 })

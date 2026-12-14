@@ -19,14 +19,25 @@
 			<dd>{{ (peer.name ? peer.name + ' · ' : '') + peer.url }}</dd>
 			<dt>{{ t('stackiq', 'Consequence') }}</dt>
 			<dd>
-				{{ t('stackiq', 'Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.') }}
+				{{
+					t(
+						'stackiq',
+						'Stackiq stops fetching from this peer. Objects already fetched from it stay in your catalogue, and your own announcement stays.',
+					)
+				}}
 			</dd>
 		</dl>
 		<template #actions>
-			<NcButton variant="secondary" data-testid="peer-remove-cancel" @click="$emit('close')">
+			<NcButton
+				variant="secondary"
+				data-testid="peer-remove-cancel"
+				@click="$emit('close')">
 				{{ t('stackiq', 'Cancel') }}
 			</NcButton>
-			<NcButton variant="error" data-testid="peer-remove-confirm" @click="$emit('confirm')">
+			<NcButton
+				variant="error"
+				data-testid="peer-remove-confirm"
+				@click="$emit('confirm')">
 				{{ t('stackiq', 'Remove peer') }}
 			</NcButton>
 		</template>

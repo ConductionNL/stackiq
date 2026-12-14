@@ -44,9 +44,15 @@ const CONNECTIONS_API =
 const EMAIL_SETTINGS_API = `${APP_PATH}/api/settings/email`
 
 /** The declared keys and titles, read from the declaration integriq syncs. */
-const DECLARED: Array<{ key: string, title: string }> = JSON.parse(
-	readFileSync(resolve(__dirname, '../../../lib/Settings/connections.json'), 'utf8'),
-).connections.map(({ key, title }: { key: string, title: string }) => ({ key, title }))
+const DECLARED: Array<{ key: string; title: string }> = JSON.parse(
+	readFileSync(
+		resolve(__dirname, '../../../lib/Settings/connections.json'),
+		'utf8',
+	),
+).connections.map(({ key, title }: { key: string; title: string }) => ({
+	key,
+	title,
+}))
 
 /** Headers for the JSON API calls. */
 const JSON_HEADERS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
