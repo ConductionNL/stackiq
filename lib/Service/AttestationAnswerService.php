@@ -202,7 +202,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			}
 
 			$request['status'] = 'overdue';
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
+			$this->store(type: 'attestationRequest', object: $request, uuid: $id);
 			$rounds[(string) ($request['round'] ?? '')] = true;
 			$moved++;
 		}
@@ -279,7 +279,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 
 			$request['status']      = 'corrected';
 			$request['respondedAt'] = $now;
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
+			$this->store(type: 'attestationRequest', object: $request, uuid: $id);
 			$rounds[(string) ($request['round'] ?? '')] = true;
 			$marked++;
 		}
@@ -383,7 +383,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			}
 
 			$data['answeredCount'] = $answered;
-			$this->save(type: 'attestationRound', object: $data, uuid: $roundId);
+			$this->store(type: 'attestationRound', object: $data, uuid: $roundId);
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttestationAnswerService] could not recount round ' . $roundId . ': ' . $e->getMessage());
 		}//end try
@@ -493,16 +493,47 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function save(string $type, array $object, string $uuid): array {
-		[$register, $schema] = $this->location(type: $type);
 		$saved = $this->objectService()->saveObject(
 			object: $object,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid),
+			options: $this->saveOptions(type: $type, uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		return ['id' => $uuid] + (array) $saved->getObject();
 	}//end save()
+
+	/**
+	 * Save one object without RBAC, for a caller that does not need it back.
+	 *
+	 * @param string               $type   The object type.
+	 * @param array<string, mixed> $object The object.
+	 * @param string               $uuid   Its id.
+	 *
+	 * @return void
+	 */
+	private function store(string $type, array $object, string $uuid): void {
+		$this->objectService()->saveObject(
+			object: $object,
+			options: $this->saveOptions(type: $type, uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end store()
+
+	/**
+	 * The save options for one object of a type: its register, schema and id.
+	 *
+	 * @param string $type The object type.
+	 * @param string $uuid Its id.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptions(string $type, string $uuid): ObjectSaveOptions {
+		[$register, $schema] = $this->location(type: $type);
+
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid);
+	}//end saveOptions()
 
 	/**
 	 * OpenRegister's ObjectService, resolved once.

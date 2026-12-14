@@ -57,8 +57,7 @@ final class XmlAttributeRun {
 	 * @spec openspec/specs/archimate-export/spec.md
 	 */
 	public function setText(string $text): void {
-		$element    = $this->xml;
-		$element[0] = $text;
+		$this->xml[0] = $text;
 	}//end setText()
 
 	/**
