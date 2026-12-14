@@ -182,7 +182,7 @@ class AskService implements AskServiceInterface {
 		}
 
 		$entries = [];
-		foreach (self::SCHEMAS as $type => $shape) {
+		foreach (array_keys(self::SCHEMAS) as $type) {
 			$remaining = (self::MAX_ENTRIES - count($entries));
 			if ($remaining <= 0) {
 				break;

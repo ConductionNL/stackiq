@@ -161,7 +161,8 @@ class BackfillRecordStatus implements IRepairStep {
 			$page = $this->page(walk: $walk, offset: $offset);
 			$result = $this->markPage(walk: $walk, page: $page, result: $result);
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $result;
 	}//end backfillSchema()

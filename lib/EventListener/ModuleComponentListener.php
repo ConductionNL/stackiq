@@ -60,13 +60,14 @@ class ModuleComponentListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectCreatingEvent) {
-			$object = $event->getObject();
-		} elseif ($event instanceof ObjectUpdatingEvent) {
-			$object = $event->getNewObject();
-		} else {
+		if (($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) === false) {
 			return;
 		}
+
+		$object = match (true) {
+			$event instanceof ObjectCreatingEvent => $event->getObject(),
+			default => $event->getNewObject(),
+		};
 
 		$moduleSchema = $this->locator->getSchemaIdForObjectType('module');
 		if ($moduleSchema === null || (int)$object->getSchema() !== $moduleSchema) {

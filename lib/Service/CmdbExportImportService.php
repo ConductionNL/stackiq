@@ -2310,7 +2310,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $found;
 	}//end allPages()
@@ -2485,12 +2486,10 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		// A new object keeps the state the export gives it (a supplier is Active,
 		// a usage In production), not the lifecycle's initial one.
 		if ($uuid === null) {
-			$entity = $this->keepingStates(operation: $write);
-		} else {
-			$entity = $write();
+			return (string)$this->keepingStates(operation: $write)->getUuid();
 		}
 
-		return (string)$entity->getUuid();
+		return (string)$write()->getUuid();
 	}//end save()
 
 	/**

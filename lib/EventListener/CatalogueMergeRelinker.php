@@ -182,7 +182,8 @@ class CatalogueMergeRelinker implements IEventListener {
 				page: ['entities' => $entities, 'register' => $register, 'schema' => $schema, 'reference' => $reference]
 			);
 			$offset += self::PAGE_SIZE;
-		} while (count($entities) === self::PAGE_SIZE);
+			$pageCount = count($entities);
+		} while ($pageCount === self::PAGE_SIZE);
 	}//end relinkReference()
 
 	/**
@@ -242,11 +243,10 @@ class CatalogueMergeRelinker implements IEventListener {
 	 */
 	public static function repointed(array $data, array $reference, array $merge): ?array {
 		$value = ($data[$reference['field']] ?? null);
-		if ($reference['list'] === true) {
-			$value = self::repointedList(value: $value, merge: $merge);
-		} else {
-			$value = self::repointedScalar(value: $value, merge: $merge);
-		}
+		$value = match ($reference['list']) {
+			true => self::repointedList(value: $value, merge: $merge),
+			default => self::repointedScalar(value: $value, merge: $merge),
+		};
 
 		if ($value === null) {
 			return null;
