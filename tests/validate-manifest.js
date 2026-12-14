@@ -176,17 +176,35 @@ function appRules(manifest) {
 	const pages = new Map((manifest.pages || []).map((page) => [page.id, page]))
 	const roadmap = pages.get('FeaturesRoadmap')
 	const store = pages.get('Store')
-	if (!roadmap || roadmap.type !== 'custom' || roadmap.component !== 'FeaturesRoadmapTabs') {
-		errors.push('FeaturesRoadmap: must be type=custom with component FeaturesRoadmapTabs (REQ-FRM-002)')
+	if (
+		!roadmap
+		|| roadmap.type !== 'custom'
+		|| roadmap.component !== 'FeaturesRoadmapTabs'
+	) {
+		errors.push(
+			'FeaturesRoadmap: must be type=custom with component FeaturesRoadmapTabs (REQ-FRM-002)',
+		)
 	} else if (!/REQ-FRM-001/.test(roadmap._note || '')) {
 		errors.push('FeaturesRoadmap: _note must cite REQ-FRM-001')
 	}
-	if (!store || store.component !== 'FeaturesRoadmapTabs' || store.config?.redirectToTab !== 'extensions') {
-		errors.push('Store: must redirect to the FeaturesRoadmap extensions tab (config.redirectToTab = "extensions")')
+	if (
+		!store
+		|| store.component !== 'FeaturesRoadmapTabs'
+		|| store.config?.redirectToTab !== 'extensions'
+	) {
+		errors.push(
+			'Store: must redirect to the FeaturesRoadmap extensions tab (config.redirectToTab = "extensions")',
+		)
 	}
 	const storeMenu = (manifest.menu || []).find((item) => item.id === 'StoreMenu')
-	if (storeMenu && storeMenu.route !== 'Store' && storeMenu.route !== 'FeaturesRoadmap') {
-		errors.push('StoreMenu: must route to Store (which redirects) or FeaturesRoadmap')
+	if (
+		storeMenu
+		&& storeMenu.route !== 'Store'
+		&& storeMenu.route !== 'FeaturesRoadmap'
+	) {
+		errors.push(
+			'StoreMenu: must route to Store (which redirects) or FeaturesRoadmap',
+		)
 	}
 	return errors
 }

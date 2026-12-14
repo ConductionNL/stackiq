@@ -3,11 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<CnDialog
-		v-if="show"
-		:name="modalTitle"
-		size="normal"
-		@closing="closeModal">
+	<CnDialog v-if="show" :name="modalTitle" size="normal" @closing="closeModal">
 		<div class="organisation-modal">
 			<form @submit.prevent="saveOrganisation">
 				<div class="form-grid">
@@ -121,12 +117,7 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError } from '@nextcloud/dialogs'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import { navigationStore, objectStore } from '../store/store.js'
 import {

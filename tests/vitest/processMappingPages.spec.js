@@ -33,9 +33,13 @@ const withoutProcesses = buildManifest(
 	menuLayout,
 )
 // The registry imports the components, which need a browser; read its source instead.
-const registry = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+const registry = fs.readFileSync(
+	path.resolve(__dirname, '../../src/customComponents.js'),
+	'utf8',
+)
 const page = (id) => merged.pages.find((p) => p.id === id)
-const widget = (pageId, widgetId) => page(pageId).config.widgets.find((w) => w.id === widgetId)
+const widget = (pageId, widgetId) =>
+	page(pageId).config.widgets.find((w) => w.id === widgetId)
 const columnKey = (column) => (typeof column === 'string' ? column : column.key)
 const props = (slug) => fragment.components.schemas[slug].properties
 
@@ -48,9 +52,18 @@ describe('the business process pages', () => {
 	})
 
 	it('has the three pages on the routes of the design', () => {
-		expect(page('Processen')).toMatchObject({ type: 'index', route: '/processen' })
-		expect(page('ProcesDetail')).toMatchObject({ type: 'detail', route: '/processen/:id' })
-		expect(page('ProcesStapDetail')).toMatchObject({ type: 'detail', route: '/processtappen/:id' })
+		expect(page('Processen')).toMatchObject({
+			type: 'index',
+			route: '/processen',
+		})
+		expect(page('ProcesDetail')).toMatchObject({
+			type: 'detail',
+			route: '/processen/:id',
+		})
+		expect(page('ProcesStapDetail')).toMatchObject({
+			type: 'detail',
+			route: '/processtappen/:id',
+		})
 		for (const id of ['Processen', 'ProcesDetail']) {
 			expect(page(id).config.schema).toBe('process')
 		}
@@ -59,14 +72,18 @@ describe('the business process pages', () => {
 
 	it('puts Business processes under a group, without a new top-level entry', () => {
 		expect(merged.menu.length).toBe(withoutProcesses.menu.length)
-		const parent = merged.menu.find((item) => (item.children || []).some((child) => child.id === 'Processen'))
+		const parent = merged.menu.find((item) =>
+			(item.children || []).some((child) => child.id === 'Processen'),
+		)
 		expect(parent?.id).toBe('Modules')
 	})
 
 	it('lists processes on real properties and filters on real status values', () => {
 		const config = page('Processen').config
 		for (const column of config.columns) {
-			expect(props('process'), columnKey(column)).toHaveProperty(columnKey(column))
+			expect(props('process'), columnKey(column)).toHaveProperty(
+				columnKey(column),
+			)
 		}
 		for (const quick of config.quickFilters) {
 			if (quick.filter.status) {
@@ -88,7 +105,9 @@ describe('the business process pages', () => {
 		for (const field of steps.formIncludeFields) {
 			expect(props('processStep')).toHaveProperty(field)
 		}
-		expect(config.bodyWidgets.map((w) => w.component)).toEqual(['ProcessStepFlow'])
+		expect(config.bodyWidgets.map((w) => w.component)).toEqual([
+			'ProcessStepFlow',
+		])
 		expect(registry).toMatch(/^\tProcessStepFlow,$/m)
 	})
 
@@ -97,14 +116,20 @@ describe('the business process pages', () => {
 		for (const field of config.widgets[0].content.include) {
 			expect(props('processStep')).toHaveProperty(field)
 		}
-		expect(config.bodyWidgets.map((w) => w.component)).toEqual(['ProcessStepUsages'])
+		expect(config.bodyWidgets.map((w) => w.component)).toEqual([
+			'ProcessStepUsages',
+		])
 		expect(registry).toMatch(/^\tProcessStepUsages,$/m)
 	})
 
 	it('lists the steps an application supports on the usage page', () => {
 		const list = widget('GebruikDetail', 'usage-process-steps')
 		expect(list.title).toBe('Process steps this application supports')
-		expect(list.content).toMatchObject({ schema: 'processStep', filter: { usages: '@objectId' }, rowRoute: 'ProcesStapDetail' })
+		expect(list.content).toMatchObject({
+			schema: 'processStep',
+			filter: { usages: '@objectId' },
+			rowRoute: 'ProcesStapDetail',
+		})
 		for (const column of list.content.columns) {
 			expect(props('processStep')).toHaveProperty(columnKey(column))
 		}

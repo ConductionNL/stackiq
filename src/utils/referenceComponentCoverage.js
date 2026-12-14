@@ -73,7 +73,10 @@ const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
  * @param {string|null|undefined} identifier The identifier.
  * @return {string} The bare identifier, or ''.
  */
-const bareIdentifier = (identifier) => String(identifier ?? '').trim().replace(/^id-/, '')
+const bareIdentifier = (identifier) =>
+	String(identifier ?? '')
+		.trim()
+		.replace(/^id-/, '')
 
 /**
  * A GEMMA view as read-only CnGraphCanvas nodes and edges, every node of a
@@ -92,7 +95,11 @@ const bareIdentifier = (identifier) => String(identifier ?? '').trim().replace(/
  * @return {{nodes: Array<object>, edges: Array<object>}} The graph.
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-003-the-coverage-shall-be-drawn-on-a-gemma-view-as-a-map
  */
-export function coverageMapGraph(viewNodes = [], viewRelationships = [], components = []) {
+export function coverageMapGraph(
+	viewNodes = [],
+	viewRelationships = [],
+	components = [],
+) {
 	const byIdentifier = new Map()
 	for (const component of components) {
 		const identifier = bareIdentifier(component.identifier)
@@ -117,10 +124,14 @@ export function coverageMapGraph(viewNodes = [], viewRelationships = [], compone
 	const nodes = [...listed]
 		.sort((a, b) => depth(a) - depth(b))
 		.map((node) => {
-			const parent = node.parent && byId.has(String(node.parent)) ? byId.get(String(node.parent)) : null
+			const parent =
+				node.parent && byId.has(String(node.parent))
+					? byId.get(String(node.parent))
+					: null
 			const width = toNumber(node.width)
 			const height = toNumber(node.height)
-			const component = byIdentifier.get(bareIdentifier(node.elementRef)) ?? null
+			const component =
+				byIdentifier.get(bareIdentifier(node.elementRef)) ?? null
 			return {
 				id: String(node.viewNodeId),
 				type: 'default',
@@ -140,7 +151,12 @@ export function coverageMapGraph(viewNodes = [], viewRelationships = [], compone
 		})
 
 	const edges = (Array.isArray(viewRelationships) ? viewRelationships : [])
-		.filter((relation) => relation && byId.has(String(relation.sourceId)) && byId.has(String(relation.targetId)))
+		.filter(
+			(relation) =>
+				relation
+				&& byId.has(String(relation.sourceId))
+				&& byId.has(String(relation.targetId)),
+		)
 		.map((relation) => ({
 			id: String(relation.viewRelationshipId),
 			source: String(relation.sourceId),
@@ -251,9 +267,10 @@ export function viewGroups(view, components, fallback) {
 	const seen = new Set()
 	for (const node of nodes) {
 		const ref = node.modelNodeId || node.elementRef
-		const row = ref && !parents.has(node.viewNodeId) && !seen.has(ref)
-			? rows.get(ref) || usageRow(node, ref)
-			: null
+		const row =
+			ref && !parents.has(node.viewNodeId) && !seen.has(ref)
+				? rows.get(ref) || usageRow(node, ref)
+				: null
 		if (row) {
 			seen.add(ref)
 			entries.push([groupName(node, byNodeId), row])

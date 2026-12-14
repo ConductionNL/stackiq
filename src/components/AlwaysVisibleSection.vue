@@ -74,7 +74,9 @@
 					<div v-if="$slots.bodyActions" class="section-body-actions">
 						<slot name="bodyActions" />
 					</div>
-					<div v-if="showSaveButton && saveInFooter" class="section-footer">
+					<div
+						v-if="showSaveButton && saveInFooter"
+						class="section-footer">
 						<SectionSaveButton
 							:disabled="saving || !canSave"
 							:saving="saving"

@@ -22,38 +22,37 @@ import { objectStore } from '../../store/store.js'
 		:buttonLabel="t('stackiq', 'Validate')"
 		:action="massAction">
 		<template #note>
-				<strong>{{ t('stackiq', 'When to use mass validation:') }}</strong
-				><br />
-				{{
-					t(
-						'stackiq',
-						'• After updating the schema to apply new validation rules',
-					)
-				}}<br />
-				{{
-					t(
-						'stackiq',
-						'• When publications need to be re-enriched with updated name/description logic',
-					)
-				}}<br />
-				{{
-					t(
-						'stackiq',
-						'• To refresh computed properties or auto-generated fields',
-					)
-				}}<br />
-				{{
-					t(
-						'stackiq',
-						'• After changing schema configuration that affects existing publications',
-					)
-				}}<br /><br />
-				{{
-					t(
-						'stackiq',
-						'Publications will be saved without modification to trigger validation and enrichment processes against the current schema.',
-					)
-				}}
+			<strong>{{ t('stackiq', 'When to use mass validation:') }}</strong><br />
+			{{
+				t(
+					'stackiq',
+					'• After updating the schema to apply new validation rules',
+				)
+			}}<br />
+			{{
+				t(
+					'stackiq',
+					'• When publications need to be re-enriched with updated name/description logic',
+				)
+			}}<br />
+			{{
+				t(
+					'stackiq',
+					'• To refresh computed properties or auto-generated fields',
+				)
+			}}<br />
+			{{
+				t(
+					'stackiq',
+					'• After changing schema configuration that affects existing publications',
+				)
+			}}<br /><br />
+			{{
+				t(
+					'stackiq',
+					'Publications will be saved without modification to trigger validation and enrichment processes against the current schema.',
+				)
+			}}
 		</template>
 		<template #icon>
 			<CheckCircle :size="20" />
@@ -112,9 +111,15 @@ export default {
 					objectStore.massValidateObjects([...this.objectsToValidate]),
 
 				failedText: (count) =>
-					this.n('stackiq', 'Failed to validate {count} object', 'Failed to validate {count} objects', count, {
+					this.n(
+						'stackiq',
+						'Failed to validate {count} object',
+						'Failed to validate {count} objects',
 						count,
-					}),
+						{
+							count,
+						},
+					),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while validating objects'),

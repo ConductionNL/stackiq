@@ -20,8 +20,12 @@ vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() 
 vi.mock('../../src/store/modules/organisatie.js', () => ({
 	useOrganisatieStore: () => organisatie,
 }))
-vi.mock('vue-material-design-icons/CheckCircle.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/CloseCircle.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/CheckCircle.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/CloseCircle.vue', () => ({
+	default: { render: () => null },
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
@@ -29,7 +33,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: { name: { default: '' } },
 			emits: ['closing'],
 			render() {
-				return h('section', { class: 'dialog', 'data-name': this.name }, this.$slots.default?.())
+				return h(
+					'section',
+					{ class: 'dialog', 'data-name': this.name },
+					this.$slots.default?.(),
+				)
 			},
 		},
 		NcButton: {
@@ -38,7 +46,11 @@ vi.mock('@nextcloud/vue', async () => {
 			render() {
 				return h(
 					'button',
-					{ class: this.variant, disabled: this.disabled, onClick: () => this.$emit('click') },
+					{
+						class: this.variant,
+						disabled: this.disabled,
+						onClick: () => this.$emit('click'),
+					},
 					[this.$slots.icon?.(), this.$slots.default?.()],
 				)
 			},
@@ -47,7 +59,10 @@ vi.mock('@nextcloud/vue', async () => {
 			props: { modelValue: { default: '' }, label: { default: '' } },
 			emits: ['update:modelValue'],
 			render() {
-				return h('input', { 'aria-label': this.label, value: this.modelValue })
+				return h('input', {
+					'aria-label': this.label,
+					value: this.modelValue,
+				})
 			},
 		},
 		NcLoadingIcon: { render: () => h('i', { class: 'loading' }) },
@@ -71,7 +86,10 @@ function open(state = {}) {
 		data: () => state,
 		global: {
 			mocks: {
-				t: (app, text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
+				t: (app, text, vars = {}) =>
+					String(text).replace(/\{(\w+)\}/g, (m, k) =>
+						k in vars ? String(vars[k]) : m,
+					),
 			},
 		},
 	})
@@ -87,28 +105,53 @@ beforeEach(() => {
 describe('ChangePasswordDialog (mounted)', () => {
 	it('names the dialog and the user', () => {
 		const wrapper = open()
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe('Change Password')
-		expect(wrapper.find('.dialog-description').text()).toBe('Change password for user: jdoe')
+		expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+			'Change Password',
+		)
+		expect(wrapper.find('.dialog-description').text()).toBe(
+			'Change password for user: jdoe',
+		)
 		expect(wrapper.find('input').attributes('aria-label')).toBe('New password')
 	})
 
 	it.each([
 		['an empty password', { newPassword: '' }],
-		['a strong password not yet checked against breaches', { newPassword: STRONG }],
-		['a strong password still being checked', { newPassword: STRONG, isPasswordPwned: false, pwnedCheckLoading: true }],
-		['a breached password', { newPassword: STRONG, isPasswordPwned: true, pwnedCheckLoading: false }],
-		['a password without a special character', { newPassword: 'Wachtwoord12', isPasswordPwned: false }],
+		[
+			'a strong password not yet checked against breaches',
+			{ newPassword: STRONG },
+		],
+		[
+			'a strong password still being checked',
+			{ newPassword: STRONG, isPasswordPwned: false, pwnedCheckLoading: true },
+		],
+		[
+			'a breached password',
+			{ newPassword: STRONG, isPasswordPwned: true, pwnedCheckLoading: false },
+		],
+		[
+			'a password without a special character',
+			{ newPassword: 'Wachtwoord12', isPasswordPwned: false },
+		],
 	])('keeps Save disabled for %s', (label, state) => {
 		expect(save(open(state)).attributes('disabled')).toBeDefined()
 	})
 
 	it('enables Save for a strong password that is not breached', () => {
-		expect(save(open({ newPassword: STRONG, isPasswordPwned: false })).attributes('disabled')).toBeUndefined()
+		expect(
+			save(open({ newPassword: STRONG, isPasswordPwned: false })).attributes(
+				'disabled',
+			),
+		).toBeUndefined()
 	})
 
 	it('shows a spinner and disables Save while saving', async () => {
 		let finish
-		organisatie.changePassword = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+		organisatie.changePassword = vi.fn(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve
+				}),
+		)
 		const wrapper = open({ newPassword: STRONG, isPasswordPwned: false })
 
 		await save(wrapper).trigger('click')

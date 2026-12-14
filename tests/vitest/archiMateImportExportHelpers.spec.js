@@ -72,7 +72,10 @@ describe('ArchiMateImportExport helpers', () => {
 		http.post.mockResolvedValue({ data: { cancelled: true } })
 
 		await vm.cancelRunningImport()
-		expect(http.post).toHaveBeenCalledWith(expect.stringContaining('/apps/stackiq/api/archimate/import/cancel'), { operationId: 'op-7' })
+		expect(http.post).toHaveBeenCalledWith(
+			expect.stringContaining('/apps/stackiq/api/archimate/import/cancel'),
+			{ operationId: 'op-7' },
+		)
 		expect(vm.cancelling).toBe(true)
 	})
 
@@ -89,7 +92,13 @@ describe('ArchiMateImportExport helpers', () => {
 	})
 
 	it('clears results and resets the whole import, including the file input', () => {
-		const vm = viewModel({ importResult: {}, importError: 'e', selectedFile: {}, importing: true, showErrors: true })
+		const vm = viewModel({
+			importResult: {},
+			importError: 'e',
+			selectedFile: {},
+			importing: true,
+			showErrors: true,
+		})
 		vm.clearResults()
 		expect([vm.importResult, vm.importError]).toEqual([null, null])
 		expect(vm.selectedFile).not.toBeNull()
@@ -107,7 +116,9 @@ describe('ArchiMateImportExport helpers', () => {
 	})
 
 	it('shows error details only when the import reported errors', () => {
-		const vm = viewModel({ importResult: { statistics: { omschrijving: { total_errors: 0 } } } })
+		const vm = viewModel({
+			importResult: { statistics: { omschrijving: { total_errors: 0 } } },
+		})
 		vm.showErrorDetails()
 		expect(vm.showErrors).toBe(false)
 
@@ -131,9 +142,17 @@ describe('ArchiMateImportExport helpers', () => {
 
 	it('recognises configuration errors', () => {
 		const vm = viewModel()
-		expect(vm.isConfigurationError('Schema ID for element \'Element\' is not configured')).toBe(true)
-		expect(vm.isConfigurationError('ArchiMate import has missing configuration')).toBe(true)
-		expect(vm.isConfigurationError('Please configure all AMEF schema IDs first')).toBe(true)
+		expect(
+			vm.isConfigurationError(
+				"Schema ID for element 'Element' is not configured",
+			),
+		).toBe(true)
+		expect(
+			vm.isConfigurationError('ArchiMate import has missing configuration'),
+		).toBe(true)
+		expect(
+			vm.isConfigurationError('Please configure all AMEF schema IDs first'),
+		).toBe(true)
 		expect(vm.isConfigurationError('Timeout')).toBe(false)
 		expect(vm.isConfigurationError('')).toBeFalsy()
 		expect(vm.isConfigurationError(null)).toBeFalsy()
@@ -142,10 +161,22 @@ describe('ArchiMateImportExport helpers', () => {
 	it('describes configuration errors in both message formats', () => {
 		const vm = viewModel()
 		expect(vm.getConfigurationErrorDescription('')).toBe('')
-		expect(vm.getConfigurationErrorDescription('Schema ID for view \'View schema\' is not configured')).toBe('Missing configuration for view schema (View schema)')
-		expect(vm.getConfigurationErrorDescription('The register is not configured')).toBe('Required AMEF schema configuration is missing.')
-		expect(vm.getConfigurationErrorDescription('Error\nArchiMate import cannot proceed without schemas \n- element')).toBe('Import cannot proceed without schemas')
-		expect(vm.getConfigurationErrorDescription('missing configuration')).toBe('Required configuration is missing for ArchiMate import.')
+		expect(
+			vm.getConfigurationErrorDescription(
+				"Schema ID for view 'View schema' is not configured",
+			),
+		).toBe('Missing configuration for view schema (View schema)')
+		expect(
+			vm.getConfigurationErrorDescription('The register is not configured'),
+		).toBe('Required AMEF schema configuration is missing.')
+		expect(
+			vm.getConfigurationErrorDescription(
+				'Error\nArchiMate import cannot proceed without schemas \n- element',
+			),
+		).toBe('Import cannot proceed without schemas')
+		expect(vm.getConfigurationErrorDescription('missing configuration')).toBe(
+			'Required configuration is missing for ArchiMate import.',
+		)
 	})
 
 	it('stops progress polling when unmounted', () => {
@@ -155,6 +186,8 @@ describe('ArchiMateImportExport helpers', () => {
 		expect(stop).toHaveBeenCalledTimes(1)
 		expect(vm.stopProgressPolling).toBeNull()
 
-		expect(() => ArchiMateImportExport.beforeUnmount.call(viewModel())).not.toThrow()
+		expect(() =>
+			ArchiMateImportExport.beforeUnmount.call(viewModel()),
+		).not.toThrow()
 	})
 })

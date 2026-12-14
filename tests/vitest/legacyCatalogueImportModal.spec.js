@@ -24,74 +24,88 @@ import {
 	skipReasonLabel,
 } from '../../src/utils/legacyImport.js'
 
-vi.mock(
-	'@nextcloud/axios',
-	() => ({
-		__esModule: true,
-		default: { get: vi.fn(), post: vi.fn() },
-	}),
-)
+vi.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url) => url,
 }))
-vi.mock(
-	'@nextcloud/vue',
-	async () => {
-		const { h } = await import('vue')
-		return {
-			NcDialog: {
-				props: { name: { default: '' } },
-				render() {
-					return h('div', { role: 'dialog', 'aria-label': this.name }, this.$slots.default?.())
-				},
+vi.mock('@nextcloud/vue', async () => {
+	const { h } = await import('vue')
+	return {
+		NcDialog: {
+			props: { name: { default: '' } },
+			render() {
+				return h(
+					'div',
+					{ role: 'dialog', 'aria-label': this.name },
+					this.$slots.default?.(),
+				)
 			},
-			NcButton: {
-				props: { disabled: { default: false }, type: { default: 'button' } },
-				emits: ['click'],
-				render() {
-					return h(
-						'button',
-						{ disabled: this.disabled, type: this.type, onClick: (event) => this.$emit('click', event) },
-						this.$slots.default?.(),
-					)
-				},
+		},
+		NcButton: {
+			props: { disabled: { default: false }, type: { default: 'button' } },
+			emits: ['click'],
+			render() {
+				return h(
+					'button',
+					{
+						disabled: this.disabled,
+						type: this.type,
+						onClick: (event) => this.$emit('click', event),
+					},
+					this.$slots.default?.(),
+				)
 			},
-			NcCheckboxRadioSwitch: {
-				props: { modelValue: { default: () => [] }, value: { default: '' } },
-				emits: ['update:modelValue'],
-				render() {
-					return h('input', {
-						type: 'checkbox',
-						checked: this.modelValue.includes(this.value),
-						onChange: (event) => this.$emit(
+		},
+		NcCheckboxRadioSwitch: {
+			props: { modelValue: { default: () => [] }, value: { default: '' } },
+			emits: ['update:modelValue'],
+			render() {
+				return h('input', {
+					type: 'checkbox',
+					checked: this.modelValue.includes(this.value),
+					onChange: (event) =>
+						this.$emit(
 							'update:modelValue',
 							event.target.checked
 								? [...this.modelValue, this.value]
 								: this.modelValue.filter((id) => id !== this.value),
 						),
-					})
-				},
+				})
 			},
-			NcLoadingIcon: { render: () => null },
-		}
-	},
-)
+		},
+		NcLoadingIcon: { render: () => null },
+	}
+})
 
 const ROWS = [
 	{
-		sheet: 'Applicaties', row: 2, legacyId: 'swc-1', skipped: false, errors: [],
+		sheet: 'Applicaties',
+		row: 2,
+		legacyId: 'swc-1',
+		skipped: false,
+		errors: [],
 		supplier: { name: 'Voorbeeld Software B.V.', decision: 'matched' },
 		product: { name: 'Zaaksysteem Voorbeeld', decision: 'matched' },
 		version: { number: '4.2', decision: 'create' },
 	},
 	{
-		sheet: 'Applicaties', row: 3, legacyId: 'swc-2', skipped: false, errors: [],
+		sheet: 'Applicaties',
+		row: 3,
+		legacyId: 'swc-2',
+		skipped: false,
+		errors: [],
 		supplier: { name: 'Nieuw B.V.', decision: 'create' },
 		product: { name: 'Nieuw Pakket', decision: 'create' },
 		version: { number: '', decision: 'none' },
 	},
 	{
-		sheet: 'Applicaties', row: 4, legacyId: 'swc-3', skipped: true,
+		sheet: 'Applicaties',
+		row: 4,
+		legacyId: 'swc-3',
+		skipped: true,
 		errors: ['Required source field "Leverancier" is missing or empty'],
 		supplier: { name: '', decision: 'none' },
 		product: { name: 'Zonder', decision: 'none' },
@@ -130,12 +144,21 @@ describe('legacyImport helpers', () => {
 	})
 
 	it('names the missing column, and words decisions and reasons', () => {
-		const error = { response: { data: { error: 'MISSING_COLUMN', details: { column: 'Leverancier' } } } }
+		const error = {
+			response: {
+				data: {
+					error: 'MISSING_COLUMN',
+					details: { column: 'Leverancier' },
+				},
+			},
+		}
 		expect(legacyImportError(error)).toContain('Leverancier is missing')
 		expect(decisionLabel('matched')).toBe('matched')
 		expect(decisionLabel('none')).toBe('—')
 		expect(skipReasonLabel('left-out')).toBe('Left out in the preview')
-		expect(skipReasonLabel('usage-not-saved')).toBe('The record could not be saved.')
+		expect(skipReasonLabel('usage-not-saved')).toBe(
+			'The record could not be saved.',
+		)
 	})
 })
 
@@ -148,14 +171,19 @@ describe('LegacyCatalogueImportModal', () => {
 					created: 1,
 					updated: 0,
 					skipped: 2,
-					skippedRows: [{ row: 2, legacyId: 'swc-1', reason: 'left-out' }, { row: 4, legacyId: 'swc-3', reason: 'mapping' }],
+					skippedRows: [
+						{ row: 2, legacyId: 'swc-1', reason: 'left-out' },
+						{ row: 4, legacyId: 'swc-3', reason: 'mapping' },
+					],
 				},
 			})
 		const wrapper = await openWithFile()
 
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
-		expect(axios.post.mock.calls[0][0]).toBe('/apps/stackiq/api/legacy-import/preview')
+		expect(axios.post.mock.calls[0][0]).toBe(
+			'/apps/stackiq/api/legacy-import/preview',
+		)
 		expect(axios.post.mock.calls[0][1].has('leftOut')).toBe(false)
 
 		const preview = wrapper.find('[data-testid="legacy-import-preview"]')
@@ -165,11 +193,15 @@ describe('LegacyCatalogueImportModal', () => {
 		expect(boxes).toHaveLength(2)
 		await boxes[0].setValue(false)
 
-		const importButton = wrapper.findAll('button').find((button) => button.text() === 'Import')
+		const importButton = wrapper
+			.findAll('button')
+			.find((button) => button.text() === 'Import')
 		await importButton.trigger('click')
 		await flushPromises()
 
-		expect(axios.post.mock.calls[1][0]).toBe('/apps/stackiq/api/legacy-import/apply')
+		expect(axios.post.mock.calls[1][0]).toBe(
+			'/apps/stackiq/api/legacy-import/apply',
+		)
 		expect(axios.post.mock.calls[1][1].get('leftOut')).toBe('["swc-1"]')
 		const result = wrapper.find('[data-testid="legacy-import-result"]')
 		expect(result.text()).toContain('created 1')
@@ -179,14 +211,23 @@ describe('LegacyCatalogueImportModal', () => {
 	})
 
 	it('shows a refused file as an alert and stays on the file step', async () => {
-		axios.post.mockRejectedValueOnce({ response: { data: { error: 'MISSING_COLUMN', details: { column: 'Leverancier' } } } })
+		axios.post.mockRejectedValueOnce({
+			response: {
+				data: {
+					error: 'MISSING_COLUMN',
+					details: { column: 'Leverancier' },
+				},
+			},
+		})
 		const wrapper = await openWithFile()
 
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
 		expect(wrapper.find('[role="alert"]').text()).toContain('missing')
-		expect(wrapper.find('[data-testid="legacy-import-preview"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="legacy-import-preview"]').exists()).toBe(
+			false,
+		)
 		expect(wrapper.find('input[type="file"]').exists()).toBe(true)
 	})
 })

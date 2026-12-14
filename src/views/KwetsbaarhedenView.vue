@@ -411,7 +411,10 @@ export default {
 		 */
 		openDetail(row) {
 			if (this.$router && row.uuid) {
-				this.$router.push({ name: 'KwetsbaarheidDetail', params: { id: row.uuid } })
+				this.$router.push({
+					name: 'KwetsbaarheidDetail',
+					params: { id: row.uuid },
+				})
 				return
 			}
 			if (typeof objectStore.setActiveObject === 'function') {

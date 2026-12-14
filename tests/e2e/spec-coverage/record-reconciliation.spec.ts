@@ -42,7 +42,12 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import { APP_MAIN, dismissFirstRunWizard, gotoAppRoute, navClickTo } from './_helpers.ts'
+import {
+	APP_MAIN,
+	dismissFirstRunWizard,
+	gotoAppRoute,
+	navClickTo,
+} from './_helpers.ts'
 
 const original = `${RUN_ID} Example application`
 const duplicate = `${RUN_ID} example Application`
@@ -70,10 +75,31 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
 test.beforeAll(async () => {
 	api = await newApiContext()
 	config = await resolveConfig(api)
-	ids.supplier = await seed('organization', { name: `${RUN_ID} supplier`, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-supplier` })
-	ids.original = await seed('module', { name: original, provider: ids.supplier, website, recordStatus: 'Active' })
-	ids.duplicate = await seed('module', { name: duplicate, provider: ids.supplier, website, recordStatus: 'Active' })
-	ids.merged = await seed('module', { name: merged, provider: ids.supplier, website, recordStatus: 'Merged', mergedInto: ids.original })
+	ids.supplier = await seed('organization', {
+		name: `${RUN_ID} supplier`,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-supplier`,
+	})
+	ids.original = await seed('module', {
+		name: original,
+		provider: ids.supplier,
+		website,
+		recordStatus: 'Active',
+	})
+	ids.duplicate = await seed('module', {
+		name: duplicate,
+		provider: ids.supplier,
+		website,
+		recordStatus: 'Active',
+	})
+	ids.merged = await seed('module', {
+		name: merged,
+		provider: ids.supplier,
+		website,
+		recordStatus: 'Merged',
+		mergedInto: ids.original,
+	})
 })
 
 test.afterAll(async () => {
@@ -93,20 +119,28 @@ test.fixme('the two look-alike applications are listed as a pair on the Duplicat
 })
 
 // @e2e record-reconciliation::a-functional-administrator-goes-to-the-candidates
-test('Find duplicates on Applications opens OpenRegister\'s Duplicate candidates page', async ({ page }) => {
+test("Find duplicates on Applications opens OpenRegister's Duplicate candidates page", async ({
+	page,
+}) => {
 	await navClickTo(page, 'Applications')
 	const find = page.getByTestId('find-duplicates')
 	await expect(find).toBeVisible({ timeout: 30000 })
 	await expect(find).toHaveAttribute('href', /\/apps\/openregister\/duplicates$/)
 	await find.click()
-	await expect(page).toHaveURL(/\/apps\/openregister\/duplicates/, { timeout: 30000 })
+	await expect(page).toHaveURL(/\/apps\/openregister\/duplicates/, {
+		timeout: 30000,
+	})
 })
 
 // @e2e record-reconciliation::a-regular-user-does-not-see-the-action
-test('a user who is neither an admin nor a functional administrator gets no Find duplicates', async ({ browser }) => {
+test('a user who is neither an admin nor a functional administrator gets no Find duplicates', async ({
+	browser,
+}) => {
 	const userId = `recon-${RUN_ID}`.slice(0, 60)
 	const password = `Recon-${RUN_ID}-Pw!9`
-	const made = await api.post('/ocs/v2.php/cloud/users?format=json', { form: { userid: userId, password } })
+	const made = await api.post('/ocs/v2.php/cloud/users?format=json', {
+		form: { userid: userId, password },
+	})
 	expect(made.ok(), await made.text()).toBe(true)
 
 	const userApi = await playwrightRequest.newContext({
@@ -115,7 +149,10 @@ test('a user who is neither an admin nor a functional administrator gets no Find
 		httpCredentials: { username: userId, password, send: 'always' },
 		extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
 	})
-	const context = await browser.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	const context = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 	try {
 		const me = await userApi.get('/index.php/apps/stackiq/api/me')
 		expect(me.status()).toBe(200)
@@ -132,9 +169,13 @@ test('a user who is neither an admin nor a functional administrator gets no Find
 			await gotoAppRoute(page, '/modules')
 		}
 		// The toolbar has rendered: its Export menu sits next to where Find duplicates would be.
-		await expect(page.getByRole('button', { name: 'Export' }).first()).toBeVisible({ timeout: 30000 })
+		await expect(
+			page.getByRole('button', { name: 'Export' }).first(),
+		).toBeVisible({ timeout: 30000 })
 		await expect(page.getByTestId('find-duplicates')).toHaveCount(0)
-		await expect(page.getByText('Find duplicates', { exact: true })).toHaveCount(0)
+		await expect(page.getByText('Find duplicates', { exact: true })).toHaveCount(
+			0,
+		)
 	} finally {
 		await context.close()
 		await userApi.dispose()
@@ -143,7 +184,7 @@ test('a user who is neither an admin nor a functional administrator gets no Find
 })
 
 // @e2e record-reconciliation::usages-and-connections-follow-the-survivor
-test.fixme('after a merge on OpenRegister\'s page the usage and the connection point at the original', async () => {
+test.fixme("after a merge on OpenRegister's page the usage and the connection point at the original", async () => {
 	// Needs OpenRegister's merge wizard on the /duplicates page to merge the
 	// duplicate into the original; its markup is not in this repository, and
 	// OpenRegister's merge endpoint is not called anywhere in stackiq to copy
@@ -152,7 +193,9 @@ test.fixme('after a merge on OpenRegister\'s page the usage and the connection p
 })
 
 // @e2e record-reconciliation::a-reader-opens-an-old-link-to-a-merged-application
-test('an old link to a merged application shows Merged into with a link to the original, and the list leaves it out', async ({ page }) => {
+test('an old link to a merged application shows Merged into with a link to the original, and the list leaves it out', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/modules/${ids.merged}`)
 	const banner = page.getByTestId('merged-record-banner')
 	await expect(banner).toBeVisible({ timeout: 30000 })

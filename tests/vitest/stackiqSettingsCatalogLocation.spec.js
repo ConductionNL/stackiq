@@ -25,16 +25,16 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDataTable: {},
 	CnStatusBadge: {},
 }))
-vi.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: {} }))
 
-const { default: StackiqSettings } = await import('../../src/views/settings/StackiqSettings.vue')
-const {
-	FORCE_UPDATE_TEXTS,
-	reportActionResult,
-	reportAutoConfigResult,
-} = await import('../../src/views/settings/autoConfigFeedback.js')
+const { default: StackiqSettings } =
+	await import('../../src/views/settings/StackiqSettings.vue')
+const { FORCE_UPDATE_TEXTS, reportActionResult, reportAutoConfigResult } =
+	await import('../../src/views/settings/autoConfigFeedback.js')
 
 /**
  * The page over a store, without mounting.
@@ -48,7 +48,10 @@ function page(store) {
 		vm[name] = fn.bind(vm)
 	}
 	for (const [name, fn] of Object.entries(StackiqSettings.computed)) {
-		Object.defineProperty(vm, name, { get: () => fn.call(vm), configurable: true })
+		Object.defineProperty(vm, name, {
+			get: () => fn.call(vm),
+			configurable: true,
+		})
 	}
 	return vm
 }
@@ -66,7 +69,10 @@ describe('StackiqSettings catalog location', () => {
 	})
 
 	it('reads the stored location on creation and compares edits against it', async () => {
-		const store = { settings: { catalogLocation: 'https://a' }, loadSettings: vi.fn(async () => {}) }
+		const store = {
+			settings: { catalogLocation: 'https://a' },
+			loadSettings: vi.fn(async () => {}),
+		}
 		const vm = page(store)
 
 		await StackiqSettings.created.call(vm)
@@ -86,7 +92,9 @@ describe('StackiqSettings catalog location', () => {
 		const order = []
 		const store = {
 			settings: {},
-			updateCatalogLocation: vi.fn(async (value) => order.push(['update', value])),
+			updateCatalogLocation: vi.fn(async (value) =>
+				order.push(['update', value]),
+			),
 			saveConfiguration: vi.fn(async () => order.push(['save'])),
 		}
 		const vm = page(store)
@@ -116,7 +124,10 @@ describe('StackiqSettings catalog location', () => {
 	})
 
 	it('refreshing resets the edit to the store, and a failed refresh keeps it', async () => {
-		const store = { settings: { catalogLocation: 'https://stored' }, loadGeneralConfig: vi.fn(async () => {}) }
+		const store = {
+			settings: { catalogLocation: 'https://stored' },
+			loadGeneralConfig: vi.fn(async () => {}),
+		}
 		const vm = page(store)
 		vm.catalogLocation = 'https://edited'
 
@@ -132,8 +143,10 @@ describe('StackiqSettings catalog location', () => {
 	it('the store watchers follow the location, and only a finished load resets it', () => {
 		const store = { settings: { catalogLocation: 'https://after' } }
 		const vm = page(store)
-		const follow = StackiqSettings.watch['store.settings.catalogLocation'].handler.bind(vm)
-		const loaded = StackiqSettings.watch['store.loadingGeneralSettings'].handler.bind(vm)
+		const follow =
+			StackiqSettings.watch['store.settings.catalogLocation'].handler.bind(vm)
+		const loaded =
+			StackiqSettings.watch['store.loadingGeneralSettings'].handler.bind(vm)
 
 		follow('https://new')
 		expect(vm.catalogLocation).toBe('https://new')
@@ -151,20 +164,31 @@ describe('StackiqSettings catalog location', () => {
 
 	it('the version card reads the store version info, or nothing', () => {
 		expect(page({}).versionInfo).toEqual({})
-		expect(page({ versionInfo: { version: '1.2' } }).versionInfo).toEqual({ version: '1.2' })
+		expect(page({ versionInfo: { version: '1.2' } }).versionInfo).toEqual({
+			version: '1.2',
+		})
 	})
 })
 
 describe('auto-configuration feedback', () => {
 	it('an action result shows its message or the default text', () => {
-		reportActionResult({ success: true, message: 'All good' }, FORCE_UPDATE_TEXTS)
+		reportActionResult(
+			{ success: true, message: 'All good' },
+			FORCE_UPDATE_TEXTS,
+		)
 		reportActionResult({ success: true }, FORCE_UPDATE_TEXTS)
 		reportActionResult({ success: false }, FORCE_UPDATE_TEXTS)
 		reportActionResult({ success: false, message: 'Broke' }, FORCE_UPDATE_TEXTS)
 		reportActionResult(null, FORCE_UPDATE_TEXTS)
 
-		expect(toasts.showSuccess.mock.calls).toEqual([['All good'], ['Force update completed successfully']])
-		expect(toasts.showError.mock.calls).toEqual([['Force update failed'], ['Broke']])
+		expect(toasts.showSuccess.mock.calls).toEqual([
+			['All good'],
+			['Force update completed successfully'],
+		])
+		expect(toasts.showError.mock.calls).toEqual([
+			['Force update failed'],
+			['Broke'],
+		])
 	})
 
 	it('an auto-configuration shows a fixed success, a failure only with a message', () => {
@@ -173,7 +197,11 @@ describe('auto-configuration feedback', () => {
 		reportAutoConfigResult({ success: false, message: 'No register' })
 		reportAutoConfigResult(null)
 
-		expect(toasts.showSuccess.mock.calls).toEqual([['Auto configuration completed successfully']])
-		expect(toasts.showError.mock.calls).toEqual([['Auto configuration failed: No register']])
+		expect(toasts.showSuccess.mock.calls).toEqual([
+			['Auto configuration completed successfully'],
+		])
+		expect(toasts.showError.mock.calls).toEqual([
+			['Auto configuration failed: No register'],
+		])
 	})
 })

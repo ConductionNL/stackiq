@@ -20,7 +20,9 @@ describe('dateTimeFormatOf', () => {
 	it('returns the format of a string property in a date-like format', () => {
 		expect(dateTimeFormatOf({ type: 'string', format: 'date' })).toBe('date')
 		expect(dateTimeFormatOf({ type: 'string', format: 'time' })).toBe('time')
-		expect(dateTimeFormatOf({ type: 'string', format: 'date-time' })).toBe('date-time')
+		expect(dateTimeFormatOf({ type: 'string', format: 'date-time' })).toBe(
+			'date-time',
+		)
 	})
 
 	it('returns null for other formats, other types and no property', () => {
@@ -52,9 +54,15 @@ describe('dateTimeToStorage', () => {
 	})
 
 	it('completes a datetime-local string and leaves other strings alone', () => {
-		expect(dateTimeToStorage('2026-03-05T09:07', 'date-time')).toBe('2026-03-05T09:07:00.000Z')
-		expect(dateTimeToStorage('2026-03-05T09:07:12', 'date-time')).toBe('2026-03-05T09:07:12')
-		expect(dateTimeToStorage('2026-03-05T09:07', 'date')).toBe('2026-03-05T09:07')
+		expect(dateTimeToStorage('2026-03-05T09:07', 'date-time')).toBe(
+			'2026-03-05T09:07:00.000Z',
+		)
+		expect(dateTimeToStorage('2026-03-05T09:07:12', 'date-time')).toBe(
+			'2026-03-05T09:07:12',
+		)
+		expect(dateTimeToStorage('2026-03-05T09:07', 'date')).toBe(
+			'2026-03-05T09:07',
+		)
 	})
 })
 

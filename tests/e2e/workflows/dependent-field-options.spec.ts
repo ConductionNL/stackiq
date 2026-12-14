@@ -57,7 +57,9 @@ test.afterAll(async () => {
 })
 
 // @e2e dependent-field-options::switching-an-application-to-open-source-opens-the-licence-list
-test('switching an application to open source opens the licence list', async ({ page }) => {
+test('switching an application to open source opens the licence list', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/modules/${moduleId}`)
 	await dismissSupportDialog(page)
 	await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
@@ -71,11 +73,16 @@ test('switching an application to open source opens the licence list', async ({ 
 
 	const licenceType = dialog.getByLabel('License type').first()
 	await licenceType.click()
-	await page.getByRole('option', { name: 'Open source', exact: true }).first().click()
+	await page
+		.getByRole('option', { name: 'Open source', exact: true })
+		.first()
+		.click()
 
 	await licence.click()
 	const options = page.getByRole('option')
-	await expect(options).toHaveCount(OPEN_SOURCE_LICENCES.length, { timeout: 15000 })
+	await expect(options).toHaveCount(OPEN_SOURCE_LICENCES.length, {
+		timeout: 15000,
+	})
 	for (const name of OPEN_SOURCE_LICENCES) {
 		await expect(page.getByRole('option', { name, exact: true })).toBeVisible()
 	}

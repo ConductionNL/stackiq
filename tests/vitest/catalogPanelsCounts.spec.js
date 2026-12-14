@@ -29,14 +29,18 @@ vi.mock('@nextcloud/axios', () => ({
 }))
 
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'catalogue' && state.catalogue !== null ? state.catalogue : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'stackiq' && key === 'catalogue' && state.catalogue !== null
+			? state.catalogue
+			: fallback,
 }))
 
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url) => `/index.php${url}`,
 }))
 
-const { default: CatalogPanels } = await import('../../src/components/CatalogPanels.vue')
+const { default: CatalogPanels } =
+	await import('../../src/components/CatalogPanels.vue')
 
 const flush = () => new Promise((resolve) => setImmediate(resolve))
 
@@ -62,7 +66,12 @@ function resetStore(overrides = {}) {
 		delete state.objectStore[key]
 	}
 	Object.assign(state.objectStore, {
-		settings: { availableRegisters: [{ id: 1, slug: 'other', schemas: [{ id: 2, slug: 'x' }] }, register] },
+		settings: {
+			availableRegisters: [
+				{ id: 1, slug: 'other', schemas: [{ id: 2, slug: 'x' }] },
+				register,
+			],
+		},
 		isLoading: vi.fn(() => false),
 		objectTypeRegistry: { organization: {}, module: {}, contract: {} },
 		fetchSettings: vi.fn(async () => {}),
@@ -79,7 +88,9 @@ function resetStore(overrides = {}) {
  * @return {Promise<object>} The wrapper.
  */
 async function mountPanels() {
-	const wrapper = mount(CatalogPanels, { global: { stubs: { NcLoadingIcon: true } } })
+	const wrapper = mount(CatalogPanels, {
+		global: { stubs: { NcLoadingIcon: true } },
+	})
 	await flush()
 	return wrapper
 }
@@ -119,15 +130,22 @@ describe('CatalogPanels batched counts', () => {
 		const wrapper = await mountPanels()
 
 		expect(state.post).toHaveBeenCalledTimes(1)
-		expect(state.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/counts', {
-			counts: [
-				{ register: 27, schema: 43 },
-				{ register: 27, schema: 58 },
-				{ register: 27, schema: 61 },
-			],
-		})
+		expect(state.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/counts',
+			{
+				counts: [
+					{ register: 27, schema: 43 },
+					{ register: 27, schema: 58 },
+					{ register: 27, schema: 61 },
+				],
+			},
+		)
 		expect(state.objectStore.fetchCollection).not.toHaveBeenCalled()
-		expect(shownCounts(wrapper)).toEqual({ Organization: '5', Module: '3', Contract: '12' })
+		expect(shownCounts(wrapper)).toEqual({
+			Organization: '5',
+			Module: '3',
+			Contract: '12',
+		})
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
@@ -138,11 +156,17 @@ describe('CatalogPanels batched counts', () => {
 
 		const wrapper = await mountPanels()
 
-		expect(shownCounts(wrapper)).toEqual({ Organization: '5', Module: '0', Contract: '7' })
+		expect(shownCounts(wrapper)).toEqual({
+			Organization: '5',
+			Module: '0',
+			Contract: '7',
+		})
 	})
 
 	it('falls back to one read per registered type when the count request fails', async () => {
-		state.post = vi.fn(async () => { throw new Error('404') })
+		state.post = vi.fn(async () => {
+			throw new Error('404')
+		})
 
 		const wrapper = await mountPanels()
 
@@ -160,7 +184,13 @@ describe('CatalogPanels batched counts', () => {
 
 	it('sends nothing when the register or its schema ids are missing', async () => {
 		state.post = vi.fn()
-		resetStore({ settings: { availableRegisters: [{ slug: 'stackiq', schemas: [{ slug: 'organization' }] }] } })
+		resetStore({
+			settings: {
+				availableRegisters: [
+					{ slug: 'stackiq', schemas: [{ slug: 'organization' }] },
+				],
+			},
+		})
 
 		await mountPanels()
 
@@ -169,9 +199,13 @@ describe('CatalogPanels batched counts', () => {
 	})
 
 	it('refreshes the counts with one request too', async () => {
-		state.post = vi.fn(async () => ({ data: { results: [{ count: 1 }, { count: 2 }, { count: 3 }] } }))
+		state.post = vi.fn(async () => ({
+			data: { results: [{ count: 1 }, { count: 2 }, { count: 3 }] },
+		}))
 		const wrapper = await mountPanels()
-		state.post.mockResolvedValueOnce({ data: { results: [{ count: 9 }, { count: 2 }, { count: 3 }] } })
+		state.post.mockResolvedValueOnce({
+			data: { results: [{ count: 9 }, { count: 2 }, { count: 3 }] },
+		})
 		vi.useFakeTimers()
 
 		const done = wrapper.vm.refreshAllData()
@@ -181,7 +215,11 @@ describe('CatalogPanels batched counts', () => {
 		expect(state.objectStore.fetchSettings).toHaveBeenLastCalledWith(true)
 		expect(state.post).toHaveBeenCalledTimes(2)
 		expect(state.objectStore.fetchCollection).not.toHaveBeenCalled()
-		expect(wrapper.vm.counts).toEqual({ organization: 9, module: 2, contract: 3 })
+		expect(wrapper.vm.counts).toEqual({
+			organization: 9,
+			module: 2,
+			contract: 3,
+		})
 		expect(wrapper.vm.loading).toBe(false)
 	})
 })
@@ -200,24 +238,35 @@ describe('CatalogPanels counts from the page-provided catalogue', () => {
 	})
 
 	it('counts on mount without reading the settings', async () => {
-		state.post = vi.fn(async () => ({ data: { results: [{ count: 5 }, { count: 3 }, { count: 12 }] } }))
+		state.post = vi.fn(async () => ({
+			data: { results: [{ count: 5 }, { count: 3 }, { count: 12 }] },
+		}))
 
 		const wrapper = await mountPanels()
 
 		expect(state.objectStore.fetchSettings).not.toHaveBeenCalled()
-		expect(state.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/counts', {
-			counts: [
-				{ register: 27, schema: 43 },
-				{ register: 27, schema: 58 },
-				{ register: 27, schema: 61 },
-			],
+		expect(state.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/counts',
+			{
+				counts: [
+					{ register: 27, schema: 43 },
+					{ register: 27, schema: 58 },
+					{ register: 27, schema: 61 },
+				],
+			},
+		)
+		expect(shownCounts(wrapper)).toEqual({
+			Organization: '5',
+			Module: '3',
+			Contract: '12',
 		})
-		expect(shownCounts(wrapper)).toEqual({ Organization: '5', Module: '3', Contract: '12' })
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
 	it('reads the settings once for the per-type fallback when the count request fails', async () => {
-		state.post = vi.fn(async () => { throw new Error('404') })
+		state.post = vi.fn(async () => {
+			throw new Error('404')
+		})
 
 		await mountPanels()
 
@@ -227,15 +276,27 @@ describe('CatalogPanels counts from the page-provided catalogue', () => {
 
 	it('prefers the loaded settings over the page-provided catalogue', async () => {
 		resetStore({
-			settings: { availableRegisters: [{ ...register, schemas: [{ id: 99, slug: 'organization', title: 'Organization' }] }] },
+			settings: {
+				availableRegisters: [
+					{
+						...register,
+						schemas: [
+							{ id: 99, slug: 'organization', title: 'Organization' },
+						],
+					},
+				],
+			},
 		})
 		state.post = vi.fn(async () => ({ data: { results: [{ count: 1 }] } }))
 
 		await mountPanels()
 
-		expect(state.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/counts', {
-			counts: [{ register: 27, schema: 99 }],
-		})
+		expect(state.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/counts',
+			{
+				counts: [{ register: 27, schema: 99 }],
+			},
+		)
 	})
 
 	it('ignores a provided catalogue without a schema list', async () => {

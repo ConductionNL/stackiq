@@ -16,13 +16,10 @@ import { h } from 'vue'
 import CmdbImport from '../../src/views/settings/sections/CmdbImport.vue'
 import CmdbImportMapping from '../../src/views/settings/sections/CmdbImportMapping.vue'
 
-vi.mock(
-	'@nextcloud/axios',
-	() => ({
-		__esModule: true,
-		default: { get: vi.fn(), post: vi.fn() },
-	}),
-)
+vi.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url, params = {}) =>
 		url.replace(/{(\w+)}/g, (match, key) => String(params[key] ?? match)),
@@ -32,93 +29,99 @@ vi.mock('@nextcloud/router', () => ({
 // shallowMount replaces them with empty stubs. The ones below also render what
 // the tests that mount the section for real (`mountFull`) need to see: the
 // slots, the radio's value and the table's cell slots.
-vi.mock(
-	'@nextcloud/vue',
-	async () => {
-		const { h } = await import('vue')
-		const withSlot = {
+vi.mock('@nextcloud/vue', async () => {
+	const { h } = await import('vue')
+	const withSlot = {
+		render() {
+			return h('div', this.$slots.default?.())
+		},
+	}
+	return {
+		NcButton: {
 			render() {
-				return h('div', this.$slots.default?.())
+				return h('button', this.$slots.default?.())
 			},
-		}
-		return {
-			NcButton: {
-				render() {
-					return h('button', this.$slots.default?.())
-				},
+		},
+		NcCheckboxRadioSwitch: {
+			props: {
+				modelValue: { default: null },
+				value: { default: null },
+				name: { default: '' },
+				type: { default: 'checkbox' },
+				disabled: { default: false },
 			},
-			NcCheckboxRadioSwitch: {
-				props: {
-					modelValue: { default: null },
-					value: { default: null },
-					name: { default: '' },
-					type: { default: 'checkbox' },
-					disabled: { default: false },
-				},
-				emits: ['update:modelValue'],
-				render() {
-					const radio = this.type === 'radio'
-					return h('label', [
-						h('input', {
-							type: radio ? 'radio' : 'checkbox',
-							name: this.name,
-							value: this.value,
-							disabled: this.disabled,
-							checked: radio
-								? this.modelValue === this.value
-								: Boolean(this.modelValue),
-							onChange: (event) =>
-								this.$emit(
-									'update:modelValue',
-									radio ? this.value : event.target.checked,
-								),
-						}),
-						this.$slots.default?.(),
-					])
-				},
+			emits: ['update:modelValue'],
+			render() {
+				const radio = this.type === 'radio'
+				return h('label', [
+					h('input', {
+						type: radio ? 'radio' : 'checkbox',
+						name: this.name,
+						value: this.value,
+						disabled: this.disabled,
+						checked: radio
+							? this.modelValue === this.value
+							: Boolean(this.modelValue),
+						onChange: (event) =>
+							this.$emit(
+								'update:modelValue',
+								radio ? this.value : event.target.checked,
+							),
+					}),
+					this.$slots.default?.(),
+				])
 			},
-			NcLoadingIcon: { render: () => null },
-			NcNoteCard: withSlot,
-			NcProgressBar: { render: () => null },
-			NcSelect: { render: () => null },
-		}
-	},
-)
-vi.mock(
-	'@conduction/nextcloud-vue',
-	async () => {
-		const { h } = await import('vue')
-		return {
-			// One element per row, with the cell slots the section fills.
-			CnDataTable: {
-				props: { rows: { default: () => [] } },
-				render() {
-					return h(
-						'div',
-						this.rows.map((row) =>
-							h('div', { 'data-testid': 'table-row' }, [
-								h(
-									'span',
-									{ 'data-testid': 'table-row-number' },
-									this.$slots['column-row']?.({ row }),
-								),
-								h('span', this.$slots['column-name']?.({ row })),
-							]),
-						),
-					)
-				},
+		},
+		NcLoadingIcon: { render: () => null },
+		NcNoteCard: withSlot,
+		NcProgressBar: { render: () => null },
+		NcSelect: { render: () => null },
+	}
+})
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { h } = await import('vue')
+	return {
+		// One element per row, with the cell slots the section fills.
+		CnDataTable: {
+			props: { rows: { default: () => [] } },
+			render() {
+				return h(
+					'div',
+					this.rows.map((row) =>
+						h('div', { 'data-testid': 'table-row' }, [
+							h(
+								'span',
+								{ 'data-testid': 'table-row-number' },
+								this.$slots['column-row']?.({ row }),
+							),
+							h('span', this.$slots['column-name']?.({ row })),
+						]),
+					),
+				)
 			},
-			CnStatusBadge: { render: () => null },
-		}
-	},
-)
+		},
+		CnStatusBadge: { render: () => null },
+	}
+})
 // The icon SFCs are stubbed.
-vi.mock('vue-material-design-icons/Close.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/DatabaseImport.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/TrayArrowUp.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/ChevronUp.vue', () => ({ default: { render: () => null } }))
-vi.mock('vue-material-design-icons/OpenInNew.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/Close.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/DatabaseImport.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/TrayArrowUp.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/ChevronUp.vue', () => ({
+	default: { render: () => null },
+}))
+vi.mock('vue-material-design-icons/OpenInNew.vue', () => ({
+	default: { render: () => null },
+}))
 vi.mock('../../src/components/AlwaysVisibleSection.vue', async () => {
 	const { h } = await import('vue')
 	return {

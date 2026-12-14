@@ -22,7 +22,8 @@ const stores = vi.hoisted(() => ({
 
 vi.mock('../../src/store/store.js', () => stores)
 
-const { default: ObjectModal } = await import('../../src/modals/object/ObjectModal.vue')
+const { default: ObjectModal } =
+	await import('../../src/modals/object/ObjectModal.vue')
 
 /**
  * A modal instance: its data, props, bound methods and computed getters.
@@ -36,7 +37,10 @@ function modal(state = {}) {
 		vm[name] = fn.bind(vm)
 	}
 	for (const [name, getter] of Object.entries(ObjectModal.computed)) {
-		Object.defineProperty(vm, name, { get: () => getter.call(vm), configurable: true })
+		Object.defineProperty(vm, name, {
+			get: () => getter.call(vm),
+			configurable: true,
+		})
 	}
 	return vm
 }
@@ -60,7 +64,11 @@ beforeEach(() => {
 			{ id: 3, title: 'Elders', schemas: [] },
 		],
 		availableSchemas: [
-			{ id: 10, title: 'Schema tien', properties: { title: { type: 'string' } } },
+			{
+				id: 10,
+				title: 'Schema tien',
+				properties: { title: { type: 'string' } },
+			},
 			{ id: 11, title: 'Schema elf' },
 			{ id: 12, title: 'Schema twaalf' },
 		],
@@ -84,11 +92,17 @@ describe('option lists and title', () => {
 	it('offers the catalogs, the chosen catalog registers and the schemas both share', () => {
 		const vm = modal()
 
-		expect(vm.catalogOptions).toEqual([{ id: 'c1', label: 'Catalogus' }, { id: 'c2', label: 'Leeg' }])
+		expect(vm.catalogOptions).toEqual([
+			{ id: 'c1', label: 'Catalogus' },
+			{ id: 'c2', label: 'Leeg' },
+		])
 		expect([vm.registerOptions, vm.schemaOptions]).toEqual([[], []])
 
 		vm.selectedCatalogus = { id: 'c1' }
-		expect(vm.registerOptions).toEqual([{ id: 1, label: 'Register een' }, { id: 2, label: 'Register twee' }])
+		expect(vm.registerOptions).toEqual([
+			{ id: 1, label: 'Register een' },
+			{ id: 2, label: 'Register twee' },
+		])
 		expect(vm.schemaOptions).toEqual([])
 
 		vm.selectedRegister = { id: 1 }
@@ -117,22 +131,38 @@ describe('saving', () => {
 	})
 
 	it('creates a new publication from the form, stores it and refreshes the publications', async () => {
-		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ '@self': { id: 'new-1' }, title: 'Nieuw' }) })
-		const vm = modal({ isNewObject: true, selectedRegister: { id: 1 }, selectedSchema: { id: 10 }, formData: { title: 'Nieuw' } })
+		fetchMock.mockResolvedValue({
+			ok: true,
+			json: async () => ({ '@self': { id: 'new-1' }, title: 'Nieuw' }),
+		})
+		const vm = modal({
+			isNewObject: true,
+			selectedRegister: { id: 1 },
+			selectedSchema: { id: 10 },
+			formData: { title: 'Nieuw' },
+		})
 
 		await vm.saveObject()
 
-		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/1/10', {
-			method: 'POST',
-			body: JSON.stringify({ title: 'Nieuw' }),
-			headers: { requesttoken: 'tok', 'Content-Type': 'application/json' },
-		})
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/1/10',
+			{
+				method: 'POST',
+				body: JSON.stringify({ title: 'Nieuw' }),
+				headers: { requesttoken: 'tok', 'Content-Type': 'application/json' },
+			},
+		)
 		expect([vm.success, vm.loading, vm.error]).toEqual([true, false, null])
 		expect(stores.objectStore.activeObjects).toEqual({
 			other: { id: 'x' },
 			publication: { '@self': { id: 'new-1' }, title: 'Nieuw', id: 'new-1' },
 		})
-		expect(stores.objectStore.relatedData.publication).toEqual({ logs: null, uses: null, used: null, files: null })
+		expect(stores.objectStore.relatedData.publication).toEqual({
+			logs: null,
+			uses: null,
+			used: null,
+			files: null,
+		})
 		expect(stores.catalogStore.refreshPublications).toHaveBeenCalled()
 		expect(stores.catalogStore.fetchPublications).toHaveBeenCalled()
 
@@ -141,7 +171,10 @@ describe('saving', () => {
 	})
 
 	it('updates an existing object from the JSON tab and refetches its collection', async () => {
-		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'obj-1' }) })
+		fetchMock.mockResolvedValue({
+			ok: true,
+			json: async () => ({ id: 'obj-1' }),
+		})
 		const vm = modal({
 			objectTypeKey: 'module',
 			selectedRegister: { id: 2 },
@@ -152,7 +185,9 @@ describe('saving', () => {
 
 		await vm.saveObject()
 
-		expect(fetchMock.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/2/12/obj-1')
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			'/index.php/apps/openregister/api/objects/2/12/obj-1',
+		)
 		expect(fetchMock.mock.calls[0][1].method).toBe('PUT')
 		expect(fetchMock.mock.calls[0][1].body).toBe('{"name":"Uit JSON"}')
 		expect(stores.objectStore.fetchCollection).toHaveBeenCalledWith('module')
@@ -160,7 +195,13 @@ describe('saving', () => {
 	})
 
 	it('reports empty or invalid JSON without sending it', async () => {
-		const vm = modal({ isNewObject: true, selectedRegister: { id: 1 }, selectedSchema: { id: 10 }, activeTab: 'json', jsonData: '  ' })
+		const vm = modal({
+			isNewObject: true,
+			selectedRegister: { id: 1 },
+			selectedSchema: { id: 10 },
+			activeTab: 'json',
+			jsonData: '  ',
+		})
 
 		await vm.saveObject()
 		expect(vm.error).toBe('JSON data cannot be empty')
@@ -173,13 +214,25 @@ describe('saving', () => {
 	})
 
 	it('shows the server message of a refused save, or a fallback', async () => {
-		const vm = modal({ isNewObject: true, selectedRegister: { id: 1 }, selectedSchema: { id: 10 } })
+		const vm = modal({
+			isNewObject: true,
+			selectedRegister: { id: 1 },
+			selectedSchema: { id: 10 },
+		})
 
-		fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Validation failed' }) })
+		fetchMock.mockResolvedValueOnce({
+			ok: false,
+			json: async () => ({ message: 'Validation failed' }),
+		})
 		await vm.saveObject()
 		expect([vm.error, vm.success]).toEqual(['Validation failed', false])
 
-		fetchMock.mockResolvedValueOnce({ ok: false, json: async () => { throw new Error('html') } })
+		fetchMock.mockResolvedValueOnce({
+			ok: false,
+			json: async () => {
+				throw new Error('html')
+			},
+		})
 		await vm.saveObject()
 		expect(vm.error).toBe('Unknown error')
 
@@ -192,7 +245,9 @@ describe('saving', () => {
 		stores.objectStore.getActiveObject.mockReturnValue({})
 		const vm = modal({ selectedRegister: { id: 1 }, selectedSchema: { id: 10 } })
 
-		await expect(vm.saveObject()).rejects.toThrow('Cannot update object: no object ID found')
+		await expect(vm.saveObject()).rejects.toThrow(
+			'Cannot update object: no object ID found',
+		)
 		expect(fetchMock).not.toHaveBeenCalled()
 	})
 })
@@ -232,7 +287,12 @@ describe('form and JSON', () => {
 	})
 
 	it('clears the pending close when unmounted', () => {
-		const vm = modal({ closeModalTimeout: setTimeout(() => stores.navigationStore.setModal(false), 2000) })
+		const vm = modal({
+			closeModalTimeout: setTimeout(
+				() => stores.navigationStore.setModal(false),
+				2000,
+			),
+		})
 
 		ObjectModal.beforeUnmount.call(vm)
 		vi.advanceTimersByTime(3000)

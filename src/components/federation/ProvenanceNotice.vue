@@ -11,7 +11,9 @@
   -->
 <template>
 	<NcNoteCard v-if="provenance" type="info" data-testid="provenance-notice">
-		<span>{{ t('stackiq', 'From: {catalogue}', { catalogue: provenance.name }) }}</span>
+		<span>{{
+			t('stackiq', 'From: {catalogue}', { catalogue: provenance.name })
+		}}</span>
 		<a
 			v-if="provenance.url"
 			class="provenance-link"
@@ -77,11 +79,17 @@ export default {
 		 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 		 */
 		async loadRecord() {
-			if (!objectStore.settings && typeof objectStore.fetchSettings === 'function') {
+			if (
+				!objectStore.settings
+				&& typeof objectStore.fetchSettings === 'function'
+			) {
 				await objectStore.fetchSettings()
 			}
 			ensureObjectTypeOrSlug(this.objectType)
-			const record = await objectStore.fetchObject(this.objectType, this.objectId)
+			const record = await objectStore.fetchObject(
+				this.objectType,
+				this.objectId,
+			)
 			return record?.object || record || {}
 		},
 	},

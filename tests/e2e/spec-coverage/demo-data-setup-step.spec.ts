@@ -142,7 +142,10 @@ test.describe('ADR-111 demo data', () => {
 		// Every step id the bundled manifest declares must be reported, not
 		// just the one this suite happens to know by name.
 		const manifest = JSON.parse(
-			fs.readFileSync(path.resolve(__dirname, '../../../src/manifest.json'), 'utf8'),
+			fs.readFileSync(
+				path.resolve(__dirname, '../../../src/manifest.json'),
+				'utf8',
+			),
 		)
 		const manifestIds: string[] = manifest.setup.steps.map((s: any) => s.id)
 		expect(manifestIds.length).toBeGreaterThan(0)

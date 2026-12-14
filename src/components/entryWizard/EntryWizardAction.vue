@@ -13,7 +13,10 @@
 -->
 <template>
 	<span class="entry-wizard-action">
-		<NcButton variant="primary" data-testid="entry-wizard-add" @click="open = true">
+		<NcButton
+			variant="primary"
+			data-testid="entry-wizard-add"
+			@click="open = true">
 			<template #icon>
 				<Plus :size="20" />
 			</template>
@@ -66,7 +69,9 @@ export default {
 			this.open = false
 			const detailRoute = wizardKind(this.kind).detailRoute
 			if (id && detailRoute && this.$router) {
-				this.$router.push({ name: detailRoute, params: { id } }).catch(() => {})
+				this.$router
+					.push({ name: detailRoute, params: { id } })
+					.catch(() => {})
 			}
 		},
 	},

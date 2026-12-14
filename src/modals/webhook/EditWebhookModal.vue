@@ -18,7 +18,12 @@
 				v-model="url"
 				type="url"
 				:label="t('stackiq', 'Address')"
-				:helperText="t('stackiq', 'The address of the other system that receives the change.')"
+				:helperText="
+					t(
+						'stackiq',
+						'The address of the other system that receives the change.',
+					)
+				"
 				required />
 			<NcTextField v-model="name" :label="t('stackiq', 'Name')" />
 			<fieldset class="edit-webhook__events">
@@ -92,7 +97,9 @@ export default {
 		 * @spec openspec/specs/platform-properties/spec.md#requirement-another-system-is-notified-when-a-catalogue-entry-changes-req-plat-005
 		 */
 		valid() {
-			return /^https?:\/\/\S+$/i.test(this.url.trim()) && this.chosen.length > 0
+			return (
+				/^https?:\/\/\S+$/i.test(this.url.trim()) && this.chosen.length > 0
+			)
 		},
 	},
 
@@ -108,7 +115,9 @@ export default {
 		 * @spec openspec/specs/platform-properties/spec.md#requirement-another-system-is-notified-when-a-catalogue-entry-changes-req-plat-005
 		 */
 		toggle(id, on) {
-			this.chosen = on ? [...new Set([...this.chosen, id])] : this.chosen.filter((event) => event !== id)
+			this.chosen = on
+				? [...new Set([...this.chosen, id])]
+				: this.chosen.filter((event) => event !== id)
 		},
 
 		/**
@@ -121,7 +130,11 @@ export default {
 			if (!this.valid) {
 				return
 			}
-			this.$emit('save', { name: this.name, url: this.url.trim(), events: [...this.chosen] })
+			this.$emit('save', {
+				name: this.name,
+				url: this.url.trim(),
+				events: [...this.chosen],
+			})
 		},
 	},
 }

@@ -23,19 +23,29 @@ vi.mock('@nextcloud/vue', async () => {
 			emits: ['closing'],
 			render() {
 				return h('section', { class: 'modal', 'data-name': this.name }, [
-					h('button', { class: 'modal-close', onClick: () => this.$emit('closing') }),
+					h('button', {
+						class: 'modal-close',
+						onClick: () => this.$emit('closing'),
+					}),
 					this.$slots.default?.(),
 					this.$slots.actions?.(),
 				])
 			},
 		},
 		NcButton: {
-			props: { variant: { default: 'secondary' }, disabled: { default: false } },
+			props: {
+				variant: { default: 'secondary' },
+				disabled: { default: false },
+			},
 			emits: ['click'],
 			render() {
 				return h(
 					'button',
-					{ class: this.variant, disabled: this.disabled, onClick: () => this.$emit('click') },
+					{
+						class: this.variant,
+						disabled: this.disabled,
+						onClick: () => this.$emit('click'),
+					},
 					this.$slots.default?.(),
 				)
 			},
@@ -44,7 +54,8 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 
-const { default: BulkSyncDialog } = await import('../../src/modals/BulkSyncDialog.vue')
+const { default: BulkSyncDialog } =
+	await import('../../src/modals/BulkSyncDialog.vue')
 
 const RESULT = {
 	totalProcessed: 12,
@@ -52,8 +63,22 @@ const RESULT = {
 	modulesUpdated: 3,
 	standardsAdded: 7,
 	modules: [
-		{ uuid: 'm-1', name: 'Zaaksysteem', status: 'updated', reason: 'Added 2', complianceCount: 3, standardsCount: 5 },
-		{ uuid: 'm-2', name: 'DMS', status: 'unchanged', reason: 'Up to date', complianceCount: 1, standardsCount: 2 },
+		{
+			uuid: 'm-1',
+			name: 'Zaaksysteem',
+			status: 'updated',
+			reason: 'Added 2',
+			complianceCount: 3,
+			standardsCount: 5,
+		},
+		{
+			uuid: 'm-2',
+			name: 'DMS',
+			status: 'unchanged',
+			reason: 'Up to date',
+			complianceCount: 1,
+			standardsCount: 2,
+		},
 	],
 	errors: [],
 }
@@ -64,7 +89,8 @@ const RESULT = {
  * @param {object} props The props.
  * @return {object} The wrapper.
  */
-const open = (props = {}) => mount(BulkSyncDialog, { props: { open: true, complianceCount: 12, ...props } })
+const open = (props = {}) =>
+	mount(BulkSyncDialog, { props: { open: true, complianceCount: 12, ...props } })
 
 /**
  * Let fetch answer with the given body.
@@ -72,9 +98,19 @@ const open = (props = {}) => mount(BulkSyncDialog, { props: { open: true, compli
  * @param {object} data The response `data`.
  * @return {void}
  */
-const answer = (data) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ data }) })))
+const answer = (data) =>
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => ({ ok: true, json: async () => ({ data }) })),
+	)
 
-const statValues = (wrapper) => wrapper.findAll('.stat-item').map((item) => [item.find('.stat-label').text(), item.find('.stat-value').text()])
+const statValues = (wrapper) =>
+	wrapper
+		.findAll('.stat-item')
+		.map((item) => [
+			item.find('.stat-label').text(),
+			item.find('.stat-value').text(),
+		])
 
 describe('BulkSyncDialog mounted', () => {
 	beforeEach(() => {
@@ -94,7 +130,9 @@ describe('BulkSyncDialog mounted', () => {
 	it('previews the run with the compliance count and offers Start Sync and Cancel', () => {
 		const wrapper = open()
 
-		expect(wrapper.find('.preview-list li').text()).toBe('Scan all 12 compliance objects')
+		expect(wrapper.find('.preview-list li').text()).toBe(
+			'Scan all 12 compliance objects',
+		)
 		expect(wrapper.find('.results-section').exists()).toBe(false)
 		expect(wrapper.find('.loading-section').exists()).toBe(false)
 		expect(wrapper.find('button.primary').text()).toBe('Start Sync')
@@ -103,7 +141,15 @@ describe('BulkSyncDialog mounted', () => {
 
 	it('shows the progress and a disabled "Syncing..." button while the sync runs', async () => {
 		let release
-		vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { release = resolve })))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				() =>
+					new Promise((resolve) => {
+						release = resolve
+					}),
+			),
+		)
 		const wrapper = open()
 
 		await wrapper.find('button.primary').trigger('click')
@@ -135,10 +181,21 @@ describe('BulkSyncDialog mounted', () => {
 			['Modules with no standards:', '0'],
 			['Standards added:', '7'],
 		])
-		expect(wrapper.find('.modules-table-section h4').text()).toBe('Processed Modules (2):')
+		expect(wrapper.find('.modules-table-section h4').text()).toBe(
+			'Processed Modules (2):',
+		)
 		const rows = wrapper.findAll('tbody tr')
-		expect(rows.map((row) => row.classes())).toEqual([['status-updated'], ['status-unchanged']])
-		expect(rows[0].findAll('td').map((cell) => cell.text())).toEqual(['Zaaksysteem m-1', 'updated', 'Added 2', '3', '5'])
+		expect(rows.map((row) => row.classes())).toEqual([
+			['status-updated'],
+			['status-unchanged'],
+		])
+		expect(rows[0].findAll('td').map((cell) => cell.text())).toEqual([
+			'Zaaksysteem m-1',
+			'updated',
+			'Added 2',
+			'3',
+			'5',
+		])
 		expect(rows[0].find('.status-badge').classes()).toContain('badge-updated')
 		expect(wrapper.find('.errors-section').exists()).toBe(false)
 		expect(wrapper.find('button.primary').exists()).toBe(false)
@@ -147,24 +204,37 @@ describe('BulkSyncDialog mounted', () => {
 	})
 
 	it('shows the counters the server sends and skips the table without modules', async () => {
-		answer({ ...RESULT, modules: [], modulesAlreadyUpToDate: 5, modulesWithNoStandards: 2 })
+		answer({
+			...RESULT,
+			modules: [],
+			modulesAlreadyUpToDate: 5,
+			modulesWithNoStandards: 2,
+		})
 		const wrapper = open()
 
 		await wrapper.find('button.primary').trigger('click')
 		await flushPromises()
 
-		expect(statValues(wrapper).slice(3, 5)).toEqual([['Modules already up-to-date:', '5'], ['Modules with no standards:', '2']])
+		expect(statValues(wrapper).slice(3, 5)).toEqual([
+			['Modules already up-to-date:', '5'],
+			['Modules with no standards:', '2'],
+		])
 		expect(wrapper.find('.modules-table-section').exists()).toBe(false)
 	})
 
 	it('lists the errors of a failed sync', async () => {
-		vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 })))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 500 })),
+		)
 		const wrapper = open()
 
 		await wrapper.find('button.primary').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.findAll('.error-list li').map((item) => item.text())).toEqual(['Sync failed: HTTP error! status: 500'])
+		expect(wrapper.findAll('.error-list li').map((item) => item.text())).toEqual(
+			['Sync failed: HTTP error! status: 500'],
+		)
 		expect(wrapper.emitted('synced')).toBeUndefined()
 	})
 

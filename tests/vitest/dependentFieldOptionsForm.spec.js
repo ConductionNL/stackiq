@@ -57,16 +57,21 @@ function offered(methods, schema, key, formData) {
 	const property = schema.properties[key]
 	const values = property.enum || property.items?.enum || []
 	const options = values.map((value) => ({ id: value, label: value }))
-	return methods.narrowToDependentValues.call(context, { key }, options).map((option) => option.id)
+	return methods.narrowToDependentValues
+		.call(context, { key }, options)
+		.map((option) => option.id)
 }
 
-const { default: CnFormDialog } = await import('../../node_modules/@conduction/nextcloud-vue/src/components/CnFormDialog/CnFormDialog.vue')
+const { default: CnFormDialog } =
+	await import('../../node_modules/@conduction/nextcloud-vue/src/components/CnFormDialog/CnFormDialog.vue')
 const { methods } = CnFormDialog
 
 describe('the package the form support comes from', () => {
 	it('requires a nextcloud-vue whose CnFormDialog reads the dependent-values tables', () => {
 		const pkg = read('package.json')
-		expect(pkg.dependencies['@conduction/nextcloud-vue']).toMatch(/^\^2\.(18[1-9]|19\d|[2-9]\d\d)\./)
+		expect(pkg.dependencies['@conduction/nextcloud-vue']).toMatch(
+			/^\^2\.(18[1-9]|19\d|[2-9]\d\d)\./,
+		)
 		expect(typeof methods.narrowToDependentValues).toBe('function')
 		expect(typeof methods.dependentAllowed).toBe('function')
 	})
@@ -76,17 +81,28 @@ describe('the application form', () => {
 	const schema = mergedSchema('module')
 
 	it('offers no licence when the licence type is Closed source', () => {
-		expect(offered(methods, schema, 'licence', { licentietype: 'Closed source' })).toEqual([])
+		expect(
+			offered(methods, schema, 'licence', { licentietype: 'Closed source' }),
+		).toEqual([])
 	})
 
 	it('offers the open-source licences when the licence type is Open source', () => {
-		const licences = offered(methods, schema, 'licence', { licentietype: 'Open source' })
-		expect(licences).toEqual(tables.components.schemas.module.properties.licence['x-openregister-dependent-values'].allowed['Open source'])
-		expect(licences).toContain('European Union Public Licence (EUPL), version 1.2')
+		const licences = offered(methods, schema, 'licence', {
+			licentietype: 'Open source',
+		})
+		expect(licences).toEqual(
+			tables.components.schemas.module.properties.licence[
+				'x-openregister-dependent-values'
+			].allowed['Open source'],
+		)
+		expect(licences).toContain(
+			'European Union Public Licence (EUPL), version 1.2',
+		)
 	})
 
 	it('leaves the licence open while no licence type is chosen', () => {
-		const all = schema.properties.licence.enum || schema.properties.licence.items?.enum
+		const all =
+			schema.properties.licence.enum || schema.properties.licence.items?.enum
 		expect(offered(methods, schema, 'licence', {})).toEqual(all)
 	})
 })
@@ -95,7 +111,11 @@ describe('the organisation form', () => {
 	const schema = mergedSchema('organization')
 
 	it('offers collaboration types only for a collaboration', () => {
-		expect(offered(methods, schema, 'samenwerkingtype', { type: 'Municipality' })).toEqual([])
-		expect(offered(methods, schema, 'samenwerkingtype', { type: 'Collaboration' })).toContain('Shared Service Center')
+		expect(
+			offered(methods, schema, 'samenwerkingtype', { type: 'Municipality' }),
+		).toEqual([])
+		expect(
+			offered(methods, schema, 'samenwerkingtype', { type: 'Collaboration' }),
+		).toContain('Shared Service Center')
 	})
 })

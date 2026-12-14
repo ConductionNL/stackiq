@@ -43,26 +43,31 @@
 						{{ t('stackiq', 'Claimed on') }}
 					</th>
 					<th scope="col">
-						<span class="hidden-visually">{{ t('stackiq', 'Actions') }}</span>
+						<span class="hidden-visually">{{
+							t('stackiq', 'Actions')
+						}}</span>
 					</th>
 				</tr>
 			</thead>
 			<tbody>
-				<tr v-for="claim in claims" :key="claim.id" :data-testid="`claim-${claim.id}`">
+				<tr
+					v-for="claim in claims"
+					:key="claim.id"
+					:data-testid="`claim-${claim.id}`">
 					<td>{{ claim.organisation }}</td>
 					<td>{{ claim.module }}</td>
 					<td>{{ claim.moduleVersion }}</td>
 					<td>{{ claimDate(claim.claimedAt) }}</td>
 					<td class="claimed-usage__actions">
 						<NcButton
-variant="primary"
+							variant="primary"
 							:disabled="busy === claim.id"
 							:data-testid="`claim-accept-${claim.id}`"
 							@click="answer(claim, 'accept')">
 							{{ t('stackiq', 'Accept') }}
 						</NcButton>
 						<NcButton
-variant="tertiary"
+							variant="tertiary"
 							:disabled="busy === claim.id"
 							:data-testid="`claim-decline-${claim.id}`"
 							@click="declining = claim">
@@ -77,7 +82,7 @@ variant="tertiary"
 		</NcNoteCard>
 
 		<DeclineClaimDialog
-v-if="declining"
+			v-if="declining"
 			:claim="declining"
 			:busy="busy === declining.id"
 			@close="declining = null"
@@ -94,7 +99,13 @@ import { answerClaim, claimDate, fetchClaims } from './claimedUsage.js'
 
 export default {
 	name: 'ClaimedUsageList',
-	components: { CnIcon, CnWidgetWrapper, DeclineClaimDialog, NcButton, NcNoteCard },
+	components: {
+		CnIcon,
+		CnWidgetWrapper,
+		DeclineClaimDialog,
+		NcButton,
+		NcNoteCard,
+	},
 	props: {
 		/** The organisation whose page is open. */
 		objectId: {
@@ -139,7 +150,10 @@ export default {
 				this.claims = this.claims.filter((c) => c.id !== claim.id)
 				this.declining = null
 			} catch {
-				this.error = t('stackiq', 'The answer was not saved. Please try again.')
+				this.error = t(
+					'stackiq',
+					'The answer was not saved. Please try again.',
+				)
 			} finally {
 				this.busy = ''
 			}

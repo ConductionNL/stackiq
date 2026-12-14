@@ -26,10 +26,14 @@ const stubs = {
 	NcButton: {
 		props: ['disabled', 'variant'],
 		emits: ['click'],
-		template: '<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcLoadingIcon: { template: '<i class="loading" />' },
-	CollapsibleSectionInfoModal: { emits: ['close'], template: '<div class="info-modal"><slot /></div>' },
+	CollapsibleSectionInfoModal: {
+		emits: ['close'],
+		template: '<div class="info-modal"><slot /></div>',
+	},
 	AlwaysVisibleSectionInfoModal: {
 		props: ['show'],
 		emits: ['close'],
@@ -37,7 +41,8 @@ const stubs = {
 	},
 }
 
-const buttonWithText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text().trim() === text)
+const buttonWithText = (wrapper, text) =>
+	wrapper.findAll('button').find((b) => b.text().trim() === text)
 
 describe('CollapsibleSection', () => {
 	const mountSection = (props = {}, slots = {}) =>
@@ -54,14 +59,21 @@ describe('CollapsibleSection', () => {
 		const toggle = wrapper.find('button[aria-label="Expand section"]')
 		await toggle.trigger('click')
 		expect(wrapper.find('.body').exists()).toBe(true)
-		expect(wrapper.find('button[aria-label="Collapse section"]').exists()).toBe(true)
+		expect(wrapper.find('button[aria-label="Collapse section"]').exists()).toBe(
+			true,
+		)
 
 		await wrapper.find('button[aria-label="Collapse section"]').trigger('click')
 		expect(wrapper.find('.body').exists()).toBe(false)
 	})
 
 	it('can start expanded, and shows the loading icon instead of the body while loading', () => {
-		const wrapper = mountSection({ defaultExpanded: true, loading: true, showSaveButton: true, showRefreshButton: true })
+		const wrapper = mountSection({
+			defaultExpanded: true,
+			loading: true,
+			showSaveButton: true,
+			showRefreshButton: true,
+		})
 
 		expect(wrapper.find('.body').exists()).toBe(false)
 		expect(wrapper.find('.loading').exists()).toBe(true)
@@ -70,7 +82,12 @@ describe('CollapsibleSection', () => {
 	})
 
 	it('emits save and refresh from its buttons with their custom texts', async () => {
-		const wrapper = mountSection({ showSaveButton: true, showRefreshButton: true, saveButtonText: 'Opslaan', refreshButtonText: 'Vernieuwen' })
+		const wrapper = mountSection({
+			showSaveButton: true,
+			showRefreshButton: true,
+			saveButtonText: 'Opslaan',
+			refreshButtonText: 'Vernieuwen',
+		})
 
 		await buttonWithText(wrapper, 'Opslaan').trigger('click')
 		await buttonWithText(wrapper, 'Vernieuwen').trigger('click')
@@ -80,7 +97,12 @@ describe('CollapsibleSection', () => {
 	})
 
 	it('disables save while saving or when it cannot save, and refresh while refreshing', () => {
-		const saving = mountSection({ showSaveButton: true, showRefreshButton: true, saving: true, refreshing: true })
+		const saving = mountSection({
+			showSaveButton: true,
+			showRefreshButton: true,
+			saving: true,
+			refreshing: true,
+		})
 		expect(saving.findAll('button')[0].attributes('disabled')).toBeDefined()
 		expect(saving.findAll('button')[1].attributes('disabled')).toBeDefined()
 		expect(saving.findAll('.loading')).toHaveLength(2)
@@ -90,20 +112,36 @@ describe('CollapsibleSection', () => {
 	})
 
 	it('opens the info modal with info-content, falling back to info and then a default', async () => {
-		const withContent = mountSection({ hasInfoContent: true }, { 'info-content': '<p class="info">Content</p>' })
+		const withContent = mountSection(
+			{ hasInfoContent: true },
+			{ 'info-content': '<p class="info">Content</p>' },
+		)
 		expect(withContent.find('.info-modal').exists()).toBe(false)
-		await withContent.find('button[aria-label="Show information about Mail"]').trigger('click')
+		await withContent
+			.find('button[aria-label="Show information about Mail"]')
+			.trigger('click')
 		expect(withContent.find('.info-modal').text()).toBe('Content')
 
-		const withInfo = mountSection({ hasInfoContent: true }, { info: '<p>Alias</p>' })
-		await withInfo.find('button[aria-label="Show information about Mail"]').trigger('click')
+		const withInfo = mountSection(
+			{ hasInfoContent: true },
+			{ info: '<p>Alias</p>' },
+		)
+		await withInfo
+			.find('button[aria-label="Show information about Mail"]')
+			.trigger('click')
 		expect(withInfo.find('.info-modal').text()).toBe('Alias')
 
 		const empty = mountSection({ hasInfoContent: true })
-		await empty.find('button[aria-label="Show information about Mail"]').trigger('click')
-		expect(empty.find('.info-modal').text()).toBe('No additional information available.')
+		await empty
+			.find('button[aria-label="Show information about Mail"]')
+			.trigger('click')
+		expect(empty.find('.info-modal').text()).toBe(
+			'No additional information available.',
+		)
 
-		await empty.findComponent(stubs.CollapsibleSectionInfoModal).vm.$emit('close')
+		await empty
+			.findComponent(stubs.CollapsibleSectionInfoModal)
+			.vm.$emit('close')
 		expect(empty.find('.info-modal').exists()).toBe(false)
 	})
 })
@@ -125,14 +163,23 @@ describe('AlwaysVisibleSection', () => {
 	})
 
 	it('keeps its buttons while loading but disables them', () => {
-		const wrapper = mountSection({ loading: true, showSaveButton: true, showRefreshButton: true })
+		const wrapper = mountSection({
+			loading: true,
+			showSaveButton: true,
+			showRefreshButton: true,
+		})
 
 		expect(buttonWithText(wrapper, 'Save').attributes('disabled')).toBeDefined()
-		expect(buttonWithText(wrapper, 'Refresh').attributes('disabled')).toBeDefined()
+		expect(
+			buttonWithText(wrapper, 'Refresh').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('emits save and refresh', async () => {
-		const wrapper = mountSection({ showSaveButton: true, showRefreshButton: true })
+		const wrapper = mountSection({
+			showSaveButton: true,
+			showRefreshButton: true,
+		})
 
 		await buttonWithText(wrapper, 'Save').trigger('click')
 		await buttonWithText(wrapper, 'Refresh').trigger('click')
@@ -144,19 +191,31 @@ describe('AlwaysVisibleSection', () => {
 	it('shows the info modal from info-content or info, and renders header actions', async () => {
 		const wrapper = mountSection(
 			{ hasInfoContent: true },
-			{ 'info-content': '<p>Content</p>', 'header-actions': '<a class="extra">Extra</a>' },
+			{
+				'info-content': '<p>Content</p>',
+				'header-actions': '<a class="extra">Extra</a>',
+			},
 		)
 		expect(wrapper.find('.extra').exists()).toBe(true)
 		expect(wrapper.find('.info-modal').exists()).toBe(false)
 
-		await wrapper.find('button[aria-label="Show information about Users"]').trigger('click')
+		await wrapper
+			.find('button[aria-label="Show information about Users"]')
+			.trigger('click')
 		expect(wrapper.find('.info-modal').text()).toBe('Content')
 
-		await wrapper.findComponent(stubs.AlwaysVisibleSectionInfoModal).vm.$emit('close')
+		await wrapper
+			.findComponent(stubs.AlwaysVisibleSectionInfoModal)
+			.vm.$emit('close')
 		expect(wrapper.find('.info-modal').exists()).toBe(false)
 
-		const alias = mountSection({ hasInfoContent: true }, { info: '<p>Alias</p>' })
-		await alias.find('button[aria-label="Show information about Users"]').trigger('click')
+		const alias = mountSection(
+			{ hasInfoContent: true },
+			{ info: '<p>Alias</p>' },
+		)
+		await alias
+			.find('button[aria-label="Show information about Users"]')
+			.trigger('click')
 		expect(alias.find('.info-modal').text()).toBe('Alias')
 	})
 })
@@ -164,7 +223,13 @@ describe('AlwaysVisibleSection', () => {
 describe('StandardTabs', () => {
 	it('marks the active tab and asks for another by key', async () => {
 		const wrapper = mount(StandardTabs, {
-			props: { tabs: [{ key: 'a', title: 'Alpha' }, { key: 'b', title: 'Beta' }], activeTab: 'a' },
+			props: {
+				tabs: [
+					{ key: 'a', title: 'Alpha' },
+					{ key: 'b', title: 'Beta' },
+				],
+				activeTab: 'a',
+			},
 			slots: { default: '<p class="panel">Panel</p>' },
 		})
 

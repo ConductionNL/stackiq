@@ -56,11 +56,16 @@ const OR_API = '/index.php/apps/openregister/api'
  */
 async function openMoveDialog(page: Page): Promise<void> {
 	// The header has rendered once its Edit button shows; only then is a missing button folded away.
-	await expect(page.getByRole('button', { name: 'Edit' }).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByRole('button', { name: 'Edit' }).first()).toBeVisible({
+		timeout: 30000,
+	})
 	const button = page.getByRole('button', { name: 'Move to organisation' }).first()
 	if (!(await button.isVisible().catch(() => false))) {
 		await page.getByRole('button', { name: 'Actions' }).first().click()
-		await page.getByRole('menuitem', { name: 'Move to organisation' }).first().click()
+		await page
+			.getByRole('menuitem', { name: 'Move to organisation' })
+			.first()
+			.click()
 		return
 	}
 	await button.click()
@@ -93,7 +98,9 @@ async function awaitOrganisation(uuid: string): Promise<void> {
 		if (res.ok()) return
 		// The sync is cron-only (every five minutes); the administrator's manual sync runs the same pass now.
 		if (attempt % 5 === 0) {
-			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', { data: { minutesBack: 5 } })
+			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', {
+				data: { minutesBack: 5 },
+			})
 		}
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 	}
@@ -107,7 +114,9 @@ async function awaitOrganisation(uuid: string): Promise<void> {
  * @return Nothing.
  */
 async function join(uuid: string): Promise<void> {
-	const res = await apiCtx.post(`${OR_API}/organisations/${uuid}/join`, { data: {} })
+	const res = await apiCtx.post(`${OR_API}/organisations/${uuid}/join`, {
+		data: {},
+	})
 	if (!res.ok() && res.status() !== 409) {
 		console.warn(`join ${uuid} returned ${res.status()}`)
 	}
@@ -120,7 +129,9 @@ async function join(uuid: string): Promise<void> {
  * @return Nothing; throws when refused.
  */
 async function setActive(uuid: string): Promise<void> {
-	const res = await apiCtx.post(`${OR_API}/organisations/${uuid}/set-active`, { data: {} })
+	const res = await apiCtx.post(`${OR_API}/organisations/${uuid}/set-active`, {
+		data: {},
+	})
 	if (!res.ok()) {
 		throw new Error(`set-active ${uuid} returned ${res.status()}`)
 	}
@@ -147,12 +158,16 @@ async function selectRow(page: Page, text: string): Promise<void> {
  * @return The dialog.
  */
 async function previewMoveTo(page: Page, target: string) {
-	const dialog = page.getByRole('dialog').filter({ hasText: 'Move to organisation' })
+	const dialog = page
+		.getByRole('dialog')
+		.filter({ hasText: 'Move to organisation' })
 	await expect(dialog).toBeVisible({ timeout: 30000 })
 	await dialog.getByRole('combobox').first().click()
 	await page.getByRole('option', { name: target }).first().click()
 	await dialog.getByRole('button', { name: 'Preview' }).click()
-	await expect(dialog.getByRole('heading', { name: 'Moving' })).toBeVisible({ timeout: 30000 })
+	await expect(dialog.getByRole('heading', { name: 'Moving' })).toBeVisible({
+		timeout: 30000,
+	})
 	return dialog
 }
 
@@ -175,8 +190,18 @@ test.beforeAll(async () => {
 		previousActive = (await me.json())?.organisations?.active?.uuid ?? ''
 	}
 
-	ids.orgA = await seed('organization', { name: orgA, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-a` })
-	ids.orgB = await seed('organization', { name: orgB, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-b` })
+	ids.orgA = await seed('organization', {
+		name: orgA,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-a`,
+	})
+	ids.orgB = await seed('organization', {
+		name: orgB,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-b`,
+	})
 	for (const uuid of [ids.orgA, ids.orgB]) {
 		await awaitOrganisation(uuid)
 		await join(uuid)
@@ -188,7 +213,10 @@ test.beforeAll(async () => {
 	ids.app2 = await seed('module', { name: app2, provider: ids.orgA })
 	ids.usageModule = await seed('module', { name: usageApp, provider: ids.orgA })
 	// dataExchangeDirection is stored NOT NULL, so a connection names it.
-	ids.connection = await seed('connection', { name: connection, dataExchangeDirection: 'AtoB' })
+	ids.connection = await seed('connection', {
+		name: connection,
+		dataExchangeDirection: 'AtoB',
+	})
 	ids.usage = await seed('usage', {
 		consumer: ids.orgA,
 		module: ids.usageModule,
@@ -203,7 +231,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, cfg.register, schema, id)
 	}
 	if (previousActive !== '') {
-		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, { data: {} })
+		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, {
+			data: {},
+		})
 	}
 	await apiCtx.dispose()
 })
@@ -219,7 +249,9 @@ test('an administrator of both organisations moves two applications and they kee
 	await page.getByRole('button', { name: 'Move to organisation' }).first().click()
 
 	const dialog = await previewMoveTo(page, orgB)
-	const moving = dialog.locator('section').filter({ has: page.getByRole('heading', { name: 'Moving' }) })
+	const moving = dialog
+		.locator('section')
+		.filter({ has: page.getByRole('heading', { name: 'Moving' }) })
 	await expect(moving).toContainText(app1)
 	await expect(moving).toContainText(app2)
 	await dialog.getByRole('button', { name: 'Move', exact: true }).click()
@@ -228,13 +260,18 @@ test('an administrator of both organisations moves two applications and they kee
 	await dialog.getByRole('button', { name: 'Close' }).last().click()
 
 	// The same addresses open, now showing supplier B, with their history.
-	for (const [id, name] of [[ids.app1, app1], [ids.app2, app2]]) {
+	for (const [id, name] of [
+		[ids.app1, app1],
+		[ids.app2, app2],
+	]) {
 		await gotoAppRoute(page, `/modules/${id}`)
 		await dismissSupportDialog(page)
 		await expect(page.getByText(name).first()).toBeVisible({ timeout: 30000 })
 		await expect(page.getByText(orgB).first()).toBeVisible({ timeout: 30000 })
 		// History is in the record sidebar; open it, and pick the tab only when a tab strip shows.
-		const openSidebar = page.getByRole('button', { name: /Open sidebar|Zijbalk openen/i })
+		const openSidebar = page.getByRole('button', {
+			name: /Open sidebar|Zijbalk openen/i,
+		})
 		if (await openSidebar.isVisible().catch(() => false)) {
 			await openSidebar.click()
 		}
@@ -243,7 +280,9 @@ test('an administrator of both organisations moves two applications and they kee
 			await historyTab.click()
 		}
 		// Each history entry is a link named by its time, user and action.
-		await expect(page.getByRole('link', { name: / (create|update)\b/ }).first()).toBeVisible({ timeout: 30000 })
+		await expect(
+			page.getByRole('link', { name: / (create|update)\b/ }).first(),
+		).toBeVisible({ timeout: 30000 })
 	}
 })
 
@@ -256,10 +295,16 @@ test('the dry run for a usage names the connection that stays with organisation 
 	await openMoveDialog(page)
 
 	const dialog = await previewMoveTo(page, orgB)
-	const moving = dialog.locator('section').filter({ has: page.getByRole('heading', { name: 'Moving' }) })
+	const moving = dialog
+		.locator('section')
+		.filter({ has: page.getByRole('heading', { name: 'Moving' }) })
 	// A usage has no name of its own: the dialog labels it by its name or its id.
-	await expect(moving).toContainText(new RegExp(`${escapeRegExp(usageApp)}|${ids.usage}`))
-	const staying = dialog.locator('section').filter({ has: page.getByRole('heading', { name: `Staying with ${orgA}` }) })
+	await expect(moving).toContainText(
+		new RegExp(`${escapeRegExp(usageApp)}|${ids.usage}`),
+	)
+	const staying = dialog
+		.locator('section')
+		.filter({ has: page.getByRole('heading', { name: `Staying with ${orgA}` }) })
 	await expect(staying).toContainText(connection)
 	await expect(moving).not.toContainText(connection)
 

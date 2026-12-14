@@ -21,7 +21,10 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		name,
 		inheritAttrs: false,
 		render() {
-			return h('div', { class: name, 'data-props': JSON.stringify(this.$attrs) })
+			return h('div', {
+				class: name,
+				'data-props': JSON.stringify(this.$attrs),
+			})
 		},
 	})
 	return {
@@ -34,9 +37,16 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	}
 })
 
-const { default: IntegrationLeafTab } = await import('../../src/components/integrations/IntegrationLeafTab.vue')
+const { default: IntegrationLeafTab } =
+	await import('../../src/components/integrations/IntegrationLeafTab.vue')
 
-const SIDEBAR = { objectId: 'c-1', objectType: 'object', register: 'voorzieningen', schema: 'catalogContract', apiBase: '/apps/openregister/api' }
+const SIDEBAR = {
+	objectId: 'c-1',
+	objectType: 'object',
+	register: 'voorzieningen',
+	schema: 'catalogContract',
+	apiBase: '/apps/openregister/api',
+}
 
 /**
  * Mount the tab for a leaf with the sidebar's props.
@@ -46,10 +56,13 @@ const SIDEBAR = { objectId: 'c-1', objectType: 'object', register: 'voorzieninge
  * @return {object} The wrapper.
  */
 function open(integrationId, extra = {}) {
-	return mount(IntegrationLeafTab, { props: { integrationId, ...SIDEBAR, ...extra } })
+	return mount(IntegrationLeafTab, {
+		props: { integrationId, ...SIDEBAR, ...extra },
+	})
 }
 
-const propsOf = (wrapper, cls) => JSON.parse(wrapper.find('.' + cls).attributes('data-props'))
+const propsOf = (wrapper, cls) =>
+	JSON.parse(wrapper.find('.' + cls).attributes('data-props'))
 
 describe('IntegrationLeafTab', () => {
 	beforeEach(() => {
@@ -59,17 +72,32 @@ describe('IntegrationLeafTab', () => {
 
 	it("renders the provider's own tab with the object props", async () => {
 		const { h } = await import('vue')
-		registry.list = [{ id: 'calendar', label: 'Calendar' }, { id: 'deck', label: 'Deck' }]
+		registry.list = [
+			{ id: 'calendar', label: 'Calendar' },
+			{ id: 'deck', label: 'Deck' },
+		]
 		registry.tabs.calendar = {
 			props: ['objectId', 'objectType', 'register', 'schema', 'apiBase'],
 			render() {
-				return h('div', { class: 'calendar-tab' }, [this.objectId, '|', this.register, '|', this.schema, '|', this.apiBase, '|', this.objectType])
+				return h('div', { class: 'calendar-tab' }, [
+					this.objectId,
+					'|',
+					this.register,
+					'|',
+					this.schema,
+					'|',
+					this.apiBase,
+					'|',
+					this.objectType,
+				])
 			},
 		}
 
 		const wrapper = open('calendar')
 
-		expect(wrapper.find('.calendar-tab').text()).toBe('c-1|voorzieningen|catalogContract|/apps/openregister/api|object')
+		expect(wrapper.find('.calendar-tab').text()).toBe(
+			'c-1|voorzieningen|catalogContract|/apps/openregister/api|object',
+		)
 		expect(wrapper.find('.generic-tab').exists()).toBe(false)
 		expect(wrapper.find('.mount-host').exists()).toBe(false)
 	})
@@ -86,7 +114,11 @@ describe('IntegrationLeafTab', () => {
 		expect(props.mountProps).toEqual({
 			...SIDEBAR,
 			surface: 'single-entity',
-			integrationContext: { register: 'voorzieningen', schema: 'catalogContract', objectId: 'c-1' },
+			integrationContext: {
+				register: 'voorzieningen',
+				schema: 'catalogContract',
+				objectId: 'c-1',
+			},
 		})
 	})
 
@@ -95,7 +127,10 @@ describe('IntegrationLeafTab', () => {
 
 		const wrapper = open('contacts')
 
-		expect(propsOf(wrapper, 'generic-tab')).toEqual({ integrationId: 'contacts', ...SIDEBAR })
+		expect(propsOf(wrapper, 'generic-tab')).toEqual({
+			integrationId: 'contacts',
+			...SIDEBAR,
+		})
 	})
 
 	it('falls back to the generic tab when the provider has no tab component', () => {
@@ -107,7 +142,9 @@ describe('IntegrationLeafTab', () => {
 	})
 
 	it('passes the slug when the sidebar hands over a schema object', () => {
-		const wrapper = open('contacts', { schema: { slug: 'contactPerson', title: 'Contact person' } })
+		const wrapper = open('contacts', {
+			schema: { slug: 'contactPerson', title: 'Contact person' },
+		})
 
 		expect(propsOf(wrapper, 'generic-tab').schema).toBe('contactPerson')
 	})

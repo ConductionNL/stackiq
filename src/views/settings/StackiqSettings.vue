@@ -221,9 +221,13 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		breadcrumbs() {
-			const open = this.tabs.find((tab) => tab.id === this.activeTabId) || this.tabs[0]
+			const open =
+				this.tabs.find((tab) => tab.id === this.activeTabId) || this.tabs[0]
 			return [
-				{ label: t('stackiq', 'Administration settings'), href: generateUrl('/settings/admin') },
+				{
+					label: t('stackiq', 'Administration settings'),
+					href: generateUrl('/settings/admin'),
+				},
 				{ label: 'Stackiq' },
 				{ label: open.label },
 			]

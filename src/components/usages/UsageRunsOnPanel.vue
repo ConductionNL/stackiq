@@ -19,10 +19,13 @@
 			<NcNoteCard v-else-if="error" type="error">
 				{{ t('stackiq', 'The components could not be loaded.') }}
 			</NcNoteCard>
-			<p
-				v-else-if="components.length === 0"
-				class="usage-runs-on__empty">
-				{{ t('stackiq', 'No technology component recorded for this application in use') }}
+			<p v-else-if="components.length === 0" class="usage-runs-on__empty">
+				{{
+					t(
+						'stackiq',
+						'No technology component recorded for this application in use',
+					)
+				}}
 			</p>
 			<template v-else>
 				<p class="usage-runs-on__worst" data-testid="usage-runs-on-worst">
@@ -42,19 +45,35 @@
 							:key="(row.id || row.name) + '-' + index"
 							:data-state="row.state">
 							<td>
-								<span v-if="row.through" class="usage-runs-on__through">
-									{{ t('stackiq', 'Under {name}:', { name: throughName(row) }) }}
+								<span
+									v-if="row.through"
+									class="usage-runs-on__through">
+									{{
+										t('stackiq', 'Under {name}:', {
+											name: throughName(row),
+										})
+									}}
 								</span>
 								<router-link
 									v-if="row.id"
-									:to="{ name: 'TechnologieDetail', params: { id: String(row.id) } }">
-									{{ row.name || t('stackiq', 'Technology component') }}
+									:to="{
+										name: 'TechnologieDetail',
+										params: { id: String(row.id) },
+									}">
+									{{
+										row.name
+										|| t('stackiq', 'Technology component')
+									}}
 								</router-link>
 								<span v-else>{{ row.name }}</span>
 							</td>
-							<td>{{ row.endOfSupport || t('stackiq', 'Unknown') }}</td>
 							<td>
-								<span :class="stateClass(row.state)">{{ stateLabel(row.state) }}</span>
+								{{ row.endOfSupport || t('stackiq', 'Unknown') }}
+							</td>
+							<td>
+								<span :class="stateClass(row.state)">{{
+									stateLabel(row.state)
+								}}</span>
 							</td>
 						</tr>
 					</tbody>
@@ -138,9 +157,8 @@ export default {
 			try {
 				ensureObjectTypeOrSlug('usage')
 				ensureObjectTypeOrSlug('technologyComponent')
-				const result = await loadUsageExposure(
-					this.objectId,
-					(type, id) => objectStore.fetchObject(type, id),
+				const result = await loadUsageExposure(this.objectId, (type, id) =>
+					objectStore.fetchObject(type, id),
 				)
 				this.state = result.state
 				this.components = result.components
@@ -161,7 +179,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-003-an-application-in-use-shall-record-the-components-it-runs-on-and-show-their-support-state
 		 */
 		throughName(row) {
-			const parent = this.components.find((other) => other.id === row.through && other.through === null)
+			const parent = this.components.find(
+				(other) => other.id === row.through && other.through === null,
+			)
 			return parent?.name || row.through || ''
 		},
 
@@ -173,11 +193,13 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-003-an-application-in-use-shall-record-the-components-it-runs-on-and-show-their-support-state
 		 */
 		stateLabel(state) {
-			return {
-				supported: t('stackiq', 'Supported'),
-				ending: t('stackiq', 'Support ends within 180 days'),
-				ended: t('stackiq', 'Support ended'),
-			}[state] ?? t('stackiq', 'Unknown')
+			return (
+				{
+					supported: t('stackiq', 'Supported'),
+					ending: t('stackiq', 'Support ends within 180 days'),
+					ended: t('stackiq', 'Support ended'),
+				}[state] ?? t('stackiq', 'Unknown')
+			)
 		},
 
 		/**
@@ -188,11 +210,26 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-003-an-application-in-use-shall-record-the-components-it-runs-on-and-show-their-support-state
 		 */
 		worstLabel(state) {
-			return {
-				supported: t('stackiq', 'Every component it runs on is supported'),
-				ending: t('stackiq', 'A component it runs on reaches its end of support within 180 days'),
-				ended: t('stackiq', 'A component it runs on is past its end of support'),
-			}[state] ?? t('stackiq', 'The end of support of a component it runs on is not known')
+			return (
+				{
+					supported: t(
+						'stackiq',
+						'Every component it runs on is supported',
+					),
+					ending: t(
+						'stackiq',
+						'A component it runs on reaches its end of support within 180 days',
+					),
+					ended: t(
+						'stackiq',
+						'A component it runs on is past its end of support',
+					),
+				}[state]
+				?? t(
+					'stackiq',
+					'The end of support of a component it runs on is not known',
+				)
+			)
 		},
 
 		/**
@@ -203,7 +240,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-003-an-application-in-use-shall-record-the-components-it-runs-on-and-show-their-support-state
 		 */
 		stateClass(state) {
-			return 'usage-runs-on__state usage-runs-on__state--' + (state || 'unknown')
+			return (
+				'usage-runs-on__state usage-runs-on__state--' + (state || 'unknown')
+			)
 		},
 	},
 }

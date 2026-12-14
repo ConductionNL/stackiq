@@ -78,7 +78,13 @@ function objectsSavedText(progress) {
 	if (total <= 0) {
 		return ''
 	}
-	return n('stackiq', '{processed} of {total} object saved', '{processed} of {total} objects saved', total, { processed, total })
+	return n(
+		'stackiq',
+		'{processed} of {total} object saved',
+		'{processed} of {total} objects saved',
+		total,
+		{ processed, total },
+	)
 }
 
 /**

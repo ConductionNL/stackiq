@@ -4,7 +4,10 @@
   -->
 <template>
 	<div class="view-compare" data-testid="view-version-compare">
-		<NcLoadingIcon v-if="loading" :size="32" :name="t('stackiq', 'Loading the versions')" />
+		<NcLoadingIcon
+			v-if="loading"
+			:size="32"
+			:name="t('stackiq', 'Loading the versions')" />
 		<NcEmptyContent
 			v-else-if="loadError"
 			:name="t('stackiq', 'The versions could not be loaded.')"
@@ -12,7 +15,11 @@
 		<template v-else>
 			<header class="view-compare__header">
 				<h2 class="view-compare__title">
-					{{ t('stackiq', 'Compare versions of {name}', { name: view.name ?? '' }) }}
+					{{
+						t('stackiq', 'Compare versions of {name}', {
+							name: view.name ?? '',
+						})
+					}}
 				</h2>
 				<NcButton :to="{ name: 'ViewEditor', params: { id: viewId } }">
 					{{ t('stackiq', 'Back to the view') }}
@@ -22,7 +29,12 @@
 			<NcEmptyContent
 				v-if="versions.length === 0"
 				:name="t('stackiq', 'No saved versions yet')"
-				:description="t('stackiq', 'Use Save version in the editor to keep a version you can compare with later.')" />
+				:description="
+					t(
+						'stackiq',
+						'Use Save version in the editor to keep a version you can compare with later.',
+					)
+				" />
 
 			<template v-else>
 				<div class="view-compare__pickers">
@@ -43,13 +55,22 @@
 				</div>
 
 				<p class="view-compare__legend">
-					<span class="view-compare__swatch view-compare__swatch--added" /> {{ t('stackiq', 'Added') }}
-					<span class="view-compare__swatch view-compare__swatch--removed" /> {{ t('stackiq', 'Removed') }}
-					<span class="view-compare__swatch view-compare__swatch--changed" /> {{ t('stackiq', 'Changed') }}
+					<span class="view-compare__swatch view-compare__swatch--added" />
+					{{ t('stackiq', 'Added') }}
+					<span
+						class="view-compare__swatch view-compare__swatch--removed" />
+					{{ t('stackiq', 'Removed') }}
+					<span
+						class="view-compare__swatch view-compare__swatch--changed" />
+					{{ t('stackiq', 'Changed') }}
 				</p>
 
 				<div class="view-compare__sides">
-					<section v-for="side in sides" :key="side.key" class="view-compare__side" :aria-label="side.title">
+					<section
+						v-for="side in sides"
+						:key="side.key"
+						class="view-compare__side"
+						:aria-label="side.title">
 						<h3>{{ side.title }}</h3>
 						<CnGraphCanvas
 							class="view-compare__canvas"
@@ -58,10 +79,20 @@
 							:readOnly="true"
 							:showMiniMap="false">
 							<template #node="{ node }">
-								<div class="view-compare__node" :class="node.data.status ? `view-compare__node--${node.data.status}` : ''">
+								<div
+									class="view-compare__node"
+									:class="
+										node.data.status
+											? `view-compare__node--${node.data.status}`
+											: ''
+									">
 									<strong>{{ node.data.name }}</strong>
 									<span>{{ node.data.type }}</span>
-									<span v-if="node.data.status" class="view-compare__status">{{ changeLabel(node.data.status) }}</span>
+									<span
+										v-if="node.data.status"
+										class="view-compare__status"
+										>{{ changeLabel(node.data.status) }}</span
+									>
 								</div>
 							</template>
 						</CnGraphCanvas>
@@ -72,7 +103,9 @@
 					<h3>{{ t('stackiq', 'Changes') }}</h3>
 					<p>{{ summaryLine }}</p>
 					<ul v-if="entries.length">
-						<li v-for="entry in entries" :key="`${entry.kind}-${entry.id}`">
+						<li
+							v-for="entry in entries"
+							:key="`${entry.kind}-${entry.id}`">
 							{{ entryLine(entry) }}
 						</li>
 					</ul>
@@ -134,7 +167,10 @@ export default {
 	computed: {
 		/** @return {object} The store over the AMEF register. */
 		api() {
-			return createArchitectureViewStore({ http: axios, register: this.register })
+			return createArchitectureViewStore({
+				http: axios,
+				register: this.register,
+			})
 		},
 
 		/** @return {string} The view uuid from the route. */
@@ -147,11 +183,23 @@ export default {
 			const versions = this.versions.map((version) => ({
 				id: String(version.versionNumber),
 				label: version.label
-					? t('stackiq', 'Version {number}: {label}', { number: version.versionNumber, label: version.label })
-					: t('stackiq', 'Version {number}', { number: version.versionNumber }),
+					? t('stackiq', 'Version {number}: {label}', {
+							number: version.versionNumber,
+							label: version.label,
+						})
+					: t('stackiq', 'Version {number}', {
+							number: version.versionNumber,
+						}),
 				source: version,
 			}))
-			return [...versions, { id: CURRENT, label: t('stackiq', 'Current view'), source: this.view }]
+			return [
+				...versions,
+				{
+					id: CURRENT,
+					label: t('stackiq', 'Current view'),
+					source: this.view,
+				},
+			]
 		},
 
 		/** @return {Array<object>} The earlier side's choices: versions only. */
@@ -167,15 +215,26 @@ export default {
 		/** @return {object|null} The diff of the two chosen sides. */
 		diff() {
 			if (!this.left || !this.right) return null
-			return diffViews(this.api.snapshotOf(this.left.source), this.api.snapshotOf(this.right.source))
+			return diffViews(
+				this.api.snapshotOf(this.left.source),
+				this.api.snapshotOf(this.right.source),
+			)
 		},
 
 		/** @return {Array<object>} Both sides as marked canvases. */
 		sides() {
 			if (!this.diff) return []
 			return [
-				{ key: 'before', title: this.left.label, canvas: this.marked(this.left.source, 'before') },
-				{ key: 'after', title: this.right.label, canvas: this.marked(this.right.source, 'after') },
+				{
+					key: 'before',
+					title: this.left.label,
+					canvas: this.marked(this.left.source, 'before'),
+				},
+				{
+					key: 'after',
+					title: this.right.label,
+					canvas: this.marked(this.right.source, 'after'),
+				},
 			]
 		},
 
@@ -187,12 +246,26 @@ export default {
 		/** @return {string} The counts, in words. */
 		summaryLine() {
 			if (!this.diff) return ''
-			if (this.diff.unchanged) return t('stackiq', 'No added, removed or changed nodes or connections.')
+			if (this.diff.unchanged)
+				return t(
+					'stackiq',
+					'No added, removed or changed nodes or connections.',
+				)
 			const { nodes } = this.diff
 			return [
 				n('stackiq', '%n added node', '%n added nodes', nodes.added.length),
-				n('stackiq', '%n removed node', '%n removed nodes', nodes.removed.length),
-				n('stackiq', '%n changed node', '%n changed nodes', nodes.changed.length),
+				n(
+					'stackiq',
+					'%n removed node',
+					'%n removed nodes',
+					nodes.removed.length,
+				),
+				n(
+					'stackiq',
+					'%n changed node',
+					'%n changed nodes',
+					nodes.changed.length,
+				),
 			].join(', ')
 		},
 	},
@@ -237,10 +310,22 @@ export default {
 			const statuses = statusesFor(this.diff, side)
 			const { nodes, edges } = toCanvas(snapshot.nodes, snapshot.connections)
 			return {
-				nodes: nodes.map((node) => ({ ...node, data: { ...node.data, status: statuses.nodes.get(node.id) ?? '' } })),
+				nodes: nodes.map((node) => ({
+					...node,
+					data: {
+						...node.data,
+						status: statuses.nodes.get(node.id) ?? '',
+					},
+				})),
 				edges: edges.map((edge) => {
 					const status = statuses.connections.get(edge.id)
-					return status ? { ...edge, class: `view-compare__edge--${status}`, label: this.changeLabel(status) } : edge
+					return status
+						? {
+								...edge,
+								class: `view-compare__edge--${status}`,
+								label: this.changeLabel(status),
+							}
+						: edge
 				}),
 			}
 		},
@@ -250,7 +335,13 @@ export default {
 		 * @return {string}
 		 */
 		changeLabel(status) {
-			return { added: t('stackiq', 'Added'), removed: t('stackiq', 'Removed'), changed: t('stackiq', 'Changed') }[status] || ''
+			return (
+				{
+					added: t('stackiq', 'Added'),
+					removed: t('stackiq', 'Removed'),
+					changed: t('stackiq', 'Changed'),
+				}[status] || ''
+			)
 		},
 
 		/**

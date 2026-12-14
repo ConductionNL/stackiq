@@ -277,7 +277,10 @@
 								<td>
 									{{ row.moduleName }}
 									<span
-										v-if="row.overlapsWith && row.overlapsWith.length"
+										v-if="
+											row.overlapsWith
+											&& row.overlapsWith.length
+										"
 										class="pr-overlapMark"
 										data-testid="pr-row-overlap"
 										:title="overlapTitle(row)">
@@ -568,7 +571,10 @@ export default {
 		 */
 		overlapTitle(row) {
 			return (row.overlapsWith || [])
-				.map((overlap) => `${overlap.component}: ${(overlap.modules || []).join(', ')}`)
+				.map(
+					(overlap) =>
+						`${overlap.component}: ${(overlap.modules || []).join(', ')}`,
+				)
 				.join('; ')
 		},
 

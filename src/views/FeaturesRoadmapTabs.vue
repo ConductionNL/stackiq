@@ -18,7 +18,9 @@
 				type="button"
 				role="tab"
 				class="sk-features-roadmap-tabs__tab"
-				:class="{ 'sk-features-roadmap-tabs__tab--active': active === tab.id }"
+				:class="{
+					'sk-features-roadmap-tabs__tab--active': active === tab.id,
+				}"
 				:aria-selected="active === tab.id ? 'true' : 'false'"
 				:aria-controls="`sk-frm-panel-${tab.id}`"
 				:data-testid="`frm-tab-${tab.id}`"
@@ -27,7 +29,9 @@
 				<span
 					v-if="tab.count !== null"
 					class="sk-features-roadmap-tabs__count"
-					data-testid="frm-tab-count">{{ tab.count }}</span>
+					data-testid="frm-tab-count"
+					>{{ tab.count }}</span
+				>
 			</button>
 		</div>
 
@@ -88,7 +92,9 @@ export function storeItemCount(store) {
 		return null
 	}
 
-	const builtIn = Array.isArray(store.visibleBuiltIn) ? store.visibleBuiltIn.length : 0
+	const builtIn = Array.isArray(store.visibleBuiltIn)
+		? store.visibleBuiltIn.length
+		: 0
 	return store.cards.length + builtIn
 }
 
@@ -139,8 +145,16 @@ export default {
 		 */
 		tabs() {
 			return [
-				{ id: 'features', label: t('stackiq', 'Features and roadmap'), count: null },
-				{ id: 'extensions', label: t('stackiq', 'Extensions'), count: this.extensionCount },
+				{
+					id: 'features',
+					label: t('stackiq', 'Features and roadmap'),
+					count: null,
+				},
+				{
+					id: 'extensions',
+					label: t('stackiq', 'Extensions'),
+					count: this.extensionCount,
+				},
 			]
 		},
 
@@ -155,21 +169,28 @@ export default {
 	},
 
 	watch: {
-		'$route.query.tab': function(requested) {
+		'$route.query.tab': function (requested) {
 			this.active = tabFromQuery(requested)
 		},
 	},
 
 	created() {
 		if (this.redirectToTab !== '' && this.$router) {
-			this.$router.replace({ name: 'FeaturesRoadmap', query: { tab: tabFromQuery(this.redirectToTab) } }).catch(() => {})
+			this.$router
+				.replace({
+					name: 'FeaturesRoadmap',
+					query: { tab: tabFromQuery(this.redirectToTab) },
+				})
+				.catch(() => {})
 		}
 	},
 
 	mounted() {
 		this.$watch(
 			() => storeItemCount(this.$refs.store),
-			(count) => { this.extensionCount = count },
+			(count) => {
+				this.extensionCount = count
+			},
 			{ immediate: true },
 		)
 	},
@@ -185,8 +206,14 @@ export default {
 		 */
 		select(id) {
 			this.active = tabFromQuery(id)
-			if (this.$router && this.$route && this.$route.query?.tab !== this.active) {
-				this.$router.replace({ query: { ...this.$route.query, tab: this.active } }).catch(() => {})
+			if (
+				this.$router
+				&& this.$route
+				&& this.$route.query?.tab !== this.active
+			) {
+				this.$router
+					.replace({ query: { ...this.$route.query, tab: this.active } })
+					.catch(() => {})
 			}
 		},
 	},

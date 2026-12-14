@@ -7,7 +7,9 @@
 		ref="formDialog"
 		:item="null"
 		:schema="formSchema"
-		:dialogTitle="t('stackiq', 'New report over {schema}', { schema: schemaLabel })"
+		:dialogTitle="
+			t('stackiq', 'New report over {schema}', { schema: schemaLabel })
+		"
 		:successText="t('stackiq', 'Report saved')"
 		:recoverDraft="false"
 		@create="onCreate"
@@ -19,7 +21,11 @@ import { CnFormDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { profileFromForm, profilesUrl, reportFormSchema } from '../../views/reports/customReports.js'
+import {
+	profileFromForm,
+	profilesUrl,
+	reportFormSchema,
+} from '../../views/reports/customReports.js'
 
 /**
  * @class CustomReportDialog
@@ -70,14 +76,19 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-004-a-user-shall-define-run-and-delete-their-own-reports-over-one-catalogue-schema
 		 */
 		async onCreate(form) {
-			const profile = profileFromForm(form, { registerId: this.registerId, schemaId: this.schema.id })
+			const profile = profileFromForm(form, {
+				registerId: this.registerId,
+				schemaId: this.schema.id,
+			})
 			try {
 				const { data } = await axios.post(profilesUrl(generateUrl), profile)
 				this.$refs.formDialog?.setResult({ success: true })
 				this.$emit('created', data)
 			} catch (error) {
 				this.$refs.formDialog?.setResult({
-					error: error?.response?.data?.error || t('stackiq', 'The report could not be saved.'),
+					error:
+						error?.response?.data?.error
+						|| t('stackiq', 'The report could not be saved.'),
 				})
 			}
 		},
