@@ -172,11 +172,13 @@ dienst. When there are zero approved reviews for the subject, the aggregate
 MUST report a count of `0` and a null average rather than erroring.
 
 #### Scenario: Aggregate reflects only approved reviews
+@e2e tests/e2e/workflows/review-aggregate.spec.ts
 - **GIVEN** a module has one approved review (`waardering: 8`) and one pending review (`waardering: 2`)
 - **WHEN** the aggregate is requested for that module
 - **THEN** the average is `8` and the count is `1`
 
 #### Scenario: Aggregate with no approved reviews
+@e2e tests/e2e/workflows/review-aggregate.spec.ts
 - **GIVEN** a module has zero approved reviews
 - **WHEN** the aggregate is requested for that module
 - **THEN** the average is `null` and the count is `0`
