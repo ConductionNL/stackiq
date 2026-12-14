@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
@@ -10,15 +12,15 @@
  * @spec openspec/specs/gemma-faceted-search/spec.md
  */
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
 import { gotoAppRoute } from './_helpers.ts'
 
 const DIMENSIONS = ['Reference component', 'Standard', 'Application service', 'Domain']
 
-const facetGroup = (page: Page, label: string) =>
-	page.locator('.cn-facet-sidebar__group').filter({
+function facetGroup (page: Page, label: string) {
+  return page.locator('.cn-facet-sidebar__group').filter({
 		has: page.locator('label.cn-facet-sidebar__label', { hasText: label }),
 	}).first()
+}
 
 test.describe('gemma-faceted-search UI', () => {
 	// @e2e gemma-faceted-search::facet-panel-renders-alongside-the-existing-index-page-toolbar

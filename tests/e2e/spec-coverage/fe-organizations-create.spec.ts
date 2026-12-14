@@ -1,3 +1,6 @@
+import type { APIRequestContext } from '@playwright/test'
+import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
+
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
@@ -11,14 +14,12 @@
  * @spec openspec/specs/fe-organizations/spec.md
  */
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext } from '@playwright/test'
 import {
 	cleanupByToken,
 	newApiContext,
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 import { indexMain, openCreateDialog, showTable } from '../workflows/_ui.ts'
 import { gotoAppRoute } from './_helpers.ts'
 
