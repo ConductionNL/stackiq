@@ -108,6 +108,7 @@ user who is neither the review's owner nor a member of a group granted in
 - **THEN** the update succeeds
 
 #### Scenario: A non-author, non-admin user cannot edit another user's review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen" (`_owner: "jan.jansen"`)
 - **AND** user "Piet Peters" is authenticated, is not the owner, and is not in any `beoordeeling.authorization.update` group
 - **WHEN** "piet.peters" attempts to update the review
@@ -120,6 +121,7 @@ groups are listed (owner deletion remains available via the OpenRegister
 owner privilege, independent of this list).
 
 #### Scenario: A regular catalog user cannot delete another user's review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen"
 - **AND** user "Piet Peters" is in `software-catalog-users` but not `software-catalog-admins` and is not the owner
 - **WHEN** "piet.peters" attempts to delete the review
