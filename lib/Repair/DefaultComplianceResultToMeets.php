@@ -39,6 +39,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -78,7 +79,7 @@ class DefaultComplianceResultToMeets implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Default the result of existing compliance claims to meets';
 	}//end getName()
@@ -92,7 +93,7 @@ class DefaultComplianceResultToMeets implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-bio-measures-shipped-and-not-met/specs/bio-compliance-assessment/spec.md#requirement-a-compliance-claim-says-whether-the-application-meets-the-measure-req-bio-011
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$output->startProgress(1);
 		$claims = $this->claims(output: $output);

@@ -37,6 +37,7 @@ use OCA\Stackiq\Service\CatalogueReferenceMap;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -88,7 +89,7 @@ class CatalogueMergeRelinker implements IEventListener {
 	 *
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-003-after-openregister-merges-two-applications-or-services-every-catalogue-reference-shall-point-at-the-survivor
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectsMergedEvent === false || $event->isReversal() === true) {
 			return;

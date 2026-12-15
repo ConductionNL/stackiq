@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Repair;
 use OCA\Stackiq\Service\UsageProviderSync;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -56,7 +57,7 @@ class BackfillUsageProvider implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Show suppliers the usages of their applications';
 	}//end getName()
@@ -70,7 +71,7 @@ class BackfillUsageProvider implements IRepairStep {
 	 *
 	 * @spec openspec/specs/application-page/spec.md#requirement-req-apg-002-the-application-page-lists-the-usages-of-the-application
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		try {
 			$written = $this->sync->backfill();

@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleRegistrationServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -75,7 +76,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function handleModuleRegistration(object $moduleObject): void {
 		$moduleId = $moduleObject->getId();
 		$organisationUuid = $moduleObject->getOrganisation();

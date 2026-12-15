@@ -45,6 +45,7 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -1657,7 +1658,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
 	 * @spec                                          openspec/specs/contactpersonen-api/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getMe(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);

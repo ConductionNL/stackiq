@@ -25,6 +25,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -81,7 +82,7 @@ class InitializeSettings implements IRepairStep {
 	 *
 	 * @spec openspec/specs/repair-init/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Initialize Stackiq settings';
 	}//end getName()
@@ -94,7 +95,7 @@ class InitializeSettings implements IRepairStep {
 	 * @return void
 	 * @spec   openspec/specs/repair-init/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$output->startProgress(1);
 

@@ -30,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\LifecycleCalendarServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -66,7 +67,7 @@ class LifecycleCalendarListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-adopt-integration-leaves/tasks.md#2.2
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$object = null;
 		if ($event instanceof ObjectCreatedEvent) {

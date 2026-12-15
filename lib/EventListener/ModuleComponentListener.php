@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\ModuleComponentGuard;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * On a module's create and update, asks {@see ModuleComponentGuard} and, on a
@@ -58,7 +59,7 @@ class ModuleComponentListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-application-components/specs/application-components/spec.md#requirement-req-acm-001-an-application-can-name-the-application-it-is-a-component-of
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$object = $event->getObject();

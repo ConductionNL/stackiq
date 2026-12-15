@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\SbomImportServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -109,7 +110,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-imported-components-persist-as-openregister-objects-scoped-to-a-moduleversie
 	 */
-	#[\Override]
+	#[Override]
 	public function importForModuleVersie(
 		string $moduleVersieUuid,
 		string $rawJson,
@@ -273,7 +274,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-uploaded-sbom-files-are-bounded-in-size-and-json-only
 	 */
-	#[\Override]
+	#[Override]
 	public function resolveParentModuleUuid(string $moduleVersieUuid): ?string {
 		$moduleVersion = $this->findModuleVersion(coordinates: $this->resolveCoordinates(), moduleVersieUuid: $moduleVersieUuid);
 
@@ -291,7 +292,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-uploaded-sbom-files-are-bounded-in-size-and-json-only
 	 */
-	#[\Override]
+	#[Override]
 	public function userCanReadModule(string $moduleUuid): bool {
 		$objectService = $this->getObjectService();
 		$registerId = $this->settingsService->getVoorzieningenConfig()['register'] ?? null;
@@ -321,7 +322,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-moduleversie-records-sbom-import-provenance
 	 */
-	#[\Override]
+	#[Override]
 	public function getStatus(string $moduleVersieUuid, ?string $operationId = null): array {
 		$moduleVersion = $this->findModuleVersion(coordinates: $this->resolveCoordinates(), moduleVersieUuid: $moduleVersieUuid);
 		$data          = $moduleVersion?->getObject() ?? [];

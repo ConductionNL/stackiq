@@ -33,6 +33,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\ConnectionReportServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -180,7 +181,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
-	#[\Override]
+	#[Override]
 	public function emailSettingsSaved(): bool {
 		if ($this->refresh(key: self::KEY_EMAIL) === false) {
 			return false;

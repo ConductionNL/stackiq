@@ -43,6 +43,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -86,7 +87,7 @@ class MigrateBackgroundJobClasses implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-background-job-classes-survive-the-rename
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Deregister background jobs orphaned by the OCA\\SoftwareCatalog namespace rename';
 	}//end getName()
@@ -104,7 +105,7 @@ class MigrateBackgroundJobClasses implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-background-job-classes-survive-the-rename
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		try {
 			$removed = $this->removeLegacyJobs();

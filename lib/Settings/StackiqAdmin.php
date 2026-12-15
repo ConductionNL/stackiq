@@ -23,6 +23,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\Settings\IDelegatedSettings;
+use Override;
 
 class StackiqAdmin implements IDelegatedSettings {
 
@@ -74,7 +75,7 @@ class StackiqAdmin implements IDelegatedSettings {
 	 *
 	 * @return TemplateResponse The template response for the settings form
 	 */
-	#[\Override]
+	#[Override]
 	public function getForm(): TemplateResponse {
 		$this->initialState->provideInitialState('version', $this->appManager->getAppVersion('stackiq'));
 
@@ -86,7 +87,7 @@ class StackiqAdmin implements IDelegatedSettings {
 	 *
 	 * @return string The settings section name
 	 */
-	#[\Override]
+	#[Override]
 	public function getSection(): string {
 		// Name of the previously created section.
 		$sectionName = 'stackiq';
@@ -101,7 +102,7 @@ class StackiqAdmin implements IDelegatedSettings {
 	 *
 	 * @return int The priority value (0-100)
 	 */
-	#[\Override]
+	#[Override]
 	public function getPriority(): int {
 		return 10;
 	}//end getPriority()
@@ -116,7 +117,7 @@ class StackiqAdmin implements IDelegatedSettings {
 	 *
 	 * @return string|null The settings name, or null to use the section name.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): ?string {
 		return null;
 	}//end getName()
@@ -135,7 +136,7 @@ class StackiqAdmin implements IDelegatedSettings {
 	 *
 	 * @return array<string, string[]> Map of appId to allowed config keys.
 	 */
-	#[\Override]
+	#[Override]
 	public function getAuthorizedAppConfig(): array {
 		return [];
 	}//end getAuthorizedAppConfig()

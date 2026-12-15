@@ -43,6 +43,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\CmdbImportPackStoreInterface;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -140,7 +141,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	#[\Override]
+	#[Override]
 	public function isAvailable(): bool {
 		return $this->service() !== null;
 	}//end isAvailable()
@@ -292,7 +293,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	#[\Override]
+	#[Override]
 	public function resolve(array $shipped): array {
 		$service = $this->requireService();
 		$slug = (string)($shipped['id'] ?? '');

@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -162,7 +163,7 @@ class FacetService implements FacetServiceInterface {
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
 	 */
-	#[\Override]
+	#[Override]
 	public function getFacets(string $schema, array $filters = [], ?string $search = null, ?string $organization = null): array {
 		$this->assertSupportedSchema(schema: $schema);
 

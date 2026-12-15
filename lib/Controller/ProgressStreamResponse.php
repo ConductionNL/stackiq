@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Controller;
 
 use OCP\AppFramework\Http\Response;
+use Override;
 
 /**
  * Sends the event-stream headers and, on render, streams the operation's
@@ -53,7 +54,7 @@ final class ProgressStreamResponse extends Response {
 	 *
 	 * @spec openspec/specs/settings-admin-controller/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function render(): string {
 		// Enable output buffering and turn off compression.
 		if (ob_get_level() !== 0) {

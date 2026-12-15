@@ -33,6 +33,7 @@ use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -122,7 +123,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getAllViews(array $options = []): array {
 		$this->logger->info(
 			'Getting all views',
@@ -181,7 +182,7 @@ class ViewService implements ViewServiceInterface {
 	 * @return array View object with optional enrichments or error response.
 	 * @spec   openspec/specs/dashboard-views-api/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getView(string $viewId, array $options = []): array {
 		$this->logger->info(
 			'Getting specific view',
@@ -210,7 +211,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
 	 */
-	#[\Override]
+	#[Override]
 	public function findStoredView(string $viewId): ?array {
 		if (trim($viewId) === '') {
 			return null;

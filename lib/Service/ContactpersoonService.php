@@ -40,6 +40,7 @@ use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -157,7 +158,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function processContactpersoon(object $contactPersonObject, bool $isUpdate = false): bool {
 		$startTime = microtime(true);
 		$contactId = $contactPersonObject->getId();
@@ -800,7 +801,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @return void
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function handleContactDeletion(object $contactObject): void {
 		try {
 			$contactData = $contactObject->getObject();
@@ -930,7 +931,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If contact person retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getContactPersonsWithUserDetailsForOrganization(string $organizationUuid): array {
 		try {
 			return $this->enhanceOrganisationContactPersons(organizationUuid: $organizationUuid);
@@ -1065,7 +1066,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If bulk user info retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getBulkUserInfo(array $contactPersonIds): array {
 		try {
 			$this->logger->info(
@@ -1368,7 +1369,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If enabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(
@@ -1439,7 +1440,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If disabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(

@@ -18,6 +18,7 @@ use OCA\Stackiq\Service\Environment\EnvironmentEventWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -57,7 +58,7 @@ class EnvironmentEventsJob extends QueuedJob {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		if (is_array($argument) === false
 			|| is_string($argument['environment'] ?? null) === false

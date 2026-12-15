@@ -61,6 +61,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -111,7 +112,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 *  application-id migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Move Stackiq schemas onto the stackiq application id';
 	}//end getName()
@@ -127,7 +128,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 *  application-id migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$taken = $this->slugsUnderNewAppId();
 		if ($taken === null) {

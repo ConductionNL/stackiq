@@ -35,6 +35,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -81,7 +82,7 @@ class RestoreReviewReadRule implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Show anonymous readers approved software reviews only';
 	}//end getName()
@@ -95,7 +96,7 @@ class RestoreReviewReadRule implements IRepairStep {
 	 *
 	 * @spec exclude repair step plumbing.
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		try {
 			$rows = $this->db->executeQuery(
