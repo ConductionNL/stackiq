@@ -65,6 +65,8 @@ class PreferencesController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 * @spec            openspec/specs/dashboard-views-api/spec.md
+	 * @no-admin-idor-exempt The key names a setting of the session user only (pref_<key> under getUID()); no
+	 *                        object or other user is reachable.
 	 */
 	public function getPreference(string $key): JSONResponse {
 		$target = $this->preferenceTarget(key: $key);
@@ -86,6 +88,8 @@ class PreferencesController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 * @spec            openspec/specs/dashboard-views-api/spec.md
+	 * @no-admin-idor-exempt The key names a setting of the session user only (pref_<key> under getUID()); no
+	 *                        object or other user is reachable.
 	 */
 	public function setPreference(string $key, string $value = ''): JSONResponse {
 		$target = $this->preferenceTarget(key: $key);
