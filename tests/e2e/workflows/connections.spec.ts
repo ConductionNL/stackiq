@@ -87,6 +87,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
+// @e2e catalogue-connection-pages::a-municipal-information-manager-opens-the-connections-list
 test('the connections list shows both connections and opens one', async ({
 	page,
 }) => {
@@ -94,11 +95,15 @@ test('the connections list shows both connections and opens one', async ({
 	await dismissSupportDialog(page)
 	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(fileName).first()).toBeVisible()
+	// Each row names its two applications.
+	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible()
+	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 	// A full-row link lies over each row and takes the click.
 	await page.getByRole('link', { name: apiName }).first().click()
 	await expect(page).toHaveURL(new RegExp(`/koppelingen/${ids.api}`))
 })
 
+// @e2e catalogue-connection-pages::only-api-connections-remain
 test('filtering on type api leaves only the api connection', async ({ page }) => {
 	await gotoAppRoute(page, '/koppelingen?type=api')
 	await dismissSupportDialog(page)
@@ -106,6 +111,7 @@ test('filtering on type api leaves only the api connection', async ({ page }) =>
 	await expect(page.getByText(fileName)).toHaveCount(0)
 })
 
+// @e2e catalogue-connection-pages::an-application-owner-sees-both-directions
 test('the application page lists the connection from it and the connection to it', async ({
 	page,
 }) => {
@@ -123,11 +129,16 @@ test('the application page lists the connection from it and the connection to it
 	await outgoing.scrollIntoViewIfNeeded()
 	await expect(outgoing).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	// The connection that ends here is listed under its own heading.
+	const incoming = page.getByText('Connections to this application').first()
+	await incoming.scrollIntoViewIfNeeded()
+	await expect(incoming).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(fileName).first()).toBeVisible()
 	await page.getByText(fileName).first().click()
 	await expect(page).toHaveURL(new RegExp(`/koppelingen/${ids.file}`))
 })
 
+// @e2e catalogue-connection-pages::a-supplier-releases-a-connection-from-its-detail-page
 test('a connection in development can be released from its page', async ({
 	page,
 }) => {
