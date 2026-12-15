@@ -120,7 +120,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-005-the-organisation-merge-must-re-point-every-reference-to-the-merged-organisation
 	 */
 	private static function fieldRelationTypes(): array {
-		return CatalogueReferenceMap::organisationRelationTypes();
+		return (new CatalogueReferenceMap())->organisationRelationTypes();
 	}//end fieldRelationTypes()
 
 	/**

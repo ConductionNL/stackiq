@@ -132,7 +132,7 @@ class EnvironmentEventWriter {
 		}
 
 		$modules = $this->modulesByAppId();
-		$linked  = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: $modules);
+		$linked  = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules);
 		if ($linked === $apps) {
 			return false;
 		}

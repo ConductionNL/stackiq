@@ -92,7 +92,7 @@ class CatalogueReferenceMapTest extends TestCase {
 		$schemas = self::mergedRegister()['components']['schemas'];
 		foreach (['module', 'catalogService', 'organization'] as $target) {
 			$mapped = [];
-			foreach (CatalogueReferenceMap::referencesTo(schema: $target) as $reference) {
+			foreach ((new CatalogueReferenceMap())->referencesTo(schema: $target) as $reference) {
 				$mapped[$reference['schema'].'.'.$reference['field']] = $reference['list'];
 			}
 
@@ -108,7 +108,7 @@ class CatalogueReferenceMapTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOrganisationMergeKeepsItsCountKeys(): void {
-		$types = CatalogueReferenceMap::organisationRelationTypes();
+		$types = (new CatalogueReferenceMap())->organisationRelationTypes();
 
 		$this->assertSame(
 			[
@@ -143,6 +143,6 @@ class CatalogueReferenceMapTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnmappedSchemaHasNoReferences(): void {
-		$this->assertSame([], CatalogueReferenceMap::referencesTo(schema: 'usage'));
+		$this->assertSame([], (new CatalogueReferenceMap())->referencesTo(schema: 'usage'));
 	}//end testAnUnmappedSchemaHasNoReferences()
 }//end class
