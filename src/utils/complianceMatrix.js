@@ -187,7 +187,8 @@ function compliancyRelations(record) {
 		record,
 		data,
 		moduleUuid: resolveUuid(data.module),
-		standaardversieUuid: resolveUuid(data.standard_version),
+		// The register schema names the field standardVersion; standard_version is the older stored spelling.
+		standaardversieUuid: resolveUuid(data.standardVersion ?? data.standard_version),
 		bioMaatregelUuid: resolveUuid(data.bioMeasure),
 		evidenced: isReviewerVerified(data),
 		meets: data.result !== RESULT_DOES_NOT_MEET,

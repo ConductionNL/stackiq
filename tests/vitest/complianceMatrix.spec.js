@@ -70,6 +70,14 @@ describe('complianceMatrix.hasEvidence', () => {
 		})
 		expect(rows[0].cells.s1.state).toBe(CELL.CLAIMED)
 	})
+	it('reads the standardVersion field the register schema names', () => {
+		const { rows } = buildComplianceMatrix({
+			modules: [{ uuid: 'mA', name: 'A' }],
+			standardVersions: [{ uuid: 's1', name: 'S1' }],
+			compliancy: [{ module: 'mA', standardVersion: 's1', url: 'https://proof' }],
+		})
+		expect(rows[0].cells.s1.state).toBe(CELL.CLAIMED)
+	})
 	it('returns false with no evidence', () => {
 		expect(hasEvidence({})).toBe(false)
 		expect(hasEvidence({ evidence: '', evidenceReference: '  ', url: '' })).toBe(
