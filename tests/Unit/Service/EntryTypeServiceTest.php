@@ -107,7 +107,11 @@ class EntryTypeFakeObjects {
 		$data = $this->stored[(int)$schema][(string)$id];
 
 		// A real ObjectEntity where OpenRegister is loaded: its PermissionAsk types the object.
-		return OpenRegisterEntityDouble::real(class: EntryTypeRealEntity::class, values: ['object' => $data, 'owner' => 'supplier'], fallback: new EntryTypeFakeEntity($data));
+		return OpenRegisterEntityDouble::real(
+			class: EntryTypeRealEntity::class,
+			values: ['object' => $data, 'owner' => 'supplier'],
+			fallback: new EntryTypeFakeEntity(data: $data)
+		);
 	}//end find()
 
 	public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
@@ -321,11 +325,27 @@ class EntryTypeServiceTest extends TestCase {
 		$moduleRef = ['type' => 'object', '$ref' => '#/components/schemas/module'];
 		$this->schemas = new EntryTypeFakeMapper(
 			[
-				1 => self::schema(1, 'module', ['name' => [], 'shortDescription' => [], 'provider' => [], 'licence' => [], 'type' => ['type' => 'string'], 'diensten' => []]),
-				2 => self::schema(2, 'catalogService', ['name' => [], 'shortDescription' => [], 'provider' => [], 'modules' => [], 'type' => ['type' => 'array', 'items' => ['enum' => ['Training', 'Licence reseller']]]]),
-				3 => self::schema(3, 'usage', ['module' => $moduleRef, 'applications' => ['type' => 'array', 'items' => $moduleRef], 'diensten' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/catalogService']]]),
-				4 => self::schema(4, 'connection', ['moduleA' => $moduleRef, 'moduleB' => $moduleRef]),
-				5 => self::schema(5, 'catalogContract', ['service' => ['type' => 'object', '$ref' => '#/components/schemas/catalogService']]),
+				1 => self::schema(
+					id: 1,
+					slug: 'module',
+					properties: ['name' => [], 'shortDescription' => [], 'provider' => [], 'licence' => [], 'type' => ['type' => 'string'], 'diensten' => []]
+				),
+				2 => self::schema(
+					id: 2,
+					slug: 'catalogService',
+					properties: ['name' => [], 'shortDescription' => [], 'provider' => [], 'modules' => [], 'type' => ['type' => 'array', 'items' => ['enum' => ['Training', 'Licence reseller']]]]
+				),
+				3 => self::schema(
+					id: 3,
+					slug: 'usage',
+					properties: ['module' => $moduleRef, 'applications' => ['type' => 'array', 'items' => $moduleRef], 'diensten' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/catalogService']]]
+				),
+				4 => self::schema(id: 4, slug: 'connection', properties: ['moduleA' => $moduleRef, 'moduleB' => $moduleRef]),
+				5 => self::schema(
+					id: 5,
+					slug: 'catalogContract',
+					properties: ['service' => ['type' => 'object', '$ref' => '#/components/schemas/catalogService']]
+				),
 			]
 		);
 		$this->objects = new EntryTypeFakeObjects();
@@ -348,7 +368,15 @@ class EntryTypeServiceTest extends TestCase {
 			fn (string $objectType): ?int => $this->schemaIds[$objectType] ?? null
 		);
 
-		$registers = new EntryTypeFakeMapper([10 => OpenRegisterEntityDouble::real(class: 'OCA\\OpenRegister\\Db\\Register', values: ['id' => 10, 'schemas' => [1, 2, 3, 4, 5]], fallback: new EntryTypeFakeRegister([1, 2, 3, 4, 5]))]);
+		$registers = new EntryTypeFakeMapper(
+			rows: [
+				10 => OpenRegisterEntityDouble::real(
+					class: 'OCA\\OpenRegister\\Db\\Register',
+					values: ['id' => 10, 'schemas' => [1, 2, 3, 4, 5]],
+					fallback: new EntryTypeFakeRegister(schemas: [1, 2, 3, 4, 5])
+				),
+			]
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
