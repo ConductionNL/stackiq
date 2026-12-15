@@ -84,7 +84,7 @@ class MaintenanceCompletedListener implements IEventListener {
 			}
 
 			$data    = $new->getObject();
-			$payload = MaintenanceCompletedEvent::for(
+			$payload = (new MaintenanceCompletedEvent())->for(
 				old: $before,
 				new: $data,
 				now: $this->time->getDateTime()->format(DateTimeInterface::ATOM)

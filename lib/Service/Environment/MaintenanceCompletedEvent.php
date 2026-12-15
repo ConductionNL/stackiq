@@ -32,8 +32,10 @@ class MaintenanceCompletedEvent {
 	 * @param string               $now The current time (ISO 8601), used when the window has no end.
 	 *
 	 * @return array<string, mixed>|null The payload, without environment and client.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
-	public static function for(array $old, array $new, string $now): ?array {
+	public function for(array $old, array $new, string $now): ?array {
 		$environment = ($new['environment'] ?? null);
 		if (is_string($environment) === false || $environment === '') {
 			return null;
@@ -50,7 +52,7 @@ class MaintenanceCompletedEvent {
 
 		return [
 			'type'       => 'maintenance-completed',
-			'label'      => self::label(window: $new),
+			'label'      => $this->label(window: $new),
 			'occurredAt' => $occurredAt,
 			'tone'       => 'change',
 			'source'     => 'maintenance',
@@ -64,7 +66,7 @@ class MaintenanceCompletedEvent {
 	 *
 	 * @return string The label.
 	 */
-	private static function label(array $window): string {
+	private function label(array $window): string {
 		$label = 'Maintenance completed';
 		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
 			$label = 'Release '.$window['release'].' completed';
