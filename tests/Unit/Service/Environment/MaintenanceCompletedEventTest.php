@@ -36,21 +36,21 @@ class MaintenanceCompletedEventTest extends TestCase {
 				'tone' => 'change',
 				'source' => 'maintenance',
 			],
-			MaintenanceCompletedEvent::for(old: $this->window('in progress'), new: $this->window('completed'), now: self::NOW)
+			(new MaintenanceCompletedEvent())->for(old: $this->window('in progress'), new: $this->window('completed'), now: self::NOW)
 		);
 	}//end testTheUpgradeCompletes()
 
 	public function testOnlyTheSaveThatCompletesAnEnvironmentWindowCounts(): void {
-		$this->assertNull(MaintenanceCompletedEvent::for(old: $this->window('completed'), new: $this->window('completed'), now: self::NOW), 'already completed');
-		$this->assertNull(MaintenanceCompletedEvent::for(old: $this->window('planned'), new: $this->window('in progress'), now: self::NOW), 'not completed');
+		$this->assertNull((new MaintenanceCompletedEvent())->for(old: $this->window('completed'), new: $this->window('completed'), now: self::NOW), 'already completed');
+		$this->assertNull((new MaintenanceCompletedEvent())->for(old: $this->window('planned'), new: $this->window('in progress'), now: self::NOW), 'not completed');
 
 		$product = $this->window('completed');
 		unset($product['environment']);
-		$this->assertNull(MaintenanceCompletedEvent::for(old: [], new: $product, now: self::NOW), 'a product window');
+		$this->assertNull((new MaintenanceCompletedEvent())->for(old: [], new: $product, now: self::NOW), 'a product window');
 	}//end testOnlyTheSaveThatCompletesAnEnvironmentWindowCounts()
 
 	public function testAWindowWithoutReleaseOrEndUsesItsTitleAndNow(): void {
-		$event = MaintenanceCompletedEvent::for(old: [], new: ['environment' => 'e', 'status' => 'completed', 'title' => 'Certificate renewal'], now: self::NOW);
+		$event = (new MaintenanceCompletedEvent())->for(old: [], new: ['environment' => 'e', 'status' => 'completed', 'title' => 'Certificate renewal'], now: self::NOW);
 		$this->assertSame('Certificate renewal completed', $event['label']);
 		$this->assertSame(self::NOW, $event['occurredAt']);
 	}//end testAWindowWithoutReleaseOrEndUsesItsTitleAndNow()
