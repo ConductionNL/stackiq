@@ -144,7 +144,7 @@ import CompareHorizontal from 'vue-material-design-icons/CompareHorizontal.vue'
 import MapClock from 'vue-material-design-icons/MapClock.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { useLiveCollections } from '../composables/useLiveCollections.js'
-import { navigationStore, objectStore } from '../store/store.js'
+import { objectStore } from '../store/store.js'
 import {
 	derivePhase,
 	endOfSupportState,
@@ -482,8 +482,8 @@ export default {
 		 * @spec openspec/specs/application-lifecycle-tracking/spec.md
 		 */
 		openModule(uuid) {
-			if (uuid && typeof navigationStore.setSelected === 'function') {
-				navigationStore.setSelected('moduleversies')
+			if (uuid) {
+				this.$router.push({ name: 'ModuleDetail', params: { id: String(uuid) } })
 			}
 		},
 
