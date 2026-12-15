@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 namespace OCA\OpenRegister\Contract;
@@ -25,7 +25,7 @@ namespace OCA\OpenRegister\Contract;
 /**
  * The policy switches of one object save. Every default is the behaviour a caller gets without asking.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class SavePolicy {
 
@@ -43,7 +43,7 @@ class SavePolicy {
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Each flag is a documented save policy with a safe default.
 	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly bool $silent=false,

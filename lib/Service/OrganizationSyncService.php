@@ -4171,7 +4171,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'manual');
+		$progress = $this->startProgress(trigger: 'manual');
 
 		for ($round = 1; $round <= $maxRounds; $round++) {
 			$roundStartTime = time();
@@ -4263,7 +4263,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'scheduled');
+		$progress = $this->startProgress(trigger: 'scheduled');
 
 		try {
 			// Perform optimized batch synchronization.
@@ -4372,7 +4372,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'manual');
+		$progress = $this->startProgress(trigger: 'manual');
 
 		try {
 			$progress->phase(phase: 'processing_organizations');
@@ -4730,4 +4730,27 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		return $organizationUuid;
 
 	}//end ownerOrganisation()
+
+	/**
+	 * Start a sync run reported to the container's progress tracker, when it has one.
+	 *
+	 * @param string $trigger `scheduled` or `manual`.
+	 *
+	 * @return SyncProgress The started run.
+	 *
+	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-002-the-organisation-sync-shall-report-its-progress-and-keep-the-result-of-its-last-run
+	 */
+	private function startProgress(string $trigger): SyncProgress {
+		$tracker = null;
+		try {
+			$candidate = $this->container->get(ProgressTracker::class);
+			if ($candidate instanceof ProgressTracker) {
+				$tracker = $candidate;
+			}
+		} catch (\Throwable) {
+			$tracker = null;
+		}
+
+		return (new SyncProgress(tracker: $tracker, trigger: $trigger))->begin();
+	}//end startProgress()
 }//end class

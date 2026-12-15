@@ -3,11 +3,12 @@
 /**
  * Stackiq availability day job.
  *
- * @category BackgroundJob
- * @package  OCA\Stackiq\BackgroundJob
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  BackgroundJob
+ * @package   OCA\Stackiq\BackgroundJob
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -60,6 +61,8 @@ class AvailabilityDayJob extends QueuedJob {
 	 * @param mixed $argument {environment: uuid, client: ?uuid, closed: {date, samples, failed, interval}, attempt?: int}.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	#[Override]
 	protected function run($argument): void {

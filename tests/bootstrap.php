@@ -137,6 +137,15 @@ function stackiq_nc_root_is_installed(string $ncRoot): bool
 	return ($config['installed'] ?? false) === true;
 }//end stackiq_nc_root_is_installed()
 
+// Namespaced pass-through shadows (see bootstrap-unit.php), so the unit tests
+// that switch them behave the same under the full suite. Loaded BEFORE the
+// server boots: loading the apps below runs stackiq's registration
+// (ListenerRegistrar calls class_exists()), and PHP binds an unqualified call
+// to the global function for good the first time it runs, so a shadow
+// declared after the boot is never reached from that call site.
+require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
+require_once __DIR__ . '/Unit/Support/function-shadows.php';
+
 // Bootstrap the installed Nextcloud found above (a tree that is not installed
 // never gets here, see the top of this file). NC's tests/autoload.php requires
 // lib/base.php itself, so it sits behind the same guard, and so do the OC_App
@@ -223,7 +232,3 @@ if (class_exists('\\OCP\\EventDispatcher\\Event') === true
 // booted server. After a boot class_exists() finds the real ones.
 require_once __DIR__ . '/bootstrap-stubs.php';
 
-// Namespaced pass-through shadows (see bootstrap-unit.php), so the unit tests
-// that switch them behave the same under the full suite.
-require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
-require_once __DIR__ . '/Unit/Support/function-shadows.php';

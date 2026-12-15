@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
@@ -307,7 +308,10 @@ class CronjobSettings implements CronjobSettingsInterface {
 
 			// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
 			// asks for every row (findAll() is paged and takes int limit/offset).
-			$organisations = $organisationMapper->findList(query: \OCA\OpenRegister\Db\ListQuery::unbounded());
+			// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
+			$organisations = $organisationMapper->findList(
+				query: new ListQuery(limit: ListQuery::UNBOUNDED)
+			);
 
 			$result = [];
 			foreach ($organisations as $org) {
