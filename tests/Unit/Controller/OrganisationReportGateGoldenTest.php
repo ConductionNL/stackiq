@@ -127,7 +127,13 @@ class OrganisationReportGateGoldenTest extends TestCase {
 		$response = $this->controller(controller: $controller, case: $case, service: $service)->index();
 		if ($response instanceof DataDownloadResponse) {
 			$headers = (new \ReflectionProperty(class: \OCP\AppFramework\Http\Response::class, property: 'headers'))->getValue($response);
-			$body    = [$response->render(), $headers['Content-Disposition'] ?? null];
+			// Nextcloud's DownloadResponse quotes the filename in some server versions only: pin the quoted form.
+			$disposition = $headers['Content-Disposition'] ?? null;
+			if (is_string($disposition) === true) {
+				$disposition = preg_replace(pattern: '/filename=([^"].*)$/', replacement: 'filename="$1"', subject: $disposition);
+			}
+
+			$body = [$response->render(), $disposition];
 		} else {
 			$body = $response->getData();
 		}
