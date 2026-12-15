@@ -39,6 +39,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Throwable;
 
 /**
@@ -88,6 +89,7 @@ class BackfillRecordStatus implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Mark every existing application and service as an active record';
 	}//end getName()
@@ -101,6 +103,7 @@ class BackfillRecordStatus implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-operations-record-reconciliation/tasks.md#task-1-declare-the-duplicate-and-merge-rules-and-the-record-status
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;
@@ -159,7 +162,8 @@ class BackfillRecordStatus implements IRepairStep {
 			$page = $this->page(walk: $walk, offset: $offset);
 			$result = $this->markPage(walk: $walk, page: $page, result: $result);
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $result;
 	}//end backfillSchema()

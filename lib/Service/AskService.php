@@ -30,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\AskServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IURLGenerator;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -116,6 +117,7 @@ class AskService implements AskServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-insight-assistant-answers-and-action-trail/specs/assistant-insight/spec.md#requirement-req-ask-001-an-answer-lists-the-catalogue-entries-it-used
 	 */
+	#[Override]
 	public function ask(string $question, ?string $sessionId, string $userId): array {
 		$assistant = $this->assistant();
 		$searched  = $this->search(question: $question);
@@ -181,7 +183,7 @@ class AskService implements AskServiceInterface {
 		}
 
 		$entries = [];
-		foreach (self::SCHEMAS as $type => $shape) {
+		foreach (array_keys(self::SCHEMAS) as $type) {
 			$remaining = (self::MAX_ENTRIES - count($entries));
 			if ($remaining <= 0) {
 				break;

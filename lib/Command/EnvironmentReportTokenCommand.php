@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Command;
 
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -45,6 +46,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName(name: 'stackiq:environment:report-token')
 			->setDescription(description: 'Issue a new report token for a self-hosted or instance environment (shown once; replaces the earlier one).')
@@ -59,6 +61,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 *
 	 * @return integer 0 when issued, 1 when no environment with this id takes reports.
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
 		if ($token === null) {

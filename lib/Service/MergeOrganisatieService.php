@@ -74,6 +74,7 @@ use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroupManager;
 use OCP\Log\Audit\CriticalActionPerformedEvent;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -171,6 +172,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
 	 */
+	#[Override]
 	public function dryRun(string $sourceUuid, string $targetUuid): array {
 		$run = $this->mergeRun(sourceUuid: $sourceUuid, targetUuid: $targetUuid);
 		$blockers = $this->validateMergeRequest(run: $run);
@@ -237,6 +239,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-execute-must-re-point-every-relation-type-while-preserving-every-unrelated-field-on-each-object
 	 */
+	#[Override]
 	public function execute(string $sourceUuid, string $targetUuid, ?string $actorUid = null): array {
 		$run = $this->mergeRun(sourceUuid: $sourceUuid, targetUuid: $targetUuid);
 		$run->actorUid = $actorUid;

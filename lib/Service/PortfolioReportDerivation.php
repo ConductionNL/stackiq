@@ -208,7 +208,7 @@ class PortfolioReportDerivation {
 		$amount = (float)$amount;
 
 		return match ($contract['costPeriod'] ?? null) {
-			'Monthly' => ['annual' => $amount * 12, 'oneOff' => 0.0],
+			'Monthly' => ['annual' => $amount * 12.0, 'oneOff' => 0.0],
 			'Annually' => ['annual' => $amount, 'oneOff' => 0.0],
 			'One-off' => ['annual' => 0.0, 'oneOff' => $amount],
 			default => ['annual' => 0.0, 'oneOff' => 0.0],

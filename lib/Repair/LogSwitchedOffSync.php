@@ -30,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -65,6 +66,7 @@ class LogSwitchedOffSync implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Stackiq: check whether the scheduled organisation sync is switched off';
 	}//end getName()
@@ -78,6 +80,7 @@ class LogSwitchedOffSync implements IRepairStep {
 	 *
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-003-the-scheduled-sync-must-not-run-while-its-switch-is-off
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		try {
 			if ($this->cronjobSettings->isCronjobEnabled(OrganizationContactSyncSchedule::JOB_ID) === true) {

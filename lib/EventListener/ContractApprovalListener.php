@@ -27,6 +27,7 @@ use OCA\Stackiq\Service\ContractApprovalGuard;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * On OpenRegister's creating and updating events for a contract: the write is
@@ -64,6 +65,7 @@ class ContractApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$this->check(event: $event, object: $event->getObject(), oldData: null);

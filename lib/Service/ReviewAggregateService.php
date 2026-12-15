@@ -33,6 +33,7 @@ namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Kernel\Contracts\ReviewAggregateServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -84,6 +85,7 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 	 *
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-module-and-dienst-detail-pages-must-display-an-aggregate-rating-computed-only-from-approved-reviews
 	 */
+	#[Override]
 	public function getAggregate(string $subjectType, string $subjectId): array {
 		if (in_array($subjectType, self::SUBJECT_TYPES, true) === false) {
 			return ['ok' => false, 'reason' => 'invalid subject type', 'average' => null, 'count' => 0, 'items' => []];
@@ -252,7 +254,7 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 			$sum += (float)($review['rating'] ?? 0);
 		}
 
-		return round($sum / $count, 2);
+		return round((float) $sum / (float) $count, 2);
 	}//end averageRating()
 
 	/**

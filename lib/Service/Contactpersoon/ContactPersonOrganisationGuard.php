@@ -30,6 +30,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use Override;
 use Throwable;
 
 /**
@@ -100,6 +101,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[Override]
 	public function allows(array $contactData, ?array $oldData = null): bool {
 		$write = new ContactPersonWrite(contactData: $contactData, oldData: $oldData);
 		$write->caller = $this->userSession->getUser()?->getUID();
@@ -228,6 +230,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[Override]
 	public function needsCheck(array $contactData, ?array $oldData): bool {
 		if ($oldData === null) {
 			return true;

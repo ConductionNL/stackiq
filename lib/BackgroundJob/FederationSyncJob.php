@@ -29,6 +29,7 @@ use OCA\Stackiq\Kernel\Contracts\FederationConfigInterface;
 use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -63,6 +64,7 @@ class FederationSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 * @spec                                          openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[Override]
 	protected function run($argument): void {
 		if ($this->federation->isAvailable() === false) {
 			$this->logger->info('[FederationSyncJob] OpenCatalogi unavailable, skipping run');

@@ -37,6 +37,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -396,7 +397,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					_multitenancy: false
 				);
 
-				$this->ensureOrganisationEntity(organisationObject: $object, run: ['stats' => &$stats, 'sendEmails' => false]);
+				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
 				$stats['organizationsProcessed']++;
 			} catch (\Exception $e) {
 				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
@@ -435,7 +436,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function activeStatusCondition(IQueryBuilder $qb): IQueryFunction {
 		$statuses = $qb->createNamedParameter(self::ACTIVE_STATUSES, IQueryBuilder::PARAM_STR_ARRAY);
-		return $qb->createFunction('LOWER(o.status) IN (' . $statuses . ')');
+		return $qb->createFunction('LOWER(o.status) IN (' . (string) $statuses . ')');
 
 	}//end activeStatusCondition()
 
@@ -579,7 +580,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			->innerJoin('o', 'accounts_data', 'a', 'o.e_mailadres = a.value')
 			->where(
 				$qb->createFunction(
-					'(o.username IS NULL OR o.username = ' . $qb->createNamedParameter('') . ')'
+					'(o.username IS NULL OR o.username = ' . (string) $qb->createNamedParameter('') . ')'
 				)
 			)
 			->andWhere($qb->createFunction('o.organization IS NOT NULL'))
@@ -676,7 +677,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			->from($contactTableName, 'o')
 			->leftJoin('o', 'openregister_organisations', 'oo', 'oo.uuid = o.organization')
 			->where($qb->createFunction('o.username IS NOT NULL'))
-			->andWhere($qb->createFunction('o.username <> ' . $qb->createNamedParameter('')))
+			->andWhere($qb->createFunction('o.username <> ' . (string) $qb->createNamedParameter('')))
 			->andWhere($qb->createFunction('o.organization IS NOT NULL'))
 			->andWhere($qb->createFunction($jsonContainsCheck));
 
@@ -1482,6 +1483,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
+	#[Override]
 	public function linkOrganisationEntity(string $organisatieUuid, string $entityUuid): string {
 		$run     = $this->linkRun(organisatieUuid: $organisatieUuid);
 		$outcome = $this->linkRefusal(run: $run, uuids: [$organisatieUuid, $entityUuid]);
@@ -1518,6 +1520,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
+	#[Override]
 	public function checkOrganisationLink(string $organisatieUuid, string $entityUuid): ?string {
 		return $this->linkRefusal(
 			run: $this->linkRun(organisatieUuid: $organisatieUuid),
@@ -2358,7 +2361,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return $status + [
 			// Efficiency metrics.
-			'efficiencyImprovement' => $this->efficiencyImprovement(totalObjects: $totalObjects, objectsToProcess: $objectsToProcess) . '%',
+			'efficiencyImprovement' => ((string) $this->efficiencyImprovement(totalObjects: $totalObjects, objectsToProcess: $objectsToProcess)) . '%',
 			'processingReduction' => ($totalObjects - $objectsToProcess),
 
 			// Configuration.
@@ -2460,8 +2463,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function efficiencyImprovement(int $totalObjects, int $objectsToProcess): int|float {
 		if ($totalObjects > 0) {
-			$ratio = $objectsToProcess / $totalObjects;
-			return round(((1 - $ratio) * 100), 1);
+			$ratio = (float) $objectsToProcess / (float) $totalObjects;
+			return round(((1.0 - $ratio) * 100.0), 1);
 		}
 
 		return 0;
@@ -2600,6 +2603,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Processing results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
+	#[Override]
 	public function processSpecificOrganization($organizationObject): array {
 		$startTime = microtime(true);
 		$stats = [
@@ -2699,7 +2703,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					'app' => 'stackiq',
 					'organizationId' => $organizationUuid,
 					'stats' => $stats,
-					'processingTime' => $stats['duration'] . 's',
+					'processingTime' => (string) $stats['duration'] . 's',
 				]
 			);
 
@@ -4140,6 +4144,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Comprehensive synchronization results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
+	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
 		$allResults = [
@@ -4241,6 +4246,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results with detailed logging information
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
+	#[Override]
 	public function performScheduledSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4350,6 +4356,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results formatted for API response
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
+	#[Override]
 	public function performManualSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4428,6 +4435,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Status information with error handling.
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
+	#[Override]
 	public function getSyncStatusWithErrorHandling(int $minutesBack = 10): array {
 		try {
 			$status = $this->getSyncStatus(minutesBack: $minutesBack);

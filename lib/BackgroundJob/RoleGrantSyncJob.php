@@ -27,6 +27,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
 use OCP\IUserManager;
+use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -91,6 +92,7 @@ class RoleGrantSyncJob extends TimedJob {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) TimedJob's signature; this job takes no argument.
 	*/
+	#[Override]
 	protected function run($argument): void {
 		try {
 			if ($this->roleGroupMap->grantsSeeded() === false && $this->seeder->seed()['seeded'] === false) {

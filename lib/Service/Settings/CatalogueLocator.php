@@ -25,11 +25,15 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
+use OCA\OpenRegister\Service\ConfigLookup;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
+use RuntimeException;
 
 /**
  * Locates the catalogue's objects in OpenRegister.
@@ -189,7 +193,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		}
 
-		throw new \RuntimeException('OpenRegister service is not available.');
+		throw new RuntimeException('OpenRegister service is not available.');
 	}//end getObjectService()
 
 	/**
@@ -203,7 +207,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $this->container->get('OCA\OpenRegister\Service\RegisterService');
 		}
 
-		throw new \RuntimeException('OpenRegister RegisterService is not available.');
+		throw new RuntimeException('OpenRegister RegisterService is not available.');
 	}//end getRegisterService()
 
 	/**
@@ -219,7 +223,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
 		}
 
-		throw new \RuntimeException('Configuration service is not available.');
+		throw new RuntimeException('Configuration service is not available.');
 	}//end getConfigurationService()
 
 	/**
@@ -262,6 +266,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @return int|null The schema ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getSchemaIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->schemaIdCache) === true) {
@@ -451,7 +456,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		if ($resolver !== null) {
 			try {
 				$configuredId = $resolver->lookupId(
-					lookup: new \OCA\OpenRegister\Service\ConfigLookup(
+					lookup: new ConfigLookup(
 						appId: AppIdentity::APP_ID,
 						configKey: $configKey,
 						default: '',
@@ -485,7 +490,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function logSchemaLookup(string $objectType, ?int $result, float $startTime): void {
-		$lookupTime = round((microtime(true) - $startTime) * 1000, 2);
+		$lookupTime = round((microtime(true) - $startTime) * 1000.0, 2);
 
 		if ($result !== null) {
 			$this->logger->info(
@@ -493,7 +498,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				[
 					'objectType' => $objectType,
 					'schemaId' => $result,
-					'lookupTime' => $lookupTime . 'ms',
+					'lookupTime' => (string) $lookupTime . 'ms',
 					'fromCache' => false,
 				]
 			);
@@ -504,7 +509,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			'SettingsService: No schema ID found, cached null result',
 			[
 				'objectType' => $objectType,
-				'lookupTime' => $lookupTime . 'ms',
+				'lookupTime' => (string) $lookupTime . 'ms',
 				'fromCache' => false,
 			]
 		);
@@ -534,6 +539,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
+	#[Override]
 	public function getRegisterIdForObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->registerIdCache) === true) {
@@ -770,7 +776,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found voorzieningen organisatie register',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -801,7 +807,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found voorzieningen contactpersoon register',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -823,7 +829,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 				'SettingsService: Found organization register for backward compatibility',
 				[
 					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 				]
 			);
 			return $result;
@@ -837,7 +843,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 					'voorzieningen_contactpersoon_register' => true,
 					'organization_register' => true,
 				],
-				'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 			]
 		);
 
@@ -915,7 +921,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			// Use reflection to access the private getAmefConfig method.
 			// setAccessible() is unnecessary on PHP 8.1+ — private methods are
 			// already invokable via reflection without it.
-			$reflection = new \ReflectionClass($archiMateService);
+			$reflection = new ReflectionClass($archiMateService);
 			$method = $reflection->getMethod('getAmefConfig');
 
 			return $method->invoke($archiMateService);
