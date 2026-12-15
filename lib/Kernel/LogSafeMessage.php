@@ -53,7 +53,7 @@ final class LogSafeMessage {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
-	public static function of(string $step, Throwable $e, array $values): string {
+	public static function forLog(string $step, Throwable $e, array $values): string {
 		if ($step === 'owners') {
 			return '';
 		}

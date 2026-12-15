@@ -160,7 +160,7 @@ class CmdbImportController extends Controller {
 	private function failureContext(\Throwable $e): array {
 		return [
 			'exception' => get_class($e),
-			'error' => LogSafeMessage::of(step: 'request', e: $e, values: []),
+			'error' => LogSafeMessage::forLog(step: 'request', e: $e, values: []),
 			'file' => $e->getFile(),
 			'line' => $e->getLine(),
 		];

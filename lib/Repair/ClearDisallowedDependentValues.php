@@ -229,7 +229,11 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 * @return array<string, mixed> The fragment, or an empty array when it cannot be read.
 	 */
 	private function readFragment(): array {
-		$raw = @file_get_contents($this->tablesFile);
+		if (is_readable($this->tablesFile) === false) {
+			return [];
+		}
+
+		$raw = file_get_contents($this->tablesFile);
 		if ($raw === false) {
 			return [];
 		}

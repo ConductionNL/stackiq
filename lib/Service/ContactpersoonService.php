@@ -114,7 +114,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function contactPersonEmailOf(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -300,7 +300,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 							$this->contactPersonHandler->addUserToOrganizationEntity(
 								contactPersonObject: $contactPersonObject,
 								username: $username,
-								organizationUuidOverride: $organizationUuid
+								orgUuidOverride: $organizationUuid
 							);
 
 							// Update contactpersoon object owner to user UID.

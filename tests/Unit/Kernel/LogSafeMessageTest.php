@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * Tests for LogSafeMessage::of().
+ * Tests for LogSafeMessage::forLog().
  */
 #[CoversClass(LogSafeMessage::class)]
 class LogSafeMessageTest extends TestCase {
@@ -39,7 +39,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testOwnerStepLogsNothing(): void {
 		$e = new RuntimeException('Owner jan@example.org not found');
 
-		$this->assertSame('', LogSafeMessage::of('owners', $e, ['owner' => 'Jan']));
+		$this->assertSame('', LogSafeMessage::forLog('owners', $e, ['owner' => 'Jan']));
 	}//end testOwnerStepLogsNothing()
 
 	/**
@@ -50,7 +50,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testOnlyTheFirstLineIsKept(): void {
 		$e = new RuntimeException("  Row rejected  \r\nsecond line\nthird line");
 
-		$this->assertSame('Row rejected', LogSafeMessage::of('module', $e, []));
+		$this->assertSame('Row rejected', LogSafeMessage::forLog('module', $e, []));
 	}//end testOnlyTheFirstLineIsKept()
 
 	/**
@@ -61,7 +61,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testMessageIsCutAtThreeHundredCharacters(): void {
 		$e = new RuntimeException(str_repeat('é', 350));
 
-		$result = LogSafeMessage::of('module', $e, []);
+		$result = LogSafeMessage::forLog('module', $e, []);
 
 		$this->assertSame(300, mb_strlen($result));
 		$this->assertSame(str_repeat('é', 300), $result);
@@ -75,7 +75,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testEmailAddressesAreReplaced(): void {
 		$e = new RuntimeException('Duplicate contact (a.b@example.org, c@d.nl) refused');
 
-		$this->assertSame('Duplicate contact (<e-mail>, <e-mail>) refused', LogSafeMessage::of('contacts', $e, []));
+		$this->assertSame('Duplicate contact (<e-mail>, <e-mail>) refused', LogSafeMessage::forLog('contacts', $e, []));
 	}//end testEmailAddressesAreReplaced()
 
 	/**
@@ -87,7 +87,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testRowValuesOfThreeOrMoreCharactersAreMasked(): void {
 		$e = new RuntimeException('Supplier ACME BV has no id 42 for Module X');
 
-		$result = LogSafeMessage::of(
+		$result = LogSafeMessage::forLog(
 			'module',
 			$e,
 			['supplier' => 'acme bv', 'id' => '42', 'module' => 'Module X']
@@ -105,7 +105,7 @@ class LogSafeMessageTest extends TestCase {
 	public function testLongestValueIsMaskedFirst(): void {
 		$e = new RuntimeException('Unknown application Zaaksysteem Pro');
 
-		$result = LogSafeMessage::of(
+		$result = LogSafeMessage::forLog(
 			'module',
 			$e,
 			['short' => 'Zaak', 'long' => 'Zaaksysteem Pro', 'again' => 'Zaak']
@@ -122,6 +122,6 @@ class LogSafeMessageTest extends TestCase {
 	public function testNumericValuesAreComparedAsStrings(): void {
 		$e = new RuntimeException('Version 2024 is not valid');
 
-		$this->assertSame('Version … is not valid', LogSafeMessage::of('module', $e, ['version' => 2024]));
+		$this->assertSame('Version … is not valid', LogSafeMessage::forLog('module', $e, ['version' => 2024]));
 	}//end testNumericValuesAreComparedAsStrings()
 }//end class

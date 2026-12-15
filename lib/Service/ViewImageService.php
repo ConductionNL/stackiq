@@ -229,9 +229,9 @@ class ViewImageService {
 		}
 
 		foreach ($connections as $connection) {
-			foreach ($this->bendpointsOf(connection: $connection) as [$x, $y]) {
-				$right = max($right, $x);
-				$bottom = max($bottom, $y);
+			foreach ($this->bendpointsOf(connection: $connection) as [$pointX, $pointY]) {
+				$right = max($right, $pointX);
+				$bottom = max($bottom, $pointY);
 			}
 		}
 
@@ -374,8 +374,8 @@ class ViewImageService {
 		}
 
 		$path = [];
-		foreach ($points as [$x, $y]) {
-			$path[] = 'L' . $this->num(value: $x) . ' ' . $this->num(value: $y);
+		foreach ($points as [$pointX, $pointY]) {
+			$path[] = 'L' . $this->num(value: $pointX) . ' ' . $this->num(value: $pointY);
 		}
 
 		// The path starts with a move to its first point.
@@ -435,26 +435,26 @@ class ViewImageService {
 	 */
 	private function edgePoint(array $box, array $toward): array {
 		[$cx, $cy] = $this->centre(box: $box);
-		$dx = ($toward[0] - $cx);
-		$dy = ($toward[1] - $cy);
-		if ($dx === 0.0 && $dy === 0.0) {
+		$deltaX = ($toward[0] - $cx);
+		$deltaY = ($toward[1] - $cy);
+		if ($deltaX === 0.0 && $deltaY === 0.0) {
 			return [$cx, $cy];
 		}
 
 		$halfWidth = ($box['width'] / 2);
 		$halfHeight = ($box['height'] / 2);
 		$scaleX = INF;
-		if ($dx !== 0.0) {
-			$scaleX = ($halfWidth / abs($dx));
+		if ($deltaX !== 0.0) {
+			$scaleX = ($halfWidth / abs($deltaX));
 		}
 
 		$scaleY = INF;
-		if ($dy !== 0.0) {
-			$scaleY = ($halfHeight / abs($dy));
+		if ($deltaY !== 0.0) {
+			$scaleY = ($halfHeight / abs($deltaY));
 		}
 
 		$scale = min($scaleX, $scaleY, 1.0);
-		return [($cx + ($dx * $scale)), ($cy + ($dy * $scale))];
+		return [($cx + ($deltaX * $scale)), ($cy + ($deltaY * $scale))];
 	}//end edgePoint()
 
 	/**
