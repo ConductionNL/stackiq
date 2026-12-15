@@ -15,7 +15,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/objects-crud/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ use OCA\OpenRegister\Db\Schema;
 /**
  * One end of a move: the register and schema an object lives in.
  *
- * @spec openspec/specs/objects-crud/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class MoveAddress {
 
@@ -38,7 +38,7 @@ final class MoveAddress {
 	 * @param Register $register The register.
 	 * @param Schema   $schema   The schema.
 	 *
-	 * @spec openspec/specs/objects-crud/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly Register $register,
@@ -51,7 +51,7 @@ final class MoveAddress {
 	 *
 	 * @return array{register: int|null, schema: int|null}
 	 *
-	 * @spec openspec/specs/objects-crud/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function ids(): array {
 		return ['register' => $this->register->getId(), 'schema' => $this->schema->getId()];

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/zoeken-filteren/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\OpenRegister\Contract;
 /**
  * The objects a search or count is restricted to: an id set and the objects one object uses.
  *
- * @spec openspec/specs/zoeken-filteren/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class ObjectSelection {
 
@@ -37,7 +37,7 @@ final class ObjectSelection {
 	 * @param array<int, string>|null $ids  The ids the search is restricted to, or null for no restriction.
 	 * @param string|null             $uses The object whose used objects are searched, or null.
 	 *
-	 * @spec openspec/specs/zoeken-filteren/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly ?array $ids = null,

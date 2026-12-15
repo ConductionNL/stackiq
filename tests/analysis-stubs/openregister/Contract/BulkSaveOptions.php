@@ -18,7 +18,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 namespace OCA\OpenRegister\Contract;
@@ -28,7 +28,7 @@ namespace OCA\OpenRegister\Contract;
  *
  * No strict_types: SaveObjects declares none, and these values arrive from it.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class BulkSaveOptions {
 
@@ -40,7 +40,7 @@ class BulkSaveOptions {
 	 * @param bool              $events     Whether to dispatch object lifecycle events.
 	 * @param bool              $audit      Whether to write audit trail rows for the persisted objects.
 	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Parameter object: each flag is a named readonly field, the remedy this rule asks for.
 	 */

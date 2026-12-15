@@ -21,7 +21,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use OCP\EventDispatcher\Event;
  * registration numbers, image, type, registration status). Members, groups and
  * tenancy configuration never leave the projection, published or not.
  *
- * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class OrganisationPublicationRequestedEvent extends Event {
 
@@ -62,7 +62,7 @@ class OrganisationPublicationRequestedEvent extends Event {
 	 * @param array<int, string>|null $candidates The organisations asked about, or null for
 	 *                                            every organisation a listener publishes.
 	 *
-	 * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		private readonly ?array $candidates,
@@ -75,7 +75,7 @@ class OrganisationPublicationRequestedEvent extends Event {
 	 *
 	 * @return array<int, string>|null The uuids, or null when the question is "all you publish".
 	 *
-	 * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function getCandidates(): ?array {
 		return $this->candidates;
@@ -91,7 +91,7 @@ class OrganisationPublicationRequestedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function publish(string $uuid): void {
 		if ($uuid === '') {
@@ -110,7 +110,7 @@ class OrganisationPublicationRequestedEvent extends Event {
 	 *
 	 * @return array<int, string> The published uuids.
 	 *
-	 * @spec openspec/specs/organisation-projection/spec.md#requirement-an-organisation-an-app-has-published-is-readable-by-anyone-req-orp-108
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function getPublished(): array {
 		return array_keys($this->published);

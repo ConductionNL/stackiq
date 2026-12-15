@@ -17,7 +17,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use JsonSerializable;
  * (a label below the declared floor). A property of null
  * means the refusal names no single property.
  *
- * @spec openspec/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class ObjectValidationVerdict implements JsonSerializable {
 
@@ -48,7 +48,7 @@ class ObjectValidationVerdict implements JsonSerializable {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly array $errors=[],
@@ -60,7 +60,7 @@ class ObjectValidationVerdict implements JsonSerializable {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function isValid(): bool {
 		return $this->errors === [];
@@ -71,7 +71,7 @@ class ObjectValidationVerdict implements JsonSerializable {
 	 *
 	 * @return array{valid: bool, errors: array<int, array{property: string|null, message: string, rule: string}>}
 	 *
-	 * @spec openspec/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function jsonSerialize(): array {
 		return ['valid' => $this->isValid(), 'errors' => $this->errors];

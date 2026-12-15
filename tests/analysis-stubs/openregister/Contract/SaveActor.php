@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 namespace OCA\OpenRegister\Contract;
@@ -27,7 +27,7 @@ use OCP\IUser;
 /**
  * On whose behalf one object save is written, and who owns a row it creates.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class SaveActor {
 
@@ -51,7 +51,7 @@ class SaveActor {
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Attributed writes are the default.
 	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly ?IUser $currentUser=null,
