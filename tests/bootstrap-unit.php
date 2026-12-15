@@ -69,7 +69,12 @@ spl_autoload_register(function (string $class): void {
 		// OpenRegister main's notification recipient resolver contract.
 		'OCA\\OpenRegister\\Notifications\\' => __DIR__ . '/Stubs/OpenRegister/Notifications/',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\' => __DIR__ . '/Stubs/Kernel/Contracts/Value/',
-		// Copies of OpenRegister's search contracts (SearchOptions, ObjectSelection). After
+		// Copies of OpenRegister main's search contracts (Contract\SearchOptions,
+		// Contract\ObjectSelection), the pair SearchSelection tries first; a real
+		// OpenRegister, autoloaded before this, wins. Only these two files exist
+		// under the prefix, so every other Contract name falls through.
+		'OCA\\OpenRegister\\Contract\\' => __DIR__ . '/Stubs/OpenRegister/Contract/',
+		// Copies of OpenRegister's older search contracts (SearchOptions, ObjectSelection). After
 		// the longer Contracts\Value\ prefix: the first matching prefix wins.
 		'OCA\\OpenRegister\\Kernel\\Contracts\\' => __DIR__ . '/Stubs/OpenRegister/Kernel/Contracts/',
 	];
