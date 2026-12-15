@@ -128,8 +128,96 @@ namespace OCA\Stackiq\Tests\Unit\EventListener {
 	 * @return object The entity.
 	 */
 	function debugListenerDbEntity(string $class, array $values): object {
-		if (class_exists($class) === false || is_subclass_of($class, \OCP\AppFramework\Db\Entity::class) === false) {
+		if (class_exists($class) === true && is_subclass_of($class, \OCP\AppFramework\Db\Entity::class) === false) {
+			// The tests/Stubs class, loaded ahead of OpenRegister in the booted run: the real events type against it.
+			return debugListenerStubEntity(class: $class, values: $values);
+		}
+
+		if (class_exists($class) === false) {
 			return new DebugListenerEntity($values);
+		}
+
+		$entity = new $class();
+		foreach ($values as $field => $value) {
+			$entity->{'set' . ucfirst($field)}($value);
+		}
+
+		return $entity;
+	}
+
+	if (class_exists('OCA\\OpenRegister\\Db\\Register') === true
+		&& is_subclass_of('OCA\\OpenRegister\\Db\\Register', \OCP\AppFramework\Db\Entity::class) === false
+	) {
+		/**
+		 * The tests/Stubs Register, which has no getters, answering them from its values.
+		 */
+		class DebugListenerStubRegister extends \OCA\OpenRegister\Db\Register {
+
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, mixed> $values Values by field name.
+			 */
+			public function __construct(private array $values) {
+				parent::__construct(data: $values);
+			}
+
+			/**
+			 * The values by getter name.
+			 *
+			 * @param string $method The getter.
+			 * @param array  $args   Unused.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $method, array $args) {
+				return ($this->values[lcfirst(substr($method, 3))] ?? null);
+			}
+		}
+	}
+
+	if (class_exists('OCA\\OpenRegister\\Db\\Organisation') === true
+		&& is_subclass_of('OCA\\OpenRegister\\Db\\Organisation', \OCP\AppFramework\Db\Entity::class) === false
+		&& interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\OrganisationInterface') === true
+	) {
+		/**
+		 * The tests/Stubs Organisation as the OrganisationInterface OpenRegister's real organisation events type against.
+		 */
+		class DebugListenerStubOrganisation extends \OCA\OpenRegister\Db\Organisation implements \OCA\OpenRegister\Kernel\Contracts\OrganisationInterface {
+
+			/**
+			 * The fields the listener reads.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => $this->getId(), 'name' => $this->getName()];
+			}
+		}
+	}
+
+	/**
+	 * A tests/Stubs OpenRegister class with these values: the Register double above, or the stub
+	 * built through its own setters; a DebugListenerEntity where the stub has neither.
+	 *
+	 * @param string               $class  The OpenRegister entity class (a stub here).
+	 * @param array<string, mixed> $values Field values by field name.
+	 *
+	 * @return object The entity.
+	 */
+	function debugListenerStubEntity(string $class, array $values): object {
+		if ($class === 'OCA\\OpenRegister\\Db\\Register' && class_exists(DebugListenerStubRegister::class) === true) {
+			return new DebugListenerStubRegister($values);
+		}
+
+		foreach (array_keys($values) as $field) {
+			if (method_exists($class, 'set' . ucfirst($field)) === false) {
+				return new DebugListenerEntity($values);
+			}
+		}
+
+		if ($class === 'OCA\\OpenRegister\\Db\\Organisation' && class_exists(DebugListenerStubOrganisation::class) === true) {
+			$class = DebugListenerStubOrganisation::class;
 		}
 
 		$entity = new $class();
