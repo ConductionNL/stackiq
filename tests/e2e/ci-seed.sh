@@ -458,7 +458,11 @@ fi
 # The specs are the honest signal (the `smoke` project asserts the app actually
 # MOUNTS); this check just makes the cause loud and immediate instead of
 # arriving as a wall of selector timeouts.
-if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
+#
+# The Newman job runs this same seed but builds no frontend (it tests the API
+# only), so its seed command sets CI_SEED_BUNDLE_GATE=off. The Playwright job
+# leaves it on.
+if { [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; } && [ "${CI_SEED_BUNDLE_GATE:-on}" != "off" ]; then
 	case "$BUNDLE_INFO" in
 		*javascript*)
 			echo "[ci-seed] bundle verified as JavaScript."
