@@ -115,6 +115,7 @@ test('a report runs with its fields in order and only BBN2 rows', async ({ page 
 	}
 })
 
+// @e2e catalogue-exports-and-reports::another-users-reports-stay-private
 test('another account\'s report is not listed', async ({ page, playwright }) => {
 	const uid = `rep-${RUN_ID}`.slice(0, 60)
 	const password = `St-${randomBytes(18).toString('hex')}-Pw1!`
