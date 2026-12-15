@@ -90,16 +90,27 @@ class SyncProgress implements SyncProgressInterface {
 			$tracker = null;
 		}
 
-		$run = new self(tracker: $tracker, trigger: $trigger);
-		$run->call(
+		return (new self(tracker: $tracker, trigger: $trigger))->begin();
+	}//end start()
+
+	/**
+	 * Report the run's start to the tracker, when there is one.
+	 *
+	 * @return self The same run, so `(new SyncProgress(...))->begin()` reads as one step.
+	 *
+	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-002-the-organisation-sync-shall-report-its-progress-and-keep-the-result-of-its-last-run
+	 */
+	public function begin(): self {
+		$trigger = $this->trigger;
+		$this->call(
 			call: fn (ProgressTracker $t) => $t->startOperation(
 				operationType: self::OPERATION_TYPE,
 				options: ['statistics' => ['trigger' => $trigger]]
 			)
 		);
 
-		return $run;
-	}//end start()
+		return $this;
+	}//end begin()
 
 	/**
 	 * Move the run to a phase: `processing_organizations`, `processing_contacts` or `processing_users`.
