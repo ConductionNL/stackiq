@@ -18,8 +18,10 @@
  *
  * @spec openspec/specs/application-lifecycle-tracking/spec.md
  */
+import type { APIRequestContext, Page } from '@playwright/test'
+import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
+
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext } from '@playwright/test'
 import {
 	createObject,
 	deleteObject,
@@ -27,7 +29,6 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 import {
 	APP_MAIN,
 	collectAppErrors,
@@ -155,7 +156,7 @@ test.describe('roadmap with seeded usages', () => {
 	 * @param page The page.
 	 * @return The roadmap root.
 	 */
-	async function openRoadmap(page: import('@playwright/test').Page) {
+	async function openRoadmap(page: Page) {
 		await navClickTo(page, LifecycleRoadmapView)
 		const roadmap = page.locator(APP_MAIN).first().locator('.roadmapView').first()
 		await expect(roadmap).toBeVisible({ timeout: 30000 })

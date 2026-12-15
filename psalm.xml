@@ -90,13 +90,13 @@
              signature in openregister/lib/Service/RegisterResolverService.php. -->
         <file name="tests/Stubs/Service/RegisterResolverService.php" preloadClasses="true" />
         <!-- Its lookup value object, and the list query OrganisationMapper::findList()
-             takes. Copies of openregister/lib/Service/ConfigLookup.php and
-             openregister/lib/Db/ListQuery.php, shared with the PHPUnit stubs. -->
+             takes. ConfigLookup is a copy of openregister/lib/Service/ConfigLookup.php;
+             ListQuery now lives in the kernel contracts, below. -->
         <file name="tests/Stubs/Service/ConfigLookup.php" preloadClasses="true" />
-        <file name="tests/Stubs/Db/ListQuery.php" preloadClasses="true" />
         <!-- SearchOptions and ObjectSelection, which the search and count methods of
              ObjectService take since openregister #9103. Copies of
              openregister/lib/Kernel/Contracts/, shared with the PHPUnit stubs. -->
+        <file name="tests/Stubs/OpenRegister/Kernel/Contracts/ListQuery.php" preloadClasses="true" />
         <file name="tests/Stubs/OpenRegister/Kernel/Contracts/ObjectSelection.php" preloadClasses="true" />
         <file name="tests/Stubs/OpenRegister/Kernel/Contracts/SearchOptions.php" preloadClasses="true" />
         <!-- Integriq's connection-registry events (adopt-connection-registry).
