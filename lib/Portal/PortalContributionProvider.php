@@ -91,6 +91,13 @@ class PortalContributionProvider {
 	private const CLIENT_CLAIM = 'pipelinq.clientId';
 
 	/**
+	 * The client's environment list: its rows open on the `environment` page.
+	 *
+	 * @var string
+	 */
+	private const CLIENT_ENVIRONMENTS = 'clientEnvironments';
+
+	/**
 	 * Read collections of the `client` audience (environment-status-feed REQ-ESF-005):
 	 * a client reads its own environments and their checks, availability, back-ups,
 	 * maintenance windows and events. Every row stores `client`, so each collection
@@ -533,11 +540,45 @@ class PortalContributionProvider {
 		}
 
 		if ($audience === 'client') {
-			return $this->manifest(collections: self::CLIENT_COLLECTIONS);
+			return [...$this->manifest(collections: self::CLIENT_COLLECTIONS), 'pages' => self::clientPages()];
 		}
 
 		return null;
 	}//end getContribution()
+
+	/**
+	 * The client's pages: one list page per collection, as the portal would
+	 * synthesise them (a declared page list turns that synthesis off, so every
+	 * route that worked before keeps its page id), and the page one environment
+	 * opens on, with the environment's host as its heading (board
+	 * commonground/PtEnvironment). The environment list opens a row on that page.
+	 *
+	 * @return list<array<string, mixed>> The page declarations.
+	 *
+	 * @spec openspec/changes/client-environment-record-page/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 */
+	private static function clientPages(): array {
+		$pages = [];
+		foreach (self::CLIENT_COLLECTIONS as $collection) {
+			$blocks = [['type' => 'collection', 'collection' => $collection['id']]];
+			if ($collection['id'] !== self::CLIENT_ENVIRONMENTS) {
+				// As synthesised: the selected row renders under the table.
+				$blocks[] = ['type' => 'detail', 'collection' => $collection['id']];
+			}
+
+			$pages[] = ['id' => $collection['id'], 'label' => $collection['label'], 'blocks' => $blocks];
+		}
+
+		$pages[] = [
+			'id' => 'environment',
+			'label' => 'Environment',
+			'menu' => false,
+			'record' => ['collection' => self::CLIENT_ENVIRONMENTS, 'titleFields' => ['host'], 'heading' => 'record'],
+			'blocks' => [['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]],
+		];
+
+		return $pages;
+	}//end clientPages()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).
