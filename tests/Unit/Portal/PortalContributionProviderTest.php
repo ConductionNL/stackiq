@@ -367,4 +367,42 @@ class PortalContributionProviderTest extends TestCase {
 		// Design Q12: the portal shows serverinfo's 24-hour figure as "actief vandaag".
 		$this->assertContains('usersActiveToday', $manifest['collections'][0]['fields']);
 	}
+	/**
+	 * The client's pages keep every list route the portal synthesised before
+	 * (same page ids), and one environment opens on its own record page with
+	 * the host as heading, out of the menu.
+	 *
+	 * @spec openspec/changes/client-environment-record-page/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 *
+	 * @return void
+	 */
+	public function testClientPagesKeepTheListRoutesAndAddTheEnvironmentPage(): void {
+		$manifest = $this->provider->getContribution(['audience' => 'client']);
+		$this->assertIsArray($manifest);
+		$pages = array_column($manifest['pages'], null, 'id');
+
+		foreach ($manifest['collections'] as $collection) {
+			$this->assertArrayHasKey($collection['id'], $pages, 'the list route of '.$collection['id'].' must survive');
+			$this->assertSame($collection['label'], $pages[$collection['id']]['label']);
+			$this->assertSame(['type' => 'collection', 'collection' => $collection['id']], $pages[$collection['id']]['blocks'][0]);
+		}
+
+		// The environment list has no inline detail: a row opens on its record page.
+		$this->assertCount(1, $pages['clientEnvironments']['blocks']);
+		$this->assertSame(['type' => 'detail', 'collection' => 'clientEnvironmentChecks'], $pages['clientEnvironmentChecks']['blocks'][1]);
+
+		$this->assertSame(
+			[
+				'id' => 'environment',
+				'label' => 'Environment',
+				'menu' => false,
+				'record' => ['collection' => 'clientEnvironments', 'titleFields' => ['host'], 'heading' => 'record'],
+				'blocks' => [['type' => 'detail', 'collection' => 'clientEnvironments']],
+			],
+			$pages['environment']
+		);
+
+		// The other audiences still let the portal synthesise their pages.
+		$this->assertArrayNotHasKey('pages', $this->provider->getContribution(['audience' => 'vendor-org']));
+	}
 }
