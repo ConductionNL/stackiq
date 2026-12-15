@@ -16,6 +16,7 @@ import AccountBoxOutline from 'vue-material-design-icons/AccountBoxOutline.vue'
 import AccountCheckOutline from 'vue-material-design-icons/AccountCheckOutline.vue'
 import AccountClockOutline from 'vue-material-design-icons/AccountClockOutline.vue'
 import AccountGroup from 'vue-material-design-icons/AccountGroup.vue'
+import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
@@ -45,6 +46,8 @@ import ContentDuplicate from 'vue-material-design-icons/ContentDuplicate.vue'
 import Cube from 'vue-material-design-icons/Cube.vue'
 import CurrencyEur from 'vue-material-design-icons/CurrencyEur.vue'
 import Database from 'vue-material-design-icons/Database.vue'
+import DatabaseArrowUp from 'vue-material-design-icons/DatabaseArrowUp.vue'
+import DatabaseClockOutline from 'vue-material-design-icons/DatabaseClockOutline.vue'
 import Domain from 'vue-material-design-icons/Domain.vue'
 import Eye from 'vue-material-design-icons/Eye.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
@@ -60,7 +63,9 @@ import Gauge from 'vue-material-design-icons/Gauge.vue'
 import Gavel from 'vue-material-design-icons/Gavel.vue'
 import Handshake from 'vue-material-design-icons/Handshake.vue'
 import HandshakeOutline from 'vue-material-design-icons/HandshakeOutline.vue'
+import HeartPulse from 'vue-material-design-icons/HeartPulse.vue'
 import History from 'vue-material-design-icons/History.vue'
+import HomeOutline from 'vue-material-design-icons/HomeOutline.vue'
 import Link from 'vue-material-design-icons/Link.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import MapMarkerPath from 'vue-material-design-icons/MapMarkerPath.vue'
@@ -104,6 +109,7 @@ export default {
 	AccountCheckOutline,
 	AccountClockOutline,
 	AccountGroup,
+	AccountGroupOutline,
 	AccountMultiple,
 	AlertCircle,
 	AlertCircleOutline,
@@ -133,6 +139,8 @@ export default {
 	Cube,
 	CurrencyEur,
 	Database,
+	DatabaseArrowUp,
+	DatabaseClockOutline,
 	Domain,
 	Eye,
 	EyeOutline,
@@ -148,7 +156,9 @@ export default {
 	Gavel,
 	Handshake,
 	HandshakeOutline,
+	HeartPulse,
 	History,
+	HomeOutline,
 	Link,
 	LinkVariant,
 	MapMarkerPath,
