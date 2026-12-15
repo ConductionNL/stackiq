@@ -3,11 +3,12 @@
 /**
  * Stackiq availability roll-up.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -158,7 +159,7 @@ class AvailabilityRollup {
 
 		return [
 			'date'          => (string) ($closed['date'] ?? ''),
-			'uptimePercent' => round(100 * (1 - ($down / self::DAY_MINUTES)), 2),
+			'uptimePercent' => round(100.0 * (1.0 - ((float) $down / (float) self::DAY_MINUTES)), 2),
 			'downMinutes'   => $down,
 			'incidents'     => self::incidentsOn(date: (string) ($closed['date'] ?? ''), events: $incidents),
 			'basis'         => 'probe',

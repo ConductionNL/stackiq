@@ -68,25 +68,25 @@ class OpenRegisterEventsDebugListenerGoldenTest extends TestCase {
 	public function testPayloadPerEvent(): void {
 		$small    = ['name' => 'Small'];
 		$large    = ['blob' => str_repeat('x', 3000)];
-		$register = new DebugListenerEntity(['id' => 7, 'title' => 'Reg', 'slug' => 'reg']);
-		$schema   = new DebugListenerEntity(['id' => 8, 'title' => 'Sch', 'version' => '1.2']);
-		$org      = new DebugListenerEntity(['id' => 9, 'name' => 'Org']);
+		$register = debugListenerDbEntity(class: 'OCA\\OpenRegister\\Db\\Register', values: ['id' => 7, 'title' => 'Reg', 'slug' => 'reg']);
+		$schema   = debugListenerDbEntity(class: 'OCA\\OpenRegister\\Db\\Schema', values: ['id' => 8, 'title' => 'Sch', 'version' => '1.2']);
+		$org      = debugListenerDbEntity(class: 'OCA\\OpenRegister\\Db\\Organisation', values: ['id' => 9, 'name' => 'Org']);
 		$events   = [
 			'created'       => new ObjectCreatedEvent($this->entity('a', $small)),
 			'created-large' => new ObjectCreatedEvent($this->entity('b', $large)),
 			'updated'       => new ObjectUpdatedEvent($this->entity('n', $large), $this->entity('o', $small)),
 			'updated-new'   => new ObjectUpdatedEvent($this->entity('n', $small)),
 			'deleted'       => new ObjectDeletedEvent($this->entity('d', $small)),
-			'locked'        => new ObjectLockedEvent(['getObject' => $this->entity('l', $small)]),
-			'unlocked'      => new ObjectUnlockedEvent(['getObject' => $this->entity('u', $small)]),
-			'reverted'      => new ObjectRevertedEvent(['getObject' => $this->entity('r', $small), 'getRevertPoint' => 'audit-3']),
-			'reg-created'   => new RegisterCreatedEvent(['getRegister' => $register]),
-			'reg-updated'   => new RegisterUpdatedEvent(['getNewRegister' => $register]),
-			'reg-deleted'   => new RegisterDeletedEvent(['getRegister' => $register]),
-			'sch-created'   => new SchemaCreatedEvent(['getSchema' => $schema]),
-			'sch-updated'   => new SchemaUpdatedEvent(['getNewSchema' => $schema]),
-			'sch-deleted'   => new SchemaDeletedEvent(['getSchema' => $schema]),
-			'org-created'   => new OrganisationCreatedEvent(['getOrganisation' => $org]),
+			'locked'        => new ObjectLockedEvent($this->entity('l', $small)),
+			'unlocked'      => new ObjectUnlockedEvent($this->entity('u', $small)),
+			'reverted'      => new ObjectRevertedEvent($this->entity('r', $small), 'audit-3'),
+			'reg-created'   => new RegisterCreatedEvent($register),
+			'reg-updated'   => new RegisterUpdatedEvent($register, $register),
+			'reg-deleted'   => new RegisterDeletedEvent($register),
+			'sch-created'   => new SchemaCreatedEvent($schema),
+			'sch-updated'   => new SchemaUpdatedEvent($schema, $schema),
+			'sch-deleted'   => new SchemaDeletedEvent($schema),
+			'org-created'   => new OrganisationCreatedEvent($org),
 			'unknown'       => new class extends Event {
 			},
 		];

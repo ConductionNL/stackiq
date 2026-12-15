@@ -38,6 +38,7 @@ use OCA\Stackiq\Service\Support\RegisteredByFromOrganisation;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -106,6 +107,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function getAanbod(array $options = []): array {
 		$this->logger->info(
 			'Getting aanbod objects for active organisation',
@@ -289,6 +291,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function acceptAanbod(string $aanbodId, array $options = []): array {
 		$this->logger->info(
 			'Accepting aanbod object',
@@ -354,6 +357,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function denyAanbod(string $aanbodId, array $options = []): array {
 		$this->logger->info(
 			'Denying aanbod object',

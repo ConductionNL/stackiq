@@ -3,11 +3,12 @@
 /**
  * Stackiq environment incident listener.
  *
- * @category EventListener
- * @package  OCA\Stackiq\EventListener
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  EventListener
+ * @package   OCA\Stackiq\EventListener
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -20,6 +21,7 @@ use OCA\Stackiq\Service\Environment\IncidentTransition;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -60,6 +62,7 @@ class EnvironmentIncidentListener implements IEventListener {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatingEvent) === false) {
 			return;

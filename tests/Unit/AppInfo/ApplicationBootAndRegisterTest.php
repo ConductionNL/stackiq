@@ -29,6 +29,7 @@ use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\AppFramework\IAppContainer;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -76,7 +77,7 @@ final class ApplicationBootAndRegisterTest extends TestCase {
 		);
 		$initialState->expects($this->once())->method('provideLazyInitialState')->with('view_document_export');
 
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(IAppContainer::class);
 		$container->method('get')->willReturnMap(
 			[
 				[IInitialState::class, $initialState],
@@ -86,15 +87,17 @@ final class ApplicationBootAndRegisterTest extends TestCase {
 
 		$app = new class($container) extends Application {
 			/**
-			 * @param ContainerInterface $testContainer The container boot() reads.
+			 * @param IAppContainer $testContainer The container boot() reads.
 			 */
-			public function __construct(private ContainerInterface $testContainer) {
+			public function __construct(private IAppContainer $testContainer) {
 			}
 
 			/**
-			 * @return ContainerInterface
+			 * The app container, with the signature of OCP\AppFramework\App::getContainer().
+			 *
+			 * @return IAppContainer
 			 */
-			public function getContainer(): ContainerInterface {
+			public function getContainer(): IAppContainer {
 				return $this->testContainer;
 			}
 		};

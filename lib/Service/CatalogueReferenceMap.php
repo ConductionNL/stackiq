@@ -132,11 +132,12 @@ final class CatalogueReferenceMap {
 		foreach (self::REFERENCES['organization'] as $reference) {
 			$key = self::organisationCountKey(reference: $reference);
 			$type = ($types[$key] ?? ['field' => '', 'arrayField' => null]);
+			$slot = 'field';
 			if ($reference['list'] === true) {
-				$type['arrayField'] = $reference['field'];
-			} else {
-				$type['field'] = $reference['field'];
+				$slot = 'arrayField';
 			}
+
+			$type[$slot] = $reference['field'];
 
 			if ($reference['schema'] !== $key) {
 				$type['schema'] = $reference['schema'];

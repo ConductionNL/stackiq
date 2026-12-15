@@ -97,7 +97,8 @@ class StackiqEventListenerDispatchTest extends TestCase {
 	 * @return void
 	 */
 	public function testLockUnlockAndRevertAreIgnored(): void {
-		foreach ([new ObjectLockedEvent([]), new ObjectUnlockedEvent([]), new ObjectRevertedEvent([])] as $event) {
+		$object = new DebugListenerObjectEntity(values: ['owner' => null]);
+		foreach ([new ObjectLockedEvent($object), new ObjectUnlockedEvent($object), new ObjectRevertedEvent($object)] as $event) {
 			$this->assertSame(
 				[['debug', 'Stackiq: Ignoring object lifecycle event', ['eventType' => get_class($event)]]],
 				$this->dispatch(event: $event)

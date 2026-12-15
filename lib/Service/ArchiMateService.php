@@ -32,6 +32,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -173,6 +174,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array Import results with detailed status
 	 * @spec   openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	public function importArchiMateFileFromPathOptimized(array $options = []): array {
 		// Delegate to the import service.
 		return $this->importService->importArchiMateFileFromPathOptimized($options);
@@ -194,6 +196,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function importArchiMateFileFromPath(array $options = []): array {
 		// Delegate to the import service.
 		return $this->importService->importArchiMateFileFromPath($options);
@@ -208,6 +211,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function exportToArchiMate(?string $organization = null): array {
 		$this->logger->info(
 			'Starting ArchiMate XML export',
@@ -272,6 +276,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-002-the-check-shall-run-before-an-import-or-against-an-imported-model-without-writing
 	 */
+	#[Override]
 	public function checkRoundTrip(string $filePath, string $mode): array {
 		$check = new ArchiMateRoundTripService(importService: $this->importService, exportService: $this->exportService);
 
@@ -309,6 +314,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array Export results with 'success', 'xml', 'file_name'
 	 * @spec   openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	public function exportOrgArchiMate(string $organizationUuid, array $options = []): array {
 		$this->logger->info(
 			'Starting organization ArchiMate XML export',

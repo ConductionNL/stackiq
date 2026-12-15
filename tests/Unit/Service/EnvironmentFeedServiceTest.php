@@ -35,6 +35,7 @@ use RuntimeException;
  * Tests for EnvironmentFeedService.
  *
  * @covers \OCA\Stackiq\Service\EnvironmentFeedService
+ * @uses   \OCA\Stackiq\Service\ItsmExchangeService
  */
 class EnvironmentFeedServiceTest extends TestCase {
 

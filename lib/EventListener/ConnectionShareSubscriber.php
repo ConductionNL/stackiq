@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\ConnectionShareSync;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -66,6 +67,7 @@ class ConnectionShareSubscriber implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		[$object, $deleted] = $this->changedUsage(event: $event);
 		if ($object === null) {

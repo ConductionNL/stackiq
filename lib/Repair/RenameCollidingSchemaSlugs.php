@@ -55,6 +55,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -107,6 +108,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec exclude No canonical spec covers the cross-app slug namespacing pass.
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Namespace the stackiq schema slugs that collided with another app';
 	}//end getName()
@@ -120,6 +122,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec exclude No canonical spec covers the cross-app slug namespacing pass.
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		foreach (array_keys(self::RENAMES) as $from) {
 			$this->renameOne(output: $output, from: $from);

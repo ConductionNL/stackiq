@@ -33,6 +33,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ContractStatusServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -209,6 +210,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
 	 */
+	#[Override]
 	public function updateContractStatuses(?DateTimeImmutable $now = null): array {
 		$now = ($now ?? new DateTimeImmutable());
 		$counts = ['expiring' => 0, 'expired' => 0, 'active' => 0];
@@ -343,6 +345,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	 *
 	 * @spec openspec/specs/contract-administration/spec.md
 	 */
+	#[Override]
 	public function expirePastContracts(?DateTimeImmutable $now = null): int {
 		$now = ($now ?? new DateTimeImmutable());
 

@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * On OpenRegister's creating and updating events for a contact person: the write is
@@ -64,6 +65,7 @@ class ContactPersonOrganisationListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->systemWrites->isActive() === true) {
 			return;

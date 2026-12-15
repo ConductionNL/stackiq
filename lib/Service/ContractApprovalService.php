@@ -44,6 +44,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -165,6 +166,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function isDelegationConfigured(): bool {
 		return ($this->resolveRequestEventClass() !== null);
 	}//end isDelegationConfigured()
@@ -213,6 +215,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * fail-closed logic, persistence and return value are byte-for-byte identical on both paths.
 	 * It is a payload discriminator, not a second responsibility.
 	 */
+	#[Override]
 	public function submitForApproval(string $contractUuid, bool $isRenewal = false): string {
 		$eventClass = $this->requestEventClassOrFail();
 
@@ -396,6 +399,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function authorizeSubmit(string $contractUuid, array $groupNames, string $activeOrgUuid): bool {
 		$request = new SubmitAuthorisation();
 		$request->contractUuid = $contractUuid;
@@ -487,6 +491,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function projectOutcome(string $contractUuid, string $outcomeStatus): bool {
 		$contract = $this->loadContract(contractUuid: $contractUuid);
 		if ($contract === null) {
@@ -575,6 +580,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function resolveContractForOutcome(string $subjectId, string $externalReference, string $decisionId): ?string {
 		if ($subjectId !== '' && $this->isDecisionForContract(contractUuid: $subjectId, decisionId: $decisionId) === true) {
 			return $subjectId;

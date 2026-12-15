@@ -90,6 +90,7 @@ use OCP\IL10N;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -397,6 +398,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 */
+	#[Override]
 	public function maxFileBytes(): int {
 		return $this->profile->maxFileBytes();
 	}//end maxFileBytes()
@@ -413,6 +415,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 */
+	#[Override]
 	public function assertXlsx(string $path, string $fileName): void {
 		$this->reader->assertXlsx(path: $path, fileName: $fileName);
 	}//end assertXlsx()
@@ -425,6 +428,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-records-missing-from-a-newer-export-shall-be-archived-by-default-or-kept-on-request-req-cmdb-012
 	 */
+	#[Override]
 	public function missingRecordsModes(): array {
 		return $this->profile->missingRecordsModes();
 	}//end missingRecordsModes()
@@ -438,6 +442,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
+	#[Override]
 	public function requestCancel(string $operationId): bool {
 		if (preg_match(self::OPERATION_ID_PATTERN, $operationId) !== 1) {
 			return false;
@@ -482,6 +487,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
+	#[Override]
 	public function import(string $path, array $options): array {
 		$this->resetRun();
 		$this->keepRunning();
@@ -2305,7 +2311,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $found;
 	}//end allPages()
@@ -2480,12 +2487,10 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		// A new object keeps the state the export gives it (a supplier is Active,
 		// a usage In production), not the lifecycle's initial one.
 		if ($uuid === null) {
-			$entity = $this->keepingStates(operation: $write);
-		} else {
-			$entity = $write();
+			return (string)$this->keepingStates(operation: $write)->getUuid();
 		}
 
-		return (string)$entity->getUuid();
+		return (string)$write()->getUuid();
 	}//end save()
 
 	/**
@@ -3548,7 +3553,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			$engine = (new OpenRegisterInstance(container: $this->container))->build(class: $class);
 		}
 
-		if (self::isMappingEngine(engine: $engine) === true) {
+		if ($engine !== null && self::isMappingEngine(engine: $engine) === true) {
 			return $engine;
 		}
 

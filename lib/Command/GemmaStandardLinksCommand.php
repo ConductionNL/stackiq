@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Command;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\Stackiq\Service\HelperFactory;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -73,6 +74,7 @@ class GemmaStandardLinksCommand extends Command {
 	 *
 	 * @spec openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('stackiq:gemma:link-standards')
 			->setDescription('Back-fill the GEMMA standard links on imported reference components and standard versions.')
@@ -92,6 +94,7 @@ class GemmaStandardLinksCommand extends Command {
 	 *
 	 * @spec openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$backfill = $this->startBackfill(input: $input, output: $output);
 		if ($backfill === null) {

@@ -3,11 +3,12 @@
 /**
  * Stackiq environment health service.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -194,7 +195,7 @@ class EnvironmentHealthService {
 
 		$percent = null;
 		if ($known > 0) {
-			$percent = round(((($known - $down) / $known) * 100), 2);
+			$percent = round(((((float) $known - (float) $down) / (float) $known) * 100.0), 2);
 		}
 
 		return [
@@ -249,7 +250,7 @@ class EnvironmentHealthService {
 			return (float) $day['downMinutes'];
 		}
 
-		return ((100 - (float) $day['uptimePercent']) / 100) * self::DAY_MINUTES;
+		return ((100.0 - (float) $day['uptimePercent']) / 100.0) * (float) self::DAY_MINUTES;
 	}//end downMinutes()
 
 	/**

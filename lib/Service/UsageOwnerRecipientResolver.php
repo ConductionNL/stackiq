@@ -31,6 +31,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -75,6 +76,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
 	 */
+	#[Override]
 	public function resolve(ObjectEntity $object, array $context): array {
 		$moduleIds = self::applicationIds(data: (array) ($object->getObject() ?? []));
 		if ($moduleIds === []) {

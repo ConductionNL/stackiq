@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -132,6 +133,7 @@ class OrganizationContactSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 * @spec                                          openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	protected function run($argument): void {
 		(new SystemContactWrites())->run(fn () => $this->runSync());
 	}//end run()

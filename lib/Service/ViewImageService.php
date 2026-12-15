@@ -134,7 +134,7 @@ class ViewImageService {
 
 		$name = (string)($view['name'] ?? '');
 		$date = ($at ?? new DateTimeImmutable())->format('Y-m-d');
-		$totalHeight = ($height + self::CAPTION_HEIGHT);
+		$totalHeight = ((float) $height + (float) self::CAPTION_HEIGHT);
 
 		$svg = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 		$svg .= sprintf(
@@ -160,7 +160,7 @@ class ViewImageService {
 		$svg .= sprintf(
 			'<text x="%s" y="%s" font-size="12" fill="#222222">%s</text>',
 			self::MARGIN,
-			$this->num(value: $height + 24),
+			$this->num(value: (float) $height + 24.0),
 			$this->escape(text: $name . ' · ' . $date . ' · drawn by stackiq')
 		) . "\n";
 

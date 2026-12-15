@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -162,6 +163,7 @@ class FacetService implements FacetServiceInterface {
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
 	 */
+	#[Override]
 	public function getFacets(string $schema, array $filters = [], ?string $search = null, ?string $organization = null): array {
 		$this->assertSupportedSchema(schema: $schema);
 
@@ -280,7 +282,7 @@ class FacetService implements FacetServiceInterface {
 			excludeDimension: null
 		);
 
-		$processingTimeMs = round((microtime(true) - $startTime) * 1000, 2);
+		$processingTimeMs = round((microtime(true) - $startTime) * 1000.0, 2);
 
 		// `matchedObjectIds` — the RBAC/filter/search-scoped object id set this
 		// response's counts describe (proposal.md's Approach: "the RBAC-filtered
@@ -958,7 +960,8 @@ class FacetService implements FacetServiceInterface {
 		// A module's referenceComponents is a relation field, so it holds the
 		// element objects' uuids; an inline or imported link may carry the
 		// ArchiMate `identifier` instead. Look each kind up by its own key.
-		$uuids = array_values(array_filter($identifiers, static fn ($id): bool => preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string)$id) === 1));
+		$uuidPattern = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+		$uuids = array_values(array_filter($identifiers, static fn ($id): bool => preg_match($uuidPattern, (string)$id) === 1));
 		$archiMateIds = array_values(array_diff($identifiers, $uuids));
 
 		$elements = [];

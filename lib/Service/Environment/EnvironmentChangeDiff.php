@@ -3,11 +3,12 @@
 /**
  * Stackiq environment change diff.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -33,6 +34,8 @@ class EnvironmentChangeDiff {
 	 * @param string               $occurredAt When the change was seen (ISO 8601).
 	 *
 	 * @return list<array<string, mixed>> One environmentEvent payload per difference, without environment and client.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function events(array $old, array $new, string $occurredAt): array {
 		$events = [];

@@ -34,6 +34,7 @@ use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCP\Constants;
 use OCP\Contacts\IManager as IContactsManager;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -86,6 +87,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @return boolean True when Contacts is enabled.
 	 */
+	#[Override]
 	public function isAvailable(): bool {
 		return $this->contactsManager->isEnabled() === true;
 	}//end isAvailable()
@@ -160,6 +162,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function syncToContacts(string $objectType, array $record): ?string {
 		if ($this->isAvailable() === false) {
 			$this->logger->info('[StackiqContactSync] Contacts disabled, cannot resolve UID', ['objectType' => $objectType]);
@@ -662,6 +665,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function findContactByUid(string $uid): ?array {
 		if ($uid === '' || $this->isAvailable() === false) {
 			return null;
@@ -708,6 +712,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/application-usage-pages/spec.md#requirement-req-uap-003-a-usage-names-a-business-owner-and-a-technical-owner
 	 */
+	#[Override]
 	public function findOwnContactByUid(string $uid): ?array {
 		if ($uid === '' || $this->isAvailable() === false) {
 			return null;
@@ -797,6 +802,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function findContactForRecord(string $objectType, array $record): ?array {
 		if ($this->isAvailable() === false) {
 			return null;

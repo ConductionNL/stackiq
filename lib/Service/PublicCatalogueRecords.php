@@ -24,6 +24,7 @@ use DateTimeImmutable;
 use OCA\Stackiq\Kernel\Contracts\PublicCatalogueRecordsInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IL10N;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -69,6 +70,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 *
 	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
 	 */
+	#[Override]
 	public function entries(): array {
 		$now = new DateTimeImmutable();
 		$modules = array_values(array_filter(
@@ -105,6 +107,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 *
 	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
 	 */
+	#[Override]
 	public function record(string $id): ?array {
 		$module = $this->modules(filter: ['id' => [$id]])[0] ?? null;
 		if ($module === null || $this->isPublished(module: $module, now: new DateTimeImmutable()) === false) {

@@ -178,7 +178,9 @@ jobs:
       # `@newman exclude` reason: they target a dev container's disk layout.
       enable-newman: true
       newman-collection-path: "tests/postman"
-      newman-seed-command: 'bash apps/stackiq/tests/e2e/ci-seed.sh'
+      # The Newman job builds no frontend, so the seed's bundle gate (which
+      # guards the Playwright job against a missing build) is off here.
+      newman-seed-command: 'CI_SEED_BUNDLE_GATE=off bash apps/stackiq/tests/e2e/ci-seed.sh'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:

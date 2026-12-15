@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -107,6 +108,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
+	#[Override]
 	public function handleModuleComplianceUpdate(object $moduleObject): void {
 		$startTime = microtime(true);
 		$moduleId = $moduleObject->getId();
@@ -157,7 +159,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			);
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed module compliance update handling',
@@ -624,6 +626,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function bulkSyncModuleStandards(): array {
 		$startTime = microtime(true);
 
@@ -669,7 +672,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			}
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed bulk sync of module standards',
