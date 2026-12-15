@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  * Pins that a missing organisation schema leaves out only the folder tree.
  *
  * @covers \OCA\Stackiq\Service\ArchiMateImportService
+ * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
  */
 final class ArchiMateImportOrganisationTreeTest extends TestCase {
 
