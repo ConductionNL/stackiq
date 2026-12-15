@@ -102,6 +102,8 @@ class CatalogExportController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
+	 * @no-admin-idor-exempt mayExport() refuses callers without the schema's `export` grant (403) before the rows are read,
+	 *      and the rows are read with the caller's own rights, so no object id from the request reaches storage unchecked.
 	 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
 	 */
 	public function export(string $schema): DataDownloadResponse|JSONResponse {
