@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Support;
 
-require_once __DIR__ . '/OpenRegisterSchemaDouble.php';
+require_once __DIR__ . '/OpenRegisterEntityDouble.php';
 
 require_once __DIR__ . '/CmdbTestSupport.php';
 
@@ -112,7 +112,7 @@ trait BuildsLegacyCatalogueService {
 			 * @return object
 			 */
 			public function find(int $id): object {
-				return OpenRegisterSchemaDouble::make(values: ['id' => $id]);
+				return OpenRegisterEntityDouble::schema(values: ['id' => $id]);
 			}//end find()
 		};
 		$permissions = new class($mayCreate, self::LEGACY_SCHEMAS['usage']) {
@@ -134,7 +134,7 @@ trait BuildsLegacyCatalogueService {
 			 * @return bool
 			 */
 			public function hasPermission(\OCA\OpenRegister\Service\Object\PermissionAsk $ask, bool $_rbac = true): bool {
-				return $this->answer && OpenRegisterSchemaDouble::field(schema: $ask->schema, field: 'id') === $this->usageSchema && $ask->action === 'create';
+				return $this->answer && OpenRegisterEntityDouble::field(schema: $ask->schema, field: 'id') === $this->usageSchema && $ask->action === 'create';
 			}//end hasPermission()
 		};
 		$services = [
