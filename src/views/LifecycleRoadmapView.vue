@@ -483,7 +483,10 @@ export default {
 		 */
 		openModule(uuid) {
 			if (uuid) {
-				this.$router.push({ name: 'ModuleDetail', params: { id: String(uuid) } })
+				this.$router.push({
+					name: 'ModuleDetail',
+					params: { id: String(uuid) },
+				})
 			}
 		},
 

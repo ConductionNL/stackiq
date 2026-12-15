@@ -38,7 +38,9 @@ const NcSelectStub = {
  * @return {Promise<object>} The wrapper.
  */
 async function mounted() {
-	const wrapper = mount(LifecycleRoadmapView, { global: { stubs: { NcSelect: NcSelectStub } } })
+	const wrapper = mount(LifecycleRoadmapView, {
+		global: { stubs: { NcSelect: NcSelectStub }, mocks: { $router: { push: vi.fn() } } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -139,13 +141,13 @@ describe('LifecycleRoadmapView mounted', () => {
 		expect(phasingOut.get('.rm-replacement').text().replace(/\s+/g, ' ')).toBe('Successor: New DMS')
 	})
 
-	it('opens the module versions from the successor link', async () => {
+	it('opens the successor module from the successor link', async () => {
 		const wrapper = await mounted()
 		await choose(wrapper, 0)
 
 		await wrapper.get('.rm-link').trigger('click')
 
-		expect(navigationStore.setSelected).toHaveBeenCalledWith('moduleversies')
+		expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: 'ModuleDetail', params: { id: expect.any(String) } })
 	})
 
 	it('shows only the empty unknown group for an organisation without usages', async () => {

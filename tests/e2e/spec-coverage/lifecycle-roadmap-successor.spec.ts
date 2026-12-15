@@ -1,3 +1,6 @@
+import type { APIRequestContext } from '@playwright/test'
+import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
+
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
@@ -13,7 +16,6 @@
  * @spec openspec/specs/application-lifecycle-tracking/spec.md
  */
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext } from '@playwright/test'
 import {
 	createObject,
 	deleteObject,
@@ -21,16 +23,25 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
-import { APP_MAIN, collectAppErrors, expectNoAppErrors, navClickTo } from './_helpers.ts'
+import {
+	APP_MAIN,
+	collectAppErrors,
+	expectNoAppErrors,
+	navClickTo,
+} from './_helpers.ts'
 import { LifecycleRoadmapView } from './page-components.ts'
 
 // Short on purpose: the select ellipsises a long option, so its text would no longer match the name.
 const orgName = `Successor ${RUN_ID.slice(-4)}`
 const day = 24 * 60 * 60 * 1000
 /** A date `offset` days from now, as the ISO date the register stores. */
-const isoDay = (offset: number): string => new Date(Date.now() + offset * day).toISOString().slice(0, 10)
-const appName = (suffix: string): string => `${RUN_ID} ${suffix}`
+function isoDay(offset: number): string {
+	return new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+}
+/** An application name unique to this run. */
+function appName(suffix: string): string {
+	return `${RUN_ID} ${suffix}`
+}
 
 let api: APIRequestContext
 let config: VoorzieningenConfig
@@ -53,9 +64,20 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
 test.beforeAll(async () => {
 	api = await newApiContext()
 	config = await resolveConfig(api)
-	ids.org = await seed('organization', { name: orgName, type: 'Municipality', status: 'Active', contactsUid: `${RUN_ID}-successor` })
-	ids.old = await seed('module', { name: appName('retiring suite'), provider: ids.org })
-	ids.next = await seed('module', { name: appName('successor suite'), provider: ids.org })
+	ids.org = await seed('organization', {
+		name: orgName,
+		type: 'Municipality',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-successor`,
+	})
+	ids.old = await seed('module', {
+		name: appName('retiring suite'),
+		provider: ids.org,
+	})
+	ids.next = await seed('module', {
+		name: appName('successor suite'),
+		provider: ids.org,
+	})
 	await seed('usage', {
 		consumer: ids.org,
 		provider: ids.org,
@@ -76,7 +98,9 @@ test.afterAll(async () => {
 })
 
 // @e2e application-lifecycle-tracking::replacement-is-visible-on-the-roadmap
-test('roadmap: a phasing out usage shows its successor and planned date, and the successor opens its module', async ({ page }) => {
+test('roadmap: a phasing out usage shows its successor and planned date, and the successor opens its module', async ({
+	page,
+}) => {
 	const bag = collectAppErrors(page)
 	await navClickTo(page, LifecycleRoadmapView)
 	const roadmap = page.locator(APP_MAIN).first().locator('.roadmapView').first()
@@ -84,14 +108,22 @@ test('roadmap: a phasing out usage shows its successor and planned date, and the
 	await roadmap.getByRole('combobox', { name: 'Organisation' }).click()
 	await page.getByRole('option').filter({ hasText: orgName }).first().click()
 
-	const phasing = roadmap.locator('.rm-group', { has: page.getByRole('heading', { name: /^Phasing out/ }) })
-	const entry = phasing.locator('.rm-entry', { hasText: appName('retiring suite') })
-	await expect(entry.locator('.rm-entryDates')).toContainText(`Planned replacement: ${isoDay(90)}`)
+	const phasing = roadmap.locator('.rm-group', {
+		has: page.getByRole('heading', { name: /^Phasing out/ }),
+	})
+	const entry = phasing.locator('.rm-entry', {
+		hasText: appName('retiring suite'),
+	})
+	await expect(entry.locator('.rm-entryDates')).toContainText(
+		`Planned replacement: ${isoDay(90)}`,
+	)
 	const successor = entry.locator('.rm-replacement .rm-link')
 	await expect(successor).toHaveText(appName('successor suite'))
 
 	await successor.click()
-	await expect(page).toHaveURL(new RegExp(`/modules/${ids.next}`), { timeout: 30000 })
+	await expect(page).toHaveURL(new RegExp(`/modules/${ids.next}`), {
+		timeout: 30000,
+	})
 
 	expectNoAppErrors(bag)
 })
