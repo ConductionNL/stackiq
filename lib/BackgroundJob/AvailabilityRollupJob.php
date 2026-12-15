@@ -3,11 +3,12 @@
 /**
  * Stackiq availability roll-up job.
  *
- * @category BackgroundJob
- * @package  OCA\Stackiq\BackgroundJob
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  BackgroundJob
+ * @package   OCA\Stackiq\BackgroundJob
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
