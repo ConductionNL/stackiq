@@ -684,6 +684,7 @@ export default {
 		 *
 		 * @param {string} id The node id.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
 		 */
 		onNodeActivate(id) {
 			const node = this.displayNodes.find((candidate) => candidate.id === id)
@@ -698,6 +699,7 @@ export default {
 		 *
 		 * @param {KeyboardEvent} event The keydown from inside the canvas.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
 		 */
 		onCanvasKeydown(event) {
 			if (this.editing || (event.key !== 'Enter' && event.key !== ' ')) {

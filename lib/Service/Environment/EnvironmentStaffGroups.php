@@ -64,6 +64,8 @@ class EnvironmentStaffGroups {
 	 * The configured groups; empty means administrators only.
 	 *
 	 * @return list<string> Group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function groups(): array {
 		try {
@@ -111,6 +113,8 @@ class EnvironmentStaffGroups {
 	 * @return array{groups: list<string>, schemas: int} The saved groups and how many schemas were rewritten.
 	 *
 	 * @throws InvalidArgumentException When the value is not a list of existing group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function save(mixed $groups): array {
 		if (is_array($groups) === false || array_is_list($groups) === false) {
@@ -135,6 +139,8 @@ class EnvironmentStaffGroups {
 	 * @param list<string> $groups Group ids; empty means administrators only.
 	 *
 	 * @return array<string, list<string>> The rule per action.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public static function authorization(array $groups): array {
 		$who = $groups;
@@ -151,6 +157,8 @@ class EnvironmentStaffGroups {
 	 * @param mixed $groups Anything.
 	 *
 	 * @return list<string> The group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public static function clean(mixed $groups): array {
 		if (is_array($groups) === false) {

@@ -61,6 +61,8 @@ class AvailabilityDayJob extends QueuedJob {
 	 * @param mixed $argument {environment: uuid, client: ?uuid, closed: {date, samples, failed, interval}, attempt?: int}.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	#[Override]
 	protected function run($argument): void {
