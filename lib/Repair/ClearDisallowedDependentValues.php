@@ -278,7 +278,8 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $total;
 	}//end clearFor()

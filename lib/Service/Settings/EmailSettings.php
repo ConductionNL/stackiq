@@ -365,11 +365,7 @@ class EmailSettings implements EmailSettingsInterface {
 
 				// Convert boolean values to strings.
 				if (is_bool($value) === true) {
-					if ($value === true) {
-						$value = 'true';
-					} else {
-						$value = 'false';
-					}
+					$value = var_export($value, true);
 				}
 
 				$this->config->setValueString(AppIdentity::APP_ID, $configKey, (string)$value);
