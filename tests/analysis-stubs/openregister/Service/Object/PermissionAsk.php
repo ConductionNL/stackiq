@@ -35,7 +35,7 @@ use OCA\OpenRegister\Db\Schema;
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/openregister
  *
- * @spec openspec/specs/rbac-scopes/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class PermissionAsk {
 	/**
@@ -86,7 +86,7 @@ final class PermissionAsk {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/specs/rbac-scopes/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function askedBy(?string $userId, ?string $objectOwner): self {
 		$this->userId      = $userId;
@@ -103,7 +103,7 @@ final class PermissionAsk {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/specs/rbac-scopes/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function about(?ObjectEntity $object, ?string $register): self {
 		$this->object   = $object;
@@ -117,7 +117,7 @@ final class PermissionAsk {
 	 *
 	 * @return PermissionCheck
 	 *
-	 * @spec openspec/specs/rbac-scopes/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function check(): PermissionCheck {
 		$check              = new PermissionCheck(schema: $this->schema, action: $this->action);

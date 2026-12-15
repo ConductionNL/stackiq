@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use OCP\IUser;
 /**
  * One partial update: the object, the fields that change, where to find it and who acts.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 class ObjectPatch {
 
@@ -44,7 +44,7 @@ class ObjectPatch {
 	 * @phpstan-param array<string, mixed> $data
 	 * @psalm-param   array<string, mixed> $data
 	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function __construct(
 		public readonly string $objectId,

@@ -18,7 +18,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 namespace OCA\OpenRegister\Kernel\Contracts\Value;
@@ -29,7 +29,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
  * @deprecated Use \OCA\OpenRegister\Contract\BulkSaveOptions, the published contract (task 7.2).
  *             This name keeps every construction, instanceof and type hint working.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class BulkSaveOptions extends \OCA\OpenRegister\Contract\BulkSaveOptions {
 }//end class

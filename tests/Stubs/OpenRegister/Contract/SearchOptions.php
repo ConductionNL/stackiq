@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/zoeken-filteren/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\OpenRegister\Contract;
  * The optional parts of an object search: the object selection, the views that scope it
  * and the deleted flag a paginated search reports back.
  *
- * @spec openspec/specs/zoeken-filteren/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class SearchOptions {
 
@@ -43,7 +43,7 @@ final class SearchOptions {
 	 *                                                   `@self.deleted`; soft-deleted rows are selected by the
 	 *                                                   `_includeDeleted` query key.
 	 *
-	 * @spec openspec/specs/zoeken-filteren/spec.md
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Parameter object: each flag is a named readonly field, the remedy this rule asks for.
 	 */
