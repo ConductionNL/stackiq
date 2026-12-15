@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Golden test for ItsmExchangeService::fill().
+ * Golden test for PlaceholderTemplate::fill(), the flow template filler.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Service
@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
-use OCA\Stackiq\Service\ItsmExchangeService;
+use OCA\Stackiq\Service\PlaceholderTemplate;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,10 +76,10 @@ final class ItsmExchangeFillGoldenTest extends TestCase {
 
 		$actual = [];
 		foreach ($templates as $name => $template) {
-			$actual[$name] = ItsmExchangeService::fill(value: $template, values: $values);
+			$actual[$name] = (new PlaceholderTemplate())->fill(value: $template, values: $values);
 		}
 
-		$actual['no values'] = ItsmExchangeService::fill(value: ['%NAME%', 'x %NAME%'], values: []);
+		$actual['no values'] = (new PlaceholderTemplate())->fill(value: ['%NAME%', 'x %NAME%'], values: []);
 
 		if (getenv('GOLDEN_WRITE') === '1') {
 			file_put_contents(self::FIXTURE, json_encode($actual, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . "\n");
