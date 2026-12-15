@@ -27,6 +27,12 @@ test.describe('compliance matrix verification', () => {
 	let moduleId = ''
 	let standardId = ''
 	let claimId = ''
+	let consumer = ''
+	let usedClaimed = ''
+	let usedClaim = ''
+	let usedUnclaimed = ''
+	let notInUse = ''
+	const usages: string[] = []
 	const moduleName = `Application ${RUN_ID}`
 
 	test.beforeAll(async () => {
@@ -46,10 +52,20 @@ test.describe('compliance matrix verification', () => {
 			standardVersion: standardId,
 			url: 'https://example.org/test-report.pdf',
 		})
+		consumer = await createObject(admin, register, 'organization', { name: `Buyer ${RUN_ID}`, type: 'Municipality' })
+		usedClaimed = await createObject(admin, register, 'module', { name: `Claimed ${RUN_ID}`, provider: supplier })
+		usedClaim = await createObject(admin, register, 'compliancy', { module: usedClaimed, standardVersion: standardId, url: 'https://example.org/other-report.pdf' })
+		usedUnclaimed = await createObject(admin, register, 'module', { name: `Unclaimed ${RUN_ID}`, provider: supplier })
+		notInUse = await createObject(admin, register, 'module', { name: `Elsewhere ${RUN_ID}`, provider: supplier })
+		usages.push(await createObject(admin, register, 'usage', { consumer, module: usedClaimed }))
+		usages.push(await createObject(admin, register, 'usage', { consumer, module: usedUnclaimed }))
 	})
 
 	test.afterAll(async () => {
-		for (const [reg, schema, id] of [[register, 'compliancy', claimId], [GEMMA_REGISTER, 'element', standardId], [register, 'module', moduleId], [register, 'organization', supplier]]) {
+		for (const id of usages) {
+			await deleteObject(admin, register, 'usage', id)
+		}
+		for (const [reg, schema, id] of [[register, 'compliancy', usedClaim], [register, 'module', usedClaimed], [register, 'module', usedUnclaimed], [register, 'module', notInUse], [register, 'organization', consumer], [register, 'compliancy', claimId], [GEMMA_REGISTER, 'element', standardId], [register, 'module', moduleId], [register, 'organization', supplier]]) {
 			if (id !== '') {
 				await deleteObject(admin, reg, schema, id)
 			}
@@ -76,5 +92,18 @@ test.describe('compliance matrix verification', () => {
 		const today = new Date().toLocaleDateString()
 		await expect(row.getByText(`Verified by admin on ${today}`)).toBeVisible()
 		await expect(row.getByText('Claimed', { exact: true })).toHaveCount(0)
+	})
+
+	// @e2e module-compliance-assessment::organisation-sees-its-compliance-posture-for-a-standard
+	test('an organisation sees every in-use application with its support for a standard', async ({ page }) => {
+		await gotoAppRoute(page, `/compliance-matrix?columnSource=standardVersion&standards=${standardId}&org=${consumer}`)
+		const main = page.locator(APP_MAIN).first()
+
+		// The claimed application is listed with its claim state.
+		await expect(main.locator('tr', { hasText: `Claimed ${RUN_ID}` }).getByText('Claimed', { exact: true })).toBeVisible({ timeout: 30000 })
+		// An in-use application without compliance data is listed as having none.
+		await expect(main.locator('tr', { hasText: `Unclaimed ${RUN_ID}` }).getByText('Unknown', { exact: true })).toBeVisible()
+		// An application the organisation does not use stays out.
+		await expect(main.locator('tr', { hasText: `Elsewhere ${RUN_ID}` })).toHaveCount(0)
 	})
 })
