@@ -396,7 +396,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					_multitenancy: false
 				);
 
-				$this->ensureOrganisationEntity(organisationObject: $object, run: ['stats' => &$stats, 'sendEmails' => false]);
+				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
 				$stats['organizationsProcessed']++;
 			} catch (\Exception $e) {
 				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
