@@ -320,6 +320,28 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testBothAudiencesDeclareThePublicSoftwareCatalogue()
 
 	/**
+	 * The client's environment reads as a card of facts in Dutch (board
+	 * conduction/PtOverview 'Je omgeving'): every card field is projected
+	 * and labelled, and the enums read as words.
+	 *
+	 * @return void
+	 */
+	public function testClientEnvironmentReadsAsALabelledCard(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$environment = $manifest['collections'][0];
+		$this->assertSame(expected: 'clientEnvironments', actual: $environment['id']);
+		$this->assertSame(expected: 'card', actual: $environment['detail']['layout']);
+		foreach ($environment['detail']['fields'] as $field) {
+			$this->assertContains(needle: $field, haystack: $environment['fields'], message: $field.' is on the card but not projected');
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
+		}
+
+		$this->assertSame(expected: 'Adres', actual: $environment['fieldConfigs']['host']['label']);
+		$this->assertSame(expected: 'Actief', actual: $environment['fieldConfigs']['status']['valueLabels']['active']);
+		$this->assertSame(expected: 'Eigen omgeving', actual: $environment['fieldConfigs']['kind']['valueLabels']['instance']);
+	}//end testClientEnvironmentReadsAsALabelledCard()
+
+	/**
 	 * The client audience reads its own environments and their rows, each scoped on
 	 * `client` by the pipelinq client id claim, planned and retired environments left
 	 * out, and every whitelisted field present on its schema.

@@ -143,6 +143,50 @@ class PortalContributionProvider {
 				'lastReportedAt',
 				'reportSource',
 			],
+			// The environment as a card of facts in the client's words (board
+			// conduction/PtOverview 'Je omgeving'), never the raw table of every
+			// projected field. A portal words the labels in another language
+			// through its own texts.
+			'detail' => [
+				'layout' => 'card',
+				'fields' => [
+					'host',
+					'kind',
+					'status',
+					'packageName',
+					'nextcloudVersion',
+					'hostingParty',
+					'hostingLocation',
+					'supportTier',
+					'usersTotal',
+					'certificateValidUntil',
+					'backupSchedule',
+					'clientSince',
+				],
+			],
+			'fieldConfigs' => [
+				'host' => ['label' => 'Adres'],
+				'kind' => [
+					'label' => 'Soort',
+					'valueLabels' => ['platform' => 'Platform', 'instance' => 'Eigen omgeving', 'self-hosted' => 'Zelf gehost'],
+				],
+				'status' => [
+					'label' => 'Status',
+					'valueLabels' => ['planned' => 'Gepland', 'active' => 'Actief', 'suspended' => 'Opgeschort', 'retired' => 'Opgeheven'],
+				],
+				'packageName' => ['label' => 'Pakket'],
+				'nextcloudVersion' => ['label' => 'Nextcloud-versie'],
+				'hostingParty' => ['label' => 'Gehost door'],
+				'hostingLocation' => [
+					'label' => 'Locatie',
+					'valueLabels' => ['NL' => 'Nederland', 'EU' => 'Europese Unie', 'US' => 'Verenigde Staten', 'Elsewhere' => 'Elders'],
+				],
+				'supportTier' => ['label' => 'Ondersteuning'],
+				'usersTotal' => ['label' => 'Gebruikers'],
+				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
+				'backupSchedule' => ['label' => 'Back-ups'],
+				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentChecks',
