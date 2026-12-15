@@ -58,7 +58,9 @@ class PlatformPropertiesTest extends TestCase {
 	];
 
 	public function testTheAppAndItsLicenceFileAreEupl(): void {
-		$info = simplexml_load_file(self::ROOT . '/appinfo/info.xml');
+		// Read the file first: Nextcloud's bootstrap installs an external entity
+		// loader that returns null, so simplexml_load_file() fails under a server tree.
+		$info = simplexml_load_string((string) file_get_contents(self::ROOT . '/appinfo/info.xml'));
 
 		$this->assertNotFalse($info);
 		$this->assertSame('EUPL-1.2', (string) $info->licence);

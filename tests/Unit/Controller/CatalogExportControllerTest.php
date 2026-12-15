@@ -125,7 +125,8 @@ class CatalogExportControllerTest extends TestCase {
 		self::assertInstanceOf(DataDownloadResponse::class, $response);
 		self::assertSame('PK', $response->render());
 		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
-		self::assertSame('attachment; filename="module-export.xlsx"', $headers['Content-Disposition']);
+		// Nextcloud's DownloadResponse quotes the filename in some server versions and not in others.
+		self::assertMatchesRegularExpression('/^attachment; filename="?module-export\\.xlsx"?$/', $headers['Content-Disposition']);
 		self::assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $headers['Content-Type']);
 	}//end testTheListsFilterReachesTheExport()
 
