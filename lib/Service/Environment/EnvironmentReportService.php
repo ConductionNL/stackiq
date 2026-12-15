@@ -201,7 +201,7 @@ class EnvironmentReportService {
 			throw new RuntimeException('The environment does not take reports');
 		}
 
-		$fields = EnvironmentFreshness::stamp(
+		$fields = (new EnvironmentFreshness())->stamp(
 			row: [
 				'nextcloudVersion' => $report['nextcloudVersion'],
 				'apps'             => self::mergeApps(stored: (array) ($row['apps'] ?? []), reported: $report['apps']),

@@ -551,7 +551,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-execute-must-re-point-every-relation-type-while-preserving-every-unrelated-field-on-each-object
 	 */
 	private function readOwningOrganisation(object $entity): ?string {
-		if (OwnershipMap::hasOrganisationAccessor(entity: $entity) === false) {
+		if ((new OwnershipMap())->hasOrganisationAccessor(entity: $entity) === false) {
 			return null;
 		}
 

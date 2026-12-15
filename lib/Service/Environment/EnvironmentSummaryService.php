@@ -184,7 +184,7 @@ class EnvironmentSummaryService {
 			}
 
 			$hosted++;
-			if (EnvironmentFreshness::ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
+			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
 				$stale++;
 			}
 

@@ -77,7 +77,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 		}
 
 		$new      = array_merge((array) ($object->getObject() ?? []), $event->getModifiedData());
-		$decision = AvailabilityRollup::count(old: $old, new: $new);
+		$decision = (new AvailabilityRollup())->count(old: $old, new: $new);
 		if ($decision['patch'] !== []) {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $decision['patch']));
 		}
