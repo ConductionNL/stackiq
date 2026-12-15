@@ -22,7 +22,7 @@ namespace OCA\Stackiq\Controller;
 
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\ReferenceComponentCoverageServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -41,14 +41,14 @@ class ReferenceComponentCoverageController extends Controller {
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param ReferenceComponentCoverageServiceInterface $reportService Builds the report.
+	 * @param ReferenceCoverageServiceInterface $reportService Builds the report.
 	 * @param OrganisationReportRequest $reportRequest The requested organisation and whether the user may read it.
 	 * @param PeerUsageServiceInterface|null $peerUsage What comparable organisations use (REQ-GPL-002).
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly ReferenceComponentCoverageServiceInterface $reportService,
+		private readonly ReferenceCoverageServiceInterface $reportService,
 		private readonly OrganisationReportRequest $reportRequest,
 		private readonly ?PeerUsageServiceInterface $peerUsage = null,
 	) {

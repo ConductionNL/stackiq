@@ -63,7 +63,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
+		$token = $this->reports->issueTokenAsAdmin(environment: (string) $input->getArgument('environment'));
 		if ($token === null) {
 			$output->writeln('<error>No environment with this id takes reports.</error>');
 			return 1;

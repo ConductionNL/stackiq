@@ -80,14 +80,38 @@ class EnvironmentReportService {
 	 * Issue a new token for a self-hosted or instance environment, replacing any earlier one. Read with
 	 * the caller's rights, so only who can read the environment issues its token.
 	 *
-	 * @param string  $environment The environment uuid.
-	 * @param boolean $rbac        Read with the caller's rights (false only for occ, which runs as the administrator).
+	 * @param string $environment The environment uuid.
 	 *
 	 * @return string|null The token, shown once; null when the environment is not readable or takes no reports.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
-	public function issueToken(string $environment, bool $rbac=true): ?string {
+	public function issueToken(string $environment): ?string {
+		return $this->issue(environment: $environment, rbac: true);
+	}//end issueToken()
+
+	/**
+	 * Issue a new token as the administrator (occ), without the caller's rights.
+	 *
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return string|null The token, shown once; null when no environment with this id takes reports.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+	 */
+	public function issueTokenAsAdmin(string $environment): ?string {
+		return $this->issue(environment: $environment, rbac: false);
+	}//end issueTokenAsAdmin()
+
+	/**
+	 * Issue a new token, replacing any earlier one.
+	 *
+	 * @param string  $environment The environment uuid.
+	 * @param boolean $rbac        Read with the caller's rights.
+	 *
+	 * @return string|null The token, shown once; null when the environment is not readable or takes no reports.
+	 */
+	private function issue(string $environment, bool $rbac): ?string {
 		if (preg_match(self::UUID, $environment) !== 1) {
 			return null;
 		}
@@ -102,7 +126,7 @@ class EnvironmentReportService {
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::TOKEN_KEY.$environment, self::hashOf(token: $token), sensitive: true);
 
 		return $token;
-	}//end issueToken()
+	}//end issue()
 
 	/**
 	 * The environment a token belongs to, or null when it matches none.
