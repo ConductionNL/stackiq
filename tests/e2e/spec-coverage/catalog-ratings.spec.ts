@@ -577,3 +577,100 @@ test('reviews: a client-supplied auteur/status is stripped, not stored', async (
 	// …and the client-supplied `approved` status was ignored too.
 	expect(String(stored?.status ?? '')).toBe('pending')
 })
+
+/**
+ * A plain (non-admin) Nextcloud user with a known display name, created over
+ * the OCS provisioning API as admin. Returns an API context logged in as that
+ * user, plus a cleanup that deletes the account.
+ */
+async function newPlainUserContext(
+	displayName: string,
+): Promise<{ user: APIRequestContext; dispose: () => Promise<void> }> {
+	const userId = `rev-${RUN_ID}`.toLowerCase()
+	const password = `Pw-${RUN_ID}-x9!`
+	const created = await ctx.post('/ocs/v2.php/cloud/users?format=json', {
+		form: { userid: userId, password, displayName },
+	})
+	expect(
+		created.status(),
+		`creating the plain test user returned ${created.status()}: ${await created.text()}`,
+	).toBeLessThan(300)
+	// A review may only be created by a catalogue group member (the schema's
+	// `authorization.create`); the group is made first when the instance lacks it.
+	await ctx.post('/ocs/v2.php/cloud/groups?format=json', {
+		form: { groupid: 'software-catalog-users' },
+	})
+	await ctx.post(`/ocs/v2.php/cloud/users/${userId}/groups?format=json`, {
+		form: { groupid: 'software-catalog-users' },
+	})
+	const user = await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: undefined,
+		httpCredentials: { username: userId, password, send: 'always' },
+		extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
+	})
+	return {
+		user,
+		dispose: async () => {
+			await user.dispose()
+			await ctx.delete(`/ocs/v2.php/cloud/users/${userId}?format=json`)
+		},
+	}
+}
+
+// @e2e catalog-ratings::the-stored-review-carries-the-authenticated-users-name
+test("reviews: the stored review carries the submitting user's display name", async () => {
+	// No UI path: the author is stamped server-side from the session, and the
+	// persisted `auteur` is only readable through the object API.
+	const { user, dispose } = await newPlainUserContext('Jan Jansen')
+	try {
+		const reviewTitle = title('author-name')
+		const res = await user.post('/index.php/apps/stackiq/api/reviews', {
+			data: {
+				review: { name: reviewTitle, rating: 8 },
+				subjectType: 'module',
+				subjectId: moduleUuid,
+			},
+		})
+		expect(
+			res.status(),
+			`POST /api/reviews as the plain user returned ${res.status()}: ${await res.text()}`,
+		).toBeLessThan(300)
+
+		const rows = await findAll(ctx, config.register, 'software-review', reviewTitle)
+		const stored = rows.find((r) => String(r.name ?? '') === reviewTitle)
+		expect(stored, 'the review was not persisted at all').toBeTruthy()
+		expect(String(stored?.auteur ?? ''), 'auteur is not the submitting display name').toBe(
+			'Jan Jansen',
+		)
+	} finally {
+		await dispose()
+	}
+})
+
+// @e2e catalog-ratings::a-non-admin-cannot-reach-the-review-moderation-endpoints
+test('reviews: a non-admin is refused by the moderation endpoints', async () => {
+	// Asserted at the HTTP layer: a non-admin has no route to the admin
+	// settings page that hosts the queue, so there is no UI to click.
+	const { user, dispose } = await newPlainUserContext('Piet Pietersen')
+	try {
+		const pending = await user.get(
+			'/index.php/apps/stackiq/api/moderation/pending?type=software-review',
+		)
+		expect(
+			pending.status(),
+			`non-admin GET /api/moderation/pending returned ${pending.status()} — expected 403`,
+		).toBe(403)
+
+		const approve = await user.post(
+			`/index.php/apps/stackiq/api/moderation/${moduleUuid}/approve`,
+			{ data: { type: 'software-review' } },
+		)
+		expect(
+			approve.status(),
+			`non-admin POST /api/moderation/{uuid}/approve returned ${approve.status()} — expected 403`,
+		).toBe(403)
+	} finally {
+		await dispose()
+	}
+})
