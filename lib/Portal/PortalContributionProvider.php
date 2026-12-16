@@ -555,7 +555,7 @@ class PortalContributionProvider {
 	 *
 	 * @return list<array<string, mixed>> The page declarations.
 	 *
-	 * @spec openspec/changes/client-environment-record-page/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
 	 */
 	private static function clientPages(): array {
 		$pages = [];
