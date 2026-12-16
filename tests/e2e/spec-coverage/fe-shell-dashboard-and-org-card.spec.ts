@@ -40,27 +40,37 @@ test.afterAll(async () => {
 })
 
 // @e2e fe-shell-navigation::open-the-dashboard
-test('the dashboard shows the count tiles, the organisation widget and the per-type counts', async ({ page }) => {
+test('the dashboard shows the count tiles, the organisation widget and the per-type counts', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/')
 	const main = page.locator('main').first()
 
 	// Four count tiles, each a label followed by a number.
 	for (const label of ['Organisaties', 'Modules', 'Services', 'Contracten']) {
 		await expect(
-			main.locator('div').filter({ hasText: new RegExp(`^${label}\\s*\\d+$`) }).last(),
+			main
+				.locator('div')
+				.filter({ hasText: new RegExp(`^${label}\\s*\\d+$`) })
+				.last(),
 		).toBeVisible({ timeout: 30000 })
 	}
 
 	// The organisation-management widget and the per-type count table.
 	await expect(main.getByText('Beheer van Organisaties')).toBeVisible()
 	await expect(main.getByText('Ga naar Organisaties').first()).toBeVisible()
-	const applicationRow = main.locator('tr').filter({ hasText: /^Application\s*\d/ }).first()
+	const applicationRow = main
+		.locator('tr')
+		.filter({ hasText: /^Application\s*\d/ })
+		.first()
 	await expect(applicationRow).toContainText(/^Application\s*\d+/)
 	await expect(applicationRow.getByText('Manage')).toBeVisible()
 })
 
 // @e2e fe-organizations::display-an-organisation-card
-test('an organisation is listed as a card with its name, type and status', async ({ page }) => {
+test('an organisation is listed as a card with its name, type and status', async ({
+	page,
+}) => {
 	const name = `Card org ${RUN_ID}`
 	await createObject(ctx, config.register, config.organisatie_schema, {
 		name,
@@ -70,7 +80,11 @@ test('an organisation is listed as a card with its name, type and status', async
 	await gotoAppRoute(page, '/organisaties')
 	const search = page.getByRole('searchbox').first()
 	if (await search.count()) await search.fill(name)
-	const card = page.locator('div').filter({ hasText: name }).filter({ hasText: 'Active' }).last()
+	const card = page
+		.locator('div')
+		.filter({ hasText: name })
+		.filter({ hasText: 'Active' })
+		.last()
 	await expect(card).toBeVisible({ timeout: 30000 })
 	await expect(card).toContainText('Supplier')
 	await expect(card).toContainText('Active')

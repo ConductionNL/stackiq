@@ -22,7 +22,8 @@ import { APP_MAIN, gotoAppRoute } from './_helpers.ts'
 
 const orgName = `Portfolio ${RUN_ID.slice(-4)}`
 const day = 24 * 60 * 60 * 1000
-const isoDay = (offset: number): string => new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+const isoDay = (offset: number): string =>
+	new Date(Date.now() + offset * day).toISOString().slice(0, 10)
 const appName = (suffix: string): string => `${RUN_ID} ${suffix}`
 
 let api: APIRequestContext
@@ -57,11 +58,17 @@ async function openReport(page: Page) {
 	const main = page.locator(APP_MAIN).first()
 	await main
 		.locator('[data-testid="cn-report-card"]')
-		.filter({ has: page.locator('.cn-reports-page__card-title:text-is("Portfolio rationalization")') })
+		.filter({
+			has: page.locator(
+				'.cn-reports-page__card-title:text-is("Portfolio rationalization")',
+			),
+		})
 		.click()
 	await main.getByRole('combobox', { name: 'Organisation' }).click()
 	await page.getByRole('option').filter({ hasText: orgName }).first().click()
-	await expect(main.locator('[data-testid="pr-rows"]')).toBeVisible({ timeout: 30000 })
+	await expect(main.locator('[data-testid="pr-rows"]')).toBeVisible({
+		timeout: 30000,
+	})
 	return main
 }
 
@@ -71,12 +78,25 @@ test.describe('portfolio report with classified usages', () => {
 	test.beforeAll(async () => {
 		api = await newApiContext()
 		config = await resolveConfig(api)
-		ids.org = await seed('organization', { name: orgName, type: 'Municipality', status: 'Active', contactsUid: `${RUN_ID}-portfolio` })
+		ids.org = await seed('organization', {
+			name: orgName,
+			type: 'Municipality',
+			status: 'Active',
+			contactsUid: `${RUN_ID}-portfolio`,
+		})
 		const base = { consumer: ids.org, provider: ids.org }
 		for (const key of ['migrate', 'invest', 'plain']) {
-			ids[key] = await seed('module', { name: appName(`${key} suite`), provider: ids.org })
+			ids[key] = await seed('module', {
+				name: appName(`${key} suite`),
+				provider: ids.org,
+			})
 		}
-		ids.oldVersion = await seed('moduleVersion', { module: ids.migrate, version: '1.0', status: 'in use', dateEndSupport: isoDay(-30) })
+		ids.oldVersion = await seed('moduleVersion', {
+			module: ids.migrate,
+			version: '1.0',
+			status: 'in use',
+			dateEndSupport: isoDay(-30),
+		})
 		await seed('usage', {
 			...base,
 			module: ids.migrate,
@@ -86,8 +106,17 @@ test.describe('portfolio report with classified usages', () => {
 			timeReviewDate: '2027-03-01',
 			startDateInProduction: isoDay(-100),
 		})
-		await seed('usage', { ...base, module: ids.invest, timeClassification: 'Invest', startDateInProduction: isoDay(-100) })
-		await seed('usage', { ...base, module: ids.plain, startDateInProduction: isoDay(-100) })
+		await seed('usage', {
+			...base,
+			module: ids.invest,
+			timeClassification: 'Invest',
+			startDateInProduction: isoDay(-100),
+		})
+		await seed('usage', {
+			...base,
+			module: ids.plain,
+			startDateInProduction: isoDay(-100),
+		})
 	})
 
 	test.afterAll(async () => {
@@ -99,29 +128,54 @@ test.describe('portfolio report with classified usages', () => {
 	})
 
 	// @e2e portfolio-rationalization-time::user-classifies-a-gebruik-as-migrate-with-a-rationale
-	test('a usage classified Migrate sits in the Migrate group with its rationale and review date', async ({ page }) => {
+	test('a usage classified Migrate sits in the Migrate group with its rationale and review date', async ({
+		page,
+	}) => {
 		const main = await openReport(page)
-		const group = main.locator('.pr-group', { has: page.locator('.pr-badge', { hasText: /^\s*Migrate\s*$/ }) })
-		const row = group.locator('[data-testid="pr-row"]', { hasText: appName('migrate suite') })
+		const group = main.locator('.pr-group', {
+			has: page.locator('.pr-badge', { hasText: /^\s*Migrate\s*$/ }),
+		})
+		const row = group.locator('[data-testid="pr-row"]', {
+			hasText: appName('migrate suite'),
+		})
 		await expect(row).toBeVisible()
 		await expect(row).toContainText(`Platform is out of support ${RUN_ID}`)
 		await expect(row).toContainText('2027-03-01')
 		// The Invest usage is not in this group.
-		await expect(group.locator('[data-testid="pr-row"]', { hasText: appName('invest suite') })).toHaveCount(0)
+		await expect(
+			group.locator('[data-testid="pr-row"]', {
+				hasText: appName('invest suite'),
+			}),
+		).toHaveCount(0)
 	})
 
 	// @e2e portfolio-rationalization-time::unclassified-gebruiken-are-visible-not-hidden
-	test('a usage without a classification is listed under Unclassified', async ({ page }) => {
+	test('a usage without a classification is listed under Unclassified', async ({
+		page,
+	}) => {
 		const main = await openReport(page)
-		const group = main.locator('.pr-group', { has: page.locator('.pr-badge', { hasText: /^\s*Unclassified\s*$/ }) })
-		await expect(group.locator('[data-testid="pr-row"]', { hasText: appName('plain suite') })).toBeVisible()
+		const group = main.locator('.pr-group', {
+			has: page.locator('.pr-badge', { hasText: /^\s*Unclassified\s*$/ }),
+		})
+		await expect(
+			group.locator('[data-testid="pr-row"]', {
+				hasText: appName('plain suite'),
+			}),
+		).toBeVisible()
 	})
 
 	// @e2e portfolio-rationalization-time::report-shows-quadrant-counts-with-eol-and-cost-overlay
-	test('the quadrant summary counts each quadrant and flags the usage past end of support', async ({ page }) => {
+	test('the quadrant summary counts each quadrant and flags the usage past end of support', async ({
+		page,
+	}) => {
 		const main = await openReport(page)
 		const summary = main.locator('[data-testid="pr-summary-row"]')
-		const rowFor = (label: string) => summary.filter({ has: page.locator('.pr-badge', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
+		const rowFor = (label: string) =>
+			summary.filter({
+				has: page.locator('.pr-badge', {
+					hasText: new RegExp(`^\\s*${label}\\s*$`),
+				}),
+			})
 		// Columns: quadrant, count, EOL exposed.
 		await expect(rowFor('Migrate').locator('td').nth(1)).toHaveText('1')
 		await expect(rowFor('Migrate').locator('td').nth(2)).toHaveText('1')
