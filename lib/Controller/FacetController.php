@@ -78,9 +78,9 @@ class FacetController extends Controller {
 	 * @return JSONResponse JSON response with the per-dimension facet buckets.
 	 *
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 * @no-admin-idor-exempt Facet counts respect the caller's RBAC and tenant context inside FacetService; the endpoint reads
 	 *      aggregates only and takes no object id.
-	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 */
 	public function getFacets(string $schema): JSONResponse {
 		$filters = $this->parseFilters();
