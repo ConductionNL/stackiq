@@ -112,12 +112,19 @@ class CmdbImportController extends Controller {
 		try {
 			// The upload checks run inside the same boundary, so an unexpected
 			// error from the ZIP check is IMPORT_FAILED too, not a bare 500.
-			$validated = $this->validateRequest();
-			if ($validated instanceof JSONResponse) {
-				return $validated;
+			// The upload and the form fields are checked apart, so the stored file's
+			// path never shares a value with what the client typed.
+			$upload = $this->validateRequest();
+			if ($upload instanceof JSONResponse) {
+				return $upload;
 			}
 
-			$report = $this->importService->import(path: $validated['path'], options: $validated['options']);
+			$options = $this->readOptions(fileName: $upload['name']);
+			if ($options instanceof JSONResponse) {
+				return $options;
+			}
+
+			$report = $this->importService->import(path: $upload['tmpName'], options: $options);
 		} catch (CmdbImportException $e) {
 			$this->logger->info(
 				'CmdbImportController: import refused',
@@ -153,7 +160,7 @@ class CmdbImportController extends Controller {
 	private function failureContext(\Throwable $e): array {
 		return [
 			'exception' => get_class($e),
-			'error' => LogSafeMessage::of(step: 'request', e: $e, values: []),
+			'error' => (new LogSafeMessage())->forLog(step: 'request', e: $e, values: []),
 			'file' => $e->getFile(),
 			'line' => $e->getLine(),
 		];
@@ -162,9 +169,10 @@ class CmdbImportController extends Controller {
 	/**
 	 * Check the request in the order of design D10, before anything is parsed.
 	 *
-	 * Present, size, xlsx, `missingRecords`, municipality.
+	 * Present, size, xlsx; readOptions() then checks `missingRecords` and the municipality.
 	 *
-	 * @return array{path: string, options: array<string, mixed>}|JSONResponse The import input, or the first error.
+	 * @return array{tmpName: string, name: string, size: int, tooLarge: bool, serverError: int|null}|JSONResponse
+	 *         The checked upload, or the first error.
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 */
@@ -180,7 +188,12 @@ class CmdbImportController extends Controller {
 			return $rejection;
 		}
 
-		return $this->xlsxOptions(upload: $upload);
+		$notXlsx = $this->xlsxRejection(upload: $upload);
+		if ($notXlsx !== null) {
+			return $notXlsx;
+		}
+
+		return $upload;
 	}//end validateRequest()
 
 	/**
@@ -212,21 +225,21 @@ class CmdbImportController extends Controller {
 	}//end uploadRejection()
 
 	/**
-	 * Check that the upload is an xlsx file, then read the import options.
+	 * The error for an upload that is not an xlsx file, or null when it is one.
 	 *
 	 * @param array<string, mixed> $upload The uploaded file, as uploadedFile() describes it.
 	 *
-	 * @return array{path: string, options: array<string, mixed>}|JSONResponse The import input, or the first error.
+	 * @return JSONResponse|null The error, or null.
 	 */
-	private function xlsxOptions(array $upload): array|JSONResponse {
+	private function xlsxRejection(array $upload): ?JSONResponse {
 		try {
 			$this->importService->assertXlsx(path: $upload['tmpName'], fileName: $upload['name']);
 		} catch (CmdbImportException $e) {
 			return $this->fromException(e: $e);
 		}
 
-		return $this->readOptions(path: $upload['tmpName'], fileName: $upload['name']);
-	}//end xlsxOptions()
+		return null;
+	}//end xlsxRejection()
 
 	/**
 	 * The answer when no upload arrived: 413 when the body was over post_max_size, else 400.
@@ -282,15 +295,14 @@ class CmdbImportController extends Controller {
 	 * A field sent as an array (`municipalityName[]=x`) is refused instead of
 	 * being cast to the string "Array".
 	 *
-	 * @param string $path The checked upload.
 	 * @param string $fileName The upload's name as the client sent it; its base name is passed on for the audit log.
 	 *
-	 * @return array{path: string, options: array<string, mixed>}|JSONResponse The import input, or the first error.
+	 * @return array<string, mixed>|JSONResponse The import options, or the first error.
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-8
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-records-missing-from-a-newer-export-shall-be-archived-by-default-or-kept-on-request-req-cmdb-012
 	 */
-	private function readOptions(string $path, string $fileName): array|JSONResponse {
+	private function readOptions(string $fileName): array|JSONResponse {
 		$read = $this->missingRecordsOption();
 		if ($read instanceof JSONResponse === false) {
 			$read = $this->withWriteFlags(read: $read);
@@ -304,7 +316,7 @@ class CmdbImportController extends Controller {
 			return $read;
 		}
 
-		return ['path' => $path, 'options' => $this->importOptions(read: $read, fileName: $fileName)];
+		return $this->importOptions(read: $read, fileName: $fileName);
 	}//end readOptions()
 
 	/**

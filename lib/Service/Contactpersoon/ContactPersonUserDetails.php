@@ -64,17 +64,17 @@ final class ContactPersonUserDetails {
 	 * @spec openspec/specs/contactpersoon-sync/spec.md
 	 */
 	public function enhanceAll(array $contactPersons, string $organizationUuid): array {
-		$enhancedContactPersons = [];
+		$enhancedList = [];
 
 		// Loop through each contact person and fetch user details.
 		foreach ($contactPersons as $contactPerson) {
-			$enhancedContactPersons[] = $this->enhanceOrKeep(
+			$enhancedList[] = $this->enhanceOrKeep(
 				contactPerson: $contactPerson,
 				organizationUuid: $organizationUuid
 			);
 		}
 
-		return $enhancedContactPersons;
+		return $enhancedList;
 	}//end enhanceAll()
 
 	/**
@@ -119,9 +119,9 @@ final class ContactPersonUserDetails {
 		$enhancedContactData['userDetails'] = $this->userDetails(contactPerson: $contactPerson, username: $username);
 
 		// Create a new object with the enhanced data.
-		$enhancedContactPerson = clone $contactPerson;
-		$enhancedContactPerson->setObject($enhancedContactData);
-		return $enhancedContactPerson;
+		$enhanced = clone $contactPerson;
+		$enhanced->setObject($enhancedContactData);
+		return $enhanced;
 	}//end enhance()
 
 	/**

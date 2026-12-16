@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ConnectionSuggestionServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use RuntimeException;
 
 /**
@@ -100,7 +101,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-003-only-the-organisation-that-owns-the-usage-accepts-or-dismisses-its-suggestions
 	 */
-	#[\Override]
+	#[Override]
 	public function findUsage(string $usageUuid): ?array {
 		try {
 			$usage = $this->objects()->find(
@@ -131,7 +132,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-003-only-the-organisation-that-owns-the-usage-accepts-or-dismisses-its-suggestions
 	 */
-	#[\Override]
+	#[Override]
 	public function mayChange(array $usage, ?string $organisation): bool {
 		if ($organisation === null || $organisation === '') {
 			return false;
@@ -155,7 +156,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-001-stackiq-suggests-the-known-connections-of-an-application-inside-the-organisations-landscape
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
-	#[\Override]
+	#[Override]
 	public function suggestFor(array $usage): array {
 		$module = RelationRefs::ref(value: ($usage['module'] ?? null));
 		$organisation = RelationRefs::ref(value: ($usage['consumer'] ?? null));
@@ -205,7 +206,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
-	#[\Override]
+	#[Override]
 	public function accept(array $usage, array $ids): array {
 		$added = [];
 		foreach ($this->chosen(usage: $usage, ids: $ids) as $suggestion) {
@@ -235,7 +236,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-001-stackiq-suggests-the-known-connections-of-an-application-inside-the-organisations-landscape
 	 */
-	#[\Override]
+	#[Override]
 	public function dismiss(array $usage, array $ids): array {
 		$dismissed = array_map(static fn (array $suggestion): string => $suggestion['id'], $this->chosen(usage: $usage, ids: $ids));
 		if ($dismissed !== []) {

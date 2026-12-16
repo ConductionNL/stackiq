@@ -3,11 +3,12 @@
 /**
  * Stackiq: issue a report token for a self-hosted or instance environment.
  *
- * @category Command
- * @package  OCA\Stackiq\Command
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Command
+ * @package   OCA\Stackiq\Command
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -15,6 +16,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Command;
 
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -45,7 +47,7 @@ class EnvironmentReportTokenCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName(name: 'stackiq:environment:report-token')
 			->setDescription(description: 'Issue a new report token for a self-hosted or instance environment (shown once; replaces the earlier one).')
@@ -60,9 +62,9 @@ class EnvironmentReportTokenCommand extends Command {
 	 *
 	 * @return integer 0 when issued, 1 when no environment with this id takes reports.
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
+		$token = $this->reports->issueTokenAsAdmin(environment: (string) $input->getArgument('environment'));
 		if ($token === null) {
 			$output->writeln('<error>No environment with this id takes reports.</error>');
 			return 1;

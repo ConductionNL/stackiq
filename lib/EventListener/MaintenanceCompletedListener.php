@@ -3,11 +3,12 @@
 /**
  * Stackiq maintenance completed listener.
  *
- * @category EventListener
- * @package  OCA\Stackiq\EventListener
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  EventListener
+ * @package   OCA\Stackiq\EventListener
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -23,6 +24,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -62,7 +64,7 @@ class MaintenanceCompletedListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;
@@ -82,7 +84,7 @@ class MaintenanceCompletedListener implements IEventListener {
 			}
 
 			$data    = $new->getObject();
-			$payload = MaintenanceCompletedEvent::for(
+			$payload = (new MaintenanceCompletedEvent())->for(
 				old: $before,
 				new: $data,
 				now: $this->time->getDateTime()->format(DateTimeInterface::ATOM)

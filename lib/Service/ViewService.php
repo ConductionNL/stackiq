@@ -33,6 +33,7 @@ use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -122,7 +123,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getAllViews(array $options = []): array {
 		$this->logger->info(
 			'Getting all views',
@@ -181,7 +182,7 @@ class ViewService implements ViewServiceInterface {
 	 * @return array View object with optional enrichments or error response.
 	 * @spec   openspec/specs/dashboard-views-api/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getView(string $viewId, array $options = []): array {
 		$this->logger->info(
 			'Getting specific view',
@@ -210,7 +211,7 @@ class ViewService implements ViewServiceInterface {
 	 *
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
 	 */
-	#[\Override]
+	#[Override]
 	public function findStoredView(string $viewId): ?array {
 		if (trim($viewId) === '') {
 			return null;
@@ -231,7 +232,7 @@ class ViewService implements ViewServiceInterface {
 		// Get specific view from OpenRegister.
 		$view = $this->getViewFromRegister(viewId: $viewId);
 		// A drawn view answers as a missing one, so a uuid does not reveal that it exists.
-		if ($view === null || ViewOrigin::isImported(object: $view) === false) {
+		if ($view === null || (new ViewOrigin())->isImported(object: $view) === false) {
 			return [
 				'success' => false,
 				'error' => "View with ID '$viewId' not found",
@@ -321,7 +322,7 @@ class ViewService implements ViewServiceInterface {
 		// Drawn views stay with the organisation that drew them (the `view` read rule is
 		// public across organisations), so the list keeps only GEMMA's.
 		$read = $objectService->searchObjects(['@self' => $target, '_limit' => 500]);
-		$views = ViewOrigin::importedOnly(objects: $this->serialiseViews(viewEntities: $read));
+		$views = (new ViewOrigin())->importedOnly(objects: $this->serialiseViews(viewEntities: $read));
 
 		// Cache the result.
 		$this->viewsCache->set(key: $cacheKey, value: $views, ttl: self::CACHE_TTL);

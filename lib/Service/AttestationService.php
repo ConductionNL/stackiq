@@ -26,6 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AttestationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -70,7 +71,7 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Start a round and create its requests.
@@ -88,7 +89,7 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
-	#[\Override]
+	#[Override]
 	public function start(string $scopeSchema, string $organisationId, string $deadline, string $name, string $startedBy): array {
 		$round = [
 			'name'              => $name,
@@ -245,8 +246,8 @@ class AttestationService implements AttestationServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -260,7 +261,7 @@ class AttestationService implements AttestationServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 

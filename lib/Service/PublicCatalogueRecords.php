@@ -24,6 +24,7 @@ use DateTimeImmutable;
 use OCA\Stackiq\Kernel\Contracts\PublicCatalogueRecordsInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IL10N;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -69,7 +70,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 *
 	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
 	 */
-	#[\Override]
+	#[Override]
 	public function entries(): array {
 		$now = new DateTimeImmutable();
 		$modules = array_values(array_filter(
@@ -106,7 +107,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 *
 	 * @spec openspec/changes/portal-public-software-catalogue/specs/portal-contribution/spec.md#requirement-req-port-005-stackiq-offers-the-published-applications-as-a-public-record-list
 	 */
-	#[\Override]
+	#[Override]
 	public function record(string $id): ?array {
 		$module = $this->modules(filter: ['id' => [$id]])[0] ?? null;
 		if ($module === null || $this->isPublished(module: $module, now: new DateTimeImmutable()) === false) {
@@ -285,7 +286,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 */
 	private function search(array $query): array {
 		try {
-			$result = SearchSelection::paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
+			$result = (new SearchSelection())->paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
 		} catch (\Throwable $e) {
 			$this->logger->warning('PublicCatalogueRecords: search failed', ['error' => $e->getMessage()]);
 			return [];

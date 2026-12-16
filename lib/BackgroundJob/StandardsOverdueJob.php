@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\StandardsOverdueRecord;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -69,7 +70,7 @@ class StandardsOverdueJob extends TimedJob {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-bulk-update-card-names-the-overdue-applications-req-fe-314
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		try {
 			$results = $this->preview->bulkSyncModuleStandards();

@@ -50,6 +50,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -110,7 +111,7 @@ class RepointDashboardWidgetId implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-externally-owned-identifiers-stay-frozen
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Re-point dashboards from the renamed concept organisations widget id to the frozen one';
 	}//end getName()
@@ -128,7 +129,7 @@ class RepointDashboardWidgetId implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-externally-owned-identifiers-stay-frozen
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$this->users = 0;
 

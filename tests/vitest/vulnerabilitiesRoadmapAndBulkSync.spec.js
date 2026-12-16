@@ -298,7 +298,7 @@ describe('LifecycleRoadmapView', () => {
 
 	it('loads the four collections and opens a module', async () => {
 		objectStore.fetchSettings = vi.fn()
-		const v = context(LifecycleRoadmapView)
+		const v = context(LifecycleRoadmapView, { $router: { push: vi.fn() } })
 		await LifecycleRoadmapView.mounted.call(v)
 		expect([
 			fetchObjectTypeCollection.mock.calls.map((c) => c[1]),
@@ -310,7 +310,7 @@ describe('LifecycleRoadmapView', () => {
 		v.openModule('')
 		v.openModule('m1')
 		v.onOrgChange()
-		expect(navigationStore.setSelected.mock.calls).toEqual([['moduleversies']])
+		expect(v.$router.push.mock.calls).toEqual([[{ name: 'ModuleDetail', params: { id: 'm1' } }]])
 	})
 })
 

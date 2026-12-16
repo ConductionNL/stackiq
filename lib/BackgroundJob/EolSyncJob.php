@@ -33,6 +33,7 @@ namespace OCA\Stackiq\BackgroundJob;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -82,7 +83,7 @@ class EolSyncJob extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 * @spec                                          openspec/specs/eol-feed-integration/spec.md#requirement-eol-sync-runs-on-a-schedule-with-a-manual-trigger
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		try {
 			$status = $this->eolSyncService->run();

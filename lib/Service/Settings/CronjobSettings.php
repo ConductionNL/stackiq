@@ -24,11 +24,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -67,7 +69,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 * @return array The cronjob configurations indexed by job name
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getCronjobConfig(): array {
 		try {
 			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
@@ -127,7 +129,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-operations-sync-status-and-progress/tasks.md#task-3
 	 */
-	#[\Override]
+	#[Override]
 	public function isCronjobEnabled(string $jobId): bool {
 		$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
 		if (is_array($config) === false || is_array($config[$jobId] ?? null) === false) {
@@ -168,7 +170,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 *             Will be removed in a future version.
 	 * @spec       openspec/specs/settings-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateCronjobConfig(array $data): array {
 		try {
 			// Get existing config.
@@ -306,7 +308,10 @@ class CronjobSettings implements CronjobSettingsInterface {
 
 			// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
 			// asks for every row (findAll() is paged and takes int limit/offset).
-			$organisations = $organisationMapper->findList(query: \OCA\OpenRegister\Db\ListQuery::unbounded());
+			// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
+			$organisations = $organisationMapper->findList(
+				query: new ListQuery(limit: ListQuery::UNBOUNDED)
+			);
 
 			$result = [];
 			foreach ($organisations as $org) {

@@ -44,6 +44,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -97,7 +98,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Migrate Stackiq contacts/organisations to the Nextcloud addressbook';
 	}//end getName()
@@ -111,7 +112,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		(new SystemContactWrites())->run(fn () => $this->migrate(output: $output));
 	}//end run()

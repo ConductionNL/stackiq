@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Service\Stackiq;
 
 use OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
+use Override;
 
 /**
  * Resolves the email address a contact person's account is made for.
@@ -58,8 +59,8 @@ class ContactPersonEmail implements ContactPersonEmailInterface {
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md
 	 */
-	#[\Override]
-	public function of(array $contactData): string {
+	#[Override]
+	public function forContact(array $contactData): string {
 		$linked = $this->linkedContactEmail(contactsUid: $contactData['contactsUid'] ?? null);
 		if ($linked !== '') {
 			return $linked;

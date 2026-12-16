@@ -3,11 +3,12 @@
 /**
  * Stackiq availability day writer.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -79,7 +80,7 @@ class AvailabilityDayWriter {
 		}
 
 		$events = $this->rows(schema: self::EVENT, filters: ['environment' => $environment, 'type' => 'incident']);
-		$day    = AvailabilityRollup::day(closed: $closed, incidents: $events) + ['environment' => $environment];
+		$day    = (new AvailabilityRollup())->day(closed: $closed, incidents: $events) + ['environment' => $environment];
 		if ($client !== null && $client !== '') {
 			$day['client'] = $client;
 		}
@@ -118,7 +119,7 @@ class AvailabilityDayWriter {
 		$written = 0;
 		foreach ($this->entities(schema: self::CHECK, filters: ['service' => IncidentTransition::SERVICE]) as $entity) {
 			$check  = (array) ($entity->getObject() ?? []);
-			$closed = AvailabilityRollup::stale(check: $check, today: $today);
+			$closed = (new AvailabilityRollup())->stale(check: $check, today: $today);
 			$env    = ($check['environment'] ?? null);
 			if ($closed === null || is_string($env) === false || $env === '') {
 				continue;

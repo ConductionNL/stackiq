@@ -70,6 +70,8 @@ class EntryConfirmationController extends Controller {
 	 * @return JSONResponse `{lastConfirmedAt}`, or the refusal: 401 without a session, 403 without the update right,
 	 *                      404 for an entry the user cannot read.
 	 *
+	 * @no-admin-idor-exempt EntryConfirmationService::confirm() refuses with 403 without the update right and 404 for an entry the
+	 *      user cannot read; the controller adds the 401 for no session.
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-002-a-user-confirms-an-entry-is-current-and-its-freshness-resets
 	 */
 	#[NoAdminRequired]

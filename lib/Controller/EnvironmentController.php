@@ -3,11 +3,12 @@
 /**
  * Stackiq environment controller.
  *
- * @category Controller
- * @package  OCA\Stackiq\Controller
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Controller
+ * @package   OCA\Stackiq\Controller
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -101,6 +102,8 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse The count.
 	 *
+	 * @no-admin-idor-exempt The count is read with the caller's rights, so outside the environment staff groups both numbers are 0;
+	 *      no per-object id from the request is read.
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
@@ -123,6 +126,8 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse {created, skipped}, 400 for incomplete input, 403 without the right to create windows, 500 when a write failed.
 	 *
+	 * @no-admin-idor-exempt Written with the caller's rights: creating a window without the right raises NotAuthorizedException,
+	 *      mapped to 403 here, so only the environment staff groups can plan.
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	#[NoAdminRequired]
@@ -155,6 +160,7 @@ class EnvironmentController extends Controller {
 	 *
 	 * @return JSONResponse {environment, checks, availability, backups}, 400 for a bad period, 404 when not readable.
 	 *
+	 * @no-admin-idor-exempt The environment is read with the caller's rights; one the caller cannot read returns 404.
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	#[NoAdminRequired]

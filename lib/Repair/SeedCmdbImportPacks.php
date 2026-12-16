@@ -38,6 +38,7 @@ use OCA\Stackiq\Kernel\Contracts\CmdbImportPackStoreInterface;
 use OCA\Stackiq\Kernel\Contracts\CmdbImportProfileInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -70,7 +71,7 @@ class SeedCmdbImportPacks implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-2
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Seed the CMDB import mapping packs into OpenRegister';
 	}//end getName()
@@ -84,7 +85,7 @@ class SeedCmdbImportPacks implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-2
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->store->isAvailable() === false) {
 			$output->info('OpenRegister migration pack store not available; CMDB import packs not seeded');

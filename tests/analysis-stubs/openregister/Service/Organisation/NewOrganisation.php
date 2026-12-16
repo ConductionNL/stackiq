@@ -24,7 +24,7 @@ namespace OCA\OpenRegister\Service\Organisation;
  * The name, description and optional UUID of an organisation to create
  * ({@see \OCA\OpenRegister\Service\OrganisationService::createOrganisation()}).
  *
- * @spec openspec/specs/saas-multi-tenant/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class NewOrganisation {
 	/**

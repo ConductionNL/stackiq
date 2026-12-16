@@ -45,6 +45,7 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -189,7 +190,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 */
 	private function contactPersonEmailOf(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -542,7 +543,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$this->contactPersonHandler->addUserToOrganizationEntity(
 				contactPersonObject: $contactPersonObject,
 				username: $user->getUID(),
-				organizationUuidOverride: $organizationId
+				orgUuidOverride: $organizationId
 			);
 
 			// Update the contactpersoon object with the username.
@@ -1657,7 +1658,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
 	 * @spec                                          openspec/specs/contactpersonen-api/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getMe(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);

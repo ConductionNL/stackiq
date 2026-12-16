@@ -3,11 +3,12 @@
 /**
  * Stackiq environment event writer.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -132,7 +133,7 @@ class EnvironmentEventWriter {
 		}
 
 		$modules = $this->modulesByAppId();
-		$linked  = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: $modules);
+		$linked  = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules);
 		if ($linked === $apps) {
 			return false;
 		}

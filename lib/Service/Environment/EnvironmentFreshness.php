@@ -3,11 +3,12 @@
 /**
  * Stackiq environment freshness.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -60,7 +61,7 @@ class EnvironmentFreshness {
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 	 */
-	public static function stamp(array $row, string $source, DateTimeImmutable $now): array {
+	public function stamp(array $row, string $source, DateTimeImmutable $now): array {
 		$row['lastReportedAt'] = $now->format(DateTimeInterface::ATOM);
 		$row['reportSource']   = $source;
 
@@ -77,7 +78,7 @@ class EnvironmentFreshness {
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 	 */
-	public static function sourceOf(array $environment): ?string {
+	public function sourceOf(array $environment): ?string {
 		$reported = ($environment['reportSource'] ?? null);
 		if (is_string($reported) === true && isset(self::LIMITS[$reported]) === true) {
 			return $reported;
@@ -104,7 +105,7 @@ class EnvironmentFreshness {
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 	 */
-	public static function read(?string $lastReportedAt, ?string $source, DateTimeImmutable $now): array {
+	public function read(?string $lastReportedAt, ?string $source, DateTimeImmutable $now): array {
 		$limit = null;
 		if ($source !== null && isset(self::LIMITS[$source]) === true) {
 			$limit = self::LIMITS[$source];
@@ -115,7 +116,7 @@ class EnvironmentFreshness {
 			return $read;
 		}
 
-		$time = self::time(value: $lastReportedAt);
+		$time = $this->time(value: $lastReportedAt);
 		if ($time === null) {
 			$read['stale'] = true;
 			return $read;
@@ -136,13 +137,13 @@ class EnvironmentFreshness {
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 	 */
-	public static function ofEnvironment(array $environment, DateTimeImmutable $now): array {
+	public function ofEnvironment(array $environment, DateTimeImmutable $now): array {
 		$last = ($environment['lastReportedAt'] ?? null);
 		if (is_string($last) === false) {
 			$last = null;
 		}
 
-		return self::read(lastReportedAt: $last, source: self::sourceOf(environment: $environment), now: $now);
+		return $this->read(lastReportedAt: $last, source: $this->sourceOf(environment: $environment), now: $now);
 	}//end ofEnvironment()
 
 	/**
@@ -152,7 +153,7 @@ class EnvironmentFreshness {
 	 *
 	 * @return DateTimeImmutable|null
 	 */
-	private static function time(mixed $value): ?DateTimeImmutable {
+	private function time(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || $value === '') {
 			return null;
 		}

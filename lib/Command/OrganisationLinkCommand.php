@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Command;
 
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -89,7 +90,7 @@ class OrganisationLinkCommand extends Command {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('stackiq:organisation:link')
 			->setDescription('Link an organisatie to an existing OpenRegister organisation.')
@@ -108,7 +109,7 @@ class OrganisationLinkCommand extends Command {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		try {
 			$outcome = $this->linkOutcome(input: $input, output: $output);

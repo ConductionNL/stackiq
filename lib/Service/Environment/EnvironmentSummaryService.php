@@ -3,11 +3,12 @@
 /**
  * Stackiq environment summary service.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -184,7 +185,7 @@ class EnvironmentSummaryService {
 			}
 
 			$hosted++;
-			if (EnvironmentFreshness::ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
+			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
 				$stale++;
 			}
 
@@ -475,7 +476,7 @@ class EnvironmentSummaryService {
 	private function list(string $schema, array $filters): array {
 		$service = $this->container->get(ObjectServiceInterface::class);
 		$found   = $service->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $service, register: self::REGISTER, schema: $schema),
+			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: $schema),
 			filters: $filters + ['_limit' => self::LIMIT],
 			_rbac: true,
 			_multitenancy: false

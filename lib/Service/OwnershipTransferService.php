@@ -41,6 +41,7 @@ use OCA\Stackiq\Kernel\Contracts\OwnershipTransferServiceInterface;
 use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,7 +87,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-003-the-dry-run-shows-what-moves-and-what-stays-behind
 	 */
-	#[\Override]
+	#[Override]
 	public function plan(array $objects, string $source, string $target): array {
 		$targetKnown = $source !== $target && $this->find(schema: 'organization', id: $target) !== null;
 
@@ -119,7 +120,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	#[\Override]
+	#[Override]
 	public function execute(array $objects, string $source, string $target): array {
 		$plan = $this->plan(objects: $objects, source: $source, target: $target);
 		$moved = 0;
@@ -167,7 +168,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$self['organisation'] = $target;
 		$data['@self'] = $self;
 
-		$field = OwnershipMap::owningFieldOf(schema: $schema);
+		$field = (new OwnershipMap())->owningFieldOf(schema: $schema);
 		if ($field !== null && self::isOwnedField(value: ($data[$field] ?? null), source: $source) === true) {
 			$data[$field] = $target;
 		}
@@ -193,7 +194,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$id = trim((string) ($object['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, OwnershipMap::movableSchemas(), true) === false || $id === '') {
+		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
 			$item['reason'] = 'This kind of entry cannot move between organisations';
 			return $item;
 		}
@@ -271,7 +272,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return string|null
 	 */
 	private function ownerOf(object $entity): ?string {
-		if (OwnershipMap::hasOrganisationAccessor(entity: $entity) === false) {
+		if ((new OwnershipMap())->hasOrganisationAccessor(entity: $entity) === false) {
 			return null;
 		}
 

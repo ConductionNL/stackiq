@@ -37,6 +37,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Throwable;
 
 /**
@@ -89,7 +90,7 @@ class RescoreDataQuality implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-001-every-application-and-usage-carries-a-data-quality-score-from-a-declared-rule-set
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Give every application and usage a data quality score';
 	}//end getName()
@@ -103,7 +104,7 @@ class RescoreDataQuality implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-001-every-application-and-usage-carries-a-data-quality-score-from-a-declared-rule-set
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;

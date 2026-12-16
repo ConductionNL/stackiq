@@ -126,6 +126,11 @@
               "instance",
               "self-hosted"
             ],
+            "x-enum-labels": {
+              "platform": "Platform",
+              "instance": "Instance",
+              "self-hosted": "Self-hosted"
+            },
             "table": {
               "default": true
             }
@@ -274,6 +279,12 @@
               "suspended",
               "retired"
             ],
+            "x-enum-labels": {
+              "planned": "Planned",
+              "active": "Active",
+              "suspended": "Suspended",
+              "retired": "Retired"
+            },
             "default": "active",
             "table": {
               "default": true

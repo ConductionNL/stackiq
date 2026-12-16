@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use DateTimeZone;
 use DomainException;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -29,6 +30,7 @@ use OCA\Stackiq\Kernel\Contracts\AttestationAnswerServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OutOfBoundsException;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -104,7 +106,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Confirm a request: the entry's lastConfirmedAt is now and the request reads confirmed.
@@ -120,7 +122,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function confirm(string $requestId, string $uid): array {
 		$this->objectService();
 		$request = $this->findRequest(requestId: $requestId);
@@ -158,7 +160,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function markCorrected(string $entrySchema, string $entryId, string $uid): int {
 		if ($uid === '' || $entryId === '' || array_key_exists($entrySchema, AttestationService::SCOPES) === false) {
 			return 0;
@@ -189,7 +191,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function markOverdue(): int {
 		$this->objectService();
 		$today  = $this->time->now()->format('Y-m-d');
@@ -202,7 +204,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			}
 
 			$request['status'] = 'overdue';
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
+			$this->store(type: 'attestationRequest', object: $request, uuid: $id);
 			$rounds[(string) ($request['round'] ?? '')] = true;
 			$moved++;
 		}
@@ -221,7 +223,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
-	#[\Override]
+	#[Override]
 	public function isChangedByHand(array $before, array $after): bool {
 		return self::changedByHand(before: $before, after: $after);
 	}//end isChangedByHand()
@@ -279,7 +281,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 
 			$request['status']      = 'corrected';
 			$request['respondedAt'] = $now;
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
+			$this->store(type: 'attestationRequest', object: $request, uuid: $id);
 			$rounds[(string) ($request['round'] ?? '')] = true;
 			$marked++;
 		}
@@ -383,7 +385,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			}
 
 			$data['answeredCount'] = $answered;
-			$this->save(type: 'attestationRound', object: $data, uuid: $roundId);
+			$this->store(type: 'attestationRound', object: $data, uuid: $roundId);
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttestationAnswerService] could not recount round ' . $roundId . ': ' . $e->getMessage());
 		}//end try
@@ -493,16 +495,47 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function save(string $type, array $object, string $uuid): array {
-		[$register, $schema] = $this->location(type: $type);
 		$saved = $this->objectService()->saveObject(
 			object: $object,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid),
+			options: $this->saveOptions(type: $type, uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		return ['id' => $uuid] + (array) $saved->getObject();
 	}//end save()
+
+	/**
+	 * Save one object without RBAC, for a caller that does not need it back.
+	 *
+	 * @param string               $type   The object type.
+	 * @param array<string, mixed> $object The object.
+	 * @param string               $uuid   Its id.
+	 *
+	 * @return void
+	 */
+	private function store(string $type, array $object, string $uuid): void {
+		$this->objectService()->saveObject(
+			object: $object,
+			options: $this->saveOptions(type: $type, uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end store()
+
+	/**
+	 * The save options for one object of a type: its register, schema and id.
+	 *
+	 * @param string $type The object type.
+	 * @param string $uuid Its id.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptions(string $type, string $uuid): ObjectSaveOptions {
+		[$register, $schema] = $this->location(type: $type);
+
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid);
+	}//end saveOptions()
 
 	/**
 	 * OpenRegister's ObjectService, resolved once.
@@ -512,8 +545,8 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -526,7 +559,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 
@@ -536,7 +569,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @return string
 	 */
 	private function now(): string {
-		return $this->time->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+		return $this->time->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 	}//end now()
 
 	/**

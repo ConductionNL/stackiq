@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleVersionServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,7 +75,7 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-9-5
 	 */
-	#[\Override]
+	#[Override]
 	public function ensureDefaultVersion(object $moduleObject): void {
 		$moduleUuid = $moduleObject->getUuid();
 

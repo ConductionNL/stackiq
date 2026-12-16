@@ -25,6 +25,7 @@ use OCP\IConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use Override;
 
 /**
  * The organisation check every organisation-scoped report shares.
@@ -60,7 +61,7 @@ class OrganisationReportAccess implements OrganisationReportAccessInterface {
 	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-report-and-csv-export-are-scoped-to-the-requesters-authorised-organisations
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
 	 */
-	#[\Override]
+	#[Override]
 	public function mayRead(IUser $user, string $organisationUuid): bool {
 		$groupNames = array_map(
 			static fn (IGroup $group): string => $group->getGID(),

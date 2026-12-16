@@ -192,12 +192,12 @@ interface SettingsServiceInterface extends RegisterConfigReaderInterface {
 	/**
 	 * Initializes the app with all required components
 	 *
-	 * @param string|null $minOpenRegisterVersion Minimum required OpenRegister version
+	 * @param string|null $minOrVersion Minimum required OpenRegister version
 	 *
 	 * @return array The initialization results
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	public function initialize(?string $minOpenRegisterVersion = self::MIN_OPENREGISTER_VERSION): array;
+	public function initialize(?string $minOrVersion = self::MIN_OPENREGISTER_VERSION): array;
 
 	/**
 	 * Checks if all required object types are configured

@@ -37,6 +37,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -396,7 +397,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					_multitenancy: false
 				);
 
-				$this->ensureOrganisationEntity(organisationObject: $object, run: ['stats' => &$stats, 'sendEmails' => false]);
+				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
 				$stats['organizationsProcessed']++;
 			} catch (\Exception $e) {
 				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
@@ -1482,7 +1483,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function linkOrganisationEntity(string $organisatieUuid, string $entityUuid): string {
 		$run     = $this->linkRun(organisatieUuid: $organisatieUuid);
 		$outcome = $this->linkRefusal(run: $run, uuids: [$organisatieUuid, $entityUuid]);
@@ -1519,7 +1520,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function checkOrganisationLink(string $organisatieUuid, string $entityUuid): ?string {
 		return $this->linkRefusal(
 			run: $this->linkRun(organisatieUuid: $organisatieUuid),
@@ -2602,7 +2603,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Processing results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function processSpecificOrganization($organizationObject): array {
 		$startTime = microtime(true);
 		$stats = [
@@ -4143,7 +4144,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Comprehensive synchronization results
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
 		$allResults = [
@@ -4170,7 +4171,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'manual');
+		$progress = $this->startProgress(trigger: 'manual');
 
 		for ($round = 1; $round <= $maxRounds; $round++) {
 			$roundStartTime = time();
@@ -4245,7 +4246,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results with detailed logging information
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performScheduledSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4262,7 +4263,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'scheduled');
+		$progress = $this->startProgress(trigger: 'scheduled');
 
 		try {
 			// Perform optimized batch synchronization.
@@ -4355,7 +4356,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Synchronization results formatted for API response
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function performManualSync(int $minutesBack = 0): array {
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
@@ -4371,7 +4372,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$progress = SyncProgress::start(container: $this->container, trigger: 'manual');
+		$progress = $this->startProgress(trigger: 'manual');
 
 		try {
 			$progress->phase(phase: 'processing_organizations');
@@ -4434,7 +4435,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Status information with error handling.
 	 * @spec   openspec/specs/organization-sync/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function getSyncStatusWithErrorHandling(int $minutesBack = 10): array {
 		try {
 			$status = $this->getSyncStatus(minutesBack: $minutesBack);
@@ -4729,4 +4730,27 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		return $organizationUuid;
 
 	}//end ownerOrganisation()
+
+	/**
+	 * Start a sync run reported to the container's progress tracker, when it has one.
+	 *
+	 * @param string $trigger `scheduled` or `manual`.
+	 *
+	 * @return SyncProgress The started run.
+	 *
+	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-002-the-organisation-sync-shall-report-its-progress-and-keep-the-result-of-its-last-run
+	 */
+	private function startProgress(string $trigger): SyncProgress {
+		$tracker = null;
+		try {
+			$candidate = $this->container->get(ProgressTracker::class);
+			if ($candidate instanceof ProgressTracker) {
+				$tracker = $candidate;
+			}
+		} catch (\Throwable) {
+			$tracker = null;
+		}
+
+		return (new SyncProgress(tracker: $tracker, trigger: $trigger))->begin();
+	}//end startProgress()
 }//end class

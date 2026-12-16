@@ -76,7 +76,7 @@ async function openWizard(page: Page, route: string): Promise<Locator> {
 async function pick(dialog: Locator, key: string, name: string): Promise<void> {
 	const select = dialog.getByTestId(`entry-wizard-relation-${key}`)
 	await select.locator('input').first().fill(name)
-	await dialog.page().getByRole('option', { name }).first().click()
+	await dialog.page().locator('.vs__dropdown-option', { hasText: name }).first().click()
 }
 
 test.beforeAll(async () => {
@@ -117,6 +117,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
+// @e2e guided-entry-wizard::a-missing-required-field-keeps-the-step-open
 test('a required field left empty keeps the step open and names it', async ({
 	page,
 }) => {
@@ -125,10 +126,11 @@ test('a required field left empty keeps the step open and names it', async ({
 	await dialog.getByRole('button', { name: 'Next' }).click()
 
 	await expect(dialog.getByTestId('entry-wizard-details')).toBeVisible()
-	await expect(dialog).toContainText('Name')
+	await expect(dialog).toContainText('Name is required.')
 	await expect(dialog.getByTestId('entry-wizard-summary')).toHaveCount(0)
 })
 
+// @e2e guided-entry-wizard::a-supplier-adds-an-application-step-by-step
 test('a new application goes through details, related records and the summary, then opens', async ({
 	page,
 }) => {
@@ -137,8 +139,6 @@ test('a new application goes through details, related records and the summary, t
 
 	await dialog
 		.getByTestId('entry-wizard-field-name')
-		.locator('input')
-		.first()
 		.fill(name)
 	await dialog.getByRole('button', { name: 'Next' }).click()
 	await expect(dialog.getByTestId('entry-wizard-related')).toBeVisible()
@@ -152,6 +152,7 @@ test('a new application goes through details, related records and the summary, t
 	expect(rows.filter((row) => nameOf(row) === name)).toHaveLength(1)
 })
 
+// @e2e guided-entry-wizard::a-connection-is-added-with-both-applications
 test('a new connection links the two applications chosen in the wizard', async ({
 	page,
 }) => {
@@ -160,9 +161,10 @@ test('a new connection links the two applications chosen in the wizard', async (
 
 	await dialog
 		.getByTestId('entry-wizard-field-name')
-		.locator('input')
-		.first()
 		.fill(name)
+	// The connection schema requires the direction; the wizard refuses Next without it.
+	await dialog.getByTestId('entry-wizard-field-dataExchangeDirection').click()
+	await page.getByRole('option', { name: 'AtoB', exact: true }).click()
 	await dialog.getByRole('button', { name: 'Next' }).click()
 	await expect(dialog.getByTestId('entry-wizard-related')).toBeVisible()
 	await pick(dialog, 'moduleA', appX)

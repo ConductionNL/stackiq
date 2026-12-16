@@ -3,11 +3,12 @@
 /**
  * Stackiq environment module linker.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -31,7 +32,7 @@ class EnvironmentModuleLinker {
 	 *
 	 * @return array<int, mixed> The apps.
 	 */
-	public static function link(array $apps, array $modulesByAppId): array {
+	public function link(array $apps, array $modulesByAppId): array {
 		foreach ($apps as $index => $app) {
 			if (is_array($app) === false || is_string($app['appId'] ?? null) === false) {
 				continue;

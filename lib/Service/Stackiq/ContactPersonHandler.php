@@ -38,6 +38,7 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -128,7 +129,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function contactPersonEmail(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -263,7 +264,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return string|null Null if valid, error message if invalid.
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function validateEmailForUsername(string $email): ?string {
 		if (empty($email) === true) {
 			return 'No email address found on the contact person.';
@@ -323,7 +324,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
 	 * @spec                                        openspec/specs/sc-handlers/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function createUserAccount(object $contactPersonObject, bool $isFirstContact = false): ?\OCP\IUser {
 		$startTime = microtime(true);
 
@@ -892,7 +893,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function updateUserGroupsFromContactData(\OCP\IUser $user, array $contactData): void {
 		try {
 			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
@@ -1855,7 +1856,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$this->addUserToOrganizationEntity(
 					contactPersonObject: $contactPersonObject,
 					username: $username,
-					organizationUuidOverride: $organizationUuid
+					orgUuidOverride: $organizationUuid
 				);
 
 				$this->_logger->info(
@@ -2324,22 +2325,22 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @param object $contactPersonObject The contactpersoon object
 	 * @param string $username The username to add
-	 * @param string|null $organizationUuidOverride Optional organization UUID to use instead of extracting from object
-	 *                                              (useful when organisatie field was removed from object data)
+	 * @param string|null $orgUuidOverride Optional organization UUID to use instead of extracting from object
+	 *                                     (useful when organisatie field was removed from object data)
 	 *
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function addUserToOrganizationEntity(
 		object $contactPersonObject,
 		string $username,
-		?string $organizationUuidOverride = null,
+		?string $orgUuidOverride = null,
 	): void {
 		try {
 			$objectData = $contactPersonObject->getObject();
 			// Use override if provided (useful when organisatie field was removed from object).
-			$organizationUuid = $organizationUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
+			$organizationUuid = $orgUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
 
 			if (empty($organizationUuid) === true) {
 				$this->_logger->warning(

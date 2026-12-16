@@ -44,6 +44,7 @@ use OCA\Stackiq\BackgroundJob\ModuleVersionPublicationJob;
 use OCA\Stackiq\Kernel\Contracts\ModuleVersionPublicationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\BackgroundJob\IJobList;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -122,7 +123,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
-	#[\Override]
+	#[Override]
 	public function objectSaved(ObjectEntityInterface $object, ?ObjectEntityInterface $previous = null): int {
 		$schema = (string) $object->getSchema();
 		if ($schema === (string) $this->settingsService->getSchemaIdForObjectType('module')) {
@@ -164,7 +165,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
-	#[\Override]
+	#[Override]
 	public function objectDeleted(ObjectEntityInterface $object): int {
 		if ((string) $object->getSchema() !== (string) $this->settingsService->getSchemaIdForObjectType('module')) {
 			return 0;
@@ -198,7 +199,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
-	#[\Override]
+	#[Override]
 	public function clearVersions(string $moduleUuid): array {
 		return $this->copyOntoVersions(moduleUuid: $moduleUuid, mirror: self::mirrorOf(module: []));
 	}//end clearVersions()
@@ -212,7 +213,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
-	#[\Override]
+	#[Override]
 	public function backfillModule(ObjectEntityInterface $module): array {
 		return $this->copyOntoVersions(moduleUuid: (string) $module->getUuid(), mirror: self::mirrorOf(module: (array) $module->getObject()));
 	}//end backfillModule()

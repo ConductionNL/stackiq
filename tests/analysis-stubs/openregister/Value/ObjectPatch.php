@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
  * @deprecated Use \OCA\OpenRegister\Contract\ObjectPatch, the published contract (task 7.2).
  *             This name keeps every construction, instanceof and type hint working.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
  */
 final class ObjectPatch extends \OCA\OpenRegister\Contract\ObjectPatch {
 }//end class

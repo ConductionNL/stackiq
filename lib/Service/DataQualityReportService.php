@@ -25,6 +25,7 @@ use Exception;
 use OCA\Stackiq\Kernel\Contracts\DataQualityReportServiceInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,7 +75,7 @@ class DataQualityReportService implements DataQualityReportServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
 	 */
-	#[\Override]
+	#[Override]
 	public function build(string $organisationUuid): array {
 		$usageSource = $this->usageSource();
 		$page        = $this->organisationUsages(organisationUuid: $organisationUuid, usageSource: $usageSource);

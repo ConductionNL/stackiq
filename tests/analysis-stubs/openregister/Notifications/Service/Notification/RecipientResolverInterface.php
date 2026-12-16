@@ -43,11 +43,14 @@ interface RecipientResolverInterface {
 	 * Resolve the recipient uids for a notification dispatch.
 	 *
 	 * @param ObjectEntity $object The object the event happened on.
-	 * @param array<string, mixed> $context Trigger-specific extras (action, from, to, aggregation, ...).
+	 * @param array $context Trigger-specific extras (action, from, to, aggregation, ...).
+	 *                      Stub only: psalm reads a stub's docblock types as signature
+	 *                      types, so `array<string, mixed>` (openregister's docblock) would
+	 *                      make every implementer's native `array` a MethodSignatureMismatch.
 	 *
 	 * @return array<int, string> List of Nextcloud uids.
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-bw-svc-mid1/tasks.md#task-11
+	 * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
 	 */
 	public function resolve(ObjectEntity $object, array $context): array;
 }//end interface

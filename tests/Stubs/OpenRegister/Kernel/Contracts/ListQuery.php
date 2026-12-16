@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Test stub for OCA\OpenRegister\Db\ListQuery.
+ * Test stub for OCA\OpenRegister\Kernel\Contracts\ListQuery (it moved there from Db in openregister 712e156d).
  *
  * Mirrors the constructor and the unbounded() factory of OpenRegister's list
  * query value object, so tests can assert what a mapper is asked for.
@@ -9,12 +9,12 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @category Test
- * @package  OCA\Stackiq\Tests\Stubs\Db
+ * @package  OCA\Stackiq\Tests\Stubs\OpenRegister\Kernel\Contracts
  */
 
 declare(strict_types=1);
 
-namespace OCA\OpenRegister\Db;
+namespace OCA\OpenRegister\Kernel\Contracts;
 
 /**
  * Stub of one page (limit, offset, filters, sort, search) of a list query.
