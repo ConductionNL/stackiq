@@ -112,6 +112,16 @@ class ViewImageService {
 	];
 
 	/**
+	 * Constructor.
+	 *
+	 * @param ViewGeometry $geometry Where lines meet the boxes they connect.
+	 */
+	public function __construct(
+		private readonly ViewGeometry $geometry = new ViewGeometry(),
+	) {
+	}//end __construct()
+
+	/**
 	 * Draw a view as SVG.
 	 *
 	 * @param array<string, mixed>   $view The view: `name`, `nodes` and `viewRelationships`
@@ -350,13 +360,13 @@ class ViewImageService {
 		}
 
 		$bends = $this->bendpointsOf(connection: $connection);
-		$first = ($bends[0] ?? $this->centre(box: $target));
-		$last = ($bends[(count($bends) - 1)] ?? $this->centre(box: $source));
+		$first = ($bends[0] ?? $this->geometry->centre(box: $target));
+		$last = ($bends[(count($bends) - 1)] ?? $this->geometry->centre(box: $source));
 
 		$points = array_merge(
-			[$this->edgePoint(box: $source, toward: $first)],
+			[$this->geometry->edgePoint(box: $source, toward: $first)],
 			$bends,
-			[$this->edgePoint(box: $target, toward: $last)]
+			[$this->geometry->edgePoint(box: $target, toward: $last)]
 		);
 
 		$style = $this->relationStyle(type: (string)($connection['type'] ?? ''));
@@ -413,49 +423,6 @@ class ViewImageService {
 
 		return $points;
 	}//end bendpointsOf()
-
-	/**
-	 * The centre of a box.
-	 *
-	 * @param array<string, mixed> $box The node.
-	 *
-	 * @return array{0: float, 1: float}
-	 */
-	private function centre(array $box): array {
-		return [($box['x'] + ($box['width'] / 2)), ($box['y'] + ($box['height'] / 2))];
-	}//end centre()
-
-	/**
-	 * Where the line from a box's centre toward a point leaves the box.
-	 *
-	 * @param array<string, mixed>      $box    The node.
-	 * @param array{0: float, 1: float} $toward The point the line heads for.
-	 *
-	 * @return array{0: float, 1: float}
-	 */
-	private function edgePoint(array $box, array $toward): array {
-		[$cx, $cy] = $this->centre(box: $box);
-		$deltaX = ($toward[0] - $cx);
-		$deltaY = ($toward[1] - $cy);
-		if ($deltaX === 0.0 && $deltaY === 0.0) {
-			return [$cx, $cy];
-		}
-
-		$halfWidth = ($box['width'] / 2);
-		$halfHeight = ($box['height'] / 2);
-		$scaleX = INF;
-		if ($deltaX !== 0.0) {
-			$scaleX = ($halfWidth / abs($deltaX));
-		}
-
-		$scaleY = INF;
-		if ($deltaY !== 0.0) {
-			$scaleY = ($halfHeight / abs($deltaY));
-		}
-
-		$scale = min($scaleX, $scaleY, 1.0);
-		return [($cx + ($deltaX * $scale)), ($cy + ($deltaY * $scale))];
-	}//end edgePoint()
 
 	/**
 	 * The arrowhead and tail markers, drawn inline.
