@@ -61,6 +61,8 @@ class ReleasePlanService {
 	 * @param string $release The release, for example 2026.12.
 	 *
 	 * @return array{release: string, planned: int, total: int} The count.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function plan(string $release): array {
 		$environments = $this->list(schema: 'environment', filters: ['status' => 'active']);
@@ -79,6 +81,8 @@ class ReleasePlanService {
 	 * @return array{created: list<string>, skipped: list<string>} New window ids, and the environments that already had one.
 	 *
 	 * @throws InvalidArgumentException When the input is incomplete.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function planFor(string $release, mixed $environments, array $window): array {
 		if (trim($release) === '' || is_array($environments) === false || $environments === []) {
@@ -120,6 +124,8 @@ class ReleasePlanService {
 	 * @param string                     $release      The release.
 	 *
 	 * @return array{planned: int, total: int} The count.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public static function count(array $environments, array $windows, string $release): array {
 		$hosted = [];
@@ -142,6 +148,8 @@ class ReleasePlanService {
 	 * @param string                     $release The release.
 	 *
 	 * @return list<string> Environment ids.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public static function environmentsWithWindow(array $windows, string $release): array {
 		$ids = [];

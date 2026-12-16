@@ -929,6 +929,8 @@ export default {
 		/**
 		 * @param {string} status The status value.
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
 		 */
 		statusLabel(status) {
 			return (
