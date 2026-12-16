@@ -394,7 +394,7 @@ class PortalContributionProviderTest extends TestCase {
 	 * (same page ids), and one environment opens on its own record page with
 	 * the host as heading, out of the menu.
 	 *
-	 * @spec openspec/changes/client-environment-record-page/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
 	 *
 	 * @return void
 	 */
