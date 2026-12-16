@@ -22,8 +22,9 @@ import { APP_MAIN, gotoAppRoute } from './_helpers.ts'
 
 const orgName = `Portfolio ${RUN_ID.slice(-4)}`
 const day = 24 * 60 * 60 * 1000
-const isoDay = (offset: number): string =>
-	new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+function isoDay(offset: number): string {
+	return new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+}
 const appName = (suffix: string): string => `${RUN_ID} ${suffix}`
 
 let api: APIRequestContext
