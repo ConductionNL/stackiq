@@ -10,6 +10,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
 permissions:
@@ -17,6 +18,7 @@ permissions:
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # Permission CEILING for the called workflow, not a grant: the callee's
     # deploy job declares `contents: write` (gh-pages push) and its fallback
     # image job `packages: write` (GHCR). A ceiling below what the callee

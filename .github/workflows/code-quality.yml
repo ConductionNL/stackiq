@@ -68,6 +68,7 @@ on:
       - main
       - 'stable*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   # Same family of defect as the missing `push:` above, one step further along:
   # there was no way to run this workflow ON PURPOSE either.
@@ -99,7 +100,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && (github.event_name != 'pull_request' || github.head_ref != 'development')
     # Permission CEILING for the called quality pipeline, NOT a grant. Copied
     # verbatim from openconnector, where this exact block is live on `development`
     # with all ~30 quality jobs green, so it is a measured ceiling, not a guess.
