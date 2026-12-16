@@ -141,6 +141,43 @@ test('the application page lists the connection from it and the connection to it
 	await expect(page).toHaveURL(new RegExp(`/koppelingen/${ids.file}`))
 })
 
+// @e2e catalogue-connection-pages::a-connection-lists-in-the-direction-it-was-given
+test('a connection is listed under the application it starts at, not the one it ends at', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, `/modules/${ids.x}`)
+	await dismissSupportDialog(page)
+	const outgoing = page.getByText('Connections from this application').first()
+	await page.mouse.move(800, 450)
+	await expect
+		.poll(async () => {
+			await page.mouse.wheel(0, 800)
+			return await outgoing.count()
+		}, { timeout: 30000 })
+		.toBeGreaterThan(0)
+	await expect(page.getByText('Connections to this application').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(fileName).first()).toBeVisible()
+	// Read the page top to bottom: the connection X starts sits between the two
+	// headings, the connection that ends at X comes after the second heading
+	// (the page lists the other application, the type and the status per row).
+	const text = await page.locator('body').innerText()
+	const from = text.indexOf('Connections from this application')
+	const to = text.indexOf('Connections to this application')
+	expect(from, 'the "from" heading is on the page').toBeGreaterThanOrEqual(0)
+	expect(to, 'the "to" heading comes after it').toBeGreaterThan(from)
+	const between = text.slice(from, to)
+	const after = text.slice(to, text.indexOf('AI systems', to))
+	// "To application" rows of the first list and "From application" rows of the
+	// second carry the other end, its type and status.
+	expect(between).toContain('application Y')
+	expect(between).toContain('api\tin development')
+	expect(between).not.toContain('file transfer')
+	expect(after).toContain('From application')
+	expect(after).toContain('application Y\tfile transfer\tin use')
+	expect(after).not.toContain('api\tin development')
+})
+
 // @e2e catalogue-connection-pages::a-supplier-releases-a-connection-from-its-detail-page
 test('a connection in development can be released from its page', async ({
 	page,
