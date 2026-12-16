@@ -260,6 +260,7 @@ export default {
 		EntryWizardAction: defineAsyncComponent(
 			() => import('../components/entryWizard/EntryWizardAction.vue'),
 		),
+
 		LegacyCatalogueImportModal,
 		SaveFacetViewModal,
 		NcButton,
@@ -475,6 +476,7 @@ export default {
 					disabled: !this.facetStore.hasActiveFilterOrSearchFor(
 						this.schema,
 					),
+
 					handler: () => {
 						this.showSaveViewModal = true
 					},
