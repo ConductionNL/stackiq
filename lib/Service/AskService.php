@@ -226,13 +226,7 @@ class AskService implements AskServiceInterface {
 	 */
 	private function entry(string $ref, string $type, array $row): array {
 		$id    = (string)($row['id'] ?? $row['uuid'] ?? ($row['@self']['id'] ?? ''));
-		$title = '';
-		foreach (['name', 'title', 'contractNumber'] as $field) {
-			if (is_scalar($row[$field] ?? null) === true && (string)$row[$field] !== '') {
-				$title = (string)$row[$field];
-				break;
-			}
-		}
+		$title = $this->titleOf(row: $row);
 
 		$summary = [];
 		foreach (self::SCHEMAS[$type]['fields'] as $field) {
@@ -261,6 +255,23 @@ class AskService implements AskServiceInterface {
 			'url' => $url,
 		];
 	}//end entry()
+
+	/**
+	 * The first non-empty display field of an object, or '' when it has none.
+	 *
+	 * @param array<string, mixed> $row The object.
+	 *
+	 * @return string
+	 */
+	private function titleOf(array $row): string {
+		foreach (['name', 'title', 'contractNumber'] as $field) {
+			if (is_scalar($row[$field] ?? null) === true && (string)$row[$field] !== '') {
+				return (string)$row[$field];
+			}
+		}
+
+		return '';
+	}//end titleOf()
 
 	/**
 	 * The entries whose ref the reply cites.

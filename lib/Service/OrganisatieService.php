@@ -143,25 +143,13 @@ class OrganisatieService {
 			organisationService: $organisationService,
 			creation: new OrganisationCreation(mappedData: $mappedData, organizationUuid: $organizationUuid)
 		);
-		$this->logCreated(organizationUuid: $organizationUuid, organisationEntity: $organisationEntity);
-
-		return $organisationEntity;
-	}//end createMappedOrganisation()
-
-	/**
-	 * Log a created organisation entity.
-	 *
-	 * @param mixed  $organizationUuid   The organisation's uuid, as given
-	 * @param object $organisationEntity The created organisation entity
-	 *
-	 * @return void
-	 */
-	private function logCreated(mixed $organizationUuid, object $organisationEntity): void {
 		$this->logger->info(
 			'OrganisatieService: Successfully created organization entity',
 			['organizationUuid' => $organizationUuid, 'entityId' => $organisationEntity->getId()]
 		);
-	}//end logCreated()
+
+		return $organisationEntity;
+	}//end createMappedOrganisation()
 
 	/**
 	 * Updates organization entity status based on object data.

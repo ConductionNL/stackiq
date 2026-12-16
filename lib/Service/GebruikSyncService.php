@@ -287,19 +287,13 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			]
 		);
 
-		return $this->validReferenceIds(referenceComponents: $referenceComponents, gebruikUuid: $gebruikUuid);
-	}//end referenceComponentIds()
+		$referenceIds = [];
+		foreach ($referenceComponents as $component) {
+			if (isset($component['id']) === true) {
+				$referenceIds[] = $component['id'];
+			}
+		}
 
-	/**
-	 * Collect the referentiecomponent ids, warning when there are none.
-	 *
-	 * @param mixed       $referenceComponents The referentiecomponenten (not empty)
-	 * @param string|null $gebruikUuid         The gebruik object's UUID
-	 *
-	 * @return array The ids; empty when no component carries one.
-	 */
-	private function validReferenceIds(mixed $referenceComponents, ?string $gebruikUuid): array {
-		$referenceIds = $this->idsOf(referenceComponents: $referenceComponents);
 		if (empty($referenceIds) === true) {
 			$this->logger->warning(
 				'No valid IDs found in referentiecomponenten',
@@ -310,25 +304,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		return $referenceIds;
-	}//end validReferenceIds()
-
-	/**
-	 * Collect the id of every referentiecomponent that has one.
-	 *
-	 * @param mixed $referenceComponents The referentiecomponenten
-	 *
-	 * @return array The ids.
-	 */
-	private function idsOf(mixed $referenceComponents): array {
-		$referenceIds = [];
-		foreach ($referenceComponents as $component) {
-			if (isset($component['id']) === true) {
-				$referenceIds[] = $component['id'];
-			}
-		}
-
-		return $referenceIds;
-	}//end idsOf()
+	}//end referenceComponentIds()
 
 	/**
 	 * Read the AMEF register and element schema to search in.
@@ -345,32 +321,20 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		];
 
 		if (empty($target['register']) === true || empty($target['schema']) === true) {
-			$this->reportMissingAmefConfig(stats: $stats, target: $target);
+			$stats['errors'][] = 'AMEF register or element schema not configured';
+			$this->logger->error(
+				'AMEF configuration missing',
+				[
+					'app' => 'stackiq',
+					'amefRegister' => $target['register'],
+					'elementSchema' => $target['schema'],
+				]
+			);
 			return null;
 		}
 
 		return $target;
 	}//end amefSearchTarget()
-
-	/**
-	 * Record and log a missing AMEF register or element schema.
-	 *
-	 * @param array $stats  Processing statistics, updated in place
-	 * @param array $target The configured register and schema
-	 *
-	 * @return void
-	 */
-	private function reportMissingAmefConfig(array &$stats, array $target): void {
-		$stats['errors'][] = 'AMEF register or element schema not configured';
-		$this->logger->error(
-			'AMEF configuration missing',
-			[
-				'app' => 'stackiq',
-				'amefRegister' => $target['register'],
-				'elementSchema' => $target['schema'],
-			]
-		);
-	}//end reportMissingAmefConfig()
 
 	/**
 	 * Collect the slugs of the found AMEF elements.
@@ -435,28 +399,16 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			updatedData: $gebruikData
 		);
 
-		$this->logAmefSlugsUpdated(gebruikUuid: $gebruikObject->getUuid(), amefSlugs: $amefSlugs);
-	}//end saveAmefSlugs()
-
-	/**
-	 * Log the AMEF slugs stored on a gebruik object.
-	 *
-	 * @param string|null $gebruikUuid The gebruik object's UUID
-	 * @param array       $amefSlugs   The AMEF slugs stored
-	 *
-	 * @return void
-	 */
-	private function logAmefSlugsUpdated(?string $gebruikUuid, array $amefSlugs): void {
 		$this->logger->critical(
 			'AMEF ELEMENTS UPDATED',
 			[
 				'app' => 'stackiq',
-				'gebruikId' => $gebruikUuid,
+				'gebruikId' => $gebruikObject->getUuid(),
 				'amefSlugs' => $amefSlugs,
 				'amefElementsCount' => count($amefSlugs),
 			]
 		);
-	}//end logAmefSlugsUpdated()
+	}//end saveAmefSlugs()
 
 	/**
 	 * Log a failure while linking AMEF elements.
