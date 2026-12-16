@@ -31,6 +31,8 @@ class EnvironmentModuleLinker {
 	 * @param array<string, string> $modulesByAppId Module uuid by Nextcloud app id.
 	 *
 	 * @return array<int, mixed> The apps.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
 	 */
 	public function link(array $apps, array $modulesByAppId): array {
 		foreach ($apps as $index => $app) {

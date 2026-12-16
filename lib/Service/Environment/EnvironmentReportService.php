@@ -173,6 +173,8 @@ class EnvironmentReportService {
 	 * @param DateTimeImmutable $now         The time of the report.
 	 *
 	 * @return boolean
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public function tooSoon(string $environment, DateTimeImmutable $now): bool {
 		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, 0);
@@ -288,6 +290,8 @@ class EnvironmentReportService {
 	 * @param list<array<string, mixed>> $reported The cleaned reported apps.
 	 *
 	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public static function mergeApps(array $stored, array $reported): array {
 		$known = [];
