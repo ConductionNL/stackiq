@@ -25,7 +25,12 @@ const CnDialogStub = defineComponent({
 	props: { name: { type: String, default: '' } },
 	emits: ['closing'],
 	setup(props, { slots }) {
-		return () => h('div', { class: 'dialog-stub', 'data-name': props.name }, slots.default ? slots.default() : [])
+		return () =>
+			h(
+				'div',
+				{ class: 'dialog-stub', 'data-name': props.name },
+				slots.default ? slots.default() : [],
+			)
 	},
 })
 
@@ -37,11 +42,12 @@ const NcTextFieldStub = defineComponent({
 	props: { modelValue: { type: String, default: '' } },
 	emits: ['update:modelValue'],
 	setup(props, { emit }) {
-		return () => h('input', {
-			class: 'text-field-stub',
-			value: props.modelValue,
-			onInput: (event) => emit('update:modelValue', event.target.value),
-		})
+		return () =>
+			h('input', {
+				class: 'text-field-stub',
+				value: props.modelValue,
+				onInput: (event) => emit('update:modelValue', event.target.value),
+			})
 	},
 })
 
@@ -78,7 +84,9 @@ describe('SaveFacetViewModal', () => {
 
 	it('emits the trimmed name on submit', async () => {
 		const wrapper = mountWith({ show: true })
-		expect(wrapper.find('.dialog-stub').attributes('data-name')).toBe('Save as view')
+		expect(wrapper.find('.dialog-stub').attributes('data-name')).toBe(
+			'Save as view',
+		)
 		await wrapper.find('input').setValue('  My view  ')
 		expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
 		await wrapper.find('form').trigger('submit')
@@ -101,7 +109,10 @@ describe('SaveFacetViewModal', () => {
 
 	it('emits close from the cancel button and from the dialog', async () => {
 		const wrapper = mountWith({ show: true })
-		await wrapper.findAll('button').find((b) => b.text().includes('Cancel')).trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('Cancel'))
+			.trigger('click')
 		wrapper.findComponent(CnDialogStub).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})

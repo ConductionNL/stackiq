@@ -44,14 +44,14 @@ export function comparisonParams({ organisation, date = '', scenario = null }) {
  */
 export function changeLabel(row) {
 	switch (row?.change) {
-	case 'added':
-		return t('stackiq', 'Added')
-	case 'removed':
-		return t('stackiq', 'Removed')
-	case 'replaced':
-		return t('stackiq', 'Replaced by {name}', { name: row.replacedBy || '' })
-	default:
-		return t('stackiq', 'Unchanged')
+		case 'added':
+			return t('stackiq', 'Added')
+		case 'removed':
+			return t('stackiq', 'Removed')
+		case 'replaced':
+			return t('stackiq', 'Replaced by {name}', { name: row.replacedBy || '' })
+		default:
+			return t('stackiq', 'Unchanged')
 	}
 }
 
@@ -63,9 +63,12 @@ export function changeLabel(row) {
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-003-an-information-manager-shall-write-a-scenario-of-additions-phase-outs-and-replacements
  */
 export function sourceLabel(row) {
-	const sources = Array.isArray(row?.sources) && row.sources.length > 0
-		? row.sources
-		: (row?.source ? [row.source] : [])
+	const sources =
+		Array.isArray(row?.sources) && row.sources.length > 0
+			? row.sources
+			: row?.source
+				? [row.source]
+				: []
 	const words = []
 	if (sources.includes('scenario')) {
 		words.push(t('stackiq', 'Scenario'))
@@ -122,14 +125,14 @@ export function coverageStateLabel(state) {
  */
 export function coverageChangeLabel(change) {
 	switch (change) {
-	case 'gap closed':
-		return t('stackiq', 'Gap closed')
-	case 'gap opened':
-		return t('stackiq', 'Gap opened')
-	case 'overlap resolved':
-		return t('stackiq', 'Overlap resolved')
-	default:
-		return t('stackiq', 'Overlap created')
+		case 'gap closed':
+			return t('stackiq', 'Gap closed')
+		case 'gap opened':
+			return t('stackiq', 'Gap opened')
+		case 'overlap resolved':
+			return t('stackiq', 'Overlap resolved')
+		default:
+			return t('stackiq', 'Overlap created')
 	}
 }
 
@@ -159,7 +162,9 @@ export function coverageRows(report) {
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
  */
 export function landscapeNames(report, side) {
-	return (report?.landscapes?.[side] || []).map((entry) => entry.moduleName || entry.module || '')
+	return (report?.landscapes?.[side] || []).map(
+		(entry) => entry.moduleName || entry.module || '',
+	)
 }
 
 /**
@@ -171,14 +176,21 @@ export function landscapeNames(report, side) {
  */
 export function applyFailureNotice(failed) {
 	if (!failed?.change) {
-		return t('stackiq', 'The scenario was not marked as applied: {message}', { message: failed?.message || '' })
+		return t('stackiq', 'The scenario was not marked as applied: {message}', {
+			message: failed?.message || '',
+		})
 	}
 	const change = failed.change
-	const subject = change.module?.name || change.usage?.name || change.note || change.action
-	return t('stackiq', 'Applying stopped at the change "{change}": {message}. The changes before it are written; apply again to continue.', {
-		change: subject,
-		message: failed.message,
-	})
+	const subject =
+		change.module?.name || change.usage?.name || change.note || change.action
+	return t(
+		'stackiq',
+		'Applying stopped at the change "{change}": {message}. The changes before it are written; apply again to continue.',
+		{
+			change: subject,
+			message: failed.message,
+		},
+	)
 }
 
 /**
@@ -191,7 +203,9 @@ export function applyFailureNotice(failed) {
 export function organisationPickerOptions(records) {
 	return (records || []).map((record) => {
 		const data = record.object || record
-		const uuid = resolveUuid(record.uuid ?? record.id ?? record['@self']?.id ?? record)
+		const uuid = resolveUuid(
+			record.uuid ?? record.id ?? record['@self']?.id ?? record,
+		)
 		return { uuid, label: data.name || data.title || uuid }
 	})
 }

@@ -124,9 +124,15 @@ test('the application page lists the usage and the contract, once, and the contr
 	await expect(contractLink).toHaveCount(1, { timeout: 30000 })
 	// The Contracts list shows number, type, end date and status in the contract's row.
 	const contractRow = page.getByRole('row').filter({ has: contractLink })
-	await expect(contractRow.getByRole('cell', { name: 'Licence', exact: true })).toBeVisible()
-	await expect(contractRow.getByRole('cell', { name: '2027-12-31', exact: true })).toBeVisible()
-	await expect(contractRow.getByRole('cell', { name: 'In negotiation', exact: true })).toBeVisible()
+	await expect(
+		contractRow.getByRole('cell', { name: 'Licence', exact: true }),
+	).toBeVisible()
+	await expect(
+		contractRow.getByRole('cell', { name: '2027-12-31', exact: true }),
+	).toBeVisible()
+	await expect(
+		contractRow.getByRole('cell', { name: 'In negotiation', exact: true }),
+	).toBeVisible()
 	await contractLink.click()
 	await expect(page).toHaveURL(new RegExp(`/contracten/${ids.contract}`))
 })

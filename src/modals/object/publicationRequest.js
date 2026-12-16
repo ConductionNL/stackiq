@@ -97,8 +97,22 @@ export async function assertPublicationDone(response, verb) {
 		return
 	}
 	const errorText = await response.text()
-	const params = { status: response.status, statusText: response.statusText, error: errorText }
-	throw new Error(verb === 'publish'
-		? t('stackiq', 'Failed to publish object: {status} {statusText} - {error}', params)
-		: t('stackiq', 'Failed to depublish object: {status} {statusText} - {error}', params))
+	const params = {
+		status: response.status,
+		statusText: response.statusText,
+		error: errorText,
+	}
+	throw new Error(
+		verb === 'publish'
+			? t(
+					'stackiq',
+					'Failed to publish object: {status} {statusText} - {error}',
+					params,
+				)
+			: t(
+					'stackiq',
+					'Failed to depublish object: {status} {statusText} - {error}',
+					params,
+				),
+	)
 }

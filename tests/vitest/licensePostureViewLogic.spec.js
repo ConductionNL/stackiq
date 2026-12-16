@@ -16,7 +16,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const store = vi.hoisted(() => ({ objectStore: { collections: {}, settings: null, fetchSettings: null } }))
+const store = vi.hoisted(() => ({
+	objectStore: { collections: {}, settings: null, fetchSettings: null },
+}))
 const posture = vi.hoisted(() => ({
 	portfolioPosture: vi.fn(),
 	perVendorRollup: vi.fn(),
@@ -28,7 +30,8 @@ const live = vi.hoisted(() => ({ calls: [] }))
 
 vi.mock('../../src/store/store.js', () => store)
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('../../src/composables/useLiveCollections.js', () => ({
 	useLiveCollections: (target, types) => live.calls.push([target, types]),
@@ -60,7 +63,10 @@ function instance(overrides = {}) {
 		self[name] = typeof method === 'function' ? method.bind(self) : method
 	}
 	for (const [name, getter] of Object.entries(View.computed)) {
-		Object.defineProperty(self, name, { get: () => getter.call(self), configurable: true })
+		Object.defineProperty(self, name, {
+			get: () => getter.call(self),
+			configurable: true,
+		})
 	}
 	return self
 }
@@ -98,23 +104,41 @@ describe('reading the store', () => {
 	it('subscribes to the four collections it shows', () => {
 		View.setup()
 
-		expect(live.calls).toEqual([[store.objectStore, ['module', 'usage', 'organization', 'catalogContract']]])
+		expect(live.calls).toEqual([
+			[
+				store.objectStore,
+				['module', 'usage', 'organization', 'catalogContract'],
+			],
+		])
 	})
 
 	it('reads empty lists when a collection is not loaded yet', () => {
 		const vm = instance()
 
-		expect([vm.modules, vm.usages, vm.contracts, vm.organisatieIndex]).toEqual([[], [], [], {}])
+		expect([vm.modules, vm.usages, vm.contracts, vm.organisatieIndex]).toEqual([
+			[],
+			[],
+			[],
+			{},
+		])
 	})
 
 	it('names organisations and modules by name, title or uuid', () => {
 		collections({
-			organization: [{ uuid: 'o1', object: { name: 'Gemeente A' } }, { id: 'o2', title: 'Gemeente B' }, { uuid: 'o3' }],
+			organization: [
+				{ uuid: 'o1', object: { name: 'Gemeente A' } },
+				{ id: 'o2', title: 'Gemeente B' },
+				{ uuid: 'o3' },
+			],
 			module: [{ uuid: 'm1', name: 'Zaaksysteem' }],
 		})
 		const vm = instance()
 
-		expect(vm.organisatieIndex).toEqual({ o1: 'Gemeente A', o2: 'Gemeente B', o3: 'o3' })
+		expect(vm.organisatieIndex).toEqual({
+			o1: 'Gemeente A',
+			o2: 'Gemeente B',
+			o3: 'o3',
+		})
 		expect(vm.moduleNameIndex).toEqual({ m1: 'Zaaksysteem' })
 		expect(vm.organisationOptions).toEqual([
 			{ uuid: 'o1', label: 'Gemeente A' },
@@ -137,33 +161,87 @@ describe('labelling the posture', () => {
 	it('names, labels and orders the vendor rows', () => {
 		collections({ organization: [{ uuid: 'v1', name: 'Vendor One' }] })
 		posture.perVendorRollup.mockReturnValue([
-			{ vendorId: 'v1', deployments: 2, mix: { 'Open source': 2 }, annualCost: 1200 },
-			{ vendorId: 'v9', deployments: 5, mix: { 'Closed source': 4, Unknown: 1 }, annualCost: null },
+			{
+				vendorId: 'v1',
+				deployments: 2,
+				mix: { 'Open source': 2 },
+				annualCost: 1200,
+			},
+			{
+				vendorId: 'v9',
+				deployments: 5,
+				mix: { 'Closed source': 4, Unknown: 1 },
+				annualCost: null,
+			},
 			{ vendorId: '', deployments: 1, mix: {}, annualCost: 0 },
 		])
 		const vm = instance()
 
 		const rows = vm.vendorRows
 
-		expect(rows.map((row) => [row.vendorName, row.deployments])).toEqual([['v9', 5], ['Vendor One', 2], ['Unknown vendor', 1]])
-		expect(rows[0].mix).toEqual({ openCount: 0, closedCount: 4, unknownCount: 1 })
+		expect(rows.map((row) => [row.vendorName, row.deployments])).toEqual([
+			['v9', 5],
+			['Vendor One', 2],
+			['Unknown vendor', 1],
+		])
+		expect(rows[0].mix).toEqual({
+			openCount: 0,
+			closedCount: 4,
+			unknownCount: 1,
+		})
 		expect(rows[0].costLabel).toBe('—')
 		expect(rows[1].costLabel).toBe(vm.formatCurrency(1200))
 	})
 
 	it('names and labels the seat rows', () => {
-		collections({ module: [{ uuid: 'm1', name: 'Zaaksysteem' }], organization: [{ uuid: 'o1', name: 'Gemeente A' }] })
+		collections({
+			module: [{ uuid: 'm1', name: 'Zaaksysteem' }],
+			organization: [{ uuid: 'o1', name: 'Gemeente A' }],
+		})
 		posture.seatRows.mockReturnValue([
-			{ moduleId: 'm1', consumerId: 'o1', contractNumber: 'C-1', metric: 'Per device', bought: 1000, inUse: 1200, state: 'over', over: 200 },
-			{ moduleId: 'mx', consumerId: 'ox', contractNumber: 'C-2', metric: 'Seats', bought: 10, inUse: null, state: 'unknown' },
-			{ moduleId: 'mx', consumerId: 'ox', contractNumber: '', metric: null, bought: 5, inUse: 5, state: 'within' },
+			{
+				moduleId: 'm1',
+				consumerId: 'o1',
+				contractNumber: 'C-1',
+				metric: 'Per device',
+				bought: 1000,
+				inUse: 1200,
+				state: 'over',
+				over: 200,
+			},
+			{
+				moduleId: 'mx',
+				consumerId: 'ox',
+				contractNumber: 'C-2',
+				metric: 'Seats',
+				bought: 10,
+				inUse: null,
+				state: 'unknown',
+			},
+			{
+				moduleId: 'mx',
+				consumerId: 'ox',
+				contractNumber: '',
+				metric: null,
+				bought: 5,
+				inUse: 5,
+				state: 'within',
+			},
 		])
 		const vm = instance()
 
 		const rows = vm.seatTableRows
 
 		expect(posture.seatRows).toHaveBeenCalledWith([], [])
-		expect(rows.map((row) => [row.applicationName, row.organisationName, row.metricLabel, row.stateLabel, row.isOver])).toEqual([
+		expect(
+			rows.map((row) => [
+				row.applicationName,
+				row.organisationName,
+				row.metricLabel,
+				row.stateLabel,
+				row.isOver,
+			]),
+		).toEqual([
 			['Zaaksysteem', 'Gemeente A', 'Per device', 'Over licence by 200', true],
 			['C-2', '', 'Seats', 'Unknown', false],
 			['Contract', '', '', 'Within licence', false],
@@ -178,7 +256,14 @@ describe('the per-organisation report', () => {
 	it('is empty until an organisation is chosen', () => {
 		const vm = instance()
 
-		expect(vm.orgPosture).toEqual({ total: 0, open: 0, closed: 0, unknown: 0, openShare: null, closedContributors: [] })
+		expect(vm.orgPosture).toEqual({
+			total: 0,
+			open: 0,
+			closed: 0,
+			unknown: 0,
+			openShare: null,
+			closedContributors: [],
+		})
 		expect(vm.orgSharePct).toBe('—')
 		expect(vm.orgClosedContributors).toEqual([])
 		expect(posture.perOrganisationPosture).not.toHaveBeenCalled()
@@ -186,12 +271,22 @@ describe('the per-organisation report', () => {
 
 	it('reports the chosen organisation with named closed contributors', () => {
 		collections({ module: [{ uuid: 'm1', name: 'Zaaksysteem' }] })
-		posture.perOrganisationPosture.mockReturnValue({ openShare: 0.25, closedContributors: ['m1', 'm2'] })
+		posture.perOrganisationPosture.mockReturnValue({
+			openShare: 0.25,
+			closedContributors: ['m1', 'm2'],
+		})
 		const vm = instance({ selectedOrg: { uuid: 'o1', label: 'Gemeente A' } })
 
 		expect(vm.orgSharePct).toBe('25%')
-		expect(vm.orgClosedContributors).toEqual([{ id: 'm1', name: 'Zaaksysteem' }, { id: 'm2', name: 'm2' }])
-		expect(posture.perOrganisationPosture).toHaveBeenCalledWith('o1', [{ uuid: 'm1', name: 'Zaaksysteem' }], [])
+		expect(vm.orgClosedContributors).toEqual([
+			{ id: 'm1', name: 'Zaaksysteem' },
+			{ id: 'm2', name: 'm2' },
+		])
+		expect(posture.perOrganisationPosture).toHaveBeenCalledWith(
+			'o1',
+			[{ uuid: 'm1', name: 'Zaaksysteem' }],
+			[],
+		)
 	})
 })
 
@@ -205,7 +300,13 @@ describe('loading', () => {
 
 		await View.mounted.call(vm)
 
-		expect(fetched.types).toEqual(['settings', 'module', 'usage', 'organization', 'catalogContract'])
+		expect(fetched.types).toEqual([
+			'settings',
+			'module',
+			'usage',
+			'organization',
+			'catalogContract',
+		])
 		expect(vm.loading).toBe(false)
 	})
 
@@ -219,13 +320,22 @@ describe('loading', () => {
 
 		expect(store.objectStore.fetchSettings).not.toHaveBeenCalled()
 		expect(vm.loading).toBe(false)
-		expect(console.error).toHaveBeenCalledWith('LicensePostureView: failed to load data', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'LicensePostureView: failed to load data',
+			expect.any(Error),
+		)
 	})
 
 	it('formats euros without decimals, and falls back when Intl cannot', () => {
 		const vm = instance()
 
-		expect(vm.formatCurrency(1234.6)).toBe(new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(1234.6))
+		expect(vm.formatCurrency(1234.6)).toBe(
+			new Intl.NumberFormat('nl-NL', {
+				style: 'currency',
+				currency: 'EUR',
+				maximumFractionDigits: 0,
+			}).format(1234.6),
+		)
 
 		vi.spyOn(Intl, 'NumberFormat').mockImplementation(() => {
 			throw new RangeError('no locale data')

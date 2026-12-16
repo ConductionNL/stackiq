@@ -18,14 +18,24 @@
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md
  */
 import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { BASE_URL, deleteObject, findAll, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	BASE_URL,
+	deleteObject,
+	findAll,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 const supplier = `${RUN_ID} Leverancier B.V.`
 
 // @e2e open-data-publishing::a-supplier-signs-up-without-an-account
 test('a supplier signs up without an account and appears as pending in the moderation queue', async () => {
 	// A caller with no session at all, as the portal's form posts.
-	const visitor = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	const visitor = await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 	const sent = await visitor.post('/index.php/apps/stackiq/api/intake/register', {
 		data: { organisation: { name: supplier, type: 'Supplier' } },
 		headers: { 'OCS-APIRequest': 'true' },
@@ -37,15 +47,24 @@ test('a supplier signs up without an account and appears as pending in the moder
 	// The admin finds it pending.
 	const admin = await newApiContext()
 	const cfg = await resolveConfig(admin)
-	const found = (await findAll(admin, cfg.register, cfg.organisatie_schema, RUN_ID)).find((org) => org.name === supplier)
+	const found = (
+		await findAll(admin, cfg.register, cfg.organisatie_schema, RUN_ID)
+	).find((org) => org.name === supplier)
 	expect(found, 'the registration is stored').toBeTruthy()
 	expect(found?.registrationStatus).toBe('pending')
 
 	// An anonymous caller cannot read it back.
-	const anonymous = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
-	const listed = await anonymous.get(`/index.php/apps/openregister/api/objects/${cfg.register}/${cfg.organisatie_schema}?_search=${encodeURIComponent(RUN_ID)}`)
+	const anonymous = await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
+	const listed = await anonymous.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/${cfg.organisatie_schema}?_search=${encodeURIComponent(RUN_ID)}`,
+	)
 	const rows = listed.ok() ? ((await listed.json())?.results ?? []) : []
-	expect((rows as Array<{ name?: string }>).map((row) => row.name)).not.toContain(supplier)
+	expect((rows as Array<{ name?: string }>).map((row) => row.name)).not.toContain(
+		supplier,
+	)
 	await anonymous.dispose()
 
 	const id = String((found as { id?: string } | undefined)?.id ?? '')

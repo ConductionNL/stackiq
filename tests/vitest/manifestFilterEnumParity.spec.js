@@ -72,8 +72,15 @@ function filtersOf(page) {
 		filters.push({ filter: page.config.filter, where: 'filters' })
 	}
 	for (const quick of page?.config?.quickFilters ?? []) {
-		if (quick?.filter && typeof quick.filter === 'object' && Object.keys(quick.filter).length > 0) {
-			filters.push({ filter: quick.filter, where: `quick filter "${quick.label}" filters` })
+		if (
+			quick?.filter
+			&& typeof quick.filter === 'object'
+			&& Object.keys(quick.filter).length > 0
+		) {
+			filters.push({
+				filter: quick.filter,
+				where: `quick filter "${quick.label}" filters`,
+			})
 		}
 	}
 	return filters
@@ -94,7 +101,9 @@ function staleValuesOf(page, filter, where, schemas) {
 
 	const properties = schemas?.[slug]?.properties
 	if (!properties) {
-		return [`page "${page.id}" filters on schema "${slug}", which the register does not declare`]
+		return [
+			`page "${page.id}" filters on schema "${slug}", which the register does not declare`,
+		]
 	}
 
 	const problems = []
@@ -176,8 +185,16 @@ describe('manifest filters address values the schema enums actually declare', ()
 
 	it('the Contracts page offers All, Active, Expiring, Expired and In negotiation, and shows the responsible user', () => {
 		const page = manifest.pages.find((p) => p.id === 'Contracten')
-		expect(page.config.quickFilters.map((q) => q.label)).toEqual(['All', 'Active', 'Expiring', 'Expired', 'In negotiation'])
-		expect(page.config.quickFilters.map((q) => q.filter.status ?? null)).toEqual([null, 'Active', 'Expiring', 'Expired', 'In negotiation'])
+		expect(page.config.quickFilters.map((q) => q.label)).toEqual([
+			'All',
+			'Active',
+			'Expiring',
+			'Expired',
+			'In negotiation',
+		])
+		expect(page.config.quickFilters.map((q) => q.filter.status ?? null)).toEqual(
+			[null, 'Active', 'Expiring', 'Expired', 'In negotiation'],
+		)
 		expect(page.config.columns).toContain('responsibleUser')
 	})
 })

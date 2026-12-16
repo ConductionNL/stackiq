@@ -170,7 +170,9 @@ export function normaliseFederationStatus(status) {
 		registration: normaliseFederationRegistration(raw.registration),
 		staleAfter: typeof raw.staleAfter === 'number' ? raw.staleAfter : 3,
 		message: raw.message || '',
-		peers: peers.map((peer) => normaliseFederationPeer(typeof peer === 'string' ? { url: peer } : peer)),
+		peers: peers.map((peer) =>
+			normaliseFederationPeer(typeof peer === 'string' ? { url: peer } : peer),
+		),
 	}
 }
 
@@ -207,18 +209,22 @@ export function federationRegistrationText(registration, translate) {
 	const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(registration.at || '')
 	const date = match ? match[1] + ' ' + match[2] + ' UTC' : ''
 	switch (registration.state) {
-	case 'registered':
-		return date === ''
-			? translate('Registered with the directory.')
-			: translate('Registered with the directory on {date}.', { date })
-	case 'failed':
-		return translate('Registration with the directory failed: {reason}', { reason: registration.reason || translate('unknown reason') })
-	case 'unavailable':
-		return translate('Not registered: the OpenCatalogi app is not installed.')
-	case 'off':
-		return translate('Not registered: federation is switched off.')
-	default:
-		return translate('Not registered with the directory yet.')
+		case 'registered':
+			return date === ''
+				? translate('Registered with the directory.')
+				: translate('Registered with the directory on {date}.', { date })
+		case 'failed':
+			return translate('Registration with the directory failed: {reason}', {
+				reason: registration.reason || translate('unknown reason'),
+			})
+		case 'unavailable':
+			return translate(
+				'Not registered: the OpenCatalogi app is not installed.',
+			)
+		case 'off':
+			return translate('Not registered: federation is switched off.')
+		default:
+			return translate('Not registered with the directory yet.')
 	}
 }
 

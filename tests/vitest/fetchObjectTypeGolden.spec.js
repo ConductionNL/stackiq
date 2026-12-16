@@ -24,29 +24,62 @@ vi.mock('../../src/store/store.js', () => ({
 	navigationStore: {},
 	catalogStore: {},
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: {}, CnDetailCard: {}, CnIndexPage: {} }))
+vi.mock('@conduction/nextcloud-vue', () => ({
+	CnDataTable: {},
+	CnDetailCard: {},
+	CnIndexPage: {},
+}))
 
 const components = {
-	SbomComponentsPanel: (await import('../../src/components/sbom/SbomComponentsPanel.vue')).default,
-	VulnerabilityExposurePanel: (await import('../../src/components/vulnerabilities/VulnerabilityExposurePanel.vue')).default,
-	LifecycleRoadmapView: (await import('../../src/views/LifecycleRoadmapView.vue')).default,
-	LicensePostureView: (await import('../../src/views/LicensePostureView.vue')).default,
-	KwetsbaarhedenView: (await import('../../src/views/KwetsbaarhedenView.vue')).default,
-	ComplianceMatrixView: (await import('../../src/views/ComplianceMatrixView.vue')).default,
+	SbomComponentsPanel: (
+		await import('../../src/components/sbom/SbomComponentsPanel.vue')
+	).default,
+	VulnerabilityExposurePanel: (
+		await import('../../src/components/vulnerabilities/VulnerabilityExposurePanel.vue')
+	).default,
+	LifecycleRoadmapView: (await import('../../src/views/LifecycleRoadmapView.vue'))
+		.default,
+	LicensePostureView: (await import('../../src/views/LicensePostureView.vue'))
+		.default,
+	KwetsbaarhedenView: (await import('../../src/views/KwetsbaarhedenView.vue'))
+		.default,
+	ComplianceMatrixView: (await import('../../src/views/ComplianceMatrixView.vue'))
+		.default,
 }
 
 const GOLDEN = path.resolve(import.meta.dirname, 'golden/fetchObjectTypeGolden.json')
 
 const stores = {
-	'unregistered, config resolves': { registry: {}, config: { register: 'r', schema: 's' } },
-	'already registered': { registry: { thing: {} }, config: { register: 'r', schema: 's' } },
-	'no registry yet': { registry: undefined, config: { register: 'r', schema: 's' } },
+	'unregistered, config resolves': {
+		registry: {},
+		config: { register: 'r', schema: 's' },
+	},
+	'already registered': {
+		registry: { thing: {} },
+		config: { register: 'r', schema: 's' },
+	},
+	'no registry yet': {
+		registry: undefined,
+		config: { register: 'r', schema: 's' },
+	},
 	'config throws': { registry: {}, config: 'throw' },
 	'config without schema': { registry: {}, config: { register: 'r' } },
 	'no getSchemaConfig': { registry: {}, config: 'absent' },
-	'no registerObjectType': { registry: {}, config: { register: 'r', schema: 's' }, noRegister: true },
-	'no fetchCollection': { registry: {}, config: { register: 'r', schema: 's' }, noFetch: true },
-	'fetchCollection rejects': { registry: {}, config: { register: 'r', schema: 's' }, fetchRejects: true },
+	'no registerObjectType': {
+		registry: {},
+		config: { register: 'r', schema: 's' },
+		noRegister: true,
+	},
+	'no fetchCollection': {
+		registry: {},
+		config: { register: 'r', schema: 's' },
+		noFetch: true,
+	},
+	'fetchCollection rejects': {
+		registry: {},
+		config: { register: 'r', schema: 's' },
+		fetchRejects: true,
+	},
 }
 
 /**
@@ -70,7 +103,8 @@ function setUp(scenario) {
 		}
 	}
 	if (!scenario.noRegister) {
-		store.objectStore.registerObjectType = (...args) => trace.push(['registerObjectType', ...args])
+		store.objectStore.registerObjectType = (...args) =>
+			trace.push(['registerObjectType', ...args])
 	}
 	if (!scenario.noFetch) {
 		store.objectStore.fetchCollection = async (...args) => {
@@ -89,7 +123,15 @@ describe('fetchType of the collection views', () => {
 			it(name, async () => {
 				trace.length = 0
 				setUp(scenario)
-				const warn = vi.spyOn(console, 'warn').mockImplementation((...args) => trace.push(['console.warn', String(args[0]), String(args[1])]))
+				const warn = vi
+					.spyOn(console, 'warn')
+					.mockImplementation((...args) =>
+						trace.push([
+							'console.warn',
+							String(args[0]),
+							String(args[1]),
+						]),
+					)
 				let outcome = 'resolved'
 				try {
 					await component.methods.fetchType.call({}, 'thing')

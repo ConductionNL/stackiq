@@ -14,7 +14,12 @@
 			{{ t('stackiq', 'Ask the catalogue') }}
 		</h2>
 		<p class="ask-intro">
-			{{ t('stackiq', 'Ask a question about the applications, services, organisations, usages, connections, compliance and contracts in the catalogue. Only the entries you may see are searched, and only those are sent to the assistant.') }}
+			{{
+				t(
+					'stackiq',
+					'Ask a question about the applications, services, organisations, usages, connections, compliance and contracts in the catalogue. Only the entries you may see are searched, and only those are sent to the assistant.',
+				)
+			}}
 		</p>
 
 		<form class="ask-form" data-testid="ask-form" @submit.prevent="submit">
@@ -41,7 +46,10 @@
 				{{ failure }}
 			</NcNoteCard>
 
-			<p v-else-if="answer && answer.empty" class="ask-empty" data-testid="ask-empty">
+			<p
+				v-else-if="answer && answer.empty"
+				class="ask-empty"
+				data-testid="ask-empty">
 				{{ t('stackiq', 'No catalogue entries matched this question.') }}
 			</p>
 
@@ -53,7 +61,10 @@
 				<h3 class="ask-heading">
 					{{ t('stackiq', 'Sources') }}
 				</h3>
-				<ul v-if="answer.sources.length > 0" class="ask-list" data-testid="ask-sources">
+				<ul
+					v-if="answer.sources.length > 0"
+					class="ask-list"
+					data-testid="ask-sources">
 					<li v-for="entry in answer.sources" :key="entry.ref">
 						<a v-if="entry.url" :href="entry.url">{{ entry.title }}</a>
 						<span v-else>{{ entry.title }}</span>
@@ -65,13 +76,21 @@
 
 				<details class="ask-searched" data-testid="ask-searched">
 					<summary>
-						{{ t('stackiq', 'Entries searched: {count}', { count: answer.searched.length }) }}
+						{{
+							t('stackiq', 'Entries searched: {count}', {
+								count: answer.searched.length,
+							})
+						}}
 					</summary>
 					<ul class="ask-list">
 						<li v-for="entry in answer.searched" :key="entry.ref">
-							<a v-if="entry.url" :href="entry.url">{{ entry.title }}</a>
+							<a v-if="entry.url" :href="entry.url">{{
+								entry.title
+							}}</a>
 							<span v-else>{{ entry.title }}</span>
-							<span v-if="entry.summary" class="ask-muted"> — {{ entry.summary }}</span>
+							<span v-if="entry.summary" class="ask-muted">
+								— {{ entry.summary }}</span
+							>
 						</li>
 					</ul>
 				</details>
@@ -85,7 +104,12 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard, NcTextArea } from '@nextcloud/vue'
-import { askBody, askFailure, MAX_QUESTION, readAnswer } from '../utils/askCatalogue.js'
+import {
+	askBody,
+	askFailure,
+	MAX_QUESTION,
+	readAnswer,
+} from '../utils/askCatalogue.js'
 
 export default {
 	name: 'AskView',
@@ -117,7 +141,10 @@ export default {
 			this.loading = true
 			this.failure = ''
 			try {
-				const { data } = await axios.post(generateUrl('/apps/stackiq/api/ask'), body)
+				const { data } = await axios.post(
+					generateUrl('/apps/stackiq/api/ask'),
+					body,
+				)
 				this.answer = readAnswer(data)
 				this.sessionId = this.answer.sessionId
 			} catch (error) {

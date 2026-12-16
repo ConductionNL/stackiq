@@ -25,13 +25,21 @@ describe('view store toggles', () => {
 
 	it('starts with every toggle off', () => {
 		const store = useViewStore()
-		expect([store.includeGebruik, store.includeDeelnamesGebruik, store.includeProducts]).toEqual([false, false, false])
+		expect([
+			store.includeGebruik,
+			store.includeDeelnamesGebruik,
+			store.includeProducts,
+		]).toEqual([false, false, false])
 	})
 
 	it('setIncludeGebruik flips only the gebruik flag', () => {
 		const store = useViewStore()
 		store.setIncludeGebruik(true)
-		expect([store.includeGebruik, store.includeDeelnamesGebruik, store.includeProducts]).toEqual([true, false, false])
+		expect([
+			store.includeGebruik,
+			store.includeDeelnamesGebruik,
+			store.includeProducts,
+		]).toEqual([true, false, false])
 		store.setIncludeGebruik(false)
 		expect(store.includeGebruik).toBe(false)
 	})
@@ -39,13 +47,21 @@ describe('view store toggles', () => {
 	it('setIncludeDeelnamesGebruik flips only the deelnames flag', () => {
 		const store = useViewStore()
 		store.setIncludeDeelnamesGebruik(true)
-		expect([store.includeGebruik, store.includeDeelnamesGebruik, store.includeProducts]).toEqual([false, true, false])
+		expect([
+			store.includeGebruik,
+			store.includeDeelnamesGebruik,
+			store.includeProducts,
+		]).toEqual([false, true, false])
 	})
 
 	it('setIncludeProducts flips only the products flag', () => {
 		const store = useViewStore()
 		store.setIncludeProducts(true)
-		expect([store.includeGebruik, store.includeDeelnamesGebruik, store.includeProducts]).toEqual([false, false, true])
+		expect([
+			store.includeGebruik,
+			store.includeDeelnamesGebruik,
+			store.includeProducts,
+		]).toEqual([false, false, true])
 	})
 
 	it('a fetch after the setters sends the parameters of the flags that are on', async () => {

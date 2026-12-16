@@ -15,30 +15,37 @@ Nothing is written before the user presses Import.
 -->
 
 <template>
-	<CnDialog
-		v-if="show"
-		:name="title"
-		size="large"
-		@closing="close">
+	<CnDialog v-if="show" :name="title" size="large" @closing="close">
 		<div class="legacy-import">
 			<p v-if="error" class="legacy-import__error" role="alert">
 				{{ error }}
 			</p>
 
-			<form v-if="step === 'file'" class="legacy-import__file" @submit.prevent="preview">
+			<form
+				v-if="step === 'file'"
+				class="legacy-import__file"
+				@submit.prevent="preview">
 				<p>
-					{{ t('stackiq', 'Choose the export of your organisation from the previous Softwarecatalogus (.xlsx). Nothing is saved before you confirm.') }}
+					{{
+						t(
+							'stackiq',
+							'Choose the export of your organisation from the previous Softwarecatalogus (.xlsx). Nothing is saved before you confirm.',
+						)
+					}}
 				</p>
 				<input
 					type="file"
 					accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 					:aria-label="title"
-					@change="pick">
+					@change="pick" />
 				<div class="legacy-import__actions">
 					<NcButton variant="secondary" @click="close">
 						{{ t('stackiq', 'Cancel') }}
 					</NcButton>
-					<NcButton variant="primary" type="submit" :disabled="file === null || busy">
+					<NcButton
+						variant="primary"
+						type="submit"
+						:disabled="file === null || busy">
 						<template #icon>
 							<NcLoadingIcon v-if="busy" :size="20" />
 						</template>
@@ -47,7 +54,10 @@ Nothing is written before the user presses Import.
 				</div>
 			</form>
 
-			<div v-else-if="step === 'preview'" class="legacy-import__preview" data-testid="legacy-import-preview">
+			<div
+				v-else-if="step === 'preview'"
+				class="legacy-import__preview"
+				data-testid="legacy-import-preview">
 				<table>
 					<thead>
 						<tr>
@@ -58,7 +68,10 @@ Nothing is written before the user presses Import.
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="row in rows" :key="row.sheet + row.row" :class="{ 'legacy-import__row--skipped': row.skipped }">
+						<tr
+							v-for="row in rows"
+							:key="row.sheet + row.row"
+							:class="{ 'legacy-import__row--skipped': row.skipped }">
 							<td>
 								<NcCheckboxRadioSwitch
 									v-if="!row.skipped && row.legacyId !== ''"
@@ -67,9 +80,18 @@ Nothing is written before the user presses Import.
 									:aria-label="row.legacyId" />
 								<span v-else>{{ row.errors.join(' ') }}</span>
 							</td>
-							<td>{{ row.supplier.name }} <em>{{ decisionLabel(row.supplier.decision) }}</em></td>
-							<td>{{ row.product.name }} <em>{{ decisionLabel(row.product.decision) }}</em></td>
-							<td>{{ row.version.number }} <em>{{ decisionLabel(row.version.decision) }}</em></td>
+							<td>
+								{{ row.supplier.name }}
+								<em>{{ decisionLabel(row.supplier.decision) }}</em>
+							</td>
+							<td>
+								{{ row.product.name }}
+								<em>{{ decisionLabel(row.product.decision) }}</em>
+							</td>
+							<td>
+								{{ row.version.number }}
+								<em>{{ decisionLabel(row.version.decision) }}</em>
+							</td>
 						</tr>
 					</tbody>
 				</table>
@@ -77,7 +99,10 @@ Nothing is written before the user presses Import.
 					<NcButton variant="secondary" @click="close">
 						{{ t('stackiq', 'Cancel') }}
 					</NcButton>
-					<NcButton variant="primary" :disabled="selected.length === 0 || busy" @click="apply">
+					<NcButton
+						variant="primary"
+						:disabled="selected.length === 0 || busy"
+						@click="apply">
 						<template #icon>
 							<NcLoadingIcon v-if="busy" :size="20" />
 						</template>
@@ -86,15 +111,21 @@ Nothing is written before the user presses Import.
 				</div>
 			</div>
 
-			<div v-else class="legacy-import__result" data-testid="legacy-import-result">
+			<div
+				v-else
+				class="legacy-import__result"
+				data-testid="legacy-import-result">
 				<ul class="legacy-import__counts">
 					<li v-for="count in counts" :key="count.key">
 						{{ count.text }}
 					</li>
 				</ul>
-				<ul v-if="result.skippedRows.length > 0" class="legacy-import__skipped">
+				<ul
+					v-if="result.skippedRows.length > 0"
+					class="legacy-import__skipped">
 					<li v-for="skipped in result.skippedRows" :key="skipped.row">
-						{{ skipped.legacyId || skipped.row }}: {{ skipReasonLabel(skipped.reason) }}
+						{{ skipped.legacyId || skipped.row }}:
+						{{ skipReasonLabel(skipped.reason) }}
 					</li>
 				</ul>
 				<div class="legacy-import__actions">
@@ -194,7 +225,10 @@ export default {
 		 */
 		async preview() {
 			await this.request(async () => {
-				const { data } = await axios.post(legacyImportUrls().preview, legacyImportForm(this.file))
+				const { data } = await axios.post(
+					legacyImportUrls().preview,
+					legacyImportForm(this.file),
+				)
 				this.rows = data.rows ?? []
 				this.selected = selectableIds(this.rows)
 				this.step = 'preview'
@@ -209,7 +243,10 @@ export default {
 		 */
 		async apply() {
 			await this.request(async () => {
-				const form = legacyImportForm(this.file, leftOutIds(this.rows, this.selected))
+				const form = legacyImportForm(
+					this.file,
+					leftOutIds(this.rows, this.selected),
+				)
 				const { data } = await axios.post(legacyImportUrls().apply, form)
 				this.result = { skippedRows: [], ...data }
 				this.step = 'result'

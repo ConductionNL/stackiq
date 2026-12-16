@@ -52,7 +52,11 @@ export function orderSteps(steps) {
 	return (Array.isArray(steps) ? steps : [])
 		.filter((step) => stepRefId(step) !== '')
 		.slice()
-		.sort((a, b) => (Number(a.position) - Number(b.position)) || String(a.name || '').localeCompare(String(b.name || '')))
+		.sort(
+			(a, b) =>
+				Number(a.position) - Number(b.position)
+				|| String(a.name || '').localeCompare(String(b.name || '')),
+		)
 }
 
 /**
@@ -71,9 +75,18 @@ export function stepEdges(ordered) {
 			.map(stepRefId)
 			.filter((id) => ids.has(id) && id !== target)
 		if (sources.length === 0) {
-			const lower = ordered.filter((other) => Number(other.position) < Number(step.position))
-			const previous = lower.length ? Math.max(...lower.map((other) => Number(other.position))) : null
-			sources = previous === null ? [] : lower.filter((other) => Number(other.position) === previous).map(stepRefId)
+			const lower = ordered.filter(
+				(other) => Number(other.position) < Number(step.position),
+			)
+			const previous = lower.length
+				? Math.max(...lower.map((other) => Number(other.position)))
+				: null
+			sources =
+				previous === null
+					? []
+					: lower
+							.filter((other) => Number(other.position) === previous)
+							.map(stepRefId)
 		}
 		for (const source of [...new Set(sources)]) {
 			edges.push({ id: source + '->' + target, source, target })
@@ -108,6 +121,8 @@ export function buildStepFlow(steps, usageNames = {}) {
 			needsAttention: stepNeedsAttention(step),
 		},
 	}))
-	const startIds = nodes.filter((node) => !targets.has(node.id)).map((node) => node.id)
+	const startIds = nodes
+		.filter((node) => !targets.has(node.id))
+		.map((node) => node.id)
 	return { nodes: layoutFlowNodes(nodes, edges, startIds), edges }
 }

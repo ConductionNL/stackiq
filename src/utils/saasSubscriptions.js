@@ -53,7 +53,13 @@ export function isBoughtOutsideIt(usage) {
  * @return {string} Its uuid, or empty.
  */
 function idOf(record) {
-	return resolveUuid(record?.uuid ?? record?.id ?? record?.['@self']?.id ?? dataOf(record).id ?? '')
+	return resolveUuid(
+		record?.uuid
+			?? record?.id
+			?? record?.['@self']?.id
+			?? dataOf(record).id
+			?? '',
+	)
 }
 
 /**
@@ -68,7 +74,10 @@ function idOf(record) {
  *   One row per subscription, the highest yearly cost first, unknown costs last.
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
-export function saasSubscriptionRows({ usages, contracts, modules }, outsideItOnly = false) {
+export function saasSubscriptionRows(
+	{ usages, contracts, modules },
+	outsideItOnly = false,
+) {
 	const supplierOf = {}
 	for (const module of modules || []) {
 		supplierOf[idOf(module)] = resolveUuid(dataOf(module).provider)
@@ -77,12 +86,14 @@ export function saasSubscriptionRows({ usages, contracts, modules }, outsideItOn
 	for (const contract of contracts || []) {
 		const usageId = resolveUuid(dataOf(contract).usage)
 		if (usageId !== '') {
-			(contractsOf[usageId] = contractsOf[usageId] || []).push(contract)
+			;(contractsOf[usageId] = contractsOf[usageId] || []).push(contract)
 		}
 	}
 
 	return (usages || [])
-		.filter((usage) => isSaas(usage) && (!outsideItOnly || isBoughtOutsideIt(usage)))
+		.filter(
+			(usage) => isSaas(usage) && (!outsideItOnly || isBoughtOutsideIt(usage)),
+		)
 		.map((usage) => {
 			const data = dataOf(usage)
 			const usageId = idOf(usage)
@@ -95,7 +106,8 @@ export function saasSubscriptionRows({ usages, contracts, modules }, outsideItOn
 				consumerId: resolveUuid(data.consumer),
 				department: data.buyingDepartment || '',
 				boughtOutsideIt: isBoughtOutsideIt(usage),
-				annualCost: linked.length > 0 ? totalAnnualisedCost(linked).annual : null,
+				annualCost:
+					linked.length > 0 ? totalAnnualisedCost(linked).annual : null,
 			}
 		})
 		.sort((a, b) => (b.annualCost ?? -1) - (a.annualCost ?? -1))

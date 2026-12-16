@@ -41,10 +41,18 @@ vi.mock('@nextcloud/vue', async (importOriginal) => {
 	function field(name) {
 		return define({
 			name,
-			props: { modelValue: { default: null }, label: { type: String, default: '' } },
+			props: {
+				modelValue: { default: null },
+				label: { type: String, default: '' },
+			},
 			emits: ['update:modelValue'],
 			setup(props, { slots }) {
-				return () => render('div', { class: 'field-stub', 'data-label': props.label }, slots.default ? slots.default() : [])
+				return () =>
+					render(
+						'div',
+						{ class: 'field-stub', 'data-label': props.label },
+						slots.default ? slots.default() : [],
+					)
 			},
 		})
 	}
@@ -72,7 +80,9 @@ function makeStore(overrides = {}) {
 		loading: false,
 		emailSettings: { enabled: true, transportType: 'smtp' },
 		saveEmailSettings: vi.fn().mockResolvedValue(undefined),
-		testEmailConnection: vi.fn().mockResolvedValue({ success: true, message: 'Connected' }),
+		testEmailConnection: vi
+			.fn()
+			.mockResolvedValue({ success: true, message: 'Connected' }),
 		sendTestEmail: vi.fn().mockResolvedValue({ success: true, message: 'Sent' }),
 		...overrides,
 	})
@@ -100,7 +110,9 @@ async function mountSection() {
  * @return {object} The field wrapper.
  */
 function fieldNamed(wrapper, name, label) {
-	const found = wrapper.findAllComponents({ name }).find((f) => f.props('label') === label)
+	const found = wrapper
+		.findAllComponents({ name })
+		.find((f) => f.props('label') === label)
 	expect(found, label).toBeDefined()
 	return found
 }
@@ -125,7 +137,12 @@ beforeEach(() => {
 	dialogs.showSuccess.mockClear()
 	http.get.mockReset()
 	http.post.mockReset()
-	http.get.mockImplementation(async (url) => ({ data: { success: true, template: url.endsWith('/default') ? 'Standaardtekst' : '' } }))
+	http.get.mockImplementation(async (url) => ({
+		data: {
+			success: true,
+			template: url.endsWith('/default') ? 'Standaardtekst' : '',
+		},
+	}))
 	http.post.mockResolvedValue({ data: { success: true } })
 })
 
@@ -140,7 +157,11 @@ describe('EmailConfiguration mounted', () => {
 		const updates = {
 			'Sender Email': ['NcTextField', 'senderEmail', 'noreply@gemeente.nl'],
 			'Sender Name': ['NcTextField', 'senderName', 'Gemeente'],
-			'Test Receiver Override': ['NcTextField', 'testReceiverOverride', 'qa@gemeente.nl'],
+			'Test Receiver Override': [
+				'NcTextField',
+				'testReceiverOverride',
+				'qa@gemeente.nl',
+			],
 		}
 		for (const [label, [name, key, value]] of Object.entries(updates)) {
 			fieldNamed(wrapper, name, label).vm.$emit('update:modelValue', value)
@@ -149,7 +170,8 @@ describe('EmailConfiguration mounted', () => {
 
 		const smtpFields = wrapper.findAll('.smtp-config .field-stub')
 		expect(smtpFields.length).toBeGreaterThan(0)
-		const smtpComponents = wrapper.findAllComponents({ name: 'NcTextField' })
+		const smtpComponents = wrapper
+			.findAllComponents({ name: 'NcTextField' })
 			.concat(wrapper.findAllComponents({ name: 'NcPasswordField' }))
 			.filter((f) => f.element.closest('.smtp-config'))
 		smtpComponents.forEach((f, i) => f.vm.$emit('update:modelValue', 'v' + i))
@@ -162,13 +184,16 @@ describe('EmailConfiguration mounted', () => {
 		const wrapper = await mountSection()
 		const transport = wrapper.findAllComponents({ name: 'NcSelect' })[0]
 
-		expect(transport.vm.$attrs.reduce({ label: 'Mailjet', value: 'mailjet' })).toBe('mailjet')
+		expect(
+			transport.vm.$attrs.reduce({ label: 'Mailjet', value: 'mailjet' }),
+		).toBe('mailjet')
 		transport.vm.$emit('update:modelValue', 'mailjet')
 		await flushPromises()
 		expect(holder.store.emailSettings.transportType).toBe('mailjet')
 		expect(wrapper.find('.smtp-config').exists()).toBe(false)
 
-		const apiFields = wrapper.findAllComponents({ name: 'NcTextField' })
+		const apiFields = wrapper
+			.findAllComponents({ name: 'NcTextField' })
 			.concat(wrapper.findAllComponents({ name: 'NcPasswordField' }))
 			.filter((f) => /api|secret|key/i.test(f.props('label')))
 		expect(apiFields.length).toBeGreaterThan(0)
@@ -178,12 +203,20 @@ describe('EmailConfiguration mounted', () => {
 	})
 
 	it('saves through the store and survives a failing save', async () => {
-		holder.store = makeStore({ saveEmailSettings: vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(undefined) })
+		holder.store = makeStore({
+			saveEmailSettings: vi
+				.fn()
+				.mockRejectedValueOnce(new Error('down'))
+				.mockResolvedValue(undefined),
+		})
 		const wrapper = await mountSection()
 
 		await button(wrapper, 'Save Email Settings').trigger('click')
 		await flushPromises()
-		expect(console.error).toHaveBeenCalledWith('Failed to save email settings:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to save email settings:',
+			expect.any(Error),
+		)
 		expect(wrapper.vm.saving).toBe(false)
 
 		await button(wrapper, 'Save Email Settings').trigger('click')
@@ -195,7 +228,10 @@ describe('EmailConfiguration mounted', () => {
 		holder.store = makeStore()
 		const wrapper = await mountSection()
 
-		await wrapper.findAll('.tab-button').find((b) => b.text() === 'Testing').trigger('click')
+		await wrapper
+			.findAll('.tab-button')
+			.find((b) => b.text() === 'Testing')
+			.trigger('click')
 		expect(wrapper.vm.activeTab).toBe('testing')
 	})
 
@@ -206,10 +242,19 @@ describe('EmailConfiguration mounted', () => {
 		await button(wrapper, 'Test Connection').trigger('click')
 		await flushPromises()
 		expect(holder.store.testEmailConnection).toHaveBeenCalledTimes(1)
-		expect(wrapper.vm.connectionTestResult).toEqual({ success: true, message: 'Connected' })
+		expect(wrapper.vm.connectionTestResult).toEqual({
+			success: true,
+			message: 'Connected',
+		})
 		expect(wrapper.text()).toContain('Connected')
 
-		wrapper.findAllComponents({ name: 'NcTextField' }).find((f) => f.attributes('placeholder') === 'test@example.com' && !f.props('label').includes('Override'))
+		wrapper
+			.findAllComponents({ name: 'NcTextField' })
+			.find(
+				(f) =>
+					f.attributes('placeholder') === 'test@example.com'
+					&& !f.props('label').includes('Override'),
+			)
 			.vm.$emit('update:modelValue', 'me@gemeente.nl')
 		await flushPromises()
 		await button(wrapper, 'Send Test Email').trigger('click')
@@ -222,16 +267,30 @@ describe('EmailConfiguration mounted', () => {
 		await button(wrapper, 'Test Connection').trigger('click')
 		await button(wrapper, 'Send Test Email').trigger('click')
 		await flushPromises()
-		expect(wrapper.vm.connectionTestResult).toEqual({ success: false, message: 'Connection test failed: refused' })
-		expect(wrapper.vm.testEmailResult).toEqual({ success: false, message: 'Test email failed: bounced' })
+		expect(wrapper.vm.connectionTestResult).toEqual({
+			success: false,
+			message: 'Connection test failed: refused',
+		})
+		expect(wrapper.vm.testEmailResult).toEqual({
+			success: false,
+			message: 'Test email failed: bounced',
+		})
 	})
 
 	it('toggles the email type switches into the store', async () => {
 		holder.store = makeStore()
 		const wrapper = await mountSection()
-		const keys = ['enabled', 'organizationRegistrationEnabled', 'organizationActivationEnabled', 'userCreationEnabled', 'userPasswordEnabled']
+		const keys = [
+			'enabled',
+			'organizationRegistrationEnabled',
+			'organizationActivationEnabled',
+			'userCreationEnabled',
+			'userPasswordEnabled',
+		]
 
-		wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }).forEach((s) => s.vm.$emit('update:modelValue', false))
+		wrapper
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+			.forEach((s) => s.vm.$emit('update:modelValue', false))
 		for (const key of keys) {
 			expect(holder.store.emailSettings[key], key).toBe(false)
 		}
@@ -244,8 +303,13 @@ describe('EmailConfiguration mounted', () => {
 
 		editor().vm.$emit('update:modelValue', 'Hallo ')
 		await flushPromises()
-		await wrapper.findAll('.variable-tag').find((b) => b.text() === '{{ organization.name }}').trigger('click')
-		expect(wrapper.vm.templates.organization_registration).toBe('Hallo {{ organization.name }}')
+		await wrapper
+			.findAll('.variable-tag')
+			.find((b) => b.text() === '{{ organization.name }}')
+			.trigger('click')
+		expect(wrapper.vm.templates.organization_registration).toBe(
+			'Hallo {{ organization.name }}',
+		)
 		expect(editor().props('modelValue')).toBe('Hallo {{ organization.name }}')
 
 		const other = wrapper.vm.availableTemplates[1]
@@ -261,7 +325,9 @@ describe('EmailConfiguration mounted', () => {
 		await button(wrapper, 'Save template').trigger('click')
 		await flushPromises()
 		expect(http.post).toHaveBeenCalledWith(
-			expect.stringContaining('/apps/stackiq/api/email/templates/' + other.key),
+			expect.stringContaining(
+				'/apps/stackiq/api/email/templates/' + other.key,
+			),
 			{ template: 'Standaardtekst' },
 		)
 		expect(wrapper.find('.save-results').text()).toBe('Template saved.')

@@ -41,7 +41,9 @@ export function createMoveHandlers(setDialog) {
 	const handlers = {}
 	for (const [name, schema] of Object.entries(MOVE_HANDLERS)) {
 		handlers[name] = (scope) => {
-			const ids = Array.isArray(scope?.selectedIds) ? scope.selectedIds.map(String) : []
+			const ids = Array.isArray(scope?.selectedIds)
+				? scope.selectedIds.map(String)
+				: []
 			if (ids.length === 0) {
 				return
 			}

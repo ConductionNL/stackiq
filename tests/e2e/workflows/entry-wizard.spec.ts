@@ -76,7 +76,11 @@ async function openWizard(page: Page, route: string): Promise<Locator> {
 async function pick(dialog: Locator, key: string, name: string): Promise<void> {
 	const select = dialog.getByTestId(`entry-wizard-relation-${key}`)
 	await select.locator('input').first().fill(name)
-	await dialog.page().locator('.vs__dropdown-option', { hasText: name }).first().click()
+	await dialog
+		.page()
+		.locator('.vs__dropdown-option', { hasText: name })
+		.first()
+		.click()
 }
 
 test.beforeAll(async () => {
@@ -137,9 +141,7 @@ test('a new application goes through details, related records and the summary, t
 	const name = `${RUN_ID} wizard new application`
 	const dialog = await openWizard(page, '/modules')
 
-	await dialog
-		.getByTestId('entry-wizard-field-name')
-		.fill(name)
+	await dialog.getByTestId('entry-wizard-field-name').fill(name)
 	await dialog.getByRole('button', { name: 'Next' }).click()
 	await expect(dialog.getByTestId('entry-wizard-related')).toBeVisible()
 	await dialog.getByRole('button', { name: 'Next' }).click()
@@ -159,9 +161,7 @@ test('a new connection links the two applications chosen in the wizard', async (
 	const name = `${RUN_ID} wizard new connection`
 	const dialog = await openWizard(page, '/koppelingen')
 
-	await dialog
-		.getByTestId('entry-wizard-field-name')
-		.fill(name)
+	await dialog.getByTestId('entry-wizard-field-name').fill(name)
 	// The connection schema requires the direction; the wizard refuses Next without it.
 	await dialog.getByTestId('entry-wizard-field-dataExchangeDirection').click()
 	await page.getByRole('option', { name: 'AtoB', exact: true }).click()

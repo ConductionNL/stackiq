@@ -26,10 +26,14 @@ vi.mock('../../src/utils/objectTypes.js', () => ({
 	ensureObjectTypeForRead: (...a) => mockEnsureForRead(...a),
 }))
 vi.mock('@nextcloud/l10n', () => {
-	const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, key) => String(vars?.[key] ?? `{${key}}`))
+	const fill = (text, vars) =>
+		String(text).replace(/\{(\w+)\}/g, (_, key) =>
+			String(vars?.[key] ?? `{${key}}`),
+		)
 	return {
 		translate: (app, text, vars) => fill(text, vars),
-		translatePlural: (app, one, many, count, vars) => fill(count === 1 ? one : many, vars),
+		translatePlural: (app, one, many, count, vars) =>
+			fill(count === 1 ? one : many, vars),
 	}
 })
 
@@ -38,7 +42,10 @@ function stub(name) {
 		name,
 		props: ['name', 'size', 'type', 'title', 'to'],
 		render() {
-			return h('div', { class: name }, [this.$slots.default?.() ?? [], this.$slots['title-icon']?.() ?? []])
+			return h('div', { class: name }, [
+				this.$slots.default?.() ?? [],
+				this.$slots['title-icon']?.() ?? [],
+			])
 		},
 	})
 }
@@ -52,11 +59,17 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 	CnWidgetWrapper: stub('CnWidgetWrapper'),
 }))
 
-const { default: UsageParticipantsCard } = await import('../../src/components/usages/UsageParticipantsCard.vue')
-const { default: SharedUsageCell } = await import('../../src/components/cells/SharedUsageCell.vue')
+const { default: UsageParticipantsCard } =
+	await import('../../src/components/usages/UsageParticipantsCard.vue')
+const { default: SharedUsageCell } =
+	await import('../../src/components/cells/SharedUsageCell.vue')
 
 const RouterLink = stub('RouterLink')
-const organisations = { 'org-zd': 'Drechtsteden-Zuid', 'org-alb': 'Alblasserdam', 'org-pap': 'Papendrecht' }
+const organisations = {
+	'org-zd': 'Drechtsteden-Zuid',
+	'org-alb': 'Alblasserdam',
+	'org-pap': 'Papendrecht',
+}
 
 function serve(usage) {
 	mockFetchObject.mockImplementation(async (type, id) => {
@@ -83,26 +96,46 @@ describe('UsageParticipantsCard', () => {
 	})
 
 	it('names the owner and each participant with the date it joined', async () => {
-		serve({ consumer: 'org-zd', participants: [{ id: 'org-alb', since: '2025-03-01' }, 'org-pap'] })
+		serve({
+			consumer: 'org-zd',
+			participants: [{ id: 'org-alb', since: '2025-03-01' }, 'org-pap'],
+		})
 		const wrapper = mountCard()
 		await flushPromises()
 
-		expect(wrapper.get('[data-testid="usage-participants-owner"]').text()).toBe('Run by Drechtsteden-Zuid for 3 organisations')
+		expect(wrapper.get('[data-testid="usage-participants-owner"]').text()).toBe(
+			'Run by Drechtsteden-Zuid for 3 organisations',
+		)
 		const rows = wrapper.findAll('[data-testid="usage-participant"]')
-		expect(rows.map((row) => row.findAll('td')[0].text())).toEqual(['Alblasserdam', 'Papendrecht'])
-		expect(rows[0].findAll('td')[1].text()).toBe(new Date('2025-03-01').toLocaleDateString())
+		expect(rows.map((row) => row.findAll('td')[0].text())).toEqual([
+			'Alblasserdam',
+			'Papendrecht',
+		])
+		expect(rows[0].findAll('td')[1].text()).toBe(
+			new Date('2025-03-01').toLocaleDateString(),
+		)
 		expect(rows[1].findAll('td')[1].text()).toBe('Not recorded')
-		expect(wrapper.find('[data-testid="usage-participants-read-only"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="usage-participants-read-only"]').exists(),
+		).toBe(false)
 		// The read-only note reads @self.can, which OpenRegister returns only when asked for.
-		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard', { extend: ['@self.can'] })
+		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'u-mozard', {
+			extend: ['@self.can'],
+		})
 	})
 
 	it('tells a participant it may not change the usage', async () => {
-		serve({ consumer: 'org-zd', participants: ['org-alb'], '@self': { can: { update: false } } })
+		serve({
+			consumer: 'org-zd',
+			participants: ['org-alb'],
+			'@self': { can: { update: false } },
+		})
 		const wrapper = mountCard()
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="usage-participants-read-only"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="usage-participants-read-only"]').exists(),
+		).toBe(true)
 	})
 
 	it('keeps the uuid of an organisation it cannot read', async () => {
@@ -110,8 +143,12 @@ describe('UsageParticipantsCard', () => {
 		const wrapper = mountCard()
 		await flushPromises()
 
-		expect(wrapper.get('[data-testid="usage-participants-owner"]').text()).toBe('Run by org-hidden for 2 organisations')
-		expect(wrapper.get('[data-testid="usage-participant"]').text()).toContain('org-unknown')
+		expect(wrapper.get('[data-testid="usage-participants-owner"]').text()).toBe(
+			'Run by org-hidden for 2 organisations',
+		)
+		expect(wrapper.get('[data-testid="usage-participant"]').text()).toContain(
+			'org-unknown',
+		)
 	})
 
 	it('says when the usage is not shared', async () => {
@@ -119,8 +156,12 @@ describe('UsageParticipantsCard', () => {
 		const wrapper = mountCard()
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('This application in use is not shared with other organisations')
-		expect(wrapper.find('[data-testid="usage-participant"]').exists()).toBe(false)
+		expect(wrapper.text()).toContain(
+			'This application in use is not shared with other organisations',
+		)
+		expect(wrapper.find('[data-testid="usage-participant"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('reports a usage it cannot load', async () => {
@@ -139,19 +180,30 @@ describe('SharedUsageCell', () => {
 
 	it('shows the owner and the number of organisations', async () => {
 		serve({})
-		const wrapper = mount(SharedUsageCell, { props: { value: ['org-alb', 'org-pap'], row: { consumer: 'org-zd' } } })
+		const wrapper = mount(SharedUsageCell, {
+			props: { value: ['org-alb', 'org-pap'], row: { consumer: 'org-zd' } },
+		})
 		await flushPromises()
 
 		expect(wrapper.text()).toBe('Drechtsteden-Zuid, 3')
-		expect(wrapper.get('[data-testid="shared-usage-cell"]').attributes('title')).toBe('Shared by 3 organisations')
+		expect(
+			wrapper.get('[data-testid="shared-usage-cell"]').attributes('title'),
+		).toBe('Shared by 3 organisations')
 	})
 
 	it('registers the organisation type, settings first, before it reads the owner', async () => {
 		serve({})
 		const order = []
-		mockEnsureForRead.mockImplementationOnce(async (type) => { order.push('ensure:' + type) })
-		mockFetchObject.mockImplementationOnce(async (type, id) => { order.push('fetch:' + type); return { id, name: organisations[id] } })
-		const wrapper = mount(SharedUsageCell, { props: { value: ['org-alb'], row: { consumer: 'org-zd' } } })
+		mockEnsureForRead.mockImplementationOnce(async (type) => {
+			order.push('ensure:' + type)
+		})
+		mockFetchObject.mockImplementationOnce(async (type, id) => {
+			order.push('fetch:' + type)
+			return { id, name: organisations[id] }
+		})
+		const wrapper = mount(SharedUsageCell, {
+			props: { value: ['org-alb'], row: { consumer: 'org-zd' } },
+		})
 		await flushPromises()
 
 		expect(order).toEqual(['ensure:organization', 'fetch:organization'])
@@ -159,7 +211,12 @@ describe('SharedUsageCell', () => {
 	})
 
 	it('uses an extended owner name without fetching', async () => {
-		const wrapper = mount(SharedUsageCell, { props: { value: ['org-alb'], row: { consumer: { id: 'org-zd', name: 'DZ' } } } })
+		const wrapper = mount(SharedUsageCell, {
+			props: {
+				value: ['org-alb'],
+				row: { consumer: { id: 'org-zd', name: 'DZ' } },
+			},
+		})
 		await flushPromises()
 
 		expect(wrapper.text()).toBe('DZ, 2')
@@ -167,8 +224,12 @@ describe('SharedUsageCell', () => {
 	})
 
 	it('is empty for a usage without participants', () => {
-		const wrapper = mount(SharedUsageCell, { props: { value: [], row: { consumer: 'org-zd' } } })
+		const wrapper = mount(SharedUsageCell, {
+			props: { value: [], row: { consumer: 'org-zd' } },
+		})
 
-		expect(wrapper.find('[data-testid="shared-usage-cell"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="shared-usage-cell"]').exists()).toBe(
+			false,
+		)
 	})
 })

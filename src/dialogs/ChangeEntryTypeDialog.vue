@@ -34,14 +34,27 @@
 			<NcLoadingIcon v-if="loading" :size="32" />
 			<template v-else-if="preview">
 				<NcNoteCard v-if="preview.blockers.length > 0" type="warning">
-					{{ t('stackiq', 'Other entries still point at this one, so its type cannot change.') }}
+					{{
+						t(
+							'stackiq',
+							'Other entries still point at this one, so its type cannot change.',
+						)
+					}}
 				</NcNoteCard>
 
 				<section v-if="preview.blockers.length > 0">
 					<h3>{{ t('stackiq', 'Blocking the change') }}</h3>
 					<ul>
-						<li v-for="blocker in preview.blockers" :key="blocker.schema + '.' + blocker.field">
-							{{ t('stackiq', '{count} × {schema} ({field})', { count: blocker.count, schema: blocker.schema, field: blocker.field }) }}
+						<li
+							v-for="blocker in preview.blockers"
+							:key="blocker.schema + '.' + blocker.field">
+							{{
+								t('stackiq', '{count} × {schema} ({field})', {
+									count: blocker.count,
+									schema: blocker.schema,
+									field: blocker.field,
+								})
+							}}
 						</li>
 					</ul>
 				</section>
@@ -64,7 +77,12 @@
 						{{ preview.carried.join(', ') }}
 					</p>
 					<p class="change-entry-type__muted">
-						{{ t('stackiq', 'The entry keeps its identity: its history, files and notes stay with it.') }}
+						{{
+							t(
+								'stackiq',
+								'The entry keeps its identity: its history, files and notes stay with it.',
+							)
+						}}
 					</p>
 				</section>
 
@@ -99,7 +117,12 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { changeType, droppedRows, previewTypeChange, targetsOf } from '../components/entries/entryTypes.js'
+import {
+	changeType,
+	droppedRows,
+	previewTypeChange,
+	targetsOf,
+} from '../components/entries/entryTypes.js'
 
 export default {
 	name: 'ChangeEntryTypeDialog',
@@ -138,7 +161,10 @@ export default {
 				service: t('stackiq', 'Service'),
 				systemSoftware: t('stackiq', 'System software'),
 			}
-			return targetsOf(this.currentType).map((value) => ({ value, label: labels[value] }))
+			return targetsOf(this.currentType).map((value) => ({
+				value,
+				label: labels[value],
+			}))
 		},
 
 		/**
@@ -158,7 +184,12 @@ export default {
 		 * @return {boolean} True when Confirm is enabled.
 		 */
 		canConfirm() {
-			if (this.busy || this.loading || !this.preview || this.preview.blockers.length > 0) {
+			if (
+				this.busy
+				|| this.loading
+				|| !this.preview
+				|| this.preview.blockers.length > 0
+			) {
 				return false
 			}
 			return this.target !== 'service' || this.serviceTypes.length > 0
@@ -212,9 +243,17 @@ export default {
 			this.preview = null
 			try {
 				const preview = await previewTypeChange(this.uuid, this.target)
-				this.preview = { carried: [], dropped: {}, blockers: [], serviceTypes: [], ...preview }
+				this.preview = {
+					carried: [],
+					dropped: {},
+					blockers: [],
+					serviceTypes: [],
+					...preview,
+				}
 			} catch (e) {
-				this.error = e?.response?.data?.message || t('stackiq', 'The change could not be previewed.')
+				this.error =
+					e?.response?.data?.message
+					|| t('stackiq', 'The change could not be previewed.')
 			} finally {
 				this.loading = false
 			}
@@ -230,10 +269,16 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const outcome = await changeType(this.uuid, this.target, this.serviceTypes)
+				const outcome = await changeType(
+					this.uuid,
+					this.target,
+					this.serviceTypes,
+				)
 				this.$emit('changed', outcome)
 			} catch (e) {
-				this.error = e?.response?.data?.message || t('stackiq', 'The type could not be changed.')
+				this.error =
+					e?.response?.data?.message
+					|| t('stackiq', 'The type could not be changed.')
 			} finally {
 				this.busy = false
 			}

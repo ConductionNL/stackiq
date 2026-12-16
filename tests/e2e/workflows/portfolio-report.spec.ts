@@ -56,14 +56,21 @@ test.beforeAll(async () => {
 	// The report costs only the contracts the reporting organisation owns
 	// (decision 409), so the municipality is an OpenRegister organisation too,
 	// with the same uuid, and the contract is moved into it below.
-	const created = await apiCtx.post('/index.php/apps/openregister/api/organisations', {
-		data: { name: organisation },
-	})
+	const created = await apiCtx.post(
+		'/index.php/apps/openregister/api/organisations',
+		{
+			data: { name: organisation },
+		},
+	)
 	if (!created.ok()) {
 		throw new Error(`organisation ${created.status()}: ${await created.text()}`)
 	}
 	ids.tenant = String((await created.json()).organisation.uuid)
-	ids.org = await seed('organization', { id: ids.tenant, name: organisation, type: 'Municipality' })
+	ids.org = await seed('organization', {
+		id: ids.tenant,
+		name: organisation,
+		type: 'Municipality',
+	})
 	ids.module = await seed('module', { name: application })
 	ids.usage = await seed('usage', {
 		consumer: ids.org,
@@ -89,15 +96,20 @@ test.beforeAll(async () => {
 		`/index.php/apps/openregister/api/objects/${cfg.register}/catalogContract/${ids.contract}`,
 	)
 	const source = String((await stored.json())?.['@self']?.organisation ?? '')
-	const moved = await apiCtx.post('/index.php/apps/stackiq/api/ownership-transfers/execute', {
-		data: {
-			objects: [{ schema: 'catalogContract', id: ids.contract }],
-			sourceOrganisation: source,
-			targetOrganisation: ids.tenant,
+	const moved = await apiCtx.post(
+		'/index.php/apps/stackiq/api/ownership-transfers/execute',
+		{
+			data: {
+				objects: [{ schema: 'catalogContract', id: ids.contract }],
+				sourceOrganisation: source,
+				targetOrganisation: ids.tenant,
+			},
 		},
-	})
+	)
 	if (!moved.ok()) {
-		throw new Error(`moving the contract ${moved.status()}: ${await moved.text()}`)
+		throw new Error(
+			`moving the contract ${moved.status()}: ${await moved.text()}`,
+		)
 	}
 })
 
@@ -107,7 +119,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, cfg.register, schema, id)
 	}
 	if (ids.tenant) {
-		await apiCtx.delete(`/index.php/apps/openregister/api/organisations/${ids.tenant}`)
+		await apiCtx.delete(
+			`/index.php/apps/openregister/api/organisations/${ids.tenant}`,
+		)
 	}
 	await apiCtx.dispose()
 })
@@ -119,7 +133,10 @@ test('a usage row shows 10,000 euro a year beside business value 4 and risk 2', 
 	await gotoAppRoute(page, '/portfolio-report')
 	await dismissSupportDialog(page)
 	await page.getByLabel('Organisation').first().click()
-	await page.locator('.vs__dropdown-option', { hasText: organisation }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: organisation })
+		.first()
+		.click()
 
 	const row = page.getByTestId('pr-row').filter({ hasText: application })
 	await expect(row).toBeVisible({ timeout: 30000 })

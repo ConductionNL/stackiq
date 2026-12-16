@@ -32,7 +32,12 @@ const measures = [
 ]
 
 function matrixOf(compliancy) {
-	return buildComplianceMatrix({ modules, columns: measures, compliancy, columnSource: COLUMN_SOURCE.BIO_MAATREGEL })
+	return buildComplianceMatrix({
+		modules,
+		columns: measures,
+		compliancy,
+		columnSource: COLUMN_SOURCE.BIO_MAATREGEL,
+	})
 }
 
 describe('compliance matrix states', () => {
@@ -40,7 +45,13 @@ describe('compliance matrix states', () => {
 	// REQ-CLR-022); evidence alone stays claimed.
 	it('shows verified, claimed, does not meet and unknown apart', () => {
 		const { rows } = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest', result: 'meets', verifiedBy: 'auditor' },
+			{
+				module: 'mA',
+				bioMeasure: 'b941',
+				url: 'https://example.org/pentest',
+				result: 'meets',
+				verifiedBy: 'auditor',
+			},
 			{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' },
 			{ module: 'mB', bioMeasure: 'b941' },
 		])
@@ -60,7 +71,12 @@ describe('compliance matrix states', () => {
 		expect(entryState({ evidenced: true, meets: false })).toBe(CELL.NOT_MET)
 
 		const { rows } = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/report', verifiedBy: 'auditor' },
+			{
+				module: 'mA',
+				bioMeasure: 'b941',
+				url: 'https://example.org/report',
+				verifiedBy: 'auditor',
+			},
 			{ module: 'mB', bioMeasure: 'b941' },
 		])
 		expect(rows[0].cells.b941.state).toBe(CELL.VERIFIED)
@@ -72,7 +88,12 @@ describe('compliance matrix states', () => {
 			{ module: 'mA', bioMeasure: 'b941', result: 'does-not-meet' },
 			{ module: 'mA', bioMeasure: 'b941' },
 			{ module: 'mB', bioMeasure: 'b941', result: 'does-not-meet' },
-			{ module: 'mB', bioMeasure: 'b941', result: 'does-not-meet', url: 'https://example.org/finding' },
+			{
+				module: 'mB',
+				bioMeasure: 'b941',
+				result: 'does-not-meet',
+				url: 'https://example.org/finding',
+			},
 		])
 		expect(rows[0].cells.b941.state).toBe(CELL.CLAIMED)
 		expect(rows[1].cells.b941.state).toBe(CELL.NOT_MET)
@@ -80,20 +101,37 @@ describe('compliance matrix states', () => {
 
 	it('counts every state for the summary, does not meet included', () => {
 		const matrix = matrixOf([
-			{ module: 'mA', bioMeasure: 'b941', url: 'https://example.org/pentest', verifiedBy: 'auditor' },
+			{
+				module: 'mA',
+				bioMeasure: 'b941',
+				url: 'https://example.org/pentest',
+				verifiedBy: 'auditor',
+			},
 			{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' },
 			{ module: 'mB', bioMeasure: 'b941' },
 			{ module: 'mC', bioMeasure: 'b1011', result: 'does-not-meet' },
 		])
-		expect(countCellStates(matrix)).toEqual({ verified: 1, claimed: 1, notMet: 2, none: 2 })
-		expect(countCellStates(undefined)).toEqual({ verified: 0, claimed: 0, notMet: 0, none: 0 })
+		expect(countCellStates(matrix)).toEqual({
+			verified: 1,
+			claimed: 1,
+			notMet: 2,
+			none: 2,
+		})
+		expect(countCellStates(undefined)).toEqual({
+			verified: 0,
+			claimed: 0,
+			notMet: 0,
+			none: 0,
+		})
 	})
 
 	it('carries does not meet into an organisation coverage row', () => {
 		const coverage = buildOrganisationCoverage({
 			usages: [{ module: 'mA' }, { module: 'mB' }],
 			columnUuid: 'b1011',
-			compliancy: [{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' }],
+			compliancy: [
+				{ module: 'mA', bioMeasure: 'b1011', result: 'does-not-meet' },
+			],
 			columnSource: COLUMN_SOURCE.BIO_MAATREGEL,
 		})
 		expect(coverage.map((row) => row.state)).toEqual([CELL.NOT_MET, CELL.NONE])
@@ -103,7 +141,12 @@ describe('compliance matrix states', () => {
 		expect(COLUMN_SOURCE.BIO_MAATREGEL).toBe('bioMeasure')
 		const widgets = manifest.pages.flatMap((page) => page.config?.widgets || [])
 		const list = widgets.find((widget) => widget.id === 'md-compliance')
-		expect(list.content.columns.map((column) => column.key)).toEqual(['standardVersion', 'bioMeasure', 'result', 'url'])
+		expect(list.content.columns.map((column) => column.key)).toEqual([
+			'standardVersion',
+			'bioMeasure',
+			'result',
+			'url',
+		])
 		expect(JSON.stringify(manifest)).not.toContain('"bioMaatregel"')
 	})
 })

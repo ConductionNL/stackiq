@@ -19,7 +19,12 @@
 			<NcEmptyContent
 				v-else-if="flow.nodes.length === 0"
 				:name="t('stackiq', 'No steps yet')"
-				:description="t('stackiq', 'Add the steps of this process to see them as a flow.')" />
+				:description="
+					t(
+						'stackiq',
+						'Add the steps of this process to see them as a flow.',
+					)
+				" />
 			<CnGraphCanvas
 				v-else
 				class="process-step-flow__canvas"
@@ -30,15 +35,30 @@
 				<template #node="{ node }">
 					<div
 						class="process-step-flow__node"
-						:class="{ 'process-step-flow__node--attention': node.data.needsAttention }">
+						:class="{
+							'process-step-flow__node--attention':
+								node.data.needsAttention,
+						}">
 						<strong>{{ node.data.name }}</strong>
 						<span>{{ stepTypeLabel(node.data.stepType) }}</span>
-						<span>{{ t('stackiq', 'Risk: {level}', { level: riskLabel(node.data.riskLevel) }) }}</span>
-						<span>{{ t('stackiq', 'Compliance: {check}', { check: complianceLabel(node.data.complianceCheck) }) }}</span>
-						<span v-if="node.data.needsAttention" class="process-step-flow__attention">
+						<span>{{
+							t('stackiq', 'Risk: {level}', {
+								level: riskLabel(node.data.riskLevel),
+							})
+						}}</span>
+						<span>{{
+							t('stackiq', 'Compliance: {check}', {
+								check: complianceLabel(node.data.complianceCheck),
+							})
+						}}</span>
+						<span
+							v-if="node.data.needsAttention"
+							class="process-step-flow__attention">
 							{{ t('stackiq', 'Needs attention') }}
 						</span>
-						<span v-if="node.data.applications.length" class="process-step-flow__applications">
+						<span
+							v-if="node.data.applications.length"
+							class="process-step-flow__applications">
 							{{ node.data.applications.join(', ') }}
 						</span>
 					</div>
@@ -53,7 +73,10 @@ import { CnGraphCanvas, CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vu
 import { translate as t } from '@nextcloud/l10n'
 import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
-import { ensureObjectTypeOrSlug, ensureSettingsLoaded } from '../../utils/objectTypes.js'
+import {
+	ensureObjectTypeOrSlug,
+	ensureSettingsLoaded,
+} from '../../utils/objectTypes.js'
 import { buildStepFlow } from '../../utils/processStepFlow.js'
 import { loadProcessSteps } from '../../utils/processStepUsages.js'
 
@@ -118,7 +141,8 @@ export default {
 				ensureObjectTypeOrSlug('processStep')
 				ensureObjectTypeOrSlug('usage')
 				const { steps, usageNames } = await loadProcessSteps(this.objectId, {
-					fetchList: (type, params) => objectStore.fetchCollectionForOptions(type, params),
+					fetchList: (type, params) =>
+						objectStore.fetchCollectionForOptions(type, params),
 					fetchObject: (type, id) => objectStore.fetchObject(type, id),
 				})
 				this.flow = buildStepFlow(steps, usageNames)
@@ -132,7 +156,13 @@ export default {
 		 * @return {string}
 		 */
 		stepTypeLabel(value) {
-			return { task: t('stackiq', 'Task'), event: t('stackiq', 'Event'), decision: t('stackiq', 'Decision') }[value] || value
+			return (
+				{
+					task: t('stackiq', 'Task'),
+					event: t('stackiq', 'Event'),
+					decision: t('stackiq', 'Decision'),
+				}[value] || value
+			)
 		},
 
 		/**
@@ -140,12 +170,14 @@ export default {
 		 * @return {string}
 		 */
 		riskLabel(value) {
-			return {
-				'not assessed': t('stackiq', 'Not assessed'),
-				low: t('stackiq', 'Low'),
-				medium: t('stackiq', 'Medium'),
-				high: t('stackiq', 'High'),
-			}[value] || value
+			return (
+				{
+					'not assessed': t('stackiq', 'Not assessed'),
+					low: t('stackiq', 'Low'),
+					medium: t('stackiq', 'Medium'),
+					high: t('stackiq', 'High'),
+				}[value] || value
+			)
 		},
 
 		/**
@@ -153,12 +185,14 @@ export default {
 		 * @return {string}
 		 */
 		complianceLabel(value) {
-			return {
-				'not checked': t('stackiq', 'Not checked'),
-				compliant: t('stackiq', 'Compliant'),
-				'not compliant': t('stackiq', 'Not compliant'),
-				'not applicable': t('stackiq', 'Not applicable'),
-			}[value] || value
+			return (
+				{
+					'not checked': t('stackiq', 'Not checked'),
+					compliant: t('stackiq', 'Compliant'),
+					'not compliant': t('stackiq', 'Not compliant'),
+					'not applicable': t('stackiq', 'Not applicable'),
+				}[value] || value
+			)
 		},
 	},
 }

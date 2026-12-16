@@ -19,7 +19,11 @@
 			<NcNoteCard type="warning">
 				{{ t('stackiq', 'This entry was merged into another one.') }}
 				<router-link :to="{ name: detailRoute, params: { id: survivorId } }">
-					{{ t('stackiq', 'Merged into {name}', { name: survivorName || survivorId }) }}
+					{{
+						t('stackiq', 'Merged into {name}', {
+							name: survivorName || survivorId,
+						})
+					}}
 				</router-link>
 			</NcNoteCard>
 		</div>
@@ -100,7 +104,10 @@ export default {
 			this.survivorName = ''
 			try {
 				await ensureObjectType(this.objectType)
-				const record = await objectStore.fetchObject(this.objectType, this.objectId)
+				const record = await objectStore.fetchObject(
+					this.objectType,
+					this.objectId,
+				)
 				this.survivorId = survivorOf(record)
 			} catch {
 				return
@@ -109,7 +116,10 @@ export default {
 				return
 			}
 			try {
-				const survivor = await objectStore.fetchObject(this.objectType, this.survivorId)
+				const survivor = await objectStore.fetchObject(
+					this.objectType,
+					this.survivorId,
+				)
 				this.survivorName = survivor?.name || ''
 			} catch {
 				this.survivorName = ''

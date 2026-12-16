@@ -61,7 +61,9 @@ test.describe.configure({ mode: 'serial' })
  * @param groups Groups to put it in.
  */
 async function account(userid: string, groups: string[] = []): Promise<void> {
-	const res = await apiCtx.post(`${OCS_USERS}?format=json`, { data: { userid, password, groups } })
+	const res = await apiCtx.post(`${OCS_USERS}?format=json`, {
+		data: { userid, password, groups },
+	})
 	expect(res.ok(), await res.text()).toBe(true)
 	accounts.push(userid)
 }
@@ -102,8 +104,14 @@ async function openReview(page: Page): Promise<void> {
 	await expect(picker).toBeVisible({ timeout: 30000 })
 	await picker.locator('input').fill(organisationName)
 	// The picker highlights the typed text, which splits the option's accessible name: match on its text.
-	await page.getByRole('option').filter({ hasText: organisationName }).first().click()
-	await expect(page.getByTestId('access-review-table')).toBeVisible({ timeout: 30000 })
+	await page
+		.getByRole('option')
+		.filter({ hasText: organisationName })
+		.first()
+		.click()
+	await expect(page.getByTestId('access-review-table')).toBeVisible({
+		timeout: 30000,
+	})
 }
 
 test.beforeAll(async () => {
@@ -142,7 +150,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, cfg.register, schema, id)
 	}
 	for (const userid of accounts) {
-		await apiCtx.delete(`${OCS_USERS}/${userid}?format=json`).catch(() => undefined)
+		await apiCtx
+			.delete(`${OCS_USERS}/${userid}?format=json`)
+			.catch(() => undefined)
 	}
 	await apiCtx.dispose()
 })
@@ -160,29 +170,41 @@ test('both colleagues are listed as never signed in and due', async ({ page }) =
 })
 
 // @e2e role-mapping-and-access-review::a-reviewer-confirms-a-colleague
-test('Keep access makes the row current, reviewed today by the administrator', async ({ page }) => {
+test('Keep access makes the row current, reviewed today by the administrator', async ({
+	page,
+}) => {
 	await openReview(page)
 	await page.getByTestId(`access-review-keep-${ids.keeper}`).click()
 
-	const row = page.getByTestId('access-review-table').getByRole('row').filter({ hasText: keeper })
+	const row = page
+		.getByTestId('access-review-table')
+		.getByRole('row')
+		.filter({ hasText: keeper })
 	await expect(row).toContainText('Current', { timeout: 15000 })
 	await expect(row).toContainText(NC_ADMIN_USER)
 	await expect(row).not.toContainText('Due')
 
 	const stored = (await reviewRows())[ids.keeper]
 	expect(stored.due).toBe(false)
-	expect(String(stored.accessReviewedAt).slice(0, 10)).toBe(new Date().toISOString().slice(0, 10))
+	expect(String(stored.accessReviewedAt).slice(0, 10)).toBe(
+		new Date().toISOString().slice(0, 10),
+	)
 
-	const person = await apiCtx.get(`${OBJECTS}/${cfg.register}/contactPerson/${ids.keeper}/audit-trails`)
+	const person = await apiCtx.get(
+		`${OBJECTS}/${cfg.register}/contactPerson/${ids.keeper}/audit-trails`,
+	)
 	if (person.ok()) {
 		expect(JSON.stringify(await person.json())).toContain('accessReviewedAt')
 	}
 })
 
 // @e2e role-mapping-and-access-review::a-reviewer-withdraws-a-role
-test('Remove role takes Gebruik-beheerder from the row, the contact person and the group', async ({ page }) => {
+test('Remove role takes Gebruik-beheerder from the row, the contact person and the group', async ({
+	page,
+}) => {
 	await openReview(page)
-	const role = page.getByTestId('access-review-table')
+	const role = page
+		.getByTestId('access-review-table')
 		.getByRole('row')
 		.filter({ hasText: buyer })
 		.getByTestId('access-review-role-Gebruik-beheerder')
@@ -190,16 +212,24 @@ test('Remove role takes Gebruik-beheerder from the row, the contact person and t
 	await role.getByRole('button', { name: /Remove/ }).click()
 	await expect(role).toHaveCount(0, { timeout: 15000 })
 
-	const person = await apiCtx.get(`${OBJECTS}/${cfg.register}/contactPerson/${ids.buyer}`)
+	const person = await apiCtx.get(
+		`${OBJECTS}/${cfg.register}/contactPerson/${ids.buyer}`,
+	)
 	expect((await person.json()).roles ?? []).not.toContain('Gebruik-beheerder')
 	const groups = await apiCtx.get(`${OCS_USERS}/${buyer}/groups?format=json`)
-	expect((await groups.json())?.ocs?.data?.groups ?? []).not.toContain('gebruik-beheerder')
+	expect((await groups.json())?.ocs?.data?.groups ?? []).not.toContain(
+		'gebruik-beheerder',
+	)
 })
 
 // @e2e role-mapping-and-access-review::a-regular-user-does-not-see-the-entry
-test('a regular user has no Access review entry in the menu', async ({ browser }) => {
+test('a regular user has no Access review entry in the menu', async ({
+	browser,
+}) => {
 	// Nextcloud pages do not take basic auth: sign in through the login form.
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+	const context = await browser.newContext({
+		storageState: { cookies: [], origins: [] },
+	})
 	// A fresh browser: keep the first-open overlays shut, as global setup does for the admin.
 	await context.addInitScript(() => {
 		try {
@@ -217,12 +247,19 @@ test('a regular user has no Access review entry in the menu', async ({ browser }
 	await page.waitForURL((url) => !url.pathname.includes('/login'))
 	await gotoAppRoute(page, '/organisaties')
 	// Open the Organisations group, so a missing child means hidden, not folded away.
-	const group = page.locator('#app-navigation-vue li').filter({ has: page.getByRole('link', { name: 'Organisations', exact: true }) }).first()
+	const group = page
+		.locator('#app-navigation-vue li')
+		.filter({
+			has: page.getByRole('link', { name: 'Organisations', exact: true }),
+		})
+		.first()
 	const toggle = group.getByRole('button', { name: 'Open menu' }).first()
-	if (await toggle.count() > 0) {
+	if ((await toggle.count()) > 0) {
 		await toggle.click()
 	}
-	await expect(page.getByRole('link', { name: 'My confirmation requests' })).toBeVisible({ timeout: 15000 })
+	await expect(
+		page.getByRole('link', { name: 'My confirmation requests' }),
+	).toBeVisible({ timeout: 15000 })
 	await expect(page.getByRole('link', { name: 'Access review' })).toHaveCount(0)
 	await context.close()
 })

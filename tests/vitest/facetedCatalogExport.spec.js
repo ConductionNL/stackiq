@@ -15,10 +15,16 @@ import { defineComponent, h } from 'vue'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
-vi.mock('@nextcloud/router', () => ({ generateUrl: (path, params) => '/index.php' + path.replace('{schema}', params.schema) }))
+vi.mock('@nextcloud/router', () => ({
+	generateUrl: (path, params) =>
+		'/index.php' + path.replace('{schema}', params.schema),
+}))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))
 vi.mock('../../src/modals/SaveFacetViewModal.vue', () => ({
@@ -48,30 +54,52 @@ function exported(state, format) {
 
 describe('FacetedCatalogIndexView export', () => {
 	it('downloads the list with its facets, search, active quick filter and columns', () => {
-		const url = exported({
-			schema: 'module',
-			facetStore: { module: { activeFilters: { referenceComponent: ['Zaakregistratiecomponent'] }, search: 'zaak' } },
-			quickFilters: [{ label: 'All', filter: {} }, { label: 'BBN2', filter: { bbnLevel: 'BBN2' } }],
-			activeQuickFilterIndex: 1,
-			columns: [{ key: 'name', label: 'Name' }],
-		}, 'xlsx')
+		const url = exported(
+			{
+				schema: 'module',
+				facetStore: {
+					module: {
+						activeFilters: {
+							referenceComponent: ['Zaakregistratiecomponent'],
+						},
+						search: 'zaak',
+					},
+				},
+				quickFilters: [
+					{ label: 'All', filter: {} },
+					{ label: 'BBN2', filter: { bbnLevel: 'BBN2' } },
+				],
+				activeQuickFilterIndex: 1,
+				columns: [{ key: 'name', label: 'Name' }],
+			},
+			'xlsx',
+		)
 
-		expect(url.pathname).toBe('/index.php/apps/stackiq/api/catalog/module/export')
-		expect(url.searchParams.getAll('_gf_referenceComponent[]')).toEqual(['Zaakregistratiecomponent'])
+		expect(url.pathname).toBe(
+			'/index.php/apps/stackiq/api/catalog/module/export',
+		)
+		expect(url.searchParams.getAll('_gf_referenceComponent[]')).toEqual([
+			'Zaakregistratiecomponent',
+		])
 		expect(url.searchParams.get('search')).toBe('zaak')
 		expect(url.searchParams.get('quickFilter')).toBe('{"bbnLevel":"BBN2"}')
-		expect(url.searchParams.get('columns')).toBe('[{"key":"name","label":"Name"}]')
+		expect(url.searchParams.get('columns')).toBe(
+			'[{"key":"name","label":"Name"}]',
+		)
 		expect(url.searchParams.get('format')).toBe('xlsx')
 	})
 
 	it('sends no quick filter when none is active', () => {
-		const url = exported({
-			schema: 'catalogService',
-			facetStore: { catalogService: { activeFilters: {}, search: '' } },
-			quickFilters: [{ label: 'BBN2', filter: { bbnLevel: 'BBN2' } }],
-			activeQuickFilterIndex: null,
-			columns: [],
-		}, 'csv')
+		const url = exported(
+			{
+				schema: 'catalogService',
+				facetStore: { catalogService: { activeFilters: {}, search: '' } },
+				quickFilters: [{ label: 'BBN2', filter: { bbnLevel: 'BBN2' } }],
+				activeQuickFilterIndex: null,
+				columns: [],
+			},
+			'csv',
+		)
 
 		expect(url.searchParams.has('quickFilter')).toBe(false)
 		expect(url.searchParams.get('format')).toBe('csv')

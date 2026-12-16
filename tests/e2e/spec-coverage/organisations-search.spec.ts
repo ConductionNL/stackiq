@@ -13,7 +13,13 @@ import type { APIRequestContext } from '@playwright/test'
 import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from '../workflows/_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from '../workflows/_fixtures.ts'
 import { APP_MAIN, gotoAppRoute } from './_helpers.ts'
 
 const TOKEN = `org${RUN_ID.replace(/[^a-z0-9]/gi, '')}`
@@ -27,8 +33,18 @@ const seeded: string[] = []
 test.beforeAll(async () => {
 	ctx = await newApiContext()
 	config = await resolveConfig(ctx)
-	seeded.push(await createObject(ctx, config.register, config.organisatie_schema, { naam: SUPPLIER, type: 'Leverancier' }))
-	seeded.push(await createObject(ctx, config.register, config.organisatie_schema, { naam: MUNICIPALITY, type: 'Gemeente' }))
+	seeded.push(
+		await createObject(ctx, config.register, config.organisatie_schema, {
+			naam: SUPPLIER,
+			type: 'Leverancier',
+		}),
+	)
+	seeded.push(
+		await createObject(ctx, config.register, config.organisatie_schema, {
+			naam: MUNICIPALITY,
+			type: 'Gemeente',
+		}),
+	)
 })
 
 test.afterAll(async () => {
@@ -40,7 +56,9 @@ test.afterAll(async () => {
 })
 
 // @e2e fe-organizations::a-search-narrows-the-list
-test('organisations: typing part of a supplier name leaves only that organisation', async ({ page }) => {
+test('organisations: typing part of a supplier name leaves only that organisation', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/organisaties')
 	const main = page.locator(APP_MAIN).first()
 

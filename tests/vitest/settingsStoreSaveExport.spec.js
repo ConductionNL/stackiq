@@ -15,7 +15,10 @@ import { readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetSharedReads, useSettingsStore } from '../../src/store/modules/settings.js'
+import {
+	forgetSharedReads,
+	useSettingsStore,
+} from '../../src/store/modules/settings.js'
 
 const trace = []
 

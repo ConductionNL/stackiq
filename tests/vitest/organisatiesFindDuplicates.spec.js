@@ -18,7 +18,9 @@ import manifest from '../../src/manifest.json'
 import { duplicateCandidatesUrl } from '../../src/utils/mergedRecord.js'
 
 const page = manifest.pages.find((entry) => entry.id === 'Organisaties')
-const action = (page.config.headerActions || []).find((entry) => entry.id === 'find-duplicates')
+const action = (page.config.headerActions || []).find(
+	(entry) => entry.id === 'find-duplicates',
+)
 
 /**
  * Evaluate the action's visibility with `/api/me` answering `me` (or failing).
@@ -27,11 +29,15 @@ const action = (page.config.headerActions || []).find((entry) => entry.id === 'f
  * @return {Promise<boolean>} Whether the action is drawn.
  */
 async function visibleFor(me) {
-	const fetchMock = vi.fn(async () => (typeof me === 'number'
-		? { ok: false, status: me, json: async () => ({}) }
-		: { ok: true, status: 200, json: async () => me }))
+	const fetchMock = vi.fn(async () =>
+		typeof me === 'number'
+			? { ok: false, status: me, json: async () => ({}) }
+			: { ok: true, status: 200, json: async () => me },
+	)
 	vi.stubGlobal('fetch', fetchMock)
-	const verdict = await evaluateVisibleWhen(action.visibleWhen, {}).catch(() => false)
+	const verdict = await evaluateVisibleWhen(action.visibleWhen, {}).catch(
+		() => false,
+	)
 	expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/apps\/stackiq\/api\/me$/)
 	return verdict === true
 }

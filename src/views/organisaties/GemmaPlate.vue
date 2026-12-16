@@ -556,7 +556,9 @@ export default {
 			this.peersLoading = true
 			try {
 				const response = await axios.get(
-					generateUrl('/apps/stackiq/api/reference-component-coverage/peers'),
+					generateUrl(
+						'/apps/stackiq/api/reference-component-coverage/peers',
+					),
 					{ params: { organisation: this.selectedOrg.uuid } },
 				)
 				this.peers = response.data
@@ -564,7 +566,10 @@ export default {
 				this.peersError =
 					error?.response?.data?.message
 					|| error?.response?.data?.error
-					|| t('stackiq', 'What comparable organisations use could not be loaded.')
+					|| t(
+						'stackiq',
+						'What comparable organisations use could not be loaded.',
+					)
 			} finally {
 				this.peersLoading = false
 			}
