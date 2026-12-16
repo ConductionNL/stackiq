@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1b190e92fbb764143a4c455d8c6cbf77",
+    "content-hash": "41293866dd9079ed0b8e5db65a12aeac",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -10414,11 +10414,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3"
+        "php": "^8.4"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.16",
+        "php": "8.4.28",
         "ext-xsl": "1"
     },
     "plugin-api-version": "2.6.0"

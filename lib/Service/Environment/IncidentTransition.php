@@ -121,6 +121,8 @@ class IncidentTransition {
 	 * @param integer|null $minutes How long it lasted, null while open.
 	 *
 	 * @return array<string, mixed> The event; durationMinutes only once it is closed.
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
 	 */
 	public function event(string $id, ?string $start, ?int $minutes): array {
 		$label = 'Workplace outage';

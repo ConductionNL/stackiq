@@ -81,6 +81,8 @@ class EnvironmentEventWriter {
 	 * @return integer The number of events written.
 	 *
 	 * @throws \Throwable When OpenRegister refuses or fails a write; the job decides whether to retry.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function write(string $environment, ?string $client, array $events): int {
 		$objectService = $this->objectService();
@@ -124,6 +126,8 @@ class EnvironmentEventWriter {
 	 * @return boolean True when the environment was written.
 	 *
 	 * @throws \Throwable When OpenRegister refuses or fails the write.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function linkModules(ObjectEntityInterface $environment): bool {
 		$data = $environment->getObject();

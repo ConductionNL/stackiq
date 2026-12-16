@@ -88,7 +88,7 @@ Vrij en open source onder de EUPL-licentie.
         CI already tests stable32 only, so this changes the advertised app-store
         range and nothing about what runs.
         -->
-        <php min-version="8.3" min-int-size="64"/>
+        <php min-version="8.4" min-int-size="64"/>
         <database min-version="10">pgsql</database>
         <database>sqlite</database>
         <database min-version="8.0">mysql</database>

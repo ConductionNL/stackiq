@@ -46,6 +46,8 @@ class EnvironmentReportTokenCommand extends Command {
 	 * Name, argument and help.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
 	#[Override]
 	protected function configure(): void {
@@ -61,6 +63,8 @@ class EnvironmentReportTokenCommand extends Command {
 	 * @param OutputInterface $output The output.
 	 *
 	 * @return integer 0 when issued, 1 when no environment with this id takes reports.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
