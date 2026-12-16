@@ -179,10 +179,13 @@ final class ComplianceDocumentsFragmentTest extends TestCase {
 		$documents = array_values(array_filter(
 			$mock['components']['objects'],
 			static fn (array $object): bool => ($object['@self']['schema'] ?? '') === 'complianceDocument'
+				&& ($object['@self']['register'] ?? '') === 'stackiq'
 		));
 
-		self::assertSame(['public', 'named'], array_column($documents, 'audience'));
-		self::assertSame(['processing agreement', 'pentest report'], array_column($documents, 'documentType'));
+		// The two curated documents come first; generated ones after them only top the schema up to three (ADR-111).
+		$curated = array_slice($documents, 0, 2);
+		self::assertSame(['public', 'named'], array_column($curated, 'audience'));
+		self::assertSame(['processing agreement', 'pentest report'], array_column($curated, 'documentType'));
 	}//end testTheDemoDataShowsTheAudiences()
 
 	/**
