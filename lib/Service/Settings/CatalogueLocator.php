@@ -771,14 +771,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		$result = $this->catalogueRegisterIdFor(objectType: 'organization');
 
 		if ($result !== null) {
-			$this->logger->info(
-				'SettingsService: Found organization register for backward compatibility',
-				[
-					'registerId' => $result,
-					'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
-				]
-			);
-			return $result;
+			return $this->foundRegister(found: 'organization register for backward compatibility', registerId: $result, startTime: $startTime);
 		}
 
 		$this->logger->warning(
@@ -828,16 +821,28 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			return null;
 		}
 
-		$result = (int)$registerId;
+		return $this->foundRegister(found: 'voorzieningen '.$kind.' register', registerId: (int)$registerId, startTime: $startTime);
+	}//end voorzieningenConfiguredRegister()
+
+	/**
+	 * Log a register the voorzieningen lookup found, with the lookup time, and return it.
+	 *
+	 * @param string $found      What was found, after "Found " in the log message.
+	 * @param int    $registerId The register id.
+	 * @param float  $startTime  When the lookup started.
+	 *
+	 * @return int The register id.
+	 */
+	private function foundRegister(string $found, int $registerId, float $startTime): int {
 		$this->logger->info(
-			'SettingsService: Found voorzieningen '.$kind.' register',
+			'SettingsService: Found '.$found,
 			[
-				'registerId' => $result,
+				'registerId' => $registerId,
 				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 			]
 		);
-		return $result;
-	}//end voorzieningenConfiguredRegister()
+		return $registerId;
+	}//end foundRegister()
 
 	/**
 	 * Get Voorzieningen configuration as JSON object

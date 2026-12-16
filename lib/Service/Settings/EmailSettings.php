@@ -130,6 +130,7 @@ class EmailSettings implements EmailSettingsInterface {
 		$settings = array_merge(
 			$this->generalEmailSettings(),
 			$this->transportEmailSettings(),
+			$this->apiEmailSettings(),
 			[
 				// Templates.
 				'templates' => [
@@ -216,7 +217,7 @@ class EmailSettings implements EmailSettingsInterface {
 	}//end generalEmailSettings()
 
 	/**
-	 * The transport choice and every transport's credentials of the email settings.
+	 * The transport choice and the SMTP settings of the email settings.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -256,7 +257,17 @@ class EmailSettings implements EmailSettingsInterface {
 				'email_smtp_password',
 				''
 			),
+		];
+	}//end transportEmailSettings()
 
+	/**
+	 * The credentials of the API transports (SendGrid, Mailgun, Postmark, SES, Mailjet).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function apiEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
 			// SendGrid configuration.
 			'sendgridApiKey' => $this->config->getValueString(
 				$app,
@@ -312,7 +323,7 @@ class EmailSettings implements EmailSettingsInterface {
 				''
 			),
 		];
-	}//end transportEmailSettings()
+	}//end apiEmailSettings()
 
 	/**
 	 * Updates email configuration settings

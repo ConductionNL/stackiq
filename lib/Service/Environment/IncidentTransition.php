@@ -56,14 +56,11 @@ class IncidentTransition {
 			return $none;
 		}
 
-		$since = $this->text(value: $old['failingSince'] ?? null);
-		$open  = $this->text(value: $old['incidentEvent'] ?? null);
-
 		if (($new['state'] ?? null) === 'failed') {
-			return $this->whileFailing(old: $old, new: $new, eventId: $eventId, since: $since, open: $open);
+			return $this->whileFailing(old: $old, new: $new, eventId: $eventId);
 		}
 
-		return $this->onRecovery(new: $new, since: $since, open: $open);
+		return $this->onRecovery(old: $old, new: $new);
 	}//end decide()
 
 	/**
@@ -72,12 +69,12 @@ class IncidentTransition {
 	 * @param array<string, mixed> $old     The check as it is stored now.
 	 * @param array<string, mixed> $new     The check as it will be stored.
 	 * @param string               $eventId A fresh uuid for an incident that opens now.
-	 * @param string|null          $since   When the check started failing, if it was.
-	 * @param string|null          $open    The open incident event's uuid, if any.
 	 *
 	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
 	 */
-	private function whileFailing(array $old, array $new, string $eventId, ?string $since, ?string $open): array {
+	private function whileFailing(array $old, array $new, string $eventId): array {
+		$since = $this->text(value: $old['failingSince'] ?? null);
+		$open  = $this->text(value: $old['incidentEvent'] ?? null);
 		if (($old['state'] ?? null) !== 'failed') {
 			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
 		}
@@ -96,17 +93,18 @@ class IncidentTransition {
 	/**
 	 * The step for a non-failed result: an ok or warning result closes any open incident.
 	 *
-	 * @param array<string, mixed> $new   The check as it will be stored.
-	 * @param string|null          $since When the check started failing, if it was.
-	 * @param string|null          $open  The open incident event's uuid, if any.
+	 * @param array<string, mixed> $old The check as it is stored now.
+	 * @param array<string, mixed> $new The check as it will be stored.
 	 *
 	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
 	 */
-	private function onRecovery(array $new, ?string $since, ?string $open): array {
+	private function onRecovery(array $old, array $new): array {
 		if (in_array(($new['state'] ?? null), ['ok', 'warning'], true) === false) {
 			return ['patch' => [], 'event' => null];
 		}
 
+		$since = $this->text(value: $old['failingSince'] ?? null);
+		$open  = $this->text(value: $old['incidentEvent'] ?? null);
 		$patch = ['failingSince' => '', 'incidentEvent' => ''];
 		if ($open === null || $since === null) {
 			return ['patch' => $patch, 'event' => null];
