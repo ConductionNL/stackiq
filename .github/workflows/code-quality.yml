@@ -99,7 +99,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request')
+    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
     # Permission CEILING for the called quality pipeline, NOT a grant. Copied
     # verbatim from openconnector, where this exact block is live on `development`
     # with all ~30 quality jobs green, so it is a measured ceiling, not a guess.
