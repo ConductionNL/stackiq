@@ -14,7 +14,9 @@ import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const root = path.resolve(__dirname, '../..')
-const { hexOutsideVarFallback } = require('../../scripts/stylelint/color-no-hex-outside-var.js')
+const {
+	hexOutsideVarFallback,
+} = require('../../scripts/stylelint/color-no-hex-outside-var.js')
 
 const RULE = 'stackiq/color-no-hex-outside-var'
 
@@ -41,12 +43,16 @@ describe('hexOutsideVarFallback', () => {
 
 	it('accepts a hex as the fallback of a var()', () => {
 		expect(hexOutsideVarFallback('var(--color-error-text, #c62828)')).toEqual([])
-		expect(hexOutsideVarFallback('1px solid var(--color-border, #dee2e6)')).toEqual([])
+		expect(
+			hexOutsideVarFallback('1px solid var(--color-border, #dee2e6)'),
+		).toEqual([])
 		expect(hexOutsideVarFallback('var(--a, var(--b, #123456))')).toEqual([])
 	})
 
 	it('finds a hex next to a var() rather than in its fallback', () => {
-		expect(hexOutsideVarFallback('linear-gradient(var(--color-primary), #000000)')).toEqual(['#000000'])
+		expect(
+			hexOutsideVarFallback('linear-gradient(var(--color-primary), #000000)'),
+		).toEqual(['#000000'])
 	})
 
 	it('ignores words that only look like a colour', () => {
@@ -64,11 +70,17 @@ describe('stylelint theme colours on components', () => {
 	})
 
 	it('passes a theme variable with a hex fallback', async () => {
-		expect(await lintComponent('.badge {\n\tcolor: var(--color-error-text, #c62828);\n}')).toEqual([])
+		expect(
+			await lintComponent(
+				'.badge {\n\tcolor: var(--color-error-text, #c62828);\n}',
+			),
+		).toEqual([])
 	})
 
 	it('leaves custom property definitions alone', async () => {
-		expect(await lintComponent('.badge {\n\t--badge-colour: #c62828;\n}')).toEqual([])
+		expect(
+			await lintComponent('.badge {\n\t--badge-colour: #c62828;\n}'),
+		).toEqual([])
 	})
 
 	it('finds no hard-coded colour in the components under src/', async () => {
@@ -77,9 +89,11 @@ describe('stylelint theme colours on components', () => {
 			cwd: root,
 			configFile: path.join(root, 'stylelint.config.js'),
 		})
-		const offenders = results.flatMap((r) => r.warnings
-			.filter((w) => w.rule === RULE)
-			.map((w) => `${path.relative(root, r.source)}:${w.line} ${w.text}`))
+		const offenders = results.flatMap((r) =>
+			r.warnings
+				.filter((w) => w.rule === RULE)
+				.map((w) => `${path.relative(root, r.source)}:${w.line} ${w.text}`),
+		)
 		expect(offenders).toEqual([])
 	}, 120000)
 })

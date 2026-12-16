@@ -286,7 +286,7 @@ class PublicCatalogueRecords implements PublicCatalogueRecordsInterface {
 	 */
 	private function search(array $query): array {
 		try {
-			$result = SearchSelection::paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
+			$result = (new SearchSelection())->paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
 		} catch (\Throwable $e) {
 			$this->logger->warning('PublicCatalogueRecords: search failed', ['error' => $e->getMessage()]);
 			return [];

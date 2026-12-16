@@ -48,7 +48,9 @@
 		<NcEmptyContent
 			v-else-if="!graph"
 			:name="t('stackiq', 'Select a view')"
-			:description="t('stackiq', 'Pick a GEMMA view to see the coverage drawn on it.')" />
+			:description="
+				t('stackiq', 'Pick a GEMMA view to see the coverage drawn on it.')
+			" />
 
 		<NcEmptyContent
 			v-else-if="!graph.nodes.length"
@@ -66,14 +68,18 @@
 				<div
 					class="coverage-view-map__node"
 					:class="nodeClass(node.data.component)"
-					:data-state="node.data.component ? node.data.component.state : null">
+					:data-state="
+						node.data.component ? node.data.component.state : null
+					">
 					<strong>{{ node.data.name }}</strong>
 					<template v-if="node.data.component">
 						<CnStatusBadge
 							:label="stateLabel(node.data.component)"
 							:variant="stateVariant(node.data.component.state)"
 							size="small" />
-						<span class="coverage-view-map__apps">{{ applicationsText(node.data.component) }}</span>
+						<span class="coverage-view-map__apps">{{
+							applicationsText(node.data.component)
+						}}</span>
 					</template>
 					<span
 						v-if="showProducts && node.data.products"
@@ -92,8 +98,17 @@ import { CnGraphCanvas, CnStatusBadge } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { coverageMapGraph, viewOptions } from '../../utils/referenceComponentCoverage.js'
+import {
+	NcCheckboxRadioSwitch,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
+import {
+	coverageMapGraph,
+	viewOptions,
+} from '../../utils/referenceComponentCoverage.js'
 
 /**
  * A GEMMA view with the coverage of one organisation drawn on it (REQ-RCC-003).
@@ -157,7 +172,11 @@ export default {
 			if (!this.view) {
 				return null
 			}
-			return coverageMapGraph(this.view.viewNodes || [], this.view.viewRelationships || [], this.components)
+			return coverageMapGraph(
+				this.view.viewNodes || [],
+				this.view.viewRelationships || [],
+				this.components,
+			)
 		},
 	},
 
@@ -176,7 +195,9 @@ export default {
 		 */
 		async loadViews() {
 			try {
-				const response = await axios.get(generateUrl('/apps/stackiq/api/views'))
+				const response = await axios.get(
+					generateUrl('/apps/stackiq/api/views'),
+				)
 				this.views = response.data?.views || []
 			} catch {
 				this.views = []
@@ -201,7 +222,9 @@ export default {
 				// Only a switched-on filter adds its enrichment parameter.
 				const params = this.showProducts ? { include_products: true } : {}
 				const response = await axios.get(
-					generateUrl('/apps/stackiq/api/views/{viewId}', { viewId: this.selectedView.id }),
+					generateUrl('/apps/stackiq/api/views/{viewId}', {
+						viewId: this.selectedView.id,
+					}),
 					{ params },
 				)
 				this.view = response.data?.view || null
@@ -209,7 +232,9 @@ export default {
 					this.error = t('stackiq', 'The view could not be loaded.')
 				}
 			} catch (error) {
-				this.error = error?.response?.data?.error || t('stackiq', 'The view could not be loaded.')
+				this.error =
+					error?.response?.data?.error
+					|| t('stackiq', 'The view could not be loaded.')
 			} finally {
 				this.loading = false
 			}
@@ -268,7 +293,9 @@ export default {
 		 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-003-the-coverage-shall-be-drawn-on-a-gemma-view-as-a-map
 		 */
 		applicationsText(component) {
-			const names = (component.applications || []).map((app) => app.moduleName).filter(Boolean)
+			const names = (component.applications || [])
+				.map((app) => app.moduleName)
+				.filter(Boolean)
 			if (!names.length) {
 				return t('stackiq', 'No application')
 			}
@@ -286,7 +313,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-view-products-enrichment/specs/view-enrichment-api/spec.md#requirement-product-filter-enrichment-must-return-real-product-data
 		 */
 		productsText(products) {
-			const names = products.map((product) => product?.name || product?.title || '').filter(Boolean)
+			const names = products
+				.map((product) => product?.name || product?.title || '')
+				.filter(Boolean)
 			if (!products.length) {
 				return t('stackiq', 'No product')
 			}

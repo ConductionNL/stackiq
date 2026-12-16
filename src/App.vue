@@ -89,7 +89,11 @@ import appFormatters from './formatters.js'
  *
  * @spec openspec/specs/frontend-bundle-hygiene/spec.md
  */
-const CnObjectSidebar = defineAsyncComponent(() => import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js').then((m) => m.default))
+const CnObjectSidebar = defineAsyncComponent(() =>
+	import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js').then(
+		(m) => m.default,
+	),
+)
 
 export default {
 	name: 'App',
@@ -205,7 +209,9 @@ export default {
 		 */
 		permissions() {
 			const provided = loadState('stackiq', 'permissions', null)
-			return Array.isArray(provided) ? provided : (window.OC?.currentUser?.permissions ?? [])
+			return Array.isArray(provided)
+				? provided
+				: (window.OC?.currentUser?.permissions ?? [])
 		},
 	},
 
@@ -239,7 +245,10 @@ export default {
 		async loadOrganisations() {
 			const provided = loadState('stackiq', 'organisations', null)
 			if (provided !== null && typeof provided === 'object') {
-				this.applyOrganisations({ organisations: provided, isBeheerder: provided.isBeheerder })
+				this.applyOrganisations({
+					organisations: provided,
+					isBeheerder: provided.isBeheerder,
+				})
 				return
 			}
 

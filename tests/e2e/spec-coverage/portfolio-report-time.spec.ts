@@ -1,3 +1,6 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
+
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 /**
@@ -8,7 +11,6 @@
  * @spec openspec/specs/portfolio-rationalization-time/spec.md
  */
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext, Page } from '@playwright/test'
 import {
 	createObject,
 	deleteObject,
@@ -16,7 +18,6 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 import { APP_MAIN, gotoAppRoute } from './_helpers.ts'
 
 const orgName = `Portfolio ${RUN_ID.slice(-4)}`

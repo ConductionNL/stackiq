@@ -22,7 +22,14 @@ vi.mock('../../src/store/store.js', () => ({
 const { default: Settings } = await import('../../src/views/settings/Settings.vue')
 
 const REGISTERS = [
-	{ id: 1, title: 'Main', schemas: [{ id: 10, title: 'Module' }, { id: 11, title: 'Usage' }] },
+	{
+		id: 1,
+		title: 'Main',
+		schemas: [
+			{ id: 10, title: 'Module' },
+			{ id: 11, title: 'Usage' },
+		],
+	},
 	{ id: 2, title: 'Publication register', schemas: [{ id: 20, title: 'module' }] },
 	{ id: 3, title: 'Empty', schemas: [] },
 ]
@@ -38,12 +45,20 @@ function view(overrides = {}) {
 		...Settings.data(),
 		...overrides,
 	}
-	vm.settings = { objectTypes: ['module', 'usage'], availableRegisters: structuredClone(REGISTERS), configuration: {}, ...(overrides.settings ?? {}) }
+	vm.settings = {
+		objectTypes: ['module', 'usage'],
+		availableRegisters: structuredClone(REGISTERS),
+		configuration: {},
+		...(overrides.settings ?? {}),
+	}
 	for (const [name, fn] of Object.entries(Settings.methods)) {
 		vm[name] = fn.bind(vm)
 	}
 	for (const [name, fn] of Object.entries(Settings.computed)) {
-		Object.defineProperty(vm, name, { get: () => fn.call(vm), configurable: true })
+		Object.defineProperty(vm, name, {
+			get: () => fn.call(vm),
+			configurable: true,
+		})
 	}
 	return vm
 }
@@ -93,8 +108,14 @@ describe('settings view computeds', () => {
 
 	it('hides schema options already used by another object type', () => {
 		const vm = view({
-			schemaOptions: [{ label: 'Module', value: '10' }, { label: 'Usage', value: '11' }],
-			configuration: { module: { schema: { value: '10' } }, usage: { schema: null } },
+			schemaOptions: [
+				{ label: 'Module', value: '10' },
+				{ label: 'Usage', value: '11' },
+			],
+			configuration: {
+				module: { schema: { value: '10' } },
+				usage: { schema: null },
+			},
 		})
 
 		expect(vm.computedSchemaOptions).toEqual([{ label: 'Usage', value: '11' }])
@@ -114,25 +135,38 @@ describe('settings view register selection', () => {
 
 		vm.autoSelectOpenCatalogiRegister()
 
-		expect(vm.selectedRegister).toEqual({ label: 'Publication register', value: '2' })
+		expect(vm.selectedRegister).toEqual({
+			label: 'Publication register',
+			value: '2',
+		})
 		expect(vm.schemaOptions).toEqual([{ label: 'module', value: '20' }])
-		expect(vm.configuration.module.schema).toEqual({ label: 'module', value: '20' })
+		expect(vm.configuration.module.schema).toEqual({
+			label: 'module',
+			value: '20',
+		})
 		expect(vm.configuration.usage).toBeUndefined()
 	})
 
 	it('falls back to the first register, and keeps an earlier selection', () => {
-		const first = view({ settings: { availableRegisters: [REGISTERS[0], REGISTERS[2]] } })
+		const first = view({
+			settings: { availableRegisters: [REGISTERS[0], REGISTERS[2]] },
+		})
 		first.autoSelectOpenCatalogiRegister()
 		expect(first.selectedRegister).toEqual({ label: 'Main', value: '1' })
 		expect(Object.keys(first.configuration)).toEqual(['module', 'usage'])
 
-		const kept = view({ selectedRegister: { label: 'Empty', value: '3' }, settings: { availableRegisters: [REGISTERS[0], REGISTERS[2]] } })
+		const kept = view({
+			selectedRegister: { label: 'Empty', value: '3' },
+			settings: { availableRegisters: [REGISTERS[0], REGISTERS[2]] },
+		})
 		kept.autoSelectOpenCatalogiRegister()
 		expect(kept.selectedRegister).toEqual({ label: 'Empty', value: '3' })
 	})
 
 	it('a register without a schema list offers no schema options', () => {
-		const vm = view({ settings: { availableRegisters: [{ id: 5, title: 'Bare' }] } })
+		const vm = view({
+			settings: { availableRegisters: [{ id: 5, title: 'Bare' }] },
+		})
 
 		vm.updateSchemaOptions('5')
 		expect(vm.schemaOptions).toEqual([])
@@ -143,7 +177,10 @@ describe('settings view register selection', () => {
 	it('changing the register clears the chosen schemas and picks matching ones again', () => {
 		const vm = view({
 			selectedRegister: { label: 'Main', value: '1' },
-			configuration: { module: { schema: { value: '20' } }, usage: { schema: { value: '20' } } },
+			configuration: {
+				module: { schema: { value: '20' } },
+				usage: { schema: { value: '20' } },
+			},
 		})
 
 		vm.handleRegisterChange()
@@ -166,7 +203,10 @@ describe('settings view saving and loading', () => {
 		vi.stubGlobal('fetch', fetchMock)
 		const vm = view({
 			selectedRegister: { label: 'Main', value: '1' },
-			configuration: { module: { schema: { value: '10' } }, usage: { schema: null } },
+			configuration: {
+				module: { schema: { value: '10' } },
+				usage: { schema: null },
+			},
 		})
 
 		await vm.saveAll()
@@ -194,21 +234,38 @@ describe('settings view saving and loading', () => {
 		await view({ selectedRegister: { value: '3' } }).saveAll()
 		expect(fetchMock).not.toHaveBeenCalled()
 
-		const vm = view({ selectedRegister: { value: '1' }, configuration: { module: { schema: null } } })
+		const vm = view({
+			selectedRegister: { value: '1' },
+			configuration: { module: { schema: null } },
+		})
 		await vm.saveAll()
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 		expect(vm.saving).toBe(false)
 	})
 
 	it('loads the settings, the catalog location and the registers', async () => {
-		vi.stubGlobal('fetch', answer({ objectTypes: ['module'], availableRegisters: structuredClone(REGISTERS), configuration: {}, catalogLocation: 'https://cat' }))
+		vi.stubGlobal(
+			'fetch',
+			answer({
+				objectTypes: ['module'],
+				availableRegisters: structuredClone(REGISTERS),
+				configuration: {},
+				catalogLocation: 'https://cat',
+			}),
+		)
 		const vm = view()
 
 		await vm.loadSettings()
 
 		expect(vm.loading).toBe(false)
-		expect([vm.catalogLocation, vm.originalCatalogLocation]).toEqual(['https://cat', 'https://cat'])
-		expect(vm.selectedRegister).toEqual({ label: 'Publication register', value: '2' })
+		expect([vm.catalogLocation, vm.originalCatalogLocation]).toEqual([
+			'https://cat',
+			'https://cat',
+		])
+		expect(vm.selectedRegister).toEqual({
+			label: 'Publication register',
+			value: '2',
+		})
 	})
 
 	it('a failed settings read keeps the page loading', async () => {
@@ -231,7 +288,9 @@ describe('settings view saving and loading', () => {
 
 		vi.stubGlobal('fetch', answer(new Error('offline')))
 		await vm.loadConfiguration()
-		expect(vm.configurationResults).toEqual({ error: 'Failed to load configuration: offline' })
+		expect(vm.configurationResults).toEqual({
+			error: 'Failed to load configuration: offline',
+		})
 	})
 
 	it('a loaded configuration reloads the settings', async () => {
@@ -255,8 +314,12 @@ describe('settings view saving and loading', () => {
 
 		vm.onCatalogLocationChange('b')
 		await vm.saveCatalogLocation()
-		expect(fetchMock.mock.calls[0][0]).toBe('/index.php/apps/stackiq/api/settings/catalog-location')
-		expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ catalogLocation: 'b' })
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			'/index.php/apps/stackiq/api/settings/catalog-location',
+		)
+		expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+			catalogLocation: 'b',
+		})
 		expect(vm.originalCatalogLocation).toBe('b')
 
 		vi.stubGlobal('fetch', answer({}, false))

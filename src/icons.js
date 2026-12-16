@@ -43,17 +43,22 @@ import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
 import CommentQuestionOutline from 'vue-material-design-icons/CommentQuestionOutline.vue'
 import CompareHorizontal from 'vue-material-design-icons/CompareHorizontal.vue'
 import ContentDuplicate from 'vue-material-design-icons/ContentDuplicate.vue'
+import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Cube from 'vue-material-design-icons/Cube.vue'
 import CurrencyEur from 'vue-material-design-icons/CurrencyEur.vue'
 import Database from 'vue-material-design-icons/Database.vue'
 import DatabaseArrowUp from 'vue-material-design-icons/DatabaseArrowUp.vue'
 import DatabaseClockOutline from 'vue-material-design-icons/DatabaseClockOutline.vue'
+import DatabaseImportOutline from 'vue-material-design-icons/DatabaseImportOutline.vue'
 import Domain from 'vue-material-design-icons/Domain.vue'
+import Download from 'vue-material-design-icons/Download.vue'
 import Eye from 'vue-material-design-icons/Eye.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import FileCertificateOutline from 'vue-material-design-icons/FileCertificateOutline.vue'
+import FileDelimitedOutline from 'vue-material-design-icons/FileDelimitedOutline.vue'
 import FileDocument from 'vue-material-design-icons/FileDocument.vue'
 import FileDocumentEdit from 'vue-material-design-icons/FileDocumentEdit.vue'
+import FileExcelOutline from 'vue-material-design-icons/FileExcelOutline.vue'
 import FileSign from 'vue-material-design-icons/FileSign.vue'
 import FileTableOutline from 'vue-material-design-icons/FileTableOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
@@ -136,17 +141,22 @@ export default {
 	CommentQuestionOutline,
 	CompareHorizontal,
 	ContentDuplicate,
+	ContentSaveOutline,
 	Cube,
 	CurrencyEur,
 	Database,
 	DatabaseArrowUp,
 	DatabaseClockOutline,
+	DatabaseImportOutline,
 	Domain,
+	Download,
 	Eye,
 	EyeOutline,
 	FileCertificateOutline,
+	FileDelimitedOutline,
 	FileDocument,
 	FileDocumentEdit,
+	FileExcelOutline,
 	FileSign,
 	FileTableOutline,
 	FolderOutline,

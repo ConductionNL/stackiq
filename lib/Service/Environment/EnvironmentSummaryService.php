@@ -185,7 +185,7 @@ class EnvironmentSummaryService {
 			}
 
 			$hosted++;
-			if (EnvironmentFreshness::ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
+			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
 				$stale++;
 			}
 
@@ -476,7 +476,7 @@ class EnvironmentSummaryService {
 	private function list(string $schema, array $filters): array {
 		$service = $this->container->get(ObjectServiceInterface::class);
 		$found   = $service->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $service, register: self::REGISTER, schema: $schema),
+			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: $schema),
 			filters: $filters + ['_limit' => self::LIMIT],
 			_rbac: true,
 			_multitenancy: false

@@ -73,7 +73,7 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function movableSchemas(): array {
+	public function movableSchemas(): array {
 		$schemas = [];
 		foreach (self::FIELD_RELATION_TYPES as $type => $mapping) {
 			$schemas[] = ($mapping['schema'] ?? $type);
@@ -92,7 +92,7 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function owningFieldOf(string $schema): ?string {
+	public function owningFieldOf(string $schema): ?string {
 		foreach (self::FIELD_RELATION_TYPES as $type => $mapping) {
 			if (($mapping['schema'] ?? $type) === $schema) {
 				return $mapping['field'];
@@ -111,7 +111,7 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function hasOrganisationAccessor(object $entity): bool {
+	public function hasOrganisationAccessor(object $entity): bool {
 		return property_exists($entity, 'organisation') === true
 			|| method_exists($entity, 'getOrganisation') === true;
 	}//end hasOrganisationAccessor()

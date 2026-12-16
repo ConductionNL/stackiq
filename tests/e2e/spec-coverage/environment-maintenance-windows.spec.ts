@@ -59,9 +59,13 @@ function idOf(object: Record<string, unknown>): string {
  */
 async function maintenanceWidget(page: Page, env: string) {
 	await gotoAppRoute(page, `/omgevingen/${env}`)
-	const widget = page.locator('main').getByRole('group', { name: 'env-maintenance' })
+	const widget = page
+		.locator('main')
+		.getByRole('group', { name: 'env-maintenance' })
 	await widget.scrollIntoViewIfNeeded()
-	await expect(widget.getByRole('heading', { name: 'Planned maintenance' })).toBeVisible()
+	await expect(
+		widget.getByRole('heading', { name: 'Planned maintenance' }),
+	).toBeVisible()
 	return widget
 }
 
@@ -76,7 +80,11 @@ test.describe('environment maintenance windows', () => {
 	 * @param fields The object.
 	 * @return Its id.
 	 */
-	async function create(page: Page, schema: string, fields: Record<string, unknown>): Promise<string> {
+	async function create(
+		page: Page,
+		schema: string,
+		fields: Record<string, unknown>,
+	): Promise<string> {
 		const res = await page.request.post(`${OBJECTS}/${schema}`, {
 			headers: { requesttoken: await requestToken(page) },
 			data: fields,
@@ -96,7 +104,11 @@ test.describe('environment maintenance windows', () => {
 	 * @param id The id.
 	 * @return The stored object.
 	 */
-	async function read(page: Page, schema: string, id: string): Promise<Record<string, unknown>> {
+	async function read(
+		page: Page,
+		schema: string,
+		id: string,
+	): Promise<Record<string, unknown>> {
 		const res = await page.request.get(`${OBJECTS}/${schema}/${id}`)
 		expect(res.ok(), await res.text()).toBe(true)
 		return res.json()
@@ -111,7 +123,12 @@ test.describe('environment maintenance windows', () => {
 	 * @param nextcloudVersion The Nextcloud version.
 	 * @return Its id.
 	 */
-	async function environment(page: Page, name: string, client: string, nextcloudVersion: string): Promise<string> {
+	async function environment(
+		page: Page,
+		name: string,
+		client: string,
+		nextcloudVersion: string,
+	): Promise<string> {
 		return create(page, 'environment', {
 			name: `${name} ${RUN}`,
 			host: `${name.toLowerCase()}-${RUN}.conduction.cloud`,
@@ -129,13 +146,17 @@ test.describe('environment maintenance windows', () => {
 		const token = await requestToken(page).catch(() => '')
 		for (const [schema, id] of created.splice(0).reverse()) {
 			await page.request
-				.delete(`${OBJECTS}/${schema}/${id}`, { headers: { requesttoken: token } })
+				.delete(`${OBJECTS}/${schema}/${id}`, {
+					headers: { requesttoken: token },
+				})
 				.catch(() => {})
 		}
 	})
 
 	// @e2e maintenance-and-supplier-roadmap::noor-plans-zuiddrechts-upgrade
-	test('a window planned on Zuiddrecht carries its client and three changes', async ({ page }) => {
+	test('a window planned on Zuiddrecht carries its client and three changes', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await create(page, 'environment', {
 			name: `Zuiddrecht ${RUN}`,
@@ -146,8 +167,18 @@ test.describe('environment maintenance windows', () => {
 			clientName: `Gemeente Zuiddrecht ${RUN}`,
 			nextcloudVersion: '31.0.4',
 			apps: [
-				{ appId: 'dossiq', name: 'Dossiq', installedVersion: '2.4.1', enabled: true },
-				{ appId: 'openregister', name: 'OpenRegister', installedVersion: '3.1.0', enabled: true },
+				{
+					appId: 'dossiq',
+					name: 'Dossiq',
+					installedVersion: '2.4.1',
+					enabled: true,
+				},
+				{
+					appId: 'openregister',
+					name: 'OpenRegister',
+					installedVersion: '3.1.0',
+					enabled: true,
+				},
 			],
 		})
 		const changes = [
@@ -172,18 +203,26 @@ test.describe('environment maintenance windows', () => {
 		expect(stored.status).toBe('planned')
 		expect(stored.client).toBe(ZUIDDRECHT)
 		expect(stored.environment).toBe(env)
-		expect((stored.changes as Array<Record<string, unknown>>).map((c) => [c.target, c.fromVersion, c.toVersion])).toEqual(
-			changes.map((c) => [c.target, c.fromVersion, c.toVersion]),
-		)
+		expect(
+			(stored.changes as Array<Record<string, unknown>>).map((c) => [
+				c.target,
+				c.fromVersion,
+				c.toVersion,
+			]),
+		).toEqual(changes.map((c) => [c.target, c.fromVersion, c.toVersion]))
 
-		const row = (await maintenanceWidget(page, env)).getByRole('row').filter({ hasText: `2026.12-${RUN}` })
+		const row = (await maintenanceWidget(page, env))
+			.getByRole('row')
+			.filter({ hasText: `2026.12-${RUN}` })
 		await expect(row).toBeVisible()
 		await expect(row).toContainText('15')
 		await expect(row).toContainText(/planned/i)
 	})
 
 	// @e2e maintenance-and-supplier-roadmap::the-test-environment-went-first
-	test('a window holds the date its test environment got the update', async ({ page }) => {
+	test('a window holds the date its test environment got the update', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await environment(page, 'Noorderwaard', NOORDERWAARD, '33.0.1')
 		const id = await create(page, 'maintenanceWindow', {
@@ -192,7 +231,9 @@ test.describe('environment maintenance windows', () => {
 			release: `33.0.2-${RUN}`,
 			startsAt: '2026-12-20T02:00:00+01:00',
 			endsAt: '2026-12-20T03:00:00+01:00',
-			changes: [{ target: 'nextcloud', fromVersion: '33.0.1', toVersion: '33.0.2' }],
+			changes: [
+				{ target: 'nextcloud', fromVersion: '33.0.1', toVersion: '33.0.2' },
+			],
 		})
 
 		const window = await read(page, 'maintenanceWindow', id)
@@ -208,7 +249,9 @@ test.describe('environment maintenance windows', () => {
 	})
 
 	// @e2e maintenance-and-supplier-roadmap::sanne-asks-to-move-the-update
-	test('a move request with its ticket keeps the date until staff change it', async ({ page }) => {
+	test('a move request with its ticket keeps the date until staff change it', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await environment(page, 'Noorderwaard', NOORDERWAARD, '33.0.1')
 		const id = await create(page, 'maintenanceWindow', {
@@ -233,7 +276,9 @@ test.describe('environment maintenance windows', () => {
 		expect(stored.startsAt).toBe(before.startsAt)
 		expect(stored.endsAt).toBe(before.endsAt)
 
-		const row = (await maintenanceWidget(page, env)).getByRole('row').filter({ hasText: `move-${RUN}` })
+		const row = (await maintenanceWidget(page, env))
+			.getByRole('row')
+			.filter({ hasText: `move-${RUN}` })
 		await expect(row).toBeVisible()
 		await expect(row).toContainText(/move/i)
 	})

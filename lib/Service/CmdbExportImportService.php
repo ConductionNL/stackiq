@@ -3888,7 +3888,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
 	public static function logSafeMessage(string $step, Throwable $e, array $values): string {
-		return LogSafeMessage::of(step: $step, e: $e, values: $values);
+		return (new LogSafeMessage())->forLog(step: $step, e: $e, values: $values);
 	}//end logSafeMessage()
 
 	/**

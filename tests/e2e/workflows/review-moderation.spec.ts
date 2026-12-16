@@ -14,7 +14,13 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { BASE_URL, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	BASE_URL,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 import { indexMain, openCreateDialog } from './_ui.ts'
 
 const SCHEMA = 'software-review'
@@ -60,15 +66,26 @@ async function userApi(userId: string): Promise<APIRequestContext> {
  * @return The signed-in page.
  */
 async function userPage(browser: Browser, userId: string): Promise<Page> {
-	const context = await browser.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	const context = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 	const page = await context.newPage()
 	await page.goto('/index.php/login', { timeout: 60_000 })
-	const user = page.locator('input[autocomplete="username"], input[name="user"], input[id="user"]')
+	const user = page.locator(
+		'input[autocomplete="username"], input[name="user"], input[id="user"]',
+	)
 	await user.waitFor({ state: 'visible', timeout: 45_000 })
 	await user.fill(userId)
-	await page.locator('input[autocomplete="current-password"], input[type="password"], input[name="password"]').fill(PASSWORD)
+	await page
+		.locator(
+			'input[autocomplete="current-password"], input[type="password"], input[name="password"]',
+		)
+		.fill(PASSWORD)
 	await page.locator('button[type="submit"], input[type="submit"]').first().click()
-	await page.waitForFunction(() => !window.location.pathname.includes('/login'), { timeout: 30_000 })
+	await page.waitForFunction(() => !window.location.pathname.includes('/login'), {
+		timeout: 30_000,
+	})
 
 	return page
 }
@@ -80,12 +97,19 @@ async function userPage(browser: Browser, userId: string): Promise<Page> {
  * @param register The catalogue register.
  * @return The review names.
  */
-async function listedNames(ctx: APIRequestContext, register: string): Promise<string[]> {
-	const res = await ctx.get(`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}?_limit=500`)
+async function listedNames(
+	ctx: APIRequestContext,
+	register: string,
+): Promise<string[]> {
+	const res = await ctx.get(
+		`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}?_limit=500`,
+	)
 	expect(res.status()).toBe(200)
 	const body = await res.json()
 
-	return ((body?.results ?? []) as Array<Record<string, unknown>>).map((row) => String(row.name ?? ''))
+	return ((body?.results ?? []) as Array<Record<string, unknown>>).map((row) =>
+		String(row.name ?? ''),
+	)
 }
 
 /**
@@ -94,9 +118,15 @@ async function listedNames(ctx: APIRequestContext, register: string): Promise<st
  * @param page The page.
  */
 async function openReviews(page: Page): Promise<void> {
-	await page.goto('/index.php/apps/stackiq/reviews', { waitUntil: 'domcontentloaded' })
+	await page.goto('/index.php/apps/stackiq/reviews', {
+		waitUntil: 'domcontentloaded',
+	})
 	await expect(indexMain(page)).toBeVisible({ timeout: 30_000 })
-	await expect(indexMain(page).getByRole('button', { name: /add|nieuw|toevoegen/i }).first()).toBeVisible({ timeout: 30_000 })
+	await expect(
+		indexMain(page)
+			.getByRole('button', { name: /add|nieuw|toevoegen/i })
+			.first(),
+	).toBeVisible({ timeout: 30_000 })
 }
 
 test.describe('review moderation', () => {
@@ -112,9 +142,16 @@ test.describe('review moderation', () => {
 
 		// The author writes a review the way the Reviews form saves it: no status.
 		const author = await userApi(AUTHOR)
-		const created = await author.post(`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}`, {
-			data: { name: REVIEW_NAME, rating: 8, shortDescription: 'E2E pending review' },
-		})
+		const created = await author.post(
+			`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}`,
+			{
+				data: {
+					name: REVIEW_NAME,
+					rating: 8,
+					shortDescription: 'E2E pending review',
+				},
+			},
+		)
 		expect(created.ok(), await created.text()).toBe(true)
 		const body = await created.json()
 		reviewId = String(body?.id ?? body?.['@self']?.id ?? '')
@@ -133,10 +170,14 @@ test.describe('review moderation', () => {
 	})
 
 	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/catalog-ratings/spec.md#scenario-a-colleague-does-not-see-a-pending-review
-	test('a colleague does not see a pending review, its author and the admins do', async ({ browser }) => {
+	test('a colleague does not see a pending review, its author and the admins do', async ({
+		browser,
+	}) => {
 		const colleague = await userApi(COLLEAGUE)
 		expect(await listedNames(colleague, register)).not.toContain(REVIEW_NAME)
-		const direct = await colleague.get(`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}/${reviewId}`)
+		const direct = await colleague.get(
+			`/index.php/apps/openregister/api/objects/${register}/${SCHEMA}/${reviewId}`,
+		)
 		expect([403, 404]).toContain(direct.status())
 		await colleague.dispose()
 

@@ -22,7 +22,9 @@ import { generateUrl } from '@nextcloud/router'
  */
 export async function fetchClaims(organisationId) {
 	try {
-		const { data } = await axios.get(generateUrl('/apps/stackiq/api/aanbod/claimed'))
+		const { data } = await axios.get(
+			generateUrl('/apps/stackiq/api/aanbod/claimed'),
+		)
 		if (!organisationId || data?.organisation !== organisationId) {
 			return null
 		}
@@ -45,7 +47,11 @@ export async function answerClaim(uuid, action) {
 	if (action !== 'accept' && action !== 'decline') {
 		throw new Error(`Unknown answer ${action}`)
 	}
-	await axios.put(generateUrl(`/apps/stackiq/api/aanbod/claimed/${encodeURIComponent(uuid)}/${action}`))
+	await axios.put(
+		generateUrl(
+			`/apps/stackiq/api/aanbod/claimed/${encodeURIComponent(uuid)}/${action}`,
+		),
+	)
 }
 
 /**
@@ -57,5 +63,7 @@ export async function answerClaim(uuid, action) {
  * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
  */
 export function claimDate(iso) {
-	return typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : ''
+	return typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso)
+		? iso.slice(0, 10)
+		: ''
 }

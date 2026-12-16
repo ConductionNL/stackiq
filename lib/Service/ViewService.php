@@ -232,7 +232,7 @@ class ViewService implements ViewServiceInterface {
 		// Get specific view from OpenRegister.
 		$view = $this->getViewFromRegister(viewId: $viewId);
 		// A drawn view answers as a missing one, so a uuid does not reveal that it exists.
-		if ($view === null || ViewOrigin::isImported(object: $view) === false) {
+		if ($view === null || (new ViewOrigin())->isImported(object: $view) === false) {
 			return [
 				'success' => false,
 				'error' => "View with ID '$viewId' not found",
@@ -322,7 +322,7 @@ class ViewService implements ViewServiceInterface {
 		// Drawn views stay with the organisation that drew them (the `view` read rule is
 		// public across organisations), so the list keeps only GEMMA's.
 		$read = $objectService->searchObjects(['@self' => $target, '_limit' => 500]);
-		$views = ViewOrigin::importedOnly(objects: $this->serialiseViews(viewEntities: $read));
+		$views = (new ViewOrigin())->importedOnly(objects: $this->serialiseViews(viewEntities: $read));
 
 		// Cache the result.
 		$this->viewsCache->set(key: $cacheKey, value: $views, ttl: self::CACHE_TTL);

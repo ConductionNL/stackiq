@@ -20,21 +20,39 @@
 				{{ t('stackiq', 'The attributes could not be loaded.') }}
 			</NcNoteCard>
 			<template v-else>
-				<NcNoteCard v-if="!own" type="info" data-testid="data-entity-attributes-imported">
-					{{ t('stackiq', 'The GGM does not publish attributes in this file.') }}
+				<NcNoteCard
+					v-if="!own"
+					type="info"
+					data-testid="data-entity-attributes-imported">
+					{{
+						t(
+							'stackiq',
+							'The GGM does not publish attributes in this file.',
+						)
+					}}
 				</NcNoteCard>
-				<NcNoteCard v-if="message" :type="message.type" data-testid="data-entity-attributes-message">
+				<NcNoteCard
+					v-if="message"
+					:type="message.type"
+					data-testid="data-entity-attributes-message">
 					{{ message.text }}
 				</NcNoteCard>
 
-				<form v-if="editing" class="data-entity-attributes__form" @submit.prevent="save">
+				<form
+					v-if="editing"
+					class="data-entity-attributes__form"
+					@submit.prevent="save">
 					<fieldset
 						v-for="(row, index) in rows"
 						:key="row.key"
 						class="data-entity-attributes__row"
 						data-testid="data-entity-attribute-row">
 						<legend class="hidden-visually">
-							{{ t('stackiq', 'Attribute {number}', { number: index + 1 }) }}
+							{{
+								t('stackiq', 'Attribute {number}', {
+									number: index + 1,
+								})
+							}}
 						</legend>
 						<NcTextField
 							:modelValue="row.name"
@@ -58,7 +76,11 @@
 							@update:modelValue="row.description = $event" />
 						<NcButton
 							variant="tertiary"
-							:aria-label="t('stackiq', 'Remove attribute {number}', { number: index + 1 })"
+							:aria-label="
+								t('stackiq', 'Remove attribute {number}', {
+									number: index + 1,
+								})
+							"
 							@click="remove(index)">
 							{{ t('stackiq', 'Remove') }}
 						</NcButton>
@@ -70,19 +92,29 @@
 						<NcButton type="submit" variant="primary" :disabled="saving">
 							{{ t('stackiq', 'Save attributes') }}
 						</NcButton>
-						<NcButton variant="tertiary" :disabled="saving" @click="cancel">
+						<NcButton
+							variant="tertiary"
+							:disabled="saving"
+							@click="cancel">
 							{{ t('stackiq', 'Cancel') }}
 						</NcButton>
 					</div>
 				</form>
 
 				<template v-else>
-					<p v-if="attributes.length === 0 && own" class="data-entity-attributes__empty">
+					<p
+						v-if="attributes.length === 0 && own"
+						class="data-entity-attributes__empty">
 						{{ t('stackiq', 'No attributes yet.') }}
 					</p>
-					<table v-if="attributes.length" class="data-entity-attributes__table" data-testid="data-entity-attributes-table">
+					<table
+						v-if="attributes.length"
+						class="data-entity-attributes__table"
+						data-testid="data-entity-attributes-table">
 						<caption class="hidden-visually">
-							{{ t('stackiq', 'Attributes') }}
+							{{
+								t('stackiq', 'Attributes')
+							}}
 						</caption>
 						<thead>
 							<tr>
@@ -101,17 +133,27 @@
 							</tr>
 						</thead>
 						<tbody>
-							<tr v-for="attribute in attributes" :key="attribute.name" data-testid="data-entity-attribute">
+							<tr
+								v-for="attribute in attributes"
+								:key="attribute.name"
+								data-testid="data-entity-attribute">
 								<td>{{ attribute.name }}</td>
 								<td>{{ dataTypeLabel(attribute.dataType) }}</td>
 								<td>
-									<span v-if="attribute.isKey" class="data-entity-attributes__key">{{ t('stackiq', 'key') }}</span>
+									<span
+										v-if="attribute.isKey"
+										class="data-entity-attributes__key"
+										>{{ t('stackiq', 'key') }}</span
+									>
 								</td>
 								<td>{{ attribute.description }}</td>
 							</tr>
 						</tbody>
 					</table>
-					<NcButton v-if="own" data-testid="data-entity-attributes-edit" @click="edit">
+					<NcButton
+						v-if="own"
+						data-testid="data-entity-attributes-edit"
+						@click="edit">
 						{{ t('stackiq', 'Edit attributes') }}
 					</NcButton>
 				</template>
@@ -124,8 +166,20 @@
 import { CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
-import { ATTRIBUTE_DATA_TYPES, createDataEntityApi, isOwnEntity, sortedAttributes } from '../../utils/dataEntityGraph.js'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
+import {
+	ATTRIBUTE_DATA_TYPES,
+	createDataEntityApi,
+	isOwnEntity,
+	sortedAttributes,
+} from '../../utils/dataEntityGraph.js'
 
 let rowKey = 0
 
@@ -137,7 +191,13 @@ let rowKey = 0
  */
 function toRow(attribute) {
 	rowKey += 1
-	return { key: rowKey, name: attribute.name ?? '', dataType: attribute.dataType || 'text', isKey: attribute.isKey === true, description: attribute.description ?? '' }
+	return {
+		key: rowKey,
+		name: attribute.name ?? '',
+		dataType: attribute.dataType || 'text',
+		isKey: attribute.isKey === true,
+		description: attribute.description ?? '',
+	}
 }
 
 /**
@@ -227,7 +287,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
 		 */
 		dataTypes() {
-			return ATTRIBUTE_DATA_TYPES.map((id) => ({ id, label: this.dataTypeLabel(id) }))
+			return ATTRIBUTE_DATA_TYPES.map((id) => ({
+				id,
+				label: this.dataTypeLabel(id),
+			}))
 		},
 	},
 
@@ -322,11 +385,22 @@ export default {
 			this.message = null
 			try {
 				const saved = await this.api.saveAttributes(this.entity, this.rows)
-				this.entity = saved && typeof saved === 'object' && Array.isArray(saved.attributes) ? saved : { ...this.entity, attributes: saved?.attributes ?? [] }
+				this.entity =
+					saved
+					&& typeof saved === 'object'
+					&& Array.isArray(saved.attributes)
+						? saved
+						: { ...this.entity, attributes: saved?.attributes ?? [] }
 				this.editing = false
-				this.message = { type: 'success', text: t('stackiq', 'The attributes are saved.') }
+				this.message = {
+					type: 'success',
+					text: t('stackiq', 'The attributes are saved.'),
+				}
 			} catch {
-				this.message = { type: 'error', text: t('stackiq', 'The attributes could not be saved.') }
+				this.message = {
+					type: 'error',
+					text: t('stackiq', 'The attributes could not be saved.'),
+				}
 			} finally {
 				this.saving = false
 			}
@@ -339,13 +413,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
 		 */
 		dataTypeLabel(type) {
-			return {
-				text: t('stackiq', 'Text'),
-				number: t('stackiq', 'Number'),
-				date: t('stackiq', 'Date'),
-				boolean: t('stackiq', 'Yes or no'),
-				reference: t('stackiq', 'Reference'),
-			}[type] || type
+			return (
+				{
+					text: t('stackiq', 'Text'),
+					number: t('stackiq', 'Number'),
+					date: t('stackiq', 'Date'),
+					boolean: t('stackiq', 'Yes or no'),
+					reference: t('stackiq', 'Reference'),
+				}[type] || type
+			)
 		},
 	},
 }

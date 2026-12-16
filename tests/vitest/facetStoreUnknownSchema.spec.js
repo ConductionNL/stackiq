@@ -61,10 +61,16 @@ describe('facets store — a schema without a slice', () => {
 	})
 
 	it('fetchFacets starts the schema and stores the answer', async () => {
-		vi.mocked(fetchFacets).mockResolvedValue({ domain: [{ value: 'Zaken', count: 2 }] })
+		vi.mocked(fetchFacets).mockResolvedValue({
+			domain: [{ value: 'Zaken', count: 2 }],
+		})
 		const store = useFacetStore()
 		await store.fetchFacets('legacy')
-		expect(fetchFacets).toHaveBeenCalledWith('legacy', { filters: {}, search: '', organization: undefined })
+		expect(fetchFacets).toHaveBeenCalledWith('legacy', {
+			filters: {},
+			search: '',
+			organization: undefined,
+		})
 		expect(store.legacy.data).toEqual({ domain: [{ value: 'Zaken', count: 2 }] })
 		expect(store.legacy.loading).toBe(false)
 	})
@@ -102,8 +108,20 @@ describe('facets store — a schema without a slice', () => {
 		vi.mocked(axios.get).mockResolvedValue({
 			data: {
 				results: [
-					{ id: 1, query: { marker: 'stackiq-gemma-facets', gemmaSchema: 'legacy' } },
-					{ id: 2, query: { marker: 'stackiq-gemma-facets', gemmaSchema: 'module' } },
+					{
+						id: 1,
+						query: {
+							marker: 'stackiq-gemma-facets',
+							gemmaSchema: 'legacy',
+						},
+					},
+					{
+						id: 2,
+						query: {
+							marker: 'stackiq-gemma-facets',
+							gemmaSchema: 'module',
+						},
+					},
 					{ id: 3, query: { marker: 'other', gemmaSchema: 'legacy' } },
 				],
 			},
@@ -117,13 +135,20 @@ describe('facets store — a schema without a slice', () => {
 	it('saveCurrentAsView starts the schema and keeps no view when the answer has none', async () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: {} })
 		const store = useFacetStore()
-		await expect(store.saveCurrentAsView('legacy', 'Mijn view')).resolves.toBeUndefined()
+		await expect(
+			store.saveCurrentAsView('legacy', 'Mijn view'),
+		).resolves.toBeUndefined()
 		expect(axios.post).toHaveBeenCalledWith('/apps/openregister/api/views', {
 			name: 'Mijn view',
 			description: '',
 			isPublic: false,
 			isDefault: false,
-			query: { marker: 'stackiq-gemma-facets', gemmaSchema: 'legacy', filters: {}, search: '' },
+			query: {
+				marker: 'stackiq-gemma-facets',
+				gemmaSchema: 'legacy',
+				filters: {},
+				search: '',
+			},
 		})
 		expect(store.legacy.savedViews).toEqual([])
 	})

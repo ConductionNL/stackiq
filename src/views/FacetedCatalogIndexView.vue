@@ -54,81 +54,6 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 
 <template>
 	<div class="faceted-catalog-index">
-		<div class="faceted-catalog-index__header">
-			<h2 class="faceted-catalog-index__title">
-				{{ title }}
-			</h2>
-			<p v-if="description" class="faceted-catalog-index__description">
-				{{ description }}
-			</p>
-		</div>
-
-		<div class="faceted-catalog-index__toolbar">
-			<NcActions :aria-label="t('stackiq', 'Saved views')">
-				<template #icon>
-					<FolderStarOutline :size="20" />
-				</template>
-				<NcActionButton
-					:disabled="!facetStore.hasActiveFilterOrSearchFor(schema)"
-					@click="showSaveViewModal = true">
-					<template #icon>
-						<ContentSaveOutline :size="20" />
-					</template>
-					{{ t('stackiq', 'Save current filters as view') }}
-				</NcActionButton>
-				<NcActionCaption
-					v-if="facetStore[schema].savedViews.length > 0"
-					:name="t('stackiq', 'Saved views')" />
-				<NcActionButton
-					v-for="view in facetStore[schema].savedViews"
-					:key="view.id"
-					@click="applySavedView(view)">
-					<template #icon>
-						<FolderOutline :size="20" />
-					</template>
-					{{ view.name }}
-				</NcActionButton>
-			</NcActions>
-			<NcButton
-				v-if="mayFindDuplicates"
-				variant="tertiary"
-				:href="duplicateCandidatesHref"
-				data-testid="find-duplicates">
-				<template #icon>
-					<ContentDuplicate :size="20" />
-				</template>
-				{{ t('stackiq', 'Find duplicates') }}
-			</NcButton>
-			<NcActions
-				v-if="legacyImport && mayLegacyImport"
-				:aria-label="t('stackiq', 'Actions')"
-				data-testid="catalog-actions">
-				<NcActionButton data-testid="legacy-import-open" @click="showLegacyImport = true">
-					<template #icon>
-						<DatabaseImportOutline :size="20" />
-					</template>
-					{{ legacyImportTitle }}
-				</NcActionButton>
-			</NcActions>
-			<NcActions :aria-label="t('stackiq', 'Export')" :menuName="t('stackiq', 'Export')">
-				<template #icon>
-					<Download :size="20" />
-				</template>
-				<NcActionButton @click="exportList('csv')">
-					<template #icon>
-						<FileDelimitedOutline :size="20" />
-					</template>
-					{{ t('stackiq', 'Export as CSV') }}
-				</NcActionButton>
-				<NcActionButton @click="exportList('xlsx')">
-					<template #icon>
-						<FileExcelOutline :size="20" />
-					</template>
-					{{ t('stackiq', 'Export as Excel') }}
-				</NcActionButton>
-			</NcActions>
-		</div>
-
 		<p
 			v-if="archivedTabIgnoresFilters"
 			class="faceted-catalog-index__archive-note"
@@ -179,6 +104,10 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 					:key="indexPageKey"
 					ref="indexPage"
 					:title="title"
+					:showTitle="true"
+					:description="description"
+					:headerButtons="headerButtons"
+					:headerActions="headerActions"
 					:register="register"
 					:schema="schema"
 					:columns="columns"
@@ -201,7 +130,12 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-publish"
-							@click="openSelectionDialog('massPublishObjects', selectedIds)">
+							@click="
+								openSelectionDialog(
+									'massPublishObjects',
+									selectedIds,
+								)
+							">
 							<template #icon>
 								<Publish :size="20" />
 							</template>
@@ -210,7 +144,12 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-withdraw"
-							@click="openSelectionDialog('massDepublishObjects', selectedIds)">
+							@click="
+								openSelectionDialog(
+									'massDepublishObjects',
+									selectedIds,
+								)
+							">
 							<template #icon>
 								<PublishOff :size="20" />
 							</template>
@@ -219,7 +158,9 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-lock"
-							@click="openSelectionDialog('massLockObjects', selectedIds)">
+							@click="
+								openSelectionDialog('massLockObjects', selectedIds)
+							">
 							<template #icon>
 								<LockOutline :size="20" />
 							</template>
@@ -251,16 +192,8 @@ import { CnFacetSidebar, CnIndexPage } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCaption, NcActions, NcButton } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import { defineAsyncComponent } from 'vue'
-import ContentDuplicate from 'vue-material-design-icons/ContentDuplicate.vue'
-import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
-import DatabaseImportOutline from 'vue-material-design-icons/DatabaseImportOutline.vue'
-import Download from 'vue-material-design-icons/Download.vue'
-import FileDelimitedOutline from 'vue-material-design-icons/FileDelimitedOutline.vue'
-import FileExcelOutline from 'vue-material-design-icons/FileExcelOutline.vue'
-import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
-import FolderStarOutline from 'vue-material-design-icons/FolderStarOutline.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
 import PublishOff from 'vue-material-design-icons/PublishOff.vue'
@@ -320,25 +253,16 @@ export default {
 	name: 'FacetedCatalogIndexView',
 
 	components: {
-		NcActions,
-		NcActionButton,
-		NcActionCaption,
-		NcButton,
-		ContentDuplicate,
 		CnFacetSidebar,
 		CnIndexPage,
 		GemmaDefinitionPopover,
 		// Loaded when a page asks for it: the wizard reads the object store.
-		EntryWizardAction: defineAsyncComponent(() => import('../components/entryWizard/EntryWizardAction.vue')),
+		EntryWizardAction: defineAsyncComponent(
+			() => import('../components/entryWizard/EntryWizardAction.vue'),
+		),
+
 		LegacyCatalogueImportModal,
 		SaveFacetViewModal,
-		ContentSaveOutline,
-		DatabaseImportOutline,
-		Download,
-		FileDelimitedOutline,
-		FileExcelOutline,
-		FolderOutline,
-		FolderStarOutline,
 		NcButton,
 		Publish,
 		PublishOff,
@@ -517,6 +441,91 @@ export default {
 
 	computed: {
 		/**
+		 * The buttons beside the page title, as board SkApplications draws
+		 * them: Download (the filtered list as a spreadsheet) and Actions.
+		 *
+		 * @return {Array<object>} The `CnIndexPage` `headerButtons` prop value.
+		 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
+		 */
+		headerButtons() {
+			return [
+				{
+					action: 'stackiq-export-xlsx',
+					label: t('stackiq', 'Download'),
+					icon: 'Download',
+				},
+				{ action: 'actions-menu', label: t('stackiq', 'Actions') },
+			]
+		},
+
+		/**
+		 * The entries of the header's Actions menu: save and apply GEMMA filter
+		 * views, find duplicates, the legacy import and both exports. They were
+		 * a row of icon-only menus above the list.
+		 *
+		 * @return {Array<object>} The `CnIndexPage` `headerActions` prop value.
+		 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-a-facet-selection-can-be-saved-as-a-view
+		 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-002-the-catalogue-pages-shall-lead-an-administrator-to-openregisters-duplicate-candidates
+		 */
+		headerActions() {
+			const actions = [
+				{
+					id: 'stackiq-save-view',
+					label: t('stackiq', 'Save current filters as view'),
+					icon: 'ContentSaveOutline',
+					disabled: !this.facetStore.hasActiveFilterOrSearchFor(
+						this.schema,
+					),
+
+					handler: () => {
+						this.showSaveViewModal = true
+					},
+				},
+			]
+			for (const view of this.facetStore[this.schema].savedViews) {
+				actions.push({
+					id: `stackiq-saved-view-${view.id}`,
+					label: view.name,
+					icon: 'FolderOutline',
+					handler: () => this.applySavedView(view),
+				})
+			}
+			if (this.mayFindDuplicates) {
+				actions.push({
+					id: 'stackiq-find-duplicates',
+					label: t('stackiq', 'Find duplicates'),
+					icon: 'ContentDuplicate',
+					href: this.duplicateCandidatesHref,
+				})
+			}
+			if (this.legacyImport && this.mayLegacyImport) {
+				actions.push({
+					id: 'stackiq-legacy-import',
+					label: this.legacyImportTitle,
+					icon: 'DatabaseImportOutline',
+					handler: () => {
+						this.showLegacyImport = true
+					},
+				})
+			}
+			actions.push(
+				{
+					id: 'stackiq-export-csv',
+					label: t('stackiq', 'Export as CSV'),
+					icon: 'FileDelimitedOutline',
+					handler: () => this.exportList('csv'),
+				},
+				{
+					id: 'stackiq-export-xlsx',
+					label: t('stackiq', 'Export as Excel'),
+					icon: 'FileExcelOutline',
+					handler: () => this.exportList('xlsx'),
+				},
+			)
+			return actions
+		},
+
+		/**
 		 * The reference component values of the facet, in facet order, each
 		 * with the GEMMA definition and link its bucket carries.
 		 *
@@ -525,7 +534,8 @@ export default {
 		 */
 		referenceComponentDefinitions() {
 			return (
-				this.facetStore.facetDataFor(this.schema)?.referenceComponent?.values || []
+				this.facetStore.facetDataFor(this.schema)?.referenceComponent?.values
+				|| []
 			).filter((value) => value && value.value)
 		},
 
@@ -569,10 +579,12 @@ export default {
 		listFilter() {
 			// Merged records leave the list (REQ-RRC-004); the facet counts
 			// already leave them out (FacetService::withoutMerged).
-			return withoutMerged(listNarrowingFilter(
-				this.facetStore[this.schema].activeFilters,
-				this.facetStore.matchedObjectIdsFor(this.schema),
-			))
+			return withoutMerged(
+				listNarrowingFilter(
+					this.facetStore[this.schema].activeFilters,
+					this.facetStore.matchedObjectIdsFor(this.schema),
+				),
+			)
 		},
 
 		/**
@@ -682,9 +694,11 @@ export default {
 		async openSelectionDialog(dialog, selectedIds) {
 			// The app's object and navigation stores, loaded on first use so
 			// the list itself does not pull them in.
-			const { navigationStore, objectStore } = await import('../store/store.js')
+			const { navigationStore, objectStore } =
+				await import('../store/store.js')
 			const page = this.$refs.indexPage
-			const loaded = (page && (page.selectedObjects || page.effectiveObjects)) || []
+			const loaded =
+				(page && (page.selectedObjects || page.effectiveObjects)) || []
 			setPublicationTarget({ objectType: this.schema })
 			objectStore.setSelectedObjects(selectedEntries(selectedIds, loaded))
 			navigationStore.setDialog(dialog)
@@ -764,14 +778,19 @@ export default {
 		 */
 		exportList(format) {
 			const tab = (this.quickFilters ?? [])[this.activeQuickFilterIndex]
-			window.location.assign(catalogExportUrl({
-				schema: this.schema,
-				activeFilters: this.facetStore[this.schema].activeFilters,
-				search: this.facetStore[this.schema].search,
-				quickFilter: tab?.filter ?? null,
-				columns: this.columns,
-				format,
-			}, generateUrl))
+			window.location.assign(
+				catalogExportUrl(
+					{
+						schema: this.schema,
+						activeFilters: this.facetStore[this.schema].activeFilters,
+						search: this.facetStore[this.schema].search,
+						quickFilter: tab?.filter ?? null,
+						columns: this.columns,
+						format,
+					},
+					generateUrl,
+				),
+			)
 		},
 
 		onQuickFilterChange(index) {
@@ -931,27 +950,6 @@ export default {
 </script>
 
 <style scoped>
-.faceted-catalog-index__header {
-	padding: calc(var(--default-grid-baseline, 8px) * 2)
-		calc(var(--default-grid-baseline, 8px) * 2) 0;
-}
-
-.faceted-catalog-index__title {
-	margin: 0 0 var(--default-grid-baseline, 8px);
-}
-
-.faceted-catalog-index__description {
-	color: var(--color-text-maxcontrast);
-	margin: 0;
-}
-
-.faceted-catalog-index__toolbar {
-	display: flex;
-	align-items: flex-end;
-	gap: calc(var(--default-grid-baseline, 8px) * 2);
-	padding: calc(var(--default-grid-baseline, 8px) * 2);
-}
-
 .faceted-catalog-index__archive-note {
 	color: var(--color-text-maxcontrast);
 	margin: 0;

@@ -39,8 +39,15 @@
 			type="warning"
 			data-testid="usergroups-transport-warning">
 			<p>
-				{{ t('stackiq', 'No mail transport is set, so registration, activation and account mails are not sent.') }}
-				<a href="#section-email">{{ t('stackiq', 'Set up the mail transport') }}</a>
+				{{
+					t(
+						'stackiq',
+						'No mail transport is set, so registration, activation and account mails are not sent.',
+					)
+				}}
+				<a href="#section-email">{{
+					t('stackiq', 'Set up the mail transport')
+				}}</a>
 			</p>
 		</NcNoteCard>
 		<!-- Board SkAdminAccess: the Access tab draws only 'Rollen en groepen'
@@ -51,7 +58,10 @@
 			v-bind="tabbed ? { tabs: subTabs, activeTab } : {}"
 			@update:activeTab="activeTab = $event">
 			<!-- Generic Groups Tab -->
-			<div v-if="showsGroups" v-show="activeTab === 'generic-groups'" class="tab-panel">
+			<div
+				v-if="showsGroups"
+				v-show="activeTab === 'generic-groups'"
+				class="tab-panel">
 				<h3>Generic User Groups</h3>
 				<p>
 					Define the list of generic user groups that can be assigned to
@@ -239,7 +249,10 @@
 			</div>
 
 			<!-- Super User Groups Tab -->
-			<div v-if="showsGroups" v-show="activeTab === 'super-user-groups'" class="tab-panel">
+			<div
+				v-if="showsGroups"
+				v-show="activeTab === 'super-user-groups'"
+				class="tab-panel">
 				<h3>Super User Groups</h3>
 				<p>
 					Define groups that super users (system administrators) are
@@ -326,14 +339,22 @@
 					{{ t('stackiq', 'Role mapping') }}
 				</h3>
 				<p>
-					{{ t('stackiq', 'Choose, per catalogue role, which of your own groups grant it. Members of those groups are kept in the role group the access rules use.') }}
+					{{
+						t(
+							'stackiq',
+							'Choose, per catalogue role, which of your own groups grant it. Members of those groups are kept in the role group the access rules use.',
+						)
+					}}
 				</p>
 
 				<NcNoteCard v-if="roleNames.length === 0" type="info">
 					{{ t('stackiq', 'The role mapping is not loaded yet.') }}
 				</NcNoteCard>
 
-				<table v-else class="role-mapping-table" data-testid="role-mapping-table">
+				<table
+					v-else
+					class="role-mapping-table"
+					data-testid="role-mapping-table">
 					<thead>
 						<tr>
 							<th scope="col">
@@ -354,20 +375,30 @@
 							:data-testid="'role-mapping-row-' + role">
 							<th scope="row">
 								{{ role }}
-								<code class="role-mapping-table__group">{{ store.roleMapping[role].group }}</code>
+								<code class="role-mapping-table__group">{{
+									store.roleMapping[role].group
+								}}</code>
 							</th>
 							<td :data-testid="'role-mapping-may-' + role">
 								{{ roleMay(role) }}
 							</td>
 							<td>
 								<NcSelect
-									:modelValue="store.roleMapping[role].sourceGroups"
+									:modelValue="
+										store.roleMapping[role].sourceGroups
+									"
 									:options="groupOptions"
 									:multiple="true"
 									:taggable="true"
-									:inputLabel="t('stackiq', 'Groups that grant {role}', { role })"
+									:inputLabel="
+										t('stackiq', 'Groups that grant {role}', {
+											role,
+										})
+									"
 									:placeholder="t('stackiq', 'No group')"
-									@update:modelValue="setSourceGroups(role, $event)" />
+									@update:modelValue="
+										setSourceGroups(role, $event)
+									" />
 							</td>
 						</tr>
 					</tbody>
@@ -375,7 +406,12 @@
 
 				<h4>{{ t('stackiq', 'Default role per organisation type') }}</h4>
 				<p>
-					{{ t('stackiq', 'A contact person of an organisation of this type holds this role.') }}
+					{{
+						t(
+							'stackiq',
+							'A contact person of an organisation of this type holds this role.',
+						)
+					}}
 				</p>
 				<div class="organisation-type-roles">
 					<NcSelect
@@ -396,7 +432,12 @@
 					min="1"
 					max="3650"
 					:label="t('stackiq', 'Review interval in days')"
-					:helperText="t('stackiq', 'A person is due for review when their access was not reviewed within this many days.')"
+					:helperText="
+						t(
+							'stackiq',
+							'A person is due for review when their access was not reviewed within this many days.',
+						)
+					"
 					data-testid="access-review-interval"
 					@update:modelValue="setReviewInterval($event)" />
 			</div>
@@ -594,10 +635,18 @@ export default {
 		subTabs() {
 			const tabs = [
 				{ key: 'generic-groups', title: 'Generic Groups' },
-				{ key: 'organization-admin-groups', title: 'Organization Admin Groups' },
+				{
+					key: 'organization-admin-groups',
+					title: 'Organization Admin Groups',
+				},
 				{ key: 'super-user-groups', title: 'Super User Groups' },
 			]
-			return this.showsRoles ? [...tabs, { key: 'role-mapping', title: t('stackiq', 'Role mapping') }] : tabs
+			return this.showsRoles
+				? [
+						...tabs,
+						{ key: 'role-mapping', title: t('stackiq', 'Role mapping') },
+					]
+				: tabs
 		},
 
 		/**
@@ -618,10 +667,20 @@ export default {
 		 */
 		sectionDescription() {
 			const descriptions = {
-				roles: t('stackiq', 'Which of your groups grant each catalogue role, and what the role may do.'),
-				groups: t('stackiq', 'The groups new users, organisation administrators and super users are put in.'),
+				roles: t(
+					'stackiq',
+					'Which of your groups grant each catalogue role, and what the role may do.',
+				),
+
+				groups: t(
+					'stackiq',
+					'The groups new users, organisation administrators and super users are put in.',
+				),
 			}
-			return descriptions[this.part] || 'Configure user groups for different access levels and permissions'
+			return (
+				descriptions[this.part]
+				|| 'Configure user groups for different access levels and permissions'
+			)
 		},
 
 		/**
@@ -734,7 +793,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 		 */
 		groupOptions() {
-			const roleGroups = Object.values(this.store.roleMapping || {}).map((entry) => entry.group)
+			const roleGroups = Object.values(this.store.roleMapping || {}).map(
+				(entry) => entry.group,
+			)
 			return (this.store.allGroups || [])
 				.map((group) => (typeof group === 'string' ? group : group.id))
 				.filter((id) => id && !roleGroups.includes(id))
@@ -760,11 +821,31 @@ export default {
 		 */
 		roleMay(role) {
 			const may = {
-				'Aanbod-beheerder': t('stackiq', 'Maintain the applications and services the organisation offers.'),
-				'Gebruik-beheerder': t('stackiq', 'Maintain the organisation\'s application landscape: what it uses, its connections and contracts.'),
-				'Gebruik-raadpleger': t('stackiq', 'Read the organisation\'s application landscape.'),
-				'Functioneel-beheerder': t('stackiq', 'Review the organisation\'s access and follow its synchronisations.'),
-				'Organisatie-beheerder': t('stackiq', 'Maintain the organisation and review who has access.'),
+				'Aanbod-beheerder': t(
+					'stackiq',
+					'Maintain the applications and services the organisation offers.',
+				),
+
+				'Gebruik-beheerder': t(
+					'stackiq',
+					"Maintain the organisation's application landscape: what it uses, its connections and contracts.",
+				),
+
+				'Gebruik-raadpleger': t(
+					'stackiq',
+					"Read the organisation's application landscape.",
+				),
+
+				'Functioneel-beheerder': t(
+					'stackiq',
+					"Review the organisation's access and follow its synchronisations.",
+				),
+
+				'Organisatie-beheerder': t(
+					'stackiq',
+					'Maintain the organisation and review who has access.',
+				),
+
 				'VNG-raadpleger': t('stackiq', 'Read the catalogue for VNG.'),
 			}
 			return may[role] || ''
@@ -780,7 +861,11 @@ export default {
 		 */
 		setSourceGroups(role, groups) {
 			const ids = (groups || [])
-				.map((group) => (typeof group === 'string' ? group : group?.id || group?.label || ''))
+				.map((group) =>
+					typeof group === 'string'
+						? group
+						: group?.id || group?.label || '',
+				)
 				.map((id) => id.trim())
 				.filter((id, index, all) => id !== '' && all.indexOf(id) === index)
 			this.store.roleMapping[role] = {
@@ -965,7 +1050,11 @@ export default {
 				showSuccess(t('stackiq', 'All user groups saved successfully'))
 			} catch (error) {
 				console.error('Failed to save all groups:', error)
-				showError(t('stackiq', 'Failed to save user groups: {error}', { error: error.message }))
+				showError(
+					t('stackiq', 'Failed to save user groups: {error}', {
+						error: error.message,
+					}),
+				)
 			}
 		},
 
@@ -983,7 +1072,11 @@ export default {
 				}
 			} catch (error) {
 				console.error('Failed to reload groups:', error)
-				showError(t('stackiq', 'Failed to reload user groups: {error}', { error: error.message }))
+				showError(
+					t('stackiq', 'Failed to reload user groups: {error}', {
+						error: error.message,
+					}),
+				)
 			}
 		},
 	},

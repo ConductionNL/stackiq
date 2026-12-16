@@ -17,7 +17,8 @@
  */
 
 /** OpenRegister's objects path for integriq's connection rows. */
-export const APP_CONNECTIONS_PATH = '/apps/openregister/api/objects/integriq/app_connection'
+export const APP_CONNECTIONS_PATH =
+	'/apps/openregister/api/objects/integriq/app_connection'
 
 /**
  * Integriq's Check all route: probes one app's linked connections now.
@@ -27,7 +28,8 @@ export const APP_CONNECTIONS_PATH = '/apps/openregister/api/objects/integriq/app
 export const CHECK_ALL_PATH = '/apps/integriq/api/connections/probe'
 
 /** The Integrations page of this app, preset to stackiq's own rows. */
-export const INTEGRATIONS_PAGE_PATH = '/apps/stackiq/settings/integrations?app=stackiq'
+export const INTEGRATIONS_PAGE_PATH =
+	'/apps/stackiq/settings/integrations?app=stackiq'
 
 /**
  * The board's three chip tones over integriq's seven statuses: works
@@ -81,7 +83,11 @@ export function toneLabel(tone, t) {
  * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
 export function connectionRows(data) {
-	const rows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
+	const rows = Array.isArray(data)
+		? data
+		: Array.isArray(data?.results)
+			? data.results
+			: []
 	return rows
 		.filter((row) => row && row.app === 'stackiq')
 		.slice()
@@ -98,8 +104,14 @@ export function connectionRows(data) {
  * @return {string} The line.
  * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
  */
-export function connectionLine(row, t, formatDate = (iso) => new Date(iso).toLocaleString()) {
+export function connectionLine(
+	row,
+	t,
+	formatDate = (iso) => new Date(iso).toLocaleString(),
+) {
 	const what = row.statusMessage || row.description || ''
-	const checked = row.checkedAt ? t('last checked {date}', { date: formatDate(row.checkedAt) }) : t('not checked yet')
+	const checked = row.checkedAt
+		? t('last checked {date}', { date: formatDate(row.checkedAt) })
+		: t('not checked yet')
 	return what ? what + ' · ' + checked : checked
 }

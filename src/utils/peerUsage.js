@@ -27,7 +27,11 @@ export function peerIndex(peers) {
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
  */
 export function peerApplicationsOf(index, component) {
-	return index.get(String(component?.id ?? '')) || index.get(String(component?.identifier ?? '')) || []
+	return (
+		index.get(String(component?.id ?? ''))
+		|| index.get(String(component?.identifier ?? ''))
+		|| []
+	)
 }
 
 /**

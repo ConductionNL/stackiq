@@ -64,13 +64,36 @@ async function seed(
  * @return The view.
  */
 function view(withProducts: boolean): Record<string, unknown> {
-	const linked = { viewNodeId: 'n-linked', elementRef: 'id-linked', modelNodeId: 'id-linked', name: 'Zaken', x: 0, y: 0, width: 160, height: 80 }
-	const bare = { viewNodeId: 'n-bare', elementRef: 'id-bare', modelNodeId: 'id-bare', name: 'Documenten', x: 200, y: 0, width: 160, height: 80 }
+	const linked = {
+		viewNodeId: 'n-linked',
+		elementRef: 'id-linked',
+		modelNodeId: 'id-linked',
+		name: 'Zaken',
+		x: 0,
+		y: 0,
+		width: 160,
+		height: 80,
+	}
+	const bare = {
+		viewNodeId: 'n-bare',
+		elementRef: 'id-bare',
+		modelNodeId: 'id-bare',
+		name: 'Documenten',
+		x: 200,
+		y: 0,
+		width: 160,
+		height: 80,
+	}
 	if (withProducts) {
 		Object.assign(linked, { products: [{ name: `${RUN_ID} zaakdienst` }] })
 		Object.assign(bare, { products: [] })
 	}
-	return { id: VIEW_ID, name: `${RUN_ID} view`, viewNodes: [linked, bare], viewRelationships: [] }
+	return {
+		id: VIEW_ID,
+		name: `${RUN_ID} view`,
+		viewNodes: [linked, bare],
+		viewRelationships: [],
+	}
 }
 
 test.beforeAll(async () => {
@@ -85,8 +108,13 @@ test.beforeAll(async () => {
 		gemmaType: 'referentiecomponent',
 		grouping: RUN_ID,
 	})
-	const org = await seed(cfg.register, 'organization', { name: organisation, type: 'Municipality' })
-	const module = await seed(cfg.register, 'module', { name: `${RUN_ID} products application` })
+	const org = await seed(cfg.register, 'organization', {
+		name: organisation,
+		type: 'Municipality',
+	})
+	const module = await seed(cfg.register, 'module', {
+		name: `${RUN_ID} products application`,
+	})
 	await seed(cfg.register, 'usage', {
 		consumer: org,
 		module,
@@ -109,21 +137,32 @@ test('Show products fetches the view with include_products and lists the product
 	page,
 }) => {
 	const viewRequests: URL[] = []
-	await page.route('**/apps/stackiq/api/views', (route: Route) => route.fulfill({
-		json: { success: true, views: [{ id: VIEW_ID, name: `${RUN_ID} view` }] },
-	}))
+	await page.route('**/apps/stackiq/api/views', (route: Route) =>
+		route.fulfill({
+			json: {
+				success: true,
+				views: [{ id: VIEW_ID, name: `${RUN_ID} view` }],
+			},
+		}),
+	)
 	await page.route(`**/apps/stackiq/api/views/${VIEW_ID}*`, (route: Route) => {
 		const url = new URL(route.request().url())
 		viewRequests.push(url)
 		return route.fulfill({
-			json: { success: true, view: view(url.searchParams.get('include_products') === 'true') },
+			json: {
+				success: true,
+				view: view(url.searchParams.get('include_products') === 'true'),
+			},
 		})
 	})
 
 	await gotoAppRoute(page, '/gemma-plaat')
 	await dismissSupportDialog(page)
 	await page.getByRole('combobox', { name: 'Organisation' }).fill(organisation)
-	await page.locator('.vs__dropdown-option', { hasText: organisation }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: organisation })
+		.first()
+		.click()
 
 	const map = page.getByTestId('coverage-view-map')
 	await expect(map).toBeVisible({ timeout: 30000 })
@@ -133,14 +172,20 @@ test('Show products fetches the view with include_products and lists the product
 	expect(viewRequests.at(-1)?.searchParams.has('include_products')).toBe(false)
 	await expect(map.getByTestId('coverage-view-map-node-products')).toHaveCount(0)
 
-	await map.getByTestId('coverage-view-map-products').getByText('Show products').click()
+	await map
+		.getByTestId('coverage-view-map-products')
+		.getByText('Show products')
+		.click()
 	const products = map.getByTestId('coverage-view-map-node-products')
 	await expect(products).toHaveCount(2)
 	expect(viewRequests.at(-1)?.searchParams.get('include_products')).toBe('true')
 	await expect(products.first()).toHaveText(`Products (1): ${RUN_ID} zaakdienst`)
 	await expect(products.nth(1)).toHaveText('No product')
 
-	await map.getByTestId('coverage-view-map-products').getByText('Show products').click()
+	await map
+		.getByTestId('coverage-view-map-products')
+		.getByText('Show products')
+		.click()
 	await expect(products).toHaveCount(0)
 	expect(viewRequests.at(-1)?.searchParams.has('include_products')).toBe(false)
 })

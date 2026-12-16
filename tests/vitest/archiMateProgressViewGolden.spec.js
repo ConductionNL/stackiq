@@ -17,7 +17,8 @@ vi.mock('@nextcloud/l10n', () => {
 		`${app}:` + text.replace(/{(\w+)}/g, (m, k) => String(vars[k] ?? m))
 	return {
 		t,
-		translatePlural: (app, one, many, count, vars) => t(app, count === 1 ? one : many, vars),
+		translatePlural: (app, one, many, count, vars) =>
+			t(app, count === 1 ? one : many, vars),
 	}
 })
 

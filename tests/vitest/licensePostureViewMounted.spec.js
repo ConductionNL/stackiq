@@ -15,15 +15,26 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/composables/useLiveCollections.js', () => ({ useLiveCollections: vi.fn() }))
-vi.mock('../../src/utils/objectTypeCollection.js', () => ({ fetchObjectTypeCollection: vi.fn() }))
+vi.mock('../../src/composables/useLiveCollections.js', () => ({
+	useLiveCollections: vi.fn(),
+}))
+vi.mock('../../src/utils/objectTypeCollection.js', () => ({
+	fetchObjectTypeCollection: vi.fn(),
+}))
 const store = vi.hoisted(() => ({
-	objectStore: { collections: {}, getCollection(type) { return this.collections[type] } },
+	objectStore: {
+		collections: {},
+		getCollection(type) {
+			return this.collections[type]
+		},
+	},
 }))
 vi.mock('../../src/store/store.js', () => store)
 
-const { default: LicensePostureView } = await import('../../src/views/LicensePostureView.vue')
-const { fetchObjectTypeCollection } = await import('../../src/utils/objectTypeCollection.js')
+const { default: LicensePostureView } =
+	await import('../../src/views/LicensePostureView.vue')
+const { fetchObjectTypeCollection } =
+	await import('../../src/utils/objectTypeCollection.js')
 const { objectStore } = store
 
 const NcSelectStub = {
@@ -66,8 +77,18 @@ beforeEach(() => {
 	objectStore.collections = {
 		module: {
 			results: [
-				{ uuid: 'm1', name: 'Zaaksysteem', licentietype: 'Closed source', provider: 'v1' },
-				{ uuid: 'm2', name: 'Nextcloud', licentietype: 'Open source', provider: 'v2' },
+				{
+					uuid: 'm1',
+					name: 'Zaaksysteem',
+					licentietype: 'Closed source',
+					provider: 'v1',
+				},
+				{
+					uuid: 'm2',
+					name: 'Nextcloud',
+					licentietype: 'Open source',
+					provider: 'v2',
+				},
 				{ uuid: 'm3', name: 'Tool', provider: 'v1' },
 			],
 		},
@@ -89,10 +110,32 @@ beforeEach(() => {
 		},
 		catalogContract: {
 			results: [
-				{ id: 'c2', usage: 'u2', licenceMetric: 'Per device', licencesBought: 5, licencesInUse: 3 },
-				{ id: 'c1', usage: 'u1', licenceMetric: 'Per named user', licencesBought: 10, licencesInUse: 12 },
-				{ contractNumber: 'K-3', usage: 'gone', licenceMetric: 'Per device', licencesBought: 1 },
-				{ id: 'c4', usage: 'u3', licenceMetric: 'Per organisation', licencesBought: 1 },
+				{
+					id: 'c2',
+					usage: 'u2',
+					licenceMetric: 'Per device',
+					licencesBought: 5,
+					licencesInUse: 3,
+				},
+				{
+					id: 'c1',
+					usage: 'u1',
+					licenceMetric: 'Per named user',
+					licencesBought: 10,
+					licencesInUse: 12,
+				},
+				{
+					contractNumber: 'K-3',
+					usage: 'gone',
+					licenceMetric: 'Per device',
+					licencesBought: 1,
+				},
+				{
+					id: 'c4',
+					usage: 'u3',
+					licenceMetric: 'Per organisation',
+					licencesBought: 1,
+				},
 			],
 		},
 	}
@@ -105,8 +148,16 @@ describe('LicensePostureView mounted', () => {
 	it('shows the portfolio KPIs of the in-production deployments', async () => {
 		const wrapper = await mounted()
 
-		expect(fetchObjectTypeCollection.mock.calls.map((c) => c[1])).toEqual(['module', 'usage', 'organization', 'catalogContract'])
-		const kpis = wrapper.get('[data-testid="posture-portfolio"]').findAll('.pv-kpiValue').map((k) => k.text())
+		expect(fetchObjectTypeCollection.mock.calls.map((c) => c[1])).toEqual([
+			'module',
+			'usage',
+			'organization',
+			'catalogContract',
+		])
+		const kpis = wrapper
+			.get('[data-testid="posture-portfolio"]')
+			.findAll('.pv-kpiValue')
+			.map((k) => k.text())
 		expect(kpis).toEqual(['67%', '2', '1', '1'])
 	})
 
@@ -122,21 +173,37 @@ describe('LicensePostureView mounted', () => {
 
 	it('reports the selected organisation with its closed-source applications', async () => {
 		const wrapper = await mounted()
-		expect(wrapper.find('[data-testid="posture-org-report"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="posture-org-report"]').exists()).toBe(
+			false,
+		)
 
 		const select = wrapper.findComponent(NcSelectStub)
-		expect(select.props('options').map((o) => o.label)).toEqual(['Gemeente A', 'Gemeente B', 'Leverancier X'])
+		expect(select.props('options').map((o) => o.label)).toEqual([
+			'Gemeente A',
+			'Gemeente B',
+			'Leverancier X',
+		])
 		select.vm.$emit('update:modelValue', select.props('options')[0])
 		await flushPromises()
 
 		const report = wrapper.get('[data-testid="posture-org-report"]')
-		expect(report.findAll('.pv-kpiValue').map((k) => k.text())).toEqual(['50%', '1', '1'])
-		expect(report.findAll('.pv-contributors li').map((li) => li.text())).toEqual(['Zaaksysteem'])
+		expect(report.findAll('.pv-kpiValue').map((k) => k.text())).toEqual([
+			'50%',
+			'1',
+			'1',
+		])
+		expect(report.findAll('.pv-contributors li').map((li) => li.text())).toEqual(
+			['Zaaksysteem'],
+		)
 
 		select.vm.$emit('update:modelValue', select.props('options')[2])
 		await flushPromises()
 		const empty = wrapper.get('[data-testid="posture-org-report"]')
-		expect(empty.findAll('.pv-kpiValue').map((k) => k.text())).toEqual(['—', '0', '0'])
+		expect(empty.findAll('.pv-kpiValue').map((k) => k.text())).toEqual([
+			'—',
+			'0',
+			'0',
+		])
 		expect(empty.find('.pv-contributors').exists()).toBe(false)
 	})
 
@@ -145,13 +212,27 @@ describe('LicensePostureView mounted', () => {
 
 		const rows = wrapper.findAll('[data-testid="posture-seat-row"]')
 		expect(rows.map(cells)).toEqual([
-			['Zaaksysteem', 'Gemeente A', 'Per named user', '10', '12', 'Over licence by 2'],
+			[
+				'Zaaksysteem',
+				'Gemeente A',
+				'Per named user',
+				'10',
+				'12',
+				'Over licence by 2',
+			],
 			['Nextcloud', 'Gemeente A', 'Per device', '5', '3', 'Within licence'],
 			['K-3', '', 'Per device', '1', '', 'Unknown'],
 		])
-		expect(rows.map((row) => row.classes().includes('pv-row--over'))).toEqual([true, false, false])
+		expect(rows.map((row) => row.classes().includes('pv-row--over'))).toEqual([
+			true,
+			false,
+			false,
+		])
 		const link = rows[0].getComponent(RouterLinkStub)
-		expect(link.props('to')).toEqual({ name: 'ContractDetail', params: { id: 'c1' } })
+		expect(link.props('to')).toEqual({
+			name: 'ContractDetail',
+			params: { id: 'c1' },
+		})
 		expect(rows[2].find('.router-link-stub').exists()).toBe(false)
 	})
 
@@ -159,21 +240,42 @@ describe('LicensePostureView mounted', () => {
 		objectStore.collections = {}
 		const wrapper = await mounted()
 
-		expect(wrapper.get('[data-testid="posture-vendor"] .empty-content-stub').attributes('name')).toBe('No in-production deployments')
-		expect(wrapper.get('[data-testid="posture-seats"] .empty-content-stub').attributes('name')).toBe('No licence contracts with counts')
-		expect(wrapper.get('[data-testid="posture-portfolio"]').findAll('.pv-kpiValue').map((k) => k.text())).toEqual(['—', '0', '0', '0'])
+		expect(
+			wrapper
+				.get('[data-testid="posture-vendor"] .empty-content-stub')
+				.attributes('name'),
+		).toBe('No in-production deployments')
+		expect(
+			wrapper
+				.get('[data-testid="posture-seats"] .empty-content-stub')
+				.attributes('name'),
+		).toBe('No licence contracts with counts')
+		expect(
+			wrapper
+				.get('[data-testid="posture-portfolio"]')
+				.findAll('.pv-kpiValue')
+				.map((k) => k.text()),
+		).toEqual(['—', '0', '0', '0'])
 	})
 
 	it('shows only the loading icon while loading', async () => {
 		let release
-		fetchObjectTypeCollection.mockReturnValue(new Promise((resolve) => { release = resolve }))
+		fetchObjectTypeCollection.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve
+			}),
+		)
 		const wrapper = mount(LicensePostureView, {
-			global: { stubs: { NcSelect: NcSelectStub, RouterLink: RouterLinkStub } },
+			global: {
+				stubs: { NcSelect: NcSelectStub, RouterLink: RouterLinkStub },
+			},
 		})
 		await flushPromises()
 
 		expect(wrapper.find('.pv-loading').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="posture-portfolio"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="posture-portfolio"]').exists()).toBe(
+			false,
+		)
 
 		release()
 		await flushPromises()

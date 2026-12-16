@@ -704,9 +704,10 @@ test.describe('documentation screenshots', () => {
 		// Step 1: Find duplicates on Applications.
 		await page.goto(`${APP}/modules`)
 		await settle(page)
-		const find = page.getByRole('link', { name: 'Find duplicates' }).or(page.getByRole('button', { name: 'Find duplicates' })).first()
+		await page.getByTestId('cn-index-header-button-actions-menu').click({ timeout: 30_000 })
+		const find = page.getByTestId('cn-index-header-menu-stackiq-find-duplicates')
 		await expect(find).toBeVisible({ timeout: 30_000 })
-		await shoot(page.locator('.faceted-catalog-index__header, .faceted-catalog-index__toolbar').last(), 'record-reconciliation-find-duplicates.png')
+		await shoot(page.locator('#content').first(), 'record-reconciliation-find-duplicates.png')
 
 		// Step 2: OpenRegister's Duplicate candidates page with the demo pair
 		// (Voorbeeld Name 1 and Voorbeeld name 1, same supplier and website).

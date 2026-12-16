@@ -80,8 +80,13 @@ test('features-roadmap: ?tab=extensions opens the Extensions tab', async ({
 	const bag = collectAppErrors(page)
 	await gotoAppRoute(page, '/features-roadmap?tab=extensions')
 	const main = page.locator(APP_MAIN).first()
-	await expect(main.getByTestId('frm-tab-features')).toBeVisible({ timeout: 30000 })
-	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute('aria-selected', 'true')
+	await expect(main.getByTestId('frm-tab-features')).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
 	await expect(main.getByTestId('frm-panel-extensions')).toBeVisible()
 	await expect(main.getByTestId('frm-panel-features')).toBeHidden()
 	expectNoAppErrors(bag)
@@ -93,7 +98,11 @@ test('features-roadmap: an old /store link redirects to the Extensions tab', asy
 	const bag = collectAppErrors(page)
 	await gotoAppRoute(page, '/store')
 	const main = page.locator(APP_MAIN).first()
-	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute('aria-selected', 'true', { timeout: 30000 })
+	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute(
+		'aria-selected',
+		'true',
+		{ timeout: 30000 },
+	)
 	await expect(page).toHaveURL(/features-roadmap\?tab=extensions/)
 	expectNoAppErrors(bag)
 })

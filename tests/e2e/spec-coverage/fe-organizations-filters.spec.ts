@@ -32,7 +32,10 @@ let config: VoorzieningenConfig
 test.beforeAll(async () => {
 	ctx = await newApiContext()
 	config = await resolveConfig(ctx)
-	for (const [name, type] of [[SUPPLIER, 'Supplier'], [MUNICIPALITY, 'Municipality']]) {
+	for (const [name, type] of [
+		[SUPPLIER, 'Supplier'],
+		[MUNICIPALITY, 'Municipality'],
+	]) {
 		await createObject(ctx, config.register, config.organisatie_schema, {
 			name,
 			type,
@@ -52,17 +55,27 @@ async function openTable(page: Page): Promise<void> {
 	await gotoAppRoute(page, '/organisaties')
 	await showTable(page)
 	await expect(indexMain(page).locator('tr', { hasText: SUPPLIER })).toBeVisible()
-	await expect(indexMain(page).locator('tr', { hasText: MUNICIPALITY })).toBeVisible()
+	await expect(
+		indexMain(page).locator('tr', { hasText: MUNICIPALITY }),
+	).toBeVisible()
 }
 
 async function openColumnFilter(page: Page, column: string): Promise<void> {
-	await indexMain(page).locator('th', { hasText: column }).locator('button').last().click()
-	await expect(page.locator('.cn-column-filter__heading', { hasText: `Filter ${column}` })).toBeVisible()
+	await indexMain(page)
+		.locator('th', { hasText: column })
+		.locator('button')
+		.last()
+		.click()
+	await expect(
+		page.locator('.cn-column-filter__heading', { hasText: `Filter ${column}` }),
+	).toBeVisible()
 }
 
 test.describe('fe-organizations list filters', () => {
 	// @e2e fe-organizations::a-buyer-finds-the-suppliers
-	test('a buyer picks the type Supplier and only suppliers remain', async ({ page }) => {
+	test('a buyer picks the type Supplier and only suppliers remain', async ({
+		page,
+	}) => {
 		await openTable(page)
 		await openColumnFilter(page, 'Organization type')
 		await page.getByText('Supplier', { exact: true }).last().click()
@@ -75,7 +88,9 @@ test.describe('fe-organizations list filters', () => {
 	})
 
 	// @e2e fe-organizations::a-search-narrows-the-list
-	test('typing part of a name narrows the list to the matching organisations', async ({ page }) => {
+	test('typing part of a name narrows the list to the matching organisations', async ({
+		page,
+	}) => {
 		await openTable(page)
 		await openColumnFilter(page, 'Name')
 		await page.getByRole('textbox').last().fill('Leverancier')

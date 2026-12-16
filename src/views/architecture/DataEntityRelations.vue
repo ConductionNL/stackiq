@@ -22,7 +22,12 @@
 			<NcEmptyContent
 				v-else-if="graph.rows.length === 0"
 				:name="t('stackiq', 'No relations yet')"
-				:description="t('stackiq', 'This data entity is not related to another entity.')" />
+				:description="
+					t(
+						'stackiq',
+						'This data entity is not related to another entity.',
+					)
+				" />
 			<template v-else>
 				<CnRelationshipGraph
 					class="data-entity-relations__graph"
@@ -33,14 +38,29 @@
 					:rootColor="colours.root"
 					:edgeColor="colours.edge"
 					:strokeColor="colours.stroke"
-					:ariaLabel="t('stackiq', 'Relations of {name}', { name: entityName })"
+					:ariaLabel="
+						t('stackiq', 'Relations of {name}', { name: entityName })
+					"
 					@nodeClick="openNode" />
-				<p v-if="limited" class="data-entity-relations__limit" data-testid="data-entity-relations-limit">
-					{{ t('stackiq', 'Only the first {count} relations at each end are shown.', { count: limit }) }}
+				<p
+					v-if="limited"
+					class="data-entity-relations__limit"
+					data-testid="data-entity-relations-limit">
+					{{
+						t(
+							'stackiq',
+							'Only the first {count} relations at each end are shown.',
+							{ count: limit },
+						)
+					}}
 				</p>
-				<table class="data-entity-relations__table" data-testid="data-entity-relations-table">
+				<table
+					class="data-entity-relations__table"
+					data-testid="data-entity-relations-table">
 					<caption class="hidden-visually">
-						{{ t('stackiq', 'Relations of {name}', { name: entityName }) }}
+						{{
+							t('stackiq', 'Relations of {name}', { name: entityName })
+						}}
 					</caption>
 					<thead>
 						<tr>
@@ -59,20 +79,31 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="row in graph.rows" :key="row.id" :data-relation-id="row.id">
+						<tr
+							v-for="row in graph.rows"
+							:key="row.id"
+							:data-relation-id="row.id">
 							<td>{{ row.name || '—' }}</td>
 							<td>{{ typeLabel(row.type) }}</td>
 							<td>
 								<NcButton
 									v-if="row.otherUuid"
 									variant="tertiary"
-									:aria-label="t('stackiq', 'Open {name}', { name: row.other })"
+									:aria-label="
+										t('stackiq', 'Open {name}', {
+											name: row.other,
+										})
+									"
 									@click="open(row.otherUuid)">
 									{{ row.other }}
 								</NcButton>
 								<span v-else>{{ row.other }}</span>
 								<span class="data-entity-relations__direction">
-									{{ row.direction === 'outgoing' ? t('stackiq', '(outgoing)') : t('stackiq', '(incoming)') }}
+									{{
+										row.direction === 'outgoing'
+											? t('stackiq', '(outgoing)')
+											: t('stackiq', '(incoming)')
+									}}
 								</span>
 							</td>
 							<td>{{ cardinalityText(row) }}</td>
@@ -85,11 +116,19 @@
 </template>
 
 <script>
-import { CnIcon, CnRelationshipGraph, CnWidgetWrapper } from '@conduction/nextcloud-vue'
+import {
+	CnIcon,
+	CnRelationshipGraph,
+	CnWidgetWrapper,
+} from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
-import { buildEntityGraph, createDataEntityApi, RELATION_LIMIT } from '../../utils/dataEntityGraph.js'
+import {
+	buildEntityGraph,
+	createDataEntityApi,
+	RELATION_LIMIT,
+} from '../../utils/dataEntityGraph.js'
 
 /**
  * Nextcloud CSS variables for every colour the graph draws (ADR-003): the
@@ -194,7 +233,11 @@ export default {
 				const entity = await this.api.loadEntity(this.objectId)
 				this.entityName = entity?.name || entity?.identifier || ''
 				const { relations, limited } = await this.api.loadRelations(entity)
-				const others = relations.map((r) => (r.source === entity.identifier ? r.target : r.source)).filter((id) => id !== entity.identifier)
+				const others = relations
+					.map((r) =>
+						r.source === entity.identifier ? r.target : r.source,
+					)
+					.filter((id) => id !== entity.identifier)
 				const neighbours = await this.api.loadElements([...new Set(others)])
 				this.limited = limited
 				this.graph = buildEntityGraph(entity, relations, neighbours, t)
@@ -229,7 +272,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
 		 */
 		open(uuid) {
-			this.$router?.push({ name: 'GegevensobjectDetail', params: { id: uuid } })
+			this.$router?.push({
+				name: 'GegevensobjectDetail',
+				params: { id: uuid },
+			})
 		},
 
 		/**
@@ -242,7 +288,10 @@ export default {
 			if (!row.sourceCardinality && !row.targetCardinality) {
 				return '—'
 			}
-			return t('stackiq', '{from} to {to}', { from: row.sourceCardinality || '?', to: row.targetCardinality || '?' })
+			return t('stackiq', '{from} to {to}', {
+				from: row.sourceCardinality || '?',
+				to: row.targetCardinality || '?',
+			})
 		},
 
 		/**
@@ -252,12 +301,14 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
 		 */
 		typeLabel(type) {
-			return {
-				Association: t('stackiq', 'Association'),
-				Aggregation: t('stackiq', 'Aggregation'),
-				Composition: t('stackiq', 'Composition'),
-				Specialization: t('stackiq', 'Specialization'),
-			}[type] || type
+			return (
+				{
+					Association: t('stackiq', 'Association'),
+					Aggregation: t('stackiq', 'Aggregation'),
+					Composition: t('stackiq', 'Composition'),
+					Specialization: t('stackiq', 'Specialization'),
+				}[type] || type
+			)
 		},
 	},
 }

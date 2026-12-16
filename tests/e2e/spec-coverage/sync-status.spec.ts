@@ -23,7 +23,14 @@ import type { Route } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { BASE_URL, newApiContext, RUN_ID } from '../workflows/_fixtures.ts'
-import { APP_BASE, appNav, collectAppErrors, expectNoAppErrors, gotoAppRoute, navClickTo } from './_helpers.ts'
+import {
+	APP_BASE,
+	appNav,
+	collectAppErrors,
+	expectNoAppErrors,
+	gotoAppRoute,
+	navClickTo,
+} from './_helpers.ts'
 
 const STATUS_PATH = '/apps/stackiq/api/sync/status'
 const PAGE_ROUTE = '/organisaties/synchronisation'
@@ -34,7 +41,9 @@ const PAGE_ROUTE = '/organisaties/synchronisation'
  * @param running The run in progress, or null.
  * @return The body.
  */
-function statusBody(running: Record<string, unknown> | null): Record<string, unknown> {
+function statusBody(
+	running: Record<string, unknown> | null,
+): Record<string, unknown> {
 	return {
 		enabled: true,
 		interval: 3600,
@@ -44,7 +53,13 @@ function statusBody(running: Record<string, unknown> | null): Record<string, unk
 			startedAt: '2026-11-17T05:58:00+00:00',
 			trigger: 'cron',
 			errorCount: 0,
-			stats: { organizationsProcessed: 12, entitiesCreated: 1, entitiesUpdated: 11, contactPersonsProcessed: 30, usersCreated: 0 },
+			stats: {
+				organizationsProcessed: 12,
+				entitiesCreated: 1,
+				entitiesUpdated: 11,
+				contactPersonsProcessed: 30,
+				usersCreated: 0,
+			},
 		},
 	}
 }
@@ -53,17 +68,23 @@ test.describe('operations-sync-status-and-progress', () => {
 	/**
 	 * @e2e sync-status-and-progress::a-functional-administrator-sees-the-schedule-and-the-last-run
 	 */
-	test('an admin finds Synchronisation under Organisations with the schedule and the last run', async ({ page }) => {
+	test('an admin finds Synchronisation under Organisations with the schedule and the last run', async ({
+		page,
+	}) => {
 		const bag = collectAppErrors(page)
 		await navClickTo(page, 'Synchronisation')
 
 		await expect(page).toHaveURL(new RegExp(`${PAGE_ROUTE}$`))
 		const main = page.locator('main').first()
-		await expect(main.getByRole('heading', { name: 'Synchronisation' }).first()).toBeVisible()
+		await expect(
+			main.getByRole('heading', { name: 'Synchronisation' }).first(),
+		).toBeVisible()
 		await expect(main.getByText('Runs', { exact: true })).toBeVisible()
 		await expect(main.getByText('Scheduled sync', { exact: true })).toBeVisible()
 		await expect(main.getByText(/^(On|Off)$/).first()).toBeVisible()
-		await expect(main.getByText(/^(Last run|The sync has not run yet\.)$/).first()).toBeVisible()
+		await expect(
+			main.getByText(/^(Last run|The sync has not run yet\.)$/).first(),
+		).toBeVisible()
 
 		expectNoAppErrors(bag)
 	})
@@ -71,27 +92,43 @@ test.describe('operations-sync-status-and-progress', () => {
 	/**
 	 * @e2e sync-status-and-progress::a-running-sync-shows-its-progress
 	 */
-	test('a running sync is polled every three seconds and polling stops when it ends', async ({ page }) => {
+	test('a running sync is polled every three seconds and polling stops when it ends', async ({
+		page,
+	}) => {
 		const polls: number[] = []
 		let answers = 0
 		await page.route(`**${STATUS_PATH}*`, async (route: Route) => {
 			polls.push(Date.now())
 			answers++
 			// Two answers while running, then the run has ended.
-			const running = answers <= 2
-				? { phase: 'processing_contacts', percentage: 40, processed_items: 12, total_items: 30, trigger: 'manual' }
-				: null
+			const running =
+				answers <= 2
+					? {
+							phase: 'processing_contacts',
+							percentage: 40,
+							processed_items: 12,
+							total_items: 30,
+							trigger: 'manual',
+						}
+					: null
 			await route.fulfill({ json: statusBody(running) })
 		})
 
 		await gotoAppRoute(page, PAGE_ROUTE)
 		const main = page.locator('main').first()
 		await expect(main.getByText('Processing contact persons')).toBeVisible()
-		await expect(main.locator('[role="progressbar"][aria-valuenow="40"]').or(main.getByText(/40\s*%/)).first()).toBeVisible()
+		await expect(
+			main
+				.locator('[role="progressbar"][aria-valuenow="40"]')
+				.or(main.getByText(/40\s*%/))
+				.first(),
+		).toBeVisible()
 		await expect(main.getByText('12 of 30 items')).toBeVisible()
 
 		// The run ends on the third answer; after that the page stops asking.
-		await expect.poll(() => answers, { timeout: 15000 }).toBeGreaterThanOrEqual(3)
+		await expect
+			.poll(() => answers, { timeout: 15000 })
+			.toBeGreaterThanOrEqual(3)
 		await expect(main.getByText('Processing contact persons')).toHaveCount(0)
 		const afterEnd = answers
 		await page.waitForTimeout(7000)
@@ -107,11 +144,15 @@ test.describe('operations-sync-status-and-progress', () => {
 	/**
 	 * @e2e sync-status-and-progress::a-regular-user-neither-sees-nor-reaches-the-page
 	 */
-	test('a regular user sees neither Synchronisation nor Integrations and the status is refused', async ({ browser }) => {
+	test('a regular user sees neither Synchronisation nor Integrations and the status is refused', async ({
+		browser,
+	}) => {
 		const admin = await newApiContext()
 		const userId = `syncstatus-${RUN_ID}`
 		const password = `Syncstatus-${RUN_ID}-Pw!9`
-		const created = await admin.post('/ocs/v2.php/cloud/users?format=json', { form: { userid: userId, password } })
+		const created = await admin.post('/ocs/v2.php/cloud/users?format=json', {
+			form: { userid: userId, password },
+		})
 		expect(created.ok(), await created.text()).toBe(true)
 
 		const api = await playwrightRequest.newContext({
@@ -138,12 +179,18 @@ test.describe('operations-sync-status-and-progress', () => {
 			await page.fill('#user', userId)
 			await page.fill('#password', password)
 			await page.click('button[type=submit]')
-			await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 })
+			await page.waitForURL((url) => !url.pathname.includes('/login'), {
+				timeout: 30000,
+			})
 			await page.goto(`${APP_BASE}/`, { waitUntil: 'domcontentloaded' })
 			const nav = appNav(page)
 			await nav.waitFor({ state: 'visible', timeout: 30000 })
-			await expect(nav.getByRole('link', { name: 'Synchronisation', exact: true })).toHaveCount(0)
-			await expect(nav.getByRole('link', { name: 'Integrations', exact: true })).toHaveCount(0)
+			await expect(
+				nav.getByRole('link', { name: 'Synchronisation', exact: true }),
+			).toHaveCount(0)
+			await expect(
+				nav.getByRole('link', { name: 'Integrations', exact: true }),
+			).toHaveCount(0)
 		} finally {
 			await context.close()
 			await api.dispose()

@@ -1,6 +1,8 @@
 OC.L10N.register(
     "stackiq",
     {
+        "Instance": "Instantie",
+        "Platform": "Platform",
         "Pulled {address}": "{address} opgehaald",
         "Could not pull {address}": "Kon {address} niet ophalen",
         "Announced": "Aangekondigd",
@@ -17,6 +19,7 @@ OC.L10N.register(
         "Integriq has not listed the connections of stackiq yet.": "Integriq heeft de koppelingen van stackiq nog niet opgenomen.",
         "Integriq is not installed, so there is no overview of the integrations.": "Integriq is niet geïnstalleerd, dus er is geen overzicht van de integraties.",
         "Loading integrations…": "Integraties laden…",
+        "Suspended": "Opgeschort",
         "The outside connections of stackiq, added and checked from one overview (through integriq)": "De buitenkoppelingen van stackiq, toevoegen en controleren vanuit één overzicht (via integriq)",
         "Works": "Werkt",
         "Does not work": "Werkt niet",

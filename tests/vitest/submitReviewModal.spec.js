@@ -43,14 +43,19 @@ const { default: SubmitReviewModal } =
 function field(name, tag) {
 	return defineComponent({
 		name,
-		props: { modelValue: { type: String, default: '' }, label: { type: String, default: '' } },
+		props: {
+			modelValue: { type: String, default: '' },
+			label: { type: String, default: '' },
+		},
 		emits: ['update:modelValue'],
 		setup(props, { emit }) {
-			return () => h(tag, {
-				'data-label': props.label,
-				value: props.modelValue,
-				onInput: (event) => emit('update:modelValue', event.target.value),
-			})
+			return () =>
+				h(tag, {
+					'data-label': props.label,
+					value: props.modelValue,
+					onInput: (event) =>
+						emit('update:modelValue', event.target.value),
+				})
 		},
 	})
 }
@@ -60,13 +65,21 @@ const CnDialogStub = defineComponent({
 	props: { name: { type: String, default: '' } },
 	emits: ['closing'],
 	setup(props, { slots }) {
-		return () => h('div', { class: 'dialog-stub', 'data-name': props.name }, slots.default ? slots.default() : [])
+		return () =>
+			h(
+				'div',
+				{ class: 'dialog-stub', 'data-name': props.name },
+				slots.default ? slots.default() : [],
+			)
 	},
 })
 
 const NcSelectStub = defineComponent({
 	name: 'NcSelect',
-	props: { modelValue: { type: Number, default: null }, options: { type: Array, default: () => [] } },
+	props: {
+		modelValue: { type: Number, default: null },
+		options: { type: Array, default: () => [] },
+	},
 	emits: ['update:modelValue'],
 	setup(props) {
 		return () => h('div', { class: 'select-stub' }, String(props.modelValue))
@@ -77,7 +90,12 @@ const NcNoteCardStub = defineComponent({
 	name: 'NcNoteCard',
 	props: { type: { type: String, default: '' } },
 	setup(props, { slots }) {
-		return () => h('div', { class: 'note-card-stub', 'data-type': props.type }, slots.default ? slots.default() : [])
+		return () =>
+			h(
+				'div',
+				{ class: 'note-card-stub', 'data-type': props.type },
+				slots.default ? slots.default() : [],
+			)
 	},
 })
 
@@ -119,13 +137,17 @@ describe('SubmitReviewModal', () => {
 	})
 
 	it('renders nothing while hidden', () => {
-		const wrapper = mount(SubmitReviewModal, { props: { show: false, subjectType: 'module', subjectId: 'x' } })
+		const wrapper = mount(SubmitReviewModal, {
+			props: { show: false, subjectType: 'module', subjectId: 'x' },
+		})
 		expect(wrapper.html()).toBe('<!--v-if-->')
 	})
 
 	it('renders the form with the default rating and a disabled submit button', () => {
 		const wrapper = mountShown()
-		expect(wrapper.find('.dialog-stub').attributes('data-name')).toBe('Write a review')
+		expect(wrapper.find('.dialog-stub').attributes('data-name')).toBe(
+			'Write a review',
+		)
 		expect(wrapper.find('input').attributes('data-label')).toBe('Title')
 		expect(wrapper.find('textarea').attributes('data-label')).toBe('Testimonial')
 		expect(wrapper.find('.select-stub').text()).toBe('8')
@@ -146,7 +168,9 @@ describe('SubmitReviewModal', () => {
 		expect(route).toBe('reviews')
 		expect(options.method).toBe('POST')
 		expect(options.body).not.toHaveProperty('auteur')
-		expect(mocks.showSuccess).toHaveBeenCalledWith('Thank you. Your review was submitted for moderation')
+		expect(mocks.showSuccess).toHaveBeenCalledWith(
+			'Thank you. Your review was submitted for moderation',
+		)
 		expect(wrapper.emitted('review-submitted')).toHaveLength(1)
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.vm.formData).toEqual({ name: '', longDescription: '' })
@@ -161,7 +185,9 @@ describe('SubmitReviewModal', () => {
 		await wrapper.find('input').setValue('Great tool')
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
-		expect(mocks.showError).toHaveBeenCalledWith('Could not submit your review: rate limited')
+		expect(mocks.showError).toHaveBeenCalledWith(
+			'Could not submit your review: rate limited',
+		)
 		const note = wrapper.find('.note-card-stub')
 		expect(note.attributes('data-type')).toBe('error')
 		expect(note.text()).toBe('rate limited')
@@ -180,7 +206,10 @@ describe('SubmitReviewModal', () => {
 	it('resets the form and emits close from cancel and from the dialog', async () => {
 		const wrapper = mountShown()
 		await wrapper.find('input').setValue('Draft')
-		await wrapper.findAll('button').find((b) => b.text().includes('Cancel')).trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('Cancel'))
+			.trigger('click')
 		expect(wrapper.vm.formData.name).toBe('')
 		wrapper.findComponent(CnDialogStub).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(2)

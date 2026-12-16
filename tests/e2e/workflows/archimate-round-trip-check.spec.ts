@@ -41,14 +41,22 @@ test.afterAll(async () => {
 
 // @e2e archimate-round-trip-check::the-card-names-the-last-check
 test('an admin checks a small model before importing it', async ({ page }) => {
-	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#data', {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissSupportDialog(page)
 	// Board SkSettingsData: the picker sits behind Check round trip.
-	await page.getByRole('button', { name: 'Check round trip' }).click({ timeout: 30000 })
-	await expect(page.getByRole('heading', { name: 'Check a model file' })).toBeVisible()
+	await page
+		.getByRole('button', { name: 'Check round trip' })
+		.click({ timeout: 30000 })
+	await expect(
+		page.getByRole('heading', { name: 'Check a model file' }),
+	).toBeVisible()
 
 	await page.getByLabel('Model file to check').setInputFiles(FIXTURE)
-	await expect(page.getByRole('radio', { name: 'Before import (nothing is written)' })).toBeChecked()
+	await expect(
+		page.getByRole('radio', { name: 'Before import (nothing is written)' }),
+	).toBeChecked()
 	await page.getByRole('button', { name: 'Check', exact: true }).click()
 
 	const result = page.getByTestId('round-trip-result')
@@ -57,29 +65,46 @@ test('an admin checks a small model before importing it', async ({ page }) => {
 		await expect(result.getByRole('rowheader', { name: category })).toBeVisible()
 	}
 	await expect(result.getByText(/^(No losses found|Losses in: .+)$/)).toBeVisible()
-	await expect(page.getByTestId('round-trip-line')).toHaveText(/^Round-trip check of .+ came back unchanged\./)
+	await expect(page.getByTestId('round-trip-line')).toHaveText(
+		/^Round-trip check of .+ came back unchanged\./,
+	)
 })
 
 // @e2e archimate-round-trip-check::the-card-names-the-last-check
-test('the card names the last check after a reload, with its report behind View report', async ({ page }) => {
-	const res = await apiCtx.get('/index.php/apps/stackiq/api/archimate/round-trip-check/last')
+test('the card names the last check after a reload, with its report behind View report', async ({
+	page,
+}) => {
+	const res = await apiCtx.get(
+		'/index.php/apps/stackiq/api/archimate/round-trip-check/last',
+	)
 	expect(res.status()).toBe(200)
 	const { last } = await res.json()
 	expect(last, 'the previous test ran a check').not.toBeNull()
 	expect(last.fileName).toBe('archimate_golden.xml')
 
-	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#data', {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissSupportDialog(page)
-	await expect(page.getByTestId('round-trip-line')).toHaveText(/^Round-trip check of .+ came back unchanged\./, { timeout: 30000 })
+	await expect(page.getByTestId('round-trip-line')).toHaveText(
+		/^Round-trip check of .+ came back unchanged\./,
+		{ timeout: 30000 },
+	)
 	await page.getByRole('button', { name: 'View report' }).click()
-	await expect(page.getByTestId('round-trip-result').getByRole('rowheader', { name: 'Elements' })).toBeVisible()
+	await expect(
+		page
+			.getByTestId('round-trip-result')
+			.getByRole('rowheader', { name: 'Elements' }),
+	).toBeVisible()
 })
 
 // @e2e archimate-round-trip-check::only-an-admin-reads-the-last-check
 test('a signed-in user who is not an admin cannot read the last check', async () => {
 	const userId = `roundtrip-${RUN_ID}`
 	const password = `Roundtrip-${RUN_ID}-Pw!9`
-	const created = await apiCtx.post('/ocs/v2.php/cloud/users?format=json', { form: { userid: userId, password } })
+	const created = await apiCtx.post('/ocs/v2.php/cloud/users?format=json', {
+		form: { userid: userId, password },
+	})
 	expect(created.ok(), await created.text()).toBe(true)
 	const user = await playwrightRequest.newContext({
 		baseURL: BASE_URL,
@@ -92,7 +117,9 @@ test('a signed-in user who is not an admin cannot read the last check', async ()
 		const whoami = await user.get('/ocs/v2.php/cloud/user?format=json')
 		expect((await whoami.json()).ocs.data.id).toBe(userId)
 
-		const res = await user.get('/index.php/apps/stackiq/api/archimate/round-trip-check/last')
+		const res = await user.get(
+			'/index.php/apps/stackiq/api/archimate/round-trip-check/last',
+		)
 		expect(res.status()).toBe(403)
 	} finally {
 		await user.dispose()
@@ -101,7 +128,9 @@ test('a signed-in user who is not an admin cannot read the last check', async ()
 })
 
 test('the old round-trip endpoint is gone', async () => {
-	const res = await apiCtx.post('/index.php/apps/stackiq/api/archimate/test-round-trip')
+	const res = await apiCtx.post(
+		'/index.php/apps/stackiq/api/archimate/test-round-trip',
+	)
 
 	// No route serves it any more. Nextcloud answers 405 when the path still
 	// matches a route of another verb (the app's page fallback), 404 otherwise.

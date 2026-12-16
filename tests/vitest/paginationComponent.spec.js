@@ -29,7 +29,12 @@ const NcSelectStub = defineComponent({
 	},
 	emits: ['option:selected'],
 	setup(props) {
-		return () => h('div', { class: 'select-stub' }, props.modelValue ? props.modelValue.label : '')
+		return () =>
+			h(
+				'div',
+				{ class: 'select-stub' },
+				props.modelValue ? props.modelValue.label : '',
+			)
 	},
 })
 
@@ -75,7 +80,15 @@ describe('PaginationComponent', () => {
 	it('disables first and previous on the first page and marks the current page', () => {
 		const wrapper = mountWith({ currentPage: 1, totalPages: 3, totalItems: 60 })
 		const b = buttons(wrapper)
-		expect([...b.keys()]).toEqual(['First', 'Previous', '1', '2', '3', 'Next', 'Last'])
+		expect([...b.keys()]).toEqual([
+			'First',
+			'Previous',
+			'1',
+			'2',
+			'3',
+			'Next',
+			'Last',
+		])
 		expect(b.get('First').attributes('disabled')).toBeDefined()
 		expect(b.get('Previous').attributes('disabled')).toBeDefined()
 		expect(b.get('1').attributes('disabled')).toBeDefined()
@@ -93,7 +106,11 @@ describe('PaginationComponent', () => {
 	})
 
 	it('emits the page each navigation button asks for', async () => {
-		const wrapper = mountWith({ currentPage: 5, totalPages: 10, totalItems: 200 })
+		const wrapper = mountWith({
+			currentPage: 5,
+			totalPages: 10,
+			totalItems: 200,
+		})
 		const b = buttons(wrapper)
 		await b.get('First').trigger('click')
 		await b.get('Previous').trigger('click')
@@ -115,7 +132,12 @@ describe('PaginationComponent', () => {
 	})
 
 	it('emits a new page size only when it differs', async () => {
-		const wrapper = mountWith({ currentPage: 1, totalPages: 3, totalItems: 60, currentPageSize: 50 })
+		const wrapper = mountWith({
+			currentPage: 1,
+			totalPages: 3,
+			totalItems: 60,
+			currentPageSize: 50,
+		})
 		const select = wrapper.findComponent(NcSelectStub)
 		expect(select.props('modelValue')).toEqual({ value: 50, label: '50' })
 		select.vm.$emit('option:selected', { value: 50, label: '50' })
@@ -127,7 +149,10 @@ describe('PaginationComponent', () => {
 		const wrapper = mountWith({
 			totalPages: 2,
 			currentPageSize: 7,
-			pageSizeOptions: [{ value: 5, label: 'five' }, { value: 15, label: 'fifteen' }],
+			pageSizeOptions: [
+				{ value: 5, label: 'five' },
+				{ value: 15, label: 'fifteen' },
+			],
 		})
 		expect(wrapper.find('.select-stub').text()).toBe('fifteen')
 	})

@@ -20,12 +20,17 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')
 
 const monolith = read('lib/Settings/softwarecatalogus_register.json')
 const fragment = read('lib/Settings/register.d/ai-system-processes.json')
-const processFragment = read('lib/Settings/register.d/architecture-process-mapping.json')
+const processFragment = read(
+	'lib/Settings/register.d/architecture-process-mapping.json',
+)
 
 const manifestDir = path.join(root, 'src/manifest.d')
 const merged = buildManifest(
 	base,
-	fs.readdirSync(manifestDir).filter((f) => f.endsWith('.json')).sort()
+	fs
+		.readdirSync(manifestDir)
+		.filter((f) => f.endsWith('.json'))
+		.sort()
 		.map((f) => JSON.parse(fs.readFileSync(path.join(manifestDir, f), 'utf8'))),
 	menuLayout,
 )
@@ -68,11 +73,14 @@ describe('the AI system schema', () => {
 
 	it('points at a process schema in the register that holds the AI systems', () => {
 		expect(processFragment.components.schemas.process).toBeDefined()
-		const holding = (slug) => Object.entries(monolith.components.registers)
-			.filter(([, register]) => (register.schemas || []).includes(slug))
-			.map(([name]) => name)
+		const holding = (slug) =>
+			Object.entries(monolith.components.registers)
+				.filter(([, register]) => (register.schemas || []).includes(slug))
+				.map(([name]) => name)
 		expect(holding('aiSystem')).toEqual(['stackiq'])
-		expect(processFragment.components.registers.stackiq.schemas).toContain('process')
+		expect(processFragment.components.registers.stackiq.schemas).toContain(
+			'process',
+		)
 	})
 
 	it('raises the schema version so the import updates it', () => {
@@ -88,7 +96,9 @@ describe('the AI system schema', () => {
 
 describe('the pages', () => {
 	it('shows the processes on the AI system page', () => {
-		const data = page('AiSystemDetail').config.widgets.find((w) => w.id === 'ai-data')
+		const data = page('AiSystemDetail').config.widgets.find(
+			(w) => w.id === 'ai-data',
+		)
 		expect(data.content.include).toContain('processes')
 	})
 
@@ -104,7 +114,9 @@ describe('the pages', () => {
 			},
 		})
 		expect(list.content.columns).toContain('name')
-		expect(detail.config.layout.map((l) => l.widgetId)).toContain('process-ai-systems')
+		expect(detail.config.layout.map((l) => l.widgetId)).toContain(
+			'process-ai-systems',
+		)
 		expect(page(list.content.rowRoute)).toBeDefined()
 	})
 })

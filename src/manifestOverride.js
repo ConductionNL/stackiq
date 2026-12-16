@@ -62,5 +62,8 @@ export function loadManifest(resolvedManifest, readCapabilities = getCapabilitie
 	if (endpoint === null) {
 		return useAppManifest({ manifest: resolvedManifest })
 	}
-	return useAppManifest(APP_ID, resolvedManifest, { mergeStrategy: 'delta', endpoint })
+	return useAppManifest(APP_ID, resolvedManifest, {
+		mergeStrategy: 'delta',
+		endpoint,
+	})
 }
