@@ -51,7 +51,10 @@ const NcSelectStub = {
  */
 async function mounted() {
 	const wrapper = mount(LifecycleRoadmapView, {
-		global: { stubs: { NcSelect: NcSelectStub }, mocks: { $router: { push: vi.fn() } } },
+		global: {
+			stubs: { NcSelect: NcSelectStub },
+			mocks: { $router: { push: vi.fn() } },
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -207,7 +210,10 @@ describe('LifecycleRoadmapView mounted', () => {
 
 		await wrapper.get('.rm-link').trigger('click')
 
-		expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: 'ModuleDetail', params: { id: expect.any(String) } })
+		expect(wrapper.vm.$router.push).toHaveBeenCalledWith({
+			name: 'ModuleDetail',
+			params: { id: expect.any(String) },
+		})
 	})
 
 	it('shows only the empty unknown group for an organisation without usages', async () => {

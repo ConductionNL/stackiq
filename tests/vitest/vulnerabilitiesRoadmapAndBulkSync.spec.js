@@ -310,7 +310,9 @@ describe('LifecycleRoadmapView', () => {
 		v.openModule('')
 		v.openModule('m1')
 		v.onOrgChange()
-		expect(v.$router.push.mock.calls).toEqual([[{ name: 'ModuleDetail', params: { id: 'm1' } }]])
+		expect(v.$router.push.mock.calls).toEqual([
+			[{ name: 'ModuleDetail', params: { id: 'm1' } }],
+		])
 	})
 })
 
