@@ -505,7 +505,10 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 		}
 
 		$this->persistContract(contract: $contract, data: $data);
-		$this->logProjectedOutcome(contractUuid: $contractUuid, outcomeStatus: $outcomeStatus);
+		$this->logger->info(
+			'ContractApprovalService: outcome projected onto contract',
+			['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus]
+		);
 		return true;
 	}//end projectOutcome()
 
@@ -547,21 +550,6 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 
 		return $data;
 	}//end projectedContractData()
-
-	/**
-	 * Log that an outcome was projected onto a contract.
-	 *
-	 * @param string $contractUuid  The contract uuid.
-	 * @param string $outcomeStatus The projected status.
-	 *
-	 * @return void
-	 */
-	private function logProjectedOutcome(string $contractUuid, string $outcomeStatus): void {
-		$this->logger->info(
-			'ContractApprovalService: outcome projected onto contract',
-			['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus]
-		);
-	}//end logProjectedOutcome()
 
 	/**
 	 * Resolve the catalog contract that a concluded decidesk outcome addresses.

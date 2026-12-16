@@ -266,11 +266,7 @@ class EnvironmentReportService {
 
 		$clean = [];
 		foreach ($apps as $app) {
-			if (is_array($app) === false
-				|| is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1
-				|| is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1
-				|| (isset($app['enabled']) === true && is_bool($app['enabled']) === false)
-			) {
+			if (self::isValidApp(app: $app) === false) {
 				throw new InvalidArgumentException('each app needs an id, a version and optionally enabled (true or false)');
 			}
 
@@ -279,6 +275,29 @@ class EnvironmentReportService {
 
 		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => array_values($clean)];
 	}//end clean()
+
+	/**
+	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.
+	 *
+	 * @param mixed $app One entry of the reported apps list.
+	 *
+	 * @return boolean
+	 */
+	private static function isValidApp(mixed $app): bool {
+		if (is_array($app) === false) {
+			return false;
+		}
+
+		if (is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1) {
+			return false;
+		}
+
+		if (is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1) {
+			return false;
+		}
+
+		return (isset($app['enabled']) === false || is_bool($app['enabled']) === true);
+	}//end isValidApp()
 
 	/**
 	 * The reported apps, keeping what stackiq itself set on an app it already knew
