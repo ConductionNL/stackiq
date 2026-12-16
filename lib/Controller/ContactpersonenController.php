@@ -177,26 +177,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end __construct()
 
 	/**
-	 * The email address a contact person's account is made for.
-	 *
-	 * The linked Nextcloud contact's address when an email resolver is wired,
-	 * otherwise the address on the record.
-	 *
-	 * @param array<string, mixed> $contactData The contact person's properties.
-	 *
-	 * @return string The email address, or '' when there is none.
-	 *
-	 * @spec openspec/specs/contactpersoon-sync/spec.md
-	 */
-	private function contactPersonEmailOf(array $contactData): string {
-		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->forContact(contactData: $contactData);
-		}
-
-		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
-	}//end contactPersonEmailOf()
-
-	/**
 	 * Get contactpersonen for an organisation with user status.
 	 *
 	 * Authorization (GH#459): the response carries Nextcloud account data —
@@ -407,6 +387,62 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end normaliseOrganisationRef()
 
 	/**
+	 * Refusal for a contact person that cannot be converted, or null when it can.
+	 *
+	 * Checks, in order: no existing account, the caller's organisation guard, and a
+	 * usable email address on the linked Nextcloud contact.
+	 *
+	 * @param array<string,mixed> $contactData The contact person's object data.
+	 *
+	 * @return JSONResponse|null The refusal, or null when conversion may proceed.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md
+	 */
+	private function convertPreconditionError(array $contactData): ?JSONResponse {
+		// Check if user already exists.
+		if (empty($contactData['username']) === false) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon already has a user account',
+				],
+				400
+			);
+		}
+
+		if ($this->organisationGuard->allows(contactData: $contactData) === false) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Insufficient permissions',
+				],
+				Http::STATUS_FORBIDDEN
+			);
+		}
+
+		// Validate email address before attempting user creation. The
+		// linked Nextcloud contact holds it (contactsUid) when an email
+		// resolver is wired; otherwise the address on the record.
+		$email = (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
+		if ($this->contactPersonEmail !== null) {
+			$email = $this->contactPersonEmail->forContact(contactData: $contactData);
+		}
+
+		$emailError = $this->contactPersonHandler->validateEmailForUsername($email);
+		if ($emailError !== null) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => $emailError,
+				],
+				400
+			);
+		}
+
+		return null;
+	}//end convertPreconditionError()
+
+	/**
 	 * Convert a contactpersoon to a user account.
 	 *
 	 * @param string $contactPersonId The contactpersoon ID.
@@ -469,39 +505,9 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 			$contactData = $contactPersonObject->getObject();
 
-			// Check if user already exists.
-			if (empty($contactData['username']) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Contactpersoon already has a user account',
-					],
-					400
-				);
-			}
-
-			if ($this->organisationGuard->allows(contactData: $contactData) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Insufficient permissions',
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			// Validate email address before attempting user creation. The
-			// linked Nextcloud contact holds it (contactsUid).
-			$email = $this->contactPersonEmailOf(contactData: $contactData);
-			$emailError = $this->contactPersonHandler->validateEmailForUsername($email);
-			if ($emailError !== null) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => $emailError,
-					],
-					400
-				);
+			$preconditionError = $this->convertPreconditionError(contactData: $contactData);
+			if ($preconditionError !== null) {
+				return $preconditionError;
 			}
 
 			// Create user account using ContactPersonHandler.

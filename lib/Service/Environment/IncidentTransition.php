@@ -56,16 +56,33 @@ class IncidentTransition {
 			return $none;
 		}
 
-		$wasFailing = (($old['state'] ?? null) === 'failed');
-		$isFailing  = (($new['state'] ?? null) === 'failed');
-		$since      = $this->text(value: $old['failingSince'] ?? null);
-		$open       = $this->text(value: $old['incidentEvent'] ?? null);
+		$since = $this->text(value: $old['failingSince'] ?? null);
+		$open  = $this->text(value: $old['incidentEvent'] ?? null);
 
-		if ($isFailing === true && $wasFailing === false) {
+		if (($new['state'] ?? null) === 'failed') {
+			return $this->whileFailing(old: $old, new: $new, eventId: $eventId, since: $since, open: $open);
+		}
+
+		return $this->onRecovery(new: $new, since: $since, open: $open);
+	}//end decide()
+
+	/**
+	 * The step for a failed result: start counting, open the incident, or keep it open.
+	 *
+	 * @param array<string, mixed> $old     The check as it is stored now.
+	 * @param array<string, mixed> $new     The check as it will be stored.
+	 * @param string               $eventId A fresh uuid for an incident that opens now.
+	 * @param string|null          $since   When the check started failing, if it was.
+	 * @param string|null          $open    The open incident event's uuid, if any.
+	 *
+	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
+	 */
+	private function whileFailing(array $old, array $new, string $eventId, ?string $since, ?string $open): array {
+		if (($old['state'] ?? null) !== 'failed') {
 			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
 		}
 
-		if ($isFailing === true && $open === null) {
+		if ($open === null) {
 			$start = ($since ?? $this->text(value: $old['checkedAt'] ?? null));
 			return [
 				'patch' => ['failingSince' => (string) $start, 'incidentEvent' => $eventId],
@@ -73,12 +90,21 @@ class IncidentTransition {
 			];
 		}
 
-		if ($isFailing === true) {
-			return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
-		}
+		return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
+	}//end whileFailing()
 
+	/**
+	 * The step for a non-failed result: an ok or warning result closes any open incident.
+	 *
+	 * @param array<string, mixed> $new   The check as it will be stored.
+	 * @param string|null          $since When the check started failing, if it was.
+	 * @param string|null          $open  The open incident event's uuid, if any.
+	 *
+	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
+	 */
+	private function onRecovery(array $new, ?string $since, ?string $open): array {
 		if (in_array(($new['state'] ?? null), ['ok', 'warning'], true) === false) {
-			return $none;
+			return ['patch' => [], 'event' => null];
 		}
 
 		$patch = ['failingSince' => '', 'incidentEvent' => ''];
@@ -87,7 +113,7 @@ class IncidentTransition {
 		}
 
 		return ['patch' => $patch, 'event' => $this->event(id: $open, start: $since, minutes: $this->minutes(from: $since, to: $new['checkedAt'] ?? null))];
-	}//end decide()
+	}//end onRecovery()
 
 	/**
 	 * The incident event: open without a duration, closed with one.
