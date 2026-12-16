@@ -14,7 +14,13 @@ import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_MAIN, gotoAppRoute } from '../spec-coverage/_helpers.ts'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 const GEMMA_REGISTER = 'vng-gemma'
 
@@ -57,7 +63,13 @@ test.describe('standards pages', () => {
 	async function claimed(name: string, claimedStandard: string): Promise<void> {
 		const moduleId = await createObject(admin, register, 'module', { name })
 		modules.push(moduleId)
-		claims.push(await createObject(admin, register, 'compliancy', { module: moduleId, standardGemma: claimedStandard, url: 'https://example.org/report.pdf' }))
+		claims.push(
+			await createObject(admin, register, 'compliancy', {
+				module: moduleId,
+				standardGemma: claimedStandard,
+				url: 'https://example.org/report.pdf',
+			}),
+		)
 	}
 
 	test.beforeAll(async () => {
@@ -86,9 +98,14 @@ test.describe('standards pages', () => {
 	})
 
 	// @e2e module-compliance-assessment::a-buyer-browses-the-standards
-	test('the standards list shows a standard with its theme and status', async ({ page }) => {
+	test('the standards list shows a standard with its theme and status', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/standaarden')
-		const row = page.locator(APP_MAIN).first().locator('tr', { hasText: standardName })
+		const row = page
+			.locator(APP_MAIN)
+			.first()
+			.locator('tr', { hasText: standardName })
 
 		await expect(row).toBeVisible({ timeout: 30000 })
 		await expect(row.getByText(thema)).toBeVisible()
@@ -96,11 +113,15 @@ test.describe('standards pages', () => {
 	})
 
 	// @e2e module-compliance-assessment::a-standard-lists-its-claims
-	test('a standard page lists the claims on it with their application', async ({ page }) => {
+	test('a standard page lists the claims on it with their application', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, `/standaarden/${standardId}`)
 		const main = page.locator(APP_MAIN).first()
 
-		await expect(main.getByText(`Zaaksysteem ${RUN_ID}`)).toBeVisible({ timeout: 30000 })
+		await expect(main.getByText(`Zaaksysteem ${RUN_ID}`)).toBeVisible({
+			timeout: 30000,
+		})
 		await expect(main.getByText(`Archief ${RUN_ID}`)).toBeVisible()
 		// A claim on another standard stays out.
 		await expect(main.getByText(`Elders ${RUN_ID}`)).toHaveCount(0)

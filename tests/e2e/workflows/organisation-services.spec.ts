@@ -13,7 +13,13 @@ import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_MAIN, gotoAppRoute } from '../spec-coverage/_helpers.ts'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 test.describe('organisation services', () => {
 	let admin: APIRequestContext
@@ -25,12 +31,30 @@ test.describe('organisation services', () => {
 	test.beforeAll(async () => {
 		admin = await newApiContext()
 		register = (await resolveConfig(admin)).register
-		supplier = await createObject(admin, register, 'organization', { name: `Supplier ${RUN_ID}`, type: 'Supplier' })
-		other = await createObject(admin, register, 'organization', { name: `Other ${RUN_ID}`, type: 'Supplier' })
+		supplier = await createObject(admin, register, 'organization', {
+			name: `Supplier ${RUN_ID}`,
+			type: 'Supplier',
+		})
+		other = await createObject(admin, register, 'organization', {
+			name: `Other ${RUN_ID}`,
+			type: 'Supplier',
+		})
 		services.push(
-			await createObject(admin, register, 'catalogService', { name: `Beheer ${RUN_ID}`, provider: supplier, type: ['Technical management', 'Application management'] }),
-			await createObject(admin, register, 'catalogService', { name: `Training ${RUN_ID}`, provider: supplier, type: ['Training'] }),
-			await createObject(admin, register, 'catalogService', { name: `Advies ${RUN_ID}`, provider: other, type: ['Implementation support'] }),
+			await createObject(admin, register, 'catalogService', {
+				name: `Beheer ${RUN_ID}`,
+				provider: supplier,
+				type: ['Technical management', 'Application management'],
+			}),
+			await createObject(admin, register, 'catalogService', {
+				name: `Training ${RUN_ID}`,
+				provider: supplier,
+				type: ['Training'],
+			}),
+			await createObject(admin, register, 'catalogService', {
+				name: `Advies ${RUN_ID}`,
+				provider: other,
+				type: ['Implementation support'],
+			}),
 		)
 	})
 
@@ -45,12 +69,16 @@ test.describe('organisation services', () => {
 	})
 
 	// @e2e catalogue-services::the-organisation-page-lists-its-services
-	test('the supplier page lists both of its services and not another supplier\'s', async ({ page }) => {
+	test("the supplier page lists both of its services and not another supplier's", async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, `/organisaties/${supplier}`)
 		const main = page.locator(APP_MAIN).first()
 
 		// The list shows the services by their types; the name is not a column of it.
-		await expect(main.getByText('Technical management')).toBeVisible({ timeout: 30000 })
+		await expect(main.getByText('Technical management')).toBeVisible({
+			timeout: 30000,
+		})
 		await expect(main.getByText('Training', { exact: true })).toBeVisible()
 		await expect(main.getByText('Implementation support')).toHaveCount(0)
 	})

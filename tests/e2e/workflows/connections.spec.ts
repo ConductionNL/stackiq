@@ -150,12 +150,17 @@ test('a connection is listed under the application it starts at, not the one it 
 	const outgoing = page.getByText('Connections from this application').first()
 	await page.mouse.move(800, 450)
 	await expect
-		.poll(async () => {
-			await page.mouse.wheel(0, 800)
-			return await outgoing.count()
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				await page.mouse.wheel(0, 800)
+				return await outgoing.count()
+			},
+			{ timeout: 30000 },
+		)
 		.toBeGreaterThan(0)
-	await expect(page.getByText('Connections to this application').first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByText('Connections to this application').first(),
+	).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(fileName).first()).toBeVisible()
 	// Read the page top to bottom: the connection X starts sits between the two
