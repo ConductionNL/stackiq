@@ -88,8 +88,9 @@ async function mountSettings(status) {
 }
 
 const pullButton = (wrapper) => wrapper.find('[data-testid="federation-pull"]')
-const button = (wrapper, variant) =>
-	wrapper.find(`button[data-variant="${variant}"]`)
+function button(wrapper, variant) {
+	return wrapper.find(`button[data-variant="${variant}"]`)
+}
 
 /**
  * Release every waiting write and let the answers settle.

@@ -10,12 +10,14 @@ import {
 	stepNeedsAttention,
 } from '../../src/utils/processStepFlow.js'
 
-const step = (id, position, extra = {}) => ({
-	id,
-	name: 'Step ' + id,
-	position,
-	...extra,
-})
+function step(id, position, extra = {}) {
+	return {
+		id,
+		name: 'Step ' + id,
+		position,
+		...extra,
+	}
+}
 
 describe('processStepFlow', () => {
 	it('runs edges in position order when no step names what it follows', () => {

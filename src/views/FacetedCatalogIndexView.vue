@@ -348,6 +348,7 @@ export default {
 		EntryWizardAction: defineAsyncComponent(
 			() => import('../components/entryWizard/EntryWizardAction.vue'),
 		),
+
 		LegacyCatalogueImportModal,
 		SaveFacetViewModal,
 		ContentSaveOutline,

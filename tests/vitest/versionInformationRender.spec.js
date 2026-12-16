@@ -47,19 +47,22 @@ function mountSection(versionInfo, actions = {}) {
 	return mount(VersionInformation)
 }
 
-const lines = (wrapper) =>
-	wrapper
+function lines(wrapper) {
+	return wrapper
 		.findAll('.version-item')
 		.map((i) => i.text().replace(/\s+/g, ' ').replace(/:\s*/, ': '))
-const actionLabels = (wrapper) =>
-	wrapper
+}
+function actionLabels(wrapper) {
+	return wrapper
 		.findAll('.header-buttons button, .section-header-actions button')
 		.map((b) => b.text())
 		.filter((t) =>
 			['Auto Configure', 'Force Update', 'Reset Auto-Config'].includes(t),
 		)
-const action = (wrapper, label) =>
-	wrapper.findAll('button').find((b) => b.text() === label)
+}
+function action(wrapper, label) {
+	return wrapper.findAll('button').find((b) => b.text() === label)
+}
 
 beforeEach(() => {
 	toasts.length = 0

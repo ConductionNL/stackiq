@@ -35,8 +35,11 @@ const merged = buildManifest(
 )
 const page = (id) => merged.pages.find((p) => p.id === id)
 const schema = register.components.schemas.complianceDocument
-const fieldsOf = (columns) =>
-	columns.map((column) => (typeof column === 'string' ? column : column.key))
+function fieldsOf(columns) {
+	return columns.map((column) =>
+		typeof column === 'string' ? column : column.key,
+	)
+}
 
 describe('the compliance documents pages', () => {
 	it('builds a manifest the v2 schema accepts', () => {

@@ -25,8 +25,11 @@ vi.mock('../../src/store/store.js', () => ({ organisatieStore: organisatie }))
 const { default: GrantOrganisationAccessModal } =
 	await import('../../src/modals/GrantOrganisationAccessModal.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 // A member row that renders its name and its icon and actions slots.
 const NcListItem = defineComponent({

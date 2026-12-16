@@ -39,15 +39,17 @@ vi.mock('@nextcloud/l10n', () => ({
 		),
 }))
 
-const slot = (name, tag = 'div') => ({
-	name,
-	render() {
-		return h(tag, { ...this.$attrs }, [
-			this.$slots.default?.(),
-			this.$slots.action?.(),
-		])
-	},
-})
+function slot(name, tag = 'div') {
+	return {
+		name,
+		render() {
+			return h(tag, { ...this.$attrs }, [
+				this.$slots.default?.(),
+				this.$slots.action?.(),
+			])
+		},
+	}
+}
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {
 		inheritAttrs: false,

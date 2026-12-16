@@ -41,8 +41,9 @@ const {
 	organisationUuidOf,
 } = await import('../../src/components/organisations/organisationExport.js')
 
-const url = (path, params = {}) =>
-	'/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key])
+function url(path, params = {}) {
+	return '/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key])
+}
 
 describe('organisationExport helpers', () => {
 	it('takes the route id first, else the object id', () => {

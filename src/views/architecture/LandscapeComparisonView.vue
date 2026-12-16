@@ -304,6 +304,7 @@ export default {
 					title: t('stackiq', 'Today ({date})', {
 						date: this.report?.today,
 					}),
+
 					names: landscapeNames(this.report, 'today'),
 				},
 				{

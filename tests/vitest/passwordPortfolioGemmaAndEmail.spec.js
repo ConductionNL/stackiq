@@ -70,8 +70,11 @@ const { default: GemmaPlate } =
 const { default: EmailConfiguration } =
 	await import('../../src/views/settings/sections/EmailConfiguration.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * A component context: props and extras, methods bound, data, and computed
@@ -99,8 +102,9 @@ function context(comp, props = {}, extra = {}) {
 	return ctx
 }
 
-const sha1 = (text) =>
-	createHash('sha1').update(text, 'utf8').digest('hex').toUpperCase()
+function sha1(text) {
+	return createHash('sha1').update(text, 'utf8').digest('hex').toUpperCase()
+}
 
 beforeEach(() => {
 	toasts.length = 0

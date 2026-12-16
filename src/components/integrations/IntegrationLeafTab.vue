@@ -134,6 +134,7 @@ export default {
 					typeof this.schema === 'string'
 						? this.schema
 						: this.schema?.slug || '',
+
 				apiBase: this.apiBase,
 			}
 		},

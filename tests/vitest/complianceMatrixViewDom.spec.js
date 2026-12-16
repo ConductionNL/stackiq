@@ -160,8 +160,9 @@ async function open() {
 }
 
 const headers = (wrapper) => wrapper.findAll('thead th').map((th) => th.text())
-const row = (wrapper, label) =>
-	wrapper.findAll('tbody tr').find((tr) => tr.find('th').text() === label)
+function row(wrapper, label) {
+	return wrapper.findAll('tbody tr').find((tr) => tr.find('th').text() === label)
+}
 
 describe('ComplianceMatrixView mounted', () => {
 	beforeEach(() => {

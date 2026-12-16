@@ -34,8 +34,11 @@ const { default: GrantOrganisationAccessModal } =
 const { default: AddContactpersoonModal } =
 	await import('../../src/modals/AddContactpersoonModal.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * A stub that renders as a tag carrying its props as data attributes, with

@@ -12,8 +12,9 @@ import {
 	usageOverlayNodes,
 } from '../../src/utils/usageOverlay.js'
 
-const t = (app, text, vars = {}) =>
-	text.replace(/{(\w+)}/g, (_, key) => String(vars[key] ?? ''))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (_, key) => String(vars[key] ?? ''))
+}
 
 const component = {
 	id: 'ref-1',

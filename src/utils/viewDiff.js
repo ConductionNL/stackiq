@@ -55,8 +55,11 @@ function canonical(value) {
  * @param {string[]} fields The fields to compare.
  * @return {string[]}
  */
-const changedFields = (before, after, fields) =>
-	fields.filter((field) => canonical(before[field]) !== canonical(after[field]))
+function changedFields(before, after, fields) {
+	return fields.filter(
+		(field) => canonical(before[field]) !== canonical(after[field]),
+	)
+}
 
 /**
  * Sort two lists of items, keyed by `key`, into added, removed, changed and unchanged.

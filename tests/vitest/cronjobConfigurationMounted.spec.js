@@ -115,8 +115,9 @@ async function mountSection() {
 }
 
 const cards = (wrapper) => wrapper.findAll('.cronjob-card')
-const button = (card, label) =>
-	card.findAll('button').find((b) => b.text() === label)
+function button(card, label) {
+	return card.findAll('button').find((b) => b.text() === label)
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()

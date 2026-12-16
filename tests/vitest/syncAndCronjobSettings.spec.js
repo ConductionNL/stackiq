@@ -54,12 +54,14 @@ function context(comp, extra = {}) {
 	return ctx
 }
 
-const json = (body, ok = true) => ({
-	ok,
-	status: ok ? 200 : 500,
-	statusText: ok ? 'OK' : 'Server Error',
-	json: async () => body,
-})
+function json(body, ok = true) {
+	return {
+		ok,
+		status: ok ? 200 : 500,
+		statusText: ok ? 'OK' : 'Server Error',
+		json: async () => body,
+	}
+}
 
 beforeEach(() => {
 	toasts.length = 0

@@ -51,8 +51,11 @@ const { default: ReviewsPanel } =
 const { default: AddContactpersoonModal } =
 	await import('../../src/modals/AddContactpersoonModal.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * A component context: props and extras, methods bound, data, and computed

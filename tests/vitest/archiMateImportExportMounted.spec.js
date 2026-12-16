@@ -119,8 +119,9 @@ async function mountSection() {
 	return wrapper
 }
 
-const button = (wrapper, label) =>
-	wrapper.findAll('button').find((b) => b.text() === label)
+function button(wrapper, label) {
+	return wrapper.findAll('button').find((b) => b.text() === label)
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()

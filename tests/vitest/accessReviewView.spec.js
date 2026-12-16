@@ -71,8 +71,11 @@ vi.mock('../../src/store/store.js', () => store)
 const { default: AccessReviewView } =
 	await import('../../src/views/access/AccessReviewView.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * The view's `this`: data, bound methods and computed values as getters.

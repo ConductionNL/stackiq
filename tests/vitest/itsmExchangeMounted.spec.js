@@ -91,8 +91,11 @@ async function mountSection() {
 	return wrapper
 }
 
-const notes = (wrapper) =>
-	wrapper.findAll('[data-note]').map((n) => [n.attributes('data-note'), n.text()])
+function notes(wrapper) {
+	return wrapper
+		.findAll('[data-note]')
+		.map((n) => [n.attributes('data-note'), n.text()])
+}
 
 beforeEach(() => {
 	api.calls = []

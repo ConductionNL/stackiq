@@ -68,11 +68,12 @@ async function mountSection(groups) {
  * @param {number} panel The panel index: 0 generic, 1 organisation admin, 2 super user.
  * @return {string[]} The values.
  */
-const values = (wrapper, panel) =>
-	wrapper
+function values(wrapper, panel) {
+	return wrapper
 		.findAll('.tab-panel')
 		[panel].findAll('.group-input')
 		.map((i) => i.element.value)
+}
 
 /**
  * The button in a panel whose text is exactly this.
@@ -82,11 +83,12 @@ const values = (wrapper, panel) =>
  * @param {string} text The button text.
  * @return {object} The button.
  */
-const button = (wrapper, panel, text) =>
-	wrapper
+function button(wrapper, panel, text) {
+	return wrapper
 		.findAll('.tab-panel')
 		[panel].findAll('button')
 		.find((b) => b.text() === text)
+}
 
 beforeEach(() => {
 	toasts.length = 0

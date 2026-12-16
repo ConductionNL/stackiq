@@ -89,8 +89,9 @@ test('roadmap: nav entry reaches the organisation-first roadmap surface', async 
 const orgName = `Roadmap ${RUN_ID.slice(-4)}`
 const day = 24 * 60 * 60 * 1000
 /** A date `offset` days from now, as the ISO date the register stores. */
-const isoDay = (offset: number): string =>
-	new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+function isoDay(offset: number): string {
+	return new Date(Date.now() + offset * day).toISOString().slice(0, 10)
+}
 
 let api: APIRequestContext
 let config: VoorzieningenConfig

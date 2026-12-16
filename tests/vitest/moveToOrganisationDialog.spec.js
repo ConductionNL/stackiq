@@ -155,8 +155,9 @@ async function open(ids = ['u-1', 'u-2']) {
 	return wrapper
 }
 
-const button = (wrapper, label) =>
-	wrapper.findAll('button').find((b) => b.text() === label)
+function button(wrapper, label) {
+	return wrapper.findAll('button').find((b) => b.text() === label)
+}
 
 /**
  * Pick a target organisation in the select.

@@ -76,8 +76,11 @@ async function mountSection(state) {
 	return wrapper
 }
 
-const cells = (wrapper) =>
-	wrapper.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
+function cells(wrapper) {
+	return wrapper
+		.findAll('tbody tr')
+		.map((tr) => tr.findAll('td').map((td) => td.text()))
+}
 
 describe('StatisticsOverview rendering', () => {
 	it('loads on mount and renders one row per statistic', async () => {

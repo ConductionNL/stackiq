@@ -38,8 +38,9 @@ const registry = fs.readFileSync(
 	'utf8',
 )
 const page = (id) => merged.pages.find((p) => p.id === id)
-const widget = (pageId, widgetId) =>
-	page(pageId).config.widgets.find((w) => w.id === widgetId)
+function widget(pageId, widgetId) {
+	return page(pageId).config.widgets.find((w) => w.id === widgetId)
+}
 const columnKey = (column) => (typeof column === 'string' ? column : column.key)
 const props = (slug) => fragment.components.schemas[slug].properties
 

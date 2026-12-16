@@ -61,8 +61,9 @@ function open(integrationId, extra = {}) {
 	})
 }
 
-const propsOf = (wrapper, cls) =>
-	JSON.parse(wrapper.find('.' + cls).attributes('data-props'))
+function propsOf(wrapper, cls) {
+	return JSON.parse(wrapper.find('.' + cls).attributes('data-props'))
+}
 
 describe('IntegrationLeafTab', () => {
 	beforeEach(() => {

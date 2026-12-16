@@ -211,8 +211,9 @@ async function open(id) {
 }
 
 const switches = (wrapper) => wrapper.findAll('[data-stub="NcCheckboxRadioSwitch"]')
-const enrichCalls = () =>
-	calls.filter(([method, url]) => method === 'GET' && url.startsWith(VIEWS))
+function enrichCalls() {
+	return calls.filter(([method, url]) => method === 'GET' && url.startsWith(VIEWS))
+}
 
 /**
  * Flip a switch the way NcCheckboxRadioSwitch does.

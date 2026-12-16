@@ -24,8 +24,9 @@ const AS_TEXT = { escape: false }
  *
  * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-4
  */
-export const legacyImportTitle = () =>
-	t('stackiq', 'Bring over from the previous Softwarecatalogus')
+export function legacyImportTitle() {
+	return t('stackiq', 'Bring over from the previous Softwarecatalogus')
+}
 
 /**
  * The URLs of the three endpoints.

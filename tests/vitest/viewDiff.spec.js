@@ -10,27 +10,31 @@
 import { describe, expect, it } from 'vitest'
 import { describeDiff, diffViews, statusesFor } from '../../src/utils/viewDiff.js'
 
-const node = (id, extra = {}) => ({
-	viewNodeId: id,
-	parent: null,
-	elementRef: `el-${id}`,
-	x: 0,
-	y: 0,
-	width: 120,
-	height: 55,
-	name: id,
-	type: 'Element',
-	...extra,
-})
-const link = (id, extra = {}) => ({
-	viewRelationshipId: id,
-	modelRelationshipId: `rel-${id}`,
-	sourceId: 'a',
-	targetId: 'b',
-	type: 'Relationship',
-	bendpoints: [],
-	...extra,
-})
+function node(id, extra = {}) {
+	return {
+		viewNodeId: id,
+		parent: null,
+		elementRef: `el-${id}`,
+		x: 0,
+		y: 0,
+		width: 120,
+		height: 55,
+		name: id,
+		type: 'Element',
+		...extra,
+	}
+}
+function link(id, extra = {}) {
+	return {
+		viewRelationshipId: id,
+		modelRelationshipId: `rel-${id}`,
+		sourceId: 'a',
+		targetId: 'b',
+		type: 'Relationship',
+		bendpoints: [],
+		...extra,
+	}
+}
 
 describe('diffViews', () => {
 	it('sorts nodes and connections into added, removed and changed by id', () => {

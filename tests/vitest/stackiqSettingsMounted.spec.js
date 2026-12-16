@@ -111,11 +111,12 @@ async function mountPage(extra = {}) {
 	return wrapper
 }
 
-const actionButtons = (wrapper) =>
-	wrapper
+function actionButtons(wrapper) {
+	return wrapper
 		.find('[data-testid="actions"]')
 		.findAll('button')
 		.map((b) => b.text())
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()

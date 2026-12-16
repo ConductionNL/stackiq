@@ -21,18 +21,20 @@ import {
 } from '../../src/utils/viewEditorCanvas.js'
 import { fromCanvas } from '../../src/utils/viewGraph.js'
 
-const node = (id, extra = {}) => ({
-	id,
-	position: { x: 0, y: 0 },
-	data: {
-		name: id,
-		type: 'ApplicationComponent',
-		elementRef: `el-${id}`,
-		width: 120,
-		height: 55,
-	},
-	...extra,
-})
+function node(id, extra = {}) {
+	return {
+		id,
+		position: { x: 0, y: 0 },
+		data: {
+			name: id,
+			type: 'ApplicationComponent',
+			elementRef: `el-${id}`,
+			width: 120,
+			height: 55,
+		},
+		...extra,
+	}
+}
 
 describe('layerOf', () => {
 	it('puts palette types and unknown ArchiMate names in their layer', () => {

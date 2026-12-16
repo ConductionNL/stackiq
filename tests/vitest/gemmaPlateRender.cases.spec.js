@@ -134,8 +134,9 @@ async function mountPlate() {
 	return wrapper
 }
 
-const componentNames = (wrapper) =>
-	wrapper.findAll('.gemma-plate__component-name').map((n) => n.text())
+function componentNames(wrapper) {
+	return wrapper.findAll('.gemma-plate__component-name').map((n) => n.text())
+}
 
 describe('GemmaPlate rendering, single-organisation cases', () => {
 	beforeEach(() => {

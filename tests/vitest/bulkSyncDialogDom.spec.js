@@ -89,8 +89,11 @@ const RESULT = {
  * @param {object} props The props.
  * @return {object} The wrapper.
  */
-const open = (props = {}) =>
-	mount(BulkSyncDialog, { props: { open: true, complianceCount: 12, ...props } })
+function open(props = {}) {
+	return mount(BulkSyncDialog, {
+		props: { open: true, complianceCount: 12, ...props },
+	})
+}
 
 /**
  * Let fetch answer with the given body.
@@ -98,19 +101,21 @@ const open = (props = {}) =>
  * @param {object} data The response `data`.
  * @return {void}
  */
-const answer = (data) =>
-	vi.stubGlobal(
+function answer(data) {
+	return vi.stubGlobal(
 		'fetch',
 		vi.fn(async () => ({ ok: true, json: async () => ({ data }) })),
 	)
+}
 
-const statValues = (wrapper) =>
-	wrapper
+function statValues(wrapper) {
+	return wrapper
 		.findAll('.stat-item')
 		.map((item) => [
 			item.find('.stat-label').text(),
 			item.find('.stat-value').text(),
 		])
+}
 
 describe('BulkSyncDialog mounted', () => {
 	beforeEach(() => {

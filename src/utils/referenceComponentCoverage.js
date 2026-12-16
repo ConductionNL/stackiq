@@ -73,10 +73,11 @@ const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
  * @param {string|null|undefined} identifier The identifier.
  * @return {string} The bare identifier, or ''.
  */
-const bareIdentifier = (identifier) =>
-	String(identifier ?? '')
+function bareIdentifier(identifier) {
+	return String(identifier ?? '')
 		.trim()
 		.replace(/^id-/, '')
+}
 
 /**
  * A GEMMA view as read-only CnGraphCanvas nodes and edges, every node of a

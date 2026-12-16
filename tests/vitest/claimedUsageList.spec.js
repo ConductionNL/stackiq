@@ -80,10 +80,11 @@ const CLAIMS = [
 	},
 ]
 
-const reply = (organisation) =>
-	axios.get.mockResolvedValue({
+function reply(organisation) {
+	return axios.get.mockResolvedValue({
 		data: { status: 'ok', organisation, results: CLAIMS },
 	})
+}
 
 describe('claimed usage', () => {
 	afterEach(() => vi.clearAllMocks())

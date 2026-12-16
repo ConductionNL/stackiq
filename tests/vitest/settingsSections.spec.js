@@ -41,8 +41,9 @@ const stubs = {
 	},
 }
 
-const buttonWithText = (wrapper, text) =>
-	wrapper.findAll('button').find((b) => b.text().trim() === text)
+function buttonWithText(wrapper, text) {
+	return wrapper.findAll('button').find((b) => b.text().trim() === text)
+}
 
 describe('CollapsibleSection', () => {
 	const mountSection = (props = {}, slots = {}) =>

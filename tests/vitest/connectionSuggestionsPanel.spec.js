@@ -89,10 +89,11 @@ async function mountPanel(results) {
  * @param {object} wrapper The mounted panel.
  * @return {string[]} The data-suggestion attributes.
  */
-const listed = (wrapper) =>
-	wrapper
+function listed(wrapper) {
+	return wrapper
 		.findAll('[data-suggestion]')
 		.map((li) => li.attributes('data-suggestion'))
+}
 
 /**
  * The button with a given label.
@@ -101,8 +102,9 @@ const listed = (wrapper) =>
  * @param {string} label The visible text.
  * @return {object} The button wrapper.
  */
-const button = (wrapper, label) =>
-	wrapper.findAll('button').find((b) => b.text() === label)
+function button(wrapper, label) {
+	return wrapper.findAll('button').find((b) => b.text() === label)
+}
 
 beforeEach(() => {
 	http.get.mockReset()

@@ -158,10 +158,11 @@ const {
 	attributesToSave,
 } = await import('../../src/utils/dataEntityGraph.js')
 
-const tt = (app, text, vars) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) =>
+function tt(app, text, vars) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
 		vars && k in vars ? String(vars[k]) : m,
 	)
+}
 
 const melding = {
 	'@self': { id: 'uuid-melding' },

@@ -111,8 +111,9 @@ async function mountSettings(status) {
 	return wrapper
 }
 
-const pullButton = (wrapper) =>
-	wrapper.find('[data-testid="footer"] [data-testid="federation-pull"]')
+function pullButton(wrapper) {
+	return wrapper.find('[data-testid="footer"] [data-testid="federation-pull"]')
+}
 const addButton = (wrapper) => wrapper.find('[data-variant="secondary"]')
 
 beforeEach(() => {

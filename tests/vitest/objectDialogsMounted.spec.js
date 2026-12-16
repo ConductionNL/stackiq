@@ -38,8 +38,11 @@ const { default: DeleteObject } =
 const { default: LockObject } =
 	await import('../../src/modals/object/LockObject.vue')
 
-const t = (app, text, vars = {}) =>
-	String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * A stub rendering its slots, with its name, type and disabled state readable.

@@ -216,10 +216,12 @@ export default {
 						'stackiq',
 						'Every component it runs on is supported',
 					),
+
 					ending: t(
 						'stackiq',
 						'A component it runs on reaches its end of support within 180 days',
 					),
+
 					ended: t(
 						'stackiq',
 						'A component it runs on is past its end of support',

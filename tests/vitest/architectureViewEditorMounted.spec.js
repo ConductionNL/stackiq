@@ -252,8 +252,9 @@ async function open(component, id) {
 	return { wrapper, router }
 }
 
-const button = (wrapper, text) =>
-	wrapper.findAll('button').find((b) => b.text() === text)
+function button(wrapper, text) {
+	return wrapper.findAll('button').find((b) => b.text() === text)
+}
 
 beforeEach(() => {
 	for (const key of Object.keys(db)) db[key] = []

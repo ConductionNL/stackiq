@@ -84,8 +84,9 @@ async function mountSection(extra) {
 	return wrapper
 }
 
-const note = (wrapper, text) =>
-	wrapper.findAll('[data-note]').find((n) => n.text().includes(text))
+function note(wrapper, text) {
+	return wrapper.findAll('[data-note]').find((n) => n.text().includes(text))
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()

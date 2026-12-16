@@ -76,15 +76,17 @@ async function mountWithFile() {
 	return wrapper
 }
 
-const category = (overrides = {}) => ({
-	source: 2,
-	result: 2,
-	missing: 0,
-	extra: 0,
-	changed: 0,
-	examples: [],
-	...overrides,
-})
+function category(overrides = {}) {
+	return {
+		source: 2,
+		result: 2,
+		missing: 0,
+		extra: 0,
+		changed: 0,
+		examples: [],
+		...overrides,
+	}
+}
 
 describe('ArchiMateRoundTripCheck', () => {
 	beforeEach(() => {

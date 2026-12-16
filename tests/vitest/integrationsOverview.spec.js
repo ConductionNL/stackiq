@@ -132,8 +132,11 @@ const OTHER = {
 	order: 0,
 }
 
-const tr = (text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match))
+function tr(text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (match, key) =>
+		key in vars ? vars[key] : match,
+	)
+}
 
 /**
  * @return {Promise<object>} The mounted card after its load.

@@ -11,8 +11,9 @@
 import { describe, expect, it } from 'vitest'
 import { catalogExportUrl, exportColumns } from '../../src/utils/catalogExportUrl.js'
 
-const generateUrl = (path, params) =>
-	'/index.php' + path.replace('{schema}', encodeURIComponent(params.schema))
+function generateUrl(path, params) {
+	return '/index.php' + path.replace('{schema}', encodeURIComponent(params.schema))
+}
 
 /**
  * The query of a URL as entries.

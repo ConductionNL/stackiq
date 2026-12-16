@@ -74,13 +74,15 @@ function makeStore(extra = {}) {
  * @param {object} [init] Fields to override.
  * @return {object} The response.
  */
-const reply = (body, init = {}) => ({
-	ok: true,
-	status: 200,
-	statusText: 'OK',
-	json: async () => body,
-	...init,
-})
+function reply(body, init = {}) {
+	return {
+		ok: true,
+		status: 200,
+		statusText: 'OK',
+		json: async () => body,
+		...init,
+	}
+}
 
 let fetchSpy
 

@@ -671,6 +671,7 @@ export default {
 					'stackiq',
 					'Which of your groups grant each catalogue role, and what the role may do.',
 				),
+
 				groups: t(
 					'stackiq',
 					'The groups new users, organisation administrators and super users are put in.',
@@ -824,22 +825,27 @@ export default {
 					'stackiq',
 					'Maintain the applications and services the organisation offers.',
 				),
+
 				'Gebruik-beheerder': t(
 					'stackiq',
 					"Maintain the organisation's application landscape: what it uses, its connections and contracts.",
 				),
+
 				'Gebruik-raadpleger': t(
 					'stackiq',
 					"Read the organisation's application landscape.",
 				),
+
 				'Functioneel-beheerder': t(
 					'stackiq',
 					"Review the organisation's access and follow its synchronisations.",
 				),
+
 				'Organisatie-beheerder': t(
 					'stackiq',
 					'Maintain the organisation and review who has access.',
 				),
+
 				'VNG-raadpleger': t('stackiq', 'Read the catalogue for VNG.'),
 			}
 			return may[role] || ''

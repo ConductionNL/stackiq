@@ -795,6 +795,7 @@ export default {
 			...INITIAL_STATE,
 			activeTab:
 				this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
+
 			availableTemplates: availableTemplateDefinitions(),
 
 			templates: {},

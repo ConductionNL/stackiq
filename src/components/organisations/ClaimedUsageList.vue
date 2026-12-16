@@ -106,6 +106,7 @@ export default {
 		NcButton,
 		NcNoteCard,
 	},
+
 	props: {
 		/** The organisation whose page is open. */
 		objectId: {

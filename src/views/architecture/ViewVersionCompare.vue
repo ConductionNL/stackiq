@@ -317,6 +317,7 @@ export default {
 						status: statuses.nodes.get(node.id) ?? '',
 					},
 				})),
+
 				edges: edges.map((edge) => {
 					const status = statuses.connections.get(edge.id)
 					return status

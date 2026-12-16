@@ -153,12 +153,14 @@ async function open(objectId) {
 	return wrapper
 }
 
-const button = (wrapper, text) =>
-	wrapper.findAll('button').find((b) => b.text() === text)
-const shown = (wrapper) =>
-	wrapper
+function button(wrapper, text) {
+	return wrapper.findAll('button').find((b) => b.text() === text)
+}
+function shown(wrapper) {
+	return wrapper
 		.findAll('[data-testid="data-entity-attribute"]')
 		.map((row) => row.findAll('td').map((td) => td.text()))
+}
 
 beforeEach(() => {
 	db.element = [melding, werknemer, legacy].map((o) =>
