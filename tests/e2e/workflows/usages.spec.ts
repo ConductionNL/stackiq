@@ -177,3 +177,17 @@ test('a usage saved without a provider carries the supplier of its application',
 	const provider = body.provider
 	expect(typeof provider === 'string' ? provider : provider?.id ?? provider?.uuid).toBe(supplier)
 })
+
+// @e2e application-usage-pages::without-a-name-the-page-says-why
+test('a contact person without a linked contact says it is not linked to a Nextcloud contact', async ({
+	page,
+}) => {
+	const unlinked = await seed('contactPerson', { organization: ids.org })
+	await gotoAppRoute(page, `/contactpersonen/${unlinked}`)
+	await dismissSupportDialog(page)
+	await expect(
+		page
+			.getByText('This contact person is not linked to a Nextcloud contact.')
+			.first(),
+	).toBeVisible({ timeout: 30000 })
+})
