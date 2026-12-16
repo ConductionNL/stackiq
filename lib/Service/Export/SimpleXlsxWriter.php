@@ -93,7 +93,9 @@ class SimpleXlsxWriter {
 
 			return (string)file_get_contents($path);
 		} finally {
-			@unlink($path);
+			if (file_exists($path) === true) {
+				unlink($path);
+			}
 		}
 	}//end write()
 

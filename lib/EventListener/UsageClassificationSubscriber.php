@@ -82,7 +82,7 @@ class UsageClassificationSubscriber implements IEventListener {
 		}
 
 		$usage = (array)$object->getObject();
-		$patch = UsageClassification::patch(
+		$patch = (new UsageClassification())->patch(
 			usage: $usage,
 			previous: $previous,
 			stamp: ['classifiedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'classifiedBy' => $this->userId()]

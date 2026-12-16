@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 class EnvironmentFreshnessTest extends TestCase {
 
 	public function testTheInstanceStopsAnswering(): void {
-		$read = EnvironmentFreshness::ofEnvironment(
+		$read = (new EnvironmentFreshness())->ofEnvironment(
 			environment: ['kind' => 'instance', 'lastReportedAt' => '2026-12-14T08:00:00+01:00', 'reportSource' => 'instance'],
 			now: new DateTimeImmutable('2026-12-14T10:30:00+01:00')
 		);
@@ -25,7 +25,7 @@ class EnvironmentFreshnessTest extends TestCase {
 	}//end testTheInstanceStopsAnswering()
 
 	public function testInventoryWithinTwoHoursIsCurrent(): void {
-		$read = EnvironmentFreshness::ofEnvironment(
+		$read = (new EnvironmentFreshness())->ofEnvironment(
 			environment: ['kind' => 'platform', 'lastReportedAt' => '2026-12-14T08:31:00+01:00'],
 			now: new DateTimeImmutable('2026-12-14T10:30:00+01:00')
 		);
@@ -37,30 +37,30 @@ class EnvironmentFreshnessTest extends TestCase {
 	public function testLimitsPerSource(): void {
 		$now = new DateTimeImmutable('2026-12-14T12:00:00+00:00');
 
-		$this->assertFalse(EnvironmentFreshness::read('2026-12-14T11:51:00+00:00', 'check', $now)['stale']);
-		$this->assertTrue(EnvironmentFreshness::read('2026-12-14T11:49:00+00:00', 'check', $now)['stale']);
-		$this->assertFalse(EnvironmentFreshness::read('2026-12-13T10:01:00+00:00', 'backup', $now)['stale']);
-		$this->assertTrue(EnvironmentFreshness::read('2026-12-13T09:59:00+00:00', 'backup', $now)['stale']);
-		$this->assertFalse(EnvironmentFreshness::read('2026-12-07T12:01:00+00:00', 'self-report', $now)['stale']);
-		$this->assertTrue(EnvironmentFreshness::read('2026-12-06T11:59:00+00:00', 'self-report', $now)['stale']);
+		$this->assertFalse((new EnvironmentFreshness())->read('2026-12-14T11:51:00+00:00', 'check', $now)['stale']);
+		$this->assertTrue((new EnvironmentFreshness())->read('2026-12-14T11:49:00+00:00', 'check', $now)['stale']);
+		$this->assertFalse((new EnvironmentFreshness())->read('2026-12-13T10:01:00+00:00', 'backup', $now)['stale']);
+		$this->assertTrue((new EnvironmentFreshness())->read('2026-12-13T09:59:00+00:00', 'backup', $now)['stale']);
+		$this->assertFalse((new EnvironmentFreshness())->read('2026-12-07T12:01:00+00:00', 'self-report', $now)['stale']);
+		$this->assertTrue((new EnvironmentFreshness())->read('2026-12-06T11:59:00+00:00', 'self-report', $now)['stale']);
 	}//end testLimitsPerSource()
 
 	public function testSelfHostedIsJudgedByItsReport(): void {
-		$this->assertSame('self-report', EnvironmentFreshness::sourceOf(environment: ['kind' => 'self-hosted']));
+		$this->assertSame('self-report', (new EnvironmentFreshness())->sourceOf(environment: ['kind' => 'self-hosted']));
 	}//end testSelfHostedIsJudgedByItsReport()
 
 	public function testNoTimeIsStaleAndManualNeverIs(): void {
 		$now = new DateTimeImmutable('2026-12-14T12:00:00+00:00');
 
-		$this->assertTrue(EnvironmentFreshness::ofEnvironment(environment: ['kind' => 'instance'], now: $now)['stale']);
-		$this->assertTrue(EnvironmentFreshness::read('not a date', 'instance', $now)['stale']);
-		$manual = EnvironmentFreshness::read(null, null, $now);
+		$this->assertTrue((new EnvironmentFreshness())->ofEnvironment(environment: ['kind' => 'instance'], now: $now)['stale']);
+		$this->assertTrue((new EnvironmentFreshness())->read('not a date', 'instance', $now)['stale']);
+		$manual = (new EnvironmentFreshness())->read(null, null, $now);
 		$this->assertFalse($manual['stale']);
 		$this->assertNull($manual['staleAfterMinutes']);
 	}//end testNoTimeIsStaleAndManualNeverIs()
 
 	public function testStampSetsTimeAndSource(): void {
-		$row = EnvironmentFreshness::stamp(row: ['nextcloudVersion' => '31.0.4'], source: 'self-report', now: new DateTimeImmutable('2026-12-14T09:00:00+00:00'));
+		$row = (new EnvironmentFreshness())->stamp(row: ['nextcloudVersion' => '31.0.4'], source: 'self-report', now: new DateTimeImmutable('2026-12-14T09:00:00+00:00'));
 
 		$this->assertSame(['nextcloudVersion' => '31.0.4', 'lastReportedAt' => '2026-12-14T09:00:00+00:00', 'reportSource' => 'self-report'], $row);
 	}//end testStampSetsTimeAndSource()

@@ -22,7 +22,7 @@ namespace OCA\Stackiq\Service;
 
 use DateTimeImmutable;
 use Exception;
-use OCA\Stackiq\Kernel\Contracts\ReferenceComponentCoverageServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use Override;
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
  */
-class ReferenceComponentCoverageService implements ReferenceComponentCoverageServiceInterface {
+class ReferenceComponentCoverageService implements ReferenceCoverageServiceInterface {
 	/**
 	 * The most reference components read, as FacetService bounds its element lookups.
 	 */
@@ -366,7 +366,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
 	private function search(array $query): array {
-		return SearchSelection::paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
+		return (new SearchSelection())->paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
 	}//end search()
 
 	/**

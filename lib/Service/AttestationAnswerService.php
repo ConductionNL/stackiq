@@ -106,7 +106,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Confirm a request: the entry's lastConfirmedAt is now and the request reads confirmed.
@@ -545,8 +545,8 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -559,7 +559,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 

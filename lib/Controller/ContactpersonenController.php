@@ -190,7 +190,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 */
 	private function contactPersonEmailOf(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -543,7 +543,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$this->contactPersonHandler->addUserToOrganizationEntity(
 				contactPersonObject: $contactPersonObject,
 				username: $user->getUID(),
-				organizationUuidOverride: $organizationId
+				orgUuidOverride: $organizationId
 			);
 
 			// Update the contactpersoon object with the username.

@@ -75,7 +75,7 @@ class EnvironmentIncidentListener implements IEventListener {
 
 		$old      = (array) ($event->getOldObject()?->getObject() ?? []);
 		$new      = array_merge((array) ($object->getObject() ?? []), $event->getModifiedData());
-		$decision = IncidentTransition::decide(old: $old, new: $new, eventId: self::uuid());
+		$decision = (new IncidentTransition())->decide(old: $old, new: $new, eventId: self::uuid());
 		if ($decision['patch'] !== []) {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $decision['patch']));
 		}

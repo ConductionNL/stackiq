@@ -37,7 +37,7 @@ use Exception;
  *
  * @spec exclude Structural contract, no functional requirement.
  */
-interface ReferenceComponentCoverageServiceInterface {
+interface ReferenceCoverageServiceInterface {
 
 	/**
 	 * Build the coverage of one organisation.

@@ -38,7 +38,7 @@ class SearchSelectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testIdsAreOneOptionsArgumentForASearchThatTakesOptions(): void {
-		$arguments = SearchSelection::ids(service: new SearchWithOptions(), method: 'searchObjects', ids: ['a', 'b']);
+		$arguments = (new SearchSelection())->ids(service: new SearchWithOptions(), method: 'searchObjects', ids: ['a', 'b']);
 
 		$this->assertSame(['options'], array_keys($arguments));
 		$this->assertInstanceOf(SearchOptions::class, $arguments['options']);
@@ -53,7 +53,7 @@ class SearchSelectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testUsesIsOneOptionsArgumentForASearchThatTakesOptions(): void {
-		$arguments = SearchSelection::uses(service: new SearchWithOptions(), method: 'searchObjectsPaginated', uses: 'suite-1');
+		$arguments = (new SearchSelection())->uses(service: new SearchWithOptions(), method: 'searchObjectsPaginated', uses: 'suite-1');
 
 		$this->assertSame('suite-1', $arguments['options']->selection->uses);
 		$this->assertNull($arguments['options']->selection->ids);
@@ -67,9 +67,9 @@ class SearchSelectionTest extends TestCase {
 	public function testASearchWithoutOptionsGetsItsOwnNamedArguments(): void {
 		$service = new SearchWithoutOptions();
 
-		$this->assertSame(['ids' => ['a']], SearchSelection::ids(service: $service, method: 'searchObjects', ids: ['a']));
-		$this->assertSame(['uses' => 'suite-1'], SearchSelection::uses(service: $service, method: 'searchObjectsPaginated', uses: 'suite-1'));
-		$this->assertSame(['ids' => ['a']], SearchSelection::ids(service: $service, method: 'noSuchSearch', ids: ['a']));
+		$this->assertSame(['ids' => ['a']], (new SearchSelection())->ids(service: $service, method: 'searchObjects', ids: ['a']));
+		$this->assertSame(['uses' => 'suite-1'], (new SearchSelection())->uses(service: $service, method: 'searchObjectsPaginated', uses: 'suite-1'));
+		$this->assertSame(['ids' => ['a']], (new SearchSelection())->ids(service: $service, method: 'noSuchSearch', ids: ['a']));
 	}//end testASearchWithoutOptionsGetsItsOwnNamedArguments()
 
 	/**
@@ -80,11 +80,11 @@ class SearchSelectionTest extends TestCase {
 	public function testAnIdFilterInTheQueryBecomesTheSelection(): void {
 		$query = ['@self' => ['register' => 1, 'schema' => 2], 'id' => ['a', 'b'], '_limit' => 2];
 
-		$options = SearchSelection::fromQuery(service: new SearchWithOptions(), method: 'searchObjectsPaginated', query: $query);
+		$options = (new SearchSelection())->fromQuery(service: new SearchWithOptions(), method: 'searchObjectsPaginated', query: $query);
 		$this->assertSame(expected: ['@self' => ['register' => 1, 'schema' => 2], '_limit' => 2], actual: $options['query']);
 		$this->assertSame(expected: ['a', 'b'], actual: $options['options']->selection->ids);
 
-		$legacy = SearchSelection::fromQuery(service: new SearchWithoutOptions(), method: 'searchObjects', query: ['id' => 'a']);
+		$legacy = (new SearchSelection())->fromQuery(service: new SearchWithoutOptions(), method: 'searchObjects', query: ['id' => 'a']);
 		$this->assertSame(expected: ['query' => [], 'ids' => ['a']], actual: $legacy);
 	}//end testAnIdFilterInTheQueryBecomesTheSelection()
 
@@ -96,13 +96,13 @@ class SearchSelectionTest extends TestCase {
 	public function testOtherwiseTheQueryIsPassedAsItIs(): void {
 		$service = new SearchWithOptions();
 
-		$plain = SearchSelection::fromQuery(service: $service, method: 'searchObjects', query: ['name' => 'x']);
+		$plain = (new SearchSelection())->fromQuery(service: $service, method: 'searchObjects', query: ['name' => 'x']);
 		$this->assertSame(expected: ['query' => ['name' => 'x']], actual: $plain);
 
-		$empty = SearchSelection::fromQuery(service: $service, method: 'searchObjects', query: ['id' => []]);
+		$empty = (new SearchSelection())->fromQuery(service: $service, method: 'searchObjects', query: ['id' => []]);
 		$this->assertSame(expected: ['query' => ['id' => []]], actual: $empty);
 
-		$noSelection = SearchSelection::fromQuery(service: new SearchWithoutSelection(), method: 'searchObjects', query: ['id' => ['a']]);
+		$noSelection = (new SearchSelection())->fromQuery(service: new SearchWithoutSelection(), method: 'searchObjects', query: ['id' => ['a']]);
 		$this->assertSame(expected: ['query' => ['id' => ['a']]], actual: $noSelection);
 	}//end testOtherwiseTheQueryIsPassedAsItIs()
 
@@ -112,7 +112,7 @@ class SearchSelectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTakingOptionsTheSelectionIsUnchanged(): void {
-		$this->assertSame(['uses' => 'x'], SearchSelection::arguments(takesOptions: false, selection: ['uses' => 'x']));
+		$this->assertSame(['uses' => 'x'], (new SearchSelection())->arguments(takesOptions: false, selection: ['uses' => 'x']));
 	}//end testWithoutTakingOptionsTheSelectionIsUnchanged()
 
 	/**
@@ -130,7 +130,7 @@ class SearchSelectionTest extends TestCase {
 			[SearchOptions::class, ObjectSelection::class],
 		];
 
-		$arguments = SearchSelection::arguments(takesOptions: true, selection: ['ids' => ['a']], pairs: $pairs);
+		$arguments = (new SearchSelection())->arguments(takesOptions: true, selection: ['ids' => ['a']], pairs: $pairs);
 
 		$this->assertInstanceOf(expected: SearchOptions::class, actual: $arguments['options']);
 		$this->assertSame(expected: ['a'], actual: $arguments['options']->selection->ids);
@@ -144,7 +144,7 @@ class SearchSelectionTest extends TestCase {
 	public function testWithNoInstalledPairTheSelectionIsUnchanged(): void {
 		$pairs = [['No\\Such\\SearchOptions', 'No\\Such\\ObjectSelection']];
 
-		$this->assertSame(expected: ['ids' => ['a']], actual: SearchSelection::arguments(takesOptions: true, selection: ['ids' => ['a']], pairs: $pairs));
+		$this->assertSame(expected: ['ids' => ['a']], actual: (new SearchSelection())->arguments(takesOptions: true, selection: ['ids' => ['a']], pairs: $pairs));
 	}//end testWithNoInstalledPairTheSelectionIsUnchanged()
 
 	/**
@@ -163,7 +163,7 @@ class SearchSelectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testSlugsAreOneTargetForASearchThatTakesOne(): void {
-		$target = SearchSelection::bySlug(
+		$target = (new SearchSelection())->bySlug(
 			service: new SlugSearchWithTarget(),
 			register: 'voorzieningen',
 			schema: 'scenarioChange',
@@ -173,7 +173,7 @@ class SearchSelectionTest extends TestCase {
 		$this->assertInstanceOf(expected: SlugPair::class, actual: $target['target']);
 		$this->assertSame(expected: ['voorzieningen', 'scenarioChange'], actual: [$target['target']->register, $target['target']->schema]);
 
-		$named = SearchSelection::bySlug(service: new SlugSearchNamed(), register: 'voorzieningen', schema: 'view', slugsClass: SlugPair::class);
+		$named = (new SearchSelection())->bySlug(service: new SlugSearchNamed(), register: 'voorzieningen', schema: 'view', slugsClass: SlugPair::class);
 		$this->assertSame(expected: ['registerSlug' => 'voorzieningen', 'schemaSlug' => 'view'], actual: $named);
 	}//end testSlugsAreOneTargetForASearchThatTakesOne()
 
@@ -183,7 +183,7 @@ class SearchSelectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testSlugsStayNamedWithoutTheContractClass(): void {
-		$named = SearchSelection::bySlug(service: new SlugSearchWithTarget(), register: 'r', schema: 's', slugsClass: 'No\\Such\\Slugs');
+		$named = (new SearchSelection())->bySlug(service: new SlugSearchWithTarget(), register: 'r', schema: 's', slugsClass: 'No\\Such\\Slugs');
 		$this->assertSame(expected: ['registerSlug' => 'r', 'schemaSlug' => 's'], actual: $named);
 	}//end testSlugsStayNamedWithoutTheContractClass()
 
@@ -195,10 +195,10 @@ class SearchSelectionTest extends TestCase {
 	public function testAServiceWithoutTheMethodGetsThePlainArguments(): void {
 		$service = new \stdClass();
 
-		$named = SearchSelection::bySlug(service: $service, register: 'r', schema: 's', slugsClass: SlugPair::class);
+		$named = (new SearchSelection())->bySlug(service: $service, register: 'r', schema: 's', slugsClass: SlugPair::class);
 		$this->assertSame(expected: ['registerSlug' => 'r', 'schemaSlug' => 's'], actual: $named);
 
-		$plain = SearchSelection::fromQuery(service: $service, method: 'searchObjects', query: ['id' => ['a']]);
+		$plain = (new SearchSelection())->fromQuery(service: $service, method: 'searchObjects', query: ['id' => ['a']]);
 		$this->assertSame(expected: ['query' => ['id' => ['a']]], actual: $plain);
 	}//end testAServiceWithoutTheMethodGetsThePlainArguments()
 }//end class

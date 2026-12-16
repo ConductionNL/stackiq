@@ -905,13 +905,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Initializes the app with all required components
 	 *
-	 * @param string|null $minOpenRegisterVersion Minimum required OpenRegister version
+	 * @param string|null $minOrVersion Minimum required OpenRegister version
 	 *
 	 * @return array The initialization results
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	#[Override]
-	public function initialize(?string $minOpenRegisterVersion = CatalogueLocator::MIN_OPENREGISTER_VERSION): array {
+	public function initialize(?string $minOrVersion = CatalogueLocator::MIN_OPENREGISTER_VERSION): array {
 		$startTime = microtime(true);
 		$results = [
 			'openRegister' => false,
@@ -928,7 +928,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$this->logger->info(
 			'SettingsService: Starting initialization',
 			[
-				'minOpenRegisterVersion' => $minOpenRegisterVersion,
+				'minOpenRegisterVersion' => $minOrVersion,
 			]
 		);
 
@@ -936,7 +936,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Check if OpenRegister is installed and enabled.
 			$checkStart = microtime(true);
 
-			if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOpenRegisterVersion) === false) {
+			if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOrVersion) === false) {
 				$error = 'OpenRegister is not installed or does not meet minimum version requirements';
 				$results['errors'][] = $error;
 				$this->logger->error('SettingsService: ' . $error);

@@ -152,12 +152,15 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	 * @throws InvalidArgumentException When the value is not a Y-m-d date.
 	 */
 	private function day(string $value): DateTimeImmutable {
-		$day = DateTimeImmutable::createFromFormat('!Y-m-d', trim($value));
-		if ($day === false || $day->format('Y-m-d') !== trim($value)) {
+		$date = trim($value);
+		$parts = [];
+		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
+			|| checkdate(month: (int)$parts[2], day: (int)$parts[3], year: (int)$parts[1]) === false
+		) {
 			throw new InvalidArgumentException('date must be a date as YYYY-MM-DD');
 		}
 
-		return $day;
+		return new DateTimeImmutable($date . ' 00:00:00');
 	}//end day()
 
 	/**
@@ -218,7 +221,7 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	private function openChanges(string $scenarioId): array {
 		$objectService = $this->objectService();
 		$found         = $objectService->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $objectService, register: self::REGISTER, schema: 'scenarioChange'),
+			...(new SearchSelection())->bySlug(service: $objectService, register: self::REGISTER, schema: 'scenarioChange'),
 			filters: ['scenario' => $scenarioId, '_limit' => self::CHANGE_LIMIT],
 			_rbac: true,
 			_multitenancy: true

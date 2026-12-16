@@ -511,7 +511,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		return $request['objectService']->searchObjectsPaginated(
 			...array_merge(
 				['query' => $searchQuery, '_rbac' => false, '_multitenancy' => false],
-				SearchSelection::uses(service: $request['objectService'], method: 'searchObjectsPaginated', uses: $uuid, older: ['deleted' => false])
+				(new SearchSelection())->uses(service: $request['objectService'], method: 'searchObjectsPaginated', uses: $uuid, older: ['deleted' => false])
 			)
 		);
 	}//end searchKoppelingen()

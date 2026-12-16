@@ -354,7 +354,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 					'_rbac' => false,
 					'_multitenancy' => false,
 				],
-				SearchSelection::ids(service: $objectService, method: 'searchObjects', ids: $contactIds)
+				(new SearchSelection())->ids(service: $objectService, method: 'searchObjects', ids: $contactIds)
 			)
 		);
 	}//end contactPeople()

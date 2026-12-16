@@ -129,7 +129,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function contactPersonEmail(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -1856,7 +1856,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$this->addUserToOrganizationEntity(
 					contactPersonObject: $contactPersonObject,
 					username: $username,
-					organizationUuidOverride: $organizationUuid
+					orgUuidOverride: $organizationUuid
 				);
 
 				$this->_logger->info(
@@ -2325,8 +2325,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @param object $contactPersonObject The contactpersoon object
 	 * @param string $username The username to add
-	 * @param string|null $organizationUuidOverride Optional organization UUID to use instead of extracting from object
-	 *                                              (useful when organisatie field was removed from object data)
+	 * @param string|null $orgUuidOverride Optional organization UUID to use instead of extracting from object
+	 *                                     (useful when organisatie field was removed from object data)
 	 *
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
@@ -2335,12 +2335,12 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	public function addUserToOrganizationEntity(
 		object $contactPersonObject,
 		string $username,
-		?string $organizationUuidOverride = null,
+		?string $orgUuidOverride = null,
 	): void {
 		try {
 			$objectData = $contactPersonObject->getObject();
 			// Use override if provided (useful when organisatie field was removed from object).
-			$organizationUuid = $organizationUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
+			$organizationUuid = $orgUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
 
 			if (empty($organizationUuid) === true) {
 				$this->_logger->warning(

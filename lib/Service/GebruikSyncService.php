@@ -508,7 +508,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				];
 
 				$elements = $this->objectService->searchObjects(
-					...SearchSelection::fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
+					...(new SearchSelection())->fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
 				);
 				$foundElements = array_merge($foundElements, $elements);
 			} catch (Exception $e) {

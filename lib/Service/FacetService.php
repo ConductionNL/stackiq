@@ -714,7 +714,7 @@ class FacetService implements FacetServiceInterface {
 		];
 
 		try {
-			$results = $objectService->searchObjects(...SearchSelection::fromQuery(service: $objectService, method: 'searchObjects', query: $query));
+			$results = $objectService->searchObjects(...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjects', query: $query));
 		} catch (\Exception $e) {
 			$this->logger->warning(
 				message: 'FacetService: failed to batch-resolve linked modules',
@@ -1286,7 +1286,7 @@ class FacetService implements FacetServiceInterface {
 							'_limit' => self::ELEMENT_LOOKUP_LIMIT,
 						],
 					],
-					SearchSelection::ids(service: $objectService, method: 'searchObjects', ids: $identifiers)
+					(new SearchSelection())->ids(service: $objectService, method: 'searchObjects', ids: $identifiers)
 				)
 			);
 		} catch (\Exception $e) {

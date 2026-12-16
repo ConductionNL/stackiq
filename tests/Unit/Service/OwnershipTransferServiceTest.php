@@ -190,12 +190,12 @@ class OwnershipTransferServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOwnershipMap(): void {
-		$this->assertSame(['usage', 'contactPerson', 'connection', 'module', 'catalogService', 'catalogContract', 'compliancy'], OwnershipMap::movableSchemas());
-		$this->assertSame('consumer', OwnershipMap::owningFieldOf(schema: 'usage'));
-		$this->assertSame('provider', OwnershipMap::owningFieldOf(schema: 'connection'));
-		$this->assertSame('organization', OwnershipMap::owningFieldOf(schema: 'contactPerson'));
-		$this->assertNull(OwnershipMap::owningFieldOf(schema: 'catalogContract'));
-		$this->assertFalse(OwnershipMap::hasOrganisationAccessor(entity: new \stdClass()));
+		$this->assertSame(['usage', 'contactPerson', 'connection', 'module', 'catalogService', 'catalogContract', 'compliancy'], (new OwnershipMap())->movableSchemas());
+		$this->assertSame('consumer', (new OwnershipMap())->owningFieldOf(schema: 'usage'));
+		$this->assertSame('provider', (new OwnershipMap())->owningFieldOf(schema: 'connection'));
+		$this->assertSame('organization', (new OwnershipMap())->owningFieldOf(schema: 'contactPerson'));
+		$this->assertNull((new OwnershipMap())->owningFieldOf(schema: 'catalogContract'));
+		$this->assertFalse((new OwnershipMap())->hasOrganisationAccessor(entity: new \stdClass()));
 	}//end testTheOwnershipMap()
 
 	/**
