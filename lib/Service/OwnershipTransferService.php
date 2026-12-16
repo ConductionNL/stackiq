@@ -168,9 +168,15 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$self['organisation'] = $target;
 		$data['@self'] = $self;
 
-		$field = (new OwnershipMap())->owningFieldOf(schema: $schema);
-		if ($field !== null && self::isOwnedField(value: ($data[$field] ?? null), source: $source) === true) {
-			$data[$field] = $target;
+		// An owning field belongs to the source when it names the source or no one;
+		// a field naming a third organisation is left as it is.
+		$map   = new OwnershipMap();
+		$field = $map->owningFieldOf(schema: $schema);
+		if ($field !== null) {
+			$owner = $map->referenceId(value: ($data[$field] ?? null));
+			if ($owner === '' || $owner === $source) {
+				$data[$field] = $target;
+			}
 		}
 
 		return $data;
@@ -210,7 +216,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			return $item;
 		}
 
-		$item['name'] = self::nameOf(data: $entity->getObject());
+		$item['name'] = (new OwnershipMap())->entryName(data: $entity->getObject());
 		if ($this->ownerOf(entity: $entity) !== $source) {
 			$item['reason'] = 'Not owned by the source organisation';
 			return $item;
@@ -242,7 +248,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			}
 
 			foreach ((array) ($entity->getObject()[$link['field']] ?? []) as $linkedId) {
-				$linkedId = self::idOf(value: $linkedId);
+				$linkedId = (new OwnershipMap())->referenceId(value: $linkedId);
 				$key = $link['schema'] . ':' . $linkedId;
 				if ($linkedId === '' || isset($moving[$key]) === true || isset($stays[$key]) === true) {
 					continue;
@@ -253,7 +259,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 					$stays[$key] = [
 						'schema' => $link['schema'],
 						'id' => $linkedId,
-						'name' => self::nameOf(data: $linked->getObject()),
+						'name' => (new OwnershipMap())->entryName(data: $linked->getObject()),
 						'organisation' => $source,
 						'linkedTo' => $item['id'],
 					];
@@ -320,7 +326,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return object|null
 	 */
 	private function find(string $schema, string $id): ?object {
-		$objectService = $this->objectService();
+		$objectService = $this->registerConfig->getObjectService();
 		$registerId = $this->registerOf(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
@@ -344,7 +350,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return bool Whether the object was written.
 	 */
 	private function save(string $schema, string $id, array $data): bool {
-		$objectService = $this->objectService();
+		$objectService = $this->registerConfig->getObjectService();
 		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
@@ -358,68 +364,4 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 
 		return true;
 	}//end save()
-
-	/**
-	 * The object service, or null without OpenRegister.
-	 *
-	 * @return ObjectServiceInterface|null
-	 */
-	private function objectService(): ?ObjectServiceInterface {
-		return $this->registerConfig->getObjectService();
-	}//end objectService()
-
-	/**
-	 * Whether an owning field belongs to the source: it names the source, or names no one.
-	 * A field naming a third organisation is left as it is.
-	 *
-	 * @param mixed  $value  The field value
-	 * @param string $source The source organisation
-	 *
-	 * @return bool
-	 */
-	private static function isOwnedField(mixed $value, string $source): bool {
-		return $value === null || self::idOf(value: $value) === '' || self::refersTo(value: $value, organisation: $source) === true;
-	}//end isOwnedField()
-
-	/**
-	 * Whether a field value names this organisation (a uuid, or an object with its id).
-	 *
-	 * @param mixed  $value        The field value
-	 * @param string $organisation The organisation uuid
-	 *
-	 * @return bool
-	 */
-	private static function refersTo(mixed $value, string $organisation): bool {
-		return self::idOf(value: $value) === $organisation;
-	}//end refersTo()
-
-	/**
-	 * The id in a reference: a string, or an object's id.
-	 *
-	 * @param mixed $value The reference
-	 *
-	 * @return string
-	 */
-	private static function idOf(mixed $value): string {
-		if (is_string($value) === true) {
-			return trim($value);
-		}
-
-		if (is_array($value) === true) {
-			return trim((string) ($value['id'] ?? ($value['uuid'] ?? ($value['@self']['id'] ?? ''))));
-		}
-
-		return '';
-	}//end idOf()
-
-	/**
-	 * An entry's display name.
-	 *
-	 * @param array<string, mixed> $data The entry
-	 *
-	 * @return string
-	 */
-	private static function nameOf(array $data): string {
-		return (string) ($data['name'] ?? ($data['title'] ?? ($data['@self']['name'] ?? '')));
-	}//end nameOf()
 }//end class
