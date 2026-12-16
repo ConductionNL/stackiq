@@ -87,13 +87,22 @@ function catalogCard(page: Page, title: string): Locator {
  * @param label The Add label.
  * @return The dialog.
  */
-async function addFromCard(page: Page, card: Locator, label: string): Promise<Locator> {
+async function addFromCard(
+	page: Page,
+	card: Locator,
+	label: string,
+): Promise<Locator> {
 	const button = card.getByTestId('cn-detail-widget-catalog-add')
 	if (await button.count()) {
 		await button.first().click()
 	} else {
 		await card.getByRole('button', { name: 'Actions' }).first().click()
-		await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: label }).first().click()
+		await page
+			.locator('.v-popper__popper--shown')
+			.last()
+			.getByRole('menuitem', { name: label })
+			.first()
+			.click()
 	}
 	const dialog = page.locator('[role="dialog"], .modal-container').first()
 	await dialog.waitFor({ state: 'visible', timeout: 15000 })
@@ -111,16 +120,33 @@ test.beforeAll(async () => {
 	})
 	ids.records = await seed('module', { name: records, provider: ids.supplier })
 	ids.caseSuite = await seed('module', { name: caseSuite, provider: ids.supplier })
-	ids.casePortal = await seed('module', { name: casePortal, provider: ids.supplier, partOf: ids.caseSuite })
-	ids.documentStore = await seed('module', { name: documentStore, provider: ids.supplier, partOf: ids.caseSuite })
+	ids.casePortal = await seed('module', {
+		name: casePortal,
+		provider: ids.supplier,
+		partOf: ids.caseSuite,
+	})
+	ids.documentStore = await seed('module', {
+		name: documentStore,
+		provider: ids.supplier,
+		partOf: ids.caseSuite,
+	})
 })
 
 test.afterAll(async () => {
 	if (!apiCtx) return
 	// The component the first test added through the form; a component goes
 	// before the application it is part of.
-	for (const row of await findAll(apiCtx, cfg.register, 'module', addedComponent)) {
-		const id = String((row as { id?: string }).id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	for (const row of await findAll(
+		apiCtx,
+		cfg.register,
+		'module',
+		addedComponent,
+	)) {
+		const id = String(
+			(row as { id?: string }).id
+				?? (row as { '@self'?: { id?: string } })['@self']?.id
+				?? '',
+		)
 		if (id && JSON.stringify(row).includes(RUN_ID)) {
 			await deleteObject(apiCtx, cfg.register, 'module', id)
 		}
@@ -144,7 +170,10 @@ test('a component added from the application page names that application as Part
 	// The create form seeds Part of from the list's filter.
 	const dialog = await addFromCard(page, components, 'Add component')
 	await dialog.getByLabel('Name', { exact: true }).first().fill(addedComponent)
-	await dialog.getByRole('button', { name: /save|create/i }).last().click()
+	await dialog
+		.getByRole('button', { name: /save|create/i })
+		.last()
+		.click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
 	const row = components.getByRole('row').filter({ hasText: addedComponent })
@@ -153,9 +182,15 @@ test('a component added from the application page names that application as Part
 	await expect(page).toHaveURL(/\/modules\/[0-9a-f-]{36}/, { timeout: 30000 })
 	await expect(page).not.toHaveURL(new RegExp(`/modules/${ids.records}`))
 	await dismissSupportDialog(page)
-	await expect(page.getByText(addedComponent).first()).toBeVisible({ timeout: 30000 })
-	await expect(page.getByText('Part of', { exact: true }).first()).toBeVisible({ timeout: 30000 })
-	await expect(page.getByText(records, { exact: true }).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(addedComponent).first()).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(page.getByText('Part of', { exact: true }).first()).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(page.getByText(records, { exact: true }).first()).toBeVisible({
+		timeout: 30000,
+	})
 })
 
 // @e2e application-components::a-buyer-reads-what-an-application-is-made-of
@@ -167,18 +202,34 @@ test('the application page lists both components and the list hides them until A
 	await revealSection(page, 'Components')
 	const components = catalogCard(page, 'Components')
 	await expect(components).toBeVisible({ timeout: 30000 })
-	await expect(components.getByRole('row').filter({ hasText: casePortal })).toBeVisible({ timeout: 30000 })
-	await expect(components.getByRole('row').filter({ hasText: documentStore })).toBeVisible({ timeout: 30000 })
+	await expect(
+		components.getByRole('row').filter({ hasText: casePortal }),
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		components.getByRole('row').filter({ hasText: documentStore }),
+	).toBeVisible({ timeout: 30000 })
 
 	await gotoAppRoute(page, `/modules?_search=${encodeURIComponent(RUN_ID)}`)
 	await dismissSupportDialog(page)
 	// The list opens on Whole applications.
-	await expect(page.getByRole('row').filter({ hasText: caseSuite })).toBeVisible({ timeout: 30000 })
-	await expect(page.getByRole('row').filter({ hasText: casePortal })).toHaveCount(0)
-	await expect(page.getByRole('row').filter({ hasText: documentStore })).toHaveCount(0)
+	await expect(page.getByRole('row').filter({ hasText: caseSuite })).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(page.getByRole('row').filter({ hasText: casePortal })).toHaveCount(
+		0,
+	)
+	await expect(
+		page.getByRole('row').filter({ hasText: documentStore }),
+	).toHaveCount(0)
 
-	await page.getByRole('tab', { name: 'All, including components', exact: true }).click()
-	await expect(page.getByRole('row').filter({ hasText: casePortal })).toBeVisible({ timeout: 30000 })
-	await expect(page.getByRole('row').filter({ hasText: documentStore })).toBeVisible({ timeout: 30000 })
+	await page
+		.getByRole('tab', { name: 'All, including components', exact: true })
+		.click()
+	await expect(page.getByRole('row').filter({ hasText: casePortal })).toBeVisible({
+		timeout: 30000,
+	})
+	await expect(
+		page.getByRole('row').filter({ hasText: documentStore }),
+	).toBeVisible({ timeout: 30000 })
 	await expect(page.getByRole('row').filter({ hasText: caseSuite })).toBeVisible()
 })

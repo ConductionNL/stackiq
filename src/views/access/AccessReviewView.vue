@@ -19,7 +19,12 @@
 				{{ t('stackiq', 'Access review') }}
 			</h2>
 			<p class="access-review__intro">
-				{{ t('stackiq', 'Check whether every person still needs the roles they hold, and confirm or withdraw them.') }}
+				{{
+					t(
+						'stackiq',
+						'Check whether every person still needs the roles they hold, and confirm or withdraw them.',
+					)
+				}}
 			</p>
 		</header>
 
@@ -43,10 +48,17 @@
 		<NcEmptyContent
 			v-else-if="!review"
 			:name="t('stackiq', 'Select an organisation')"
-			:description="t('stackiq', 'Pick an organisation above to review the access of its people.')" />
+			:description="
+				t(
+					'stackiq',
+					'Pick an organisation above to review the access of its people.',
+				)
+			" />
 
 		<template v-else>
-			<NcNoteCard :type="dueCount > 0 ? 'warning' : 'success'" data-testid="access-review-summary">
+			<NcNoteCard
+				:type="dueCount > 0 ? 'warning' : 'success'"
+				data-testid="access-review-summary">
 				{{ summary }}
 			</NcNoteCard>
 
@@ -54,7 +66,9 @@
 				:rows="review.results"
 				:columns="columns"
 				rowKey="id"
-				:emptyText="t('stackiq', 'No people with an account in this organisation')"
+				:emptyText="
+					t('stackiq', 'No people with an account in this organisation')
+				"
 				data-testid="access-review-table">
 				<template #column-person="{ row }">
 					<strong>{{ row.displayName || row.username }}</strong>
@@ -67,14 +81,24 @@
 						{{ t('stackiq', 'No roles') }}
 					</span>
 					<ul v-else class="access-review__roles">
-						<li v-for="role in row.roles" :key="role.role" :data-testid="'access-review-role-' + role.role">
+						<li
+							v-for="role in row.roles"
+							:key="role.role"
+							:data-testid="'access-review-role-' + role.role">
 							<span class="access-review__role">{{ role.role }}</span>
-							<span class="access-review__muted">{{ sourceText(role) }}</span>
+							<span class="access-review__muted">{{
+								sourceText(role)
+							}}</span>
 							<NcButton
 								v-if="role.removable && !row.self"
 								variant="tertiary"
 								:disabled="busy === row.id"
-								:aria-label="t('stackiq', 'Remove {role} from {person}', { role: role.role, person: row.displayName || row.username })"
+								:aria-label="
+									t('stackiq', 'Remove {role} from {person}', {
+										role: role.role,
+										person: row.displayName || row.username,
+									})
+								"
 								@click="withdraw(row, role.role)">
 								{{ t('stackiq', 'Remove role') }}
 							</NcButton>
@@ -82,16 +106,30 @@
 					</ul>
 				</template>
 				<template #column-lastLogin="{ row }">
-					{{ row.lastLogin ? formatDate(row.lastLogin) : t('stackiq', 'Never') }}
+					{{
+						row.lastLogin
+							? formatDate(row.lastLogin)
+							: t('stackiq', 'Never')
+					}}
 				</template>
 				<template #column-enabled="{ row }">
-					{{ row.enabled ? t('stackiq', 'Enabled') : t('stackiq', 'Disabled') }}
+					{{
+						row.enabled
+							? t('stackiq', 'Enabled')
+							: t('stackiq', 'Disabled')
+					}}
 				</template>
 				<template #column-reviewed="{ row }">
 					<template v-if="row.accessReviewedAt">
 						{{ formatDate(row.accessReviewedAt) }}
-						<div v-if="row.accessReviewedBy" class="access-review__muted">
-							{{ t('stackiq', 'by {reviewer}', { reviewer: row.accessReviewedBy }) }}
+						<div
+							v-if="row.accessReviewedBy"
+							class="access-review__muted">
+							{{
+								t('stackiq', 'by {reviewer}', {
+									reviewer: row.accessReviewedBy,
+								})
+							}}
 						</div>
 					</template>
 					<template v-else>
@@ -99,7 +137,10 @@
 					</template>
 				</template>
 				<template #column-due="{ row }">
-					<span :class="row.due ? 'access-review__due' : 'access-review__current'">
+					<span
+						:class="
+							row.due ? 'access-review__due' : 'access-review__current'
+						">
 						{{ row.due ? t('stackiq', 'Due') : t('stackiq', 'Current') }}
 					</span>
 				</template>
@@ -108,7 +149,14 @@
 						<NcButton
 							variant="secondary"
 							:disabled="row.self || busy === row.id"
-							:title="row.self ? t('stackiq', 'You cannot review your own access.') : ''"
+							:title="
+								row.self
+									? t(
+											'stackiq',
+											'You cannot review your own access.',
+										)
+									: ''
+							"
 							:data-testid="'access-review-keep-' + row.id"
 							@click="confirm(row)">
 							{{ t('stackiq', 'Keep access') }}
@@ -135,7 +183,13 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import { useLiveCollections } from '../../composables/useLiveCollections.js'
 import { objectStore } from '../../store/store.js'
 import { resolveUuid } from '../../utils/lifecyclePhase.js'
@@ -189,11 +243,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		organisationOptions() {
-			return (objectStore.getCollection('organization')?.results || []).map((org) => {
-				const data = org.object || org
-				const uuid = resolveUuid(org.uuid ?? org.id ?? org['@self']?.id ?? org)
-				return { uuid, label: data.name || data.title || uuid }
-			})
+			return (objectStore.getCollection('organization')?.results || []).map(
+				(org) => {
+					const data = org.object || org
+					const uuid = resolveUuid(
+						org.uuid ?? org.id ?? org['@self']?.id ?? org,
+					)
+					return { uuid, label: data.name || data.title || uuid }
+				},
+			)
 		},
 
 		/**
@@ -223,11 +281,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 		 */
 		summary() {
-			return t('stackiq', '{due} of {total} people are due for review. A review is due when access was not reviewed in the last {days} days.', {
-				due: this.dueCount,
-				total: (this.review?.results || []).length,
-				days: this.review?.reviewIntervalDays ?? '',
-			})
+			return t(
+				'stackiq',
+				'{due} of {total} people are due for review. A review is due when access was not reviewed in the last {days} days.',
+				{
+					due: this.dueCount,
+					total: (this.review?.results || []).length,
+					days: this.review?.reviewIntervalDays ?? '',
+				},
+			)
 		},
 
 		/**
@@ -299,11 +361,16 @@ export default {
 			this.loading = true
 			this.error = null
 			try {
-				const { data } = await axios.get(generateUrl('/apps/stackiq/api/access-review/{uuid}', { uuid }))
+				const { data } = await axios.get(
+					generateUrl('/apps/stackiq/api/access-review/{uuid}', { uuid }),
+				)
 				this.review = { ...data, results: data.results || [] }
 			} catch (error) {
 				this.review = null
-				this.error = messageOf(error, t('stackiq', 'The access review could not be read.'))
+				this.error = messageOf(
+					error,
+					t('stackiq', 'The access review could not be read.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -319,15 +386,28 @@ export default {
 		async confirm(row) {
 			this.busy = row.id
 			try {
-				const { data } = await axios.post(generateUrl('/apps/stackiq/api/access-review/{id}/confirm', { id: row.id }))
+				const { data } = await axios.post(
+					generateUrl('/apps/stackiq/api/access-review/{id}/confirm', {
+						id: row.id,
+					}),
+				)
 				Object.assign(row, {
 					accessReviewedAt: data.accessReviewedAt,
 					accessReviewedBy: data.accessReviewedBy,
 					due: false,
 				})
-				showSuccess(t('stackiq', 'Access of {person} confirmed', { person: row.displayName || row.username }))
+				showSuccess(
+					t('stackiq', 'Access of {person} confirmed', {
+						person: row.displayName || row.username,
+					}),
+				)
 			} catch (error) {
-				showError(messageOf(error, t('stackiq', 'The access review could not be saved.')))
+				showError(
+					messageOf(
+						error,
+						t('stackiq', 'The access review could not be saved.'),
+					),
+				)
 			} finally {
 				this.busy = null
 			}
@@ -344,11 +424,26 @@ export default {
 		async withdraw(row, role) {
 			this.busy = row.id
 			try {
-				await axios.post(generateUrl('/apps/stackiq/api/access-review/{id}/withdraw', { id: row.id }), { role })
-				showSuccess(t('stackiq', '{role} removed from {person}', { role, person: row.displayName || row.username }))
+				await axios.post(
+					generateUrl('/apps/stackiq/api/access-review/{id}/withdraw', {
+						id: row.id,
+					}),
+					{ role },
+				)
+				showSuccess(
+					t('stackiq', '{role} removed from {person}', {
+						role,
+						person: row.displayName || row.username,
+					}),
+				)
 				await this.loadReview()
 			} catch (error) {
-				showError(messageOf(error, t('stackiq', 'The access review could not be saved.')))
+				showError(
+					messageOf(
+						error,
+						t('stackiq', 'The access review could not be saved.'),
+					),
+				)
 			} finally {
 				this.busy = null
 			}
@@ -364,11 +459,24 @@ export default {
 		async disable(row) {
 			this.busy = row.id
 			try {
-				await axios.post(generateUrl('/apps/stackiq/api/contactpersonen/{id}/disable', { id: row.id }))
+				await axios.post(
+					generateUrl('/apps/stackiq/api/contactpersonen/{id}/disable', {
+						id: row.id,
+					}),
+				)
 				row.enabled = false
-				showSuccess(t('stackiq', 'Account of {person} disabled', { person: row.displayName || row.username }))
+				showSuccess(
+					t('stackiq', 'Account of {person} disabled', {
+						person: row.displayName || row.username,
+					}),
+				)
 			} catch (error) {
-				showError(messageOf(error, t('stackiq', 'The account could not be disabled.')))
+				showError(
+					messageOf(
+						error,
+						t('stackiq', 'The account could not be disabled.'),
+					),
+				)
 			} finally {
 				this.busy = null
 			}
@@ -382,15 +490,21 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-004-a-reviewer-shall-confirm-or-withdraw-a-persons-access-and-the-decision-shall-be-recorded
 		 */
 		sourceText(role) {
-			return (role.sources || []).map((source) => {
-				if (source.type === 'group') {
-					return t('stackiq', 'from the group {group}', { group: source.group })
-				}
-				if (source.type === 'organisationType') {
-					return t('stackiq', 'from the organisation type {type}', { type: source.organisationType })
-				}
-				return t('stackiq', 'on the contact person')
-			}).join(', ')
+			return (role.sources || [])
+				.map((source) => {
+					if (source.type === 'group') {
+						return t('stackiq', 'from the group {group}', {
+							group: source.group,
+						})
+					}
+					if (source.type === 'organisationType') {
+						return t('stackiq', 'from the organisation type {type}', {
+							type: source.organisationType,
+						})
+					}
+					return t('stackiq', 'on the contact person')
+				})
+				.join(', ')
 		},
 
 		/**

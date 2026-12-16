@@ -3,13 +3,20 @@
   - SPDX-License-Identifier: EUPL-1.2
   -->
 <template>
-	<ul class="usage-legend" :aria-label="t('stackiq', 'Legend')" data-testid="usage-overlay-legend">
+	<ul
+		class="usage-legend"
+		:aria-label="t('stackiq', 'Legend')"
+		data-testid="usage-overlay-legend">
 		<li v-if="own" class="usage-legend__item">
-			<span class="usage-legend__swatch usage-legend__swatch--own" aria-hidden="true" />
+			<span
+				class="usage-legend__swatch usage-legend__swatch--own"
+				aria-hidden="true" />
 			{{ t('stackiq', 'Our application') }}
 		</li>
 		<li v-if="shared" class="usage-legend__item">
-			<span class="usage-legend__swatch usage-legend__swatch--shared" aria-hidden="true" />
+			<span
+				class="usage-legend__swatch usage-legend__swatch--shared"
+				aria-hidden="true" />
 			{{ t('stackiq', 'Shared with a partner') }}
 			<span class="usage-legend__badge">{{ t('stackiq', 'Shared') }}</span>
 		</li>

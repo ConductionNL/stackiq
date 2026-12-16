@@ -130,7 +130,12 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-publish"
-							@click="openSelectionDialog('massPublishObjects', selectedIds)">
+							@click="
+								openSelectionDialog(
+									'massPublishObjects',
+									selectedIds,
+								)
+							">
 							<template #icon>
 								<Publish :size="20" />
 							</template>
@@ -139,7 +144,12 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-withdraw"
-							@click="openSelectionDialog('massDepublishObjects', selectedIds)">
+							@click="
+								openSelectionDialog(
+									'massDepublishObjects',
+									selectedIds,
+								)
+							">
 							<template #icon>
 								<PublishOff :size="20" />
 							</template>
@@ -148,7 +158,9 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 						<NcButton
 							variant="secondary"
 							data-testid="selection-lock"
-							@click="openSelectionDialog('massLockObjects', selectedIds)">
+							@click="
+								openSelectionDialog('massLockObjects', selectedIds)
+							">
 							<template #icon>
 								<LockOutline :size="20" />
 							</template>
@@ -245,7 +257,9 @@ export default {
 		CnIndexPage,
 		GemmaDefinitionPopover,
 		// Loaded when a page asks for it: the wizard reads the object store.
-		EntryWizardAction: defineAsyncComponent(() => import('../components/entryWizard/EntryWizardAction.vue')),
+		EntryWizardAction: defineAsyncComponent(
+			() => import('../components/entryWizard/EntryWizardAction.vue'),
+		),
 		LegacyCatalogueImportModal,
 		SaveFacetViewModal,
 		NcButton,
@@ -434,7 +448,11 @@ export default {
 		 */
 		headerButtons() {
 			return [
-				{ action: 'stackiq-export-xlsx', label: t('stackiq', 'Download'), icon: 'Download' },
+				{
+					action: 'stackiq-export-xlsx',
+					label: t('stackiq', 'Download'),
+					icon: 'Download',
+				},
 				{ action: 'actions-menu', label: t('stackiq', 'Actions') },
 			]
 		},
@@ -449,13 +467,19 @@ export default {
 		 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-002-the-catalogue-pages-shall-lead-an-administrator-to-openregisters-duplicate-candidates
 		 */
 		headerActions() {
-			const actions = [{
-				id: 'stackiq-save-view',
-				label: t('stackiq', 'Save current filters as view'),
-				icon: 'ContentSaveOutline',
-				disabled: !this.facetStore.hasActiveFilterOrSearchFor(this.schema),
-				handler: () => { this.showSaveViewModal = true },
-			}]
+			const actions = [
+				{
+					id: 'stackiq-save-view',
+					label: t('stackiq', 'Save current filters as view'),
+					icon: 'ContentSaveOutline',
+					disabled: !this.facetStore.hasActiveFilterOrSearchFor(
+						this.schema,
+					),
+					handler: () => {
+						this.showSaveViewModal = true
+					},
+				},
+			]
 			for (const view of this.facetStore[this.schema].savedViews) {
 				actions.push({
 					id: `stackiq-saved-view-${view.id}`,
@@ -477,12 +501,24 @@ export default {
 					id: 'stackiq-legacy-import',
 					label: this.legacyImportTitle,
 					icon: 'DatabaseImportOutline',
-					handler: () => { this.showLegacyImport = true },
+					handler: () => {
+						this.showLegacyImport = true
+					},
 				})
 			}
 			actions.push(
-				{ id: 'stackiq-export-csv', label: t('stackiq', 'Export as CSV'), icon: 'FileDelimitedOutline', handler: () => this.exportList('csv') },
-				{ id: 'stackiq-export-xlsx', label: t('stackiq', 'Export as Excel'), icon: 'FileExcelOutline', handler: () => this.exportList('xlsx') },
+				{
+					id: 'stackiq-export-csv',
+					label: t('stackiq', 'Export as CSV'),
+					icon: 'FileDelimitedOutline',
+					handler: () => this.exportList('csv'),
+				},
+				{
+					id: 'stackiq-export-xlsx',
+					label: t('stackiq', 'Export as Excel'),
+					icon: 'FileExcelOutline',
+					handler: () => this.exportList('xlsx'),
+				},
 			)
 			return actions
 		},
@@ -496,7 +532,8 @@ export default {
 		 */
 		referenceComponentDefinitions() {
 			return (
-				this.facetStore.facetDataFor(this.schema)?.referenceComponent?.values || []
+				this.facetStore.facetDataFor(this.schema)?.referenceComponent?.values
+				|| []
 			).filter((value) => value && value.value)
 		},
 
@@ -540,10 +577,12 @@ export default {
 		listFilter() {
 			// Merged records leave the list (REQ-RRC-004); the facet counts
 			// already leave them out (FacetService::withoutMerged).
-			return withoutMerged(listNarrowingFilter(
-				this.facetStore[this.schema].activeFilters,
-				this.facetStore.matchedObjectIdsFor(this.schema),
-			))
+			return withoutMerged(
+				listNarrowingFilter(
+					this.facetStore[this.schema].activeFilters,
+					this.facetStore.matchedObjectIdsFor(this.schema),
+				),
+			)
 		},
 
 		/**
@@ -653,9 +692,11 @@ export default {
 		async openSelectionDialog(dialog, selectedIds) {
 			// The app's object and navigation stores, loaded on first use so
 			// the list itself does not pull them in.
-			const { navigationStore, objectStore } = await import('../store/store.js')
+			const { navigationStore, objectStore } =
+				await import('../store/store.js')
 			const page = this.$refs.indexPage
-			const loaded = (page && (page.selectedObjects || page.effectiveObjects)) || []
+			const loaded =
+				(page && (page.selectedObjects || page.effectiveObjects)) || []
 			setPublicationTarget({ objectType: this.schema })
 			objectStore.setSelectedObjects(selectedEntries(selectedIds, loaded))
 			navigationStore.setDialog(dialog)
@@ -735,14 +776,19 @@ export default {
 		 */
 		exportList(format) {
 			const tab = (this.quickFilters ?? [])[this.activeQuickFilterIndex]
-			window.location.assign(catalogExportUrl({
-				schema: this.schema,
-				activeFilters: this.facetStore[this.schema].activeFilters,
-				search: this.facetStore[this.schema].search,
-				quickFilter: tab?.filter ?? null,
-				columns: this.columns,
-				format,
-			}, generateUrl))
+			window.location.assign(
+				catalogExportUrl(
+					{
+						schema: this.schema,
+						activeFilters: this.facetStore[this.schema].activeFilters,
+						search: this.facetStore[this.schema].search,
+						quickFilter: tab?.filter ?? null,
+						columns: this.columns,
+						format,
+					},
+					generateUrl,
+				),
+			)
 		},
 
 		onQuickFilterChange(index) {

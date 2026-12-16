@@ -21,7 +21,12 @@ const nav = vi.hoisted(() => ({ store: null }))
  * @return {object} A module with the stub as default export.
  */
 function stub(name) {
-	return { default: defineComponent({ name, render: () => h('i', { 'data-dialog': name }) }) }
+	return {
+		default: defineComponent({
+			name,
+			render: () => h('i', { 'data-dialog': name }),
+		}),
+	}
 }
 
 vi.mock('../../src/store/store.js', async () => {
@@ -29,14 +34,26 @@ vi.mock('../../src/store/store.js', async () => {
 	nav.store = r({ dialog: null })
 	return { navigationStore: nav.store }
 })
-vi.mock('../../src/modals/object/ChangeOrganisatieStatusDialog.vue', () => stub('changeOrganisatieStatus'))
+vi.mock('../../src/modals/object/ChangeOrganisatieStatusDialog.vue', () =>
+	stub('changeOrganisatieStatus'),
+)
 vi.mock('../../src/modals/object/DeleteObject.vue', () => stub('deleteObject'))
-vi.mock('../../src/modals/object/MassDeleteObject.vue', () => stub('massDeleteObjects'))
-vi.mock('../../src/modals/object/MassDepublishObjects.vue', () => stub('massDepublishObjects'))
+vi.mock('../../src/modals/object/MassDeleteObject.vue', () =>
+	stub('massDeleteObjects'),
+)
+vi.mock('../../src/modals/object/MassDepublishObjects.vue', () =>
+	stub('massDepublishObjects'),
+)
 vi.mock('../../src/modals/object/MassLockObjects.vue', () => stub('massLockObjects'))
-vi.mock('../../src/modals/object/MassPublishObjects.vue', () => stub('massPublishObjects'))
-vi.mock('../../src/modals/object/MassUnlockObjects.vue', () => stub('massUnlockObjects'))
-vi.mock('../../src/modals/object/MassValidateObjects.vue', () => stub('massValidateObjects'))
+vi.mock('../../src/modals/object/MassPublishObjects.vue', () =>
+	stub('massPublishObjects'),
+)
+vi.mock('../../src/modals/object/MassUnlockObjects.vue', () =>
+	stub('massUnlockObjects'),
+)
+vi.mock('../../src/modals/object/MassValidateObjects.vue', () =>
+	stub('massValidateObjects'),
+)
 
 const { default: Dialogs } = await import('../../src/dialogs/Dialogs.vue')
 
@@ -67,13 +84,16 @@ describe('Dialogs', () => {
 		expect(rendered(mount(Dialogs))).toEqual([])
 	})
 
-	it.each(NAMES)('renders only the %s dialog when it is selected', async (name) => {
-		nav.store.dialog = null
-		const wrapper = mount(Dialogs)
-		nav.store.dialog = name
-		await nextTick()
-		expect(rendered(wrapper)).toEqual([name])
-	})
+	it.each(NAMES)(
+		'renders only the %s dialog when it is selected',
+		async (name) => {
+			nav.store.dialog = null
+			const wrapper = mount(Dialogs)
+			nav.store.dialog = name
+			await nextTick()
+			expect(rendered(wrapper)).toEqual([name])
+		},
+	)
 
 	it('renders nothing for an unknown dialog', () => {
 		nav.store.dialog = 'somethingElse'

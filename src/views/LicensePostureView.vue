@@ -110,7 +110,10 @@
 				<h3 class="pv-sectionTitle">
 					{{ t('stackiq', 'SaaS subscriptions') }}
 				</h3>
-				<div class="pv-filter" role="group" :aria-label="t('stackiq', 'Filter the subscriptions')">
+				<div
+					class="pv-filter"
+					role="group"
+					:aria-label="t('stackiq', 'Filter the subscriptions')">
 					<NcButton
 						:variant="saasOutsideItOnly ? 'tertiary' : 'secondary'"
 						:aria-pressed="saasOutsideItOnly ? 'false' : 'true'"
@@ -128,15 +131,23 @@
 				</div>
 				<NcEmptyContent
 					v-if="saasRows.length === 0"
-					:name="saasOutsideItOnly ? t('stackiq', 'No subscriptions bought outside IT') : t('stackiq', 'No SaaS subscriptions')" />
+					:name="
+						saasOutsideItOnly
+							? t('stackiq', 'No subscriptions bought outside IT')
+							: t('stackiq', 'No SaaS subscriptions')
+					" />
 				<table v-else class="pv-table">
 					<thead>
 						<tr>
 							<th scope="col">{{ t('stackiq', 'Application') }}</th>
 							<th scope="col">{{ t('stackiq', 'Supplier') }}</th>
 							<th scope="col">{{ t('stackiq', 'Organisation') }}</th>
-							<th scope="col">{{ t('stackiq', 'Buying department') }}</th>
-							<th scope="col">{{ t('stackiq', 'Bought outside IT') }}</th>
+							<th scope="col">
+								{{ t('stackiq', 'Buying department') }}
+							</th>
+							<th scope="col">
+								{{ t('stackiq', 'Bought outside IT') }}
+							</th>
 							<th scope="col">{{ t('stackiq', 'Annual cost') }}</th>
 						</tr>
 					</thead>
@@ -468,14 +479,23 @@ export default {
 		 */
 		saasRows() {
 			return saasSubscriptionRows(
-				{ usages: this.usages, contracts: this.contracts, modules: this.modules },
+				{
+					usages: this.usages,
+					contracts: this.contracts,
+					modules: this.modules,
+				},
 				this.saasOutsideItOnly,
 			).map((row) => ({
 				...row,
-				applicationName: this.moduleNameIndex[row.moduleId] || row.moduleId || t('stackiq', 'Unknown application'),
+				applicationName:
+					this.moduleNameIndex[row.moduleId]
+					|| row.moduleId
+					|| t('stackiq', 'Unknown application'),
 				supplierName: row.supplierId ? this.vendorLabel(row.supplierId) : '',
 				organisationName: this.organisatieIndex[row.consumerId] || '',
-				boughtOutsideItLabel: row.boughtOutsideIt ? t('stackiq', 'Yes') : t('stackiq', 'No'),
+				boughtOutsideItLabel: row.boughtOutsideIt
+					? t('stackiq', 'Yes')
+					: t('stackiq', 'No'),
 				costLabel: this.costText(row.annualCost),
 			}))
 		},

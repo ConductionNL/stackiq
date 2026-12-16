@@ -316,7 +316,8 @@ class DemoDataService implements DemoDataServiceInterface {
 	 */
 	private function today(): DateTimeImmutable {
 		if ($this->timeFactory !== null) {
-			return DateTimeImmutable::createFromMutable($this->timeFactory->getDateTime());
+			$now = $this->timeFactory->getDateTime();
+			return (new DateTimeImmutable())->setTimezone($now->getTimezone())->setTimestamp($now->getTimestamp());
 		}
 
 		return new DateTimeImmutable();

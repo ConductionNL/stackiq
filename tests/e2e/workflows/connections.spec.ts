@@ -121,10 +121,13 @@ test('the application page lists the connection from it and the connection to it
 	const outgoing = page.getByText('Connections from this application').first()
 	await page.mouse.move(800, 450)
 	await expect
-		.poll(async () => {
-			await page.mouse.wheel(0, 800)
-			return await outgoing.count()
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				await page.mouse.wheel(0, 800)
+				return await outgoing.count()
+			},
+			{ timeout: 30000 },
+		)
 		.toBeGreaterThan(0)
 	await outgoing.scrollIntoViewIfNeeded()
 	await expect(outgoing).toBeVisible({ timeout: 30000 })
@@ -145,8 +148,13 @@ test('a connection in development can be released from its page', async ({
 	await gotoAppRoute(page, `/koppelingen/${ids.api}`)
 	await dismissSupportDialog(page)
 	// The lifecycle transitions are offered in the page's Actions menu.
-	await page.getByRole('button', { name: /^Actions$|^Acties$/ }).first().click()
-	const release = page.getByRole('menuitem', { name: /release|vrijgeven/i }).first()
+	await page
+		.getByRole('button', { name: /^Actions$|^Acties$/ })
+		.first()
+		.click()
+	const release = page
+		.getByRole('menuitem', { name: /release|vrijgeven/i })
+		.first()
 	await expect(release).toBeVisible({ timeout: 30000 })
 	await release.click()
 	const url = `/index.php/apps/openregister/api/objects/${cfg.register}/connection/${ids.api}`
@@ -167,7 +175,11 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	await dialog.getByLabel('Name (required)').fill(name)
 	// The direction is required by the schema; Type and Status come before it.
 	await dialog.getByRole('combobox').nth(2).click()
-	await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: 'AtoB' }).first().click()
+	await page
+		.locator('li[role="option"], .vs__dropdown-option')
+		.filter({ hasText: 'AtoB' })
+		.first()
+		.click()
 	await dialog.getByRole('button', { name: 'Next' }).click()
 	// Step 2 names the two applications; each picker is a combobox.
 	const pick = async (index: number, application: string): Promise<void> => {
@@ -175,7 +187,11 @@ test('an information manager registers a connection from X to Y in the wizard', 
 		// The picker lists only a first page; typing narrows it to the application.
 		await page.keyboard.type(application)
 		// The dropdown highlights the match in bold, which splits its accessible name.
-		await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: application }).first().click()
+		await page
+			.locator('li[role="option"], .vs__dropdown-option')
+			.filter({ hasText: application })
+			.first()
+			.click()
 	}
 	await pick(0, `${RUN_ID} application X`)
 	await pick(1, `${RUN_ID} application Y`)
@@ -189,11 +205,16 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	const search = `/index.php/apps/openregister/api/objects/${cfg.register}/connection?_limit=200`
 	let saved: Record<string, any> | undefined
 	await expect
-		.poll(async () => {
-			const body = await (await apiCtx.get(search)).json()
-			saved = (body?.results ?? []).find((row: Record<string, any>) => row.name === name)
-			return saved?.name
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				const body = await (await apiCtx.get(search)).json()
+				saved = (body?.results ?? []).find(
+					(row: Record<string, any>) => row.name === name,
+				)
+				return saved?.name
+			},
+			{ timeout: 30000 },
+		)
 		.toBe(name)
 	const id = String(saved?.['@self']?.id ?? saved?.id)
 	seeded.push(['connection', id])
@@ -202,6 +223,8 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	expect(saved?.dataExchangeDirection).toBe('AtoB')
 	await gotoAppRoute(page, `/koppelingen/${id}`)
 	await dismissSupportDialog(page)
-	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 })

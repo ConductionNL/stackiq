@@ -35,7 +35,12 @@ async function marker(name) {
 			name,
 			props: { objectTypeKey: { type: String, default: null } },
 			setup(props) {
-				return () => h('div', { class: 'modal-marker', 'data-name': name, 'data-type': props.objectTypeKey })
+				return () =>
+					h('div', {
+						class: 'modal-marker',
+						'data-name': name,
+						'data-type': props.objectTypeKey,
+					})
 			},
 		}),
 	}
@@ -55,7 +60,12 @@ const { default: Modals } = await import('../../src/modals/Modals.vue')
 async function rendered(modal) {
 	store.navigationStore.modal = modal
 	const wrapper = mount(Modals)
-	const markers = wrapper.findAll('.modal-marker').map((m) => m.attributes('data-name') + ':' + (m.attributes('data-type') ?? ''))
+	const markers = wrapper
+		.findAll('.modal-marker')
+		.map(
+			(m) =>
+				m.attributes('data-name') + ':' + (m.attributes('data-type') ?? ''),
+		)
 	wrapper.unmount()
 	return markers
 }
@@ -80,7 +90,12 @@ describe('Modals', () => {
 	})
 
 	it('opens the generic edit modal for each generic object type', async () => {
-		for (const type of ['contactPerson', 'module', 'software-review', 'sector']) {
+		for (const type of [
+			'contactPerson',
+			'module',
+			'software-review',
+			'sector',
+		]) {
 			expect(await rendered(type)).toEqual(['ObjectModal:' + type])
 		}
 	})
@@ -91,6 +106,8 @@ describe('Modals', () => {
 		expect(wrapper.findAll('.modal-marker')).toHaveLength(1)
 		store.navigationStore.modal = 'lockOrganisatie'
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.modal-marker').attributes('data-name')).toBe('LockObject')
+		expect(wrapper.find('.modal-marker').attributes('data-name')).toBe(
+			'LockObject',
+		)
 	})
 })

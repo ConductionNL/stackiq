@@ -139,12 +139,30 @@ describe('buildCsvExportUrl', () => {
 
 describe('overlapGroups (REQ-RCC-004)', () => {
 	it('groups every application of an overlapping component once, sorted', () => {
-		expect(overlapGroups([
-			{ moduleName: 'B', overlapsWith: [{ componentId: 'z', component: 'Zaak', modules: ['A'] }, { componentId: 'd', component: 'DMS', modules: ['C'] }] },
-			{ moduleName: 'A', overlapsWith: [{ componentId: 'z', component: 'Zaak', modules: ['B'] }] },
-			{ moduleName: 'C', overlapsWith: [{ componentId: 'd', component: 'DMS', modules: ['B'] }] },
-			{ moduleName: 'E' },
-		])).toEqual([
+		expect(
+			overlapGroups([
+				{
+					moduleName: 'B',
+					overlapsWith: [
+						{ componentId: 'z', component: 'Zaak', modules: ['A'] },
+						{ componentId: 'd', component: 'DMS', modules: ['C'] },
+					],
+				},
+				{
+					moduleName: 'A',
+					overlapsWith: [
+						{ componentId: 'z', component: 'Zaak', modules: ['B'] },
+					],
+				},
+				{
+					moduleName: 'C',
+					overlapsWith: [
+						{ componentId: 'd', component: 'DMS', modules: ['B'] },
+					],
+				},
+				{ moduleName: 'E' },
+			]),
+		).toEqual([
 			{ componentId: 'd', component: 'DMS', applications: ['B', 'C'] },
 			{ componentId: 'z', component: 'Zaak', applications: ['A', 'B'] },
 		])
@@ -155,4 +173,3 @@ describe('overlapGroups (REQ-RCC-004)', () => {
 		expect(overlapGroups([{ moduleName: 'A', overlapsWith: [] }])).toEqual([])
 	})
 })
-

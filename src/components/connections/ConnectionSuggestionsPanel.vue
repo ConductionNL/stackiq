@@ -22,8 +22,15 @@
 					{{ error }}
 				</NcNoteCard>
 
-				<p v-else-if="suggestions.length === 0" class="connection-suggestions__empty">
-					{{ t('stackiq', 'No suggestions. Every known connection of this application is already in your usage.') }}
+				<p
+					v-else-if="suggestions.length === 0"
+					class="connection-suggestions__empty">
+					{{
+						t(
+							'stackiq',
+							'No suggestions. Every known connection of this application is already in your usage.',
+						)
+					}}
 				</p>
 
 				<template v-else>
@@ -34,33 +41,54 @@
 							class="connection-suggestions__item"
 							:data-suggestion="suggestion.id">
 							<div class="connection-suggestions__text">
-								<span class="connection-suggestions__name">{{ suggestion.name || t('stackiq', 'Unnamed connection') }}</span>
-								<span class="connection-suggestions__meta">{{ describe(suggestion) }}</span>
-								<span class="connection-suggestions__reason">{{ reasonLabel(suggestion) }}</span>
+								<span class="connection-suggestions__name">{{
+									suggestion.name
+									|| t('stackiq', 'Unnamed connection')
+								}}</span>
+								<span class="connection-suggestions__meta">{{
+									describe(suggestion)
+								}}</span>
+								<span class="connection-suggestions__reason">{{
+									reasonLabel(suggestion)
+								}}</span>
 							</div>
 							<div class="connection-suggestions__actions">
 								<NcButton
 									variant="primary"
 									:disabled="busy"
-									:aria-label="t('stackiq', 'Accept {name}', { name: suggestion.name })"
+									:aria-label="
+										t('stackiq', 'Accept {name}', {
+											name: suggestion.name,
+										})
+									"
 									@click="accept([suggestion.id])">
 									{{ t('stackiq', 'Accept') }}
 								</NcButton>
 								<NcButton
 									variant="tertiary"
 									:disabled="busy"
-									:aria-label="t('stackiq', 'Dismiss {name}', { name: suggestion.name })"
+									:aria-label="
+										t('stackiq', 'Dismiss {name}', {
+											name: suggestion.name,
+										})
+									"
 									@click="dismiss([suggestion.id])">
 									{{ t('stackiq', 'Dismiss') }}
 								</NcButton>
 							</div>
 						</li>
 					</ul>
-					<div v-if="suggestions.length > 1" class="connection-suggestions__all">
+					<div
+						v-if="suggestions.length > 1"
+						class="connection-suggestions__all">
 						<NcButton
 							variant="secondary"
 							:disabled="busy"
-							@click="accept(suggestions.map((suggestion) => suggestion.id))">
+							@click="
+								accept(
+									suggestions.map((suggestion) => suggestion.id),
+								)
+							">
 							{{ t('stackiq', 'Accept all') }}
 						</NcButton>
 					</div>
@@ -153,7 +181,9 @@ export default {
 		 * @spec openspec/specs/derived-connections/spec.md
 		 */
 		url(action = '') {
-			const path = '/apps/stackiq/api/usages/{uuid}/connection-suggestions' + (action ? '/' + action : '')
+			const path =
+				'/apps/stackiq/api/usages/{uuid}/connection-suggestions'
+				+ (action ? '/' + action : '')
 			return generateUrl(path, { uuid: String(this.objectId) })
 		},
 
@@ -176,9 +206,16 @@ export default {
 				this.suggestions = Array.isArray(data?.results) ? data.results : []
 			} catch (e) {
 				this.suggestions = []
-				this.error = e?.response?.status === 403
-					? t('stackiq', 'Only the organisation that uses this application can see its suggested connections.')
-					: t('stackiq', 'The suggested connections could not be loaded.')
+				this.error =
+					e?.response?.status === 403
+						? t(
+								'stackiq',
+								'Only the organisation that uses this application can see its suggested connections.',
+							)
+						: t(
+								'stackiq',
+								'The suggested connections could not be loaded.',
+							)
 			} finally {
 				this.loading = false
 			}
@@ -194,7 +231,11 @@ export default {
 		async accept(ids) {
 			const done = await this.post('accept', ids, 'accepted')
 			if (done !== null) {
-				showSuccess(t('stackiq', 'Connections added: {count}', { count: done.length }))
+				showSuccess(
+					t('stackiq', 'Connections added: {count}', {
+						count: done.length,
+					}),
+				)
 				this.$emit('accepted', done)
 			}
 		},
@@ -225,12 +266,19 @@ export default {
 				const { data } = await axios.post(this.url(action), { ids })
 				const handled = Array.isArray(data?.[key]) ? data[key] : []
 				const gone = new Set(ids.map(String))
-				this.suggestions = this.suggestions.filter((suggestion) => !gone.has(String(suggestion.id)))
+				this.suggestions = this.suggestions.filter(
+					(suggestion) => !gone.has(String(suggestion.id)),
+				)
 				return handled
 			} catch (e) {
-				showError(e?.response?.status === 403
-					? t('stackiq', 'Only the organisation that uses this application can change its connections.')
-					: t('stackiq', 'The suggestion could not be saved.'))
+				showError(
+					e?.response?.status === 403
+						? t(
+								'stackiq',
+								'Only the organisation that uses this application can change its connections.',
+							)
+						: t('stackiq', 'The suggestion could not be saved.'),
+				)
 				return null
 			} finally {
 				this.busy = false

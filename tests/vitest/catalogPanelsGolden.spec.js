@@ -25,12 +25,19 @@ vi.mock('../../src/store/store.js', () => ({
 	navigationStore: { setSelected: (value) => trace.push(['setSelected', value]) },
 }))
 
-const { default: CatalogPanels } = await import('../../src/components/CatalogPanels.vue')
+const { default: CatalogPanels } =
+	await import('../../src/components/CatalogPanels.vue')
 
 const GOLDEN = path.resolve(import.meta.dirname, 'golden/catalogPanels.json')
 
 const schemaSets = {
-	'five types': ['organization', 'contactPerson', 'contract', 'standard', 'module'],
+	'five types': [
+		'organization',
+		'contactPerson',
+		'contract',
+		'standard',
+		'module',
+	],
 	'one type': ['organization'],
 	'no types': [],
 }
@@ -46,8 +53,20 @@ async function run(slugs) {
 	Object.assign(store.objectStore, {
 		settings: {
 			availableRegisters: [
-				{ slug: 'other', title: 'Other', schemas: [{ slug: 'x', title: 'X' }] },
-				{ slug: 'stackiq', title: 'Stackiq', schemas: slugs.map((slug, i) => ({ slug, title: `Type ${slug}`, i })) },
+				{
+					slug: 'other',
+					title: 'Other',
+					schemas: [{ slug: 'x', title: 'X' }],
+				},
+				{
+					slug: 'stackiq',
+					title: 'Stackiq',
+					schemas: slugs.map((slug, i) => ({
+						slug,
+						title: `Type ${slug}`,
+						i,
+					})),
+				},
 			],
 		},
 		isLoading: () => false,
@@ -56,7 +75,9 @@ async function run(slugs) {
 		getCollection: (slug) => ({ results: new Array(slug.length).fill({}) }),
 		getPagination: (slug) => (slug === 'contract' ? { total: 12345 } : {}),
 	})
-	const wrapper = mount(CatalogPanels, { global: { stubs: { NcLoadingIcon: true } } })
+	const wrapper = mount(CatalogPanels, {
+		global: { stubs: { NcLoadingIcon: true } },
+	})
 	await nextTick()
 	await new Promise((resolve) => setImmediate(resolve))
 	const html = wrapper.html().replace(/ data-v-[0-9a-f]+(="")?/g, '')

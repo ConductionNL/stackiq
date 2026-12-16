@@ -40,13 +40,13 @@ class AvailabilityRollupTest extends TestCase {
 			}
 
 			$new      = $this->probe(state: $state, at: $at->format(DATE_ATOM));
-			$decision = AvailabilityRollup::count(old: $stored, new: $new);
+			$decision = (new AvailabilityRollup())->count(old: $stored, new: $new);
 			$this->assertNull($decision['closed'], 'no day closes within the day');
 			$stored = $new + $decision['patch'];
 		}
 
 		$next     = $this->probe(state: 'ok', at: '2026-11-27T00:00:00+00:00');
-		$decision = AvailabilityRollup::count(old: $stored, new: $next);
+		$decision = (new AvailabilityRollup())->count(old: $stored, new: $next);
 
 		return [$next + $decision['patch'], $decision['closed']];
 	}//end feedTheTwentySixth()
@@ -68,7 +68,7 @@ class AvailabilityRollupTest extends TestCase {
 			['type' => 'appsChanged', 'label' => 'Deck installed', 'occurredAt' => '2026-11-26T10:00:00+00:00'],
 		];
 
-		$day = AvailabilityRollup::day(closed: $closed, incidents: $events);
+		$day = (new AvailabilityRollup())->day(closed: $closed, incidents: $events);
 
 		$this->assertSame(
 			[
@@ -92,7 +92,7 @@ class AvailabilityRollupTest extends TestCase {
 				$failed = $closed['failed'];
 			}
 
-			$days[] = AvailabilityRollup::day(closed: ['date' => $date->format('Y-m-d'), 'samples' => 288, 'failed' => $failed, 'interval' => 5], incidents: []);
+			$days[] = (new AvailabilityRollup())->day(closed: ['date' => $date->format('Y-m-d'), 'samples' => 288, 'failed' => $failed, 'interval' => 5], incidents: []);
 			$date   = $date->modify('+1 day');
 		}
 
@@ -105,24 +105,24 @@ class AvailabilityRollupTest extends TestCase {
 	public function testTheSameResultSavedAgainCountsNothing(): void {
 		$stored = $this->probe(state: 'failed', at: '2026-11-26T14:10:00+00:00') + ['dayDate' => '2026-11-26', 'daySamples' => 5, 'dayFailedSamples' => 1];
 
-		$this->assertSame(['patch' => [], 'closed' => null], AvailabilityRollup::count(old: $stored, new: $stored + AvailabilityRollup::EMPTY_COUNTERS));
+		$this->assertSame(['patch' => [], 'closed' => null], (new AvailabilityRollup())->count(old: $stored, new: $stored + AvailabilityRollup::EMPTY_COUNTERS));
 	}//end testTheSameResultSavedAgainCountsNothing()
 
 	public function testALateResultForAnEarlierDayIsLeftAlone(): void {
 		$stored = $this->probe(state: 'ok', at: '2026-11-27T00:05:00+00:00') + ['dayDate' => '2026-11-27', 'daySamples' => 2, 'dayFailedSamples' => 0];
 		$late   = $this->probe(state: 'failed', at: '2026-11-26T23:55:00+00:00');
 
-		$this->assertSame(['patch' => [], 'closed' => null], AvailabilityRollup::count(old: $stored, new: $late));
+		$this->assertSame(['patch' => [], 'closed' => null], (new AvailabilityRollup())->count(old: $stored, new: $late));
 	}//end testALateResultForAnEarlierDayIsLeftAlone()
 
 	public function testOtherServicesAreNotCounted(): void {
 		$mail = ['service' => 'mail', 'state' => 'failed', 'checkedAt' => '2026-11-26T14:10:00+00:00'];
 
-		$this->assertSame(['patch' => [], 'closed' => null], AvailabilityRollup::count(old: [], new: $mail));
+		$this->assertSame(['patch' => [], 'closed' => null], (new AvailabilityRollup())->count(old: [], new: $mail));
 	}//end testOtherServicesAreNotCounted()
 
 	public function testTheDayIsTheUtcDate(): void {
-		$decision = AvailabilityRollup::count(old: [], new: $this->probe(state: 'ok', at: '2026-11-27T00:30:00+01:00'));
+		$decision = (new AvailabilityRollup())->count(old: [], new: $this->probe(state: 'ok', at: '2026-11-27T00:30:00+01:00'));
 
 		$this->assertSame('2026-11-26', $decision['patch']['dayDate']);
 	}//end testTheDayIsTheUtcDate()
@@ -130,13 +130,13 @@ class AvailabilityRollupTest extends TestCase {
 	public function testTheDailyJobClosesYesterdayOfAQuietCheck(): void {
 		$quiet = $this->probe(state: 'ok', at: '2026-11-26T23:55:00+00:00') + ['dayDate' => '2026-11-26', 'daySamples' => 288, 'dayFailedSamples' => 3];
 
-		$this->assertSame(['date' => '2026-11-26', 'samples' => 288, 'failed' => 3, 'interval' => 5], AvailabilityRollup::stale(check: $quiet, today: '2026-11-27'));
-		$this->assertNull(AvailabilityRollup::stale(check: $quiet, today: '2026-11-26'), 'today is still being counted');
-		$this->assertNull(AvailabilityRollup::stale(check: AvailabilityRollup::EMPTY_COUNTERS + $quiet, today: '2026-11-27'), 'nothing counted, nothing to close');
+		$this->assertSame(['date' => '2026-11-26', 'samples' => 288, 'failed' => 3, 'interval' => 5], (new AvailabilityRollup())->stale(check: $quiet, today: '2026-11-27'));
+		$this->assertNull((new AvailabilityRollup())->stale(check: $quiet, today: '2026-11-26'), 'today is still being counted');
+		$this->assertNull((new AvailabilityRollup())->stale(check: AvailabilityRollup::EMPTY_COUNTERS + $quiet, today: '2026-11-27'), 'nothing counted, nothing to close');
 	}//end testTheDailyJobClosesYesterdayOfAQuietCheck()
 
 	public function testADayIsNeverMoreThanADayDown(): void {
-		$day = AvailabilityRollup::day(closed: ['date' => '2026-11-26', 'samples' => 300, 'failed' => 300, 'interval' => 5], incidents: []);
+		$day = (new AvailabilityRollup())->day(closed: ['date' => '2026-11-26', 'samples' => 300, 'failed' => 300, 'interval' => 5], incidents: []);
 
 		$this->assertSame(1440, $day['downMinutes']);
 		$this->assertEquals(0.0, $day['uptimePercent']);
@@ -147,7 +147,7 @@ class AvailabilityRollupTest extends TestCase {
 
 		$this->assertSame(
 			['patch' => [], 'event' => null],
-			IncidentTransition::decide(old: $stored, new: $stored + AvailabilityRollup::EMPTY_COUNTERS, eventId: 'unused')
+			(new IncidentTransition())->decide(old: $stored, new: $stored + AvailabilityRollup::EMPTY_COUNTERS, eventId: 'unused')
 		);
 	}//end testAResaveOfAFailedCheckOpensNoIncident()
 }//end class

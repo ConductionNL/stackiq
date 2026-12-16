@@ -168,7 +168,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$self['organisation'] = $target;
 		$data['@self'] = $self;
 
-		$field = OwnershipMap::owningFieldOf(schema: $schema);
+		$field = (new OwnershipMap())->owningFieldOf(schema: $schema);
 		if ($field !== null && self::isOwnedField(value: ($data[$field] ?? null), source: $source) === true) {
 			$data[$field] = $target;
 		}
@@ -194,7 +194,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$id = trim((string) ($object['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, OwnershipMap::movableSchemas(), true) === false || $id === '') {
+		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
 			$item['reason'] = 'This kind of entry cannot move between organisations';
 			return $item;
 		}
@@ -272,7 +272,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return string|null
 	 */
 	private function ownerOf(object $entity): ?string {
-		if (OwnershipMap::hasOrganisationAccessor(entity: $entity) === false) {
+		if ((new OwnershipMap())->hasOrganisationAccessor(entity: $entity) === false) {
 			return null;
 		}
 

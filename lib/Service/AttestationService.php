@@ -71,7 +71,7 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Start a round and create its requests.
@@ -246,8 +246,8 @@ class AttestationService implements AttestationServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -261,7 +261,7 @@ class AttestationService implements AttestationServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 

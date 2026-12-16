@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\ItsmExchangeService
  * @covers \OCA\Stackiq\Service\Itsm\ItsmSendFrom
+ * @uses   \OCA\Stackiq\Service\PlaceholderTemplate
  */
 class ItsmExchangeLifecycleThresholdTest extends TestCase {
 

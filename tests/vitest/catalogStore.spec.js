@@ -59,6 +59,11 @@ describe('catalog store', () => {
 
 		store.reset()
 
-		expect(store.$state).toEqual({ catalogs: [], currentCatalog: null, loading: false, error: null })
+		expect(store.$state).toEqual({
+			catalogs: [],
+			currentCatalog: null,
+			loading: false,
+			error: null,
+		})
 	})
 })

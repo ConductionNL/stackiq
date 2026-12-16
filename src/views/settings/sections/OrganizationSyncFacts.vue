@@ -27,7 +27,10 @@
 				{{ loading ? '…' : nextRun }}
 			</dd>
 		</dl>
-		<p v-if="!loading && result" class="org-sync-facts__result" data-fact="result">
+		<p
+			v-if="!loading && result"
+			class="org-sync-facts__result"
+			data-fact="result">
 			{{ result }}
 		</p>
 	</div>

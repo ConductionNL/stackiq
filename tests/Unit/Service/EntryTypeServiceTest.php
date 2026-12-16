@@ -71,7 +71,87 @@ if (is_subclass_of('OCA\\OpenRegister\\Db\\ObjectEntity', 'OCP\\AppFramework\\Db
 			return ($this->object ?? []);
 		}//end getObject()
 	}//end class
-}
+} else if (class_exists('OCA\\OpenRegister\\Db\\ObjectEntity') === true) {
+	/**
+	 * The tests/Stubs ObjectEntity, which tests/bootstrap.php loads before OpenRegister in the booted run.
+	 * OpenRegister's real PermissionAsk then types its object against that stub, so the double must be one.
+	 */
+	class EntryTypeRealEntity extends \OCA\OpenRegister\Db\ObjectEntity {
+
+		/**
+		 * The stored data.
+		 *
+		 * @var array<string, mixed>
+		 */
+		protected array $object = [];
+
+		/**
+		 * The id.
+		 *
+		 * @return null
+		 */
+		public function getId() {
+			return null;
+		}//end getId()
+
+		/**
+		 * The uuid.
+		 *
+		 * @return string|null
+		 */
+		public function getUuid(): ?string {
+			return null;
+		}//end getUuid()
+
+		/**
+		 * The stored data.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public function getObject(): array {
+			return $this->object;
+		}//end getObject()
+
+		/**
+		 * The register.
+		 *
+		 * @return string|null
+		 */
+		public function getRegister(): ?string {
+			return null;
+		}//end getRegister()
+
+		/**
+		 * The schema.
+		 *
+		 * @return string|null
+		 */
+		public function getSchema(): ?string {
+			return null;
+		}//end getSchema()
+
+		/**
+		 * Set the stored data.
+		 *
+		 * @param mixed $object The data.
+		 *
+		 * @return static
+		 */
+		public function setObject($object = null) {
+			$this->object = (array) $object;
+			return $this;
+		}//end setObject()
+
+		/**
+		 * The stored data.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public function jsonSerialize(): array {
+			return $this->object;
+		}//end jsonSerialize()
+	}//end class
+}//end if
 
 /**
  * OpenRegister's ObjectService: find, save, search.
@@ -107,11 +187,14 @@ class EntryTypeFakeObjects {
 		$data = $this->stored[(int)$schema][(string)$id];
 
 		// A real ObjectEntity where OpenRegister is loaded: its PermissionAsk types the object.
-		return OpenRegisterEntityDouble::real(
-			class: EntryTypeRealEntity::class,
-			values: ['object' => $data, 'owner' => 'supplier'],
-			fallback: new EntryTypeFakeEntity(data: $data)
-		);
+		if (class_exists(EntryTypeRealEntity::class) === false) {
+			return new EntryTypeFakeEntity(data: $data);
+		}
+
+		$entity = new EntryTypeRealEntity();
+		$entity->setObject($data);
+		$entity->setOwner('supplier');
+		return $entity;
 	}//end find()
 
 	public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
@@ -187,6 +270,45 @@ class EntryTypeFakeRegister {
 		return $this->schemas;
 	}//end getSchemas()
 }//end class
+
+if (class_exists('OCA\\OpenRegister\\Db\\Register') === true
+	&& is_subclass_of('OCA\\OpenRegister\\Db\\Register', 'OCP\\AppFramework\\Db\\Entity') === false
+) {
+	/**
+	 * The tests/Stubs Register, which tests/bootstrap.php loads before OpenRegister in the booted run.
+	 * OpenRegister's real MoveAddress then types its register against that stub, so the double must be one.
+	 */
+	class EntryTypeStubRegister extends \OCA\OpenRegister\Db\Register {
+
+		/**
+		 * Constructor.
+		 *
+		 * @param int             $id      The id.
+		 * @param array<int, int> $schemas The schema ids.
+		 */
+		public function __construct(private int $id, private array $schemas) {
+			parent::__construct(data: ['id' => $id, 'schemas' => $schemas]);
+		}//end __construct()
+
+		/**
+		 * The id.
+		 *
+		 * @return integer
+		 */
+		public function getId(): int {
+			return $this->id;
+		}//end getId()
+
+		/**
+		 * The schema ids.
+		 *
+		 * @return array<int, int>
+		 */
+		public function getSchemas(): array {
+			return $this->schemas;
+		}//end getSchemas()
+	}//end class
+}//end if
 
 /**
  * OpenRegister's PermissionHandlerInterface.
@@ -321,6 +443,23 @@ class EntryTypeServiceTest extends TestCase {
 	 */
 	private bool $objectsResolvable = true;
 
+	/**
+	 * The register double where OpenRegister's real Register is not a Nextcloud entity:
+	 * a subclass of the tests/Stubs Register when that stub is the loaded class, else a plain fake.
+	 *
+	 * @param int             $id      The id.
+	 * @param array<int, int> $schemas The schema ids.
+	 *
+	 * @return object The register.
+	 */
+	private function fallbackRegister(int $id, array $schemas): object {
+		if (class_exists(EntryTypeStubRegister::class) === true) {
+			return new EntryTypeStubRegister(id: $id, schemas: $schemas);
+		}
+
+		return new EntryTypeFakeRegister(schemas: $schemas);
+	}//end fallbackRegister()
+
 	protected function setUp(): void {
 		$moduleRef = ['type' => 'object', '$ref' => '#/components/schemas/module'];
 		$this->schemas = new EntryTypeFakeMapper(
@@ -373,7 +512,7 @@ class EntryTypeServiceTest extends TestCase {
 				10 => OpenRegisterEntityDouble::real(
 					class: 'OCA\\OpenRegister\\Db\\Register',
 					values: ['id' => 10, 'schemas' => [1, 2, 3, 4, 5]],
-					fallback: new EntryTypeFakeRegister(schemas: [1, 2, 3, 4, 5])
+					fallback: $this->fallbackRegister(id: 10, schemas: [1, 2, 3, 4, 5])
 				),
 			]
 		);

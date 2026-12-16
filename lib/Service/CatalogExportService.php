@@ -260,7 +260,7 @@ class CatalogExportService implements CatalogExportServiceInterface {
 		$query['@self'] = ['register' => $registerId, 'schema' => $schemaId];
 		$objectService  = $this->objectService();
 		$result         = $objectService->searchObjectsPaginated(
-			...SearchSelection::fromQuery(service: $objectService, method: 'searchObjectsPaginated', query: $query)
+			...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjectsPaginated', query: $query)
 		);
 
 		$objects = [];

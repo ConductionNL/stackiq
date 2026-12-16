@@ -342,7 +342,7 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->objectService->method('find')->willReturn($this->contactPerson($data));
 		$this->guard->method('allows')->willReturn(true);
 		$resolver = $this->createMock(\OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface::class);
-		$resolver->expects($this->once())->method('of')->with($data)->willReturn('current@example.org');
+		$resolver->expects($this->once())->method('forContact')->with($data)->willReturn('current@example.org');
 		$this->handler->expects($this->once())->method('validateEmailForUsername')->with('current@example.org')
 			->willReturn('Address in use');
 		$this->handler->expects($this->never())->method('createUserAccount');

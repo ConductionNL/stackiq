@@ -169,9 +169,11 @@ export function isReviewerVerified(record) {
 	if (!record || typeof record !== 'object') {
 		return false
 	}
-	return hasEvidence(record)
+	return (
+		hasEvidence(record)
 		&& typeof record.verifiedBy === 'string'
 		&& record.verifiedBy.trim() !== ''
+	)
 }
 
 /**
@@ -568,7 +570,12 @@ export function buildOrganisationCoverage({
  */
 export function countCellStates(matrix) {
 	const counts = { verified: 0, claimed: 0, notMet: 0, none: 0 }
-	const key = { [CELL.VERIFIED]: 'verified', [CELL.CLAIMED]: 'claimed', [CELL.NOT_MET]: 'notMet', [CELL.NONE]: 'none' }
+	const key = {
+		[CELL.VERIFIED]: 'verified',
+		[CELL.CLAIMED]: 'claimed',
+		[CELL.NOT_MET]: 'notMet',
+		[CELL.NONE]: 'none',
+	}
 	for (const row of matrix?.rows || []) {
 		for (const cell of Object.values(row.cells || {})) {
 			counts[key[cell.state] ?? 'none']++

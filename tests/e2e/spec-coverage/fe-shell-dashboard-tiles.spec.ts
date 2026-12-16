@@ -49,7 +49,9 @@ async function tileValue(page: Page, label: string): Promise<number> {
 }
 
 // @e2e fe-shell-navigation::an-information-manager-opens-the-dashboard
-test('the dashboard tiles read the number of organisations and applications in the catalogue', async ({ page }) => {
+test('the dashboard tiles read the number of organisations and applications in the catalogue', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/')
 	const orgsBefore = await tileValue(page, 'Organisaties')
 	const modulesBefore = await tileValue(page, 'Modules')
@@ -60,8 +62,12 @@ test('the dashboard tiles read the number of organisations and applications in t
 		status: 'Active',
 		contactsUid: `${RUN_ID}-tile`,
 	})
-	await createObject(ctx, config.register, config.module_schema, { name: `Tile app one ${RUN_ID}` })
-	await createObject(ctx, config.register, config.module_schema, { name: `Tile app two ${RUN_ID}` })
+	await createObject(ctx, config.register, config.module_schema, {
+		name: `Tile app one ${RUN_ID}`,
+	})
+	await createObject(ctx, config.register, config.module_schema, {
+		name: `Tile app two ${RUN_ID}`,
+	})
 
 	await gotoAppRoute(page, '/')
 	expect(await tileValue(page, 'Organisaties')).toBe(orgsBefore + 1)

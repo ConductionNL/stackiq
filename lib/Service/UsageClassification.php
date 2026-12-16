@@ -54,7 +54,7 @@ final class UsageClassification {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-002-the-overall-bbn-level-shall-be-the-highest-of-the-three-aspects-on-every-save
 	 */
-	public static function derivedLevel(array $usage): ?string {
+	public function derivedLevel(array $usage): ?string {
 		$highest = -1;
 		foreach (self::ASPECTS as $aspect) {
 			$rank = array_search(($usage[$aspect] ?? null), self::LEVELS, true);
@@ -81,15 +81,15 @@ final class UsageClassification {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-002-the-overall-bbn-level-shall-be-the-highest-of-the-three-aspects-on-every-save
 	 */
-	public static function patch(array $usage, array $previous, array $stamp): array {
+	public function patch(array $usage, array $previous, array $stamp): array {
 		$patch   = [];
-		$derived = self::derivedLevel(usage: $usage);
+		$derived = $this->derivedLevel(usage: $usage);
 		if (($usage['bbnLevel'] ?? null) !== $derived) {
 			$patch['bbnLevel'] = $derived;
 		}
 
 		foreach (self::ASPECTS as $aspect) {
-			if (self::value(raw: ($usage[$aspect] ?? null)) !== self::value(raw: ($previous[$aspect] ?? null))) {
+			if ($this->value(raw: ($usage[$aspect] ?? null)) !== $this->value(raw: ($previous[$aspect] ?? null))) {
 				$patch['classifiedAt'] = $stamp['classifiedAt'];
 				$patch['classifiedBy'] = $stamp['classifiedBy'];
 				break;
@@ -106,7 +106,7 @@ final class UsageClassification {
 	 *
 	 * @return mixed
 	 */
-	private static function value(mixed $raw): mixed {
+	private function value(mixed $raw): mixed {
 		if ($raw === '') {
 			return null;
 		}

@@ -160,13 +160,16 @@ export async function revealSection(page: Page, title: string): Promise<void> {
 	const heading = page.locator('main').getByText(title, { exact: true }).first()
 	await page.mouse.move(800, 450)
 	await expect
-		.poll(async () => {
-			if ((await heading.count()) > 0) {
-				return 1
-			}
-			await page.mouse.wheel(0, 800)
-			return 0
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				if ((await heading.count()) > 0) {
+					return 1
+				}
+				await page.mouse.wheel(0, 800)
+				return 0
+			},
+			{ timeout: 30000 },
+		)
 		.toBe(1)
 	await heading.scrollIntoViewIfNeeded()
 }

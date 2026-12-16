@@ -77,13 +77,18 @@ describe('settings store ArchiMate import', () => {
 			statistics: null,
 		})
 		expect(store.statusPollingInterval).not.toBeNull()
-		expect(toasts).toEqual([['success', 'ArchiMate import started - monitoring progress...']])
+		expect(toasts).toEqual([
+			['success', 'ArchiMate import started - monitoring progress...'],
+		])
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 		const [url, options] = fetchMock.mock.calls[0]
 		expect(url).toBe('/index.php/apps/stackiq/api/archimate/import')
 		expect(options.method).toBe('POST')
-		expect(options.headers).toEqual({ requesttoken: 'tok', 'X-Requested-With': 'XMLHttpRequest' })
+		expect(options.headers).toEqual({
+			requesttoken: 'tok',
+			'X-Requested-With': 'XMLHttpRequest',
+		})
 		expect(options.body.get('archiMateFile').name).toBe('model.xml')
 		expect(options.body.get('updateExisting')).toBe('true')
 		expect(options.body.get('deleteOrphaned')).toBe('false')
@@ -118,7 +123,9 @@ describe('settings store ArchiMate import', () => {
 
 	it('marks the import failed on a network error but not on an abort', async () => {
 		store.selectedFile = new File(['x'], 'a.xml')
-		fetchMock.mockRejectedValueOnce(Object.assign(new Error('offline'), { name: 'TypeError' }))
+		fetchMock.mockRejectedValueOnce(
+			Object.assign(new Error('offline'), { name: 'TypeError' }),
+		)
 
 		store.importArchiMateFile()
 		await flush()
@@ -128,13 +135,17 @@ describe('settings store ArchiMate import', () => {
 		expect(toasts.at(-1)).toEqual(['error', 'Import failed: offline'])
 
 		toasts.length = 0
-		fetchMock.mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+		fetchMock.mockRejectedValueOnce(
+			Object.assign(new Error('aborted'), { name: 'AbortError' }),
+		)
 
 		store.importArchiMateFile()
 		await flush()
 
 		expect(store.isImportRunning).toBe(true)
-		expect(toasts).toEqual([['success', 'ArchiMate import started - monitoring progress...']])
+		expect(toasts).toEqual([
+			['success', 'ArchiMate import started - monitoring progress...'],
+		])
 	})
 
 	it('polls the status after half a second and then every five seconds until idle', async () => {
@@ -149,7 +160,9 @@ describe('settings store ArchiMate import', () => {
 
 		await vi.advanceTimersByTimeAsync(500)
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(fetchMock.mock.calls[0][0]).toBe('/index.php/apps/stackiq/api/archimate/status')
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			'/index.php/apps/stackiq/api/archimate/status',
+		)
 		expect(store.isImportRunning).toBe(true)
 
 		await vi.advanceTimersByTimeAsync(4500)
@@ -157,7 +170,10 @@ describe('settings store ArchiMate import', () => {
 
 		fetchMock.mockResolvedValue({
 			ok: true,
-			json: async () => ({ success: true, status: { import: { status: 'completed' }, export: {} } }),
+			json: async () => ({
+				success: true,
+				status: { import: { status: 'completed' }, export: {} },
+			}),
 		})
 		await vi.advanceTimersByTimeAsync(5000)
 		expect(fetchMock).toHaveBeenCalledTimes(3)
@@ -169,7 +185,10 @@ describe('settings store ArchiMate import', () => {
 	})
 
 	it('restarting the polling replaces the previous interval', async () => {
-		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: false }) })
+		fetchMock.mockResolvedValue({
+			ok: true,
+			json: async () => ({ success: false }),
+		})
 
 		store.startStatusPolling()
 		const first = store.statusPollingInterval
@@ -234,7 +253,9 @@ describe('settings store register changes and setting updaters', () => {
 	})
 
 	it('saves email settings through the configuration save', async () => {
-		const save = vi.spyOn(store, 'saveConfiguration').mockResolvedValue(undefined)
+		const save = vi
+			.spyOn(store, 'saveConfiguration')
+			.mockResolvedValue(undefined)
 
 		await store.saveEmailSettings()
 		expect(save).toHaveBeenCalledTimes(1)
@@ -242,7 +263,10 @@ describe('settings store register changes and setting updaters', () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 		save.mockRejectedValueOnce(new Error('denied'))
 		await expect(store.saveEmailSettings()).rejects.toThrow('denied')
-		expect(consoleError).toHaveBeenCalledWith('Failed to save email settings:', expect.any(Error))
+		expect(consoleError).toHaveBeenCalledWith(
+			'Failed to save email settings:',
+			expect.any(Error),
+		)
 		consoleError.mockRestore()
 	})
 })

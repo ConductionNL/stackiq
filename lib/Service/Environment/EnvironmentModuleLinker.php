@@ -32,7 +32,7 @@ class EnvironmentModuleLinker {
 	 *
 	 * @return array<int, mixed> The apps.
 	 */
-	public static function link(array $apps, array $modulesByAppId): array {
+	public function link(array $apps, array $modulesByAppId): array {
 		foreach ($apps as $index => $app) {
 			if (is_array($app) === false || is_string($app['appId'] ?? null) === false) {
 				continue;

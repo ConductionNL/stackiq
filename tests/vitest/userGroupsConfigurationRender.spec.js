@@ -23,7 +23,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = vi.hoisted(() => ({ settingsStore: null }))
 vi.mock('../../src/store/store.js', () => store)
 
-const { default: UserGroupsConfiguration } = await import('../../src/views/settings/sections/UserGroupsConfiguration.vue')
+const { default: UserGroupsConfiguration } =
+	await import('../../src/views/settings/sections/UserGroupsConfiguration.vue')
 
 /**
  * Mount the section over a store holding these groups.
@@ -48,7 +49,8 @@ async function mountSection(groups) {
 						return h('input', {
 							class: 'group-input',
 							value: this.modelValue,
-							onInput: (e) => this.$emit('update:modelValue', e.target.value),
+							onInput: (e) =>
+								this.$emit('update:modelValue', e.target.value),
 						})
 					},
 				},
@@ -66,7 +68,12 @@ async function mountSection(groups) {
  * @param {number} panel The panel index: 0 generic, 1 organisation admin, 2 super user.
  * @return {string[]} The values.
  */
-const values = (wrapper, panel) => wrapper.findAll('.tab-panel')[panel].findAll('.group-input').map((i) => i.element.value)
+function values(wrapper, panel) {
+	return wrapper
+		.findAll('.tab-panel')
+		[panel].findAll('.group-input')
+		.map((i) => i.element.value)
+}
 
 /**
  * The button in a panel whose text is exactly this.
@@ -76,7 +83,12 @@ const values = (wrapper, panel) => wrapper.findAll('.tab-panel')[panel].findAll(
  * @param {string} text The button text.
  * @return {object} The button.
  */
-const button = (wrapper, panel, text) => wrapper.findAll('.tab-panel')[panel].findAll('button').find((b) => b.text() === text)
+function button(wrapper, panel, text) {
+	return wrapper
+		.findAll('.tab-panel')
+		[panel].findAll('button')
+		.find((b) => b.text() === text)
+}
 
 beforeEach(() => {
 	toasts.length = 0
@@ -99,7 +111,11 @@ describe('UserGroupsConfiguration rendering', () => {
 	})
 
 	it('says the groups were reloaded only when Refresh is pressed', async () => {
-		const wrapper = await mountSection({ genericUserGroups: [], organizationAdminGroups: [], superUserGroups: null })
+		const wrapper = await mountSection({
+			genericUserGroups: [],
+			organizationAdminGroups: [],
+			superUserGroups: null,
+		})
 		expect(toasts).toEqual([])
 		wrapper.findComponent({ name: 'AlwaysVisibleSection' }).vm.$emit('refresh')
 		await flushPromises()
@@ -107,10 +123,17 @@ describe('UserGroupsConfiguration rendering', () => {
 	})
 
 	it('describes each generic group, known or custom', async () => {
-		const wrapper = await mountSection({ genericUserGroups: ['maintainer', 'team-x'] })
+		const wrapper = await mountSection({
+			genericUserGroups: ['maintainer', 'team-x'],
+		})
 
-		const items = wrapper.findAll('.default-groups-info li').map((li) => li.text())
-		expect(items).toEqual(['maintainer - Administrator role', 'team-x - Custom user group'])
+		const items = wrapper
+			.findAll('.default-groups-info li')
+			.map((li) => li.text())
+		expect(items).toEqual([
+			'maintainer - Administrator role',
+			'team-x - Custom user group',
+		])
 	})
 
 	it('adds, renames and removes generic groups through the rendered controls', async () => {
@@ -119,41 +142,74 @@ describe('UserGroupsConfiguration rendering', () => {
 		await button(wrapper, 0, 'Add Group').trigger('click')
 		expect(values(wrapper, 0)).toEqual(['gebruiker', ''])
 
-		await wrapper.findAll('.tab-panel')[0].findAll('.group-input')[1].setValue('beheer')
-		expect(store.settingsStore.genericUserGroups).toEqual(['gebruiker', 'beheer'])
+		await wrapper
+			.findAll('.tab-panel')[0]
+			.findAll('.group-input')[1]
+			.setValue('beheer')
+		expect(store.settingsStore.genericUserGroups).toEqual([
+			'gebruiker',
+			'beheer',
+		])
 
-		await wrapper.findAll('.tab-panel')[0].findAll('.group-item button')[0].trigger('click')
+		await wrapper
+			.findAll('.tab-panel')[0]
+			.findAll('.group-item button')[0]
+			.trigger('click')
 		expect(store.settingsStore.genericUserGroups).toEqual(['beheer'])
 		expect(values(wrapper, 0)).toEqual(['beheer'])
 	})
 
 	it('adds, renames and removes organisation admin and super user groups', async () => {
-		const wrapper = await mountSection({ organizationAdminGroups: ['a'], superUserGroups: ['s'] })
+		const wrapper = await mountSection({
+			organizationAdminGroups: ['a'],
+			superUserGroups: ['s'],
+		})
 
 		await button(wrapper, 1, 'Add Organization Admin Group').trigger('click')
-		await wrapper.findAll('.tab-panel')[1].findAll('.group-input')[1].setValue('b')
+		await wrapper
+			.findAll('.tab-panel')[1]
+			.findAll('.group-input')[1]
+			.setValue('b')
 		await button(wrapper, 2, 'Add Super User Group').trigger('click')
-		await wrapper.findAll('.tab-panel')[2].findAll('.group-input')[1].setValue('t')
+		await wrapper
+			.findAll('.tab-panel')[2]
+			.findAll('.group-input')[1]
+			.setValue('t')
 		expect(store.settingsStore.organizationAdminGroups).toEqual(['a', 'b'])
 		expect(store.settingsStore.superUserGroups).toEqual(['s', 't'])
 
-		await wrapper.findAll('.tab-panel')[1].findAll('.group-item button')[0].trigger('click')
-		await wrapper.findAll('.tab-panel')[2].findAll('.group-item button')[1].trigger('click')
+		await wrapper
+			.findAll('.tab-panel')[1]
+			.findAll('.group-item button')[0]
+			.trigger('click')
+		await wrapper
+			.findAll('.tab-panel')[2]
+			.findAll('.group-item button')[1]
+			.trigger('click')
 		expect(store.settingsStore.organizationAdminGroups).toEqual(['b'])
 		expect(store.settingsStore.superUserGroups).toEqual(['s'])
 	})
 
 	it('shows only the active tab, and switches on a tab click', async () => {
 		const wrapper = await mountSection({ genericUserGroups: ['gebruiker'] })
-		const visible = () => wrapper.findAll('.tab-panel').map((p) => p.element.style.display !== 'none')
+		const visible = () =>
+			wrapper
+				.findAll('.tab-panel')
+				.map((p) => p.element.style.display !== 'none')
 
 		expect(visible()).toEqual([true, false, false, false])
 
-		await wrapper.findAll('.tab-button').find((b) => b.text() === 'Super User Groups').trigger('click')
+		await wrapper
+			.findAll('.tab-button')
+			.find((b) => b.text() === 'Super User Groups')
+			.trigger('click')
 
 		expect(visible()).toEqual([false, false, true, false])
 
-		await wrapper.findAll('.tab-button').find((b) => b.text() === 'Role mapping').trigger('click')
+		await wrapper
+			.findAll('.tab-button')
+			.find((b) => b.text() === 'Role mapping')
+			.trigger('click')
 
 		expect(visible()).toEqual([false, false, false, true])
 	})
@@ -168,14 +224,25 @@ describe('UserGroupsConfiguration rendering', () => {
 			superUserGroupsSaveResult: { success: false, error: 'Denied' },
 		})
 
-		expect(wrapper.findAll('.validation-errors li').map((li) => li.text())).toEqual(['Duplicate group', 'Empty name'])
+		expect(
+			wrapper.findAll('.validation-errors li').map((li) => li.text()),
+		).toEqual(['Duplicate group', 'Empty name'])
 		const saves = wrapper.findAll('.save-results').map((s) => s.text())
-		expect(saves).toEqual(['Disk full', 'Organization admin groups saved successfully!', 'Denied'])
+		expect(saves).toEqual([
+			'Disk full',
+			'Organization admin groups saved successfully!',
+			'Denied',
+		])
 
-		await wrapper.setData({ groupsSaveResult: { success: true }, groupValidation: { errors: [] } })
+		await wrapper.setData({
+			groupsSaveResult: { success: true },
+			groupValidation: { errors: [] },
+		})
 
 		expect(wrapper.find('.validation-errors').exists()).toBe(false)
-		expect(wrapper.findAll('.save-results')[0].text()).toBe('Groups saved successfully!')
+		expect(wrapper.findAll('.save-results')[0].text()).toBe(
+			'Groups saved successfully!',
+		)
 	})
 
 	it('falls back to a generic message for a failed save without an error', async () => {

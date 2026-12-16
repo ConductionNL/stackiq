@@ -104,8 +104,9 @@ import { navigationStore, objectStore } from '../store/store.js'
  * @spec openspec/specs/fe-shell-navigation/spec.md
  */
 function catalogueRegister() {
-	const loaded = (objectStore.settings?.availableRegisters || [])
-		.find((register) => register.slug === 'stackiq')
+	const loaded = (objectStore.settings?.availableRegisters || []).find(
+		(register) => register.slug === 'stackiq',
+	)
 	if (loaded) {
 		return loaded
 	}
@@ -175,7 +176,8 @@ export default {
 				const collection = objectStore.getCollection(schema.slug)
 				const count = collection?.results?.length || 0
 				const pagination = objectStore.getPagination(schema.slug)
-				const total = this.counts[schema.slug] ?? (pagination?.total || count)
+				const total =
+					this.counts[schema.slug] ?? (pagination?.total || count)
 
 				stats.push({
 					register: voorzieningenRegister.title,
@@ -292,7 +294,9 @@ export default {
 		 */
 		async loadCounts() {
 			const register = catalogueRegister()
-			const schemas = (register?.schemas || []).filter((schema) => schema?.id && schema?.slug)
+			const schemas = (register?.schemas || []).filter(
+				(schema) => schema?.id && schema?.slug,
+			)
 			if (!register?.id || schemas.length === 0) {
 				return false
 			}
@@ -300,7 +304,12 @@ export default {
 			try {
 				const { data } = await axios.post(
 					generateUrl('/apps/openregister/api/objects/counts'),
-					{ counts: schemas.map((schema) => ({ register: register.id, schema: schema.id })) },
+					{
+						counts: schemas.map((schema) => ({
+							register: register.id,
+							schema: schema.id,
+						})),
+					},
 				)
 				const results = Array.isArray(data?.results) ? data.results : []
 				const counts = {}
@@ -313,7 +322,10 @@ export default {
 				this.counts = counts
 				return true
 			} catch (error) {
-				console.warn('Failed to load the object counts, reading each type instead:', error)
+				console.warn(
+					'Failed to load the object counts, reading each type instead:',
+					error,
+				)
 				return false
 			}
 		},

@@ -19,18 +19,40 @@
 			<NcNoteCard v-else-if="error" type="error">
 				{{ t('stackiq', 'The participants could not be loaded.') }}
 			</NcNoteCard>
-			<p v-else-if="participants.length === 0" class="usage-participants__empty">
-				{{ t('stackiq', 'This application in use is not shared with other organisations') }}
+			<p
+				v-else-if="participants.length === 0"
+				class="usage-participants__empty">
+				{{
+					t(
+						'stackiq',
+						'This application in use is not shared with other organisations',
+					)
+				}}
 			</p>
 			<template v-else>
-				<p class="usage-participants__owner" data-testid="usage-participants-owner">
-					{{ n('stackiq', 'Run by {owner} for {count} organisation', 'Run by {owner} for {count} organisations', count, { owner: ownerLabel, count: count }) }}
+				<p
+					class="usage-participants__owner"
+					data-testid="usage-participants-owner">
+					{{
+						n(
+							'stackiq',
+							'Run by {owner} for {count} organisation',
+							'Run by {owner} for {count} organisations',
+							count,
+							{ owner: ownerLabel, count: count },
+						)
+					}}
 				</p>
 				<NcNoteCard
 					v-if="readOnly"
 					type="info"
 					data-testid="usage-participants-read-only">
-					{{ t('stackiq', 'Your organisation takes part in this application in use. Only the owner can change it.') }}
+					{{
+						t(
+							'stackiq',
+							'Your organisation takes part in this application in use. Only the owner can change it.',
+						)
+					}}
 				</NcNoteCard>
 				<table class="usage-participants__table">
 					<thead>
@@ -40,13 +62,26 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="participant in participants" :key="participant.id" data-testid="usage-participant">
+						<tr
+							v-for="participant in participants"
+							:key="participant.id"
+							data-testid="usage-participant">
 							<td>
-								<router-link :to="{ name: 'OrganisatieDetail', params: { id: participant.id } }">
+								<router-link
+									:to="{
+										name: 'OrganisatieDetail',
+										params: { id: participant.id },
+									}">
 									{{ nameOf(participant) }}
 								</router-link>
 							</td>
-							<td>{{ participant.since ? formatDate(participant.since) : t('stackiq', 'Not recorded') }}</td>
+							<td>
+								{{
+									participant.since
+										? formatDate(participant.since)
+										: t('stackiq', 'Not recorded')
+								}}
+							</td>
 						</tr>
 					</tbody>
 				</table>
@@ -61,7 +96,12 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
 import { ensureObjectTypeForRead } from '../../utils/objectTypes.js'
-import { participantsOf, relationId, relationName, sharedSummary } from '../../utils/sharedUsage.js'
+import {
+	participantsOf,
+	relationId,
+	relationName,
+	sharedSummary,
+} from '../../utils/sharedUsage.js'
 
 /**
  * The Participants card of an application in use: the organisation that runs
@@ -121,7 +161,12 @@ export default {
 		 */
 		ownerLabel() {
 			const owner = relationId(this.usage?.consumer)
-			return relationName(this.usage?.consumer) || this.names[owner] || owner || t('stackiq', 'an unknown organisation')
+			return (
+				relationName(this.usage?.consumer)
+				|| this.names[owner]
+				|| owner
+				|| t('stackiq', 'an unknown organisation')
+			)
 		},
 
 		/**
@@ -165,7 +210,9 @@ export default {
 			this.names = {}
 			try {
 				await ensureObjectTypeForRead('usage')
-				this.usage = await objectStore.fetchObject('usage', this.objectId, { extend: ['@self.can'] })
+				this.usage = await objectStore.fetchObject('usage', this.objectId, {
+					extend: ['@self.can'],
+				})
 			} catch {
 				this.error = true
 				this.usage = null
@@ -183,7 +230,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 		 */
 		async loadNames() {
-			const wanted = this.participants.filter((p) => p.name === '').map((p) => p.id)
+			const wanted = this.participants
+				.filter((p) => p.name === '')
+				.map((p) => p.id)
 			const owner = relationId(this.usage?.consumer)
 			if (owner !== '' && relationName(this.usage?.consumer) === '') {
 				wanted.push(owner)
@@ -193,16 +242,21 @@ export default {
 			}
 			await ensureObjectTypeForRead('organization')
 			const names = {}
-			await Promise.all([...new Set(wanted)].map(async (id) => {
-				try {
-					const organisation = await objectStore.fetchObject('organization', id)
-					if (typeof organisation?.name === 'string') {
-						names[id] = organisation.name
+			await Promise.all(
+				[...new Set(wanted)].map(async (id) => {
+					try {
+						const organisation = await objectStore.fetchObject(
+							'organization',
+							id,
+						)
+						if (typeof organisation?.name === 'string') {
+							names[id] = organisation.name
+						}
+					} catch {
+						// Not readable: the uuid stays.
 					}
-				} catch {
-					// Not readable: the uuid stays.
-				}
-			}))
+				}),
+			)
 			this.names = names
 		},
 
@@ -236,7 +290,8 @@ export default {
 
 .usage-participants__table th,
 .usage-participants__table td {
-	padding: var(--default-grid-baseline, 4px) calc(2 * var(--default-grid-baseline, 4px));
+	padding: var(--default-grid-baseline, 4px)
+		calc(2 * var(--default-grid-baseline, 4px));
 	text-align: start;
 	border-bottom: 1px solid var(--color-border);
 }

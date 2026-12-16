@@ -22,9 +22,13 @@ vi.mock('../../src/utils/objectTypes.js', () => ({ ensureObjectType: vi.fn() }))
 vi.mock('@conduction/nextcloud-vue', () => ({
 	CnGraphCanvas: {
 		name: 'CnGraphCanvas',
-		props: { nodes: { type: Array, default: () => [] }, edges: { type: Array, default: () => [] } },
+		props: {
+			nodes: { type: Array, default: () => [] },
+			edges: { type: Array, default: () => [] },
+		},
 		emits: ['edge-select'],
-		template: '<div class="canvas"><span v-for="node in nodes" :key="node.id" class="node">{{ node.data.label }}</span></div>',
+		template:
+			'<div class="canvas"><span v-for="node in nodes" :key="node.id" class="node">{{ node.data.label }}</span></div>',
 	},
 }))
 vi.mock('@nextcloud/vue', () => ({
@@ -32,7 +36,15 @@ vi.mock('@nextcloud/vue', () => ({
 	NcLoadingIcon: { template: '<span />' },
 }))
 
-const ROWS = [{ id: 'c-1', type: 'api', dataExchangeDirection: 'AtoB', moduleA: 'm-zaak', moduleB: 'm-dms' }]
+const ROWS = [
+	{
+		id: 'c-1',
+		type: 'api',
+		dataExchangeDirection: 'AtoB',
+		moduleA: 'm-zaak',
+		moduleB: 'm-dms',
+	},
+]
 
 describe('ConnectionsDiagram', () => {
 	it('names the applications, and a line opens its connection', async () => {
@@ -43,10 +55,20 @@ describe('ConnectionsDiagram', () => {
 		const wrapper = mount(ConnectionsDiagram, { props: { rows: ROWS } })
 		await flushPromises()
 
-		expect(objectStore.fetchCollectionForOptions).toHaveBeenCalledWith('module', { _ids: ['m-zaak', 'm-dms'], _limit: 2 })
-		expect(wrapper.findAll('.node').map((node) => node.text()).sort()).toEqual(['DMS', 'Zaaksysteem'])
+		expect(objectStore.fetchCollectionForOptions).toHaveBeenCalledWith(
+			'module',
+			{ _ids: ['m-zaak', 'm-dms'], _limit: 2 },
+		)
+		expect(
+			wrapper
+				.findAll('.node')
+				.map((node) => node.text())
+				.sort(),
+		).toEqual(['DMS', 'Zaaksysteem'])
 
-		wrapper.findComponent({ name: 'CnGraphCanvas' }).vm.$emit('edge-select', { edge: { id: 'c-1' } })
+		wrapper
+			.findComponent({ name: 'CnGraphCanvas' })
+			.vm.$emit('edge-select', { edge: { id: 'c-1' } })
 		expect(wrapper.emitted('rowClick')[0][0]).toEqual(ROWS[0])
 	})
 

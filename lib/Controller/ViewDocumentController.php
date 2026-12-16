@@ -83,6 +83,8 @@ class ViewDocumentController extends Controller {
 	 * @return JSONResponse 201 with the Files path, file id and name; 400 for another format, 401 without a user,
 	 *                      404 when the view is not there for the caller, 502 when filinq refuses, 503 without filinq's contract.
 	 *
+	 * @no-admin-idor-exempt The view is read through ViewService::findStoredView() with OpenRegister's RBAC on, so a view the
+	 *      caller cannot read is a 404, and the document is made for the caller's own user id.
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-002-stackiq-shall-ask-filinq-for-a-word-document-or-a-powerpoint-slide-that-holds-the-view
 	 */
 	#[NoAdminRequired]

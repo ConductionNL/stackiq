@@ -36,9 +36,19 @@
 			v-if="transportUnset"
 			type="warning"
 			data-testid="email-transport-warning">
-			<p>{{ t('stackiq', 'No mail transport is set, so registration, activation and account mails are not sent.') }}</p>
+			<p>
+				{{
+					t(
+						'stackiq',
+						'No mail transport is set, so registration, activation and account mails are not sent.',
+					)
+				}}
+			</p>
 			<!-- On the Access tab (templates only) the transport lives on the General tab. -->
-			<a v-if="part === 'templates'" href="#general" data-testid="email-transport-link">
+			<a
+				v-if="part === 'templates'"
+				href="#general"
+				data-testid="email-transport-link">
 				{{ t('stackiq', 'Set up the mail transport') }}
 			</a>
 			<NcButton v-else variant="tertiary" @click="activeTab = 'settings'">
@@ -52,7 +62,10 @@
 			:is="part === 'templates' ? 'div' : 'StandardTabs'"
 			v-bind="part === 'templates' ? {} : { tabs: subTabs, activeTab }"
 			@update:activeTab="activeTab = $event">
-			<div v-if="showsTransport" v-show="activeTab === 'settings'" class="tab-panel">
+			<div
+				v-if="showsTransport"
+				v-show="activeTab === 'settings'"
+				class="tab-panel">
 				<div class="email-settings-section">
 					<h3>Email Settings</h3>
 					<p>
@@ -125,9 +138,9 @@
 								emailSettings.portalSignInPortal = $event
 							" />
 						<p class="setting-description">
-							The Portaliq portal new contacts sign in to. The account mails
-							link to it and new contacts get an account there. Leave empty
-							to link to the Nextcloud login page.
+							The Portaliq portal new contacts sign in to. The account
+							mails link to it and new contacts get an account there.
+							Leave empty to link to the Nextcloud login page.
 						</p>
 					</div>
 
@@ -245,7 +258,10 @@
 				</div>
 			</div>
 
-			<div v-if="showsTransport" v-show="activeTab === 'email-types'" class="tab-panel">
+			<div
+				v-if="showsTransport"
+				v-show="activeTab === 'email-types'"
+				class="tab-panel">
 				<div class="email-types-section">
 					<h3>Email Types</h3>
 					<p>Configure which types of emails are automatically sent</p>
@@ -300,7 +316,10 @@
 				</div>
 			</div>
 
-			<div v-if="showsTransport" v-show="activeTab === 'testing'" class="tab-panel">
+			<div
+				v-if="showsTransport"
+				v-show="activeTab === 'testing'"
+				class="tab-panel">
 				<div class="email-testing-section">
 					<h3>Email Testing</h3>
 					<p>
@@ -382,7 +401,12 @@
 						{{ t('stackiq', 'Email templates') }}
 					</h3>
 					<p>
-						{{ t('stackiq', 'The mails for registration, activation, new accounts and password reset.') }}
+						{{
+							t(
+								'stackiq',
+								'The mails for registration, activation, new accounts and password reset.',
+							)
+						}}
 					</p>
 
 					<div class="template-tabs">
@@ -405,7 +429,9 @@
 								<h4>{{ getActiveTemplateName() }}</h4>
 								<p>{{ getActiveTemplateDescription() }}</p>
 								<div class="available-variables">
-									<h5>{{ t('stackiq', 'Available variables') }}</h5>
+									<h5>
+										{{ t('stackiq', 'Available variables') }}
+									</h5>
 									<div class="variables-list">
 										<!-- A real button rather than a clickable span: this inserts a
 										     template variable into the editor, so it is a control, and
@@ -429,7 +455,9 @@
 
 							<NcTextArea
 								:modelValue="getActiveTemplateContent()"
-								:placeholder="t('stackiq', 'Enter the template text here…')"
+								:placeholder="
+									t('stackiq', 'Enter the template text here…')
+								"
 								:label="t('stackiq', 'Template text')"
 								rows="15"
 								@update:modelValue="updateTemplateContent($event)" />
@@ -619,7 +647,11 @@ import AlwaysVisibleSection from '../../../components/AlwaysVisibleSection.vue'
 // Bootstrap Vue components for tabs
 import StandardTabs from '../../../components/StandardTabs.vue'
 import { settingsStore } from '../../../store/store.js'
-import { isTransportUnset, messageOf, templateUrl } from '../../../utils/emailTemplates.js'
+import {
+	isTransportUnset,
+	messageOf,
+	templateUrl,
+} from '../../../utils/emailTemplates.js'
 
 /**
  * The section's initial flags, fields and results.
@@ -648,10 +680,16 @@ function availableTemplateDefinitions() {
 		{
 			key: 'organization_registration',
 			name: t('stackiq', 'Registration'),
-			description: t('stackiq', 'Email sent when a new organisation is registered'),
+			description: t(
+				'stackiq',
+				'Email sent when a new organisation is registered',
+			),
 			variables: {
 				'organization.name': t('stackiq', 'Name of the organisation'),
-				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'organization.email': t(
+					'stackiq',
+					'Contact email of the organisation',
+				),
 				'organization.website': t('stackiq', 'Website of the organisation'),
 				'user.name': t('stackiq', 'Name of the registering user'),
 				'user.email': t('stackiq', 'Email of the registering user'),
@@ -661,10 +699,16 @@ function availableTemplateDefinitions() {
 		{
 			key: 'organization_activation',
 			name: t('stackiq', 'Activation'),
-			description: t('stackiq', 'Email sent when an organisation is activated'),
+			description: t(
+				'stackiq',
+				'Email sent when an organisation is activated',
+			),
 			variables: {
 				'organization.name': t('stackiq', 'Name of the organisation'),
-				'organization.email': t('stackiq', 'Contact email of the organisation'),
+				'organization.email': t(
+					'stackiq',
+					'Contact email of the organisation',
+				),
 				'user.name': t('stackiq', 'Name of the contact person'),
 				'user.email': t('stackiq', 'Email of the contact person'),
 				login_url: t('stackiq', 'Address to log in'),
@@ -673,20 +717,29 @@ function availableTemplateDefinitions() {
 		{
 			key: 'user_creation',
 			name: t('stackiq', 'New account'),
-			description: t('stackiq', 'Email sent when a new user account is created'),
+			description: t(
+				'stackiq',
+				'Email sent when a new user account is created',
+			),
 			variables: {
 				'user.name': t('stackiq', 'Name of the new user'),
 				'user.email': t('stackiq', 'Email of the new user'),
 				'user.username': t('stackiq', 'Username of the new account'),
-				'organization.name': t('stackiq', 'Name of the user\'s organisation'),
+				'organization.name': t('stackiq', "Name of the user's organisation"),
 				login_url: t('stackiq', 'Address to log in'),
-				password_reset_url: t('stackiq', 'Address to set the first password'),
+				password_reset_url: t(
+					'stackiq',
+					'Address to set the first password',
+				),
 			},
 		},
 		{
 			key: 'password_reset',
 			name: t('stackiq', 'Forgotten password'),
-			description: t('stackiq', 'Email sent when someone asks to reset their password'),
+			description: t(
+				'stackiq',
+				'Email sent when someone asks to reset their password',
+			),
 			variables: {
 				'user.name': t('stackiq', 'Name of the user'),
 				'user.email': t('stackiq', 'Email of the user'),
@@ -740,7 +793,9 @@ export default {
 	data() {
 		return {
 			...INITIAL_STATE,
-			activeTab: this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
+			activeTab:
+				this.part === 'templates' ? 'templates' : INITIAL_STATE.activeTab,
+
 			availableTemplates: availableTemplateDefinitions(),
 
 			templates: {},
@@ -806,7 +861,9 @@ export default {
 				{ key: 'email-types', title: 'Email Types' },
 				{ key: 'testing', title: 'Testing' },
 			]
-			return this.showsTemplates ? [...tabs, { key: 'templates', title: 'Templates' }] : tabs
+			return this.showsTemplates
+				? [...tabs, { key: 'templates', title: 'Templates' }]
+				: tabs
 		},
 
 		/**
@@ -814,7 +871,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/specs/fe-settings-ui/spec.md#requirement-the-admin-page-is-one-shell-with-tabs
 		 */
 		sectionName() {
-			return this.part === 'templates' ? t('stackiq', 'Email templates') : 'Email Configuration'
+			return this.part === 'templates'
+				? t('stackiq', 'Email templates')
+				: 'Email Configuration'
 		},
 
 		/**
@@ -823,7 +882,10 @@ export default {
 		 */
 		sectionDescription() {
 			return this.part === 'templates'
-				? t('stackiq', 'The mails for registration, activation, new accounts and password reset.')
+				? t(
+						'stackiq',
+						'The mails for registration, activation, new accounts and password reset.',
+					)
 				: 'Configure email settings for notifications and user management'
 		},
 
@@ -1021,10 +1083,14 @@ export default {
 		async resetTemplate() {
 			this.templateSaveResult = null
 			try {
-				const { data } = await axios.get(templateUrl(this.activeTemplate) + '/default')
+				const { data } = await axios.get(
+					templateUrl(this.activeTemplate) + '/default',
+				)
 				this.updateTemplateContent(data?.template || '')
 			} catch (error) {
-				showError(messageOf(error, 'The default template could not be loaded.'))
+				showError(
+					messageOf(error, 'The default template could not be loaded.'),
+				)
 			}
 		},
 
@@ -1044,10 +1110,15 @@ export default {
 					template: this.getActiveTemplateContent(),
 				})
 				if (data?.success !== true) {
-					throw new Error(data?.message || 'The template could not be saved.')
+					throw new Error(
+						data?.message || 'The template could not be saved.',
+					)
 				}
 
-				this.templateSaveResult = { success: true, message: data.message || 'Template saved.' }
+				this.templateSaveResult = {
+					success: true,
+					message: data.message || 'Template saved.',
+				}
 				showSuccess(this.templateSaveResult.message)
 			} catch (error) {
 				const message = messageOf(error, 'The template could not be saved.')

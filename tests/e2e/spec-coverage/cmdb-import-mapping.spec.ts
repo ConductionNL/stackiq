@@ -41,7 +41,9 @@ async function gotoCmdbSection(page: Page) {
 	// From a blank page: a goto to the same URL and hash would not reload, and
 	// the section would keep the mapping (or the stub) it read before.
 	await page.goto('about:blank')
-	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#data', {
+		waitUntil: 'domcontentloaded',
+	})
 	const section = page.locator('[data-testid="cmdb-import"]')
 	await expect(section).toBeVisible({ timeout: 30000 })
 	if (await dismissFirstRunWizard(page)) {
@@ -91,7 +93,9 @@ test.describe('CMDB import mapping block', () => {
 			'Date columns',
 		]) {
 			await expect(
-				profile.locator('tr', { has: page.locator(`th:text-is("${label}")`) }),
+				profile.locator('tr', {
+					has: page.locator(`th:text-is("${label}")`),
+				}),
 				label,
 			).toHaveCount(1)
 		}
@@ -99,7 +103,9 @@ test.describe('CMDB import mapping block', () => {
 			await expect(profile).toContainText(sheet)
 		}
 		await expect(
-			profile.locator('tr', { has: page.locator('th:text-is("Match column")') }),
+			profile.locator('tr', {
+				has: page.locator('th:text-is("Match column")'),
+			}),
 		).toContainText('APPID')
 
 		for (const target of SHEET_PACKS) {
@@ -251,7 +257,9 @@ test.describe('CMDB import mapping block', () => {
 			})
 			await section.locator('[data-testid="cmdb-import-start"]').click()
 			const error = section.locator('[data-testid="cmdb-import-error"]')
-			await expect(error).toContainText('Unpacked, the workbook is larger than')
+			await expect(error).toContainText(
+				'Unpacked, the workbook is larger than',
+			)
 
 			// The information panel opens in a dialog from the section's header.
 			await page
@@ -270,14 +278,20 @@ test.describe('CMDB import mapping block', () => {
 		}
 
 		let texts = await readTexts()
-		await expect(texts.sheetsRead).toContainText('of the sheet "Archief" only the APPID column')
-		await expect(texts.missing).toContainText('when the sheet "Archief" lists it')
+		await expect(texts.sheetsRead).toContainText(
+			'of the sheet "Archief" only the APPID column',
+		)
+		await expect(texts.missing).toContainText(
+			'when the sheet "Archief" lists it',
+		)
 		await expect(texts.error).toContainText('the APPID column of "Archief"')
 
 		// No archive sheet: none of the three names one, and the import only archives.
 		archiveSheet = null
 		texts = await readTexts()
-		await expect(texts.missing).toContainText('is archived. It disappears from the lists')
+		await expect(texts.missing).toContainText(
+			'is archived. It disappears from the lists',
+		)
 		for (const text of [texts.sheetsRead, texts.missing, texts.error]) {
 			await expect(text).not.toContainText('Archief')
 			await expect(text).not.toContainText('Gearchiveerde Applicaties')

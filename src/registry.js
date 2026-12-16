@@ -31,7 +31,10 @@ export default {
 	//     Connection and Application-in-use detail pages opens this `modal`:
 	//     it reads the record id from the route and opens the dialog the
 	//     list pages' bulk action opens. ---
-	MoveToOrganisationLauncher: { kind: 'modal', component: MoveToOrganisationLauncher },
+	MoveToOrganisationLauncher: {
+		kind: 'modal',
+		component: MoveToOrganisationLauncher,
+	},
 
 	// --- Flows (ADR-110 Decision 4). Only the SIDEBAR is an app component;
 	//     the list and the canvas are the shared `flows` / `flow-detail`

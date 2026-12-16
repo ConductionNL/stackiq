@@ -120,7 +120,7 @@ class CatalogueMergeRelinker implements IEventListener {
 	private function relink(array $run, string $schema): void {
 		$event = $run['event'];
 		try {
-			foreach (CatalogueReferenceMap::referencesTo(schema: $schema) as $reference) {
+			foreach ((new CatalogueReferenceMap())->referencesTo(schema: $schema) as $reference) {
 				$this->relinkReference(run: $run, reference: $reference);
 			}
 
