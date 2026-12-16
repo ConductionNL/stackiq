@@ -115,4 +115,38 @@ final class OwnershipMap {
 		return property_exists($entity, 'organisation') === true
 			|| method_exists($entity, 'getOrganisation') === true;
 	}//end hasOrganisationAccessor()
+
+	/**
+	 * The id in a reference: a string, or an object's id.
+	 *
+	 * @param mixed $value The reference.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
+	 */
+	public function referenceId(mixed $value): string {
+		if (is_string($value) === true) {
+			return trim($value);
+		}
+
+		if (is_array($value) === true) {
+			return trim((string) ($value['id'] ?? ($value['uuid'] ?? ($value['@self']['id'] ?? ''))));
+		}
+
+		return '';
+	}//end referenceId()
+
+	/**
+	 * An entry's display name.
+	 *
+	 * @param array<string, mixed> $data The entry.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
+	 */
+	public function entryName(array $data): string {
+		return (string) ($data['name'] ?? ($data['title'] ?? ($data['@self']['name'] ?? '')));
+	}//end entryName()
 }//end class

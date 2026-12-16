@@ -177,11 +177,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return string The operation id.
 	 */
 	private function resolveOperationId(string $operationType, ?string $operationId): string {
-		if ($operationId === null) {
-			$operationId = uniqid(prefix: $operationType . '_', more_entropy: true);
-		}
-
-		return $operationId;
+		return ($operationId ?? uniqid(prefix: $operationType . '_', more_entropy: true));
 	}//end resolveOperationId()
 
 	/**
@@ -192,11 +188,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return string|null The owner UID.
 	 */
 	private function resolveOwnerUid(?string $ownerUid): ?string {
-		if ($ownerUid === null) {
-			$ownerUid = $this->userSession->getUser()?->getUID();
-		}
-
-		return $ownerUid;
+		return ($ownerUid ?? $this->userSession->getUser()?->getUID());
 	}//end resolveOwnerUid()
 
 	/**
@@ -607,36 +599,25 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return int Overall percentage (0-100)
 	 */
 	private function calculateOverallPercentage(): int {
-		$totalWeight = array_sum(array_column(self::PHASES, 'weight'));
-		$completedWeight = 0;
-		$currentPhaseWeight = 0;
-		$currentPhaseProgress = 0;
-
 		$phases = array_keys(self::PHASES);
-		$currentPhaseIndex = array_search($this->progress['phase'], $phases);
-
-		// Add weight of all completed phases.
-		for ($i = 0; $i < $currentPhaseIndex; $i++) {
-			$completedWeight += self::PHASES[$phases[$i]]['weight'];
+		$currentPhaseIndex = array_search($this->progress['phase'], $phases, true);
+		if ($currentPhaseIndex === false) {
+			return 0;
 		}
 
-		// Calculate progress within current phase.
-		if ($currentPhaseIndex !== false) {
-			$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
+		// Weight of all completed phases, then the progress within the current one.
+		$totalWeight     = array_sum(array_column(self::PHASES, 'weight'));
+		$completedWeight = array_sum(array_column(array_slice(self::PHASES, 0, $currentPhaseIndex), 'weight'));
+		$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
 
-			// If no items to process, consider phase as complete.
-			$currentPhaseProgress = $currentPhaseWeight;
-			if ($this->progress['total_items'] > 0) {
-				$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
-				$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
-			}
+		// If no items to process, consider phase as complete.
+		$currentPhaseProgress = $currentPhaseWeight;
+		if ($this->progress['total_items'] > 0) {
+			$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
+			$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
 		}
 
-		$overallProgress = $completedWeight + $currentPhaseProgress;
-		$percentage = 0;
-		if ($totalWeight > 0) {
-			$percentage = ($overallProgress / $totalWeight) * 100;
-		}
+		$percentage = (($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100;
 
 		return min(100, max(0, (int)$percentage));
 	}//end calculateOverallPercentage()
