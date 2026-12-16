@@ -310,7 +310,7 @@ class AttestationService implements AttestationServiceInterface {
 		foreach ($entries as $entryId => $entry) {
 			$ids = [];
 			foreach ($fields as $field) {
-				$id = MaintenanceRecipientService::referenceId(value: ($entry[$field] ?? null));
+				$id = (new RelationReference())->idOf(value: ($entry[$field] ?? null));
 				if ($id !== null && in_array($id, $ids, true) === false) {
 					$ids[] = $id;
 				}
