@@ -67,6 +67,9 @@ class UsageClassificationSubscriber implements IEventListener {
 	 *
 	 * @return void
 	 *
+	 * @listener-placement inline correctness — the derived bbnLevel must be right when the saving request reads it back.
+	 * A deferred write-back would answer with the stale level; it is one save, and none when nothing changed.
+	 *
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-002-the-overall-bbn-level-shall-be-the-highest-of-the-three-aspects-on-every-save
 	 */
 	#[Override]
