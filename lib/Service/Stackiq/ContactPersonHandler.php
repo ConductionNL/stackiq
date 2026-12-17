@@ -122,7 +122,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		private readonly IConfig $config,
 		?ContactPersonCollaborators $collaborators = null,
 	) {
-		$this->roleGroupMap       = $collaborators?->roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
+		$this->roleGroupMap       = $collaborators->roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
 		$this->contactPersonEmail = $collaborators?->contactPersonEmail;
 		$this->portalSignIn       = $collaborators?->portalSignIn;
 	}//end __construct()
