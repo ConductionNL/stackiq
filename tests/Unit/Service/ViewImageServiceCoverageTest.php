@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  * @package  OCA\Stackiq\Tests\Unit\Service
  *
  * @covers \OCA\Stackiq\Service\ViewImageService
+ * @uses \OCA\Stackiq\Service\ViewGeometry
  */
 class ViewImageServiceCoverageTest extends TestCase {
 

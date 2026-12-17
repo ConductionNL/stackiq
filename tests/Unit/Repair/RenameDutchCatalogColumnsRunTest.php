@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\RenameDutchCatalogColumns;
 use OCA\Stackiq\Repair\RenameDutchCatalogDecisions;
+use OCA\Stackiq\Repair\RenameDutchShardTables;
 use OCP\DB\Exception;
 use OCP\DB\IPreparedStatement;
 use OCP\DB\IResult;
@@ -39,6 +40,7 @@ use Psr\Log\AbstractLogger;
  */
 #[CoversClass(RenameDutchCatalogColumns::class)]
 #[UsesClass(RenameDutchCatalogDecisions::class)]
+#[UsesClass(RenameDutchShardTables::class)]
 class RenameDutchCatalogColumnsRunTest extends TestCase {
 
 	/**
