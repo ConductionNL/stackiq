@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\PortfolioOverlapRows;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use PHPUnit\Framework\TestCase;
 
@@ -16,6 +17,7 @@ use PHPUnit\Framework\TestCase;
  * The remaining branches of the portfolio report's row helpers.
  *
  * @covers \OCA\Stackiq\Service\PortfolioReportDerivation
+ * @covers \OCA\Stackiq\Service\PortfolioOverlapRows
  */
 final class PortfolioReportDerivationCoverageTest extends TestCase {
 
@@ -70,7 +72,7 @@ final class PortfolioReportDerivationCoverageTest extends TestCase {
 	public function testComponentIdsOfANonListIsEmpty(): void {
 		$derivation = new PortfolioReportDerivation();
 
-		self::assertSame([], $derivation->componentIdsOf(['usedForReferenceComponents' => 'zrc']));
-		self::assertSame(['zrc'], $derivation->componentIdsOf(['usedForReferenceComponents' => ['zrc', ['id' => 'zrc'], '']]));
+		self::assertSame([], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => 'zrc']));
+		self::assertSame(['zrc'], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => ['zrc', ['id' => 'zrc'], '']]));
 	}//end testComponentIdsOfANonListIsEmpty()
 }//end class

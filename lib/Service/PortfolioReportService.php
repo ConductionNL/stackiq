@@ -284,7 +284,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			$row['scoredOn'] ?? '',
 			$row['suggestedTimeClassification'] ?? '',
 			$this->derivation->mismatchLabel(row: $row),
-			$this->derivation->overlapLabel(row: $row),
+			(new PortfolioOverlapRows(relations: $this->derivation))->label(row: $row),
 		];
 	}//end csvFigureCells()
 
@@ -334,7 +334,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 
 		$run->contractsByGebruik = $this->fetchContractsForGebruiken(gebruikIds: $this->collectGebruikIds(usages: $usages), run: $run);
 
-		$rows = $this->derivation->withOverlap(
+		$rows = (new PortfolioOverlapRows(relations: $this->derivation))->rows(
 			rows: $this->buildRowsFor(usages: $usages, run: $run),
 			usages: $usages,
 			componentNames: $this->componentNames(usages: $usages)
@@ -786,7 +786,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	private function componentNames(array $usages): array {
 		$names = [];
 		foreach ($usages as $usage) {
-			foreach ($this->derivation->componentIdsOf(usage: $usage) as $componentId) {
+			foreach ((new PortfolioOverlapRows(relations: $this->derivation))->componentIds(usage: $usage) as $componentId) {
 				if (isset($names[$componentId]) === true) {
 					continue;
 				}
