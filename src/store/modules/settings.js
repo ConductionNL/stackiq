@@ -247,6 +247,35 @@ const CONFIGURATION_KEYS = [
 ]
 
 /**
+ * Start the focused settings reads in parallel and, once they are all in, map
+ * the register and schema selections from their configs. Not awaited by the
+ * caller; a failed read is logged.
+ *
+ * @param {object} store The settings store.
+ * @return {Promise<void>}
+ */
+function loadFocusedSettings(store) {
+	return Promise.all([
+		store.loadVersionInfo(),
+		store.loadArchiMateStatus(),
+		store.loadObjectCounts(),
+		store.loadEmailConfig(),
+		store.loadUserGroupsConfig(),
+		store.loadAmefConfig(),
+		store.loadVoorzieningenConfig(),
+		store.loadGeneralConfig(),
+		store.loadSyncConfig(),
+	])
+		.then(() => {
+			store.populateRegisterSelectionsFromFocused()
+			store.populateSchemaSelectionsFromFocused()
+		})
+		.catch((error) => {
+			console.error('Some focused endpoints failed to load:', error)
+		})
+}
+
+/**
  * A fresh configuration with no schema chosen for any object type.
  *
  * @return {object} Schema selection per configuration key.
@@ -1344,28 +1373,7 @@ export const useSettingsStore = defineStore('settings', {
 					// Initialize base configuration containers
 					this.initializeConfiguration()
 					// Load focused data from separate endpoints in parallel (don't wait for them)
-					Promise.all([
-						this.loadVersionInfo(),
-						this.loadArchiMateStatus(),
-						this.loadObjectCounts(),
-						this.loadEmailConfig(),
-						this.loadUserGroupsConfig(),
-						this.loadAmefConfig(),
-						this.loadVoorzieningenConfig(),
-						this.loadGeneralConfig(),
-						this.loadSyncConfig(),
-					])
-						.then(() => {
-							// After focused loads, map register selections and schema choices from their configs
-							this.populateRegisterSelectionsFromFocused()
-							this.populateSchemaSelectionsFromFocused()
-						})
-						.catch((error) => {
-							console.error(
-								'Some focused endpoints failed to load:',
-								error,
-							)
-						})
+					loadFocusedSettings(this)
 				} else {
 					shared.clear()
 					this.setError(data.error || 'Failed to load settings')

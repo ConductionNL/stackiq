@@ -21,7 +21,7 @@ import {
 	gotoAppRoute,
 } from './_helpers.ts'
 
-test('features-roadmap: deep-link route mounts the roadmap surface', async ({
+test('FeaturesRoadmapTabs: deep-link route mounts the roadmap surface', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
@@ -50,7 +50,7 @@ test('features-roadmap: deep-link route mounts the roadmap surface', async ({
 // deep-link-only here (see BUG LIST — roadmap nav entry not rendered). Asserting
 // it now means a future shell fix that adds the entry will surface as a failure
 // to revisit, rather than silently changing behaviour.
-test('features-roadmap: roadmap nav entry is rendered by the deployed shell', async ({
+test('FeaturesRoadmapTabs: roadmap nav entry is rendered by the deployed shell', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
@@ -74,7 +74,7 @@ test('features-roadmap: roadmap nav entry is rendered by the deployed shell', as
 // REQ-FRM-002: one entry for the store. The page carries the tabs "Features
 // and roadmap" and "Extensions"; `?tab=extensions` opens the second, and the
 // old /store route (also the footer Store entry) lands on it.
-test('features-roadmap: ?tab=extensions opens the Extensions tab', async ({
+test('FeaturesRoadmapTabs: ?tab=extensions opens the Extensions tab', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
@@ -92,7 +92,7 @@ test('features-roadmap: ?tab=extensions opens the Extensions tab', async ({
 	expectNoAppErrors(bag)
 })
 
-test('features-roadmap: an old /store link redirects to the Extensions tab', async ({
+test('FeaturesRoadmapTabs: an old /store link redirects to the Extensions tab', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
