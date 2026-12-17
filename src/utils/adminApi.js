@@ -1,4 +1,4 @@
-/**
+/*!
  * Thin fetch helpers for the admin-gated Stackiq REST endpoints
  * (federation settings + moderation queue).
  *

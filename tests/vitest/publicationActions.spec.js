@@ -1,4 +1,4 @@
-/**
+/*!
  * publicationActions.js — publish, withdraw and their per-entry outcome
  * (publish-and-lock-from-the-list, REQ-ODP-010 / REQ-ODP-011).
  *

@@ -1,4 +1,4 @@
-/**
+/*!
  * The usages other organisations claim of a supplier's products, and the
  * supplier's answer (supplier-accepts-claimed-usage).
  *

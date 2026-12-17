@@ -90,25 +90,10 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 */
 	public static function mirrorOf(array $module): array {
 		return [
-			'modulePublicationDate' => self::text(value: ($module['publicationDate'] ?? null)),
-			'moduleRegisteredBy'    => self::text(value: ($module['registeredBy'] ?? null)),
+			'modulePublicationDate' => (new ModuleVersionMirror())->text(value: ($module['publicationDate'] ?? null)),
+			'moduleRegisteredBy'    => (new ModuleVersionMirror())->text(value: ($module['registeredBy'] ?? null)),
 		];
 	}//end mirrorOf()
-
-	/**
-	 * A non-empty string, or null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null The string, or null when it is empty or not a string.
-	 */
-	private static function text(mixed $value): ?string {
-		if (is_string($value) === false || $value === '') {
-			return null;
-		}
-
-		return $value;
-	}//end text()
 
 	/**
 	 * React to a saved object: a module queues the update of its versions, a version reads its module.
@@ -297,7 +282,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 		$this->logFailure(
 			message: 'ModuleVersionPublicationService: could not read the versions',
 			context: ['module' => $run->versionQuery['module'], 'error' => $error->getMessage()],
-			depublishes: (self::isPublicNow(mirror: $run->mirror) === false)
+			depublishes: ((new ModuleVersionMirror())->isPublicNow(mirror: $run->mirror) === false)
 		);
 	}//end logVersionReadFailure()
 
@@ -331,26 +316,6 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	}//end writeVersions()
 
 	/**
-	 * Whether a version holding this mirror is public now, by the moduleVersion read rule.
-	 *
-	 * @param array<string, mixed> $mirror The mirrored fields.
-	 *
-	 * @return boolean True when an anonymous reader may read it.
-	 */
-	private static function isPublicNow(array $mirror): bool {
-		// Only the publication date makes a version public; being registered by
-		// a supplier no longer does (capability-rows-the-code-does-not-yet-meet task 20).
-		$date = ($mirror['modulePublicationDate'] ?? null);
-		if (is_string($date) === false || $date === '') {
-			return false;
-		}
-
-		$time = strtotime($date);
-
-		return $time !== false && $time <= time();
-	}//end isPublicNow()
-
-	/**
 	 * Log a mirror that could not be written: critical when it leaves a version public that should not be.
 	 *
 	 * @param string               $message     The message.
@@ -379,7 +344,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 */
 	public function versionSaved(ObjectEntityInterface $version): int {
 		$objects  = $this->objectService();
-		$moduleId = self::referenceOf(value: (((array) $version->getObject())['module'] ?? null));
+		$moduleId = (new ModuleVersionMirror())->referenceOf(value: (((array) $version->getObject())['module'] ?? null));
 		if ($objects === null || $moduleId === null) {
 			return 0;
 		}
@@ -409,21 +374,6 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 
 		return 0;
 	}//end versionSaved()
-
-	/**
-	 * The id a reference holds: a uuid string, or an object with `id` or `uuid`.
-	 *
-	 * @param mixed $value The reference.
-	 *
-	 * @return string|null The id, or null when there is none.
-	 */
-	private static function referenceOf(mixed $value): ?string {
-		if (is_array($value) === true) {
-			$value = ($value['id'] ?? ($value['uuid'] ?? null));
-		}
-
-		return self::text(value: $value);
-	}//end referenceOf()
 
 	/**
 	 * Write the mirror onto a version when it differs from what the version holds.
@@ -458,10 +408,11 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 				_multitenancy: false
 			);
 		} catch (Throwable $e) {
+			$rule = new ModuleVersionMirror();
 			$this->logFailure(
 				message: 'ModuleVersionPublicationService: could not copy the publication onto a version',
 				context: ['uuid' => $version->getUuid(), 'error' => $e->getMessage()],
-				depublishes: (self::isPublicNow(mirror: $data) === true && self::isPublicNow(mirror: $mirror) === false)
+				depublishes: ($rule->isPublicNow(mirror: $data) === true && $rule->isPublicNow(mirror: $mirror) === false)
 			);
 			return null;
 		}

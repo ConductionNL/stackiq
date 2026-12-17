@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / SoftwareCatalog Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *

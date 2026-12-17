@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/ai-system-inventory/spec.md#requirement-an-ai-system-names-the-business-processes-it-supports-req-clr-006
  */
+
 import * as fs from 'fs'
 import * as path from 'path'
 import { describe, expect, it } from 'vitest'

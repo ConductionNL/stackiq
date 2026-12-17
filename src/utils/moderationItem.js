@@ -1,4 +1,4 @@
-/**
+/*!
  * Display helpers for a moderation-queue data bag.
  *
  * The pending-queue items come straight from the OpenRegister object envelope

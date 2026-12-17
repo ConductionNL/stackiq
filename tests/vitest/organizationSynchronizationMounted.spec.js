@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * OrganizationSynchronization as rendered: the sync-status overview (configured
  * vs not, the processing counts and their severity class), the manual-sync

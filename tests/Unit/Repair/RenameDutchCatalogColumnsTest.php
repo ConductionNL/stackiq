@@ -32,6 +32,8 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\RenameDutchCatalogColumns;
 use OCA\Stackiq\Repair\RenameDutchCatalogDecisions;
+use OCA\Stackiq\Repair\RenameDutchShardTables;
+use OCP\IDBConnection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -40,6 +42,7 @@ use ReflectionMethod;
 /**
  * @covers \OCA\Stackiq\Repair\RenameDutchCatalogColumns
  * @covers \OCA\Stackiq\Repair\RenameDutchCatalogDecisions
+ * @uses \OCA\Stackiq\Repair\RenameDutchShardTables
  */
 class RenameDutchCatalogColumnsTest extends TestCase {
 	/**
@@ -100,6 +103,26 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 	}//end call()
 
 	/**
+	 * Call a private method of the shard-table finder the step lists its tables with.
+	 *
+	 * @param string       $name Method name.
+	 * @param array<mixed> $args Arguments.
+	 *
+	 * @return mixed
+	 */
+	private function callShards(string $name, array $args) {
+		$shards = new RenameDutchShardTables(
+			db: $this->createMock(originalClassName: IDBConnection::class),
+			logger: new NullLogger(),
+			registerSlug: 'stackiq',
+			wireSchemaSlugs: []
+		);
+		$m = new ReflectionMethod(RenameDutchShardTables::class, $name);
+		$m->setAccessible(true);
+		return $m->invokeArgs($shards, $args);
+	}//end callShards()
+
+	/**
 	 * Read a private constant off the step.
 	 *
 	 * @param string $name Constant name.
@@ -117,7 +140,7 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 	 */
 	public function testMatchesAnOrdinaryShard(): void {
 		self::assertTrue(
-			$this->call('isMigratableShard', ['oc_openregister_table_13_50', 'openregister_table_13_', []])
+			$this->callShards('isMigratableShard', ['oc_openregister_table_13_50', 'openregister_table_13_', []])
 		);
 
 	}//end testMatchesAnOrdinaryShard()
@@ -140,14 +163,14 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 
 		foreach ([44, 45, 46, 48, 49] as $id) {
 			self::assertFalse(
-				$this->call('isMigratableShard', ["oc_openregister_table_13_$id", $marker, $excluded]),
+				$this->callShards('isMigratableShard', ["oc_openregister_table_13_$id", $marker, $excluded]),
 				"Schema $id is wire-exempt and must not be migrated"
 			);
 		}
 
 		// A non-exempt neighbour in the same register still is.
 		self::assertTrue(
-			$this->call('isMigratableShard', ['oc_openregister_table_13_50', $marker, $excluded])
+			$this->callShards('isMigratableShard', ['oc_openregister_table_13_50', $marker, $excluded])
 		);
 
 	}//end testDoesNotMigrateWireExemptSchemas()
@@ -163,9 +186,9 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 	 */
 	public function testDoesNotMatchDerivedOrNonShardTables(): void {
 		$marker = 'openregister_table_13_';
-		self::assertFalse($this->call('isMigratableShard', ['oc_openregister_table_13_50_backup', $marker, []]));
-		self::assertFalse($this->call('isMigratableShard', ['oc_openregister_table_13_audit', $marker, []]));
-		self::assertFalse($this->call('isMigratableShard', ['oc_openregister_registers', $marker, []]));
+		self::assertFalse($this->callShards('isMigratableShard', ['oc_openregister_table_13_50_backup', $marker, []]));
+		self::assertFalse($this->callShards('isMigratableShard', ['oc_openregister_table_13_audit', $marker, []]));
+		self::assertFalse($this->callShards('isMigratableShard', ['oc_openregister_registers', $marker, []]));
 
 	}//end testDoesNotMatchDerivedOrNonShardTables()
 

@@ -332,22 +332,7 @@ class EnvironmentSummaryService {
 				'usersTotal'   => 0,
 				'nextWindow'   => null,
 			]);
-			if (is_string($environment['clientName'] ?? null) === true && $environment['clientName'] !== '') {
-				$row['clientName'] = $environment['clientName'];
-			}
-
-			$row['environments'][] = (string) ($environment['host'] ?? ($environment['name'] ?? ''));
-			foreach ((array) ($environment['apps'] ?? []) as $app) {
-				if (is_array($app) === true && is_string($app['appId'] ?? null) === true && ($app['enabled'] ?? true) !== false) {
-					$row['apps'][$app['appId']] = true;
-				}
-			}
-
-			if (is_int($environment['usersTotal'] ?? null) === true) {
-				$row['usersTotal'] += $environment['usersTotal'];
-			}
-
-			$clients[$client] = $row;
+			$clients[$client] = self::withEnvironment(row: $row, environment: $environment);
 		}
 
 		foreach (self::openWindows(windows: $windows, from: $now, until: null) as $window) {
@@ -357,6 +342,44 @@ class EnvironmentSummaryService {
 			}
 		}
 
+		return self::clientRows(clients: $clients);
+	}//end clients()
+
+	/**
+	 * A client row with one more of its environments folded in: name, host, enabled apps and users.
+	 *
+	 * @param array<string, mixed> $row         The client row so far.
+	 * @param array<string, mixed> $environment The environment.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withEnvironment(array $row, array $environment): array {
+		if (is_string($environment['clientName'] ?? null) === true && $environment['clientName'] !== '') {
+			$row['clientName'] = $environment['clientName'];
+		}
+
+		$row['environments'][] = (string) ($environment['host'] ?? ($environment['name'] ?? ''));
+		foreach ((array) ($environment['apps'] ?? []) as $app) {
+			if (is_array($app) === true && is_string($app['appId'] ?? null) === true && ($app['enabled'] ?? true) !== false) {
+				$row['apps'][$app['appId']] = true;
+			}
+		}
+
+		if (is_int($environment['usersTotal'] ?? null) === true) {
+			$row['usersTotal'] += $environment['usersTotal'];
+		}
+
+		return $row;
+	}//end withEnvironment()
+
+	/**
+	 * The client rows as listed: apps sorted, environments once each, rows by client name.
+	 *
+	 * @param array<string, array<string, mixed>> $clients The client rows by client id.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function clientRows(array $clients): array {
 		$rows = [];
 		foreach ($clients as $row) {
 			$apps = array_keys($row['apps']);
@@ -372,7 +395,7 @@ class EnvironmentSummaryService {
 		);
 
 		return $rows;
-	}//end clients()
+	}//end clientRows()
 
 	/**
 	 * The environment windows starting in the next 7 days, soonest first.

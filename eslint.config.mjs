@@ -357,6 +357,9 @@ export default [
 		name: 'conduction/prettier-jurisdiction',
 		rules: {
 			'@stylistic/exp-list-style': 'off',
+			// @stylistic 6 renamed the rule to `list-style`, and
+			// @nextcloud/eslint-config 9.1 enables it under that name.
+			'@stylistic/list-style': 'off',
 		},
 	},
 

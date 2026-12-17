@@ -173,6 +173,8 @@ class EnvironmentReportService {
 	 * @param DateTimeImmutable $now         The time of the report.
 	 *
 	 * @return boolean
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public function tooSoon(string $environment, DateTimeImmutable $now): bool {
 		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, 0);
@@ -266,11 +268,7 @@ class EnvironmentReportService {
 
 		$clean = [];
 		foreach ($apps as $app) {
-			if (is_array($app) === false
-				|| is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1
-				|| is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1
-				|| (isset($app['enabled']) === true && is_bool($app['enabled']) === false)
-			) {
+			if (self::isValidApp(app: $app) === false) {
 				throw new InvalidArgumentException('each app needs an id, a version and optionally enabled (true or false)');
 			}
 
@@ -281,6 +279,29 @@ class EnvironmentReportService {
 	}//end clean()
 
 	/**
+	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.
+	 *
+	 * @param mixed $app One entry of the reported apps list.
+	 *
+	 * @return boolean
+	 */
+	private static function isValidApp(mixed $app): bool {
+		if (is_array($app) === false) {
+			return false;
+		}
+
+		if (is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1) {
+			return false;
+		}
+
+		if (is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1) {
+			return false;
+		}
+
+		return (isset($app['enabled']) === false || is_bool($app['enabled']) === true);
+	}//end isValidApp()
+
+	/**
 	 * The reported apps, keeping what stackiq itself set on an app it already knew
 	 * (its name, catalogue link and first-seen time). Pure.
 	 *
@@ -288,6 +309,8 @@ class EnvironmentReportService {
 	 * @param list<array<string, mixed>> $reported The cleaned reported apps.
 	 *
 	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public static function mergeApps(array $stored, array $reported): array {
 		$known = [];

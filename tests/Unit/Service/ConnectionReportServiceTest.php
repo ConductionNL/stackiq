@@ -45,6 +45,8 @@ use RuntimeException;
  * Unit tests for ConnectionReportService.
  *
  * @covers \OCA\Stackiq\Service\ConnectionReportService
+ * @uses \OCA\Stackiq\Service\FederationPullDescription
+ * @uses \OCA\Stackiq\Service\ReportText
  */
 class ConnectionReportServiceTest extends TestCase {
 

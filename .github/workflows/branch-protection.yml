@@ -2,6 +2,7 @@ name: Branch Protection
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*', development, beta]
 
 permissions:
@@ -9,6 +10,7 @@ permissions:
 
 jobs:
   branch-protection:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # The callee's `check-branch` job is a single bash comparison of
     # `github.base_ref` against `github.head_ref` — no checkout, no network, no
     # API call. It needs nothing, so it gets nothing. `{}` is an explicit empty
