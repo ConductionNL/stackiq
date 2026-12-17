@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * OpenRegisterIntegration's two-way bindings: choosing a register writes it to
  * the store and hands it to the store's change handler, choosing a schema

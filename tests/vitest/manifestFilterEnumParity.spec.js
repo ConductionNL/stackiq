@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Stackiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -28,6 +28,7 @@
  * schemas at all would pass this file while proving nothing — the failure mode
  * that makes a green gate worthless.
  */
+
 import { describe, expect, it } from 'vitest'
 import register from '../../lib/Settings/softwarecatalogus_register.json'
 import manifest from '../../src/manifest.json'

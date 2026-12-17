@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * installed as getters on a plain instance and its methods are called on it,
  * so nothing renders and only the store and `fetch` are doubled.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stubs = vi.hoisted(() => ({

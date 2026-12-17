@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Client side of the ArchiMate round-trip check: the request to
  * `POST /api/archimate/round-trip-check` and the rows and summary the admin

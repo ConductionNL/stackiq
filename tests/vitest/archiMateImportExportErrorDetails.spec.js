@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * ArchiMateImportExport as rendered, the parts beyond the basic views: the
  * error-summary button opening the detailed-errors panel (most common issues,

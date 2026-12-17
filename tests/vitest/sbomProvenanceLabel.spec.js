@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / SoftwareCatalog Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -36,6 +36,7 @@
  * The negative control ("never imported" -> empty label) is asserted too, so a
  * label that is non-empty unconditionally cannot pass this file either.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // `@conduction/nextcloud-vue` re-exports through `@nextcloud/vue`, whose

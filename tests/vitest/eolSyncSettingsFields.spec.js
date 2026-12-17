@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * EolSyncSettings' source fields: what the admin types into the enable switch
  * and the register, product and cycle schema fields is what Save sends, and

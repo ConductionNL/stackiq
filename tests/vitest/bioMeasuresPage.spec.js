@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The BIO measures page shows the BBN level (bio-measures-shipped-and-not-met
  * task 1): its columns name properties the bioMeasure schema has.

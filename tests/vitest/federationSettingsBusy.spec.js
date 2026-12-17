@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * FederationSettings while a request runs: Pull now, Add and a peer's Remove
  * each swap their icon for a spinner and are disabled until their request

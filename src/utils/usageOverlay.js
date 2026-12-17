@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The applications that fill a reference component, as Vue Flow nodes nested
  * inside it (architecture-shared-usage-on-views). Own usage comes from the

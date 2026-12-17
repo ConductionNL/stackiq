@@ -22,11 +22,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\CsvRowReader;
 use OCA\Stackiq\Service\ItsmFileImportService;
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -35,6 +37,7 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\ItsmFileImportService
  */
 #[CoversClass(ItsmFileImportService::class)]
+#[UsesClass(CsvRowReader::class)]
 final class ItsmFileImportServiceUnopenableCsvTest extends TestCase {
 
 	/**

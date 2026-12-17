@@ -46,6 +46,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  * @uses \OCA\Stackiq\Service\SearchSelection
+ * @uses \OCA\Stackiq\Service\ContactPersonUserResolver
+ * @uses \OCA\Stackiq\Service\RelationReference
  */
 class MaintenanceRecipientGoldenTest extends TestCase {
 

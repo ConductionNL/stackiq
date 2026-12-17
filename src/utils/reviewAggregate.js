@@ -1,4 +1,4 @@
-/**
+/*!
  * Pure helpers for the ratings & reviews aggregate panel (catalog-ratings,
  * stackiq#375).
  *

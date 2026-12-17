@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * The selection strip of the Applications and Services lists offers Publish,
  * Withdraw and Lock for the selected rows, and the mass dialog lists each
  * refused entry with the endpoint's reason (publish-and-lock-from-the-list,

@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The four cell states of the compliance matrix (bio-measures-shipped-and-not-met
  * task 4): verified, claimed, does not meet and unknown, the summary counts, and
