@@ -222,7 +222,7 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	 */
 	private function environmentWrite(array $flow): ?array {
 		foreach ($flow['nodes'] as $node) {
-			if ($node['type'] === 'openregister.object-write' && $node['config']['schema'] === 'environment') {
+			if ($node['type'] === 'openregister.object-write' && $node['config']['schema'] === 'clientEnvironment') {
 				return $node['config'];
 			}
 		}

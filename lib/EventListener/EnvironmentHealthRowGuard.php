@@ -191,7 +191,7 @@ class EnvironmentHealthRowGuard implements IEventListener {
 		try {
 			$environment = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $id,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'environment'),
+				options: new ObjectFindOptions(register: 'stackiq', schema: 'clientEnvironment'),
 				_rbac: false,
 				_multitenancy: false
 			);

@@ -33,13 +33,13 @@ class ClientEnvironmentFragmentTest extends TestCase {
 
 	public function testTheStackiqRegisterCarriesBothSchemas(): void {
 		$list = $this->merged()['components']['registers']['stackiq']['schemas'];
-		$this->assertContains('environment', $list);
+		$this->assertContains('clientEnvironment', $list);
 		$this->assertContains('environmentEvent', $list);
 		$this->assertContains('module', $list);
 	}//end testTheStackiqRegisterCarriesBothSchemas()
 
 	public function testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot(): void {
-		$env = $this->merged()['components']['schemas']['environment'];
+		$env = $this->merged()['components']['schemas']['clientEnvironment'];
 		$this->assertTrue($env['hardValidation']);
 		$this->assertSame(['host', 'kind'], $env['required']);
 		$this->assertSame(
@@ -55,7 +55,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
 	 */
 	public function testInUseNumbersOnlyNoContractedOnes(): void {
-		$props = $this->merged()['components']['schemas']['environment']['properties'];
+		$props = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
 		foreach (['storageUsedBytes', 'usersTotal', 'usersActive30d', 'certificateValidUntil', 'identityProvider', 'groupSync', 'secondFactorForAdmins'] as $field) {
 			$this->assertArrayHasKey($field, $props);
 		}
@@ -79,7 +79,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	 * @spec openspec/changes/environment-status-feed/design.md
 	 */
 	public function testActiveUsersAreTheTwentyFourHourFigure(): void {
-		$props = $this->merged()['components']['schemas']['environment']['properties'];
+		$props = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
 		$this->assertSame('integer', $props['usersActiveToday']['type']);
 		$this->assertSame(0, $props['usersActiveToday']['minimum']);
 		$this->assertSame('Active today', $props['usersActiveToday']['title']);
@@ -90,7 +90,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	 */
 	public function testBothSchemasStartAtAdministratorsOnly(): void {
 		$schemas = $this->merged()['components']['schemas'];
-		foreach (['environment', 'environmentEvent'] as $slug) {
+		foreach (['clientEnvironment', 'environmentEvent'] as $slug) {
 			$this->assertSame(
 				['read' => ['admin'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
 				$schemas[$slug]['authorization'],

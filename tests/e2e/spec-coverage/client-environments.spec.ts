@@ -160,7 +160,7 @@ test.describe('client environments', () => {
 		})
 
 		const stored = await (
-			await page.request.get(`${OBJECTS}/environment/${id}`)
+			await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)
 		).json()
 		expect(
 			(stored.apps as Array<Record<string, unknown>>).map((a) => [
@@ -193,7 +193,7 @@ test.describe('client environments', () => {
 		})
 
 		const stored = await (
-			await page.request.get(`${OBJECTS}/environment/${id}`)
+			await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)
 		).json()
 		expect([
 			stored.storageUsedBytes,
@@ -230,7 +230,7 @@ test.describe('client environments', () => {
 		})
 
 		const stored = await (
-			await page.request.get(`${OBJECTS}/environment/${id}`)
+			await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)
 		).json()
 		expect(stored.nextcloudVersion).toBe('31.0.4')
 		expect(stored.apps[0].installedVersion).toBe('1.5.2')
@@ -257,11 +257,11 @@ test.describe('client environments', () => {
 			fromVersion: '1.8.1',
 			toVersion: '1.8.2',
 		})
-		const res = await page.request.put(`${OBJECTS}/environment/${id}`, {
+		const res = await page.request.put(`${OBJECTS}/clientEnvironment/${id}`, {
 			headers: { requesttoken: await requestToken(page) },
 			data: {
 				...(await (
-					await page.request.get(`${OBJECTS}/environment/${id}`)
+					await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)
 				).json()),
 				status: 'retired',
 			},
@@ -269,7 +269,7 @@ test.describe('client environments', () => {
 		expect(res.ok(), await res.text()).toBe(true)
 
 		expect(
-			(await (await page.request.get(`${OBJECTS}/environment/${id}`)).json())
+			(await (await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)).json())
 				.status,
 		).toBe('retired')
 

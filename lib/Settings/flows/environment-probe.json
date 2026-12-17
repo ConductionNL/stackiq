@@ -112,7 +112,7 @@
       "type": "openregister.object-write",
       "config": {
         "register": "%REGISTER%",
-        "schema": "environment",
+        "schema": "clientEnvironment",
         "operation": "upsert",
         "match": [
           {

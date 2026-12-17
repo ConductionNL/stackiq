@@ -5,7 +5,7 @@
 		{
 			"key": "cd-env-zuiddrecht",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",
@@ -92,7 +92,7 @@
 		{
 			"key": "cd-env-veldhuis",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",
@@ -148,7 +148,7 @@
 		{
 			"key": "cd-env-noorderwaard",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",

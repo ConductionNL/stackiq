@@ -4,12 +4,12 @@
     "registers": {
       "stackiq": {
         "schemas": [
-          "environment",
+          "clientEnvironment",
           "environmentEvent"
         ],
         "configuration": {
           "schemas": {
-            "environment": {
+            "clientEnvironment": {
               "magicMapping": true,
               "autoCreateTable": true
             },
@@ -22,8 +22,8 @@
       }
     },
     "schemas": {
-      "environment": {
-        "slug": "environment",
+      "clientEnvironment": {
+        "slug": "clientEnvironment",
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",

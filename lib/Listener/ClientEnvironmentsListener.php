@@ -179,7 +179,7 @@ class ClientEnvironmentsListener implements IEventListener {
 	private function environmentsOf(string $client): array {
 		$service = $this->container->get(ObjectServiceInterface::class);
 		$found   = $service->searchObjectsBySlug(
-			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: 'environment'),
+			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: 'clientEnvironment'),
 			filters: ['client' => $client, '_limit' => self::LIMIT],
 			_rbac: false,
 			_multitenancy: false

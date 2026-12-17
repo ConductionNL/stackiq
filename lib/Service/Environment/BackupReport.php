@@ -130,7 +130,7 @@ class BackupReport {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $environment,
-				options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'environment'),
+				options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'clientEnvironment'),
 				_rbac: false,
 				_multitenancy: false
 			);
