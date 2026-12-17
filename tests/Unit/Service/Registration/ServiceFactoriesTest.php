@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
+use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
@@ -114,6 +115,7 @@ use RuntimeException;
 #[UsesClass(StackiqContactSyncService::class)]
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
+#[UsesClass(EolVersionWriter::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**
