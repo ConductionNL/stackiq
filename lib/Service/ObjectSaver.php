@@ -40,19 +40,37 @@ final class ObjectSaver {
 	 * @param array<string,mixed> $object The object data.
 	 * @param int $register The register id.
 	 * @param int $schema The schema id.
-	 * @param string $uuid The uuid of the object to update, empty to create.
+	 * @param string|null $uuid The uuid of the object to update, null to create.
+	 * @param bool|null $rbac Whether RBAC applies; null keeps the service default.
+	 * @param bool|null $multitenancy Whether multitenancy applies; null keeps the service default.
 	 *
-	 * @return void
+	 * @return mixed The saved object as the object service returns it.
 	 *
 	 * @spec openspec/specs/catalog-ratings/spec.md
 	 */
-	public function save(object $objectService, array $object, int $register, int $schema, string $uuid): void {
-		$objectService->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: $uuid
-			)
-		);
+	public function save(
+		object $objectService,
+		array $object,
+		int $register,
+		int $schema,
+		?string $uuid=null,
+		?bool $rbac=null,
+		?bool $multitenancy=null,
+	): mixed {
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$arguments = [
+			'object'  => $object,
+			'options' => new ObjectSaveOptions(target: $target, uuid: $uuid),
+		];
+
+		if ($rbac !== null) {
+			$arguments['_rbac'] = $rbac;
+		}
+
+		if ($multitenancy !== null) {
+			$arguments['_multitenancy'] = $multitenancy;
+		}
+
+		return $objectService->saveObject(...$arguments);
 	}//end save()
 }//end class
