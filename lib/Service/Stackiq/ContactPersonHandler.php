@@ -81,6 +81,20 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private readonly RoleGroupMap $roleGroupMap;
 
 	/**
+	 * Resolves the email address from the linked Nextcloud contact, when wired.
+	 *
+	 * @var ContactPersonEmail|null
+	 */
+	private readonly ?ContactPersonEmail $contactPersonEmail;
+
+	/**
+	 * The portal account and first-password link of a new contact, when wired.
+	 *
+	 * @var PortalSignIn|null
+	 */
+	private readonly ?PortalSignIn $portalSignIn;
+
+	/**
 	 * ContactPersonHandler constructor
 	 *
 	 * @param IUserManager $_userManager User manager interface.
@@ -92,9 +106,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param LoggerInterface $_logger Logger interface.
 	 * @param SymfonyEmailService $_emailService Email service.
 	 * @param IConfig $config Config interface.
-	 * @param RoleGroupMap|null $roleGroupMap The catalogue role map; null reads it from the same app config.
-	 * @param ContactPersonEmail|null $contactPersonEmail Resolves the email address from the linked Nextcloud contact.
-	 * @param PortalSignIn|null $portalSignIn The portal account and first-password link of a new contact; null gives neither.
+	 * @param ContactPersonCollaborators|null $collaborators The role map, contact email resolver and portal sign-in; null keeps each fallback.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
@@ -108,11 +120,11 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		private readonly LoggerInterface $_logger,
 		private readonly SymfonyEmailService $_emailService,
 		private readonly IConfig $config,
-		?RoleGroupMap $roleGroupMap = null,
-		private readonly ?ContactPersonEmail $contactPersonEmail = null,
-		private readonly ?PortalSignIn $portalSignIn = null,
+		?ContactPersonCollaborators $collaborators = null,
 	) {
-		$this->roleGroupMap = $roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
+		$this->roleGroupMap       = $collaborators->roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
+		$this->contactPersonEmail = $collaborators?->contactPersonEmail;
+		$this->portalSignIn       = $collaborators?->portalSignIn;
 	}//end __construct()
 
 	/**

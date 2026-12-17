@@ -31,6 +31,7 @@ use RuntimeException;
  * REQ-OAT-001: only an admin or a maintainer of the organisation starts a round, checked before anything is read.
  *
  * @covers \OCA\Stackiq\Controller\AttestationController
+ * @covers \OCA\Stackiq\Controller\AttestationAnswerRefusal
  * @covers \OCA\Stackiq\Service\AttestationRoundAccess
  * @spec   openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  *
