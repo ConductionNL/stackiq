@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * StackiqSettings as rendered: the version-card maintenance actions the shell
  * shows for each auto-config state, the General Settings section's catalog

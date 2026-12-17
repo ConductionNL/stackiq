@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * ItsmExchange as rendered: the flow-engine-missing and set-up banners, the
  * desk and organisation selects, the TOPdesk-only template field, the set-up

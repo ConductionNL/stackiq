@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * PublicationAction.vue — Publish (now or on a date) and Withdraw on an
  * entry's page, with the state badge (publish-and-lock-from-the-list,
  * REQ-ODP-011).
