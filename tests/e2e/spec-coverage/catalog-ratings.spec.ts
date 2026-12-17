@@ -637,12 +637,18 @@ test("reviews: the stored review carries the submitting user's display name", as
 			`POST /api/reviews as the plain user returned ${res.status()}: ${await res.text()}`,
 		).toBeLessThan(300)
 
-		const rows = await findAll(ctx, config.register, 'software-review', reviewTitle)
+		const rows = await findAll(
+			ctx,
+			config.register,
+			'software-review',
+			reviewTitle,
+		)
 		const stored = rows.find((r) => String(r.name ?? '') === reviewTitle)
 		expect(stored, 'the review was not persisted at all').toBeTruthy()
-		expect(String(stored?.auteur ?? ''), 'auteur is not the submitting display name').toBe(
-			'Jan Jansen',
-		)
+		expect(
+			String(stored?.auteur ?? ''),
+			'auteur is not the submitting display name',
+		).toBe('Jan Jansen')
 	} finally {
 		await dispose()
 	}
