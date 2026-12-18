@@ -86,4 +86,20 @@ final class ModuleVersionMirror {
 
 		return $this->text(value: $value);
 	}//end referenceOf()
+
+	/**
+	 * The two fields a version mirrors from its module.
+	 *
+	 * @param array<string, mixed> $module The module's data.
+	 *
+	 * @return array{modulePublicationDate: string|null, moduleRegisteredBy: string|null}
+	 *
+	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
+	 */
+	public function mirrorOf(array $module): array {
+		return [
+			'modulePublicationDate' => $this->text(value: ($module['publicationDate'] ?? null)),
+			'moduleRegisteredBy'    => $this->text(value: ($module['registeredBy'] ?? null)),
+		];
+	}//end mirrorOf()
 }//end class

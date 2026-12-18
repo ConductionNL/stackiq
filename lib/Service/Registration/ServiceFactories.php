@@ -47,6 +47,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
@@ -219,8 +220,12 @@ final class ServiceFactories {
 					logger: $container->get('Psr\Log\LoggerInterface'),
 					container: $container,
 					appManager: $container->get('OCP\App\IAppManager'),
-					userManager: $container->get(IUserManager::class),
-					emailService: $container->get(SymfonyEmailService::class),
+					memberAdder: new OrganisationMemberAdder(
+						logger: $container->get('Psr\Log\LoggerInterface'),
+						container: $container,
+						userManager: $container->get(IUserManager::class),
+						emailService: $container->get(SymfonyEmailService::class),
+					),
 				);
 			}
 		);

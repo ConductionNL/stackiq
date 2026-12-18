@@ -30,9 +30,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleVersionPublicationServiceInterface;
+use OCA\Stackiq\Service\ModuleLookup;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -41,7 +40,6 @@ use OCP\BackgroundJob\QueuedJob;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -203,19 +201,6 @@ class ModuleVersionPublicationJob extends QueuedJob {
 	 * @throws Throwable When OpenRegister is absent or the read fails.
 	 */
 	private function findModule(string $moduleUuid): ?ObjectEntityInterface {
-		$objects = $this->container->get(ObjectServiceInterface::class);
-		if (($objects instanceof ObjectServiceInterface) === false) {
-			throw new RuntimeException('OpenRegister\'s object service is not available');
-		}
-
-		return $objects->find(
-			id: $moduleUuid,
-			options: new ObjectFindOptions(
-				register: $this->settingsService->getRegisterIdForObjectType('module'),
-				schema: $this->settingsService->getSchemaIdForObjectType('module')
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		return (new ModuleLookup(container: $this->container, locator: $this->settingsService))->find(moduleUuid: $moduleUuid);
 	}//end findModule()
 }//end class

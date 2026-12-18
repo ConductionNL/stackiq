@@ -27,14 +27,10 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTimeImmutable;
-use DateTimeInterface;
 use Exception;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
@@ -319,7 +315,7 @@ class ClaimedUsageService {
 	private function write(ObjectServiceInterface $objectService, ObjectEntityInterface $usage, string $answer, string $answeredBy): array {
 		$data = $usage->getObject();
 		$data['providerResponse']   = $answer;
-		$data['providerResponseAt'] = (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
+		$data['providerResponseAt'] = date(DATE_ATOM);
 		$data['providerResponseBy'] = $answeredBy;
 		$data['@self'] = array_filter(
 			['organisation' => $usage->getOrganisation(), 'owner' => $usage->getOwner()],
@@ -327,14 +323,14 @@ class ClaimedUsageService {
 		);
 
 		try {
-			$saved = $objectService->saveObject(
+			$saved = (new ObjectSaver())->save(
+				objectService: $objectService,
 				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $usage->getRegister(), schema: $usage->getSchema()),
-					uuid: $usage->getUuid()
-				),
-				_rbac: false,
-				_multitenancy: false
+				register: $usage->getRegister(),
+				schema: $usage->getSchema(),
+				uuid: $usage->getUuid(),
+				rbac: false,
+				multitenancy: false
 			);
 		} catch (Exception $e) {
 			$this->logger->error('Stackiq: the answer on a claimed usage was not saved', ['usage' => $usage->getUuid(), 'exception' => $e->getMessage()]);

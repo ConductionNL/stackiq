@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
+use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
@@ -44,6 +45,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressStore;
 use OCA\Stackiq\Service\ProgressTracker;
@@ -98,6 +100,7 @@ use RuntimeException;
 #[UsesClass(ModuleRegistrationService::class)]
 #[UsesClass(ModuleVersionService::class)]
 #[UsesClass(OrganisatieService::class)]
+#[UsesClass(OrganisationMemberAdder::class)]
 #[UsesClass(OrganizationSyncService::class)]
 #[UsesClass(ProgressStore::class)]
 #[UsesClass(ProgressTracker::class)]
@@ -114,6 +117,7 @@ use RuntimeException;
 #[UsesClass(StackiqContactSyncService::class)]
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
+#[UsesClass(EolVersionWriter::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**
