@@ -100,6 +100,8 @@ The integriq source's address gives the environment's host, and the source itsel
 
 Stackiq can check an address itself, without integriq. Give an environment a probe and a background job calls its address every minute (`intervalSeconds`, at least 30, 60 by default). The result is the environment's workplace check, so health, availability and outages work as above.
 
+![An environment whose probe gets HTTP 500: the failed workplace check under Health, the probe's address and interval under Uptime probe](../images/environment-uptime-probe.png)
+
 - **What counts as up**: the expected status (200 by default). A `/status.php` address also has to answer `installed: true` and `maintenance: false`; maintenance reads as a warning. A probe may also ask for a word in the answer (`keyword`) or a JSON value (`json: {path, equals}`).
 - **Safety**: only `https`, unless the probe allows `http`. An address that resolves to a private, loopback or link-local address is never called and reads as failed.
 - **Limits**: 20 probes per run, 5 at a time, 10 seconds per call, at most 3 redirects. The probe sends the user agent `Stackiq-Probe/<version>`.
