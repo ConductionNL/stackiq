@@ -176,7 +176,6 @@ class ViewServiceEnrichmentDataGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger,

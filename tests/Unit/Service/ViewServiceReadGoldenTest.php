@@ -169,7 +169,6 @@ class ViewServiceReadGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $logger,

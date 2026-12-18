@@ -27,7 +27,6 @@ namespace OCA\Stackiq\Service;
 use OCA\Stackiq\Kernel\Contracts\ViewServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
 use Override;
@@ -74,7 +73,6 @@ class ViewService implements ViewServiceInterface {
 	/**
 	 * Constructor for ViewService
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
 	 * @param IAppManager $appManager App manager service
 	 * @param ContainerInterface $container PSR-11 container interface
 	 * @param LoggerInterface $logger Logger service
@@ -83,7 +81,6 @@ class ViewService implements ViewServiceInterface {
 	 * @param ICacheFactory $cacheFactory Cache factory for distributed caching
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		IAppManager $appManager,
 		ContainerInterface $container,
 		private readonly LoggerInterface $logger,

@@ -169,7 +169,6 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$viewService = new ViewService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $logger,

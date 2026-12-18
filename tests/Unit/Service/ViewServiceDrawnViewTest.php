@@ -162,7 +162,6 @@ final class ViewServiceDrawnViewTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
 		$this->viewService = new ViewService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->createMock(LoggerInterface::class),

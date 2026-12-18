@@ -84,7 +84,6 @@ class QueryLimitBoundingTest extends TestCase {
 		);
 
 		$service = new ViewService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $this->createMock(IAppManager::class),
 			container: $container,
 			logger: $this->createMock(LoggerInterface::class),
