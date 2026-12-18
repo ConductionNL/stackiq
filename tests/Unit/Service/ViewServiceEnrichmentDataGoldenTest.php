@@ -195,10 +195,11 @@ class ViewServiceEnrichmentDataGoldenTest extends TestCase {
 	 */
 	private function load(string $method): array {
 		$service = $this->service();
-		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
-		$loader = $reflection->getMethod(name: $method);
-		$loader->setAccessible(accessible: true);
-		return $loader->invoke($service);
+		$accessor = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'elementSources');
+		$accessor->setAccessible(accessible: true);
+		$sources = $accessor->invoke($service);
+		$names = ['getProductsData' => 'productsData', 'getModulesData' => 'modulesData'];
+		return $sources->{$names[$method] ?? $method}();
 	}//end load()
 
 	/**

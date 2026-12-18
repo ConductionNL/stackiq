@@ -154,9 +154,11 @@ class ViewServiceTest extends TestCase {
 	private function callPrivateMethod(string $methodName, array $args = []): mixed {
 		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
 		$object = $this->viewService;
+		$renamed = ['getProductsData' => 'productsData', 'getModulesData' => 'modulesData'];
 		if ($reflection->hasMethod(name: $methodName) === false) {
-			// The method moved to the gebruik loader.
-			$accessor = $reflection->getMethod(name: 'gebruikLoader');
+			// The method moved to the gebruik loader or the element sources.
+			$accessor = $reflection->getMethod(name: isset($renamed[$methodName]) ? 'elementSources' : 'gebruikLoader');
+			$methodName = $renamed[$methodName] ?? $methodName;
 			$accessor->setAccessible(accessible: true);
 			$object = $accessor->invoke($this->viewService);
 			$reflection = new ReflectionClass(objectOrClass: $object);
