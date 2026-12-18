@@ -63,9 +63,9 @@ use PHPUnit\Framework\TestCase;
  * The event-to-listener wiring the AppInfo bootstrap delegates to.
  *
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
- * @uses   \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @uses   \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @uses   \OCA\Stackiq\EventListener\ObjectGuardRegistrar
+ * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
 final class ListenerRegistrarTest extends TestCase {
 
