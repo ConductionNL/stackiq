@@ -169,6 +169,7 @@ class PortalContributionProvider {
 					'certificateValidUntil',
 					'backupSchedule',
 					'clientSince',
+					'apps',
 				],
 			],
 			'fieldConfigs' => [
@@ -193,6 +194,16 @@ class PortalContributionProvider {
 				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
 				'backupSchedule' => ['label' => 'Back-ups'],
 				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
+				// The installed apps as a table under the facts, name and version
+				// (board conduction/PtHome 'Je omgeving').
+				'apps' => [
+					'label' => 'Apps',
+					'format' => 'lines',
+					'columns' => [
+						['field' => 'name', 'label' => 'App'],
+						['field' => 'installedVersion', 'label' => 'Versie'],
+					],
+				],
 			],
 		],
 		[
