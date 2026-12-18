@@ -4543,7 +4543,7 @@
       {
         "@self": {
           "register": "stackiq",
-          "schema": "environment",
+          "schema": "stackiqEnvironment",
           "slug": "environment-voorbeeld-name-1-1"
         },
         "host": "Voorbeeld Host 1",
@@ -4586,7 +4586,7 @@
       {
         "@self": {
           "register": "stackiq",
-          "schema": "environment",
+          "schema": "stackiqEnvironment",
           "slug": "environment-voorbeeld-name-2-2"
         },
         "host": "Voorbeeld Host 2",
@@ -4629,7 +4629,7 @@
       {
         "@self": {
           "register": "stackiq",
-          "schema": "environment",
+          "schema": "stackiqEnvironment",
           "slug": "environment-voorbeeld-name-3-3"
         },
         "host": "Voorbeeld Host 3",

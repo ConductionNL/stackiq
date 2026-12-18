@@ -80,7 +80,7 @@ final class SbomObjectStore {
 	 * @return object|null The object, or null when it does not exist.
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md
-	 * @spec exclude Deliberate seam: it keeps the import's find options and RBAC flags in one place, so SbomImportService carries no OpenRegister value types.
+	 * @spec exclude Deliberate seam: keeps the find options and RBAC flags out of SbomImportService.
 	 */
 	public function find(ObjectServiceInterface $objectService, string $id, int $register, int $schema, bool $asCaller): ?object {
 		return $objectService->find(

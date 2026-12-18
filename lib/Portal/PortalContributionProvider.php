@@ -114,7 +114,7 @@ class PortalContributionProvider {
 		[
 			'id' => 'clientEnvironments',
 			'register' => self::REGISTER,
-			'schema' => 'environment',
+			'schema' => 'stackiqEnvironment',
 			'scopeField' => 'client',
 			'scopeClaim' => self::CLIENT_CLAIM,
 			'filter' => ['status' => ['active', 'suspended']],

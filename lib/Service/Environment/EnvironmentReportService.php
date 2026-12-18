@@ -216,7 +216,7 @@ class EnvironmentReportService {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
 			object: array_merge($row, $fields),
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: 'environment'),
+				target: new ObjectFindTarget(register: self::REGISTER, schema: 'stackiqEnvironment'),
 				uuid: $environment
 			),
 			_rbac: false,
@@ -340,7 +340,7 @@ class EnvironmentReportService {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'environment'),
+				options: new ObjectFindOptions(register: self::REGISTER, schema: 'stackiqEnvironment'),
 				_rbac: $rbac,
 				_multitenancy: false
 			);
