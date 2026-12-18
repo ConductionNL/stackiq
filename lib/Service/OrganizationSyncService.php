@@ -834,8 +834,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function fullSyncObjects(FullSyncRun $run): array {
 		$organisationObjects = $this->getOrganisationObjectsByTimeWindow(
-			register: $run->register,
-			organizationSchema: $run->organizationSchema,
+			source: ['register' => $run->register, 'organisatie_schema' => $run->organizationSchema],
 			minutesBack: $run->minutesBack
 		);
 		$this->logFullSyncObjects(run: $run, organisationObjects: $organisationObjects);
@@ -943,13 +942,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets organisatie objects filtered by time window
 	 *
-	 * @param string $register The register ID
-	 * @param string $organizationSchema The organization schema ID
-	 * @param int $minutesBack Number of minutes to look back (0 = all objects)
+	 * @param array $source      The register ID ('register') and organisatie schema ID
+	 *                           ('organisatie_schema'), as in the voorzieningen config.
+	 * @param int   $minutesBack Number of minutes to look back (0 = all objects)
 	 *
 	 * @return array Array of organisatie objects
 	 */
-	private function getOrganisationObjectsByTimeWindow(string $register, string $organizationSchema, int $minutesBack): array {
+	private function getOrganisationObjectsByTimeWindow(array $source, int $minutesBack): array {
+		$register = (string) $source['register'];
+		$organizationSchema = (string) $source['organisatie_schema'];
 		try {
 			// Build base query for register and schema. A sync tick may
 			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
@@ -1880,12 +1881,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function makeEntityOwner(object $organisationEntity, array $run): void {
-		$this->updateOrganisationObjectOwner(
-			organisationObject: $run['organisationObject'],
-			organisationEntity: $organisationEntity,
-			register: $run['register'],
-			organizationSchema: $run['organizationSchema']
-		);
+		$this->updateOrganisationObjectOwner(organisationEntity: $organisationEntity, run: $run);
 	}//end makeEntityOwner()
 
 	/**
@@ -2390,11 +2386,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The organisation objects
 	 */
 	private function configuredOrganisationObjects(array $voorzieningenConfig, int $minutesBack): array {
-		return $this->getOrganisationObjectsByTimeWindow(
-			register: $voorzieningenConfig['register'],
-			organizationSchema: $voorzieningenConfig['organisatie_schema'],
-			minutesBack: $minutesBack
-		);
+		return $this->getOrganisationObjectsByTimeWindow(source: $voorzieningenConfig, minutesBack: $minutesBack);
 
 	}//end configuredOrganisationObjects()
 
@@ -4526,19 +4518,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates the organisatie object's @self metadata to set owner to the organisation entity UUID
 	 *
-	 * @param object $organisationObject The organisatie object to update.
 	 * @param object $organisationEntity The organisation entity.
-	 * @param string $register The register ID.
-	 * @param string $organizationSchema The organization schema ID.
+	 * @param array  $run                The ensure run (see ensureOrganisationEntity): the
+	 *                                   organisationObject to update, its register and
+	 *                                   organizationSchema.
 	 *
 	 * @return void
 	 */
-	private function updateOrganisationObjectOwner(
-		object $organisationObject,
-		object $organisationEntity,
-		string $register,
-		string $organizationSchema,
-	): void {
+	private function updateOrganisationObjectOwner(object $organisationEntity, array $run): void {
+		$organisationObject = $run['organisationObject'];
+		$register = $run['register'];
+		$organizationSchema = $run['organizationSchema'];
 		try {
 			$organisationId = $organisationObject->getUuid();
 			$organisationEntityUuid = $organisationEntity->getUuid();
