@@ -44,6 +44,9 @@ use Psr\Log\AbstractLogger;
  *
  * @spec openspec/specs/settings-service/spec.md
  * @uses \OCA\Stackiq\Service\Settings\CatalogueLocator
+ * @uses \OCA\Stackiq\Service\Settings\AmefConfigReader
+ * @uses \OCA\Stackiq\Service\Settings\CatalogueConfigs
+ * @uses \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
 class SettingsServiceObjectCountsGoldenTest extends TestCase {
 

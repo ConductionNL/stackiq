@@ -31,6 +31,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\StackiqContactSyncService
  * @uses   \OCA\Stackiq\Service\RecordVCard
+ * @uses \OCA\Stackiq\Service\CardDavAddressBookReader
  */
 final class StackiqContactSearchTest extends TestCase {
 

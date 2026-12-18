@@ -44,6 +44,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Stackiq\Service\SbomParserService
  *
  * @spec openspec/specs/sbom-import/spec.md
+ * @uses \OCA\Stackiq\Service\SbomObjectStore
  */
 class SbomImportGoldenTest extends TestCase {
 

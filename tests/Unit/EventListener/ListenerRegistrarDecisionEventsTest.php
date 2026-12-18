@@ -28,12 +28,16 @@ use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
  */
 #[CoversClass(ListenerRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\EventListener\CatalogueListenerRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\EventListener\ObjectGuardRegistrar::class)]
 final class ListenerRegistrarDecisionEventsTest extends TestCase {
 
 	/**

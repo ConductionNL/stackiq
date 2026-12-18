@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Stackiq\Service\LandscapeComparisonService
  * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
  * @uses   \OCA\Stackiq\Service\SearchSelection
+ * @uses \OCA\Stackiq\Service\LandscapeScenarioReader
  */
 final class LandscapeComparisonServiceEdgesTest extends TestCase {
 

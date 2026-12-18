@@ -51,6 +51,7 @@ use RuntimeException;
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
 final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 
 	/**

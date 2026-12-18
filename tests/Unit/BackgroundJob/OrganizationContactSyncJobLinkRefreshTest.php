@@ -61,6 +61,15 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 #[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueRegisterIds::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueSchemaIds::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\ConfiguredSchemaIds::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\LegacyConfiguredId::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\OpenRegisterServices::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenRegisterLookup::class)]
 class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 
 	/**

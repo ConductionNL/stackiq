@@ -34,6 +34,7 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,6 +47,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
 final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 
 	/**

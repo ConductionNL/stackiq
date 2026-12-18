@@ -32,6 +32,7 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(ContractApprovalService::class)]
 #[UsesClass(SearchBounds::class)]
+#[UsesClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 final class ContractApprovalOutcomeMatchTest extends TestCase {
 
 	/**

@@ -118,6 +118,10 @@ use RuntimeException;
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
 #[UsesClass(EolVersionWriter::class)]
+#[UsesClass(\OCA\Stackiq\Service\CardDavAddressBookReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewRegisterReader::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**

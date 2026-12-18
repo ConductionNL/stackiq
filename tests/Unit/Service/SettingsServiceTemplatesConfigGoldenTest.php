@@ -44,6 +44,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Stackiq\Service\Settings\CatalogueLocator
  *
  * @spec openspec/specs/settings-service/spec.md
+ * @uses \OCA\Stackiq\Service\Settings\CatalogueConfigs
  */
 class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 

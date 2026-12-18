@@ -54,6 +54,11 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ViewService::class)]
 #[UsesClass(SearchBounds::class)]
 #[UsesClass(ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewElementSources::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewEnricher::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewRegisterReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewTransformer::class)]
 class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**
