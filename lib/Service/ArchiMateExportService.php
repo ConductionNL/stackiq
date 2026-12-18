@@ -2569,11 +2569,13 @@ XML;
 
 		// Step 4: Copy and enrich views with all elements.
 		$viewCopies = $this->copyAndEnrichViews(
-			baseObjects: $baseObjects,
-			orgName: $orgName,
-			appElements: $allAppElements,
-			relationships: $allRelationships,
-			sourcePropDefId: $sourcePropDefId
+			parts: [
+				'baseObjects'     => $baseObjects,
+				'orgName'         => $orgName,
+				'appElements'     => $allAppElements,
+				'relationships'   => $allRelationships,
+				'sourcePropDefId' => $sourcePropDefId,
+			]
 		);
 
 		// Step 4b: The organisation's connections as flows (REQ-CDX-004), in the model only.
@@ -2590,10 +2592,12 @@ XML;
 
 		// Step 5: Build SWC organization folders with typed structure.
 		$swcFolders = $this->buildSwcOrganizationFolders(
-			gebruiktAppElements: $gebruiktAppElements,
-			deelnamesAppElements: $deelnamesAppElements,
-			relationships: $allRelationships,
-			viewCopies: $viewCopies
+			parts: [
+				'gebruiktAppElements'  => $gebruiktAppElements,
+				'deelnamesAppElements' => $deelnamesAppElements,
+				'relationships'        => $allRelationships,
+				'viewCopies'           => $viewCopies,
+			]
 		);
 
 		// Step 6: Assemble into XML.
@@ -2941,21 +2945,19 @@ XML;
 	/**
 	 * Copy qualifying views and inject application nodes.
 	 *
-	 * @param array $baseObjects The base objects from database.
-	 * @param string $orgName The organization name.
-	 * @param array $appElements Application elements.
-	 * @param array $relationships Relationship data.
-	 * @param string $sourcePropDefId Bron property definition ID.
+	 * @param array{baseObjects: array, orgName: string, appElements: array, relationships: array, sourcePropDefId: string} $parts
+	 *        The base objects from database; The organization name; Application elements; Relationship data; Bron property definition ID.
 	 *
 	 * @return array Array of enriched view data arrays.
 	 */
-	private function copyAndEnrichViews(
-		array $baseObjects,
-		string $orgName,
-		array $appElements,
-		array $relationships,
-		string $sourcePropDefId,
-	): array {
+	private function copyAndEnrichViews(array $parts): array {
+		[
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $appElements,
+			'relationships'   => $relationships,
+			'sourcePropDefId' => $sourcePropDefId,
+		] = $parts;
 		$viewCopies = [];
 
 		// Build a reverse lookup: refCompIdentifier => [(appIdentifier, relIdentifier, moduleName)].
@@ -3314,19 +3316,18 @@ XML;
 	/**
 	 * Build SWC organization folder items.
 	 *
-	 * @param array $gebruiktAppElements Gebruikt application elements.
-	 * @param array $deelnamesAppElements Deelnames application elements.
-	 * @param array $relationships Relationship data.
-	 * @param array $viewCopies View copy data.
+	 * @param array{gebruiktAppElements: array, deelnamesAppElements: array, relationships: array, viewCopies: array} $parts
+	 *        Gebruikt application elements; Deelnames application elements; Relationship data; View copy data.
 	 *
 	 * @return array Organization items for the SWC folders.
 	 */
-	private function buildSwcOrganizationFolders(
-		array $gebruiktAppElements,
-		array $deelnamesAppElements,
-		array $relationships,
-		array $viewCopies,
-	): array {
+	private function buildSwcOrganizationFolders(array $parts): array {
+		[
+			'gebruiktAppElements'  => $gebruiktAppElements,
+			'deelnamesAppElements' => $deelnamesAppElements,
+			'relationships'        => $relationships,
+			'viewCopies'           => $viewCopies,
+		] = $parts;
 		$folders = [];
 
 		// Typed application folders — only created when data exists.
