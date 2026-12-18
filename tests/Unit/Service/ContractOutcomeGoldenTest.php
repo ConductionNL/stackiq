@@ -42,6 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Stackiq\Service\SearchBounds
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
+ * @uses   \OCA\Stackiq\Service\ContractRecordStore
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class ContractOutcomeGoldenTest extends TestCase {
 

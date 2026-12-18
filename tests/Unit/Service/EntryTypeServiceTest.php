@@ -388,6 +388,8 @@ class EntryTypeFakeMove {
  * @covers \OCA\Stackiq\Service\EntryType\EntryReferences
  * @covers \OCA\Stackiq\Service\EntryType\EntryTypeRefusal
  * @covers \OCA\Stackiq\Service\EntryType\EntryShape
+ * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class EntryTypeServiceTest extends TestCase {
 

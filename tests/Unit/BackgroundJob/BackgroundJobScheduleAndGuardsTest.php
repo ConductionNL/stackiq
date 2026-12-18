@@ -42,6 +42,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 
 /**
  * Schedules of the sync jobs and the guards of the organisation sync job.
@@ -51,6 +52,7 @@ use RuntimeException;
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[UsesClass(OrganizationContactSyncRun::class)]
 final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 
 	/**
