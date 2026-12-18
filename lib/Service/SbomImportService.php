@@ -38,13 +38,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTime;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
-use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\SbomImportServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Override;
@@ -74,6 +68,13 @@ class SbomImportService implements SbomImportServiceInterface {
 	private const PROGRESS_THRESHOLD = 50;
 
 	/**
+	 * The OpenRegister reads and writes of the import.
+	 *
+	 * @var SbomObjectStore
+	 */
+	private readonly SbomObjectStore $store;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container (lazy OR lookup).
@@ -89,6 +90,7 @@ class SbomImportService implements SbomImportServiceInterface {
 		private readonly ProgressTracker $progressTracker,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->store = new SbomObjectStore();
 	}//end __construct()
 
 	/**
@@ -149,7 +151,7 @@ class SbomImportService implements SbomImportServiceInterface {
 			import: $import
 		);
 
-		$this->recordProvenance(
+		$this->store->recordProvenance(
 			objectService: $objectService,
 			target: ['register' => $coordinates['registerId'], 'schema' => $coordinates['moduleVersieSchemaId']],
 			moduleVersion: $moduleVersion,
@@ -168,14 +170,12 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * @return object|null The moduleVersie object, or null when it does not exist.
 	 */
 	private function findModuleVersion(array $coordinates, string $moduleVersieUuid): ?object {
-		return $coordinates['objectService']->find(
+		return $this->store->find(
+			objectService: $coordinates['objectService'],
 			id: $moduleVersieUuid,
-			options: new ObjectFindOptions(
-				register: $coordinates['registerId'],
-				schema: $coordinates['moduleVersieSchemaId']
-			),
-			_rbac: false,
-			_multitenancy: false
+			register: $coordinates['registerId'],
+			schema: $coordinates['moduleVersieSchemaId'],
+			asCaller: false
 		);
 	}//end findModuleVersion()
 
@@ -302,11 +302,12 @@ class SbomImportService implements SbomImportServiceInterface {
 			return false;
 		}
 
-		$module = $objectService->find(
+		$module = $this->store->find(
+			objectService: $objectService,
 			id: $moduleUuid,
-			options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$moduleSchemaId),
-			_rbac: true,
-			_multitenancy: true
+			register: (int)$registerId,
+			schema: (int)$moduleSchemaId,
+			asCaller: true
 		);
 
 		return $module !== null;
@@ -419,12 +420,7 @@ class SbomImportService implements SbomImportServiceInterface {
 				);
 			}
 
-			$objectService->saveObjects(
-				objects: $payload,
-				options: new BulkSaveOptions(defaults: new BulkBatchDefaults(register: $target['register'], schema: $target['schema'])),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->store->saveBatch(objectService: $objectService, objects: $payload, target: $target);
 
 			$created += count($batch);
 
@@ -436,45 +432,6 @@ class SbomImportService implements SbomImportServiceInterface {
 
 		return $created;
 	}//end createComponentSet()
-
-	/**
-	 * Record import provenance on the `moduleVersie` — PUT-semantic OR save,
-	 * so the FULL current object data is carried forward and only the three
-	 * provenance fields are changed (an omitted field would otherwise be
-	 * nulled by `saveObject()`).
-	 *
-	 * @param ObjectServiceInterface $objectService The OR object service.
-	 * @param array                  $target        `register` (the voorzieningen register id) and `schema`
-	 *                                              (the moduleVersie schema id).
-	 * @param object                 $moduleVersion The current moduleVersie entity.
-	 * @param array                  $file          `format` (the import format) and `fileName` (the uploaded
-	 *                                              file's original name).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/sbom-import/spec.md#requirement-moduleversie-records-sbom-import-provenance
-	 */
-	private function recordProvenance(
-		ObjectServiceInterface $objectService,
-		array $target,
-		object $moduleVersion,
-		array $file,
-	): void {
-		$data = $moduleVersion->getObject();
-		$data['sbomLastImportedAt'] = (new DateTime())->format(DateTime::ATOM);
-		$data['sbomFormat'] = $file['format'];
-		$data['sbomFileName'] = $file['fileName'];
-
-		$objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-				uuid: $moduleVersion->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end recordProvenance()
 
 	/**
 	 * Map a normalized component DTO to the `sbomComponent` OR object data
@@ -634,16 +591,6 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * @return ObjectServiceInterface|null The object service, or null if not available.
 	 */
 	private function getObjectService(): ?ObjectServiceInterface {
-		try {
-			// Ask for the CONTRACT (ADR-084); the app's composition root aliases
-			// it onto OpenRegister's concrete service.
-			return $this->container->get(ObjectServiceInterface::class);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SbomImportService: Failed to get ObjectService',
-				['exception' => $e->getMessage()]
-			);
-			return null;
-		}
+		return $this->store->objectServiceFrom(container: $this->container, logger: $this->logger);
 	}//end getObjectService()
 }//end class
