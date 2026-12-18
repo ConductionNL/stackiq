@@ -42,6 +42,7 @@ use Psr\Log\LoggerInterface;
  * Tests for JobRegistrar.
  *
  * @covers \OCA\Stackiq\BackgroundJob\JobRegistrar
+ * @covers \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
  * @uses   \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
  * @uses   \OCA\Stackiq\BackgroundJob\ContractStatusJob
  * @uses   \OCA\Stackiq\BackgroundJob\FederationSyncJob

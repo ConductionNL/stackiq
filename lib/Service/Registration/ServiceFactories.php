@@ -62,6 +62,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
@@ -138,9 +139,11 @@ final class ServiceFactories {
 					_logger: $c->get(LoggerInterface::class),
 					_emailService: $c->get(SymfonyEmailService::class),
 					config: $c->get(IConfig::class),
-					roleGroupMap: $c->get(RoleGroupMap::class),
-					contactPersonEmail: $c->get(ContactPersonEmail::class),
-					portalSignIn: $c->get(PortalSignIn::class)
+					collaborators: new ContactPersonCollaborators(
+						roleGroupMap: $c->get(RoleGroupMap::class),
+						contactPersonEmail: $c->get(ContactPersonEmail::class),
+						portalSignIn: $c->get(PortalSignIn::class)
+					)
 				);
 			}
 		);

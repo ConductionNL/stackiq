@@ -390,7 +390,8 @@ class ConnectionReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPeerWithoutAHostIsNamedAPeer(): void {
-		$message = (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [['peer' => '/catalog?token=abc', 'ok' => false, 'reason' => 'refused']]])[1];
+		$peer    = ['peer' => '/catalog?token=abc', 'ok' => false, 'reason' => 'refused'];
+		$message = (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [$peer]])[1];
 
 		$this->assertStringContainsString(needle: 'A peer did not', haystack: $message);
 		$this->assertStringNotContainsString(needle: 'token', haystack: $message);

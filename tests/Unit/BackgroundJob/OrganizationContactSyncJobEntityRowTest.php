@@ -38,6 +38,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use ReflectionProperty;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
@@ -152,7 +153,8 @@ final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 
-		(new ReflectionMethod($job, 'refreshOne'))->invoke($job, $objects, $row, ['register' => 3, 'schema' => 9, 'onProfile' => false], 'organisatie');
+		$sync = (new ReflectionProperty($job, 'sync'))->getValue($job);
+		(new ReflectionMethod($sync, 'refreshOne'))->invoke($sync, $objects, $row, ['register' => 3, 'schema' => 9, 'onProfile' => false], 'organisatie');
 	}//end refresh()
 
 	/**

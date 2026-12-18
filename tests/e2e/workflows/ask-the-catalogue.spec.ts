@@ -132,7 +132,7 @@ test.afterAll(async () => {
 })
 
 // @e2e assistant-insight::a-user-asks-which-applications-a-supplier-offers
-test('asking which applications a supplier offers lists its three applications as linked Sources', async ({
+test('AskView: asking which applications a supplier offers lists its three applications as linked Sources', async ({
 	page,
 }) => {
 	test.skip(
@@ -170,7 +170,7 @@ test('asking which applications a supplier offers lists its three applications a
 })
 
 // @e2e assistant-insight::nothing-matched
-test('a question no entry matches says so and the assistant is not asked', async ({
+test('AskView: a question no entry matches says so and the assistant is not asked', async ({
 	page,
 }) => {
 	test.skip(
