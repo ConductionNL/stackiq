@@ -370,15 +370,17 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 			$service,
 			[
 				[
-					self::entity(['section' => 'model', 'identifier' => 'model-1']),
-					self::entity(['section' => 'organization', 'xml' => ['item' => ['label' => ['_value' => 'Enige map']]]]),
+					'baseObjects'     => [
+						self::entity(['section' => 'model', 'identifier' => 'model-1']),
+						self::entity(['section' => 'organization', 'xml' => ['item' => ['label' => ['_value' => 'Enige map']]]]),
+					],
+					'orgName'         => 'Gemeente Test',
+					'appElements'     => [],
+					'relationships'   => [],
+					'viewCopies'      => [],
+					'swcFolders'      => [],
+					'sourcePropDefId' => 'propid-bron',
 				],
-				'Gemeente Test',
-				[],
-				[],
-				[],
-				[],
-				'propid-bron',
 			]
 		);
 

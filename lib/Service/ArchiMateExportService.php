@@ -2598,13 +2598,15 @@ XML;
 
 		// Step 6: Assemble into XML.
 		$xml = $this->assembleOrganizationXml(
-			baseObjects: $baseObjects,
-			orgName: $orgName,
-			appElements: $allAppElements,
-			relationships: array_merge($allRelationships, $flows),
-			viewCopies: $viewCopies,
-			swcFolders: $swcFolders,
-			sourcePropDefId: $sourcePropDefId
+			parts: [
+				'baseObjects'     => $baseObjects,
+				'orgName'         => $orgName,
+				'appElements'     => $allAppElements,
+				'relationships'   => array_merge($allRelationships, $flows),
+				'viewCopies'      => $viewCopies,
+				'swcFolders'      => $swcFolders,
+				'sourcePropDefId' => $sourcePropDefId,
+			]
 		);
 
 		$totalTime = microtime(true) - $startTime;
@@ -3383,25 +3385,22 @@ XML;
 	/**
 	 * Assemble the final organization-specific ArchiMate XML.
 	 *
-	 * @param array $baseObjects The base objects.
-	 * @param string $orgName The organization name.
-	 * @param array $appElements Application elements.
-	 * @param array $relationships Relationship data.
-	 * @param array $viewCopies View copy data.
-	 * @param array $swcFolders SWC folder data.
-	 * @param string $sourcePropDefId Bron property definition ID.
+	 * @param array{baseObjects: array, orgName: string, appElements: array, relationships: array, viewCopies: array, swcFolders: array, sourcePropDefId: string} $parts
+	 *        The base objects, the organization name, the application elements, the relationships,
+	 *        the view copies, the SWC folders and the Bron property definition ID.
 	 *
 	 * @return string The assembled XML string.
 	 */
-	private function assembleOrganizationXml(
-		array $baseObjects,
-		string $orgName,
-		array $appElements,
-		array $relationships,
-		array $viewCopies,
-		array $swcFolders,
-		string $sourcePropDefId,
-	): string {
+	private function assembleOrganizationXml(array $parts): string {
+		[
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $appElements,
+			'relationships'   => $relationships,
+			'viewCopies'      => $viewCopies,
+			'swcFolders'      => $swcFolders,
+			'sourcePropDefId' => $sourcePropDefId,
+		] = $parts;
 		// Extract model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $baseObjects);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
