@@ -47,6 +47,8 @@ class EnvironmentProbeImportCommand extends Command {
 	 * Name, argument and option.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
 	 */
 	#[Override]
 	protected function configure(): void {
@@ -63,6 +65,8 @@ class EnvironmentProbeImportCommand extends Command {
 	 * @param OutputInterface $output The console.
 	 *
 	 * @return int 0 when the file was read, 1 when it could not be.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
