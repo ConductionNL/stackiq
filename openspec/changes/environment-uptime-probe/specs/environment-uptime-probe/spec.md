@@ -38,6 +38,12 @@ A background job SHALL run each unpaused probe whose last result is older than i
 - **WHEN** the job runs
 - **THEN** no check is written and the environment page shows the probe as paused
 
+#### Scenario: The staff summary counts environments with an outage, never a paused one
+@e2e exclude server-side read model: the build covers it in a unit test of EnvironmentSummaryService::compose
+- **GIVEN** three active environments: one with a failed workplace check, one whose probe is paused with an older failed check, one all ok
+- **WHEN** staff read the environment summary
+- **THEN** `outages` reads one failing and one paused, so "Omgevingen met storing" (board conduction/LpToday) shows 1
+
 ### Requirement: REQ-EUP-003 A monitor list imports as environments with probes, idempotently
 
 Stackiq SHALL import a list of `{name, url, interval, paused}` from an occ command and an admin-only endpoint. It SHALL match an existing environment on the probe URL (then on the host for a `status.php` URL) and update it, and SHALL create a missing one with status `planned`, no client, source `probe`, and kind `instance` for a `status.php` URL or `website` otherwise. A second import of the same list SHALL change nothing. A row with a refused URL SHALL be reported and SHALL NOT stop the other rows.

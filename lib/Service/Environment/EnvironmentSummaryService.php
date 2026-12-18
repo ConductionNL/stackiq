@@ -90,7 +90,8 @@ class EnvironmentSummaryService {
 			days: $days,
 			windows: $this->list(schema: 'maintenanceWindow', filters: []),
 			events: $this->list(schema: 'environmentEvent', filters: ['type' => 'app-installed', '_order' => ['occurredAt' => 'DESC']]),
-			now: $now
+			now: $now,
+			checks: $this->list(schema: 'environmentCheck', filters: ['state' => 'failed'])
 		);
 	}//end summary()
 
@@ -102,12 +103,13 @@ class EnvironmentSummaryService {
 	 * @param list<array<string, mixed>>                $windows      Maintenance windows.
 	 * @param list<array<string, mixed>>                $events       Environment events (app-installed at least).
 	 * @param DateTimeImmutable                         $now          The time of reading.
+	 * @param list<array<string, mixed>>                $checks       Current checks (failed ones at least).
 	 *
-	 * @return array<string, mixed> {environments, uptime30d, releasePlan, installsPerDay, clients, upcomingWindows}
+	 * @return array<string, mixed> {environments, uptime30d, releasePlan, installsPerDay, clients, upcomingWindows, outages}
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
-	public static function compose(array $environments, array $days, array $windows, array $events, DateTimeImmutable $now): array {
+	public static function compose(array $environments, array $days, array $windows, array $events, DateTimeImmutable $now, array $checks=[]): array {
 		$active = array_values(
 			array_filter(
 				$environments,
@@ -126,8 +128,49 @@ class EnvironmentSummaryService {
 			'installsPerDay'  => self::installs(events: $events, now: $now),
 			'clients'         => self::clients(environments: $active, windows: $windows, now: $now),
 			'upcomingWindows' => self::upcoming(windows: $windows, environments: $byId, now: $now),
+			'outages'         => self::outages(environments: $active, checks: $checks),
 		];
 	}//end compose()
+
+	/**
+	 * The active environments with a failing check ("Omgevingen met storing",
+	 * board conduction/LpToday) and those whose probe is paused. A paused
+	 * probe is neither up nor down, so its environment never counts as
+	 * failing, even while an older failed check still stands.
+	 *
+	 * @param list<array<string, mixed>> $environments The active environments.
+	 * @param list<array<string, mixed>> $checks       Current checks.
+	 *
+	 * @return array{failing: int, paused: int}
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	private static function outages(array $environments, array $checks): array {
+		$failingIds = [];
+		foreach ($checks as $check) {
+			if (($check['state'] ?? '') === 'failed') {
+				$failingIds[(string) ($check['environment'] ?? '')] = true;
+			}
+		}
+
+		$failing = 0;
+		$paused  = 0;
+		foreach ($environments as $environment) {
+			$probe = ($environment['probe'] ?? null);
+			if (is_array($probe) === true && ($probe['paused'] ?? false) === true) {
+				$paused++;
+				continue;
+			}
+
+			$id   = (string) ($environment['id'] ?? '');
+			$uuid = (string) ($environment['uuid'] ?? $id);
+			if (isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true) {
+				$failing++;
+			}
+		}
+
+		return ['failing' => $failing, 'paused' => $paused];
+	}//end outages()
 
 	/**
 	 * Whether an environment is active and hosted by Conduction (not self-hosted).

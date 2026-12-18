@@ -186,4 +186,32 @@ class EnvironmentSummaryControllerTest extends TestCase {
 
 		$this->assertSame('{"environments":{"total":0,"byKind":{}}}', $response->render());
 	}//end testAnEmptyCountPerKindIsAnObject()
+
+	/**
+	 * "Omgevingen met storing": an active environment with a failed check counts, a paused probe never does.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 *
+	 * @return void
+	 */
+	public function testTheSummaryCountsOutagesAndNeverAPausedProbe(): void {
+		$environments = [
+			['id' => 'env-down', 'status' => 'active', 'kind' => 'instance', 'probe' => ['url' => 'https://a.example/status.php']],
+			['id' => 'env-paused', 'status' => 'active', 'kind' => 'website', 'probe' => ['url' => 'https://b.example/', 'paused' => true]],
+			['id' => 'env-ok', 'status' => 'active', 'kind' => 'instance'],
+			['id' => 'env-retired', 'status' => 'retired', 'kind' => 'instance'],
+		];
+		$checks       = [
+			['environment' => 'env-down', 'service' => 'workplace', 'state' => 'failed'],
+			['environment' => 'env-down', 'service' => 'mail', 'state' => 'failed'],
+			['environment' => 'env-paused', 'service' => 'workplace', 'state' => 'failed'],
+			['environment' => 'env-ok', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'env-retired', 'service' => 'workplace', 'state' => 'failed'],
+		];
+
+		$summary = EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: new DateTimeImmutable('2026-12-18T12:00:00+01:00'), checks: $checks);
+
+		$this->assertSame(['failing' => 1, 'paused' => 1], $summary['outages']);
+		$this->assertSame(['failing' => 0, 'paused' => 0], EnvironmentSummaryService::compose(environments: [], days: [], windows: [], events: [], now: new DateTimeImmutable())['outages']);
+	}//end testTheSummaryCountsOutagesAndNeverAPausedProbe()
 }//end class

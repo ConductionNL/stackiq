@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ContractStatusService;
+use OCA\Stackiq\Service\Environment\ProbeRunner;
 use OCA\Stackiq\Service\EolMatcherService;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\FacetService;
@@ -92,6 +93,7 @@ use OCA\Stackiq\Service\ViewRegisterReader;
 #[UsesClass(EolMatcherService::class)]
 #[UsesClass(EolSyncService::class)]
 #[UsesClass(FacetService::class)]
+#[UsesClass(ProbeRunner::class)]
 #[UsesClass(FederationConfig::class)]
 #[UsesClass(FederationMerger::class)]
 #[UsesClass(FederationService::class)]
@@ -164,6 +166,7 @@ class ServiceFactoriesTest extends TestCase {
 		FederationService::class,
 		EolMatcherService::class,
 		EolSyncService::class,
+		ProbeRunner::class,
 	];
 
 	/**
