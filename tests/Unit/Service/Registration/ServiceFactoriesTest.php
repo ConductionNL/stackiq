@@ -45,6 +45,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressStore;
 use OCA\Stackiq\Service\ProgressTracker;
@@ -99,6 +100,7 @@ use RuntimeException;
 #[UsesClass(ModuleRegistrationService::class)]
 #[UsesClass(ModuleVersionService::class)]
 #[UsesClass(OrganisatieService::class)]
+#[UsesClass(OrganisationMemberAdder::class)]
 #[UsesClass(OrganizationSyncService::class)]
 #[UsesClass(ProgressStore::class)]
 #[UsesClass(ProgressTracker::class)]
