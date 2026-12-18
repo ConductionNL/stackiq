@@ -152,22 +152,35 @@ class ViewServiceTest extends TestCase {
 	 * @return mixed The method return value.
 	 */
 	private function callPrivateMethod(string $methodName, array $args = []): mixed {
-		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
 		$object = $this->viewService;
 		$renamed = ['getProductsData' => 'productsData', 'getModulesData' => 'modulesData'];
-		if ($reflection->hasMethod(name: $methodName) === false) {
-			// The method moved to the gebruik loader or the element sources.
-			$accessor = $reflection->getMethod(name: isset($renamed[$methodName]) ? 'elementSources' : 'gebruikLoader');
-			$methodName = $renamed[$methodName] ?? $methodName;
-			$accessor->setAccessible(accessible: true);
-			$object = $accessor->invoke($this->viewService);
-			$reflection = new ReflectionClass(objectOrClass: $object);
+		if (method_exists($object, $methodName) === false) {
+			// The method moved to the view enricher, or to a helper the enricher builds.
+			$object = $this->privateCall(object: $object, method: 'enricher');
+			if (method_exists($object, $methodName) === false) {
+				$helper = isset($renamed[$methodName]) ? 'elementSources' : 'gebruikLoader';
+				$object = $this->privateCall(object: $object, method: $helper);
+				$methodName = $renamed[$methodName] ?? $methodName;
+			}
 		}
 
-		$method = $reflection->getMethod(name: $methodName);
-		$method->setAccessible(accessible: true);
-		return $method->invokeArgs(object: $object, args: $args);
+		return $this->privateCall(object: $object, method: $methodName, args: $args);
 	}//end callPrivateMethod()
+
+	/**
+	 * Helper: call a private method on an object.
+	 *
+	 * @param object $object The object.
+	 * @param string $method The method name.
+	 * @param array $args The arguments.
+	 *
+	 * @return mixed The method return value.
+	 */
+	private function privateCall(object $object, string $method, array $args = []): mixed {
+		$target = (new ReflectionClass(objectOrClass: $object))->getMethod(name: $method);
+		$target->setAccessible(accessible: true);
+		return $target->invokeArgs(object: $object, args: $args);
+	}//end privateCall()
 
 	// ----------------------------------------------------------------
 	// shouldIncludeGebruik tests

@@ -167,9 +167,12 @@ class ViewServiceGebruikDataGoldenTest extends TestCase {
 			cacheFactory: $cacheFactory
 		);
 
-		$accessor = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'gebruikLoader');
+		$enricherAccessor = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'enricher');
+		$enricherAccessor->setAccessible(accessible: true);
+		$enricher = $enricherAccessor->invoke($service);
+		$accessor = (new ReflectionClass(objectOrClass: $enricher))->getMethod(name: 'gebruikLoader');
 		$accessor->setAccessible(accessible: true);
-		$loader = $accessor->invoke($service);
+		$loader = $accessor->invoke($enricher);
 		$names = ['getGebruikData' => 'ownedData', 'getDeelnamesGebruikData' => 'deelnamesData'];
 		return $loader->{$names[$method] ?? $method}();
 	}//end load()

@@ -148,9 +148,18 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 	 */
 	private function call(string $method, array $args): mixed {
 		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
+		$object = $this->service;
+		if ($reflection->hasMethod(name: $method) === false) {
+			// The method moved to the view enricher.
+			$accessor = $reflection->getMethod(name: 'enricher');
+			$accessor->setAccessible(accessible: true);
+			$object = $accessor->invoke($this->service);
+			$reflection = new ReflectionClass(objectOrClass: $object);
+		}
+
 		$target = $reflection->getMethod(name: $method);
 		$target->setAccessible(accessible: true);
-		return $target->invokeArgs($this->service, $args);
+		return $target->invokeArgs($object, $args);
 	}//end call()
 
 	/**
@@ -162,7 +171,10 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 	 * @return mixed The method's result.
 	 */
 	private function callOnExpander(string $method, array $args): mixed {
-		$expander = $this->call(method: 'moduleExpander', args: []);
+		$enricher = $this->call(method: 'enricher', args: []);
+		$accessor = (new ReflectionClass(objectOrClass: $enricher))->getMethod(name: 'moduleExpander');
+		$accessor->setAccessible(accessible: true);
+		$expander = $accessor->invoke($enricher);
 		$target = (new ReflectionClass(objectOrClass: $expander))->getMethod(name: $method);
 		$target->setAccessible(accessible: true);
 		return $target->invokeArgs($expander, $args);
@@ -407,7 +419,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 			'k4' => ['viewNodes' => [['viewNodeId' => 'r', 'modelNodeId' => 'unrelated']]],
 		];
 
-		$expanded = $this->call(method: 'moduleExpander', args: [])->expandModulesToViewNodes(views: $views);
+		$expanded = $this->call(method: 'enricher', args: [])->expandModulesToViewNodes(views: $views);
 		$expanded['k1']['viewNodes'] = $this->stableIds(nodes: $expanded['k1']['viewNodes']);
 		$expanded['k4']['viewNodes'] = $this->stableIds(nodes: $expanded['k4']['viewNodes']);
 
