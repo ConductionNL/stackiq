@@ -32,6 +32,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Integriq\Event\ConnectionRefreshRequestedEvent;
 use OCA\Integriq\Event\ConnectionStatusReportedEvent;
 use OCA\Stackiq\Service\ConnectionReportService;
+use OCA\Stackiq\Service\FederationPullDescription;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -278,21 +279,21 @@ class ConnectionReportServiceTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['configured', 'All 2 peer catalogs answered the last pull.'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => [['peer' => 'https://a.example'] + $ok, ['peer' => 'https://b.example'] + $ok]])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [['peer' => 'https://a.example'] + $ok, ['peer' => 'https://b.example'] + $ok]])
 		);
 		$this->assertSame(
 			expected: ['configured', 'The peer catalog answered the last pull.'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => [['peer' => 'https://a.example'] + $ok]])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [['peer' => 'https://a.example'] + $ok]])
 		);
-		$this->assertSame(expected: 'unconfigured', actual: $service->describePull(pull: ['ok' => true, 'peers' => []])[0]);
+		$this->assertSame(expected: 'unconfigured', actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => []])[0]);
 		$this->assertNull(
-			actual: $service->describePull(pull: ['ok' => false, 'reason' => 'federation disabled']),
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => false, 'reason' => 'federation disabled']),
 			message: 'the federation switch reads a switched-off pull, so nothing is reported'
 		);
-		$this->assertSame(expected: 'unavailable', actual: $service->describePull(pull: ['ok' => false, 'reason' => 'OpenCatalogi unavailable'])[0]);
+		$this->assertSame(expected: 'unavailable', actual: (new FederationPullDescription())->describe(pull: ['ok' => false, 'reason' => 'OpenCatalogi unavailable'])[0]);
 		$this->assertSame(
 			expected: ['error', 'The last federation pull failed: something else'],
-			actual: $service->describePull(pull: ['ok' => false, 'reason' => 'something else'])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => false, 'reason' => 'something else'])
 		);
 	}//end testAPullMapsItsOutcome()
 
@@ -310,11 +311,11 @@ class ConnectionReportServiceTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['limited', '1 of 2 peer catalogs answered the last pull. bad.example did not: Connection refused'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => [$good, $bad]])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [$good, $bad]])
 		);
 		$this->assertSame(
 			expected: ['error', 'No peer catalog answered the last pull. bad.example did not: Connection refused'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => [$bad]])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [$bad]])
 		);
 	}//end testAPullWithFailingPeersIsNeverConfigured()
 
@@ -330,15 +331,15 @@ class ConnectionReportServiceTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['configured', 'All 2 peer catalogs answered the last pull.'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => ['a' => $good, 'b' => 'not-an-array']])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => ['a' => $good, 'b' => 'not-an-array']])
 		);
 		$this->assertSame(
 			expected: ['limited', '2 of 3 peer catalogs answered the last pull. bad.example did not: Timeout'],
-			actual: $service->describePull(pull: ['ok' => true, 'peers' => [$good, $bad, $good]])
+			actual: (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [$good, $bad, $good]])
 		);
 		$this->assertSame(
 			expected: ['error', 'The last federation pull failed: '],
-			actual: $service->describePull(pull: ['peers' => [$good]])
+			actual: (new FederationPullDescription())->describe(pull: ['peers' => [$good]])
 		);
 	}//end testAPullCountsOnlyArrayPeersAsFailedAndReadsAMissingOkAsFailed()
 
@@ -356,7 +357,7 @@ class ConnectionReportServiceTest extends TestCase {
 			'reason' => str_repeat('x', 400),
 		];
 
-		$message = $this->service()->describePull(pull: ['ok' => true, 'peers' => [$peer]])[1];
+		$message = (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [$peer]])[1];
 
 		$this->assertStringContainsString(needle: 'peer.gemeente.example did not', haystack: $message);
 		foreach (['s3cret', 'user', 'token', 'abc', '/api'] as $leak) {
@@ -389,7 +390,7 @@ class ConnectionReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPeerWithoutAHostIsNamedAPeer(): void {
-		$message = $this->service()->describePull(pull: ['ok' => true, 'peers' => [['peer' => '/catalog?token=abc', 'ok' => false, 'reason' => 'refused']]])[1];
+		$message = (new FederationPullDescription())->describe(pull: ['ok' => true, 'peers' => [['peer' => '/catalog?token=abc', 'ok' => false, 'reason' => 'refused']]])[1];
 
 		$this->assertStringContainsString(needle: 'A peer did not', haystack: $message);
 		$this->assertStringNotContainsString(needle: 'token', haystack: $message);
