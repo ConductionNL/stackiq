@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Service\ReadOnlyStamp;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -114,18 +115,25 @@ class ComplianceVerificationService {
 			}
 
 			$stamp = ['verifiedBy' => $reviewer, 'verifiedAt' => $now, 'verifiedByOrganisation' => $organisation];
+			$write = static fn () => $objects->saveObject(
+				object: array_merge($record, $stamp),
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $compliancy['register'], schema: $compliancy['schema']),
+					uuid: $id,
+					extend: []
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+
 			self::$writing = true;
 			try {
-				$objects->saveObject(
-					object: array_merge($record, $stamp),
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $compliancy['register'], schema: $compliancy['schema']),
-						uuid: $id,
-						extend: []
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				// The verified fields are readOnly: OpenRegister refuses a write that changes them unless this engine stamps them on this claim.
+				if (class_exists(ReadOnlyStamp::class) === true) {
+					ReadOnlyStamp::run(uuid: $id, properties: array_keys($stamp), operation: $write);
+				} else {
+					$write();
+				}
 			} finally {
 				self::$writing = false;
 			}
