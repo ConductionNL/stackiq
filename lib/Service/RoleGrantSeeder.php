@@ -63,6 +63,23 @@ class RoleGrantSeeder {
 	}//end __construct()
 
 	/**
+	 * Seed the role grants unless they already are.
+	 *
+	 * @return bool True when the role groups are seeded, now or before.
+	 *
+	 * @throws RuntimeException When seeding is needed and the contact person register or schema is not configured.
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 */
+	public function seedIfNeeded(): bool {
+		if ($this->roleGroupMap->grantsSeeded() === true) {
+			return true;
+		}
+
+		return $this->seed()['seeded'];
+	}//end seedIfNeeded()
+
+	/**
 	 * Write each current member's role group role onto their contact person.
 	 *
 	 * Idempotent: a contact person that already carries the role, in any case,

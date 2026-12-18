@@ -253,6 +253,37 @@ final class RoleGrantSeederTest extends TestCase {
 	}//end testAFailedWriteKeepsTheRoleGroupsUnseeded()
 
 	/**
+	 * Unseeded role groups are seeded on demand, and an already seeded map is left alone.
+	 *
+	 * @return void
+	 */
+	public function testSeedIfNeededSeedsOnceAndThenSkips(): void {
+		$this->groups = ['gebruik-beheerder' => ['ann']];
+		$this->contacts = ['ann' => ['username' => 'ann']];
+		$seeder = $this->seeder();
+
+		$this->assertTrue(condition: $seeder->seedIfNeeded());
+		$this->assertCount(expectedCount: 1, haystack: $this->patches);
+
+		$this->patches = [];
+		$this->assertTrue(condition: $seeder->seedIfNeeded());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testSeedIfNeededSeedsOnceAndThenSkips()
+
+	/**
+	 * A seeding that fails a write reports the role groups as still unseeded.
+	 *
+	 * @return void
+	 */
+	public function testSeedIfNeededReportsAFailedSeeding(): void {
+		$this->groups = ['gebruik-beheerder' => ['ann']];
+		$this->contacts = ['ann' => ['username' => 'ann']];
+		$this->failingPatches = ['ann'];
+
+		$this->assertFalse(condition: $this->seeder()->seedIfNeeded());
+	}//end testSeedIfNeededReportsAFailedSeeding()
+
+	/**
 	 * An unconfigured register stops the seeding before anything is read.
 	 *
 	 * @return void

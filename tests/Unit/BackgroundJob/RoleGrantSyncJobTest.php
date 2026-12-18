@@ -23,7 +23,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\RoleGrantSyncJob;
 use OCA\Stackiq\Service\RoleGrantSeeder;
 use OCA\Stackiq\Service\RoleGrantSync;
-use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\SearchBounds;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -58,13 +57,6 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @var RoleGrantSeeder&MockObject
 	 */
 	private RoleGrantSeeder&MockObject $seeder;
-
-	/**
-	 * The role map double.
-	 *
-	 * @var RoleGroupMap&MockObject
-	 */
-	private RoleGroupMap&MockObject $roleGroupMap;
 
 	/**
 	 * The object service double.
@@ -102,7 +94,6 @@ final class RoleGrantSyncJobTest extends TestCase {
 	protected function setUp(): void {
 		$this->sync = $this->createMock(originalClassName: RoleGrantSync::class);
 		$this->seeder = $this->createMock(originalClassName: RoleGrantSeeder::class);
-		$this->roleGroupMap = $this->createMock(originalClassName: RoleGroupMap::class);
 		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy): array {
@@ -142,7 +133,6 @@ final class RoleGrantSyncJobTest extends TestCase {
 			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
 			roleGrantSync: $this->sync,
 			seeder: $this->seeder,
-			roleGroupMap: $this->roleGroupMap,
 			registerConfig: $registerConfig,
 			userManager: $userManager,
 			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
@@ -158,8 +148,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryContactPersonIsSyncedInBoundedBatches(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
-		$this->seeder->expects($this->never())->method('seed');
+		$this->seeder->method('seedIfNeeded')->willReturn(true);
 		for ($i = 0; $i < 130; $i++) {
 			$this->contactPersons[] = ['username' => 'u' . $i];
 			$this->accounts[] = 'u' . $i;
@@ -188,7 +177,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testRowsWithoutAnAccountAreSkippedAndAFailureDoesNotStopTheRun(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
+		$this->seeder->method('seedIfNeeded')->willReturn(true);
 		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn(['username' => 'cee']);
 		$this->contactPersons = [['username' => 'ann'], ['name' => 'no account'], ['username' => 'gone'], $entity];
@@ -217,8 +206,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnfinishedSeedingIsRetriedBeforeSyncing(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(false);
-		$this->seeder->expects($this->once())->method('seed')->willReturn(['seeded' => true]);
+		$this->seeder->expects($this->once())->method('seedIfNeeded')->willReturn(true);
 		$this->contactPersons = [['username' => 'ann']];
 		$this->accounts = ['ann'];
 		$this->sync->expects($this->once())->method('sync');
@@ -232,8 +220,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsSyncedWhileTheSeedingFails(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(false);
-		$this->seeder->method('seed')->willReturn(['seeded' => false]);
+		$this->seeder->method('seedIfNeeded')->willReturn(false);
 		$this->contactPersons = [['username' => 'ann']];
 		$this->accounts = ['ann'];
 		$this->sync->expects($this->never())->method('sync');
@@ -250,7 +237,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnconfiguredRegisterIsLoggedAndNothingIsRead(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
+		$this->seeder->method('seedIfNeeded')->willReturn(true);
 		$this->sync->expects($this->never())->method('sync');
 
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
@@ -271,7 +258,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyPageEndsTheRun(): void {
-		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
+		$this->seeder->method('seedIfNeeded')->willReturn(true);
 		for ($i = 0; $i < 100; $i++) {
 			$this->contactPersons[] = ['username' => 'u' . $i];
 		}
