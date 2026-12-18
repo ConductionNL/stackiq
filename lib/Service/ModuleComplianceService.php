@@ -210,7 +210,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * `openspec/changes/method-decomposition/tasks.md` task 8.2: composes
 	 * the fetch / extract / diff / persist pipeline into one named step.
 	 *
-	 * @param array{object:object, moduleId:string, moduleUuid:string} $module The module entity, its internal id (for logging) and its UUID (drives the query).
+	 * @param array{object:object, moduleId:string, moduleUuid:string} $module The module entity, its internal id (logged) and UUID (queried).
 	 * @param array<string> $currentStandards The standards currently stored
 	 *                                        on the module.
 	 *
