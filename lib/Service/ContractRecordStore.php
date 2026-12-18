@@ -214,10 +214,12 @@ final class ContractRecordStore {
 
 		(new ObjectSaver())->save(
 			objectService: $objectService,
-			object: $data,
-			register: $contract->getRegister(),
-			schema: $contract->getSchema(),
-			uuid: $contract->getUuid()
+			write: [
+				'object' => $data,
+				'register' => $contract->getRegister(),
+				'schema' => $contract->getSchema(),
+				'uuid' => $contract->getUuid(),
+			]
 		);
 
 	}//end persist()

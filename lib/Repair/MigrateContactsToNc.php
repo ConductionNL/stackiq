@@ -356,12 +356,14 @@ class MigrateContactsToNc implements IRepairStep {
 			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
 				return (new ObjectSaver())->save(
 					objectService: $objectService,
-					object: $data,
-					register: $registerId,
-					schema: $schemaId,
-					uuid: $uuid,
-					rbac: false,
-					multitenancy: false
+					write: [
+						'object' => $data,
+						'register' => $registerId,
+						'schema' => $schemaId,
+						'uuid' => $uuid,
+						'rbac' => false,
+						'multitenancy' => false,
+					]
 				);
 			};
 

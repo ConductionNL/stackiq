@@ -207,20 +207,24 @@ class OrganizationHandler {
 					// scoped to at that moment.
 					(new ObjectSaver())->save(
 						objectService: $objectService,
-						object: $objectData,
-						register: $organizationObject->getRegister(),
-						schema: $organizationObject->getSchema(),
-						uuid: $organizationObject->getUuid()
+						write: [
+							'object' => $objectData,
+							'register' => $organizationObject->getRegister(),
+							'schema' => $organizationObject->getSchema(),
+							'uuid' => $organizationObject->getUuid(),
+						]
 					);
 				}
 
 				if ($registerId !== null && $organizationSchemaId !== null) {
 					(new ObjectSaver())->save(
 						objectService: $objectService,
-						object: $objectData,
-						register: (int)$registerId,
-						schema: (int)$organizationSchemaId,
-						uuid: $organizationObject->getUuid()
+						write: [
+							'object' => $objectData,
+							'register' => (int)$registerId,
+							'schema' => (int)$organizationSchemaId,
+							'uuid' => $organizationObject->getUuid(),
+						]
 					);
 				}
 
@@ -429,18 +433,22 @@ class OrganizationHandler {
 						// Update existing contactgegevens object.
 						$contactgegevensObject = (new ObjectSaver())->save(
 							objectService: $objectService,
-							object: $contactgegevensData,
-							register: $registerId,
-							schema: $contactgegevensSchemaId,
-							uuid: $existingContactgegevens->getUuid()
+							write: [
+								'object' => $contactgegevensData,
+								'register' => $registerId,
+								'schema' => $contactgegevensSchemaId,
+								'uuid' => $existingContactgegevens->getUuid(),
+							]
 						);
 					} else {
 						// Create new contactgegevens object.
 						$contactgegevensObject = (new ObjectSaver())->save(
 							objectService: $objectService,
-							object: $contactgegevensData,
-							register: $registerId,
-							schema: $contactgegevensSchemaId
+							write: [
+								'object' => $contactgegevensData,
+								'register' => $registerId,
+								'schema' => $contactgegevensSchemaId,
+							]
 						);
 					}
 

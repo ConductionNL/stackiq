@@ -37,45 +37,35 @@ final class ObjectSaver {
 	/**
 	 * Save an object into a register/schema.
 	 *
+	 * The write names the object data (`object`), the register id (`register`), the schema id (`schema`)
+	 * and optionally the uuid of the object to update (`uuid`, absent or null to create) and three flags
+	 * that keep the service default when absent or null: `rbac`, `multitenancy` and `validation`
+	 * (whether the object is validated against its schema).
+	 *
 	 * @param object $objectService The OpenRegister object service.
-	 * @param array<string,mixed> $object The object data.
-	 * @param int|string|null $register The register id.
-	 * @param int|string|null $schema The schema id.
-	 * @param string|null $uuid The uuid of the object to update, null to create.
-	 * @param bool|null $rbac Whether RBAC applies; null keeps the service default.
-	 * @param bool|null $multitenancy Whether multitenancy applies; null keeps the service default.
-	 * @param bool|null $validation Whether the object is validated against its schema; null keeps the service default.
+	 * @param array<string,mixed> $write The write: object, register, schema and the optional uuid, rbac, multitenancy and validation.
 	 *
 	 * @return mixed The saved object as the object service returns it.
 	 *
 	 * @spec openspec/specs/catalog-ratings/spec.md
 	 */
-	public function save(
-		object $objectService,
-		array $object,
-		int|string|null $register,
-		int|string|null $schema,
-		?string $uuid=null,
-		?bool $rbac=null,
-		?bool $multitenancy=null,
-		?bool $validation=null,
-	): mixed {
-		$target = new ObjectFindTarget(register: $register, schema: $schema);
+	public function save(object $objectService, array $write): mixed {
+		$target = new ObjectFindTarget(register: $write['register'] ?? null, schema: $write['schema'] ?? null);
+		$uuid = $write['uuid'] ?? null;
 		$arguments = [
-			'object'  => $object,
+			'object'  => $write['object'],
 			'options' => new ObjectSaveOptions(target: $target, uuid: $uuid),
 		];
 
+		$validation = $write['validation'] ?? null;
 		if ($validation !== null) {
 			$arguments['options'] = new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(validation: $validation));
 		}
 
-		if ($rbac !== null) {
-			$arguments['_rbac'] = $rbac;
-		}
-
-		if ($multitenancy !== null) {
-			$arguments['_multitenancy'] = $multitenancy;
+		foreach (['rbac' => '_rbac', 'multitenancy' => '_multitenancy'] as $flag => $argument) {
+			if (($write[$flag] ?? null) !== null) {
+				$arguments[$argument] = $write[$flag];
+			}
 		}
 
 		return $objectService->saveObject(...$arguments);
