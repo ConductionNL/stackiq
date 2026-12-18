@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -176,13 +178,19 @@ class ViewServiceEnrichmentDataGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $this->logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $this->logger
+				),
+				logger: $this->logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end service()
 

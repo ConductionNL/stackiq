@@ -17,7 +17,7 @@
 			"title": "Environments",
 			"config": {
 				"register": "@resolve:voorzieningen_register",
-				"schema": "environment",
+				"schema": "stackiqEnvironment",
 				"description": "The Nextcloud environments of your clients: who they belong to, where they run, which version and which apps.",
 				"columns": [ { "key": "clientName", "label": "Client name", "width": "220px" }, "host", "kind", "nextcloudVersion", "status", "lastReportedAt" ],
 				"filterMenu": true,
@@ -39,7 +39,7 @@
 			"title": "Environment",
 			"config": {
 				"register": "@resolve:voorzieningen_register",
-				"schema": "environment",
+				"schema": "stackiqEnvironment",
 				"_note": "The environment's facts 8 wide and its use and sign-in 4 wide, then its apps (array-of-objects table) and its events, newest first. A retired environment keeps its events (REQ-CEI-006).",
 				"widgets": [
 					{ "id": "env-data", "type": "data", "title": "Environment", "icon": "Server", "content": { "columns": 2, "include": [ "name", "host", "otherHosts", "testHost", "kind", "status", "clientName", "client", "hostingParty", "hostingLocation", "nextcloudVersion", "nextcloudEdition", "packageName", "supportTier", "clientSince", "source", "lastReportedAt" ] } },

@@ -27,6 +27,8 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -193,13 +195,19 @@ final class ViewServiceFailurePathsTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $logger
+				),
+				logger: $logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end service()
 

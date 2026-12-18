@@ -20,7 +20,6 @@ namespace OCA\Stackiq\BackgroundJob;
 
 use OCA\Stackiq\Service\RoleGrantSeeder;
 use OCA\Stackiq\Service\RoleGrantSync;
-use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\SearchBounds;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -62,8 +61,7 @@ class RoleGrantSyncJob extends TimedJob {
 	 *
 	 * @param ITimeFactory                  $timeFactory    The clock.
 	 * @param RoleGrantSync                 $roleGrantSync  The role sync.
-	 * @param RoleGrantSeeder               $seeder         Finishes an unfinished seeding.
-	 * @param RoleGroupMap                  $roleGroupMap   Says whether the role groups are seeded.
+	 * @param RoleGrantSeeder               $seeder         Seeds the role groups when they are not yet.
 	 * @param RegisterConfigReaderInterface $registerConfig Finds the contact persons.
 	 * @param IUserManager                  $userManager    Finds each contact person's account.
 	 * @param LoggerInterface               $logger         Logs the run.
@@ -72,7 +70,6 @@ class RoleGrantSyncJob extends TimedJob {
 		ITimeFactory $timeFactory,
 		private readonly RoleGrantSync $roleGrantSync,
 		private readonly RoleGrantSeeder $seeder,
-		private readonly RoleGroupMap $roleGroupMap,
 		private readonly RegisterConfigReaderInterface $registerConfig,
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
@@ -95,7 +92,7 @@ class RoleGrantSyncJob extends TimedJob {
 	#[Override]
 	protected function run($argument): void {
 		try {
-			if ($this->roleGroupMap->grantsSeeded() === false && $this->seeder->seed()['seeded'] === false) {
+			if ($this->seeder->seedIfNeeded() === false) {
 				$this->logger->warning('RoleGrantSyncJob: role groups not seeded yet; sync skipped');
 				return;
 			}

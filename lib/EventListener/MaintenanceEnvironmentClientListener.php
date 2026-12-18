@@ -139,7 +139,7 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 		try {
 			$environment = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $window['environment'],
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'environment'),
+				options: new ObjectFindOptions(register: 'stackiq', schema: 'stackiqEnvironment'),
 				_rbac: false,
 				_multitenancy: false
 			);

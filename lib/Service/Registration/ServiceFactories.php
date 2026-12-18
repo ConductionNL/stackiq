@@ -73,6 +73,8 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -597,15 +599,7 @@ final class ServiceFactories {
 		$context->registerService(
 			ViewService::class,
 			function ($container) {
-				return new ViewService(
-					config: $container->get(IAppConfig::class),
-					appManager: $container->get('OCP\App\IAppManager'),
-					container: $container,
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					userSession: $container->get('OCP\IUserSession'),
-					cacheFactory: $container->get(ICacheFactory::class)
-				);
+				return self::viewService(container: $container);
 			}
 		);
 
@@ -640,6 +634,29 @@ final class ServiceFactories {
 			}
 		);
 	}//end registerViewServices()
+
+	/**
+	 * Build the view service with its OpenRegister reader.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ViewService The view service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function viewService(ContainerInterface $container): ViewService {
+		$logger   = $container->get('Psr\Log\LoggerInterface');
+		$settings = $container->get(SettingsService::class);
+		$access   = new ViewOpenRegisterAccess(
+			appManager: $container->get('OCP\App\IAppManager'),
+			container: $container,
+			userSession: $container->get('OCP\IUserSession'),
+			logger: $logger
+		);
+		$cache    = $container->get(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views');
+		$reader   = new ViewRegisterReader(access: $access, logger: $logger, settingsService: $settings, viewsCache: $cache);
+		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader);
+	}//end viewService()
 
 	/**
 	 * Register the contract status and approval services.

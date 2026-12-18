@@ -315,12 +315,12 @@ class AanbodService implements AanbodServiceInterface {
 				return $this->notAllowed(roles: $roles, currentOrg: $currentOrg, failure: $failure);
 			}
 
-			$updatedAanbod = $this->claimAanbod(
-				objectService: $context['objectService'],
-				existingAanbod: $context['aanbod'],
-				aanbodId: $aanbodId,
-				roles: $roles + ['currentOrg' => $currentOrg]
-			);
+			$updatedAanbod = $this->claimAanbod(parts: [
+				'objectService'  => $context['objectService'],
+				'existingAanbod' => $context['aanbod'],
+				'aanbodId'       => $aanbodId,
+				'roles'          => $roles + ['currentOrg' => $currentOrg],
+			]);
 
 			return [
 				'success' => true,
@@ -524,21 +524,14 @@ class AanbodService implements AanbodServiceInterface {
 	 * Both @self.organisation and @self.owner are set so the accepting user
 	 * may read and update the object; registeredBy follows the organisation's type.
 	 *
-	 * @param ObjectServiceInterface $objectService  The OpenRegister object service
-	 * @param ObjectEntityInterface  $existingAanbod The found aanbod entity
-	 * @param string                 $aanbodId       The UUID of the aanbod object
-	 * @param array<string, mixed>   $roles          The party roles plus `currentOrg`, the active organisation UUID
+	 * @param array $parts Keyed by objectService, existingAanbod, aanbodId, roles: The OpenRegister object service; The found aanbod
+	 *                     entity; The UUID of the aanbod object; The party roles plus `currentOrg`, the active organisation UUID.
 	 *
 	 * @return ObjectEntityInterface The saved entity
 	 */
-	private function claimAanbod(
-		ObjectServiceInterface $objectService,
-		ObjectEntityInterface $existingAanbod,
-		string $aanbodId,
-		array $roles
-	): ObjectEntityInterface {
-		$currentOrg = $roles['currentOrg'];
-		$aanbodData = $existingAanbod->getObject();
+	private function claimAanbod(array $parts): ObjectEntityInterface {
+		$currentOrg = $parts['roles']['currentOrg'];
+		$aanbodData = $parts['existingAanbod']->getObject();
 
 		$currentUser = $this->userSession->getUser();
 		$selfData = ['organisation' => $currentOrg];
@@ -549,23 +542,25 @@ class AanbodService implements AanbodServiceInterface {
 		$aanbodData['@self'] = $selfData;
 
 		// Update registeredBy based on the accepting organisation's type.
-		$aanbodData = $this->withRegisteredBy(objectService: $objectService, objectData: $aanbodData, organisationUuid: $currentOrg);
+		$aanbodData = $this->withRegisteredBy(objectService: $parts['objectService'], objectData: $aanbodData, organisationUuid: $currentOrg);
 
 		// Save the updated object with RBAC and multitenancy disabled.
 		// The PAYLOAD is what is sent — `setObject()` on the entity is not on
 		// the published ObjectEntityInterface (ADR-084) and the mutated copy
 		// was never read back anyway; `saveObject()` is PUT-semantic, so
 		// $aanbodData already carries every unchanged field forward.
-		$updatedAanbod = $this->saveOverAsSystem(objectService: $objectService, existing: $existingAanbod, object: $aanbodData, uuid: $aanbodId);
+		$updatedAanbod = $this->saveOverAsSystem(
+			objectService: $parts['objectService'], existing: $parts['existingAanbod'], object: $aanbodData, uuid: $parts['aanbodId']
+		);
 
 		$this->logger->info(
 			'Successfully accepted aanbod object',
 			[
-				'aanbod_id' => $aanbodId,
+				'aanbod_id' => $parts['aanbodId'],
 				'organisation' => $currentOrg,
 				'owner' => $currentUser?->getUID(),
-				'is_afnemer' => $roles['isConsumer'],
-				'is_aanbieder' => $roles['isProvider'],
+				'is_afnemer' => $parts['roles']['isConsumer'],
+				'is_aanbieder' => $parts['roles']['isProvider'],
 			]
 		);
 

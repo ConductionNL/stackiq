@@ -27,6 +27,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -133,13 +135,19 @@ class ViewServiceTest extends TestCase {
 			->willReturn($this->cache);
 
 		$this->viewService = new ViewService(
-			config: $this->config,
-			appManager: $this->appManager,
-			container: $this->container,
 			logger: $this->logger,
 			settingsService: $this->settingsService,
-			userSession: $this->userSession,
-			cacheFactory: $this->cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $this->appManager,
+					container: $this->container,
+					userSession: $this->userSession,
+					logger: $this->logger
+				),
+				logger: $this->logger,
+				settingsService: $this->settingsService,
+				viewsCache: $this->cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end setUp()
 
