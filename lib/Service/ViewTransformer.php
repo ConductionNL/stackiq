@@ -36,6 +36,8 @@ class ViewTransformer {
 	 * @param array $views Array of view objects.
 	 *
 	 * @return array Array of transformed view objects.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function views(array $views): array {
 		$transformedViews = [];
@@ -53,6 +55,8 @@ class ViewTransformer {
 	 * @param array $view View object to transform.
 	 *
 	 * @return array Transformed view object with critical API fields.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function view(array $view): array {
 		$transformedView = $view;

@@ -121,7 +121,7 @@ class ViewRegisterReader {
 	 * @throws \RuntimeException When OpenRegister is not available.
 	 */
 	private function requireObjectService(): ObjectServiceInterface {
-		$objectService = $this->objectService();
+		$objectService = $this->access->objectService();
 		if ($objectService === null) {
 			throw new RuntimeException(message: 'OpenRegister ObjectService not available');
 		}
@@ -207,7 +207,7 @@ class ViewRegisterReader {
 	 */
 	private function getViewsCacheKey(): string {
 		$userId = $this->access->userId();
-		$organisation = $this->currentOrganisation() ?? '';
+		$organisation = $this->access->currentOrganisation() ?? '';
 
 		return 'views_list_'.hash(algo: 'sha256', data: $userId."\n".$organisation);
 	}//end getViewsCacheKey()
@@ -298,26 +298,4 @@ class ViewRegisterReader {
 	public function access(): ViewOpenRegisterAccess {
 		return $this->access;
 	}//end access()
-
-	/**
-	 * Get current active organisation UUID for filtering.
-	 *
-	 * @return string|null Current organisation UUID or null if not available.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	public function currentOrganisation(): ?string {
-		return $this->access->currentOrganisation();
-	}//end currentOrganisation()
-
-	/**
-	 * Get ObjectService from container.
-	 *
-	 * @return ObjectServiceInterface|null ObjectService instance or null if not available.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	public function objectService(): ?ObjectServiceInterface {
-		return $this->access->objectService();
-	}//end objectService()
 }//end class
