@@ -123,6 +123,6 @@ class ProbeAddressGuard {
 			}
 		}
 
-		return array_values($found);
+		return $found;
 	}//end resolve()
 }//end class
