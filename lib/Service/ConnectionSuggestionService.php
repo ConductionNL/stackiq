@@ -288,19 +288,18 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	private function carryOverSuggestions(array $parts): array {
-		['usage' => $usage, 'module' => $module, 'others' => $others] = $parts;
-		$version = RelationRefs::ref(value: ($usage['moduleVersion'] ?? null));
+		$version = RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
 		$suggestions = [];
-		foreach ($others as $other) {
-			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $module
+		foreach ($parts['others'] as $other) {
+			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $parts['module']
 				&& RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== $version);
-			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $module);
+			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $parts['module']);
 			if ($sameApplication === false && $replaced === false) {
 				continue;
 			}
 
 			$replacedModule = (string)RelationRefs::ref(value: ($other['module'] ?? null));
-			$successor = $module;
+			$successor = $parts['module'];
 			if ($sameApplication === true) {
 				$successor = null;
 			}

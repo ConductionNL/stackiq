@@ -838,12 +838,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
 	private function validateCurrentPasswordIfRequired(array $parts): ?JSONResponse {
-		['isAdmin' => $isAdmin, 'isSelfReset' => $isSelfReset, 'username' => $username, 'currentPassword' => $currentPassword] = $parts;
-		if ($isSelfReset === false || $isAdmin === true) {
+		if ($parts['isSelfReset'] === false || $parts['isAdmin'] === true) {
 			return null;
 		}
 
-		if (empty($currentPassword) === true) {
+		if (empty($parts['currentPassword']) === true) {
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -853,7 +852,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			);
 		}
 
-		$authUser = $this->userManager->checkPassword($username, $currentPassword);
+		$authUser = $this->userManager->checkPassword($parts['username'], $parts['currentPassword']);
 		if ($authUser === false) {
 			return new JSONResponse(
 				[
@@ -1085,10 +1084,9 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
 	private function syncUserCatalogGroups(array $parts): void {
-		['user' => $user, 'username' => $username, 'requestedGroups' => $requestedGroups] = $parts;
 		$allowedGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
-		$validGroups = array_intersect($requestedGroups, $allowedGroups);
-		$currentGroups = $this->groupManager->getUserGroups($user);
+		$validGroups = array_intersect($parts['requestedGroups'], $allowedGroups);
+		$currentGroups = $this->groupManager->getUserGroups($parts['user']);
 		$curCatalogNames = [];
 
 		foreach ($currentGroups as $group) {
@@ -1099,22 +1097,22 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 		foreach (array_diff($curCatalogNames, $validGroups) as $groupName) {
 			$group = $this->groupManager->get($groupName);
-			if ($group !== null && $group->inGroup($user) === true) {
-				$group->removeUser($user);
-				$this->logger->info('Removed user from group', ['username' => $username, 'group' => $groupName]);
+			if ($group !== null && $group->inGroup($parts['user']) === true) {
+				$group->removeUser($parts['user']);
+				$this->logger->info('Removed user from group', ['username' => $parts['username'], 'group' => $groupName]);
 			}
 		}
 
 		foreach (array_diff($validGroups, $curCatalogNames) as $groupName) {
 			$group = $this->groupManager->get($groupName);
 			if ($group === null) {
-				$this->logger->warning('Group does not exist, skipping', ['username' => $username, 'group' => $groupName]);
+				$this->logger->warning('Group does not exist, skipping', ['username' => $parts['username'], 'group' => $groupName]);
 				continue;
 			}
 
-			if ($group->inGroup($user) === false) {
-				$group->addUser($user);
-				$this->logger->info('Added user to group', ['username' => $username, 'group' => $groupName]);
+			if ($group->inGroup($parts['user']) === false) {
+				$group->addUser($parts['user']);
+				$this->logger->info('Added user to group', ['username' => $parts['username'], 'group' => $groupName]);
 			}
 		}
 

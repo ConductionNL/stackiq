@@ -127,42 +127,41 @@ class RoleGrantSeeder {
 	 * @return string `written`, `unchanged`, `withoutContactPerson` or `failed`.
 	 */
 	private function seedMember(array $parts): string {
-		['user' => $user, 'roles' => $roles, 'target' => $target] = $parts;
 		try {
-			$contactPerson = $this->findContactPerson(user: $user, target: $target);
+			$contactPerson = $this->findContactPerson(user: $parts['user'], target: $parts['target']);
 			if ($contactPerson === null) {
 				$this->logger->info(
 					'RoleGrantSeeder: role group member has no contact person; their groups are left alone',
-					['username' => $user->getUID(), 'roles' => $roles]
+					['username' => $parts['user']->getUID(), 'roles' => $parts['roles']]
 				);
 				return 'withoutContactPerson';
 			}
 
 			[$id, $data] = $contactPerson;
 			$current = $this->currentRoles(data: $data);
-			$missing = $this->missingRoles(current: $current, roles: $roles);
+			$missing = $this->missingRoles(current: $current, roles: $parts['roles']);
 			if ($missing === []) {
 				return 'unchanged';
 			}
 
-			$target['objectService']->patchObject(
+			$parts['target']['objectService']->patchObject(
 				patch: new ObjectPatch(
 					objectId: $id,
 					data: ['roles' => array_merge($current, $missing)],
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])
+					target: new ObjectFindTarget(register: $parts['target']['register'], schema: $parts['target']['schema'])
 				),
 				_rbac: false,
 				_multitenancy: false
 			);
 			$this->logger->info(
 				'RoleGrantSeeder: wrote the roles of the role groups onto the contact person',
-				['username' => $user->getUID(), 'contactPerson' => $id, 'roles' => $missing]
+				['username' => $parts['user']->getUID(), 'contactPerson' => $id, 'roles' => $missing]
 			);
 			return 'written';
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'RoleGrantSeeder: could not write the roles onto the contact person',
-				['username' => $user->getUID(), 'roles' => $roles, 'error' => $e->getMessage()]
+				['username' => $parts['user']->getUID(), 'roles' => $parts['roles'], 'error' => $e->getMessage()]
 			);
 			return 'failed';
 		}//end try

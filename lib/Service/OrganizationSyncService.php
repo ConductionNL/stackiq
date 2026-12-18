@@ -1933,8 +1933,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Array of contact person objects
 	 */
 	private function getContactPersonsForOrganisation(array $parts): array {
-		['organisationId' => $organisationId, 'register' => $register, 'contactSchema' => $contactSchema] = $parts;
-		if (empty($contactSchema) === true) {
+		if (empty($parts['contactSchema']) === true) {
 			$this->logger->debug('OrganizationSyncService: No contact schema configured, skipping contact person lookup');
 			return [];
 		}
@@ -1943,10 +1942,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			// Use searchObjects for more efficient filtering on-demand.
 			$query = [
 				'@self' => [
-					'register' => (int)$register,
-					'schema' => (int)$contactSchema,
+					'register' => (int)$parts['register'],
+					'schema' => (int)$parts['contactSchema'],
 				],
-				'organization' => $organisationId,
+				'organization' => $parts['organisationId'],
 				'_limit' => 500,
 			];
 
@@ -1955,9 +1954,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->debug(
 				'OrganizationSyncService: Retrieved contact persons on-demand',
 				[
-					'organisatieId' => $organisationId,
-					'register' => $register,
-					'schema' => $contactSchema,
+					'organisatieId' => $parts['organisationId'],
+					'register' => $parts['register'],
+					'schema' => $parts['contactSchema'],
 					'count' => count($contactPersons),
 				]
 			);
@@ -1967,9 +1966,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to get contact persons',
 				[
-					'organisatieId' => $organisationId,
-					'register' => $register,
-					'schema' => $contactSchema,
+					'organisatieId' => $parts['organisationId'],
+					'register' => $parts['register'],
+					'schema' => $parts['contactSchema'],
 					'exception' => $e,
 				]
 			);
@@ -2163,19 +2162,18 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function updateOrganisationEntityUsers(array $parts, array &$stats): void {
-		['organisationEntity' => $organisationEntity, 'usernames' => $usernames] = $parts;
 		try {
-			$organisationUuid = $organisationEntity->getUuid();
+			$organisationUuid = $parts['organisationEntity']->getUuid();
 			// OpenRegister is not on the analysis path, so the getUsers() call has no
 			// resolvable return type and sort() below cannot be checked without
 			// this. It is a list of usernames.
 			// phpcs:ignore Squiz.Commenting.InlineComment.DocBlock -- PHPStan only reads @var from a /** */ block.
 			/** @var array<string> $currentUsers */
-			$currentUsers = ($organisationEntity->getUsers() ?? []);
+			$currentUsers = ($parts['organisationEntity']->getUsers() ?? []);
 
 			// Add admin users to ensure they're always included.
 			$adminUsers = $this->getAdminUsers();
-			$allUsernames = array_unique(array_merge($usernames, $adminUsers));
+			$allUsernames = array_unique(array_merge($parts['usernames'], $adminUsers));
 
 			// Check if users list has changed.
 			$currentUsersSet = array_unique($currentUsers);
@@ -2194,9 +2192,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					]
 				);
 
-				$organisationEntity->setUsers($allUsernames);
+				$parts['organisationEntity']->setUsers($allUsernames);
 
-				$this->organisationMapper->save($organisationEntity);
+				$this->organisationMapper->save($parts['organisationEntity']);
 
 				$stats['entitiesUpdated']++;
 
@@ -2222,7 +2220,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to update organisation entity users',
 				[
-					'organisationUuid' => $organisationEntity->getUuid(),
+					'organisationUuid' => $parts['organisationEntity']->getUuid(),
 					'exception' => $e,
 				]
 			);
@@ -2738,10 +2736,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function processNestedContactPersons(array $parts, array &$stats): void {
-		['organizationObject' => $organizationObject, 'organisationEntity' => $organisationEntity] = $parts;
 		try {
-			$objectData = $organizationObject->getObject();
-			$organizationUuid = $organizationObject->getUuid();
+			$objectData = $parts['organizationObject']->getObject();
+			$organizationUuid = $parts['organizationObject']->getUuid();
 
 			// Check if organization has nested contact persons.
 			$contactPersons = ($objectData['contactpersonen'] ?? $objectData['contactPersons'] ?? []);
@@ -2825,7 +2822,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 							$contactData['id'] = $contactObject->getUuid();
 						}
 					} else if (is_array($contactData) === true
-						&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $organisationEntity) === true
+						&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $parts['organisationEntity']) === true
 					) {
 						$this->logger->warning(
 							'[FLOW] Nested contact person names an account outside the organisation, skipped',
@@ -2867,7 +2864,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'[FLOW] Failed to process nested contact persons',
 				[
-					'organizationId' => $organizationObject->getUuid(),
+					'organizationId' => $parts['organizationObject']->getUuid(),
 					'exception' => $e->getMessage(),
 				]
 			);

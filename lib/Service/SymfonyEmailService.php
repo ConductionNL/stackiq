@@ -786,17 +786,16 @@ class SymfonyEmailService {
 	 * @throws \Exception If email sending fails.
 	 */
 	private function sendEmail(array $parts): bool {
-		['recipientEmail' => $recipientEmail, 'recipientName' => $recipientName, 'subject' => $subject, 'htmlBody' => $htmlBody] = $parts;
 		try {
 			[$senderEmail, $senderName, $transportType] = $this->resolveSender();
 
 			// Create Symfony Email.
 			$email = (new Email())
 				->from(new Address(address: $senderEmail, name: $senderName))
-				->to(new Address(address: $recipientEmail, name: $recipientName))
-				->subject($subject)
-				->html($htmlBody)
-				->text(strip_tags($htmlBody));
+				->to(new Address(address: $parts['recipientEmail'], name: $parts['recipientName']))
+				->subject($parts['subject'])
+				->html($parts['htmlBody'])
+				->text(strip_tags($parts['htmlBody']));
 			// Fallback text version.
 			// Send email using Symfony Mailer.
 			$this->getMailer()->send($email);
@@ -804,8 +803,8 @@ class SymfonyEmailService {
 			$this->logger->info(
 				'Email sent successfully using Symfony Mailer',
 				[
-					'recipient' => $recipientEmail,
-					'subject' => $subject,
+					'recipient' => $parts['recipientEmail'],
+					'subject' => $parts['subject'],
 					'sender' => $senderEmail,
 					'transport' => $transportType,
 				]
@@ -816,8 +815,8 @@ class SymfonyEmailService {
 			$this->logger->error(
 				'Failed to send email using Symfony Mailer',
 				[
-					'recipient' => $recipientEmail,
-					'subject' => $subject,
+					'recipient' => $parts['recipientEmail'],
+					'subject' => $parts['subject'],
 					'error' => $e->getMessage(),
 					'trace' => $e->getTraceAsString(),
 				]
@@ -1185,28 +1184,27 @@ class SymfonyEmailService {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-7
 	 */
 	private function ensureEmailDeliveryReady(array $parts): ?array {
-		['logPrefix' => $logPrefix, 'settingsKey' => $settingsKey, 'extraLogContext' => $extraLogContext] = $parts;
 		$configStatus = $this->isEmailSystemConfigured();
 		if ($configStatus['configured'] === false) {
 			$this->logger->info(
-				$logPrefix . ': Email system not configured, skipping',
+				$parts['logPrefix'] . ': Email system not configured, skipping',
 				array_merge(
 					[
 						'reason' => $configStatus['reason'],
 						'hasCredentials' => $configStatus['hasCredentials'],
 						'hasTemplates' => $configStatus['hasTemplates'],
 					],
-					$extraLogContext
+					$parts['extraLogContext']
 				)
 			);
 			return null;
 		}
 
 		$emailSettings = $this->emailSettings->getEmailSettings();
-		if (($emailSettings[$settingsKey] ?? null) === false) {
+		if (($emailSettings[$parts['settingsKey']] ?? null) === false) {
 			$this->logger->info(
-				$logPrefix . ': Delivery disabled for this message type',
-				$extraLogContext
+				$parts['logPrefix'] . ': Delivery disabled for this message type',
+				$parts['extraLogContext']
 			);
 			return null;
 		}

@@ -2951,16 +2951,14 @@ XML;
 	 * @return array Array of enriched view data arrays.
 	 */
 	private function copyAndEnrichViews(array $parts): array {
-		['baseObjects' => $baseObjects, 'orgName' => $orgName, 'appElements' => $appElements, 'relationships' => $relationships,
-			'sourcePropDefId' => $sourcePropDefId] = $parts;
 		$viewCopies = [];
 
 		// Build a reverse lookup: refCompIdentifier => [(appIdentifier, relIdentifier, moduleName)].
 		// Derived from the actual generated elements and relationships (handles all prefixes).
-		$refCompApps = $this->buildRefCompApps(appElements: $appElements, relationships: $relationships);
+		$refCompApps = $this->buildRefCompApps(appElements: $parts['appElements'], relationships: $parts['relationships']);
 
 		// Iterate view objects.
-		foreach ($baseObjects as $obj) {
+		foreach ($parts['baseObjects'] as $obj) {
 			if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
 				$obj = $obj->jsonSerialize();
 			}
@@ -2992,10 +2990,10 @@ XML;
 
 			// Rename view: use Titel view SWC property or fallback to original name.
 			$viewName = $this->getViewSwcTitle(viewData: $viewCopy) ?? $this->getViewName(viewData: $viewCopy);
-			$viewCopy['name'] = ['_value' => $viewName . ' ' . $orgName];
+			$viewCopy['name'] = ['_value' => $viewName . ' ' . $parts['orgName']];
 
 			// Add Bron property to view.
-			$viewCopy = $this->addSourceProperty(data: $viewCopy, sourcePropDefId: $sourcePropDefId);
+			$viewCopy = $this->addSourceProperty(data: $viewCopy, sourcePropDefId: $parts['sourcePropDefId']);
 
 			// Inject application nodes and connections.
 			$viewCopy = $this->injectApplicationNodesInView(viewData: $viewCopy, refCompApps: $refCompApps);
@@ -3317,14 +3315,12 @@ XML;
 	 * @return array Organization items for the SWC folders.
 	 */
 	private function buildSwcOrganizationFolders(array $parts): array {
-		['gebruiktAppElements' => $gebruiktAppElements, 'deelnamesAppElements' => $deelnamesAppElements, 'relationships' => $relationships,
-			'viewCopies' => $viewCopies] = $parts;
 		$folders = [];
 
 		// Typed application folders — only created when data exists.
-		if (empty($gebruiktAppElements) === false) {
+		if (empty($parts['gebruiktAppElements']) === false) {
 			$items = [];
-			foreach ($gebruiktAppElements as $el) {
+			foreach ($parts['gebruiktAppElements'] as $el) {
 				$items[] = ['_identifierRef' => $el['identifier']];
 			}
 
@@ -3334,9 +3330,9 @@ XML;
 			];
 		}
 
-		if (empty($deelnamesAppElements) === false) {
+		if (empty($parts['deelnamesAppElements']) === false) {
 			$items = [];
-			foreach ($deelnamesAppElements as $el) {
+			foreach ($parts['deelnamesAppElements'] as $el) {
 				$items[] = ['_identifierRef' => $el['identifier']];
 			}
 
@@ -3347,9 +3343,9 @@ XML;
 		}
 
 		// Shared folders — always present when data exists.
-		if (empty($relationships) === false) {
+		if (empty($parts['relationships']) === false) {
 			$relItems = [];
-			foreach ($relationships as $rel) {
+			foreach ($parts['relationships'] as $rel) {
 				$relItems[] = ['_identifierRef' => $rel['identifier']];
 			}
 
@@ -3359,9 +3355,9 @@ XML;
 			];
 		}
 
-		if (empty($viewCopies) === false) {
+		if (empty($parts['viewCopies']) === false) {
 			$viewItems = [];
-			foreach ($viewCopies as $vc) {
+			foreach ($parts['viewCopies'] as $vc) {
 				$viewItems[] = ['_identifierRef' => $vc['identifier']];
 			}
 
@@ -3384,17 +3380,15 @@ XML;
 	 * @return string The assembled XML string.
 	 */
 	private function assembleOrganizationXml(array $parts): string {
-		['baseObjects' => $baseObjects, 'orgName' => $orgName, 'appElements' => $appElements, 'relationships' => $relationships,
-			'viewCopies' => $viewCopies, 'swcFolders' => $swcFolders, 'sourcePropDefId' => $sourcePropDefId] = $parts;
 		// Extract model metadata.
-		$modelMetadata = $this->extractModelMetadata(objects: $baseObjects);
+		$modelMetadata = $this->extractModelMetadata(objects: $parts['baseObjects']);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
 
 		// Create base XML.
 		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
 
 		// Override model name.
-		$modelName = 'Stackiq ' . $orgName;
+		$modelName = 'Stackiq ' . $parts['orgName'];
 		// Remove existing name children and add new one.
 		foreach ($xml->children() as $child) {
 			if ($child->getName() === 'name') {
@@ -3409,7 +3403,7 @@ XML;
 
 		// Organize base objects by section.
 		$objectsBySection = [];
-		foreach ($baseObjects as $object) {
+		foreach ($parts['baseObjects'] as $object) {
 			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
 				$object = $object->jsonSerialize();
 			}
@@ -3442,7 +3436,7 @@ XML;
 
 		// Add SWC application elements.
 		$hasSharedBy = false;
-		foreach ($appElements as $appEl) {
+		foreach ($parts['appElements'] as $appEl) {
 			$elNode = $elementsFolder->addChild('element');
 			$elNode->addAttribute('identifier', $appEl['identifier']);
 			$elNode->addAttribute('xsi:type', $appEl['xsi_type'], 'http://www.w3.org/2001/XMLSchema-instance');
@@ -3482,7 +3476,7 @@ XML;
 		}
 
 		// Add SWC relationships.
-		foreach ($relationships as $rel) {
+		foreach ($parts['relationships'] as $rel) {
 			$relNode = $relsFolder->addChild('relationship');
 			$relNode->addAttribute('identifier', $rel['identifier']);
 			$relNode->addAttribute('xsi:type', $rel['xsi_type'], 'http://www.w3.org/2001/XMLSchema-instance');
@@ -3519,7 +3513,7 @@ XML;
 		}
 
 		// The connection flow properties (REQ-CDX-004), when a flow uses them.
-		if (str_contains(json_encode($relationships), 'id-swc-propdef-connection-') === true) {
+		if (str_contains(json_encode($parts['relationships']), 'id-swc-propdef-connection-') === true) {
 			foreach (ConnectionFlows::PROPERTY_DEFINITIONS as $identifier => $name) {
 				$flowPropNode = $propDefsFolder->addChild('propertyDefinition');
 				$flowPropNode->addAttribute('identifier', $identifier);
@@ -3530,9 +3524,9 @@ XML;
 		}
 
 		// Add Bron property definition if we created it.
-		if ($sourcePropDefId === 'id-swc-propdef-bron') {
+		if ($parts['sourcePropDefId'] === 'id-swc-propdef-bron') {
 			$propDefNode = $propDefsFolder->addChild('propertyDefinition');
-			$propDefNode->addAttribute('identifier', $sourcePropDefId);
+			$propDefNode->addAttribute('identifier', $parts['sourcePropDefId']);
 			$propDefNode->addAttribute('type', 'string');
 			$nameChild = $propDefNode->addChild('name', 'Bron');
 			$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
@@ -3576,11 +3570,11 @@ XML;
 		}//end foreach
 
 		// Add SWC folder: top-level folder named after organization, with sub-folders.
-		if (empty($swcFolders) === false) {
+		if (empty($parts['swcFolders']) === false) {
 			$orgFolder = $orgsFolder->addChild('item');
-			$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($orgName));
+			$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($parts['orgName']));
 			$orgLabelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
-			foreach ($swcFolders as $folderData) {
+			foreach ($parts['swcFolders'] as $folderData) {
 				$subFolder = $orgFolder->addChild('item');
 				$labelEl = $subFolder->addChild('label', htmlspecialchars($folderData['label']['_value']));
 				$labelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
@@ -3613,7 +3607,7 @@ XML;
 		}
 
 		// Write enriched view copies.
-		foreach ($viewCopies as $vc) {
+		foreach ($parts['viewCopies'] as $vc) {
 			$viewNode = $diagramsFolder->addChild('view');
 			$this->addViewDataToXmlNode(viewNode: $viewNode, viewData: $vc['xml']);
 		}

@@ -532,9 +532,8 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return ObjectEntityInterface The saved entity
 	 */
 	private function claimAanbod(array $parts): ObjectEntityInterface {
-		['objectService' => $objectService, 'existingAanbod' => $existingAanbod, 'aanbodId' => $aanbodId, 'roles' => $roles] = $parts;
-		$currentOrg = $roles['currentOrg'];
-		$aanbodData = $existingAanbod->getObject();
+		$currentOrg = $parts['roles']['currentOrg'];
+		$aanbodData = $parts['existingAanbod']->getObject();
 
 		$currentUser = $this->userSession->getUser();
 		$selfData = ['organisation' => $currentOrg];
@@ -545,23 +544,25 @@ class AanbodService implements AanbodServiceInterface {
 		$aanbodData['@self'] = $selfData;
 
 		// Update registeredBy based on the accepting organisation's type.
-		$aanbodData = $this->withRegisteredBy(objectService: $objectService, objectData: $aanbodData, organisationUuid: $currentOrg);
+		$aanbodData = $this->withRegisteredBy(objectService: $parts['objectService'], objectData: $aanbodData, organisationUuid: $currentOrg);
 
 		// Save the updated object with RBAC and multitenancy disabled.
 		// The PAYLOAD is what is sent — `setObject()` on the entity is not on
 		// the published ObjectEntityInterface (ADR-084) and the mutated copy
 		// was never read back anyway; `saveObject()` is PUT-semantic, so
 		// $aanbodData already carries every unchanged field forward.
-		$updatedAanbod = $this->saveOverAsSystem(objectService: $objectService, existing: $existingAanbod, object: $aanbodData, uuid: $aanbodId);
+		$updatedAanbod = $this->saveOverAsSystem(
+			objectService: $parts['objectService'], existing: $parts['existingAanbod'], object: $aanbodData, uuid: $parts['aanbodId']
+		);
 
 		$this->logger->info(
 			'Successfully accepted aanbod object',
 			[
-				'aanbod_id' => $aanbodId,
+				'aanbod_id' => $parts['aanbodId'],
 				'organisation' => $currentOrg,
 				'owner' => $currentUser?->getUID(),
-				'is_afnemer' => $roles['isConsumer'],
-				'is_aanbieder' => $roles['isProvider'],
+				'is_afnemer' => $parts['roles']['isConsumer'],
+				'is_aanbieder' => $parts['roles']['isProvider'],
 			]
 		);
 

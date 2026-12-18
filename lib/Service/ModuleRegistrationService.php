@@ -242,17 +242,16 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 * @return void
 	 */
 	private function updateModuleRegisteredBy(array $parts): void {
-		['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType] = $parts;
-		$moduleId = $moduleObject->getId();
-		$moduleData = $moduleObject->getObject();
+		$moduleId = $parts['moduleObject']->getId();
+		$moduleData = $parts['moduleObject']->getObject();
 		$currentValue = $moduleData['registeredBy'] ?? null;
 
-		if ($currentValue === $registeredBy) {
+		if ($currentValue === $parts['registeredBy']) {
 			$this->logger->debug(
 				'ModuleRegistrationService: registeredBy already correct',
 				[
 					'moduleId' => $moduleId,
-					'registeredBy' => $registeredBy,
+					'registeredBy' => $parts['registeredBy'],
 				]
 			);
 			return;
@@ -263,16 +262,16 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			return;
 		}
 
-		$moduleData['registeredBy'] = $registeredBy;
+		$moduleData['registeredBy'] = $parts['registeredBy'];
 
 		$objectService->saveObject(
 			object: $moduleData,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(
-						register: $moduleObject->getRegister(),
-						schema: $moduleObject->getSchema()
+						register: $parts['moduleObject']->getRegister(),
+						schema: $parts['moduleObject']->getSchema()
 					),
-				uuid: $moduleObject->getUuid()
+				uuid: $parts['moduleObject']->getUuid()
 			),
 			_rbac: false,
 			_multitenancy: false
@@ -282,8 +281,8 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			'ModuleRegistrationService: Set registeredBy on module',
 			[
 				'moduleId' => $moduleId,
-				'orgType' => $orgType,
-				'registeredBy' => $registeredBy,
+				'orgType' => $parts['orgType'],
+				'registeredBy' => $parts['registeredBy'],
 			]
 		);
 	}//end updateModuleRegisteredBy()

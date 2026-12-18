@@ -633,11 +633,10 @@ class FacetService implements FacetServiceInterface {
 	 * @return array<string,array<int,array>> Object id => list of module objects.
 	 */
 	private function resolveModulesPerObject(array $parts): array {
-		['objectService' => $objectService, 'schema' => $schema, 'baseObjects' => $baseObjects] = $parts;
 		$modulesByObjectId = [];
 
-		if ($schema === 'module') {
-			foreach ($baseObjects as $module) {
+		if ($parts['schema'] === 'module') {
+			foreach ($parts['baseObjects'] as $module) {
 				$objectId = $this->objectIdentifier(object: $module);
 				$modulesByObjectId[$objectId] = [$module];
 			}
@@ -645,12 +644,12 @@ class FacetService implements FacetServiceInterface {
 			return $modulesByObjectId;
 		}
 
-		// $schema === 'catalogService': collect every referenced module identifier across
+		// $parts['schema'] === 'catalogService': collect every referenced module identifier across
 		// the bounded candidate set, then resolve them with one batch lookup.
 		$moduleIdsByDienstId = [];
 		$allModuleIds = [];
 
-		foreach ($baseObjects as $service) {
+		foreach ($parts['baseObjects'] as $service) {
 			$dienstId = $this->objectIdentifier(object: $service);
 			$moduleIds = $this->extractRelatedIdentifiers(object: $service, field: 'modules');
 
@@ -659,7 +658,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		$modulesById = $this->fetchModulesByIdentifiers(
-			objectService: $objectService,
+			objectService: $parts['objectService'],
 			identifiers: array_values(array_unique($allModuleIds))
 		);
 

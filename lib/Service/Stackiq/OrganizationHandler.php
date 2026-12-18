@@ -505,24 +505,22 @@ class OrganizationHandler {
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
 	private function findExistingContactgegevens(array $parts): ?object {
-		['email' => $email, 'organizationUuid' => $organizationUuid, 'objectService' => $objectService, 'registerId' => $registerId,
-			'contactgegevensSchemaId' => $contactgegevensSchemaId] = $parts;
 		try {
-			if (empty($email) === true || empty($organizationUuid) === true) {
+			if (empty($parts['email']) === true || empty($parts['organizationUuid']) === true) {
 				return null;
 			}
 
 			// Search for existing contactgegevens with this email and organization.
 			$searchFilters = [
-				'email' => $email,
-				'organisation' => $organizationUuid,
+				'email' => $parts['email'],
+				'organisation' => $parts['organizationUuid'],
 			];
 
-			$existingObjects = $objectService->findAll(
+			$existingObjects = $parts['objectService']->findAll(
 				config: [
 					'filters' => $searchFilters,
-					'_register' => $registerId,
-					'_schema' => $contactgegevensSchemaId,
+					'_register' => $parts['registerId'],
+					'_schema' => $parts['contactgegevensSchemaId'],
 				]
 			);
 
@@ -530,8 +528,8 @@ class OrganizationHandler {
 				$this->_logger->info(
 					'Found existing contactgegevens object',
 					[
-						'email' => $email,
-						'organizationUuid' => $organizationUuid,
+						'email' => $parts['email'],
+						'organizationUuid' => $parts['organizationUuid'],
 						'existingId' => $existingObjects[0]->getUuid(),
 						'totalFound' => count($existingObjects),
 					]
@@ -545,8 +543,8 @@ class OrganizationHandler {
 			$this->_logger->error(
 				'Failed to find existing contactgegevens: ' . $e->getMessage(),
 				[
-					'email' => $email,
-					'organizationUuid' => $organizationUuid,
+					'email' => $parts['email'],
+					'organizationUuid' => $parts['organizationUuid'],
 					'exception' => $e,
 				]
 			);

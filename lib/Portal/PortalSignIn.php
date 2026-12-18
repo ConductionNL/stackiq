@@ -254,15 +254,14 @@ class PortalSignIn {
 	 * @return string `granted` or portaliq's refusal word.
 	 */
 	private function provisionAndClaim(array $parts): string {
-		['user' => $user, 'portal' => $portal, 'audience' => $audience, 'organisationUuid' => $organisationUuid] = $parts;
 		$provision = new ($this->provisionEventClass)(
 			appId: AppIdentity::APP_ID,
-			audience: $audience,
+			audience: $parts['audience'],
 			organisation: '',
-			email: (string)$user->getEMailAddress(),
-			displayName: $user->getDisplayName(),
-			nextcloudUid: $user->getUID(),
-			portal: $portal,
+			email: (string)$parts['user']->getEMailAddress(),
+			displayName: $parts['user']->getDisplayName(),
+			nextcloudUid: $parts['user']->getUID(),
+			portal: $parts['portal'],
 		);
 		$this->dispatch(event: $provision);
 		$refusal = (string)$provision->getRefusal();
@@ -278,7 +277,7 @@ class PortalSignIn {
 			appId: AppIdentity::APP_ID,
 			subjectRef: (string)$provision->getSubjectRef(),
 			claimName: self::ORGANISATION_CLAIM,
-			value: $organisationUuid,
+			value: $parts['organisationUuid'],
 		);
 		$this->dispatch(event: $claim);
 		if ((string)$claim->getResult() !== 'ok') {

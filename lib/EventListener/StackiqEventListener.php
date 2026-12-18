@@ -359,15 +359,14 @@ class StackiqEventListener implements IEventListener {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
 	 */
 	private function refetchOrganizationWithContactpersonen(array $parts): ?\OCA\OpenRegister\Db\ObjectEntity {
-		['objectId' => $objectId, 'settingsService' => $settingsService, 'logger' => $logger] = $parts;
 		try {
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
+			$voorzieningenConfig = $parts['settingsService']->getVoorzieningenConfig();
 			$register = $voorzieningenConfig['register'] ?? '';
 			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
 
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 			$orgWithContacts = $objectService->find(
-				id: $objectId,
+				id: $parts['objectId'],
 				options: new ObjectFindOptions(
 					register: $register,
 					schema: $organizationSchema,
@@ -377,10 +376,10 @@ class StackiqEventListener implements IEventListener {
 				_multitenancy: false
 			);
 
-			$logger->info(
+			$parts['logger']->info(
 				'Stackiq: Refetched organization with contactpersonen',
 				[
-					'objectId' => $objectId,
+					'objectId' => $parts['objectId'],
 					'contactpersonenCount' => count(
 						$orgWithContacts->getObject()['contactpersonen'] ?? []
 					),
@@ -389,10 +388,10 @@ class StackiqEventListener implements IEventListener {
 
 			return $orgWithContacts;
 		} catch (\Exception $e) {
-			$logger->error(
+			$parts['logger']->error(
 				'Stackiq: Failed to refetch organization with contactpersonen',
 				[
-					'objectId' => $objectId,
+					'objectId' => $parts['objectId'],
 					'exception' => $e->getMessage(),
 					'file' => $e->getFile(),
 					'line' => $e->getLine(),

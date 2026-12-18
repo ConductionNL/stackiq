@@ -501,32 +501,31 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @spec openspec/specs/org-archimate-export/spec.md
 	 */
 	private function collectOrgExportData(array $parts): array {
-		['objectService' => $objectService, 'voorzConfig' => $voorzConfig, 'orgScope' => $orgScope, 'options' => $options] = $parts;
 		$gebruikSchemaId = null;
-		if (empty($voorzConfig['gebruik_schema']) === false) {
-			$gebruikSchemaId = $voorzConfig['gebruik_schema'];
+		if (empty($parts['voorzConfig']['gebruik_schema']) === false) {
+			$gebruikSchemaId = $parts['voorzConfig']['gebruik_schema'];
 		}
 
 		$moduleSchemaId = null;
-		if (empty($voorzConfig['module_schema']) === false) {
-			$moduleSchemaId = $voorzConfig['module_schema'];
+		if (empty($parts['voorzConfig']['module_schema']) === false) {
+			$moduleSchemaId = $parts['voorzConfig']['module_schema'];
 		}
 
-		$gebruikData = $this->searchOrgObjects(objectService: $objectService, orgScope: $orgScope, schemaId: $gebruikSchemaId);
-		$modulesData = $this->searchOrgObjects(objectService: $objectService, orgScope: $orgScope, schemaId: $moduleSchemaId);
+		$gebruikData = $this->searchOrgObjects(objectService: $parts['objectService'], orgScope: $parts['orgScope'], schemaId: $gebruikSchemaId);
+		$modulesData = $this->searchOrgObjects(objectService: $parts['objectService'], orgScope: $parts['orgScope'], schemaId: $moduleSchemaId);
 
 		// Query deelname gebruik if enabled (gebruik objects where this org is in deelnemers).
 		$deelnamesData = [];
-		if (empty($options['deelnames']) === false && empty($gebruikSchemaId) === false) {
-			$deelnamesData = $this->searchDeelnames(objectService: $objectService, orgScope: $orgScope, gebruikSchemaId: $gebruikSchemaId);
+		if (empty($parts['options']['deelnames']) === false && empty($gebruikSchemaId) === false) {
+			$deelnamesData = $this->searchDeelnames(objectService: $parts['objectService'], orgScope: $parts['orgScope'], gebruikSchemaId: $gebruikSchemaId);
 
 			// Deelname modules belong to other orgs, so query all modules (without org filter).
 			// to resolve names for the export.
 			if (empty($deelnamesData) === false && empty($moduleSchemaId) === false) {
 				$modulesData = $this->mergeAllModules(
 					parts: [
-						'objectService' => $objectService,
-						'query'         => ['@self' => ['register' => $orgScope['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
+						'objectService' => $parts['objectService'],
+						'query'         => ['@self' => ['register' => $parts['orgScope']['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
 						'modulesData'   => $modulesData,
 					]
 				);
