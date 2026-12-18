@@ -153,9 +153,18 @@ class ViewServiceTest extends TestCase {
 	 */
 	private function callPrivateMethod(string $methodName, array $args = []): mixed {
 		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
+		$object = $this->viewService;
+		if ($reflection->hasMethod(name: $methodName) === false) {
+			// The method moved to the gebruik loader.
+			$accessor = $reflection->getMethod(name: 'gebruikLoader');
+			$accessor->setAccessible(accessible: true);
+			$object = $accessor->invoke($this->viewService);
+			$reflection = new ReflectionClass(objectOrClass: $object);
+		}
+
 		$method = $reflection->getMethod(name: $methodName);
 		$method->setAccessible(accessible: true);
-		return $method->invokeArgs(object: $this->viewService, args: $args);
+		return $method->invokeArgs(object: $object, args: $args);
 	}//end callPrivateMethod()
 
 	// ----------------------------------------------------------------
