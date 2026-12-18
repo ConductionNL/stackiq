@@ -61,7 +61,7 @@ class ProbeRunnerTest extends TestCase {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(function (array $object, ObjectSaveOptions $options) {
 			$this->saved[] = ['object' => $object, 'uuid' => $options->uuid];
-			return $this->createMock(\OCA\OpenRegister\Db\ObjectEntityInterface::class);
+			return $this->createMock(\OCA\OpenRegister\Contract\ObjectEntityInterface::class);
 		});
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
