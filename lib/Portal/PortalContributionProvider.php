@@ -204,6 +204,30 @@ class PortalContributionProvider {
 			'label' => 'Service checks',
 			'listable' => true,
 			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
+			// The service and state read as words on the portal's health tiles
+			// (board commonground/PtStart 'Gezondheid van je omgeving').
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'service' => [
+					'label' => 'Dienst',
+					'valueLabels' => [
+						'workplace' => 'Werkplek',
+						'sign-in' => 'Inloggen (SSO)',
+						'mail' => 'Mail',
+						'backup' => 'Back-up',
+						'test-environment' => 'Testomgeving',
+						'certificate' => 'Certificaat',
+					],
+				],
+				'state' => [
+					'label' => 'Status',
+					'valueLabels' => ['ok' => 'Werkt', 'warning' => 'Vraagt aandacht', 'failed' => 'Werkt niet', 'unknown' => 'Onbekend'],
+				],
+				'text' => ['label' => 'Toelichting'],
+				'latencyMs' => ['label' => 'Reactietijd (ms)'],
+				'checkedAt' => ['label' => 'Gecontroleerd op'],
+				'expectedIntervalMinutes' => ['label' => 'Verwachte interval (minuten)'],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentAvailability',
