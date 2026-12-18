@@ -1,0 +1,278 @@
+<?php
+
+/**
+ * Stackiq environment probe import.
+ *
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Service\Environment;
+
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Psr\Container\ContainerInterface;
+
+/**
+ * Turns a monitor list into environments with probes (design D5): matched on the
+ * probe URL, then on the host for a status.php URL; created as planned, without a
+ * client, source probe, kind instance for status.php and website otherwise. A
+ * second import of the same list changes nothing; a refused URL is reported and
+ * does not stop the other rows.
+ *
+ * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
+ */
+class EnvironmentProbeImport {
+
+	/**
+	 * How many environments one read takes.
+	 */
+	private const LIMIT = 1000;
+
+	/**
+	 * Set the collaborators.
+	 *
+	 * @param ContainerInterface $container Resolves OpenRegister's object service.
+	 * @param ProbeAddressGuard  $guard     Refuses private and non-https addresses.
+	 * @param ProbeCheck         $check     Holds the interval default and floor.
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly ProbeAddressGuard $guard,
+		private readonly ProbeCheck $check,
+	) {
+	}//end __construct()
+
+	/**
+	 * Import a monitor list and save what changes.
+	 *
+	 * @param list<mixed> $monitors Rows of {name, url, interval, paused}.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, refused: list<array{url: string, reason: string}>}
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
+	 */
+	public function import(array $monitors): array {
+		return $this->walk(monitors: $monitors, mode: 'apply');
+	}//end import()
+
+	/**
+	 * What an import of a monitor list would do, without saving anything.
+	 *
+	 * @param list<mixed> $monitors Rows of {name, url, interval, paused}.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, refused: list<array{url: string, reason: string}>}
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
+	 */
+	public function preview(array $monitors): array {
+		return $this->walk(monitors: $monitors, mode: 'preview');
+	}//end preview()
+
+	/**
+	 * Go through the list, counting and (in apply mode) saving.
+	 *
+	 * @param list<mixed> $monitors The list.
+	 * @param string      $mode     apply or preview.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, refused: list<array{url: string, reason: string}>}
+	 */
+	private function walk(array $monitors, string $mode): array {
+		$known   = $this->environments();
+		$counts  = ['created' => 0, 'updated' => 0, 'unchanged' => 0];
+		$refused = [];
+		foreach ($monitors as $monitor) {
+			$wanted = $this->wanted(monitor: (array) $monitor);
+			if (is_string($wanted) === true) {
+				$refused[] = ['url' => (string) (((array) $monitor)['url'] ?? ''), 'reason' => $wanted];
+				continue;
+			}
+
+			$found   = $this->match(known: $known, probe: $wanted['probe']);
+			$outcome = $this->outcome(found: $found, wanted: $wanted);
+			$counts[$outcome]++;
+			if ($outcome !== 'unchanged' && $mode === 'apply') {
+				$saved = $this->save(found: $found, wanted: $wanted);
+				$known[$saved['uuid']] = $saved;
+			}
+		}
+
+		return $counts + ['refused' => $refused];
+	}//end walk()
+
+	/**
+	 * The environment one monitor asks for, or why it is refused.
+	 *
+	 * @param array<string, mixed> $monitor One row of the list.
+	 *
+	 * @return array<string, mixed>|string
+	 */
+	private function wanted(array $monitor): array|string {
+		$url = self::normalise(url: (string) ($monitor['url'] ?? ''));
+		$refusal = $this->guard->refusal(url: $url);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$host = (string) parse_url($url, PHP_URL_HOST);
+		$kind = 'website';
+		if (str_ends_with((string) parse_url($url, PHP_URL_PATH), '/status.php') === true) {
+			$kind = 'instance';
+		}
+
+		return [
+			'name'  => trim((string) ($monitor['name'] ?? $host)),
+			'host'  => $host,
+			'kind'  => $kind,
+			'probe' => [
+				'url'             => $url,
+				'intervalSeconds' => $this->check->interval(interval: ($monitor['interval'] ?? null)),
+				'paused'          => (($monitor['paused'] ?? false) === true),
+			],
+		];
+	}//end wanted()
+
+	/**
+	 * The known environment a probe belongs to: same probe URL, else same host for a status.php URL.
+	 *
+	 * @param array<string, array<string, mixed>> $known The environments by uuid.
+	 * @param array<string, mixed>                $probe The wanted probe.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function match(array $known, array $probe): ?array {
+		$host = (string) parse_url($probe['url'], PHP_URL_HOST);
+		$byHost = null;
+		foreach ($known as $environment) {
+			if (self::normalise(url: (string) ($environment['probe']['url'] ?? '')) === $probe['url']) {
+				return $environment;
+			}
+
+			if (strtolower((string) ($environment['host'] ?? '')) === $host && str_ends_with($probe['url'], '/status.php') === true) {
+				$byHost = $environment;
+			}
+		}
+
+		return $byHost;
+	}//end match()
+
+	/**
+	 * Whether the monitor creates, updates or leaves an environment as it is.
+	 *
+	 * @param array<string, mixed>|null $found  The matched environment.
+	 * @param array<string, mixed>      $wanted The wanted environment.
+	 *
+	 * @return string created, updated or unchanged.
+	 */
+	private function outcome(?array $found, array $wanted): string {
+		if ($found === null) {
+			return 'created';
+		}
+
+		$current = (array) ($found['probe'] ?? []);
+		foreach ($wanted['probe'] as $key => $value) {
+			if (($current[$key] ?? null) !== $value) {
+				return 'updated';
+			}
+		}
+
+		return 'unchanged';
+	}//end outcome()
+
+	/**
+	 * Save a new environment, or the new probe on a found one.
+	 *
+	 * @param array<string, mixed>|null $found  The matched environment.
+	 * @param array<string, mixed>      $wanted The wanted environment.
+	 *
+	 * @return array<string, mixed> The saved environment with its uuid.
+	 */
+	private function save(?array $found, array $wanted): array {
+		$object = ['source' => 'probe', 'status' => 'planned'] + $wanted;
+		$uuid   = null;
+		if ($found !== null) {
+			$uuid            = (string) $found['uuid'];
+			$object          = array_diff_key($found, ['uuid' => true]);
+			$object['probe'] = array_merge((array) ($found['probe'] ?? []), $wanted['probe']);
+		}
+
+		$entity = $this->objects()->saveObject(
+			object: $object,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'clientEnvironment'),
+				uuid: $uuid
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ['uuid' => (string) ($entity->getUuid() ?? $uuid)] + $object;
+	}//end save()
+
+	/**
+	 * The stored environments by uuid.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function environments(): array {
+		$result = $this->objects()->searchObjects(
+			query: ['@self' => ['register' => EnvironmentReportService::REGISTER, 'schema' => 'clientEnvironment'], '_limit' => self::LIMIT],
+			_rbac: false,
+			_multitenancy: false
+		);
+		$known = [];
+		foreach ((array) ($result['results'] ?? $result) as $entity) {
+			if ($entity instanceof ObjectEntityInterface) {
+				$uuid = (string) $entity->getUuid();
+				$known[$uuid] = ['uuid' => $uuid] + (array) ($entity->getObject() ?? []);
+			}
+		}
+
+		return $known;
+	}//end environments()
+
+	/**
+	 * OpenRegister's object service.
+	 *
+	 * @return ObjectServiceInterface
+	 */
+	private function objects(): ObjectServiceInterface {
+		return $this->container->get(ObjectServiceInterface::class);
+	}//end objects()
+
+	/**
+	 * A URL with a lower-case scheme and host and no trailing slash after a path.
+	 *
+	 * @param string $url The URL as given.
+	 *
+	 * @return string
+	 */
+	private static function normalise(string $url): string {
+		$url   = trim($url);
+		$parts = parse_url($url);
+		if (is_array($parts) === false || isset($parts['host']) === false) {
+			return $url;
+		}
+
+		$path  = rtrim((string) ($parts['path'] ?? ''), '/');
+		$query = '';
+		if (isset($parts['query']) === true) {
+			$query = '?'.$parts['query'];
+		}
+
+		$port = '';
+		if (isset($parts['port']) === true) {
+			$port = ':'.$parts['port'];
+		}
+
+		return strtolower((string) ($parts['scheme'] ?? 'https')).'://'.strtolower($parts['host']).$port.$path.$query;
+	}//end normalise()
+}//end class
