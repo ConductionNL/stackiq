@@ -25,13 +25,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
-use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Locates the catalogue's objects in OpenRegister.
@@ -43,30 +41,17 @@ use RuntimeException;
  */
 class CatalogueLocator implements ObjectTypeLocatorInterface {
 
-	/**
-	 * Cache for schema IDs by object type to avoid repeated database queries
-	 *
-	 * @var array<string, int|null>
-	 */
-	private array $schemaIdCache = [];
+	/** @var CatalogueSchemaIds|null The schema id resolver, built on first use. */
+	private ?CatalogueSchemaIds $schemaIds = null;
 
 	/** @var OpenRegisterServices|null The OpenRegister service accessors, built on first use. */
 	private ?OpenRegisterServices $openRegisterServices = null;
-
-	/** @var LegacyConfiguredId|null The generic config key reader, built on first use. */
-	private ?LegacyConfiguredId $legacyConfiguredId = null;
 
 	/** @var CatalogueConfigs|null The register configuration reader, built on first use. */
 	private ?CatalogueConfigs $configs = null;
 
 	/** @var CatalogueRegisterIds|null The register id resolver, built on first use. */
 	private ?CatalogueRegisterIds $registerIds = null;
-
-	/** @var ConfiguredSchemaIds|null The configured schema id reader, built on first use. */
-	private ?ConfiguredSchemaIds $configuredSchemaIds = null;
-
-	/** @var SharedOrganisationSchema|null The shared organisation helper, built on first use. */
-	private ?SharedOrganisationSchema $sharedOrganisation = null;
 
 	/**
 	 * Constructor.
@@ -112,7 +97,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return \OCA\OpenRegister\Contract\ObjectServiceInterface|null The OpenRegister service if available
 	 *
-	 * @throws \RuntimeException If the service is not available
+	 * Throws when OpenRegister is not installed (see OpenRegisterServices).
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getObjectService(): ?\OCA\OpenRegister\Contract\ObjectServiceInterface {
@@ -124,7 +109,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return \OCA\OpenRegister\Service\RegisterService|null The RegisterService instance or null if not available.
 	 *
-	 * @throws \RuntimeException If the service is not available
+	 * Throws when OpenRegister is not installed (see OpenRegisterServices).
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getRegisterService(): ?\OCA\OpenRegister\Service\RegisterService {
@@ -136,7 +121,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 *
 	 * @return \OCA\OpenRegister\Service\ConfigurationService|null The Configuration service if available
 	 *
-	 * @throws \RuntimeException If the service is not available
+	 * Throws when OpenRegister is not installed (see OpenRegisterServices).
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getConfigurationService(): ?\OCA\OpenRegister\Service\ConfigurationService {
@@ -177,58 +162,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 */
 	#[Override]
 	public function getSchemaIdForObjectType(string $objectType): ?int {
-		// Check cache first for performance optimization.
-		if (array_key_exists($objectType, $this->schemaIdCache) === true) {
-			$cachedValue = $this->schemaIdCache[$objectType];
-			$this->logger->debug(
-				'SettingsService: Schema ID retrieved from cache',
-				[
-					'objectType' => $objectType,
-					'cachedValue' => $cachedValue,
-					'fromCache' => true,
-				]
-			);
-			return $cachedValue;
-		}
-
-		$startTime = microtime(true);
-
-		$voorzieningenConfig = $this->getVoorzieningenConfig();
-
-		$this->logger->debug(
-			'SettingsService: Starting schema ID lookup (cache miss)',
-			[
-				'objectType' => $objectType,
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
-		);
-
-		// First try register-specific configuration: the AMEF JSON config.
-		$result = $this->configuredSchemaIds()->fromAmef(objectType: $objectType);
-
-		if ($result === null) {
-			$result = $this->configuredSchemaIds()->fromVoorzieningen(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		if ($result === null) {
-			$result = $this->typeSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		// Fall back to generic configuration for backward compatibility (see legacyConfiguredId).
-		if ($result === null) {
-			$result = $this->legacyConfiguredId()->find(configKey: "{$objectType}_schema");
-		}
-
-		if ($objectType === 'organization') {
-			$result = $this->sharedOrganisation()->resolve(configured: $result);
-		}
-
-		// Cache the result (even if null) to avoid repeated lookups.
-		$this->schemaIdCache[$objectType] = $result;
-
-		$this->logSchemaLookup(objectType: $objectType, result: $result, startTime: $startTime);
-
-		return $result;
+		return $this->schemaIds()->forObjectType(objectType: $objectType);
 	}//end getSchemaIdForObjectType()
 
 	/**
@@ -238,104 +172,24 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function organisationRetired(): bool {
-		$amefSchemaId = $this->configuredSchemaIds()->fromAmef(objectType: 'organization');
-		return $this->sharedOrganisation()->retired(amefSchemaId: $amefSchemaId, voorzieningenConfig: $this->getVoorzieningenConfig());
+		return $this->schemaIds()->organisationRetired();
 	}//end organisationRetired()
 
 	/**
-	 * The schema ids the AMEF and voorzieningen configurations hold.
+	 * The schema ids of the object types, built once per locator.
 	 *
-	 * @return ConfiguredSchemaIds The reader, built once per locator.
+	 * @return CatalogueSchemaIds The schema id resolver.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	private function configuredSchemaIds(): ConfiguredSchemaIds {
-		return $this->configuredSchemaIds ??= new ConfiguredSchemaIds(config: $this->config, logger: $this->logger);
-	}//end configuredSchemaIds()
-
-	/**
-	 * The shared organisation projection and the retirement of the local schema.
-	 *
-	 * @return SharedOrganisationSchema The helper, built once per locator.
-	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
-	 */
-	private function sharedOrganisation(): SharedOrganisationSchema {
-		return $this->sharedOrganisation ??= new SharedOrganisationSchema(
+	private function schemaIds(): CatalogueSchemaIds {
+		return $this->schemaIds ??= new CatalogueSchemaIds(
 			locator: $this,
 			config: $this->config,
 			container: $this->container,
 			logger: $this->logger
 		);
-	}//end sharedOrganisation()
+	}//end schemaIds()
 
-	/**
-	 * The schema id a type-specific voorzieningen key names (organisations fall back to the projection).
-	 *
-	 * @param string               $objectType          The object type.
-	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
-	 *
-	 * @return int|null The schema id.
-	 * @spec   openspec/specs/settings-service/spec.md
-	 */
-	private function typeSchemaId(string $objectType, array $voorzieningenConfig): ?int {
-		if ($objectType === 'organization') {
-			return $this->sharedOrganisation()->configuredOrShared(voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		if ($objectType === 'contactPerson' && empty($voorzieningenConfig['contactpersoon_schema']) === false) {
-			return (int)$voorzieningenConfig['contactpersoon_schema'];
-		}
-
-		return null;
-	}//end typeSchemaId()
-
-	/**
-	 * The generic `<type>_schema` / `<type>_register` reader, built once per locator.
-	 *
-	 * @return LegacyConfiguredId The reader.
-	 * @spec   openspec/changes/softwarecatalog-adopt-or-abstractions/tasks.md#phase-2
-	 */
-	private function legacyConfiguredId(): LegacyConfiguredId {
-		return $this->legacyConfiguredId ??= new LegacyConfiguredId(
-			config: $this->config,
-			resolver: fn (): mixed => $this->getRegisterResolverService()
-		);
-	}//end legacyConfiguredId()
-
-	/**
-	 * Log the outcome of an uncached schema id lookup.
-	 *
-	 * @param string   $objectType The object type.
-	 * @param int|null $result     The schema id found, or null.
-	 * @param float    $startTime  When the lookup started (microtime).
-	 *
-	 * @return void
-	 * @spec   openspec/specs/settings-service/spec.md
-	 */
-	private function logSchemaLookup(string $objectType, ?int $result, float $startTime): void {
-		$lookupTime = round((microtime(true) - $startTime) * 1000.0, 2);
-
-		if ($result !== null) {
-			$this->logger->info(
-				'SettingsService: Found schema ID and cached result',
-				[
-					'objectType' => $objectType,
-					'schemaId' => $result,
-					'lookupTime' => (string) $lookupTime . 'ms',
-					'fromCache' => false,
-				]
-			);
-			return;
-		}
-
-		$this->logger->debug(
-			'SettingsService: No schema ID found, cached null result',
-			[
-				'objectType' => $objectType,
-				'lookupTime' => (string) $lookupTime . 'ms',
-				'fromCache' => false,
-			]
-		);
-	}//end logSchemaLookup()
 
 	/**
 	 * The app-config key an object type's schema id is stored under.
@@ -386,10 +240,10 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	private function registerIds(): CatalogueRegisterIds {
 		return $this->registerIds ??= new CatalogueRegisterIds(
 			locator: $this,
-			sharedOrganisation: $this->sharedOrganisation(),
+			sharedOrganisation: $this->schemaIds()->sharedOrganisation(),
 			container: $this->container,
 			logger: $this->logger,
-			legacyConfiguredId: fn (string $configKey): ?int => $this->legacyConfiguredId()->find(configKey: $configKey)
+			legacyConfiguredId: fn (string $configKey): ?int => $this->schemaIds()->legacyConfiguredId()->find(configKey: $configKey)
 		);
 	}//end registerIds()
 
@@ -406,12 +260,12 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		$this->logger->debug(
 			'SettingsService: Clearing configuration cache',
 			[
-				'cached_schema_ids' => count($this->schemaIdCache),
+				'cached_schema_ids' => ($this->schemaIds?->cachedCount() ?? 0),
 				'cached_register_ids' => ($this->registerIds?->cachedCount() ?? 0),
 			]
 		);
 
-		$this->schemaIdCache = [];
+		$this->schemaIds?->clear();
 		$this->registerIds?->clear();
 
 		$this->logger->info('SettingsService: Configuration cache cleared');
