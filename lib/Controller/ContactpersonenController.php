@@ -73,6 +73,62 @@ use Psr\Log\LoggerInterface;
 class ContactpersonenController extends Controller implements ContactpersonenControllerInterface {
 
 	/**
+	 * Settings service for configuration access.
+	 *
+	 * @var RegisterConfigReaderInterface
+	 */
+	private RegisterConfigReaderInterface $settingsService;
+
+	/**
+	 * Contact person handler for user operations.
+	 *
+	 * @var ContactPersonHandlerInterface
+	 */
+	private ContactPersonHandlerInterface $contactPersonHandler;
+
+	/**
+	 * User manager for user operations.
+	 *
+	 * @var IUserManager
+	 */
+	private IUserManager $userManager;
+
+	/**
+	 * Group manager for group operations.
+	 *
+	 * @var IGroupManager
+	 */
+	private IGroupManager $groupManager;
+
+	/**
+	 * Secure random generator for passwords.
+	 *
+	 * @var ISecureRandom
+	 */
+	private ISecureRandom $secureRandom;
+
+	/**
+	 * Logger instance.
+	 *
+	 * @var LoggerInterface
+	 */
+	private LoggerInterface $logger;
+
+	/**
+	 * User session for getting current user.
+	 *
+	 * @var IUserSession
+	 */
+	private IUserSession $userSession;
+
+	/**
+	 * Contactpersoon service for business logic.
+	 *
+	 * @var ContactpersoonServiceInterface
+	 */
+	private ContactpersoonServiceInterface $contactSvc;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name
@@ -96,20 +152,28 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private RegisterConfigReaderInterface $settingsService,
-		private ContactPersonHandlerInterface $contactPersonHandler,
-		private ContactpersoonServiceInterface $contactSvc,
-		private IUserManager $userManager,
-		private IGroupManager $groupManager,
-		private IUserSession $userSession,
-		private ISecureRandom $secureRandom,
-		private LoggerInterface $logger,
+		RegisterConfigReaderInterface $settingsService,
+		ContactPersonHandlerInterface $contactPersonHandler,
+		ContactpersoonServiceInterface $contactSvc,
+		IUserManager $userManager,
+		IGroupManager $groupManager,
+		IUserSession $userSession,
+		ISecureRandom $secureRandom,
+		LoggerInterface $logger,
 		private readonly ObjectServiceInterface $objectService,
 		private readonly OrganisationService $organisationService,
 		private readonly ContactPersonOrganisationGuardInterface $organisationGuard,
 		private readonly ?ContactPersonEmailInterface $contactPersonEmail = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->settingsService = $settingsService;
+		$this->contactPersonHandler = $contactPersonHandler;
+		$this->contactSvc = $contactSvc;
+		$this->userManager = $userManager;
+		$this->groupManager = $groupManager;
+		$this->userSession = $userSession;
+		$this->secureRandom = $secureRandom;
+		$this->logger = $logger;
 	}//end __construct()
 
 	/**

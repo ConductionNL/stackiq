@@ -107,12 +107,10 @@ class McpDraftTools {
 
 		return $this->run(
 			step: fn (): array => $this->drafts->draftView(
-				draft: [
-					'name' => (string)$args['name'],
-					'description' => (string)($args['description'] ?? ''),
-					'elements' => array_values((array)$args['elements']),
-					'relations' => array_values((array)($args['relations'] ?? [])),
-				]
+				name: (string)$args['name'],
+				description: (string)($args['description'] ?? ''),
+				elements: array_values((array)$args['elements']),
+				relations: array_values((array)($args['relations'] ?? []))
 			)
 		);
 	}//end draftView()

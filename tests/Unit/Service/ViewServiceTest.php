@@ -133,6 +133,7 @@ class ViewServiceTest extends TestCase {
 			->willReturn($this->cache);
 
 		$this->viewService = new ViewService(
+			config: $this->config,
 			appManager: $this->appManager,
 			container: $this->container,
 			logger: $this->logger,

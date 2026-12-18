@@ -209,7 +209,7 @@ class MigrateContactsToNc implements IRepairStep {
 		$totalReadFailed = 0;
 
 		foreach (['contactPerson', 'organization'] as $objectType) {
-			$stats = $this->migrateType(output: $output, type: ['registerId' => $registerId, 'objectType' => $objectType]);
+			$stats = $this->migrateType(output: $output, registerId: $registerId, objectType: $objectType);
 			$totalFailed += $stats['failed'];
 			$totalReadFailed += $stats['readFailed'];
 			$output->info($this->typeSummary(objectType: $objectType, stats: $stats));
@@ -242,15 +242,14 @@ class MigrateContactsToNc implements IRepairStep {
 	 * Migrate every object of one type.
 	 *
 	 * @param IOutput $output The output for progress reporting.
-	 * @param array{registerId:int, objectType:string} $type The voorzieningen register id and the object type ('contactPerson'|'organization').
+	 * @param integer $registerId The voorzieningen register id.
+	 * @param string $objectType The object type ('contactPerson'|'organization').
 	 *
 	 * @return array{linked:int,created:int,skipped:int,failed:int,readFailed:int} The per-type counters.
 	 *
 	 * @spec exclude system-context adoption
 	 */
-	private function migrateType(IOutput $output, array $type): array {
-		$registerId = $type['registerId'];
-		$objectType = $type['objectType'];
+	private function migrateType(IOutput $output, int $registerId, string $objectType): array {
 		$stats = [
 			'linked' => 0,
 			'created' => 0,
@@ -292,14 +291,15 @@ class MigrateContactsToNc implements IRepairStep {
 			return $stats;
 		}//end try
 
-		$target = [
-			'objectService' => $objectService,
-			'registerId' => $registerId,
-			'schemaId' => $schemaId,
-			'objectType' => $objectType,
-		];
 		foreach ($objects as $object) {
-			$stats[$this->migrateOne(target: $target, object: $object)]++;
+			$this->migrateOne(
+				objectService: $objectService,
+				object: $object,
+				registerId: $registerId,
+				schemaId: $schemaId,
+				objectType: $objectType,
+				stats: $stats
+			);
 		}
 
 		return $stats;
@@ -309,19 +309,25 @@ class MigrateContactsToNc implements IRepairStep {
 	 * Migrate a single object: resolve/create its NC Contact and persist the
 	 * `contactsUid` BEFORE any identity field is cleared (fail-safe).
 	 *
-	 * @param array{objectService:object,registerId:int,schemaId:int,objectType:string} $target The
-	 *        OpenRegister ObjectService, register id, schema id and object type of the run.
+	 * @param object $objectService The OpenRegister ObjectService.
 	 * @param mixed $object The OpenRegister object entity.
+	 * @param integer $registerId The register id.
+	 * @param integer $schemaId The schema id.
+	 * @param string $objectType The object type.
+	 * @param array<string,int> $stats The per-type counters (mutated by reference).
 	 *
-	 * @return string The counter the object adds to: linked, created, skipped or failed.
+	 * @return void
 	 *
 	 * @spec exclude system-context adoption
 	 */
-	private function migrateOne(array $target, mixed $object): string {
-		$objectService = $target['objectService'];
-		$registerId = $target['registerId'];
-		$schemaId = $target['schemaId'];
-		$objectType = $target['objectType'];
+	private function migrateOne(
+		object $objectService,
+		mixed $object,
+		int $registerId,
+		int $schemaId,
+		string $objectType,
+		array &$stats,
+	): void {
 		try {
 			$data = $this->extractData(object: $object);
 			$uuid = $this->extractUuid(object: $object, data: $data);
@@ -329,7 +335,8 @@ class MigrateContactsToNc implements IRepairStep {
 			// Idempotent: already linked to an existing Contact → no-op.
 			$existingUid = trim((string)($data['contactsUid'] ?? ''));
 			if ($existingUid !== '' && $this->contactSync->findContactByUid($existingUid) !== null) {
-				return 'skipped';
+				$stats['skipped']++;
+				return;
 			}
 
 			// Did the Contact already exist, or are we creating a fresh one?
@@ -338,11 +345,12 @@ class MigrateContactsToNc implements IRepairStep {
 			$contactsUid = $this->contactSync->syncToContacts($objectType, $data);
 			if ($contactsUid === null || $contactsUid === '') {
 				// Fail-safe: leave the source object and its identity intact.
+				$stats['failed']++;
 				$this->logger->warning(
 					'[MigrateContactsToNc] Could not resolve/create a contact; leaving object intact for re-run',
 					['objectType' => $objectType, 'uuid' => $uuid]
 				);
-				return 'failed';
+				return;
 			}
 
 			// Persist the contactsUid onto the kept record. Identity fields are
@@ -357,31 +365,30 @@ class MigrateContactsToNc implements IRepairStep {
 			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
 				return (new ObjectSaver())->save(
 					objectService: $objectService,
-					write: [
-						'object' => $data,
-						'register' => $registerId,
-						'schema' => $schemaId,
-						'uuid' => $uuid,
-						'rbac' => false,
-						'multitenancy' => false,
-					]
+					object: $data,
+					register: $registerId,
+					schema: $schemaId,
+					uuid: $uuid,
+					rbac: false,
+					multitenancy: false
 				);
 			};
 
 			$this->runElevated(objectService: $objectService, work: $saveObject);
 
+			$statKey = 'created';
 			if ($alreadyExisted === true) {
-				return 'linked';
+				$statKey = 'linked';
 			}
 
-			return 'created';
+			$stats[$statKey]++;
 		} catch (\Throwable $e) {
 			// Fail-safe per-object: never abort the whole migration, never drop data.
+			$stats['failed']++;
 			$this->logger->error(
 				'[MigrateContactsToNc] Failed to migrate object — left intact for re-run',
 				['objectType' => $objectType, 'error' => $e->getMessage()]
 			);
-			return 'failed';
 		}//end try
 	}//end migrateOne()
 

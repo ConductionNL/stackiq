@@ -29,7 +29,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\Stackiq\Service\OrganisatieService;
-use OCA\Stackiq\Service\FullSyncRun;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
@@ -953,9 +952,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		$stats            = ['entitiesCreated' => 0, 'entitiesUpdated' => 0, 'usersUpdated' => 0];
 		$method           = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
-		$run = self::syncRun(register: 'reg', contactSchema: 'contact-schema', stats: $stats);
-		$method->invokeArgs($this->service(), [$this->entity(object: ['name' => 'Chosen', 'status' => 'Active'], uuid: 'o-1'), $run]);
-		$stats = $run->stats;
+		$method->invokeArgs($this->service(), [$this->entity(object: ['name' => 'Chosen', 'status' => 'Active'], uuid: 'o-1'), 'reg', 'contact-schema', &$stats]);
 
 		self::assertSame(['o-1'], $stats['organisationIdConflicts'] ?? null);
 		self::assertSame([], $this->writes());
@@ -976,9 +973,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		$method      = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
 		// OpenRegister's getObject() puts the uuid first as 'id'.
-		$run = self::syncRun(register: '6', contactSchema: '45', stats: $stats);
-		$method->invokeArgs($this->service(), [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), $run]);
-		$stats = $run->stats;
+		$method->invokeArgs($this->service(), [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
 
 		self::assertArrayNotHasKey('organisationIdConflicts', $stats);
 		self::assertSame(0, $stats['entitiesUpdated'], 'the users did not change');
@@ -1033,9 +1028,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		(new \ReflectionProperty(OrganizationSyncService::class, 'container'))->setValue($service, $container);
 		$method = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
-		$run = self::syncRun(register: '6', contactSchema: '45', stats: $stats);
-		$method->invokeArgs($service, [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), $run]);
-		$stats = $run->stats;
+		$method->invokeArgs($service, [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
 
 		self::assertSame(1, $stats['entitiesUpdated']);
 		self::assertContains(['entity.setUsers', 'o-1', ['alice']], $this->trace);
@@ -1317,21 +1310,4 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 
 	}//end check()
 
-	/**
-	 * A full sync run with a register, a contact schema and the stats so far.
-	 *
-	 * @param string $register      The register ID.
-	 * @param string $contactSchema The contact schema ID.
-	 * @param array  $stats         The stats so far.
-	 *
-	 * @return FullSyncRun
-	 */
-	private static function syncRun(string $register, string $contactSchema, array $stats): FullSyncRun {
-		$run                = new FullSyncRun();
-		$run->register      = $register;
-		$run->contactSchema = $contactSchema;
-		$run->stats         = $stats;
-
-		return $run;
-	}//end syncRun()
 }//end class

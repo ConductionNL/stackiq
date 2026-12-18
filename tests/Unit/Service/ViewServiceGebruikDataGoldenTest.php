@@ -158,6 +158,7 @@ class ViewServiceGebruikDataGoldenTest extends TestCase {
 		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 		$service = new ViewService(
+			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $logger,

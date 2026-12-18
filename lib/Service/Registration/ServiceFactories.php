@@ -598,6 +598,7 @@ final class ServiceFactories {
 			ViewService::class,
 			function ($container) {
 				return new ViewService(
+					config: $container->get(IAppConfig::class),
 					appManager: $container->get('OCP\App\IAppManager'),
 					container: $container,
 					logger: $container->get('Psr\Log\LoggerInterface'),

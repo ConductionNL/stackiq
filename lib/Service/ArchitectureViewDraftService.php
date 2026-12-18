@@ -175,9 +175,10 @@ class ArchitectureViewDraftService {
 	 * first, then relations, then the view, each new object with the
 	 * assistant mark in its own save; a refused save stops the draft there.
 	 *
-	 * @param array $draft The view `name`, what it shows (`description`), its `elements` (each `{key, uuid}`
-	 *                     or `{key, type, name}`) and its `relations` (each `{source, target, type}`, the ends
-	 *                     as element keys).
+	 * @param string                           $name        The view name.
+	 * @param string                           $description What the view shows.
+	 * @param list<array<string, mixed>>       $elements    Each `{key, uuid}` or `{key, type, name}`.
+	 * @param list<array<string, mixed>>       $relations   Each `{source, target, type}`, the ends as element keys.
 	 *
 	 * @return array{uuid: string, url: string, created: array{elements: int, relations: int}}
 	 *
@@ -188,11 +189,7 @@ class ArchitectureViewDraftService {
 	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-002-stackiq-shall-offer-a-create-tool-that-writes-a-draft-view-from-elements-and-relations
 	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-003-every-object-the-draft-tool-writes-shall-carry-the-assistant-mark-in-the-same-write
 	 */
-	public function draftView(array $draft): array {
-		$name        = (string) $draft['name'];
-		$description = (string) $draft['description'];
-		$elements    = (array) $draft['elements'];
-		$relations   = (array) $draft['relations'];
+	public function draftView(string $name, string $description, array $elements, array $relations): array {
 		$this->validate(name: $name, elements: $elements, relations: $relations);
 
 		$created = ['elements' => 0, 'relations' => 0];

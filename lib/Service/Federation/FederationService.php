@@ -713,12 +713,10 @@ class FederationService implements FederationServiceInterface {
 			try {
 				(new ObjectSaver())->save(
 					objectService: $objectService,
-					write: [
-						'object' => $mirror,
-						'register' => $target['register'],
-						'schema' => $target['schema'],
-						'uuid' => $uuid,
-					]
+					object: $mirror,
+					register: $target['register'],
+					schema: $target['schema'],
+					uuid: $uuid
 				);
 				$count++;
 			} catch (\Throwable $e) {

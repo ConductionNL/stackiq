@@ -85,7 +85,7 @@ final class StackiqToolProviderDraftToolsTest extends TestCase {
 
 		$provider = $this->provider();
 		$this->drafts->expects($this->once())->method('draftView')
-			->with(['name' => 'Concept', 'description' => 'Why', 'elements' => $elements, 'relations' => $relations])
+			->with('Concept', 'Why', $elements, $relations)
 			->willReturn($answer);
 		$this->drafts->expects($this->once())->method('searchElements')
 			->with('zaak', ['ApplicationComponent'], 7)

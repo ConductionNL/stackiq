@@ -79,11 +79,8 @@ final class ComplianceVerificationControllerTest extends TestCase {
 	public function testTheReviewerGroupsAndOrganisationReachTheAction(): void {
 		$service = $this->createMock(originalClassName: ComplianceVerificationService::class);
 		$service->expects($this->once())->method('verify')
-			->with('c1', $this->callback(
-				static fn (array $review): bool => $review['reviewer'] === 'Rita Reviewer'
-					&& $review['groups'] === ['functioneel-beheerder']
-					&& $review['organisation'] === 'org-g'
-					&& preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $review['now']) === 1
+			->with('c1', 'Rita Reviewer', ['functioneel-beheerder'], 'org-g', $this->matchesRegularExpression(
+				pattern: '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/'
 			))
 			->willReturn(['status' => 403, 'body' => ['message' => 'A supplier cannot verify its own claim']]);
 

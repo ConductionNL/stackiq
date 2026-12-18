@@ -207,24 +207,20 @@ class OrganizationHandler {
 					// scoped to at that moment.
 					(new ObjectSaver())->save(
 						objectService: $objectService,
-						write: [
-							'object' => $objectData,
-							'register' => $organizationObject->getRegister(),
-							'schema' => $organizationObject->getSchema(),
-							'uuid' => $organizationObject->getUuid(),
-						]
+						object: $objectData,
+						register: $organizationObject->getRegister(),
+						schema: $organizationObject->getSchema(),
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
 				if ($registerId !== null && $organizationSchemaId !== null) {
 					(new ObjectSaver())->save(
 						objectService: $objectService,
-						write: [
-							'object' => $objectData,
-							'register' => (int)$registerId,
-							'schema' => (int)$organizationSchemaId,
-							'uuid' => $organizationObject->getUuid(),
-						]
+						object: $objectData,
+						register: (int)$registerId,
+						schema: (int)$organizationSchemaId,
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
@@ -369,12 +365,11 @@ class OrganizationHandler {
 
 					// Check if contactgegevens object already exists for this email + organization.
 					$existingContactgegevens = $this->findExistingContactgegevens(
-						contact: ['email' => $contactEmail, 'organizationUuid' => $organizationUuid],
-						store: [
-							'objectService' => $objectService,
-							'registerId' => $registerId,
-							'schemaId' => $contactgegevensSchemaId,
-						]
+						email: $contactEmail,
+						organizationUuid: $organizationUuid,
+						objectService: $objectService,
+						registerId: $registerId,
+						contactgegevensSchemaId: $contactgegevensSchemaId
 					);
 
 					$logMessage = 'Creating new contactgegevens object';
@@ -433,22 +428,18 @@ class OrganizationHandler {
 						// Update existing contactgegevens object.
 						$contactgegevensObject = (new ObjectSaver())->save(
 							objectService: $objectService,
-							write: [
-								'object' => $contactgegevensData,
-								'register' => $registerId,
-								'schema' => $contactgegevensSchemaId,
-								'uuid' => $existingContactgegevens->getUuid(),
-							]
+							object: $contactgegevensData,
+							register: $registerId,
+							schema: $contactgegevensSchemaId,
+							uuid: $existingContactgegevens->getUuid()
 						);
 					} else {
 						// Create new contactgegevens object.
 						$contactgegevensObject = (new ObjectSaver())->save(
 							objectService: $objectService,
-							write: [
-								'object' => $contactgegevensData,
-								'register' => $registerId,
-								'schema' => $contactgegevensSchemaId,
-							]
+							object: $contactgegevensData,
+							register: $registerId,
+							schema: $contactgegevensSchemaId
 						);
 					}
 
@@ -506,17 +497,21 @@ class OrganizationHandler {
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
 	 *
-	 * @param array{email:string,organizationUuid:string} $contact The email address to search for and the organization UUID.
-	 * @param array{objectService:object, registerId:int, schemaId:int} $store The object service, register ID and contactgegevens schema ID.
+	 * @param string $email The email address to search for
+	 * @param string $organizationUuid The organization UUID
+	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService The object service
+	 * @param int $registerId The register ID
+	 * @param int $contactgegevensSchemaId The contactgegevens schema ID
 	 *
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
-	private function findExistingContactgegevens(array $contact, array $store): ?object {
-		$email = (string) $contact['email'];
-		$organizationUuid = (string) $contact['organizationUuid'];
-		$objectService = $store['objectService'];
-		$registerId = (int) $store['registerId'];
-		$contactgegevensSchemaId = (int) $store['schemaId'];
+	private function findExistingContactgegevens(
+		string $email,
+		string $organizationUuid,
+		\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService,
+		int $registerId,
+		int $contactgegevensSchemaId,
+	): ?object {
 		try {
 			if (empty($email) === true || empty($organizationUuid) === true) {
 				return null;

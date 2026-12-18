@@ -419,12 +419,10 @@ class EntryTypeService {
 		$data['type'] = self::MODULE_TYPE[$context['targetType']];
 		(new ObjectSaver())->save(
 			objectService: $context['objects'],
-			write: [
-				'object' => $data,
-				'register' => $context['registerId'],
-				'schema' => $context['sourceSchemaId'],
-				'uuid' => $context['preview']['uuid'],
-			]
+			object: $data,
+			register: $context['registerId'],
+			schema: $context['sourceSchemaId'],
+			uuid: $context['preview']['uuid']
 		);
 
 		return ['uuid' => $context['preview']['uuid'], 'targetType' => $context['targetType'], 'moved' => false, 'errors' => []];
@@ -504,13 +502,11 @@ class EntryTypeService {
 	private function write(array $context, array $data): void {
 		(new ObjectSaver())->save(
 			objectService: $context['objects'],
-			write: [
-				'object' => $data,
-				'register' => $context['registerId'],
-				'schema' => $context['sourceSchemaId'],
-				'uuid' => $context['preview']['uuid'],
-				'validation' => false,
-			]
+			object: $data,
+			register: $context['registerId'],
+			schema: $context['sourceSchemaId'],
+			uuid: $context['preview']['uuid'],
+			validation: false
 		);
 
 	}//end write()

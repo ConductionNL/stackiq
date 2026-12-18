@@ -152,7 +152,9 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			// Compute desired standaarden and apply if changed.
 			$this->syncStandards(
-				module: ['object' => $moduleObject, 'moduleId' => (string)$moduleId, 'moduleUuid' => $moduleUuid],
+				moduleObject: $moduleObject,
+				moduleId: (string)$moduleId,
+				moduleUuid: $moduleUuid,
 				currentStandards: $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? [])
 			);
 
@@ -210,7 +212,9 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * `openspec/changes/method-decomposition/tasks.md` task 8.2: composes
 	 * the fetch / extract / diff / persist pipeline into one named step.
 	 *
-	 * @param array{object:object, moduleId:string, moduleUuid:string} $module The module entity, its internal id (logged) and UUID (queried).
+	 * @param object $moduleObject The module entity.
+	 * @param string $moduleId The internal id, for logging.
+	 * @param string $moduleUuid The module UUID, drives the query.
 	 * @param array<string> $currentStandards The standards currently stored
 	 *                                        on the module.
 	 *
@@ -218,10 +222,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-8-2
 	 */
-	private function syncStandards(array $module, array $currentStandards): void {
-		$moduleObject = $module['object'];
-		$moduleId = $module['moduleId'];
-		$moduleUuid = $module['moduleUuid'];
+	private function syncStandards(
+		object $moduleObject,
+		string $moduleId,
+		string $moduleUuid,
+		array $currentStandards,
+	): void {
 		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $moduleUuid);
 
 		$this->logger->debug(
@@ -656,12 +662,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			$results['modulesFound'] = count($complianceByModule);
 
-			$run = $target;
-			$run['results'] = &$results;
 			foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
 				$this->syncModuleInBulk(
-					entry: ['uuid' => $moduleUuid, 'complianceObjects' => $moduleComplianceObjects],
-					run: $run
+					moduleUuid: $moduleUuid,
+					complianceObjects: $moduleComplianceObjects,
+					target: $target,
+					results: $results
 				);
 			}
 
@@ -833,16 +839,14 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * A failure is recorded as an error and logged; it does not stop the bulk sync.
 	 *
-	 * @param array{uuid:string|int, complianceObjects:array} $entry The module UUID and its compliance objects
-	 * @param array $run The schemas, register and object service of the bulk sync, and its results (by reference)
+	 * @param string|int $moduleUuid    The module UUID
+	 * @param array  $complianceObjects The module's compliance objects
+	 * @param array  $target            The schemas, register and object service of the bulk sync
+	 * @param array  $results           The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function syncModuleInBulk(array $entry, array $run): void {
-		$moduleUuid = $entry['uuid'];
-		$complianceObjects = $entry['complianceObjects'];
-		$target = $run;
-		$results = &$run['results'];
+	private function syncModuleInBulk(string|int $moduleUuid, array $complianceObjects, array $target, array &$results): void {
 		try {
 			// Find the module object (must specify register and schema for magic table lookup).
 			$moduleObject = $target['objectService']->find(

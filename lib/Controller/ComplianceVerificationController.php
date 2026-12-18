@@ -83,12 +83,10 @@ class ComplianceVerificationController extends Controller {
 		$groups = array_map(static fn (IGroup $group): string => $group->getGID(), $this->groupManager->getUserGroups(user: $user));
 		$result = $this->verification->verify(
 			id: $id,
-			review: [
-				'reviewer' => $user->getDisplayName(),
-				'groups' => array_values($groups),
-				'organisation' => (string)$this->config->getUserValue(userId: $user->getUID(), appName: 'core', key: 'organisation'),
-				'now' => gmdate('Y-m-d\TH:i:s\Z'),
-			]
+			reviewer: $user->getDisplayName(),
+			groups: array_values($groups),
+			organisation: (string)$this->config->getUserValue(userId: $user->getUID(), appName: 'core', key: 'organisation'),
+			now: gmdate('Y-m-d\TH:i:s\Z')
 		);
 
 		return new JSONResponse(data: $result['body'], statusCode: $result['status']);

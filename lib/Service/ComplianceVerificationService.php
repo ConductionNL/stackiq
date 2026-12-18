@@ -77,19 +77,17 @@ class ComplianceVerificationService {
 	/**
 	 * Mark a claim verified.
 	 *
-	 * @param string $id     The compliancy uuid.
-	 * @param array  $review The reviewer's display name (`reviewer`), groups (`groups`, a list of group ids),
-	 *                       active organisation uuid (`organisation`) and the ISO-8601 time to record (`now`).
+	 * @param string       $id           The compliancy uuid.
+	 * @param string       $reviewer     The reviewer's display name.
+	 * @param list<string> $groups       The reviewer's groups.
+	 * @param string       $organisation The reviewer's active organisation uuid.
+	 * @param string       $now          The ISO-8601 time to record.
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
-	public function verify(string $id, array $review): array {
-		$reviewer     = (string) $review['reviewer'];
-		$groups       = (array) $review['groups'];
-		$organisation = (string) $review['organisation'];
-		$now          = (string) $review['now'];
+	public function verify(string $id, string $reviewer, array $groups, string $organisation, string $now): array {
 		$compliancy = $this->target(objectType: 'compliancy');
 		$module     = $this->target(objectType: 'module');
 		if ($compliancy === null || $module === null) {
