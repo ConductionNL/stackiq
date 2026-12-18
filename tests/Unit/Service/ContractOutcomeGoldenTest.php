@@ -43,6 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  * @uses   \OCA\Stackiq\Service\ContractRecordStore
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class ContractOutcomeGoldenTest extends TestCase {
 
