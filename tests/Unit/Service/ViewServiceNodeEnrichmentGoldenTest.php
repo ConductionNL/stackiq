@@ -154,6 +154,21 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 	}//end call()
 
 	/**
+	 * Call a private method of the service's module expander.
+	 *
+	 * @param string $method The private method name.
+	 * @param array $args The arguments.
+	 *
+	 * @return mixed The method's result.
+	 */
+	private function callOnExpander(string $method, array $args): mixed {
+		$expander = $this->call(method: 'moduleExpander', args: []);
+		$target = (new ReflectionClass(objectOrClass: $expander))->getMethod(name: $method);
+		$target->setAccessible(accessible: true);
+		return $target->invokeArgs($expander, $args);
+	}//end callOnExpander()
+
+	/**
 	 * Seed every enrichment source with a few rows.
 	 *
 	 * @return void
@@ -392,7 +407,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 			'k4' => ['viewNodes' => [['viewNodeId' => 'r', 'modelNodeId' => 'unrelated']]],
 		];
 
-		$expanded = $this->call(method: 'expandModulesToViewNodes', args: [$views]);
+		$expanded = $this->call(method: 'moduleExpander', args: [])->expandModulesToViewNodes(views: $views);
 		$expanded['k1']['viewNodes'] = $this->stableIds(nodes: $expanded['k1']['viewNodes']);
 		$expanded['k4']['viewNodes'] = $this->stableIds(nodes: $expanded['k4']['viewNodes']);
 
@@ -519,7 +534,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 
 		$refs = [];
 		foreach ($modules as $module) {
-			$refs[] = $this->call(method: 'extractReferenceComponenten', args: [$module]);
+			$refs[] = $this->callOnExpander(method: 'extractReferenceComponenten', args: [$module]);
 		}
 
 		$expected = [
