@@ -60,6 +60,30 @@ class ViewEnricher {
 	}//end __construct()
 
 	/**
+	 * Transform multiple views to include critical API fields.
+	 *
+	 * @param array $views Array of view objects.
+	 *
+	 * @return array Array of transformed view objects.
+	 * @spec   openspec/specs/method-decomposition/spec.md
+	 */
+	public function transformViews(array $views): array {
+		return (new ViewTransformer())->views(views: $views);
+	}//end transformViews()
+
+	/**
+	 * Transform a single view to include critical API fields.
+	 *
+	 * @param array $view View object to transform.
+	 *
+	 * @return array Transformed view object with critical API fields.
+	 * @spec   openspec/specs/method-decomposition/spec.md
+	 */
+	public function transformView(array $view): array {
+		return (new ViewTransformer())->view(view: $view);
+	}//end transformView()
+
+	/**
 	 * Expand modules to viewNodes based on referentiecomponent relationships.
 	 *
 	 * @param array $views Array of views to process.
