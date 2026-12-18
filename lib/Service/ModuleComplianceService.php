@@ -152,9 +152,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			// Compute desired standaarden and apply if changed.
 			$this->syncStandards(
-				moduleObject: $moduleObject,
-				moduleId: (string)$moduleId,
-				moduleUuid: $moduleUuid,
+				module: ['object' => $moduleObject, 'moduleId' => (string)$moduleId, 'moduleUuid' => $moduleUuid],
 				currentStandards: $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? [])
 			);
 
@@ -212,9 +210,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * `openspec/changes/method-decomposition/tasks.md` task 8.2: composes
 	 * the fetch / extract / diff / persist pipeline into one named step.
 	 *
-	 * @param object $moduleObject The module entity.
-	 * @param string $moduleId The internal id, for logging.
-	 * @param string $moduleUuid The module UUID, drives the query.
+	 * @param array{object:object, moduleId:string, moduleUuid:string} $module The module entity, its internal id (for logging) and its UUID (drives the query).
 	 * @param array<string> $currentStandards The standards currently stored
 	 *                                        on the module.
 	 *
@@ -222,12 +218,10 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-8-2
 	 */
-	private function syncStandards(
-		object $moduleObject,
-		string $moduleId,
-		string $moduleUuid,
-		array $currentStandards,
-	): void {
+	private function syncStandards(array $module, array $currentStandards): void {
+		$moduleObject = $module['object'];
+		$moduleId = $module['moduleId'];
+		$moduleUuid = $module['moduleUuid'];
 		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $moduleUuid);
 
 		$this->logger->debug(

@@ -870,12 +870,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function syncOrganisationObject(FullSyncRun $run, object $organisationObject): void {
 		try {
-			$this->processOrganisationObject(
-				organisationObject: $organisationObject,
-				register: $run->register,
-				contactSchema: $run->contactSchema,
-				stats: $run->stats
-			);
+			$this->processOrganisationObject(organisationObject: $organisationObject, run: $run);
 			$run->stats['organizationsProcessed']++;
 		} catch (\Exception $e) {
 			$run->stats['errors'][] = $this->logFailedOrganisationObject(organisationObject: $organisationObject, exception: $e);
@@ -1032,21 +1027,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Processes a single organisatie object
 	 *
-	 * @param object $organisationObject The organisatie object to process
-	 * @param string $register The register ID
-	 * @param string $contactSchema The contact schema ID
-	 * @param array $stats Statistics array (passed by reference)
+	 * @param object      $organisationObject The organisatie object to process
+	 * @param FullSyncRun $run                The sync run: its register, contact schema and stats
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function processOrganisationObject(
-		object $organisationObject,
-		string $register,
-		string $contactSchema,
-		array &$stats,
-	): void {
+	private function processOrganisationObject(object $organisationObject, FullSyncRun $run): void {
+		$register = (string) $run->register;
+		$contactSchema = (string) $run->contactSchema;
+		$stats = &$run->stats;
 		$objectData = $organisationObject->getObject();
 		$organisationId = ($objectData['id'] ?? $organisationObject->getId());
 
