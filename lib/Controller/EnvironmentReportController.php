@@ -17,10 +17,8 @@ namespace OCA\Stackiq\Controller;
 
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Service\Environment\EnvironmentReportIntake;
-use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -44,15 +42,13 @@ class EnvironmentReportController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest                 $request The request.
-	 * @param EnvironmentReportService $reports The reports.
-	 * @param EnvironmentReportIntake  $intake  Takes a report.
-	 * @param EnvironmentStaffGroups   $staff   The staff groups.
-	 * @param IUserSession             $session The user session.
+	 * @param IRequest                $request The request.
+	 * @param EnvironmentReportIntake $intake  Takes a report and issues report tokens.
+	 * @param EnvironmentStaffGroups  $staff   The staff groups.
+	 * @param IUserSession            $session The user session.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly EnvironmentReportService $reports,
 		private readonly EnvironmentReportIntake $intake,
 		private readonly EnvironmentStaffGroups $staff,
 		private readonly IUserSession $session,
@@ -104,17 +100,10 @@ class EnvironmentReportController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function issueToken(string $id): JSONResponse {
-		$user = $this->session->getUser();
-		if ($user === null || $this->staff->isStaff(uid: $user->getUID()) === false) {
-			return new JSONResponse(['error' => 'Only environment staff may issue report tokens'], Http::STATUS_FORBIDDEN);
-		}
+		$user   = $this->session->getUser();
+		$answer = $this->intake->issue(staff: $user !== null && $this->staff->isStaff(uid: $user->getUID()) === true, environment: $id);
 
-		$token = $this->reports->issueToken(environment: $id);
-		if ($token === null) {
-			return new JSONResponse(['error' => 'No environment with this id takes reports'], Http::STATUS_NOT_FOUND);
-		}
-
-		return new JSONResponse(['token' => $token], Http::STATUS_CREATED);
+		return new JSONResponse($answer['body'], $answer['status']);
 	}//end issueToken()
 
 	/**
