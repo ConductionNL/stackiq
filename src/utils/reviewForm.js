@@ -1,4 +1,4 @@
-/**
+/*!
  * Pure helpers for the submit-a-review form (catalog-ratings, stackiq#375).
  *
  * Extracted out of SubmitReviewModal.vue so the review-payload shape — most

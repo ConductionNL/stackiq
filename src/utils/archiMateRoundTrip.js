@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Client side of the ArchiMate round-trip check: the request to
  * `POST /api/archimate/round-trip-check` and the rows and summary the admin
@@ -156,6 +157,53 @@ export async function fetchLastRoundTrip() {
 }
 
 /**
+ * The source, missing and unchanged counts of one round-trip category.
+ *
+ * @param {object|undefined} category The category's `source`, `missing` and `changed` counts.
+ * @return {{source: number, missing: number, unchanged: number}}
+ */
+function roundTripCounts(category) {
+	const source = Number(category?.source ?? 0)
+	const missing = Number(category?.missing ?? 0)
+	const changed = Number(category?.changed ?? 0)
+	return {
+		source,
+		missing,
+		unchanged: Math.max(0, source - missing - changed),
+	}
+}
+
+/**
+ * The relationships part of the round-trip line: "all N relationships" when
+ * every one came back unchanged, "U of N relationships" otherwise.
+ *
+ * @param {{source: number, unchanged: number}} relationships The relationship counts.
+ * @param {function(number): string} number Formats a count for the locale.
+ * @return {string}
+ */
+function relationshipsPhrase(relationships, number) {
+	if (relationships.unchanged === relationships.source) {
+		return n(
+			'stackiq',
+			'the {total} relationship',
+			'all {total} relationships',
+			relationships.source,
+			{ total: number(relationships.source) },
+		)
+	}
+	return n(
+		'stackiq',
+		'{unchanged} of {total} relationship',
+		'{unchanged} of {total} relationships',
+		relationships.source,
+		{
+			unchanged: number(relationships.unchanged),
+			total: number(relationships.source),
+		},
+	)
+}
+
+/**
  * The board's round-trip line (SkSettingsData) for the last check:
  * when it ran, how many elements and relationships came back unchanged, and
  * how many elements were lost.
@@ -183,37 +231,11 @@ export function roundTripLine(report, locale = getLanguage()) {
 		)
 	}
 	const number = (value) => Number(value).toLocaleString(locale)
-	const counts = (category) => {
-		const source = Number(category?.source ?? 0)
-		const missing = Number(category?.missing ?? 0)
-		const changed = Number(category?.changed ?? 0)
-		return {
-			source,
-			missing,
-			unchanged: Math.max(0, source - missing - changed),
-		}
-	}
-	const elements = counts(report.categories?.elements)
-	const relationships = counts(report.categories?.relationships)
-	const relationshipPart =
-		relationships.unchanged === relationships.source
-			? n(
-					'stackiq',
-					'the {total} relationship',
-					'all {total} relationships',
-					relationships.source,
-					{ total: number(relationships.source) },
-				)
-			: n(
-					'stackiq',
-					'{unchanged} of {total} relationship',
-					'{unchanged} of {total} relationships',
-					relationships.source,
-					{
-						unchanged: number(relationships.unchanged),
-						total: number(relationships.source),
-					},
-				)
+	const elements = roundTripCounts(report.categories?.elements)
+	const relationshipPart = relationshipsPhrase(
+		roundTripCounts(report.categories?.relationships),
+		number,
+	)
 	let line = n(
 		'stackiq',
 		'Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.',

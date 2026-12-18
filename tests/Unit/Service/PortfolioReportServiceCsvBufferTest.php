@@ -22,24 +22,18 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\PortfolioReportCsv;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
-use OCA\Stackiq\Service\PortfolioReportService;
-use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
-use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use ReflectionMethod;
 
 /**
- * @covers \OCA\Stackiq\Service\PortfolioReportService
+ * @covers \OCA\Stackiq\Service\PortfolioReportCsv
  * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
  */
-#[CoversClass(PortfolioReportService::class)]
+#[CoversClass(PortfolioReportCsv::class)]
 #[UsesClass(PortfolioReportDerivation::class)]
 final class PortfolioReportServiceCsvBufferTest extends TestCase {
 
@@ -54,23 +48,14 @@ final class PortfolioReportServiceCsvBufferTest extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * Render CSV lines with the report's private renderer.
+	 * Render CSV lines with the report's CSV renderer.
 	 *
 	 * @param array<int, array<int, string>> $lines The lines.
 	 *
 	 * @return string
 	 */
 	private function render(array $lines): string {
-		$service = new PortfolioReportService(
-			catalogue: $this->createMock(CatalogueLocator::class),
-			appManager: $this->createMock(IAppManager::class),
-			container: $this->createMock(ContainerInterface::class),
-			logger: $this->createMock(LoggerInterface::class),
-			config: $this->createMock(IAppConfig::class),
-			derivation: new PortfolioReportDerivation()
-		);
-
-		return (new ReflectionMethod(PortfolioReportService::class, 'renderCsv'))->invoke($service, $lines);
+		return (new PortfolioReportCsv(new PortfolioReportDerivation()))->render($lines);
 	}//end render()
 
 	/**

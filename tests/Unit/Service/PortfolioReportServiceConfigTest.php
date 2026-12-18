@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\PortfolioReportRun;
 use OCA\Stackiq\Service\PortfolioReportService;
+use OCA\Stackiq\Service\PortfolioReportSource;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -36,27 +37,27 @@ use Psr\Log\LoggerInterface;
 /**
  * Pins the configuration edges of the portfolio report.
  *
- * @covers \OCA\Stackiq\Service\PortfolioReportService
+ * @covers \OCA\Stackiq\Service\PortfolioReportSource
  * @uses   \OCA\Stackiq\Service\PortfolioReportRun
  */
 final class PortfolioReportServiceConfigTest extends TestCase {
 
 	/**
-	 * Build the service.
+	 * Build the report's data source.
 	 *
 	 * @param array           $config         The voorzieningen configuration.
 	 * @param IAppConfig|null $appConfig      The app configuration.
 	 * @param array           $installedApps  The installed apps.
 	 * @param \Throwable|null $containerError Thrown by the container.
 	 *
-	 * @return PortfolioReportService
+	 * @return PortfolioReportSource
 	 */
 	private function service(
 		array $config = ['register' => '5'],
 		?IAppConfig $appConfig = null,
 		array $installedApps = ['openregister'],
 		?\Throwable $containerError = null,
-	): PortfolioReportService {
+	): PortfolioReportSource {
 		$catalogue = $this->createMock(CatalogueLocator::class);
 		$catalogue->method('getVoorzieningenConfig')->willReturn($config);
 		$apps = $this->createMock(IAppManager::class);
@@ -66,7 +67,7 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 			$container->method('get')->willThrowException($containerError);
 		}
 
-		return new PortfolioReportService(
+		return new PortfolioReportSource(
 			catalogue: $catalogue,
 			appManager: $apps,
 			container: $container,
@@ -79,14 +80,14 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 	/**
 	 * Call a private method.
 	 *
-	 * @param PortfolioReportService $service The service.
-	 * @param string                 $method  The method.
-	 * @param array                  $args    Named arguments.
+	 * @param PortfolioReportSource $service The source.
+	 * @param string                $method  The method.
+	 * @param array                 $args    Named arguments.
 	 *
 	 * @return mixed
 	 */
-	private function call(PortfolioReportService $service, string $method, array $args = []): mixed {
-		$reflection = new \ReflectionMethod(PortfolioReportService::class, $method);
+	private function call(PortfolioReportSource $service, string $method, array $args = []): mixed {
+		$reflection = new \ReflectionMethod(PortfolioReportSource::class, $method);
 		$reflection->setAccessible(true);
 		return $reflection->invokeArgs($service, $args);
 	}//end call()
@@ -104,9 +105,9 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 		$set = $this->createMock(IAppConfig::class);
 		$set->method('getValueInt')->willReturn(120);
 
-		$this->assertSame(PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING, $this->call($this->service(appConfig: $broken), 'getPageSizeCeiling'));
-		$this->assertSame(PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING, $this->call($this->service(appConfig: $zero), 'getPageSizeCeiling'));
-		$this->assertSame(120, $this->call($this->service(appConfig: $set), 'getPageSizeCeiling'));
+		$this->assertSame(PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING, $this->call($this->service(appConfig: $broken), 'pageSizeCeiling'));
+		$this->assertSame(PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING, $this->call($this->service(appConfig: $zero), 'pageSizeCeiling'));
+		$this->assertSame(120, $this->call($this->service(appConfig: $set), 'pageSizeCeiling'));
 	}//end testThePageSizeCeilingFallsBackToTheDefault()
 
 	/**
@@ -118,7 +119,7 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 		$this->expectException(\Exception::class);
 		$this->expectExceptionMessage('Voorzieningen configuration not found');
 
-		$this->call($this->service(config: ['gebruik_schema' => '3']), 'getRegisterConfig');
+		$this->call($this->service(config: ['gebruik_schema' => '3']), 'registerConfig');
 	}//end testAReportWithoutRegisterRefuses()
 
 	/**
@@ -129,7 +130,7 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 	public function testSchemaIdsAreIntegersOrNull(): void {
 		$config = $this->call(
 			$this->service(config: ['register' => '5', 'gebruik_schema' => '3', 'contract_schema' => '', 'module_schema' => 0]),
-			'getRegisterConfig'
+			'registerConfig'
 		);
 
 		$this->assertSame(
@@ -146,7 +147,7 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 	public function testWithoutOpenRegisterTheReportRefuses(): void {
 		$this->expectExceptionMessage('OpenRegister app is not installed');
 
-		$this->call($this->service(installedApps: ['files']), 'getObjectService');
+		$this->call($this->service(installedApps: ['files']), 'objectService');
 	}//end testWithoutOpenRegisterTheReportRefuses()
 
 	/**
@@ -157,7 +158,7 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 	public function testAnUnbuildableObjectServiceIsReported(): void {
 		$this->expectExceptionMessage('Failed to get OpenRegister service: container broke');
 
-		$this->call($this->service(containerError: new \RuntimeException('container broke')), 'getObjectService');
+		$this->call($this->service(containerError: new \RuntimeException('container broke')), 'objectService');
 	}//end testAnUnbuildableObjectServiceIsReported()
 
 	/**
@@ -170,10 +171,10 @@ final class PortfolioReportServiceConfigTest extends TestCase {
 		$run = new PortfolioReportRun();
 		$run->cfg = ['contractSchema' => null];
 
-		$this->assertSame([], $this->call($service, 'fetchContractsForGebruiken', ['gebruikIds' => ['g1'], 'run' => $run]));
+		$this->assertSame([], $this->call($service, 'contractsFor', ['gebruikIds' => ['g1'], 'run' => $run]));
 
 		$run->cfg = ['contractSchema' => 9];
-		$this->assertSame([], $this->call($service, 'fetchContractsForGebruiken', ['gebruikIds' => [], 'run' => $run]));
+		$this->assertSame([], $this->call($service, 'contractsFor', ['gebruikIds' => [], 'run' => $run]));
 	}//end testContractsNeedGebruikIdsAndASchema()
 
 	/**

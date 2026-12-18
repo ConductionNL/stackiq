@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * OpenRegisterIntegration as rendered: the not-installed warning, the tab
  * titles' change markers, the register selects on the General tab, the

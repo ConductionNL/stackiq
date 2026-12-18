@@ -39,6 +39,7 @@ use Psr\Log\AbstractLogger;
  * Cases for the events the listener ignores.
  *
  * @covers \OCA\Stackiq\EventListener\StackiqEventListener
+ * @covers \OCA\Stackiq\EventListener\ObjectEventLog
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */

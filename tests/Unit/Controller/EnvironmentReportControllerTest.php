@@ -9,6 +9,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Controller\EnvironmentReportController;
 use OCA\Stackiq\Service\Environment\BackupReport;
+use OCA\Stackiq\Service\Environment\EnvironmentReportIntake;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\IAppConfig;
@@ -93,8 +94,12 @@ class EnvironmentReportControllerTest extends TestCase {
 
 		$service = ($service ?? $this->service());
 
-		return new EnvironmentReportController($request, $service, new BackupReport($this->container, $this->appConfig()), $groups, $session, $this->createMock(LoggerInterface::class));
+		return new EnvironmentReportController($request, new EnvironmentReportIntake($service, new BackupReport($this->container, $this->appConfig()), $this->createMock(LoggerInterface::class)), $groups, $session);
 	}//end controller()
+
+	private function intake(EnvironmentReportService $service): EnvironmentReportIntake {
+		return new EnvironmentReportIntake($service, $this->createMock(BackupReport::class), $this->createMock(LoggerInterface::class));
+	}//end intake()
 
 	private function issue(): string {
 		$this->environment = ['host' => 'cloud.veldhuis.nl', 'kind' => 'self-hosted', 'status' => 'active', 'client' => 'c-vh', 'apps' => [['appId' => 'pipelinq', 'name' => 'Pipelinq', 'installedVersion' => '1.5.1', 'enabled' => true, 'firstSeenAt' => '2026-01-02T10:00:00+00:00']]];
@@ -140,7 +145,7 @@ class EnvironmentReportControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('Bearer nope');
 		$request->expects($this->never())->method('getParam');
-		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(BackupReport::class), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
+		$controller = new EnvironmentReportController($request, $this->intake($this->service()), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class));
 
 		$this->assertSame(401, $controller->report()->getStatus());
 	}//end testTheBodyIsNotReadBeforeTheToken()

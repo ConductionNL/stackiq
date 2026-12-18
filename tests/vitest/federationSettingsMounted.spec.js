@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * FederationSettings as rendered: the availability banners, the Pull now
  * gate, one row per peer with its health badge and failure count, adding a

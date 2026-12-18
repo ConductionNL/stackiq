@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The admin page is one CnAdminSettingsShell with tabs (fleet rule
  * admin-settings-tabs, ADR-004 Settings): the board look, an underline strip,

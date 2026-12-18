@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
+use OCA\Stackiq\Service\ModuleLookup;
+use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\ModuleVersionPublicationJob;
@@ -44,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  *
  * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
  */
+#[UsesClass(ModuleLookup::class)]
 class ModuleVersionPublicationJobRunTest extends TestCase {
 
 	/**

@@ -37,10 +37,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -62,6 +58,13 @@ use RuntimeException;
  * complexity is inherent rather than accidental.
  */
 class ContractApprovalService implements ContractApprovalServiceInterface {
+	/**
+	 * The record store, built lazily.
+	 *
+	 * @var ContractRecordStore|null
+	 */
+	private ?ContractRecordStore $recordStore = null;
+
 	/**
 	 * The fully-qualified request-event class spellings, NEWEST FIRST — the
 	 * in-process existence guard (the decision app installed + autoloaded) for
@@ -597,98 +600,8 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
 	private function findContractByExternalReference(string $externalReference, string $decisionId): ?string {
-		if ($externalReference === '' || $decisionId === '') {
-			return null;
-		}
-
-		$contracts = $this->searchContractsByDecision(decisionId: $decisionId);
-		return $this->contractUuidWithNumber(contracts: $contracts, externalReference: $externalReference);
+		return $this->store()->findUuidByReference(externalReference: $externalReference, decisionId: $decisionId);
 	}//end findContractByExternalReference()
-
-	/**
-	 * Search the contracts that carry a decision id.
-	 *
-	 * @param string $decisionId The concluded decision id.
-	 *
-	 * @return array|int The contracts, or [] when OpenRegister, the register or the schema is unavailable.
-	 */
-	private function searchContractsByDecision(string $decisionId): array|int {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return [];
-		}
-
-		$query = $this->contractDecisionQuery(decisionId: $decisionId);
-		if ($query === null) {
-			return [];
-		}
-
-		return $this->searchContracts(objectService: $objectService, query: $query);
-	}//end searchContractsByDecision()
-
-	/**
-	 * Build the contract search for a decision id.
-	 *
-	 * @param string $decisionId The concluded decision id.
-	 *
-	 * @return array|null The query, or null when the contract register or schema is not configured.
-	 */
-	private function contractDecisionQuery(string $decisionId): ?array {
-		$registerId = $this->settingsService->getRegisterIdForObjectType(objectType: 'catalogContract');
-		$schemaId = $this->settingsService->getSchemaIdForObjectType(objectType: 'catalogContract');
-		if ($registerId === null || $schemaId === null) {
-			return null;
-		}
-
-		return [
-			'register' => $registerId,
-			'schema' => $schemaId,
-			'approvalDecisionId' => $decisionId,
-			'_limit' => 50,
-		];
-	}//end contractDecisionQuery()
-
-	/**
-	 * Run a contract search, logging a failure as an empty result.
-	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param array                  $query         The contract search.
-	 *
-	 * @return array|int The contracts found, as the object service answers them.
-	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
-	 */
-	private function searchContracts(ObjectServiceInterface $objectService, array $query): array|int {
-		try {
-			// System path (decision 409): a decision outcome from decidesk is matched to
-			// its contract; no field of the contract goes back to a caller.
-			return $objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractApprovalService: failed to query contract by decision id',
-				['error' => $e->getMessage()]
-			);
-			return [];
-		}//end try
-	}//end searchContracts()
-
-	/**
-	 * Find the uuid of the first contract whose contractNumber equals the external reference.
-	 *
-	 * @param array|int $contracts         The contracts of the decision.
-	 * @param string    $externalReference The carried contractNummer.
-	 *
-	 * @return string|null The matched contract uuid, or null.
-	 */
-	private function contractUuidWithNumber(array|int $contracts, string $externalReference): ?string {
-		foreach ($contracts as $contract) {
-			$data = $contract->getObject();
-			if ((string)($data['contractNumber'] ?? '') === $externalReference) {
-				return $contract->getUuid();
-			}
-		}
-
-		return null;
-	}//end contractUuidWithNumber()
 
 	/**
 	 * Build the human-readable subject label for the decision provenance.
@@ -723,36 +636,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
 	private function loadContract(string $contractUuid) {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return null;
-		}
-
-		$registerId = $this->settingsService->getRegisterIdForObjectType(objectType: 'catalogContract');
-		$schemaId = $this->settingsService->getSchemaIdForObjectType(objectType: 'catalogContract');
-		if ($registerId === null || $schemaId === null) {
-			return null;
-		}
-
-		// Decision 409: an unscoped read. The submit route reaches it only after
-		// authorizeSubmit() found the caller an admin or of the owning organisation,
-		// and the owner check itself reads nothing but `_organisation`; the outcome
-		// path is a system path from decidesk.
-		try {
-			return $objectService->find(
-				id: $contractUuid,
-				options: new ObjectFindOptions(register: $registerId, schema: $schemaId),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'ContractApprovalService: contract lookup failed',
-				['contractUuid' => $contractUuid, 'error' => $e->getMessage()]
-			);
-			return null;
-		}//end try
-
+		return $this->store()->load(contractUuid: $contractUuid);
 	}//end loadContract()
 
 	/**
@@ -766,44 +650,19 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
 	private function persistContract($contract, array $data): void {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return;
-		}
-
-		$objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $contract->getRegister(), schema: $contract->getSchema()),
-				uuid: $contract->getUuid()
-			)
-		);
-
+		$this->store()->persist(contract: $contract, data: $data);
 	}//end persistContract()
 
 	/**
-	 * Lazily resolve the OpenRegister ObjectService.
+	 * The contract record store, built on first use from the injected collaborators.
 	 *
-	 * @return ObjectServiceInterface|null The service, or null when OpenRegister is absent.
-	 *
-	 * @spec openspec/specs/contract-decision-delegation/spec.md
+	 * @return ContractRecordStore The store.
 	 */
-	private function getObjectService(): ?ObjectServiceInterface {
-		try {
-			// Ask for the CONTRACT and narrow on the CONTRACT (ADR-084). Asking
-			// for the concrete class and gating on `instanceof ObjectService`
-			// made this method return null for anything that satisfies the
-			// published interface without being that exact class — which is
-			// every double a leaf app can build, so the ownership check silently
-			// fell through to its fail-closed arm and refused an owner.
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('ContractApprovalService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}//end try
+	private function store(): ContractRecordStore {
+		if ($this->recordStore === null) {
+			$this->recordStore = new ContractRecordStore($this->container, $this->settingsService, $this->logger);
+		}
 
-		return null;
-	}//end getObjectService()
+		return $this->recordStore;
+	}//end store()
 }//end class

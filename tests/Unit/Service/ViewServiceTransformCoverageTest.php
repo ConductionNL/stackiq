@@ -18,17 +18,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCA\Stackiq\Service\ViewService;
-use OCP\App\IAppManager;
-use OCP\IAppConfig;
-use OCP\ICache;
-use OCP\ICacheFactory;
-use OCP\IUserSession;
+use OCA\Stackiq\Service\ViewTransformer;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use ReflectionMethod;
 
 /**
  * Stored relationship properties win, and an unparseable colour gives no colour.
@@ -36,34 +27,19 @@ use ReflectionMethod;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
  *
- * @covers \OCA\Stackiq\Service\ViewService
+ * @covers \OCA\Stackiq\Service\ViewTransformer
  */
 class ViewServiceTransformCoverageTest extends TestCase {
 
 	/**
-	 * Transform one view through the private transform.
+	 * Transform one view through the transformer.
 	 *
 	 * @param array $view The view.
 	 *
 	 * @return array The transformed view.
 	 */
 	private function transform(array $view): array {
-		$cacheFactory = $this->createMock(ICacheFactory::class);
-		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
-
-		$service = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $this->createMock(IAppManager::class),
-			container: $this->createMock(ContainerInterface::class),
-			logger: $this->createMock(LoggerInterface::class),
-			settingsService: $this->createMock(RegisterConfigReaderInterface::class),
-			userSession: $this->createMock(IUserSession::class),
-			cacheFactory: $cacheFactory
-		);
-
-		$method = new ReflectionMethod(ViewService::class, 'transformView');
-		$method->setAccessible(true);
-		return $method->invoke($service, $view);
+		return (new ViewTransformer())->view(view: $view);
 	}//end transform()
 
 	/**

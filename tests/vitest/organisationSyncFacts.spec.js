@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The organisation sync card's facts (board SkSettingsData): the schedule,
  * the last run, the next run and the result line, as lines and as rendered.

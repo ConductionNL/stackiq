@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The English browser catalogues (l10n/en.js, l10n/en_*.js) carry only the
  * entries whose text differs from the key: `t()` answers the key itself when a

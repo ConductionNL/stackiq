@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * ModerationQueue as rendered: the empty state, one row per pending entry
  * with its title and subtitle, the approve/reject buttons posting the

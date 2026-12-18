@@ -624,7 +624,7 @@ class MaintenanceRecipientsListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerIsRegistered(): void {
-		$source = (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php');
+		$source = (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/EnvironmentListenerRegistrar.php');
 
 		$this->assertMatchesRegularExpression(
 			'/registerEventListener\(\s*ObjectCreatedEvent::class,\s*MaintenanceRecipientsListener::class\s*\)/',

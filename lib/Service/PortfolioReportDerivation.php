@@ -169,27 +169,6 @@ class PortfolioReportDerivation {
 	}//end isEolApproaching()
 
 	/**
-	 * Render a report row's EOL status as a short CSV label.
-	 *
-	 * @param array<string,mixed> $row A report row (carries `eol.passed` and `eolApproaching`).
-	 *
-	 * @return string One of `passed`, `approaching`, `ok`.
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
-	 */
-	public function eolStatusLabel(array $row): string {
-		if ($row['eol']['passed'] === true) {
-			return 'passed';
-		}
-
-		if ($row['eolApproaching'] === true) {
-			return 'approaching';
-		}
-
-		return 'ok';
-	}//end eolStatusLabel()
-
-	/**
 	 * Annualised cost of a single contract. Mirrors
 	 * `src/utils/contractCost.js` `annualisedCost()`.
 	 *
@@ -393,119 +372,26 @@ class PortfolioReportDerivation {
 	}//end valueAssessment()
 
 	/**
-	 * The CSV cell for the mismatch flag.
+	 * A cell a spreadsheet opens as text, never as a formula.
 	 *
-	 * @param array<string,mixed> $row A report row.
+	 * Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is
+	 * run as a formula by Excel and LibreOffice when the CSV is opened. Such a
+	 * cell gets a leading apostrophe, so it shows as the text it is. A plain
+	 * number (a negative cost) is left as it is. Module names and rationales
+	 * can come from an imported third-party file, so every cell goes through
+	 * this.
 	 *
-	 * @return string "yes" or "no".
-	 *
-	 * @spec openspec/specs/application-value-assessment/spec.md#requirement-req-ava-003-the-portfolio-report-plots-value-against-fit-and-flags-classes-the-scores-contradict
-	 */
-	public function mismatchLabel(array $row): string {
-		if (($row['timeMismatch'] ?? false) === true) {
-			return 'yes';
-		}
-
-		return 'no';
-	}//end mismatchLabel()
-
-	/**
-	 * Mark the rows whose application shares a reference component with another
-	 * application in use (architecture-reference-component-coverage D4).
-	 *
-	 * A row counts when its usage status is not one of
-	 * {@see ReferenceComponentCoverageDerivation::NOT_COUNTING}; two rows of the same
-	 * module are one application. Each row gains `referenceComponents` (the names
-	 * of the components its usage names) and `overlapsWith`: per shared component,
-	 * the other applications that cover it.
-	 *
-	 * @param array<int,array<string,mixed>> $rows           The report rows, each with `moduleId` and `moduleName`.
-	 * @param array<int,array<string,mixed>> $usages         The usages the rows were built from, in the same order.
-	 * @param array<string,string>           $componentNames Component names by id.
-	 *
-	 * @return array<int,array<string,mixed>> The rows with `referenceComponents` and `overlapsWith`.
-	 *
-	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-004-the-portfolio-rationalization-report-shall-show-overlapping-applications
-	 */
-	public function withOverlap(array $rows, array $usages, array $componentNames): array {
-		$componentIds = [];
-		$counting = [];
-		$applications = [];
-		foreach ($rows as $index => $row) {
-			$usage = ($usages[$index] ?? []);
-			$componentIds[$index] = $this->componentIdsOf(usage: $usage);
-			$counting[$index] = in_array((string)($usage['status'] ?? ''), ReferenceComponentCoverageDerivation::NOT_COUNTING, true) === false;
-			if ($counting[$index] === false) {
-				continue;
-			}
-
-			foreach ($componentIds[$index] as $componentId) {
-				$applications[$componentId][(string)$row['moduleId']] = (string)$row['moduleName'];
-			}
-		}
-
-		foreach ($rows as $index => $row) {
-			$rows[$index]['referenceComponents'] = array_map(
-				static fn (string $id): string => ($componentNames[$id] ?? $id),
-				$componentIds[$index]
-			);
-			$rows[$index]['overlapsWith'] = [];
-			if ($counting[$index] === false) {
-				continue;
-			}
-
-			foreach ($componentIds[$index] as $componentId) {
-				$others = ($applications[$componentId] ?? []);
-				unset($others[(string)$row['moduleId']]);
-				if ($others === []) {
-					continue;
-				}
-
-				$rows[$index]['overlapsWith'][] = [
-					'componentId' => $componentId,
-					'component' => ($componentNames[$componentId] ?? $componentId),
-					'modules' => array_values($others),
-				];
-			}
-		}//end foreach
-
-		return $rows;
-	}//end withOverlap()
-
-	/**
-	 * The `overlapsWith` CSV cell: `component: module | module`, one component
-	 * after another separated by `; `, empty without overlap.
-	 *
-	 * @param array<string,mixed> $row The report row.
+	 * @param string $value The cell.
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-004-the-portfolio-rationalization-report-shall-show-overlapping-applications
+	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
 	 */
-	public function overlapLabel(array $row): string {
-		$parts = [];
-		foreach (($row['overlapsWith'] ?? []) as $overlap) {
-			$parts[] = $overlap['component'] . ': ' . implode(' | ', $overlap['modules']);
+	public function csvSafeCell(string $value): string {
+		if ($value === '' || is_numeric($value) === true || in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) === false) {
+			return $value;
 		}
 
-		return implode('; ', $parts);
-	}//end overlapLabel()
-
-	/**
-	 * The distinct reference component ids a usage names.
-	 *
-	 * @param array<string,mixed> $usage The usage.
-	 *
-	 * @return array<int,string>
-	 */
-	public function componentIdsOf(array $usage): array {
-		$values = ($usage['usedForReferenceComponents'] ?? []);
-		if (is_array($values) === false) {
-			return [];
-		}
-
-		$ids = array_map(fn (mixed $value): string => $this->resolveRelationId(value: $value), $values);
-
-		return array_values(array_unique(array_filter($ids, static fn (string $id): bool => $id !== '')));
-	}//end componentIdsOf()
+		return "'" . $value;
+	}//end csvSafeCell()
 }//end class

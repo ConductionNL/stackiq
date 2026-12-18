@@ -247,8 +247,6 @@ class ReferenceComponentCoverageService implements ReferenceCoverageServiceInter
 	 * @param array<string,mixed> $row One component row of the coverage.
 	 *
 	 * @return array<int,string> The cells: group, name, state, fillable, applications.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) csvSafeCell() is the portfolio report's pure cell guard, shared so both CSVs escape alike.
 	 */
 	private static function csvCells(array $row): array {
 		$fillable = 'no';
@@ -263,7 +261,8 @@ class ReferenceComponentCoverageService implements ReferenceCoverageServiceInter
 			$fillable,
 			implode(' | ', array_column($row['applications'], 'moduleName')),
 		];
-		return array_map(static fn (string $cell): string => PortfolioReportService::csvSafeCell(value: $cell), $cells);
+		$guard = new PortfolioReportDerivation();
+		return array_map(static fn (string $cell): string => $guard->csvSafeCell(value: $cell), $cells);
 	}//end csvCells()
 
 	/**

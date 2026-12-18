@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * A section's header actions carry nextcloud-vue's action-row class, so under
  * the board look they sit in the card's title row and wrap there. They used to

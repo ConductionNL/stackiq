@@ -164,7 +164,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return void
 	 */
 	public function testItIsRegisteredForCreateUpdateAndDelete(): void {
-		$registrar = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php');
+		$registrar = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/CatalogueListenerRegistrar.php');
 
 		foreach (['ObjectCreatedEvent', 'ObjectUpdatedEvent', 'ObjectDeletedEvent'] as $event) {
 			$this->assertStringContainsString(
