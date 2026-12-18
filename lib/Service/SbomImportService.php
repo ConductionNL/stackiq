@@ -39,6 +39,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Kernel\Contracts\SbomImportServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Override;
@@ -170,12 +171,11 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * @return object|null The moduleVersie object, or null when it does not exist.
 	 */
 	private function findModuleVersion(array $coordinates, string $moduleVersieUuid): ?object {
-		return $this->store->find(
-			objectService: $coordinates['objectService'],
+		return $coordinates['objectService']->find(
 			id: $moduleVersieUuid,
-			register: $coordinates['registerId'],
-			schema: $coordinates['moduleVersieSchemaId'],
-			asCaller: false
+			options: new ObjectFindOptions(register: $coordinates['registerId'], schema: $coordinates['moduleVersieSchemaId']),
+			_rbac: false,
+			_multitenancy: false
 		);
 	}//end findModuleVersion()
 
@@ -302,12 +302,11 @@ class SbomImportService implements SbomImportServiceInterface {
 			return false;
 		}
 
-		$module = $this->store->find(
-			objectService: $objectService,
+		$module = $objectService->find(
 			id: $moduleUuid,
-			register: (int)$registerId,
-			schema: (int)$moduleSchemaId,
-			asCaller: true
+			options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$moduleSchemaId),
+			_rbac: true,
+			_multitenancy: true
 		);
 
 		return $module !== null;

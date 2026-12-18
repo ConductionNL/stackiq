@@ -31,7 +31,6 @@ use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
@@ -67,28 +66,6 @@ final class SbomObjectStore {
 			return null;
 		}
 	}//end objectServiceFrom()
-
-	/**
-	 * Find one object in a register and schema.
-	 *
-	 * @param ObjectServiceInterface $objectService The OR object service.
-	 * @param string                 $id            The object's uuid.
-	 * @param int                    $register      The register id.
-	 * @param int                    $schema        The schema id.
-	 * @param bool                   $asCaller      True to apply the caller's RBAC and multitenancy, false to read as the system.
-	 *
-	 * @return object|null The object, or null when it does not exist.
-	 *
-	 * @spec openspec/specs/sbom-import/spec.md
-	 */
-	public function find(ObjectServiceInterface $objectService, string $id, int $register, int $schema, bool $asCaller): ?object {
-		return $objectService->find(
-			id: $id,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
-			_rbac: $asCaller,
-			_multitenancy: $asCaller
-		);
-	}//end find()
 
 	/**
 	 * Create one batch of objects as the system.
