@@ -133,10 +133,12 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	public function testAReviewerOfAnotherOrganisationVerifiesAndOnlyTheStampIsWritten(): void {
 		$result = $this->service(stored: $this->stored())->verify(
 			id: 'c1',
-			reviewer: 'Rita Reviewer',
-			groups: ['functioneel-beheerder'],
-			organisation: 'org-g',
-			now: '2026-11-17T10:00:00Z'
+			review: [
+				'reviewer' => 'Rita Reviewer',
+				'groups' => ['functioneel-beheerder'],
+				'organisation' => 'org-g',
+				'now' => '2026-11-17T10:00:00Z',
+			]
 		);
 
 		$stamp = ['verifiedBy' => 'Rita Reviewer', 'verifiedAt' => '2026-11-17T10:00:00Z', 'verifiedByOrganisation' => 'org-g'];
@@ -157,7 +159,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSupplierIsRefusedBeforeAnyWrite(): void {
-		$result = $this->service(stored: $this->stored())->verify(id: 'c1', reviewer: 'Sam', groups: ['admin'], organisation: 'org-s', now: 'now');
+		$result = $this->service(stored: $this->stored())->verify(id: 'c1', review: ['reviewer' => 'Sam', 'groups' => ['admin'], 'organisation' => 'org-s', 'now' => 'now']);
 
 		$this->assertSame(expected: 403, actual: $result['status']);
 		$this->assertSame(expected: [], actual: $this->saves);
@@ -169,7 +171,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIdOpenRegisterDoesNotKnowIsNotFound(): void {
-		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', reviewer: 'R', groups: ['admin'], organisation: 'org-g', now: 'now');
+		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', review: ['reviewer' => 'R', 'groups' => ['admin'], 'organisation' => 'org-g', 'now' => 'now']);
 
 		$this->assertSame(expected: 404, actual: $result['status']);
 		$this->assertSame(expected: 'Claim not found', actual: $result['body']['message']);
@@ -183,7 +185,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonReviewerIsRefusedBeforeAnyLookup(): void {
-		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', reviewer: 'R', groups: ['users'], organisation: 'org-g', now: 'now');
+		$result = $this->service(stored: [])->verify(id: 'unknown-to-openregister', review: ['reviewer' => 'R', 'groups' => ['users'], 'organisation' => 'org-g', 'now' => 'now']);
 
 		$this->assertSame(expected: 403, actual: $result['status']);
 		$this->assertSame(expected: 'Only a reviewer may mark a claim verified', actual: $result['body']['message']);
@@ -197,16 +199,18 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	public function testAnUnknownClaimOrAnUnreadableModuleIsRefused(): void {
 		$this->assertSame(
 			expected: 404,
-			actual: $this->service(stored: [])->verify(id: 'c9', reviewer: 'R', groups: ['admin'], organisation: 'org-g', now: 'now')['status']
+			actual: $this->service(stored: [])->verify(id: 'c9', review: ['reviewer' => 'R', 'groups' => ['admin'], 'organisation' => 'org-g', 'now' => 'now'])['status']
 		);
 		$this->assertSame(
 			expected: 409,
 			actual: $this->service(stored: ['c1' => ['module' => 'gone', 'url' => 'x']])->verify(
 				id: 'c1',
-				reviewer: 'R',
-				groups: ['admin'],
-				organisation: 'org-g',
-				now: 'now'
+				review: [
+					'reviewer' => 'R',
+					'groups' => ['admin'],
+					'organisation' => 'org-g',
+					'now' => 'now',
+				]
 			)['status']
 		);
 		$this->assertSame(expected: [], actual: $this->saves);
@@ -220,10 +224,12 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	public function testAnUnconfiguredRegisterIs503(): void {
 		$result = $this->service(stored: $this->stored(), schemas: ['compliancy' => 20])->verify(
 			id: 'c1',
-			reviewer: 'R',
-			groups: ['admin'],
-			organisation: 'org-g',
-			now: 'now'
+			review: [
+				'reviewer' => 'R',
+				'groups' => ['admin'],
+				'organisation' => 'org-g',
+				'now' => 'now',
+			]
 		);
 
 		$this->assertSame(expected: ['status' => 503, 'body' => ['message' => 'The compliance register is not configured']], actual: $result);
@@ -244,10 +250,12 @@ final class ComplianceVerificationServiceTest extends TestCase {
 
 		$result = $this->service(stored: $this->stored(), saveFails: true, logger: $logger)->verify(
 			id: 'c1',
-			reviewer: 'R',
-			groups: ['admin'],
-			organisation: 'org-g',
-			now: 'now'
+			review: [
+				'reviewer' => 'R',
+				'groups' => ['admin'],
+				'organisation' => 'org-g',
+				'now' => 'now',
+			]
 		);
 
 		$this->assertSame(expected: ['status' => 500, 'body' => ['message' => 'Could not mark the claim verified']], actual: $result);
@@ -261,7 +269,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAClaimWithoutAModuleIsRefused(): void {
-		$result = $this->service(stored: ['c1' => ['url' => 'x']])->verify(id: 'c1', reviewer: 'R', groups: ['admin'], organisation: 'org-g', now: 'now');
+		$result = $this->service(stored: ['c1' => ['url' => 'x']])->verify(id: 'c1', review: ['reviewer' => 'R', 'groups' => ['admin'], 'organisation' => 'org-g', 'now' => 'now']);
 
 		$this->assertSame(expected: 409, actual: $result['status']);
 		$this->assertSame(expected: [], actual: $this->saves);

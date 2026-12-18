@@ -209,7 +209,7 @@ class MigrateContactsToNc implements IRepairStep {
 		$totalReadFailed = 0;
 
 		foreach (['contactPerson', 'organization'] as $objectType) {
-			$stats = $this->migrateType(output: $output, registerId: $registerId, objectType: $objectType);
+			$stats = $this->migrateType(output: $output, type: ['registerId' => $registerId, 'objectType' => $objectType]);
 			$totalFailed += $stats['failed'];
 			$totalReadFailed += $stats['readFailed'];
 			$output->info($this->typeSummary(objectType: $objectType, stats: $stats));
@@ -242,14 +242,15 @@ class MigrateContactsToNc implements IRepairStep {
 	 * Migrate every object of one type.
 	 *
 	 * @param IOutput $output The output for progress reporting.
-	 * @param integer $registerId The voorzieningen register id.
-	 * @param string $objectType The object type ('contactPerson'|'organization').
+	 * @param array{registerId:int, objectType:string} $type The voorzieningen register id and the object type ('contactPerson'|'organization').
 	 *
 	 * @return array{linked:int,created:int,skipped:int,failed:int,readFailed:int} The per-type counters.
 	 *
 	 * @spec exclude system-context adoption
 	 */
-	private function migrateType(IOutput $output, int $registerId, string $objectType): array {
+	private function migrateType(IOutput $output, array $type): array {
+		$registerId = $type['registerId'];
+		$objectType = $type['objectType'];
 		$stats = [
 			'linked' => 0,
 			'created' => 0,
