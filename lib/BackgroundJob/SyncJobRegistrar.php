@@ -85,7 +85,8 @@ final class SyncJobRegistrar {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private static function contactSyncJob(ContainerInterface $container): OrganizationContactSyncJob {
-		$sync = new OrganizationContactSyncRun(
+		$timeFactory = $container->get('OCP\AppFramework\Utility\ITimeFactory');
+		$sync        = new OrganizationContactSyncRun(
 			orgSyncService: $container->get(OrganizationSyncServiceInterface::class),
 			contactSync: $container->get(StackiqContactSyncServiceInterface::class),
 			settingsService: $container->get(SettingsServiceInterface::class),
@@ -94,6 +95,6 @@ final class SyncJobRegistrar {
 			logger: $container->get(LoggerInterface::class),
 			links: new ContactsUidLink(profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter'))
 		);
-		return new OrganizationContactSyncJob(timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'), sync: $sync);
+		return new OrganizationContactSyncJob(timeFactory: $timeFactory, sync: $sync);
 	}//end contactSyncJob()
 }//end class
