@@ -656,12 +656,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			$results['modulesFound'] = count($complianceByModule);
 
+			$run = $target;
+			$run['results'] = &$results;
 			foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
 				$this->syncModuleInBulk(
-					moduleUuid: $moduleUuid,
-					complianceObjects: $moduleComplianceObjects,
-					target: $target,
-					results: $results
+					entry: ['uuid' => $moduleUuid, 'complianceObjects' => $moduleComplianceObjects],
+					run: $run
 				);
 			}
 
@@ -833,14 +833,16 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * A failure is recorded as an error and logged; it does not stop the bulk sync.
 	 *
-	 * @param string|int $moduleUuid    The module UUID
-	 * @param array  $complianceObjects The module's compliance objects
-	 * @param array  $target            The schemas, register and object service of the bulk sync
-	 * @param array  $results           The bulk sync results, updated in place
+	 * @param array{uuid:string|int, complianceObjects:array} $entry The module UUID and its compliance objects
+	 * @param array $run The schemas, register and object service of the bulk sync, and its results (by reference)
 	 *
 	 * @return void
 	 */
-	private function syncModuleInBulk(string|int $moduleUuid, array $complianceObjects, array $target, array &$results): void {
+	private function syncModuleInBulk(array $entry, array $run): void {
+		$moduleUuid = $entry['uuid'];
+		$complianceObjects = $entry['complianceObjects'];
+		$target = $run;
+		$results = &$run['results'];
 		try {
 			// Find the module object (must specify register and schema for magic table lookup).
 			$moduleObject = $target['objectService']->find(
