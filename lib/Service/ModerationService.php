@@ -175,23 +175,24 @@ class ModerationService implements ModerationServiceInterface {
 	public function approve(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
-			uuid: $uuid,
-			type: $type,
-			mutator: static function (array $data) use ($config): array {
-				$data[$config['statusField']] = $config['approvedValue'];
-				foreach ($config['alsoOnApprove'] as $field => $value) {
-					$data[$field] = $value;
-				}
+			entry: ['uuid' => $uuid, 'type' => $type],
+			decision: [
+				'mutator' => static function (array $data) use ($config): array {
+					$data[$config['statusField']] = $config['approvedValue'];
+					foreach ($config['alsoOnApprove'] as $field => $value) {
+						$data[$field] = $value;
+					}
 
-				if ($config['stampPublication'] === true) {
-					$data['publicationDate'] = gmdate('Y-m-d\TH:i:sP');
-					$data['depublicationDate'] = null;
-				}
+					if ($config['stampPublication'] === true) {
+						$data['publicationDate'] = gmdate('Y-m-d\TH:i:sP');
+						$data['depublicationDate'] = null;
+					}
 
-				return $data;
-			},
-			status: $config['approvedValue'],
-			action: 'approved'
+					return $data;
+				},
+				'status' => $config['approvedValue'],
+				'action' => 'approved',
+			]
 		);
 	}//end approve()
 
@@ -211,18 +212,19 @@ class ModerationService implements ModerationServiceInterface {
 	public function reject(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
-			uuid: $uuid,
-			type: $type,
-			mutator: static function (array $data) use ($config): array {
-				$data[$config['statusField']] = self::STATUS_REJECTED;
-				if ($config['stampPublication'] === true) {
-					$data['publicationDate'] = null;
-				}
+			entry: ['uuid' => $uuid, 'type' => $type],
+			decision: [
+				'mutator' => static function (array $data) use ($config): array {
+					$data[$config['statusField']] = self::STATUS_REJECTED;
+					if ($config['stampPublication'] === true) {
+						$data['publicationDate'] = null;
+					}
 
-				return $data;
-			},
-			status: self::STATUS_REJECTED,
-			action: 'rejected'
+					return $data;
+				},
+				'status' => self::STATUS_REJECTED,
+				'action' => 'rejected',
+			]
 		);
 	}//end reject()
 
@@ -261,15 +263,17 @@ class ModerationService implements ModerationServiceInterface {
 	 * the action idempotent and prevents re-deciding an already-approved
 	 * entry (which would re-stamp its publicatiedatum for organisatie).
 	 *
-	 * @param string $uuid The entry uuid.
-	 * @param string $type The moderated object type.
-	 * @param callable(array<string,mixed>):array<string,mixed> $mutator The state mutation.
-	 * @param string $status The resulting status.
-	 * @param string $action Log label.
+	 * @param array{uuid:string,type:string} $entry The entry uuid and its moderated object type.
+	 * @param array{mutator:callable(array<string,mixed>):array<string,mixed>,status:string,action:string} $decision
+	 *        The state mutation, the resulting status and the log label.
 	 *
 	 * @return array{ok:bool, reason:string, status:?string} Result.
 	 */
-	private function decide(string $uuid, string $type, callable $mutator, string $status, string $action): array {
+	private function decide(array $entry, array $decision): array {
+		$uuid = $entry['uuid'];
+		$type = $entry['type'];
+		$status = $decision['status'];
+		$action = $decision['action'];
 		$config = $this->typeConfig(type: $type);
 		$target = $this->resolveTarget(type: $type);
 		if ($target === null) {
@@ -310,7 +314,7 @@ class ModerationService implements ModerationServiceInterface {
 			return ['ok' => false, 'reason' => 'entry is not pending moderation', 'status' => null];
 		}
 
-		$data = $mutator($data);
+		$data = ($decision['mutator'])($data);
 		unset($data['id']);
 
 		try {
