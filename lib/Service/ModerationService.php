@@ -264,8 +264,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * entry (which would re-stamp its publicatiedatum for organisatie).
 	 *
 	 * @param array{uuid:string,type:string} $entry The entry uuid and its moderated object type.
-	 * @param array{mutator:callable(array<string,mixed>):array<string,mixed>,status:string,action:string} $decision
-	 *        The state mutation, the resulting status and the log label.
+	 * @param array{mutator:callable, status:string, action:string} $decision The state mutation, the resulting status and the log label.
 	 *
 	 * @return array{ok:bool, reason:string, status:?string} Result.
 	 */

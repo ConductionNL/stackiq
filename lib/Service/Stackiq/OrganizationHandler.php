@@ -498,10 +498,8 @@ class OrganizationHandler {
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
 	 *
-	 * @param array{email:string,organizationUuid:string} $contact The email address to search for and
-	 *        the organization UUID.
-	 * @param array{objectService:\OCA\OpenRegister\Contract\ObjectServiceInterface,registerId:int,schemaId:int} $store
-	 *        The object service, the register ID and the contactgegevens schema ID.
+	 * @param array{email:string,organizationUuid:string} $contact The email address to search for and the organization UUID.
+	 * @param array{objectService:object, registerId:int, schemaId:int} $store The object service, register ID and contactgegevens schema ID.
 	 *
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
