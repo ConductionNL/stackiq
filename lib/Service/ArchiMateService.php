@@ -351,14 +351,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$registerId = $this->requireAmefRegisterId();
 			$schemaIdMap = $this->createSchemaIdMap();
 
-			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(
-				parts: [
-					'objectService' => $objectService,
-					'voorzConfig'   => $voorzConfig,
-					'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-					'options'       => $options,
-				]
-			);
+			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
+				'objectService' => $objectService,
+				'voorzConfig'   => $voorzConfig,
+				'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				'options'       => $options,
+			]);
 
 			// Delegate to export service.
 			$xml = $this->exportService->exportOrganizationArchiMateXml(
@@ -522,13 +520,11 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			// Deelname modules belong to other orgs, so query all modules (without org filter).
 			// to resolve names for the export.
 			if (empty($deelnamesData) === false && empty($moduleSchemaId) === false) {
-				$modulesData = $this->mergeAllModules(
-					parts: [
-						'objectService' => $parts['objectService'],
-						'query'         => ['@self' => ['register' => $parts['orgScope']['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
-						'modulesData'   => $modulesData,
-					]
-				);
+				$modulesData = $this->mergeAllModules(parts: [
+					'objectService' => $parts['objectService'],
+					'query'         => ['@self' => ['register' => $parts['orgScope']['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
+					'modulesData'   => $modulesData,
+				]);
 			}
 		}
 

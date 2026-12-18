@@ -237,9 +237,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return null;
 		}
 
-		return $this->searchAmefElementsByIds(
-			parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]
-		);
+		return $this->searchAmefElementsByIds(parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]);
 	}//end searchReferencedAmefElements()
 
 	/**

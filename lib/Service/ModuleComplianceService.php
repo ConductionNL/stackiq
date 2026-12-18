@@ -151,14 +151,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			);
 
 			// Compute desired standaarden and apply if changed.
-			$this->syncStandards(
-				parts: [
-					'moduleObject'     => $moduleObject,
-					'moduleId'         => (string)$moduleId,
-					'moduleUuid'       => $moduleUuid,
-					'currentStandards' => $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []),
-				]
-			);
+			$this->syncStandards(parts: [
+				'moduleObject'     => $moduleObject,
+				'moduleId'         => (string)$moduleId,
+				'moduleUuid'       => $moduleUuid,
+				'currentStandards' => $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []),
+			]);
 
 			$endTime = microtime(true);
 			$executionTime = round(($endTime - $startTime) * 1000.0, 2);

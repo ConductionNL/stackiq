@@ -364,15 +364,13 @@ class OrganizationHandler {
 					$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
 
 					// Check if contactgegevens object already exists for this email + organization.
-					$existingContactgegevens = $this->findExistingContactgegevens(
-						parts: [
-							'email'                   => $contactEmail,
-							'organizationUuid'        => $organizationUuid,
-							'objectService'           => $objectService,
-							'registerId'              => $registerId,
-							'contactgegevensSchemaId' => $contactgegevensSchemaId,
-						]
-					);
+					$existingContactgegevens = $this->findExistingContactgegevens(parts: [
+						'email'                   => $contactEmail,
+						'organizationUuid'        => $organizationUuid,
+						'objectService'           => $objectService,
+						'registerId'              => $registerId,
+						'contactgegevensSchemaId' => $contactgegevensSchemaId,
+					]);
 
 					$logMessage = 'Creating new contactgegevens object';
 					if ($existingContactgegevens !== null) {

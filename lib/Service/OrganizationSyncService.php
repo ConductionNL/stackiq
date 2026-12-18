@@ -1867,14 +1867,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function makeEntityOwner(object $organisationEntity, array $run): void {
-		$this->updateOrganisationObjectOwner(
-			parts: [
-				'organisationObject' => $run['organisationObject'],
-				'organisationEntity' => $organisationEntity,
-				'register'           => $run['register'],
-				'organizationSchema' => $run['organizationSchema'],
-			]
-		);
+		$this->updateOrganisationObjectOwner(parts: [
+			'organisationObject' => $run['organisationObject'],
+			'organisationEntity' => $organisationEntity,
+			'register'           => $run['register'],
+			'organizationSchema' => $run['organizationSchema'],
+		]);
 	}//end makeEntityOwner()
 
 	/**
@@ -2375,13 +2373,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The organisation objects
 	 */
 	private function configuredOrganisationObjects(array $voorzieningenConfig, int $minutesBack): array {
-		return $this->getOrganisationObjectsByTimeWindow(
-			parts: [
-				'register'           => $voorzieningenConfig['register'],
-				'organizationSchema' => $voorzieningenConfig['organisatie_schema'],
-				'minutesBack'        => $minutesBack,
-			]
-		);
+		return $this->getOrganisationObjectsByTimeWindow(parts: [
+			'register'           => $voorzieningenConfig['register'],
+			'organizationSchema' => $voorzieningenConfig['organisatie_schema'],
+			'minutesBack'        => $minutesBack,
+		]);
 
 	}//end configuredOrganisationObjects()
 
@@ -2434,13 +2430,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function countContactPersonsOf(array $voorzieningenConfig, $orgObject): int {
 		$objectData = $orgObject->getObject();
-		$contactPersons = $this->getContactPersonsForOrganisation(
-			parts: [
-				'organisationId' => ($objectData['id'] ?? $orgObject->getId()),
-				'register'       => $voorzieningenConfig['register'],
-				'contactSchema'  => $voorzieningenConfig['contactpersoon_schema'],
-			]
-		);
+		$contactPersons = $this->getContactPersonsForOrganisation(parts: [
+			'organisationId' => ($objectData['id'] ?? $orgObject->getId()),
+			'register'       => $voorzieningenConfig['register'],
+			'contactSchema'  => $voorzieningenConfig['contactpersoon_schema'],
+		]);
 		return count($contactPersons);
 
 	}//end countContactPersonsOf()

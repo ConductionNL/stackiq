@@ -315,14 +315,12 @@ class AanbodService implements AanbodServiceInterface {
 				return $this->notAllowed(roles: $roles, currentOrg: $currentOrg, failure: $failure);
 			}
 
-			$updatedAanbod = $this->claimAanbod(
-				parts: [
-					'objectService'  => $context['objectService'],
-					'existingAanbod' => $context['aanbod'],
-					'aanbodId'       => $aanbodId,
-					'roles'          => $roles + ['currentOrg' => $currentOrg],
-				]
-			);
+			$updatedAanbod = $this->claimAanbod(parts: [
+				'objectService'  => $context['objectService'],
+				'existingAanbod' => $context['aanbod'],
+				'aanbodId'       => $aanbodId,
+				'roles'          => $roles + ['currentOrg' => $currentOrg],
+			]);
 
 			return [
 				'success' => true,

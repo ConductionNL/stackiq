@@ -218,18 +218,14 @@ class EolSyncService implements EolSyncServiceInterface {
 				continue;
 			}
 
-			$cycles = $this->fetchCycles(
-				parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]
-			);
+			$cycles = $this->fetchCycles(parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]);
 
-			$moduleVersions = $this->fetchModuleVersions(
-				parts: [
-					'objectService'    => $objectService,
-					'moduleRegisterId' => $moduleRegisterId,
-					'versionSchemaId'  => $versionSchemaId,
-					'moduleUuid'       => $moduleUuid,
-				]
-			);
+			$moduleVersions = $this->fetchModuleVersions(parts: [
+				'objectService'    => $objectService,
+				'moduleRegisterId' => $moduleRegisterId,
+				'versionSchemaId'  => $versionSchemaId,
+				'moduleUuid'       => $moduleUuid,
+			]);
 
 			$result = $this->matcher->matchModuleVersions(
 				moduleVersions: $moduleVersions,

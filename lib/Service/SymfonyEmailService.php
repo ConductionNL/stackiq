@@ -480,13 +480,11 @@ class SymfonyEmailService {
 	 * @spec openspec/specs/email-delivery/spec.md
 	 */
 	private function getReadyConfigStatus(NoticeEmail $notice, array $extraLogContext): ?array {
-		return $this->ensureEmailDeliveryReady(
-			parts: [
-				'logPrefix'       => $notice->notice['readyPrefix'],
-				'settingsKey'     => $notice->notice['settingsKey'],
-				'extraLogContext' => $extraLogContext,
-			]
-		);
+		return $this->ensureEmailDeliveryReady(parts: [
+			'logPrefix'       => $notice->notice['readyPrefix'],
+			'settingsKey'     => $notice->notice['settingsKey'],
+			'extraLogContext' => $extraLogContext,
+		]);
 	}//end getReadyConfigStatus()
 
 	/**
@@ -552,14 +550,12 @@ class SymfonyEmailService {
 			templateData: $notice->templateData
 		);
 
-		return $this->sendEmail(
-			parts: [
-				'recipientEmail' => $notice->recipientEmail,
-				'recipientName'  => $notice->recipientName,
-				'subject'        => $notice->notice['subject'],
-				'htmlBody'       => $htmlBody,
-			]
-		);
+		return $this->sendEmail(parts: [
+			'recipientEmail' => $notice->recipientEmail,
+			'recipientName'  => $notice->recipientName,
+			'subject'        => $notice->notice['subject'],
+			'htmlBody'       => $htmlBody,
+		]);
 	}//end sendRenderedNotice()
 
 	/**

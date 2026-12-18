@@ -2568,15 +2568,13 @@ XML;
 		$allRelationships = array_merge($gebruiktRelationships, $deelnamesRelationships);
 
 		// Step 4: Copy and enrich views with all elements.
-		$viewCopies = $this->copyAndEnrichViews(
-			parts: [
-				'baseObjects'     => $baseObjects,
-				'orgName'         => $orgName,
-				'appElements'     => $allAppElements,
-				'relationships'   => $allRelationships,
-				'sourcePropDefId' => $sourcePropDefId,
-			]
-		);
+		$viewCopies = $this->copyAndEnrichViews(parts: [
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $allAppElements,
+			'relationships'   => $allRelationships,
+			'sourcePropDefId' => $sourcePropDefId,
+		]);
 
 		// Step 4b: The organisation's connections as flows (REQ-CDX-004), in the model only.
 		$flows = [];
@@ -2591,27 +2589,23 @@ XML;
 		}
 
 		// Step 5: Build SWC organization folders with typed structure.
-		$swcFolders = $this->buildSwcOrganizationFolders(
-			parts: [
-				'gebruiktAppElements'  => $gebruiktAppElements,
-				'deelnamesAppElements' => $deelnamesAppElements,
-				'relationships'        => $allRelationships,
-				'viewCopies'           => $viewCopies,
-			]
-		);
+		$swcFolders = $this->buildSwcOrganizationFolders(parts: [
+			'gebruiktAppElements'  => $gebruiktAppElements,
+			'deelnamesAppElements' => $deelnamesAppElements,
+			'relationships'        => $allRelationships,
+			'viewCopies'           => $viewCopies,
+		]);
 
 		// Step 6: Assemble into XML.
-		$xml = $this->assembleOrganizationXml(
-			parts: [
-				'baseObjects'     => $baseObjects,
-				'orgName'         => $orgName,
-				'appElements'     => $allAppElements,
-				'relationships'   => array_merge($allRelationships, $flows),
-				'viewCopies'      => $viewCopies,
-				'swcFolders'      => $swcFolders,
-				'sourcePropDefId' => $sourcePropDefId,
-			]
-		);
+		$xml = $this->assembleOrganizationXml(parts: [
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $allAppElements,
+			'relationships'   => array_merge($allRelationships, $flows),
+			'viewCopies'      => $viewCopies,
+			'swcFolders'      => $swcFolders,
+			'sourcePropDefId' => $sourcePropDefId,
+		]);
 
 		$totalTime = microtime(true) - $startTime;
 		$this->logger->info(

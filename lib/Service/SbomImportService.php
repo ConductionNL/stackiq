@@ -138,14 +138,12 @@ class SbomImportService implements SbomImportServiceInterface {
 		];
 		$import['operationId'] = $this->startProgress(import: $import);
 
-		$previousUuids = $this->replacePreviousComponentSet(
-			parts: [
-				'objectService'     => $objectService,
-				'registerId'        => $coordinates['registerId'],
-				'componentSchemaId' => $coordinates['sbomComponentSchemaId'],
-				'moduleVersieUuid'  => $moduleVersieUuid,
-			]
-		);
+		$previousUuids = $this->replacePreviousComponentSet(parts: [
+			'objectService'     => $objectService,
+			'registerId'        => $coordinates['registerId'],
+			'componentSchemaId' => $coordinates['sbomComponentSchemaId'],
+			'moduleVersieUuid'  => $moduleVersieUuid,
+		]);
 
 		$createdCount = $this->createComponentSet(
 			objectService: $objectService,
