@@ -834,9 +834,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function fullSyncObjects(FullSyncRun $run): array {
 		$organisationObjects = $this->getOrganisationObjectsByTimeWindow(
-			register: $run->register,
-			organizationSchema: $run->organizationSchema,
-			minutesBack: $run->minutesBack
+			parts: ['register' => $run->register, 'organizationSchema' => $run->organizationSchema, 'minutesBack' => $run->minutesBack]
 		);
 		$this->logFullSyncObjects(run: $run, organisationObjects: $organisationObjects);
 		return $organisationObjects;
@@ -872,9 +870,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function syncOrganisationObject(FullSyncRun $run, object $organisationObject): void {
 		try {
 			$this->processOrganisationObject(
-				organisationObject: $organisationObject,
-				register: $run->register,
-				contactSchema: $run->contactSchema,
+				parts: ['organisationObject' => $organisationObject, 'register' => $run->register, 'contactSchema' => $run->contactSchema],
 				stats: $run->stats
 			);
 			$run->stats['organizationsProcessed']++;
@@ -943,29 +939,28 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets organisatie objects filtered by time window
 	 *
-	 * @param string $register The register ID
-	 * @param string $organizationSchema The organization schema ID
-	 * @param int $minutesBack Number of minutes to look back (0 = all objects)
+	 * @param array $parts Keyed by register, organizationSchema, minutesBack: The register ID; The organization schema ID; Number of
+	 *                     minutes to look back (0 = all objects).
 	 *
 	 * @return array Array of organisatie objects
 	 */
-	private function getOrganisationObjectsByTimeWindow(string $register, string $organizationSchema, int $minutesBack): array {
+	private function getOrganisationObjectsByTimeWindow(array $parts): array {
 		try {
 			// Build base query for register and schema. A sync tick may
 			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
 			// documented safe ceiling rather than left unbounded.
 			$query = [
 				'@self' => [
-					'register' => (int)$register,
-					'schema' => (int)$organizationSchema,
+					'register' => (int)$parts['register'],
+					'schema' => (int)$parts['organizationSchema'],
 				],
 				'_limit' => 5000,
 			];
 
 			// Add time-based filtering if minutesBack > 0.
-			if ($minutesBack > 0) {
+			if ($parts['minutesBack'] > 0) {
 				$cutoffTime = new \DateTime();
-				$cutoffTime->sub(new \DateInterval('PT' . $minutesBack . 'M'));
+				$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
 				$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
 
 				// Add time filtering to the query.
@@ -975,9 +970,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				$this->logger->debug(
 					'OrganizationSyncService: Using searchObjects with time-based filtering',
 					[
-						'register' => $register,
-						'schema' => $organizationSchema,
-						'minutesBack' => $minutesBack,
+						'register' => $parts['register'],
+						'schema' => $parts['organizationSchema'],
+						'minutesBack' => $parts['minutesBack'],
 						'cutoffTime' => $cutoffTimeString,
 						'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
 						'timeWindowStart' => $cutoffTimeString,
@@ -986,12 +981,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				);
 			}//end if
 
-			if ($minutesBack <= 0) {
+			if ($parts['minutesBack'] <= 0) {
 				$this->logger->debug(
 					'OrganizationSyncService: Using searchObjects for all objects',
 					[
-						'register' => $register,
-						'schema' => $organizationSchema,
+						'register' => $parts['register'],
+						'schema' => $parts['organizationSchema'],
 						'query' => $query,
 					]
 				);
@@ -1003,9 +998,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->debug(
 				'OrganizationSyncService: Retrieved organisatie objects with searchObjects',
 				[
-					'register' => $register,
-					'schema' => $organizationSchema,
-					'minutesBack' => $minutesBack,
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'minutesBack' => $parts['minutesBack'],
 					'count' => count($objects),
 				]
 			);
@@ -1015,9 +1010,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to retrieve organisatie objects with searchObjects',
 				[
-					'register' => $register,
-					'schema' => $organizationSchema,
-					'minutesBack' => $minutesBack,
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'minutesBack' => $parts['minutesBack'],
 					'error' => $e->getMessage(),
 					'trace' => $e->getTraceAsString(),
 				]
@@ -1031,23 +1026,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Processes a single organisatie object
 	 *
-	 * @param object $organisationObject The organisatie object to process
-	 * @param string $register The register ID
-	 * @param string $contactSchema The contact schema ID
+	 * @param array $parts Keyed by organisationObject, register, contactSchema: The organisatie object to process; The register ID; The
+	 *                     contact schema ID.
 	 * @param array $stats Statistics array (passed by reference)
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function processOrganisationObject(
-		object $organisationObject,
-		string $register,
-		string $contactSchema,
-		array &$stats,
-	): void {
-		$objectData = $organisationObject->getObject();
-		$organisationId = ($objectData['id'] ?? $organisationObject->getId());
+	private function processOrganisationObject(array $parts, array &$stats): void {
+		$objectData = $parts['organisationObject']->getObject();
+		$organisationId = ($objectData['id'] ?? $parts['organisationObject']->getId());
 
 		$this->logger->debug(
 			'OrganizationSyncService: Processing organisatie object',
@@ -1058,7 +1047,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		);
 
 		// Step 1: Ensure organisation entity exists.
-		$organisationEntity = $this->ensureOrganisationEntity(organisationObject: $organisationObject, run: ['stats' => &$stats, 'sendEmails' => true]);
+		$organisationEntity = $this->ensureOrganisationEntity(
+			organisationObject: $parts['organisationObject'], run: ['stats' => &$stats, 'sendEmails' => true]
+		);
 		if ($organisationEntity === null) {
 			$this->logger->warning(
 				'OrganizationSyncService: Could not ensure organisation entity',
@@ -1069,9 +1060,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		// Step 2: Get all contact persons for this organisation.
 		$contactPersons = $this->getContactPersonsForOrganisation(
-			organisationId: $organisationId,
-			register: $register,
-			contactSchema: $contactSchema
+			parts: ['organisationId' => $organisationId, 'register' => $parts['register'], 'contactSchema' => $parts['contactSchema']]
 		);
 		$this->logger->debug(
 			'OrganizationSyncService: Found contact persons',
@@ -1091,7 +1080,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}
 
 		// Step 4: Update organisation entity with all usernames.
-		$this->updateOrganisationEntityUsers(organisationEntity: $organisationEntity, usernames: $usernames, stats: $stats);
+		$this->updateOrganisationEntityUsers(parts: ['organisationEntity' => $organisationEntity, 'usernames' => $usernames], stats: $stats);
 
 	}//end processOrganisatieObject()
 
@@ -1878,12 +1867,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function makeEntityOwner(object $organisationEntity, array $run): void {
-		$this->updateOrganisationObjectOwner(
-			organisationObject: $run['organisationObject'],
-			organisationEntity: $organisationEntity,
-			register: $run['register'],
-			organizationSchema: $run['organizationSchema']
-		);
+		$this->updateOrganisationObjectOwner(parts: [
+			'organisationObject' => $run['organisationObject'],
+			'organisationEntity' => $organisationEntity,
+			'register'           => $run['register'],
+			'organizationSchema' => $run['organizationSchema'],
+		]);
 	}//end makeEntityOwner()
 
 	/**
@@ -1937,14 +1926,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets all contact persons for a specific organisation
 	 *
-	 * @param string $organisationId The organisation ID
-	 * @param string $register The register ID
-	 * @param string $contactSchema The contact schema ID
+	 * @param array $parts Keyed by organisationId, register, contactSchema: The organisation ID; The register ID; The contact schema ID.
 	 *
 	 * @return array Array of contact person objects
 	 */
-	private function getContactPersonsForOrganisation(string $organisationId, string $register, string $contactSchema): array {
-		if (empty($contactSchema) === true) {
+	private function getContactPersonsForOrganisation(array $parts): array {
+		if (empty($parts['contactSchema']) === true) {
 			$this->logger->debug('OrganizationSyncService: No contact schema configured, skipping contact person lookup');
 			return [];
 		}
@@ -1953,10 +1940,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			// Use searchObjects for more efficient filtering on-demand.
 			$query = [
 				'@self' => [
-					'register' => (int)$register,
-					'schema' => (int)$contactSchema,
+					'register' => (int)$parts['register'],
+					'schema' => (int)$parts['contactSchema'],
 				],
-				'organization' => $organisationId,
+				'organization' => $parts['organisationId'],
 				'_limit' => 500,
 			];
 
@@ -1965,9 +1952,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->debug(
 				'OrganizationSyncService: Retrieved contact persons on-demand',
 				[
-					'organisatieId' => $organisationId,
-					'register' => $register,
-					'schema' => $contactSchema,
+					'organisatieId' => $parts['organisationId'],
+					'register' => $parts['register'],
+					'schema' => $parts['contactSchema'],
 					'count' => count($contactPersons),
 				]
 			);
@@ -1977,9 +1964,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to get contact persons',
 				[
-					'organisatieId' => $organisationId,
-					'register' => $register,
-					'schema' => $contactSchema,
+					'organisatieId' => $parts['organisationId'],
+					'register' => $parts['register'],
+					'schema' => $parts['contactSchema'],
 					'exception' => $e,
 				]
 			);
@@ -2167,25 +2154,24 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates organisation entity with all usernames
 	 *
-	 * @param object $organisationEntity The organisation entity
-	 * @param array $usernames Array of usernames to add
+	 * @param array $parts Keyed by organisationEntity, usernames: The organisation entity; Array of usernames to add.
 	 * @param array $stats Statistics array (passed by reference)
 	 *
 	 * @return void
 	 */
-	private function updateOrganisationEntityUsers(object $organisationEntity, array $usernames, array &$stats): void {
+	private function updateOrganisationEntityUsers(array $parts, array &$stats): void {
 		try {
-			$organisationUuid = $organisationEntity->getUuid();
+			$organisationUuid = $parts['organisationEntity']->getUuid();
 			// OpenRegister is not on the analysis path, so the getUsers() call has no
 			// resolvable return type and sort() below cannot be checked without
 			// this. It is a list of usernames.
 			// phpcs:ignore Squiz.Commenting.InlineComment.DocBlock -- PHPStan only reads @var from a /** */ block.
 			/** @var array<string> $currentUsers */
-			$currentUsers = ($organisationEntity->getUsers() ?? []);
+			$currentUsers = ($parts['organisationEntity']->getUsers() ?? []);
 
 			// Add admin users to ensure they're always included.
 			$adminUsers = $this->getAdminUsers();
-			$allUsernames = array_unique(array_merge($usernames, $adminUsers));
+			$allUsernames = array_unique(array_merge($parts['usernames'], $adminUsers));
 
 			// Check if users list has changed.
 			$currentUsersSet = array_unique($currentUsers);
@@ -2204,9 +2190,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					]
 				);
 
-				$organisationEntity->setUsers($allUsernames);
+				$parts['organisationEntity']->setUsers($allUsernames);
 
-				$this->organisationMapper->save($organisationEntity);
+				$this->organisationMapper->save($parts['organisationEntity']);
 
 				$stats['entitiesUpdated']++;
 
@@ -2232,7 +2218,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to update organisation entity users',
 				[
-					'organisationUuid' => $organisationEntity->getUuid(),
+					'organisationUuid' => $parts['organisationEntity']->getUuid(),
 					'exception' => $e,
 				]
 			);
@@ -2387,11 +2373,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The organisation objects
 	 */
 	private function configuredOrganisationObjects(array $voorzieningenConfig, int $minutesBack): array {
-		return $this->getOrganisationObjectsByTimeWindow(
-			register: $voorzieningenConfig['register'],
-			organizationSchema: $voorzieningenConfig['organisatie_schema'],
-			minutesBack: $minutesBack
-		);
+		return $this->getOrganisationObjectsByTimeWindow(parts: [
+			'register'           => $voorzieningenConfig['register'],
+			'organizationSchema' => $voorzieningenConfig['organisatie_schema'],
+			'minutesBack'        => $minutesBack,
+		]);
 
 	}//end configuredOrganisationObjects()
 
@@ -2444,11 +2430,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function countContactPersonsOf(array $voorzieningenConfig, $orgObject): int {
 		$objectData = $orgObject->getObject();
-		$contactPersons = $this->getContactPersonsForOrganisation(
-			organisationId: ($objectData['id'] ?? $orgObject->getId()),
-			register: $voorzieningenConfig['register'],
-			contactSchema: $voorzieningenConfig['contactpersoon_schema']
-		);
+		$contactPersons = $this->getContactPersonsForOrganisation(parts: [
+			'organisationId' => ($objectData['id'] ?? $orgObject->getId()),
+			'register'       => $voorzieningenConfig['register'],
+			'contactSchema'  => $voorzieningenConfig['contactpersoon_schema'],
+		]);
 		return count($contactPersons);
 
 	}//end countContactPersonsOf()
@@ -2668,7 +2654,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					]
 				);
 
-				$this->processNestedContactPersons(organizationObject: $organizationObject, organisationEntity: $organisationEntity, stats: $stats);
+				$this->processNestedContactPersons(parts: ['object' => $organizationObject, 'entity' => $organisationEntity], stats: $stats);
 
 				// Step 2: Find and process related contactpersonen objects (separate objects, not nested).
 				$this->logger->info(
@@ -2734,16 +2720,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * passed no contact person check; one that names an existing account outside the
 	 * organisation is skipped.
 	 *
-	 * @param \OCA\OpenRegister\Db\ObjectEntity $organizationObject The organization object.
-	 * @param object $organisationEntity The OpenRegister organisation of the organisatie.
+	 * @param array $parts Keyed by object, entity: The organization object; The OpenRegister organisation of the
+	 *                     organisatie.
 	 * @param array $stats The statistics array to update.
 	 *
 	 * @return void
 	 */
-	private function processNestedContactPersons($organizationObject, object $organisationEntity, array &$stats): void {
+	private function processNestedContactPersons(array $parts, array &$stats): void {
 		try {
-			$objectData = $organizationObject->getObject();
-			$organizationUuid = $organizationObject->getUuid();
+			$objectData = $parts['object']->getObject();
+			$organizationUuid = $parts['object']->getUuid();
 
 			// Check if organization has nested contact persons.
 			$contactPersons = ($objectData['contactpersonen'] ?? $objectData['contactPersons'] ?? []);
@@ -2827,7 +2813,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 							$contactData['id'] = $contactObject->getUuid();
 						}
 					} else if (is_array($contactData) === true
-						&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $organisationEntity) === true
+						&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $parts['entity']) === true
 					) {
 						$this->logger->warning(
 							'[FLOW] Nested contact person names an account outside the organisation, skipped',
@@ -2869,7 +2855,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'[FLOW] Failed to process nested contact persons',
 				[
-					'organizationId' => $organizationObject->getUuid(),
+					'organizationId' => $parts['object']->getUuid(),
 					'exception' => $e->getMessage(),
 				]
 			);
@@ -4501,35 +4487,28 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates the organisatie object's @self metadata to set owner to the organisation entity UUID
 	 *
-	 * @param object $organisationObject The organisatie object to update.
-	 * @param object $organisationEntity The organisation entity.
-	 * @param string $register The register ID.
-	 * @param string $organizationSchema The organization schema ID.
+	 * @param array $parts Keyed by organisationObject, organisationEntity, register, organizationSchema: The organisatie object to
+	 *                     update; The organisation entity; The register ID; The organization schema ID.
 	 *
 	 * @return void
 	 */
-	private function updateOrganisationObjectOwner(
-		object $organisationObject,
-		object $organisationEntity,
-		string $register,
-		string $organizationSchema,
-	): void {
+	private function updateOrganisationObjectOwner(array $parts): void {
 		try {
-			$organisationId = $organisationObject->getUuid();
-			$organisationEntityUuid = $organisationEntity->getUuid();
+			$organisationId = $parts['organisationObject']->getUuid();
+			$organisationEntityUuid = $parts['organisationEntity']->getUuid();
 
 			$this->logger->info(
 				'OrganizationSyncService: Updating organisatie object owner and organisation',
 				[
 					'organisatieId' => $organisationId,
 					'organisationEntityUuid' => $organisationEntityUuid,
-					'register' => $register,
-					'schema' => $organizationSchema,
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
 				]
 			);
 
 			// Get the current object data.
-			$currentObject = $organisationObject->jsonSerialize();
+			$currentObject = $parts['organisationObject']->jsonSerialize();
 
 			// Get current @self metadata or create new.
 			$selfMetadata = ($currentObject['@self'] ?? []);
@@ -4560,14 +4539,14 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 			// Update the object with the new @self metadata.
 			$currentObject['@self'] = $selfMetadata;
-			$organisationObject->setObject($currentObject);
+			$parts['organisationObject']->setObject($currentObject);
 
 			// Also update the entity's owner and organisation fields directly.
 			// These are separate from the object data and control multi-tenancy.
-			$organisationObject->setOwner($organisationEntityUuid);
-			$organisationObject->setOrganisation($organisationEntityUuid);
+			$parts['organisationObject']->setOwner($organisationEntityUuid);
+			$parts['organisationObject']->setOrganisation($organisationEntityUuid);
 
-			$this->saveOwnedOrganisationObject(organisationObject: $organisationObject);
+			$this->saveOwnedOrganisationObject(organisationObject: $parts['organisationObject']);
 
 			$this->logger->info(
 				'OrganizationSyncService: Successfully updated organisatie object owner and organisation',
@@ -4582,8 +4561,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to update organisatie object owner and organisation',
 				[
-					'organisatieId' => $organisationObject->getUuid(),
-					'organisationEntityUuid' => $organisationEntity->getUuid(),
+					'organisatieId' => $parts['organisationObject']->getUuid(),
+					'organisationEntityUuid' => $parts['organisationEntity']->getUuid(),
 					'exception' => $e->getMessage(),
 					'file' => $e->getFile(),
 					'line' => $e->getLine(),

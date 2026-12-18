@@ -26,12 +26,7 @@ namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Kernel\Contracts\ViewServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCP\App\IAppManager;
-use OCP\IAppConfig;
-use OCP\ICacheFactory;
-use OCP\IUserSession;
 use Override;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -65,44 +60,21 @@ use Psr\Log\LoggerInterface;
  */
 class ViewService implements ViewServiceInterface {
 
-	/** @var ViewRegisterReader Reads the stored views from OpenRegister. */
-	private ViewRegisterReader $reader;
-
 	/** @var ViewEnricher|null The view enricher, built on first use. */
 	private ?ViewEnricher $enricher = null;
 
 	/**
 	 * Constructor for ViewService
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
-	 * @param IAppManager $appManager App manager service
-	 * @param ContainerInterface $container PSR-11 container interface
 	 * @param LoggerInterface $logger Logger service
 	 * @param RegisterConfigReaderInterface $settingsService Settings service for configuration
-	 * @param IUserSession $userSession User session service for current user context
-	 * @param ICacheFactory $cacheFactory Cache factory for distributed caching
+	 * @param ViewRegisterReader $reader Reads the stored views from OpenRegister
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
-		IAppManager $appManager,
-		ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
-		IUserSession $userSession,
-		ICacheFactory $cacheFactory,
+		private readonly ViewRegisterReader $reader,
 	) {
-		$access = new ViewOpenRegisterAccess(
-			appManager: $appManager,
-			container: $container,
-			userSession: $userSession,
-			logger: $logger
-		);
-		$this->reader = new ViewRegisterReader(
-			access: $access,
-			logger: $logger,
-			settingsService: $settingsService,
-			viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
-		);
 	}//end __construct()
 
 	/**

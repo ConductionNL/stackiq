@@ -38,6 +38,8 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -84,13 +86,19 @@ class QueryLimitBoundingTest extends TestCase {
 		);
 
 		$service = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $this->createMock(IAppManager::class),
-			container: $container,
 			logger: $this->createMock(LoggerInterface::class),
 			settingsService: $settingsService,
-			userSession: $this->createMock(IUserSession::class),
-			cacheFactory: $this->createMock(ICacheFactory::class)
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $this->createMock(IAppManager::class),
+					container: $container,
+					userSession: $this->createMock(IUserSession::class),
+					logger: $this->createMock(LoggerInterface::class)
+				),
+				logger: $this->createMock(LoggerInterface::class),
+				settingsService: $settingsService,
+				viewsCache: $this->createMock(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 
 		$reflection = new ReflectionClass(ViewService::class);
@@ -146,7 +154,7 @@ class QueryLimitBoundingTest extends TestCase {
 
 		$method = new ReflectionMethod($service, 'getOrganisationObjectsByTimeWindow');
 		$method->setAccessible(true);
-		$method->invoke($service, '1', '3', 0);
+		$method->invoke($service, ['register' => '1', 'organizationSchema' => '3', 'minutesBack' => 0]);
 
 		$this->assertIsArray($capturedQuery);
 		$this->assertArrayHasKey('_limit', $capturedQuery);

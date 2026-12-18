@@ -25,6 +25,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\EolSyncJob;
 use OCA\Stackiq\BackgroundJob\FederationSyncJob;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
@@ -42,7 +44,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 
 /**
  * Schedules of the sync jobs and the guards of the organisation sync job.
@@ -152,13 +153,16 @@ final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 		$apps->method('getInstalledApps')->willReturn($installed);
 
 		return new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			$sync,
-			$contacts,
-			$settings,
-			$cronjobs,
-			$apps,
-			$this->logger(),
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $sync,
+				contactSync: $contacts,
+				settingsService: $settings,
+				cronjobSettings: $cronjobs,
+				appManager: $apps,
+				logger: $this->logger(),
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 	}//end organisationJob()
 

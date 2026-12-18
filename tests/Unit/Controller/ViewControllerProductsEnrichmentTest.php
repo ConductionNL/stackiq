@@ -169,13 +169,19 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$viewService = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $logger
+				),
+				logger: $logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 
 		$controller = new ViewController('stackiq', $request, $viewService, $logger, $userSession);

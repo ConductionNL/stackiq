@@ -119,7 +119,7 @@ class JobRegistrarTest extends TestCase {
 	}//end testTheFourHandWiredJobsAreRegistered()
 
 	/**
-	 * The contact sync job is built from its seven collaborators.
+	 * The contact sync job is built from its collaborators, in this lookup order.
 	 *
 	 * @return void
 	 */
