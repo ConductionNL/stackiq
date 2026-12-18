@@ -352,10 +352,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$schemaIdMap = $this->createSchemaIdMap();
 
 			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(
-				objectService: $objectService,
-				voorzConfig: $voorzConfig,
-				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-				options: $options
+				parts: [
+					'objectService' => $objectService,
+					'voorzConfig'   => $voorzConfig,
+					'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+					'options'       => $options,
+				]
 			);
 
 			// Delegate to export service.
@@ -490,21 +492,21 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	/**
 	 * The organization's gebruik, modules and deelname gebruik from the Voorzieningen register
 	 *
-	 * @param ObjectServiceInterface $objectService The object service
-	 * @param array                  $voorzConfig   The voorzieningen configuration
-	 * @param array                  $orgScope      The organization register id ('register') and UUID ('organisation')
-	 * @param array                  $options       The export options; 'deelnames' adds the deelname gebruik
+	 * @param array $parts Keyed by objectService, voorzConfig, orgScope, options: The object service; The voorzieningen configuration;
+	 *                     The organization register id ('register') and UUID ('organisation'); The export options; 'deelnames' adds the
+	 *                     deelname gebruik.
 	 *
 	 * @return array{0: array, 1: array, 2: array} The gebruik, the modules and the deelname gebruik
 	 *
 	 * @spec openspec/specs/org-archimate-export/spec.md
 	 */
-	private function collectOrgExportData(
-		ObjectServiceInterface $objectService,
-		array $voorzConfig,
-		array $orgScope,
-		array $options
-	): array {
+	private function collectOrgExportData(array $parts): array {
+		[
+			'objectService' => $objectService,
+			'voorzConfig'   => $voorzConfig,
+			'orgScope'      => $orgScope,
+			'options'       => $options,
+		] = $parts;
 		$gebruikSchemaId = null;
 		if (empty($voorzConfig['gebruik_schema']) === false) {
 			$gebruikSchemaId = $voorzConfig['gebruik_schema'];
@@ -527,9 +529,11 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			// to resolve names for the export.
 			if (empty($deelnamesData) === false && empty($moduleSchemaId) === false) {
 				$modulesData = $this->mergeAllModules(
-					objectService: $objectService,
-					query: ['@self' => ['register' => $orgScope['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
-					modulesData: $modulesData
+					parts: [
+						'objectService' => $objectService,
+						'query'         => ['@self' => ['register' => $orgScope['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
+						'modulesData'   => $modulesData,
+					]
 				);
 			}
 		}
@@ -599,14 +603,18 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	/**
 	 * The modules found plus every module of the register, deduplicated by id
 	 *
-	 * @param ObjectServiceInterface $objectService The object service
-	 * @param array                  $query         The query for all modules
-	 * @param array                  $modulesData   The modules found so far
+	 * @param array $parts Keyed by objectService, query, modulesData: The object service; The query for all modules; The modules found
+	 *                     so far.
 	 *
 	 * @return array The merged modules
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
-	private function mergeAllModules(ObjectServiceInterface $objectService, array $query, array $modulesData): array {
+	private function mergeAllModules(array $parts): array {
+		[
+			'objectService' => $objectService,
+			'query'         => $query,
+			'modulesData'   => $modulesData,
+		] = $parts;
 		$allModules = $objectService->searchObjects(
 			query: SearchBounds::bounded(query: $query),
 			_rbac: false,

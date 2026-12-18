@@ -252,9 +252,11 @@ class FacetService implements FacetServiceInterface {
 		$baseObjects = $fetched['objects'];
 
 		$modulesByObjectId = $this->resolveModulesPerObject(
-			objectService: $objectService,
-			schema: $schema,
-			baseObjects: $baseObjects
+			parts: [
+				'objectService' => $objectService,
+				'schema'        => $schema,
+				'baseObjects'   => $baseObjects,
+			]
 		);
 
 		[$dimValsByObjId, $definitions] = $this->dimensionValuesAndDefinitions(modulesByObjectId: $modulesByObjectId);
@@ -629,13 +631,17 @@ class FacetService implements FacetServiceInterface {
 	 * links are only transitive via `dienst.modules` — the linked module objects
 	 * are resolved with a single bounded batch lookup.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service.
-	 * @param string $schema `module` or `dienst`.
-	 * @param array $baseObjects The candidate objects from `fetchBaseObjects()`.
+	 * @param array $parts Keyed by objectService, schema, baseObjects: OpenRegister object service; `module` or `dienst`; The candidate
+	 *                     objects from `fetchBaseObjects()`.
 	 *
 	 * @return array<string,array<int,array>> Object id => list of module objects.
 	 */
-	private function resolveModulesPerObject(ObjectServiceInterface $objectService, string $schema, array $baseObjects): array {
+	private function resolveModulesPerObject(array $parts): array {
+		[
+			'objectService' => $objectService,
+			'schema'        => $schema,
+			'baseObjects'   => $baseObjects,
+		] = $parts;
 		$modulesByObjectId = [];
 
 		if ($schema === 'module') {

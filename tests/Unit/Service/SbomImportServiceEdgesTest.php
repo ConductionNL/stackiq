@@ -161,7 +161,7 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			self::call(
 				$this->service(objectService: $objects),
 				'replacePreviousComponentSet',
-				['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']
+				['parts' => ['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']]
 			)
 		);
 	}//end testACountShapedPreviousSearchDeletesNothing()

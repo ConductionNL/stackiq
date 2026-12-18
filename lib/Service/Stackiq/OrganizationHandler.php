@@ -365,11 +365,13 @@ class OrganizationHandler {
 
 					// Check if contactgegevens object already exists for this email + organization.
 					$existingContactgegevens = $this->findExistingContactgegevens(
-						email: $contactEmail,
-						organizationUuid: $organizationUuid,
-						objectService: $objectService,
-						registerId: $registerId,
-						contactgegevensSchemaId: $contactgegevensSchemaId
+						parts: [
+							'email'                   => $contactEmail,
+							'organizationUuid'        => $organizationUuid,
+							'objectService'           => $objectService,
+							'registerId'              => $registerId,
+							'contactgegevensSchemaId' => $contactgegevensSchemaId,
+						]
 					);
 
 					$logMessage = 'Creating new contactgegevens object';
@@ -497,21 +499,19 @@ class OrganizationHandler {
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
 	 *
-	 * @param string $email The email address to search for
-	 * @param string $organizationUuid The organization UUID
-	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService The object service
-	 * @param int $registerId The register ID
-	 * @param int $contactgegevensSchemaId The contactgegevens schema ID
+	 * @param array $parts Keyed by email, organizationUuid, objectService, registerId, contactgegevensSchemaId: The email address to
+	 *                     search for; The organization UUID; The object service; The register ID; The contactgegevens schema ID.
 	 *
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
-	private function findExistingContactgegevens(
-		string $email,
-		string $organizationUuid,
-		\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService,
-		int $registerId,
-		int $contactgegevensSchemaId,
-	): ?object {
+	private function findExistingContactgegevens(array $parts): ?object {
+		[
+			'email'                   => $email,
+			'organizationUuid'        => $organizationUuid,
+			'objectService'           => $objectService,
+			'registerId'              => $registerId,
+			'contactgegevensSchemaId' => $contactgegevensSchemaId,
+		] = $parts;
 		try {
 			if (empty($email) === true || empty($organizationUuid) === true) {
 				return null;

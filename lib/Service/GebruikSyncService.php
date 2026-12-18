@@ -238,9 +238,11 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		return $this->searchAmefElementsByIds(
-			ids: $referenceIds,
-			register: $target['register'],
-			schema: $target['schema']
+			parts: [
+				'ids'      => $referenceIds,
+				'register' => $target['register'],
+				'schema'   => $target['schema'],
+			]
 		);
 	}//end searchReferencedAmefElements()
 
@@ -436,14 +438,17 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * Since searchObjects may not support direct IDs array parameter,
 	 * this method implements multiple individual searches.
 	 *
-	 * @param array $ids Array of IDs to search for
-	 * @param string $register AMEF register ID
-	 * @param string $schema Element schema ID
+	 * @param array $parts Keyed by ids, register, schema: Array of IDs to search for; AMEF register ID; Element schema ID.
 	 *
 	 * @return array Array of found ObjectEntity objects.
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
-	private function searchAmefElementsByIds(array $ids, string $register, string $schema): array {
+	private function searchAmefElementsByIds(array $parts): array {
+		[
+			'ids'      => $ids,
+			'register' => $register,
+			'schema'   => $schema,
+		] = $parts;
 		$foundElements = [];
 
 		foreach ($ids as $id) {

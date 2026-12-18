@@ -945,8 +945,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets organisatie objects filtered by time window
 	 *
-	 * @param array{register: string, organizationSchema: string, minutesBack: int} $parts
-	 *        The register ID; The organization schema ID; Number of minutes to look back (0 = all objects).
+	 * @param array $parts Keyed by register, organizationSchema, minutesBack: The register ID; The organization schema ID; Number of
+	 *                     minutes to look back (0 = all objects).
 	 *
 	 * @return array Array of organisatie objects
 	 */
@@ -1947,8 +1947,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets all contact persons for a specific organisation
 	 *
-	 * @param array{organisationId: string, register: string, contactSchema: string} $parts
-	 *        The organisation ID; The register ID; The contact schema ID.
+	 * @param array $parts Keyed by organisationId, register, contactSchema: The organisation ID; The register ID; The contact schema ID.
 	 *
 	 * @return array Array of contact person objects
 	 */
@@ -4519,8 +4518,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates the organisatie object's @self metadata to set owner to the organisation entity UUID
 	 *
-	 * @param array{organisationObject: object, organisationEntity: object, register: string, organizationSchema: string} $parts
-	 *        The organisatie object to update; The organisation entity; The register ID; The organization schema ID.
+	 * @param array $parts Keyed by organisationObject, organisationEntity, register, organizationSchema: The organisatie object to
+	 *                     update; The organisation entity; The register ID; The organization schema ID.
 	 *
 	 * @return void
 	 */

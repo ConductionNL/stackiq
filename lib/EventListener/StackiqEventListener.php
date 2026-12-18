@@ -351,19 +351,19 @@ class StackiqEventListener implements IEventListener {
 	 * part of task 6.3 — the inline ObjectService::find + log block previously
 	 * lived in the middle of the lifecycle handler.
 	 *
-	 * @param string $objectId The organisation uuid.
-	 * @param SettingsServiceInterface $settingsService Settings handle for the register/schema lookup.
-	 * @param LoggerInterface $logger The logger.
+	 * @param array $parts Keyed by objectId, settingsService, logger: The organisation uuid; Settings handle for the register/schema
+	 *                     lookup; The logger.
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity|null
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
 	 */
-	private function refetchOrganizationWithContactpersonen(
-		string $objectId,
-		SettingsServiceInterface $settingsService,
-		LoggerInterface $logger,
-	): ?\OCA\OpenRegister\Db\ObjectEntity {
+	private function refetchOrganizationWithContactpersonen(array $parts): ?\OCA\OpenRegister\Db\ObjectEntity {
+		[
+			'objectId'        => $objectId,
+			'settingsService' => $settingsService,
+			'logger'          => $logger,
+		] = $parts;
 		try {
 			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
 			$register = $voorzieningenConfig['register'] ?? '';
@@ -709,9 +709,11 @@ class StackiqEventListener implements IEventListener {
 
 		$ctx['logger']->info('Stackiq: Processing active organization update', $facts);
 		$orgWithContacts = $this->refetchOrganizationWithContactpersonen(
-			objectId: $ctx['objectId'],
-			settingsService: $ctx['settings'],
-			logger: $ctx['logger']
+			parts: [
+				'objectId'        => $ctx['objectId'],
+				'settingsService' => $ctx['settings'],
+				'logger'          => $ctx['logger'],
+			]
 		);
 		if ($orgWithContacts !== null) {
 			$this->runOrganizationSync(object: $orgWithContacts, phase: 'update', logger: $ctx['logger']);

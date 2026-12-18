@@ -821,10 +821,12 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		return $this->validateCurrentPasswordIfRequired(
-			isAdmin: $isAdmin,
-			isSelfReset: $isSelfReset,
-			username: $username,
-			currentPassword: $currentPassword
+			parts: [
+				'isAdmin'         => $isAdmin,
+				'isSelfReset'     => $isSelfReset,
+				'username'        => $username,
+				'currentPassword' => $currentPassword,
+			]
 		);
 
 	}//end validatePasswordChangePermission()
@@ -832,21 +834,21 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	/**
 	 * Validate the current password when a non-admin performs a self-service reset.
 	 *
-	 * @param bool $isAdmin Whether the current user is an administrator.
-	 * @param bool $isSelfReset Whether the target is the current user themselves.
-	 * @param string $username The target username.
-	 * @param string $currentPassword The current password supplied by the user.
+	 * @param array $parts Keyed by isAdmin, isSelfReset, username, currentPassword: Whether the current user is an administrator;
+	 *                     Whether the target is the current user themselves; The target username; The current password supplied by the
+	 *                     user.
 	 *
 	 * @return JSONResponse|null Error response if validation fails, null if passed.
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
-	private function validateCurrentPasswordIfRequired(
-		bool $isAdmin,
-		bool $isSelfReset,
-		string $username,
-		string $currentPassword,
-	): ?JSONResponse {
+	private function validateCurrentPasswordIfRequired(array $parts): ?JSONResponse {
+		[
+			'isAdmin'         => $isAdmin,
+			'isSelfReset'     => $isSelfReset,
+			'username'        => $username,
+			'currentPassword' => $currentPassword,
+		] = $parts;
 		if ($isSelfReset === false || $isAdmin === true) {
 			return null;
 		}

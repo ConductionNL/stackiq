@@ -316,10 +316,12 @@ class AanbodService implements AanbodServiceInterface {
 			}
 
 			$updatedAanbod = $this->claimAanbod(
-				objectService: $context['objectService'],
-				existingAanbod: $context['aanbod'],
-				aanbodId: $aanbodId,
-				roles: $roles + ['currentOrg' => $currentOrg]
+				parts: [
+					'objectService'  => $context['objectService'],
+					'existingAanbod' => $context['aanbod'],
+					'aanbodId'       => $aanbodId,
+					'roles'          => $roles + ['currentOrg' => $currentOrg],
+				]
 			);
 
 			return [
@@ -524,19 +526,18 @@ class AanbodService implements AanbodServiceInterface {
 	 * Both @self.organisation and @self.owner are set so the accepting user
 	 * may read and update the object; registeredBy follows the organisation's type.
 	 *
-	 * @param ObjectServiceInterface $objectService  The OpenRegister object service
-	 * @param ObjectEntityInterface  $existingAanbod The found aanbod entity
-	 * @param string                 $aanbodId       The UUID of the aanbod object
-	 * @param array<string, mixed>   $roles          The party roles plus `currentOrg`, the active organisation UUID
+	 * @param array $parts Keyed by objectService, existingAanbod, aanbodId, roles: The OpenRegister object service; The found aanbod
+	 *                     entity; The UUID of the aanbod object; The party roles plus `currentOrg`, the active organisation UUID.
 	 *
 	 * @return ObjectEntityInterface The saved entity
 	 */
-	private function claimAanbod(
-		ObjectServiceInterface $objectService,
-		ObjectEntityInterface $existingAanbod,
-		string $aanbodId,
-		array $roles
-	): ObjectEntityInterface {
+	private function claimAanbod(array $parts): ObjectEntityInterface {
+		[
+			'objectService'  => $objectService,
+			'existingAanbod' => $existingAanbod,
+			'aanbodId'       => $aanbodId,
+			'roles'          => $roles,
+		] = $parts;
 		$currentOrg = $roles['currentOrg'];
 		$aanbodData = $existingAanbod->getObject();
 

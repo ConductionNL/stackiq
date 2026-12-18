@@ -219,16 +219,20 @@ class EolSyncService implements EolSyncServiceInterface {
 			}
 
 			$cycles = $this->fetchCycles(
-				objectService: $objectService,
-				config: $config,
-				productSlug: $slug
+				parts: [
+					'objectService' => $objectService,
+					'config'        => $config,
+					'productSlug'   => $slug,
+				]
 			);
 
 			$moduleVersions = $this->fetchModuleVersions(
-				objectService: $objectService,
-				moduleRegisterId: $moduleRegisterId,
-				versionSchemaId: $versionSchemaId,
-				moduleUuid: $moduleUuid
+				parts: [
+					'objectService'    => $objectService,
+					'moduleRegisterId' => $moduleRegisterId,
+					'versionSchemaId'  => $versionSchemaId,
+					'moduleUuid'       => $moduleUuid,
+				]
 			);
 
 			$result = $this->matcher->matchModuleVersions(
@@ -340,13 +344,17 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * match — matching must never cross into another product's cycles
 	 * (design.md Decision 2 mitigation).
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param array $config The EOL sync configuration.
-	 * @param string $productSlug The mapped module's `eolProductSlug`.
+	 * @param array $parts Keyed by objectService, config, productSlug: The OpenRegister object service; The EOL sync configuration; The
+	 *                     mapped module's `eolProductSlug`.
 	 *
 	 * @return array The matching `eol_cycle` rows (normalised arrays).
 	 */
-	private function fetchCycles(ObjectServiceInterface $objectService, array $config, string $productSlug): array {
+	private function fetchCycles(array $parts): array {
+		[
+			'objectService' => $objectService,
+			'config'        => $config,
+			'productSlug'   => $productSlug,
+		] = $parts;
 		try {
 			$objectService->setRegister($config['register']);
 			$objectService->setSchema($config['cycleSchema']);
@@ -383,19 +391,18 @@ class EolSyncService implements EolSyncServiceInterface {
 	/**
 	 * Fetch the `moduleVersie` rows belonging to one module.
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param int $moduleRegisterId The (stackiq) module register id.
-	 * @param int $versionSchemaId The moduleVersie schema id.
-	 * @param string $moduleUuid The owning module's uuid.
+	 * @param array $parts Keyed by objectService, moduleRegisterId, versionSchemaId, moduleUuid: The OpenRegister object service; The
+	 *                     (stackiq) module register id; The moduleVersie schema id; The owning module's uuid.
 	 *
 	 * @return array The module's `moduleVersie` rows (normalised arrays).
 	 */
-	private function fetchModuleVersions(
-		ObjectServiceInterface $objectService,
-		int $moduleRegisterId,
-		int $versionSchemaId,
-		string $moduleUuid,
-	): array {
+	private function fetchModuleVersions(array $parts): array {
+		[
+			'objectService'    => $objectService,
+			'moduleRegisterId' => $moduleRegisterId,
+			'versionSchemaId'  => $versionSchemaId,
+			'moduleUuid'       => $moduleUuid,
+		] = $parts;
 		$query = [
 			'@self' => [
 				'schema' => $versionSchemaId,

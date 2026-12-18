@@ -139,10 +139,12 @@ class SbomImportService implements SbomImportServiceInterface {
 		$import['operationId'] = $this->startProgress(import: $import);
 
 		$previousUuids = $this->replacePreviousComponentSet(
-			objectService: $objectService,
-			registerId: $coordinates['registerId'],
-			componentSchemaId: $coordinates['sbomComponentSchemaId'],
-			moduleVersieUuid: $moduleVersieUuid
+			parts: [
+				'objectService'     => $objectService,
+				'registerId'        => $coordinates['registerId'],
+				'componentSchemaId' => $coordinates['sbomComponentSchemaId'],
+				'moduleVersieUuid'  => $moduleVersieUuid,
+			]
 		);
 
 		$createdCount = $this->createComponentSet(
@@ -346,21 +348,20 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * in bounded batches. OR's search already excludes `_deleted` rows by
 	 * default, so a prior replace's trashed rows are never re-queried.
 	 *
-	 * @param ObjectServiceInterface $objectService The OR object service.
-	 * @param int $registerId The voorzieningen register id.
-	 * @param int $componentSchemaId The sbomComponent schema id.
-	 * @param string $moduleVersieUuid The target moduleVersie uuid.
+	 * @param array $parts Keyed by objectService, registerId, componentSchemaId, moduleVersieUuid: The OR object service; The
+	 *                     voorzieningen register id; The sbomComponent schema id; The target moduleVersie uuid.
 	 *
 	 * @return array<int,string> The uuids that were soft-deleted.
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-re-import-replaces-the-previous-component-set-and-is-soft-delete-aware
 	 */
-	private function replacePreviousComponentSet(
-		ObjectServiceInterface $objectService,
-		int $registerId,
-		int $componentSchemaId,
-		string $moduleVersieUuid,
-	): array {
+	private function replacePreviousComponentSet(array $parts): array {
+		[
+			'objectService'     => $objectService,
+			'registerId'        => $registerId,
+			'componentSchemaId' => $componentSchemaId,
+			'moduleVersieUuid'  => $moduleVersieUuid,
+		] = $parts;
 		$previous = $objectService->searchObjects(
 			[
 				'@self' => [

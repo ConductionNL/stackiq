@@ -2945,8 +2945,8 @@ XML;
 	/**
 	 * Copy qualifying views and inject application nodes.
 	 *
-	 * @param array{baseObjects: array, orgName: string, appElements: array, relationships: array, sourcePropDefId: string} $parts
-	 *        The base objects from database; The organization name; Application elements; Relationship data; Bron property definition ID.
+	 * @param array $parts Keyed by baseObjects, orgName, appElements, relationships, sourcePropDefId: The base objects from database;
+	 *                     The organization name; Application elements; Relationship data; Bron property definition ID.
 	 *
 	 * @return array Array of enriched view data arrays.
 	 */
@@ -3316,8 +3316,8 @@ XML;
 	/**
 	 * Build SWC organization folder items.
 	 *
-	 * @param array{gebruiktAppElements: array, deelnamesAppElements: array, relationships: array, viewCopies: array} $parts
-	 *        Gebruikt application elements; Deelnames application elements; Relationship data; View copy data.
+	 * @param array $parts Keyed by gebruiktAppElements, deelnamesAppElements, relationships, viewCopies: Gebruikt application elements;
+	 *                     Deelnames application elements; Relationship data; View copy data.
 	 *
 	 * @return array Organization items for the SWC folders.
 	 */
@@ -3386,9 +3386,9 @@ XML;
 	/**
 	 * Assemble the final organization-specific ArchiMate XML.
 	 *
-	 * @param array{baseObjects: array, orgName: string, appElements: array, relationships: array, viewCopies: array, swcFolders: array, sourcePropDefId: string} $parts
-	 *        The base objects, the organization name, the application elements, the relationships,
-	 *        the view copies, the SWC folders and the Bron property definition ID.
+	 * @param array $parts Keyed by baseObjects, orgName, appElements, relationships, viewCopies, swcFolders, sourcePropDefId: The base
+	 *                     objects, the organization name, the application elements, the relationships,
+	 *                     the view copies, the SWC folders and the Bron property definition ID.
 	 *
 	 * @return string The assembled XML string.
 	 */
