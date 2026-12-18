@@ -38,6 +38,8 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -84,13 +86,19 @@ class QueryLimitBoundingTest extends TestCase {
 		);
 
 		$service = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $this->createMock(IAppManager::class),
-			container: $container,
 			logger: $this->createMock(LoggerInterface::class),
 			settingsService: $settingsService,
-			userSession: $this->createMock(IUserSession::class),
-			cacheFactory: $this->createMock(ICacheFactory::class)
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $this->createMock(IAppManager::class),
+					container: $container,
+					userSession: $this->createMock(IUserSession::class),
+					logger: $this->createMock(LoggerInterface::class)
+				),
+				logger: $this->createMock(LoggerInterface::class),
+				settingsService: $settingsService,
+				viewsCache: $this->createMock(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 
 		$reflection = new ReflectionClass(ViewService::class);
