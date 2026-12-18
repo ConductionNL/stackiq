@@ -91,55 +91,6 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private const NO_CONTACT_COLUMNS = 'the contact person table has no e-mail or username column';
 
 	/**
-	 * OrganisatieService instance
-	 *
-	 * @var OrganisatieService The service for organization operations
-	 */
-	private OrganisatieService $organisationService;
-
-	/**
-	 * ContactpersoonService instance
-	 *
-	 * @var ContactpersoonService The service for contact person operations
-	 */
-	private ContactpersoonService $contactPersonService;
-
-	/**
-	 * SymfonyEmailService instance
-	 *
-	 * @var SymfonyEmailService The service for sending emails
-	 */
-	private SymfonyEmailService $emailService;
-
-	/**
-	 * Configuration service instance
-	 *
-	 * @var IAppConfig The Nextcloud app configuration service
-	 */
-	private IAppConfig $config;
-
-	/**
-	 * Settings service instance
-	 *
-	 * @var RegisterConfigReaderInterface The settings service for configuration
-	 */
-	private RegisterConfigReaderInterface $settingsService;
-
-	/**
-	 * Logger instance
-	 *
-	 * @var LoggerInterface The logger for sync operations
-	 */
-	private LoggerInterface $logger;
-
-	/**
-	 * Container instance for lazy service resolution.
-	 *
-	 * @var ContainerInterface
-	 */
-	private ContainerInterface $container;
-
-	/**
 	 * Constructor for OrganizationSyncService
 	 *
 	 * @param OrganisatieService $organisationService The organization service.
@@ -168,26 +119,18 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * ContactpersonenController::__construct().
 	 */
 	public function __construct(
-		OrganisatieService $organisationService,
-		ContactpersoonService $contactPersonService,
-		SymfonyEmailService $emailService,
-		IAppConfig $config,
-		LoggerInterface $logger,
-		RegisterConfigReaderInterface $settingsService,
+		private OrganisatieService $organisationService,
+		private ContactpersoonService $contactPersonService,
+		private SymfonyEmailService $emailService,
+		private IAppConfig $config,
+		private LoggerInterface $logger,
+		private RegisterConfigReaderInterface $settingsService,
 		private IDBConnection $db,
 		private readonly ContactPersonHandler $contactpersonHandler,
-		ContainerInterface $container,
+		private ContainerInterface $container,
 		private readonly ObjectServiceInterface $objectService,
 		private readonly OrganisationMapper $organisationMapper,
 	) {
-		$this->organisationService = $organisationService;
-		$this->contactPersonService = $contactPersonService;
-		$this->emailService = $emailService;
-		$this->config = $config;
-		$this->logger = $logger;
-		$this->settingsService = $settingsService;
-		$this->container = $container;
-
 	}//end __construct()
 
 	/**
