@@ -271,6 +271,37 @@ class PortalContributionProvider {
 				'status',
 				'agreement',
 			],
+			// The maintenance reads in the client's words (boards conduction/PtHome
+			// 'Volgende update', commonground/PtStart); a portal words the labels
+			// in another language through its own texts.
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'title' => ['label' => 'Onderhoud'],
+				'startsAt' => ['label' => 'Begint'],
+				'endsAt' => ['label' => 'Eindigt'],
+				'release' => ['label' => 'Release'],
+				'changes' => ['label' => 'Wat verandert'],
+				'downtimeMinutes' => ['label' => 'Onderbreking (minuten)'],
+				'runbookUrl' => ['label' => 'Draaiboek'],
+				'testedOnTestEnvironmentAt' => ['label' => 'Op de testomgeving sinds', 'format' => 'date'],
+				'impact' => [
+					'label' => 'Gevolg',
+					'valueLabels' => ['no impact' => 'Geen onderbreking', 'degraded' => 'Trager', 'unavailable' => 'Niet bereikbaar'],
+				],
+				'status' => [
+					'label' => 'Status',
+					'valueLabels' => ['planned' => 'Gepland', 'in progress' => 'Bezig', 'completed' => 'Klaar', 'cancelled' => 'Geannuleerd'],
+				],
+				'agreement' => [
+					'label' => 'Akkoord',
+					'valueLabels' => [
+						'not-asked' => 'Niet gevraagd',
+						'awaiting' => 'Wacht op je akkoord',
+						'agreed' => 'Akkoord',
+						'move-requested' => 'Verplaatsen gevraagd',
+					],
+				],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentEvents',
