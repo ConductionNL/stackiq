@@ -342,6 +342,27 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**
+	 * A service check reads its service and state as words, so the portal's
+	 * health tiles say 'Werkplek' and 'Werkt' (board commonground/PtStart).
+	 *
+	 * @return void
+	 */
+	public function testServiceChecksReadTheirServiceAndStateAsWords(): void {
+		$manifest = $this->provider->getContribution(['audience' => 'client']);
+		$checks   = array_values(array_filter($manifest['collections'], static fn (array $collection): bool => $collection['id'] === 'clientEnvironmentChecks'))[0];
+		foreach ($checks['fields'] as $field) {
+			$this->assertNotSame(expected: '', actual: ($checks['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
+		}
+
+		$this->assertSame(
+			expected: ['workplace', 'sign-in', 'mail', 'backup', 'test-environment', 'certificate'],
+			actual: array_keys($checks['fieldConfigs']['service']['valueLabels'])
+		);
+		$this->assertSame(expected: 'Werkplek', actual: $checks['fieldConfigs']['service']['valueLabels']['workplace']);
+		$this->assertSame(expected: 'Werkt niet', actual: $checks['fieldConfigs']['state']['valueLabels']['failed']);
+	}//end testServiceChecksReadTheirServiceAndStateAsWords()
+
+	/**
 	 * The client audience reads its own environments and their rows, each scoped on
 	 * `client` by the pipelinq client id claim, planned and retired environments left
 	 * out, and every whitelisted field present on its schema.
