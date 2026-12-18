@@ -38,8 +38,8 @@ final class ObjectSaver {
 	 *
 	 * @param object $objectService The OpenRegister object service.
 	 * @param array<string,mixed> $object The object data.
-	 * @param int $register The register id.
-	 * @param int $schema The schema id.
+	 * @param int|string|null $register The register id.
+	 * @param int|string|null $schema The schema id.
 	 * @param string|null $uuid The uuid of the object to update, null to create.
 	 * @param bool|null $rbac Whether RBAC applies; null keeps the service default.
 	 * @param bool|null $multitenancy Whether multitenancy applies; null keeps the service default.
@@ -51,8 +51,8 @@ final class ObjectSaver {
 	public function save(
 		object $objectService,
 		array $object,
-		int $register,
-		int $schema,
+		int|string|null $register,
+		int|string|null $schema,
 		?string $uuid=null,
 		?bool $rbac=null,
 		?bool $multitenancy=null,
