@@ -30,14 +30,19 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\ViewEnricher;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewOrigin;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewTransformer;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -48,6 +53,10 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\ViewService
  * @covers \OCA\Stackiq\Service\ViewOrigin
  */
+#[UsesClass(ViewEnricher::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
+#[UsesClass(ViewTransformer::class)]
 final class ViewServiceDrawnViewTest extends TestCase {
 
 	/**

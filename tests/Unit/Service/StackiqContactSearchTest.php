@@ -21,8 +21,10 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\CardDavAddressBookReader;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\Contacts\IManager as IContactsManager;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -32,6 +34,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\StackiqContactSyncService
  * @uses   \OCA\Stackiq\Service\RecordVCard
  */
+#[UsesClass(CardDavAddressBookReader::class)]
 final class StackiqContactSearchTest extends TestCase {
 
 	/**

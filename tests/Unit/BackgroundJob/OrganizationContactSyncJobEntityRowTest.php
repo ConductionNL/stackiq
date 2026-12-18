@@ -27,25 +27,28 @@ namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\Settings\CronjobSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\StackiqContactSyncService;
+use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use ReflectionProperty;
-use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Entity rows in the contact link refresh.
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[UsesClass(OrganizationContactSyncRun::class)]
 final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 
 	/**

@@ -20,10 +20,12 @@ namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
+use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IConfig;
@@ -31,13 +33,12 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
-use OCA\Stackiq\Portal\PortalSignIn;
 
 /**
  * createUserAccount() for a new account of an organisation's contact: the
@@ -48,6 +49,7 @@ use OCA\Stackiq\Portal\PortalSignIn;
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[UsesClass(ContactPersonCollaborators::class)]
 class ContactPersonHandlerCreationMailTest extends TestCase {
 
 	/**

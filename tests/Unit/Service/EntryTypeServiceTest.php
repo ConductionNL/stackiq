@@ -22,14 +22,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\EntryType\EntryMove;
 use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\EntryType\EntryTypeRefusal;
 use OCA\Stackiq\Service\EntryTypeService;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\OpenRegisterEntityDouble;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -40,6 +43,8 @@ require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
  */
+#[UsesClass(EntryMove::class)]
+#[UsesClass(ObjectSaver::class)]
 class EntryTypeFakeEntity {
 
 	public function __construct(private array $data, private string $owner = 'supplier') {

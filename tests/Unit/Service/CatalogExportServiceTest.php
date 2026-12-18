@@ -28,6 +28,7 @@ use OCA\Stackiq\Kernel\Contracts\FacetServiceInterface;
 use OCA\Stackiq\Service\CatalogExportService;
 use OCA\Stackiq\Service\Export\CatalogExportGate;
 use OCA\Stackiq\Service\Export\CatalogExportRequest;
+use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -51,6 +52,7 @@ use ZipArchive;
 #[UsesClass(CatalogExportGate::class)]
 #[UsesClass(\OCA\Stackiq\Service\PortfolioReportService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(PortfolioReportDerivation::class)]
 class CatalogExportServiceTest extends TestCase {
 
 	/**

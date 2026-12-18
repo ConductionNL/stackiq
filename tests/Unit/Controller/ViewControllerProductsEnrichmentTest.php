@@ -30,8 +30,13 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\ViewController;
 use OCA\Stackiq\Service\SearchBounds;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\ViewElementSources;
+use OCA\Stackiq\Service\ViewEnricher;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewOrigin;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewTransformer;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -54,6 +59,11 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ViewService::class)]
 #[UsesClass(SearchBounds::class)]
 #[UsesClass(ViewOrigin::class)]
+#[UsesClass(ViewElementSources::class)]
+#[UsesClass(ViewEnricher::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
+#[UsesClass(ViewTransformer::class)]
 class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**
