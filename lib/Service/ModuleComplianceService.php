@@ -221,26 +221,25 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-8-2
 	 */
 	private function syncStandards(array $parts): void {
-		['moduleObject' => $moduleObject, 'moduleId' => $moduleId, 'moduleUuid' => $moduleUuid, 'currentStandards' => $currentStandards] = $parts;
-		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $moduleUuid);
+		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $parts['moduleUuid']);
 
 		$this->logger->debug(
 			'ModuleComplianceService: Found compliance objects',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
 				'complianceCount' => count($complianceObjects),
 			]
 		);
 
 		$standaardversieUuids = $this->extractStandaardversieUuids(complianceObjects: $complianceObjects);
 
-		if ($this->arraysAreDifferent(array1: $currentStandards, array2: $standaardversieUuids) === false) {
+		if ($this->arraysAreDifferent(array1: $parts['currentStandards'], array2: $standaardversieUuids) === false) {
 			$this->logger->debug(
 				'ModuleComplianceService: Standaarden are already up to date',
 				[
-					'moduleId' => $moduleId,
-					'moduleUuid' => $moduleUuid,
+					'moduleId' => $parts['moduleId'],
+					'moduleUuid' => $parts['moduleUuid'],
 				]
 			);
 			return;
@@ -249,23 +248,23 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		$this->logger->info(
 			'ModuleComplianceService: Standaarden differ, updating module',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
-				'oldStandaarden' => $currentStandards,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
+				'oldStandaarden' => $parts['currentStandards'],
 				'newStandaarden' => $standaardversieUuids,
 			]
 		);
 
 		$this->updateModuleStandards(
-			moduleObject: $moduleObject,
+			moduleObject: $parts['moduleObject'],
 			standaardversieUuids: $standaardversieUuids
 		);
 
 		$this->logger->info(
 			'ModuleComplianceService: Successfully updated module standaarden',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
 				'standards' => $standaardversieUuids,
 			]
 		);

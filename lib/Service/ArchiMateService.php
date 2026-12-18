@@ -600,15 +600,14 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function mergeAllModules(array $parts): array {
-		['objectService' => $objectService, 'query' => $query, 'modulesData' => $modulesData] = $parts;
-		$allModules = $objectService->searchObjects(
-			query: SearchBounds::bounded(query: $query),
+		$allModules = $parts['objectService']->searchObjects(
+			query: SearchBounds::bounded(query: $parts['query']),
 			_rbac: false,
 			_multitenancy: false
 		);
 		// Merge into modulesData, deduplicating by ID.
 		$existingIds = [];
-		foreach ($modulesData as $m) {
+		foreach ($parts['modulesData'] as $m) {
 			$mid = null;
 			if (is_array($m) === true) {
 				$mid = $m['id'] ?? $m['@self']['id'] ?? null;
@@ -627,12 +626,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			$modId = $modArr['id'] ?? $modArr['@self']['id'] ?? null;
 			if ($modId !== false && isset($existingIds[$modId]) === false) {
-				$modulesData[] = $mod;
+				$parts['modulesData'][] = $mod;
 				$existingIds[$modId] = true;
 			}
 		}
 
-		return $modulesData;
+		return $parts['modulesData'];
 	}//end mergeAllModules()
 
 	/**

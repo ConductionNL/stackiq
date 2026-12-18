@@ -158,6 +158,6 @@ final class OrganizationSyncNestedContactsTest extends TestCase {
 
 		$stats = ['errors' => [], 'contactPersonsProcessed' => 0, 'usersCreated' => 0, 'usersUpdated' => 0, 'contactPersonsCreated' => 0];
 		(new \ReflectionMethod(OrganizationSyncService::class, 'processNestedContactPersons'))
-			->invokeArgs($service, [['organizationObject' => $organisatie, 'organisationEntity' => $organisation], &$stats]);
+			->invokeArgs($service, [['object' => $organisatie, 'entity' => $organisation], &$stats]);
 	}//end process()
 }//end class

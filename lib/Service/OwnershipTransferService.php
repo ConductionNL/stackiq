@@ -191,13 +191,12 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function planItem(array $parts): array {
-		['object' => $object, 'source' => $source, 'targetKnown' => $targetKnown] = $parts;
-		if (is_array($object) === false) {
-			$object = [];
+		if (is_array($parts['object']) === false) {
+			$parts['object'] = [];
 		}
 
-		$schema = trim((string) ($object['schema'] ?? ''));
-		$id = trim((string) ($object['id'] ?? ''));
+		$schema = trim((string) ($parts['object']['schema'] ?? ''));
+		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
 		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
@@ -205,7 +204,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			return $item;
 		}
 
-		if ($targetKnown === false) {
+		if ($parts['targetKnown'] === false) {
 			$item['reason'] = 'The target organisation is unknown or the same as the source';
 			return $item;
 		}
@@ -217,7 +216,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		}
 
 		$item['name'] = (new OwnershipMap())->entryName(data: $entity->getObject());
-		if ($this->ownerOf(entity: $entity) !== $source) {
+		if ($this->ownerOf(entity: $entity) !== $parts['source']) {
 			$item['reason'] = 'Not owned by the source organisation';
 			return $item;
 		}

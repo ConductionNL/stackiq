@@ -228,9 +228,7 @@ class PortalSignIn {
 		}
 
 		try {
-			$outcome = $this->provisionAndClaim(
-				parts: ['user' => $user, 'portal' => $portal, 'audience' => $audience, 'organisationUuid' => trim($organisationUuid)]
-			);
+			$outcome = $this->provisionAndClaim(parts: ['user' => $user, 'portal' => $portal, 'audience' => $audience, 'org' => trim($organisationUuid)]);
 		} catch (Throwable $e) {
 			$outcome = 'unavailable';
 			$this->logger->warning('Stackiq: asking portaliq for a portal account failed', ['user' => $user->getUID(), 'exception' => $e->getMessage()]);
@@ -248,7 +246,7 @@ class PortalSignIn {
 	 *
 	 * The organisation is left to portaliq, which takes the portal's own.
 	 *
-	 * @param array $parts Keyed by user, portal, audience, organisationUuid: The contact's Nextcloud user; The portal slug; The portal
+	 * @param array $parts Keyed by user, portal, audience, org: The contact's Nextcloud user; The portal slug; The portal
 	 *                     audience; The contact's organisation.
 	 *
 	 * @return string `granted` or portaliq's refusal word.
@@ -277,7 +275,7 @@ class PortalSignIn {
 			appId: AppIdentity::APP_ID,
 			subjectRef: (string)$provision->getSubjectRef(),
 			claimName: self::ORGANISATION_CLAIM,
-			value: $parts['organisationUuid'],
+			value: $parts['org'],
 		);
 		$this->dispatch(event: $claim);
 		if ((string)$claim->getResult() !== 'ok') {
