@@ -70,6 +70,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionProperty;
 use RuntimeException;
+use OCA\Stackiq\Service\CardDavAddressBookReader;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 
 /**
  * Tests for ServiceFactories.
@@ -118,6 +122,10 @@ use RuntimeException;
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
 #[UsesClass(EolVersionWriter::class)]
+#[UsesClass(CardDavAddressBookReader::class)]
+#[UsesClass(ContactPersonCollaborators::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**

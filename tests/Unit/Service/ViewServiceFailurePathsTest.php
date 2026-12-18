@@ -42,6 +42,13 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\ViewService
  * @uses   \OCA\Stackiq\Service\SearchBounds
+ * @uses   \OCA\Stackiq\Service\ViewElementSources
+ * @uses   \OCA\Stackiq\Service\ViewEnricher
+ * @uses   \OCA\Stackiq\Service\ViewGebruikLoader
+ * @uses   \OCA\Stackiq\Service\ViewModuleExpander
+ * @uses   \OCA\Stackiq\Service\ViewOpenRegisterAccess
+ * @uses   \OCA\Stackiq\Service\ViewRegisterReader
+ * @uses   \OCA\Stackiq\Service\ViewTransformer
  */
 final class ViewServiceFailurePathsTest extends TestCase {
 
