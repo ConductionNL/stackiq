@@ -1,6 +1,7 @@
 # Tasks: environment-uptime-probe
 
-- [ ] 1. Schema: `clientEnvironment.probe` object, `kind` += `website`, `source` += `probe` in `lib/Settings/register.d/` (REQ-EUP-001). Test: register validation (`npm run check:registers` equivalent in this repo) and a schema unit test.
+- [x] 1. Schema: `clientEnvironment.probe` object, `kind` += `website`, `source` += `probe` in `lib/Settings/register.d/` (REQ-EUP-001). Test: register validation (`npm run check:registers` equivalent in this repo) and a schema unit test.
+  Built: `clientEnvironment` 0.1.5 in `register.d/client-environment-installation.json` with `probe` {url (required), intervalSeconds (min 30, default 60), paused, allowHttp, expect {status, keyword, json {path, equals}}}, kind `website`, source `probe`. Test: `ClientEnvironmentFragmentTest::testAnEnvironmentCanCarryOneProbe` (and the kind enum pin updated).
 - [x] 2. `ProbeExpectation` (pure): evaluates status, keyword, JSON path, the `status.php` default and the maintenance warning; returns state + text (REQ-EUP-001, 002). Test: `tests/Unit/Service/Environment/ProbeExpectationTest.php`.
   Built: `resolve()` fills the defaults (status 200; a `/status.php` URL expects installed true, maintenance false), `judge()` gives ok / warning / failed with the first failed expectation as text. 9 tests.
 - [x] 3. `ProbeAddressGuard`: https only unless allowed, refuses private, loopback and link-local resolutions (REQ-EUP-001, D6). Test: `tests/Unit/Service/Environment/ProbeAddressGuardTest.php`.

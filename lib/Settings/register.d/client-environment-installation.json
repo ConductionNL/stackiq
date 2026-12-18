@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "icon": "Server",
         "required": [
           "host",
@@ -118,18 +118,20 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "Who runs it: on the platform, on an instance run by the operator, or self-hosted by the client.",
+            "description": "Who runs it: on the platform, on an instance run by the operator, self-hosted by the client, or a website that is only watched by its probe.",
             "order": 5,
             "facetable": true,
             "enum": [
               "platform",
               "instance",
-              "self-hosted"
+              "self-hosted",
+              "website"
             ],
             "x-enum-labels": {
               "platform": "Platform",
               "instance": "Instance",
-              "self-hosted": "Self-hosted"
+              "self-hosted": "Self-hosted",
+              "website": "Website"
             },
             "table": {
               "default": true
@@ -145,7 +147,8 @@
               "platform",
               "instance",
               "self-report",
-              "manual"
+              "manual",
+              "probe"
             ]
           },
           "sourceRef": {
@@ -424,6 +427,79 @@
             "order": 31,
             "facetable": false,
             "maxLength": 255
+          },
+          "probe": {
+            "type": "object",
+            "title": "Uptime probe",
+            "description": "The public URL stackiq calls on an interval; each answer becomes the environment's workplace check.",
+            "order": 32,
+            "facetable": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "title": "URL",
+                "description": "The https address to call, for example https://<tenant>.commonground.nu/status.php.",
+                "format": "uri",
+                "maxLength": 2000
+              },
+              "intervalSeconds": {
+                "type": "integer",
+                "title": "Interval (seconds)",
+                "description": "How often the URL is called; 60 when not set, at least 30.",
+                "minimum": 30,
+                "default": 60
+              },
+              "paused": {
+                "type": "boolean",
+                "title": "Paused",
+                "description": "A paused probe is not called and the environment reads as neither up nor down.",
+                "default": false
+              },
+              "allowHttp": {
+                "type": "boolean",
+                "title": "Allow plain http",
+                "description": "Call an http address as well; only https otherwise.",
+                "default": false
+              },
+              "expect": {
+                "type": "object",
+                "title": "Expectation",
+                "description": "What a good answer is; a status.php URL expects Nextcloud installed and out of maintenance.",
+                "properties": {
+                  "status": {
+                    "type": "integer",
+                    "title": "Status code",
+                    "description": "The HTTP status a good answer has; 200 when not set.",
+                    "default": 200
+                  },
+                  "keyword": {
+                    "type": "string",
+                    "title": "Keyword",
+                    "description": "Text a good answer contains.",
+                    "maxLength": 255
+                  },
+                  "json": {
+                    "type": "object",
+                    "title": "JSON value",
+                    "description": "A value a good JSON answer has, found by a dotted path.",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "title": "Path",
+                        "description": "The dotted path, for example status.database."
+                      },
+                      "equals": {
+                        "title": "Equals",
+                        "description": "The value it must have."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "url"
+            ]
           }
         }
       },
