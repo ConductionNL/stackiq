@@ -94,7 +94,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$items = [];
 		$moving = [];
 		foreach ($objects as $object) {
-			$item = $this->planItem(object: $object, source: $source, targetKnown: $targetKnown);
+			$item = $this->planItem(parts: ['object' => $object, 'source' => $source, 'targetKnown' => $targetKnown]);
 			$items[] = $item;
 			if ($item['action'] === 'move') {
 				$moving[$item['schema'] . ':' . $item['id']] = $item;
@@ -185,19 +185,18 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	/**
 	 * One chosen entry, planned.
 	 *
-	 * @param mixed  $object      The chosen entry
-	 * @param string $source      The source organisation
-	 * @param bool   $targetKnown Whether the target organisation exists and differs from the source
+	 * @param array $parts Keyed by object, source, targetKnown: The chosen entry; The source organisation; Whether the target
+	 *                     organisation exists and differs from the source.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function planItem(mixed $object, string $source, bool $targetKnown): array {
-		if (is_array($object) === false) {
-			$object = [];
+	private function planItem(array $parts): array {
+		if (is_array($parts['object']) === false) {
+			$parts['object'] = [];
 		}
 
-		$schema = trim((string) ($object['schema'] ?? ''));
-		$id = trim((string) ($object['id'] ?? ''));
+		$schema = trim((string) ($parts['object']['schema'] ?? ''));
+		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
 		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
@@ -205,7 +204,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			return $item;
 		}
 
-		if ($targetKnown === false) {
+		if ($parts['targetKnown'] === false) {
 			$item['reason'] = 'The target organisation is unknown or the same as the source';
 			return $item;
 		}
@@ -217,7 +216,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		}
 
 		$item['name'] = (new OwnershipMap())->entryName(data: $entity->getObject());
-		if ($this->ownerOf(entity: $entity) !== $source) {
+		if ($this->ownerOf(entity: $entity) !== $parts['source']) {
 			$item['reason'] = 'Not owned by the source organisation';
 			return $item;
 		}

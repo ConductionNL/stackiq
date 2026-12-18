@@ -49,7 +49,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Stackiq\Service\FieldRepoint
  * @uses \OCA\Stackiq\Service\MergeRun
  * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
- * @uses \OCA\Stackiq\Service\MergeGroupMembership
+ * @uses   \OCA\Stackiq\Service\MergeGroupMembership
  */
 class MergeOrganisatieBlockersTest extends TestCase {
 

@@ -252,9 +252,7 @@ class FacetService implements FacetServiceInterface {
 		$baseObjects = $fetched['objects'];
 
 		$modulesByObjectId = $this->resolveModulesPerObject(
-			objectService: $objectService,
-			schema: $schema,
-			baseObjects: $baseObjects
+			parts: ['objectService' => $objectService, 'schema' => $schema, 'baseObjects' => $baseObjects]
 		);
 
 		[$dimValsByObjId, $definitions] = $this->dimensionValuesAndDefinitions(modulesByObjectId: $modulesByObjectId);
@@ -629,17 +627,16 @@ class FacetService implements FacetServiceInterface {
 	 * links are only transitive via `dienst.modules` — the linked module objects
 	 * are resolved with a single bounded batch lookup.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service.
-	 * @param string $schema `module` or `dienst`.
-	 * @param array $baseObjects The candidate objects from `fetchBaseObjects()`.
+	 * @param array $parts Keyed by objectService, schema, baseObjects: OpenRegister object service; `module` or `dienst`; The candidate
+	 *                     objects from `fetchBaseObjects()`.
 	 *
 	 * @return array<string,array<int,array>> Object id => list of module objects.
 	 */
-	private function resolveModulesPerObject(ObjectServiceInterface $objectService, string $schema, array $baseObjects): array {
+	private function resolveModulesPerObject(array $parts): array {
 		$modulesByObjectId = [];
 
-		if ($schema === 'module') {
-			foreach ($baseObjects as $module) {
+		if ($parts['schema'] === 'module') {
+			foreach ($parts['baseObjects'] as $module) {
 				$objectId = $this->objectIdentifier(object: $module);
 				$modulesByObjectId[$objectId] = [$module];
 			}
@@ -647,12 +644,12 @@ class FacetService implements FacetServiceInterface {
 			return $modulesByObjectId;
 		}
 
-		// $schema === 'catalogService': collect every referenced module identifier across
+		// $parts['schema'] === 'catalogService': collect every referenced module identifier across
 		// the bounded candidate set, then resolve them with one batch lookup.
 		$moduleIdsByDienstId = [];
 		$allModuleIds = [];
 
-		foreach ($baseObjects as $service) {
+		foreach ($parts['baseObjects'] as $service) {
 			$dienstId = $this->objectIdentifier(object: $service);
 			$moduleIds = $this->extractRelatedIdentifiers(object: $service, field: 'modules');
 
@@ -661,7 +658,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		$modulesById = $this->fetchModulesByIdentifiers(
-			objectService: $objectService,
+			objectService: $parts['objectService'],
 			identifiers: array_values(array_unique($allModuleIds))
 		);
 

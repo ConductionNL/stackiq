@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\Settings\CronjobSettings;
 use OCA\Stackiq\Service\SettingsService;
@@ -34,20 +35,21 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use ReflectionProperty;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * Entity rows in the contact link refresh.
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
-#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
+#[UsesClass(OrganizationContactSyncRun::class)]
 final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 
 	/**
@@ -146,13 +148,16 @@ final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 	 */
 	private function refresh(ObjectServiceInterface $objects, object $row): void {
 		$job = new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			$this->createMock(OrganizationSyncService::class),
-			$this->contacts,
-			$this->createMock(SettingsService::class),
-			$this->createMock(CronjobSettings::class),
-			$this->createMock(IAppManager::class),
-			$this->createMock(LoggerInterface::class)
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $this->createMock(OrganizationSyncService::class),
+				contactSync: $this->contacts,
+				settingsService: $this->createMock(SettingsService::class),
+				cronjobSettings: $this->createMock(CronjobSettings::class),
+				appManager: $this->createMock(IAppManager::class),
+				logger: $this->createMock(LoggerInterface::class),
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 
 		$sync = (new ReflectionProperty($job, 'sync'))->getValue($job);

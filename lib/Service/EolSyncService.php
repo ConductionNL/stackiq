@@ -218,18 +218,14 @@ class EolSyncService implements EolSyncServiceInterface {
 				continue;
 			}
 
-			$cycles = $this->fetchCycles(
-				objectService: $objectService,
-				config: $config,
-				productSlug: $slug
-			);
+			$cycles = $this->fetchCycles(parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]);
 
-			$moduleVersions = $this->fetchModuleVersions(
-				objectService: $objectService,
-				moduleRegisterId: $moduleRegisterId,
-				versionSchemaId: $versionSchemaId,
-				moduleUuid: $moduleUuid
-			);
+			$moduleVersions = $this->fetchModuleVersions(parts: [
+				'objectService'    => $objectService,
+				'moduleRegisterId' => $moduleRegisterId,
+				'versionSchemaId'  => $versionSchemaId,
+				'moduleUuid'       => $moduleUuid,
+			]);
 
 			$result = $this->matcher->matchModuleVersions(
 				moduleVersions: $moduleVersions,
@@ -340,19 +336,18 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * match — matching must never cross into another product's cycles
 	 * (design.md Decision 2 mitigation).
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param array $config The EOL sync configuration.
-	 * @param string $productSlug The mapped module's `eolProductSlug`.
+	 * @param array $parts Keyed by objectService, config, productSlug: The OpenRegister object service; The EOL sync configuration; The
+	 *                     mapped module's `eolProductSlug`.
 	 *
 	 * @return array The matching `eol_cycle` rows (normalised arrays).
 	 */
-	private function fetchCycles(ObjectServiceInterface $objectService, array $config, string $productSlug): array {
+	private function fetchCycles(array $parts): array {
 		try {
-			$objectService->setRegister($config['register']);
-			$objectService->setSchema($config['cycleSchema']);
-			$rows = $objectService->findAll(
+			$parts['objectService']->setRegister($parts['config']['register']);
+			$parts['objectService']->setSchema($parts['config']['cycleSchema']);
+			$rows = $parts['objectService']->findAll(
 				config: [
-					'filters' => ['product' => $productSlug],
+					'filters' => ['product' => $parts['productSlug']],
 					'limit' => 500,
 				],
 				_rbac: false,
@@ -361,7 +356,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[EolSyncService] Failed to read eol_cycle rows for product — module skipped this run',
-				['product' => $productSlug, 'error' => $e->getMessage()]
+				['product' => $parts['productSlug'], 'error' => $e->getMessage()]
 			);
 			return [];
 		}
@@ -372,7 +367,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		$cycles = [];
 		foreach ($rows as $row) {
 			$data = $this->normalizeRow(row: $row);
-			if ((string)($data['product'] ?? '') === $productSlug) {
+			if ((string)($data['product'] ?? '') === $parts['productSlug']) {
 				$cycles[] = $data;
 			}
 		}
@@ -383,34 +378,27 @@ class EolSyncService implements EolSyncServiceInterface {
 	/**
 	 * Fetch the `moduleVersie` rows belonging to one module.
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param int $moduleRegisterId The (stackiq) module register id.
-	 * @param int $versionSchemaId The moduleVersie schema id.
-	 * @param string $moduleUuid The owning module's uuid.
+	 * @param array $parts Keyed by objectService, moduleRegisterId, versionSchemaId, moduleUuid: The OpenRegister object service; The
+	 *                     (stackiq) module register id; The moduleVersie schema id; The owning module's uuid.
 	 *
 	 * @return array The module's `moduleVersie` rows (normalised arrays).
 	 */
-	private function fetchModuleVersions(
-		ObjectServiceInterface $objectService,
-		int $moduleRegisterId,
-		int $versionSchemaId,
-		string $moduleUuid,
-	): array {
+	private function fetchModuleVersions(array $parts): array {
 		$query = [
 			'@self' => [
-				'schema' => $versionSchemaId,
-				'register' => $moduleRegisterId,
+				'schema' => $parts['versionSchemaId'],
+				'register' => $parts['moduleRegisterId'],
 			],
-			'module' => $moduleUuid,
+			'module' => $parts['moduleUuid'],
 			'_limit' => 200,
 		];
 
 		try {
-			$rows = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+			$rows = $parts['objectService']->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[EolSyncService] Failed to read moduleVersie rows for module — module skipped this run',
-				['module' => $moduleUuid, 'error' => $e->getMessage()]
+				['module' => $parts['moduleUuid'], 'error' => $e->getMessage()]
 			);
 			return [];
 		}

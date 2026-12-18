@@ -44,13 +44,13 @@ use RuntimeException;
  * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses \OCA\Stackiq\Service\Settings\AmefConfigReader
- * @uses \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @uses \OCA\Stackiq\Service\Settings\CatalogueRegisterIds
- * @uses \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
- * @uses \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
- * @uses \OCA\Stackiq\Service\Settings\LegacyConfiguredId
- * @uses \OCA\Stackiq\Service\Settings\OpenRegisterServices
+ * @uses   \OCA\Stackiq\Service\Settings\AmefConfigReader
+ * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
+ * @uses   \OCA\Stackiq\Service\Settings\CatalogueRegisterIds
+ * @uses   \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
+ * @uses   \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
+ * @uses   \OCA\Stackiq\Service\Settings\LegacyConfiguredId
+ * @uses   \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
 class CatalogueLocatorSchemaLookupTest extends TestCase {
 

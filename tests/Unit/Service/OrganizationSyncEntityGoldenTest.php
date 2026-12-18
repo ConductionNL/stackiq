@@ -952,7 +952,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		$stats            = ['entitiesCreated' => 0, 'entitiesUpdated' => 0, 'usersUpdated' => 0];
 		$method           = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
-		$method->invokeArgs($this->service(), [$this->entity(object: ['name' => 'Chosen', 'status' => 'Active'], uuid: 'o-1'), 'reg', 'contact-schema', &$stats]);
+		$method->invokeArgs($this->service(), [['organisationObject' => $this->entity(object: ['name' => 'Chosen', 'status' => 'Active'], uuid: 'o-1'), 'register' => 'reg', 'contactSchema' => 'contact-schema'], &$stats]);
 
 		self::assertSame(['o-1'], $stats['organisationIdConflicts'] ?? null);
 		self::assertSame([], $this->writes());
@@ -973,7 +973,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		$method      = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
 		// OpenRegister's getObject() puts the uuid first as 'id'.
-		$method->invokeArgs($this->service(), [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
+		$method->invokeArgs($this->service(), [['organisationObject' => $this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), 'register' => '6', 'contactSchema' => '45'], &$stats]);
 
 		self::assertArrayNotHasKey('organisationIdConflicts', $stats);
 		self::assertSame(0, $stats['entitiesUpdated'], 'the users did not change');
@@ -1028,7 +1028,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		(new \ReflectionProperty(OrganizationSyncService::class, 'container'))->setValue($service, $container);
 		$method = new \ReflectionMethod(OrganizationSyncService::class, 'processOrganisationObject');
 
-		$method->invokeArgs($service, [$this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), '6', '45', &$stats]);
+		$method->invokeArgs($service, [['organisationObject' => $this->entity(object: ['id' => 'o-1', 'name' => 'Gemeente Q', 'status' => 'Active'], uuid: 'o-1'), 'register' => '6', 'contactSchema' => '45'], &$stats]);
 
 		self::assertSame(1, $stats['entitiesUpdated']);
 		self::assertContains(['entity.setUsers', 'o-1', ['alice']], $this->trace);

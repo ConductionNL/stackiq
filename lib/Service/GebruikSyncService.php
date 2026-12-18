@@ -237,11 +237,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return null;
 		}
 
-		return $this->searchAmefElementsByIds(
-			ids: $referenceIds,
-			register: $target['register'],
-			schema: $target['schema']
-		);
+		return $this->searchAmefElementsByIds(parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]);
 	}//end searchReferencedAmefElements()
 
 	/**
@@ -436,23 +432,21 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * Since searchObjects may not support direct IDs array parameter,
 	 * this method implements multiple individual searches.
 	 *
-	 * @param array $ids Array of IDs to search for
-	 * @param string $register AMEF register ID
-	 * @param string $schema Element schema ID
+	 * @param array $parts Keyed by ids, register, schema: Array of IDs to search for; AMEF register ID; Element schema ID.
 	 *
 	 * @return array Array of found ObjectEntity objects.
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
-	private function searchAmefElementsByIds(array $ids, string $register, string $schema): array {
+	private function searchAmefElementsByIds(array $parts): array {
 		$foundElements = [];
 
-		foreach ($ids as $id) {
+		foreach ($parts['ids'] as $id) {
 			try {
 				// Try to search by ID.
 				$query = [
 					'@self' => [
-						'register' => (int)$register,
-						'schema' => (int)$schema,
+						'register' => (int)$parts['register'],
+						'schema' => (int)$parts['schema'],
 					],
 					'id' => $id,
 					// Looking up a single id — bound to a small safe ceiling.
@@ -479,7 +473,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			'AMEF elements search completed',
 			[
 				'app' => 'stackiq',
-				'searchedIds' => $ids,
+				'searchedIds' => $parts['ids'],
 				'foundElementsCount' => count($foundElements),
 			]
 		);

@@ -39,7 +39,7 @@ use RuntimeException;
  * Pins the status and configuration edges of the SBOM import.
  *
  * @covers \OCA\Stackiq\Service\SbomImportService
- * @uses \OCA\Stackiq\Service\SbomObjectStore
+ * @uses   \OCA\Stackiq\Service\SbomObjectStore
  */
 final class SbomImportServiceEdgesTest extends TestCase {
 
@@ -161,7 +161,7 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			self::call(
 				$this->service(objectService: $objects),
 				'replacePreviousComponentSet',
-				['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']
+				['parts' => ['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']]
 			)
 		);
 	}//end testACountShapedPreviousSearchDeletesNothing()

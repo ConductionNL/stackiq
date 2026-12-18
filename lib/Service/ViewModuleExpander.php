@@ -233,9 +233,7 @@ class ViewModuleExpander {
 			if ($parentNode !== null) {
 				// Create a new node for this module as child of the referentiecomponent.
 				$moduleNode = $this->createModuleNode(
-					module: $module,
-					parentNode: $parentNode,
-					referenceComponentId: $referenceComponentId
+					parts: ['module' => $module, 'parentNode' => $parentNode, 'referenceComponentId' => $referenceComponentId]
 				);
 				$expandedNodes[] = $moduleNode;
 
@@ -323,20 +321,19 @@ class ViewModuleExpander {
 	/**
 	 * Create a module node as child of a referentiecomponent node.
 	 *
-	 * @param array $module Module data.
-	 * @param array $parentNode Parent referentiecomponent node.
-	 * @param string $referenceComponentId Referentiecomponent identifier.
+	 * @param array $parts Keyed by module, parentNode, referenceComponentId: Module data; Parent referentiecomponent node;
+	 *                     Referentiecomponent identifier.
 	 *
 	 * @return array New module node.
 	 */
-	private function createModuleNode(array $module, array $parentNode, string $referenceComponentId): array {
-		$moduleId = $module['id'] ?? $module['identifier'] ?? uniqid('module_');
-		$moduleName = $module['name'] ?? 'Unnamed Module';
+	private function createModuleNode(array $parts): array {
+		$moduleId = $parts['module']['id'] ?? $parts['module']['identifier'] ?? uniqid('module_');
+		$moduleName = $parts['module']['name'] ?? 'Unnamed Module';
 
 		// Position the module node relative to parent (slightly offset).
-		$parentX = $parentNode['x'] ?? 0;
-		$parentY = $parentNode['y'] ?? 0;
-		$parentWidth = $parentNode['width'] ?? 100;
+		$parentX = $parts['parentNode']['x'] ?? 0;
+		$parentY = $parts['parentNode']['y'] ?? 0;
+		$parentWidth = $parts['parentNode']['width'] ?? 100;
 
 		return [
 			'modelNodeId' => $moduleId,
@@ -346,7 +343,7 @@ class ViewModuleExpander {
 			'y' => $parentY,
 			'width' => 150,
 			'height' => 50,
-			'parent' => $parentNode['viewNodeId'] ?? null,
+			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
 			'name' => $moduleName,
 			'type' => 'module',
 			// Light green for modules.
@@ -358,11 +355,11 @@ class ViewModuleExpander {
 				'style' => 'normal',
 				'color' => 'rgb(0, 0, 0)',
 			],
-			'description' => $module['description'] ?? $module['omschrijving'] ?? null,
+			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
 			'elementRef' => $moduleId,
 			'_isModuleExpansion' => true,
-			'_parentReferentieComponent' => $referenceComponentId,
-			'_moduleData' => $module,
+			'_parentReferentieComponent' => $parts['referenceComponentId'],
+			'_moduleData' => $parts['module'],
 		];
 	}//end createModuleNode()
 }//end class

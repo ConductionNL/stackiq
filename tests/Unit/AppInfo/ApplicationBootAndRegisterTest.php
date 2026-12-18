@@ -49,10 +49,10 @@ use Psr\Container\ContainerInterface;
  * @uses   \OCA\Stackiq\Controller\HealthController
  * @uses   \OCA\Stackiq\Service\ContractBindings
  * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
- * @uses \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
- * @uses \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @uses \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @uses \OCA\Stackiq\EventListener\ObjectGuardRegistrar
+ * @uses   \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
+ * @uses   \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
+ * @uses   \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
+ * @uses   \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
 final class ApplicationBootAndRegisterTest extends TestCase {
 

@@ -22,19 +22,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\BackgroundJob;
 
-use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
-use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
-use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
-use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use Override;
-use Psr\Log\LoggerInterface;
 
 /**
  * Background job for comprehensive organization and contact person synchronization
@@ -81,39 +73,15 @@ class OrganizationContactSyncJob extends TimedJob {
 	/**
 	 * Constructor for OrganizationContactSyncJob
 	 *
-	 * @param ITimeFactory $timeFactory The time factory for job scheduling
-	 * @param OrganizationSyncServiceInterface $orgSyncService The sync service
-	 * @param StackiqContactSyncServiceInterface $contactSync The Nextcloud-Contacts bridge
-	 * @param RegisterConfigReaderInterface $settingsService The settings service (register/schema id resolution)
-	 * @param CronjobSettingsInterface $cronjobSettings The cronjob settings (whether this job is switched on)
-	 * @param IAppManager $appManager The Nextcloud app manager
-	 * @param LoggerInterface $logger The logger
-	 * @param OrganisationProfileWriter|null $profiles Where an organisation's contactsUid lives once organisations
-	 *                                                 resolve to the shared organisation; null keeps it on the organisation.
+	 * @param ITimeFactory $timeFactory The time factory.
+	 * @param OrganizationContactSyncRun $sync The sync this job runs on its interval.
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	public function __construct(
-		ITimeFactory $timeFactory,
-		OrganizationSyncServiceInterface $orgSyncService,
-		StackiqContactSyncServiceInterface $contactSync,
-		RegisterConfigReaderInterface $settingsService,
-		CronjobSettingsInterface $cronjobSettings,
-		IAppManager $appManager,
-		LoggerInterface $logger,
-		?OrganisationProfileWriter $profiles = null,
-	) {
+	public function __construct(ITimeFactory $timeFactory, OrganizationContactSyncRun $sync) {
 		parent::__construct(time: $timeFactory);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
-		$this->sync = new OrganizationContactSyncRun(
-			orgSyncService: $orgSyncService,
-			contactSync: $contactSync,
-			settingsService: $settingsService,
-			cronjobSettings: $cronjobSettings,
-			appManager: $appManager,
-			logger: $logger,
-			links: new ContactsUidLink(profiles: $profiles)
-		);
+		$this->sync = $sync;
 	}//end __construct()
 
 	/**

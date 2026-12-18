@@ -39,6 +39,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ZipArchive;
+use OCA\Stackiq\Service\PortfolioReportDerivation;
 
 /**
  * The faceted catalogue export.
@@ -51,7 +52,7 @@ use ZipArchive;
 #[UsesClass(CatalogExportGate::class)]
 #[UsesClass(\OCA\Stackiq\Service\PortfolioReportService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
-#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
+#[UsesClass(PortfolioReportDerivation::class)]
 class CatalogExportServiceTest extends TestCase {
 
 	/**

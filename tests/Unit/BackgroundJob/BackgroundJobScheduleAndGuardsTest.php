@@ -25,6 +25,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\EolSyncJob;
 use OCA\Stackiq\BackgroundJob\FederationSyncJob;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
@@ -51,7 +53,7 @@ use RuntimeException;
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
-#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
+#[UsesClass(OrganizationContactSyncRun::class)]
 final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 
 	/**
@@ -151,13 +153,16 @@ final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 		$apps->method('getInstalledApps')->willReturn($installed);
 
 		return new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			$sync,
-			$contacts,
-			$settings,
-			$cronjobs,
-			$apps,
-			$this->logger(),
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $sync,
+				contactSync: $contacts,
+				settingsService: $settings,
+				cronjobSettings: $cronjobs,
+				appManager: $apps,
+				logger: $this->logger(),
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 	}//end organisationJob()
 

@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * Pins the module access check of the SBOM import.
  *
  * @covers \OCA\Stackiq\Service\SbomImportService
- * @uses \OCA\Stackiq\Service\SbomObjectStore
+ * @uses   \OCA\Stackiq\Service\SbomObjectStore
  */
 final class SbomImportModuleAccessTest extends TestCase {
 
