@@ -94,7 +94,7 @@ class EnvironmentReportControllerTest extends TestCase {
 
 		$service = ($service ?? $this->service());
 
-		return new EnvironmentReportController($request, $service, new EnvironmentReportIntake($service, new BackupReport($this->container, $this->appConfig()), $this->createMock(LoggerInterface::class)), $groups, $session);
+		return new EnvironmentReportController($request, new EnvironmentReportIntake($service, new BackupReport($this->container, $this->appConfig()), $this->createMock(LoggerInterface::class)), $groups, $session);
 	}//end controller()
 
 	private function intake(EnvironmentReportService $service): EnvironmentReportIntake {
@@ -145,7 +145,7 @@ class EnvironmentReportControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('Bearer nope');
 		$request->expects($this->never())->method('getParam');
-		$controller = new EnvironmentReportController($request, $this->service(), $this->intake($this->service()), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class));
+		$controller = new EnvironmentReportController($request, $this->intake($this->service()), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class));
 
 		$this->assertSame(401, $controller->report()->getStatus());
 	}//end testTheBodyIsNotReadBeforeTheToken()
