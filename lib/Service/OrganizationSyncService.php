@@ -834,9 +834,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function fullSyncObjects(FullSyncRun $run): array {
 		$organisationObjects = $this->getOrganisationObjectsByTimeWindow(
-			register: $run->register,
-			organizationSchema: $run->organizationSchema,
-			minutesBack: $run->minutesBack
+			parts: [
+				'register'           => $run->register,
+				'organizationSchema' => $run->organizationSchema,
+				'minutesBack'        => $run->minutesBack,
+			]
 		);
 		$this->logFullSyncObjects(run: $run, organisationObjects: $organisationObjects);
 		return $organisationObjects;
@@ -943,13 +945,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets organisatie objects filtered by time window
 	 *
-	 * @param string $register The register ID
-	 * @param string $organizationSchema The organization schema ID
-	 * @param int $minutesBack Number of minutes to look back (0 = all objects)
+	 * @param array{register: string, organizationSchema: string, minutesBack: int} $parts
+	 *        The register ID; The organization schema ID; Number of minutes to look back (0 = all objects).
 	 *
 	 * @return array Array of organisatie objects
 	 */
-	private function getOrganisationObjectsByTimeWindow(string $register, string $organizationSchema, int $minutesBack): array {
+	private function getOrganisationObjectsByTimeWindow(array $parts): array {
+		[
+			'register'           => $register,
+			'organizationSchema' => $organizationSchema,
+			'minutesBack'        => $minutesBack,
+		] = $parts;
 		try {
 			// Build base query for register and schema. A sync tick may
 			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
@@ -1069,9 +1075,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		// Step 2: Get all contact persons for this organisation.
 		$contactPersons = $this->getContactPersonsForOrganisation(
-			organisationId: $organisationId,
-			register: $register,
-			contactSchema: $contactSchema
+			parts: [
+				'organisationId' => $organisationId,
+				'register'       => $register,
+				'contactSchema'  => $contactSchema,
+			]
 		);
 		$this->logger->debug(
 			'OrganizationSyncService: Found contact persons',
@@ -1879,10 +1887,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function makeEntityOwner(object $organisationEntity, array $run): void {
 		$this->updateOrganisationObjectOwner(
-			organisationObject: $run['organisationObject'],
-			organisationEntity: $organisationEntity,
-			register: $run['register'],
-			organizationSchema: $run['organizationSchema']
+			parts: [
+				'organisationObject' => $run['organisationObject'],
+				'organisationEntity' => $organisationEntity,
+				'register'           => $run['register'],
+				'organizationSchema' => $run['organizationSchema'],
+			]
 		);
 	}//end makeEntityOwner()
 
@@ -1937,13 +1947,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Gets all contact persons for a specific organisation
 	 *
-	 * @param string $organisationId The organisation ID
-	 * @param string $register The register ID
-	 * @param string $contactSchema The contact schema ID
+	 * @param array{organisationId: string, register: string, contactSchema: string} $parts
+	 *        The organisation ID; The register ID; The contact schema ID.
 	 *
 	 * @return array Array of contact person objects
 	 */
-	private function getContactPersonsForOrganisation(string $organisationId, string $register, string $contactSchema): array {
+	private function getContactPersonsForOrganisation(array $parts): array {
+		[
+			'organisationId' => $organisationId,
+			'register'       => $register,
+			'contactSchema'  => $contactSchema,
+		] = $parts;
 		if (empty($contactSchema) === true) {
 			$this->logger->debug('OrganizationSyncService: No contact schema configured, skipping contact person lookup');
 			return [];
@@ -2388,9 +2402,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function configuredOrganisationObjects(array $voorzieningenConfig, int $minutesBack): array {
 		return $this->getOrganisationObjectsByTimeWindow(
-			register: $voorzieningenConfig['register'],
-			organizationSchema: $voorzieningenConfig['organisatie_schema'],
-			minutesBack: $minutesBack
+			parts: [
+				'register'           => $voorzieningenConfig['register'],
+				'organizationSchema' => $voorzieningenConfig['organisatie_schema'],
+				'minutesBack'        => $minutesBack,
+			]
 		);
 
 	}//end configuredOrganisationObjects()
@@ -2445,9 +2461,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function countContactPersonsOf(array $voorzieningenConfig, $orgObject): int {
 		$objectData = $orgObject->getObject();
 		$contactPersons = $this->getContactPersonsForOrganisation(
-			organisationId: ($objectData['id'] ?? $orgObject->getId()),
-			register: $voorzieningenConfig['register'],
-			contactSchema: $voorzieningenConfig['contactpersoon_schema']
+			parts: [
+				'organisationId' => ($objectData['id'] ?? $orgObject->getId()),
+				'register'       => $voorzieningenConfig['register'],
+				'contactSchema'  => $voorzieningenConfig['contactpersoon_schema'],
+			]
 		);
 		return count($contactPersons);
 
@@ -4501,19 +4519,18 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates the organisatie object's @self metadata to set owner to the organisation entity UUID
 	 *
-	 * @param object $organisationObject The organisatie object to update.
-	 * @param object $organisationEntity The organisation entity.
-	 * @param string $register The register ID.
-	 * @param string $organizationSchema The organization schema ID.
+	 * @param array{organisationObject: object, organisationEntity: object, register: string, organizationSchema: string} $parts
+	 *        The organisatie object to update; The organisation entity; The register ID; The organization schema ID.
 	 *
 	 * @return void
 	 */
-	private function updateOrganisationObjectOwner(
-		object $organisationObject,
-		object $organisationEntity,
-		string $register,
-		string $organizationSchema,
-	): void {
+	private function updateOrganisationObjectOwner(array $parts): void {
+		[
+			'organisationObject' => $organisationObject,
+			'organisationEntity' => $organisationEntity,
+			'register'           => $register,
+			'organizationSchema' => $organizationSchema,
+		] = $parts;
 		try {
 			$organisationId = $organisationObject->getUuid();
 			$organisationEntityUuid = $organisationEntity->getUuid();

@@ -146,7 +146,7 @@ class QueryLimitBoundingTest extends TestCase {
 
 		$method = new ReflectionMethod($service, 'getOrganisationObjectsByTimeWindow');
 		$method->setAccessible(true);
-		$method->invoke($service, '1', '3', 0);
+		$method->invoke($service, ['register' => '1', 'organizationSchema' => '3', 'minutesBack' => 0]);
 
 		$this->assertIsArray($capturedQuery);
 		$this->assertArrayHasKey('_limit', $capturedQuery);
