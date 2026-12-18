@@ -42,7 +42,7 @@ use Psr\Log\AbstractLogger;
  *
  * @covers \OCA\Stackiq\Service\MergeOrganisatieService
  * @covers \OCA\Stackiq\Service\MergeGroupMembership
- * @uses   \OCA\Stackiq\Service\Organisation\OwnershipMap
+ * @covers \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/specs/organisation-merge/spec.md
  */

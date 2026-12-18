@@ -42,7 +42,7 @@ use ReflectionMethod;
 /**
  * @covers \OCA\Stackiq\Repair\RenameDutchCatalogColumns
  * @covers \OCA\Stackiq\Repair\RenameDutchCatalogDecisions
- * @uses \OCA\Stackiq\Repair\RenameDutchShardTables
+ * @covers \OCA\Stackiq\Repair\RenameDutchShardTables
  */
 class RenameDutchCatalogColumnsTest extends TestCase {
 	/**

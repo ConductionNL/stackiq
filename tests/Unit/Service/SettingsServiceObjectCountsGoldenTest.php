@@ -46,7 +46,7 @@ use Psr\Log\AbstractLogger;
  * @uses \OCA\Stackiq\Service\Settings\CatalogueLocator
  * @uses   \OCA\Stackiq\Service\Settings\AmefConfigReader
  * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @uses   \OCA\Stackiq\Service\Settings\OpenRegisterServices
+ * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
 class SettingsServiceObjectCountsGoldenTest extends TestCase {
 

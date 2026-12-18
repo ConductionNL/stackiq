@@ -58,7 +58,7 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbReadFilter
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
+ * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
  * @uses   \OCA\Stackiq\Service\Cmdb\OpenRegisterInstance
  */
 class CmdbWorkbookReaderLogicTest extends TestCase {

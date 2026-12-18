@@ -39,7 +39,7 @@ use RuntimeException;
  * Pins the status and configuration edges of the SBOM import.
  *
  * @covers \OCA\Stackiq\Service\SbomImportService
- * @uses   \OCA\Stackiq\Service\SbomObjectStore
+ * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
 final class SbomImportServiceEdgesTest extends TestCase {
 
