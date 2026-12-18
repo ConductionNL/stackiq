@@ -88,6 +88,7 @@ use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\Environment\ProbeRunner;
 
 /**
  * The services whose constructor arguments are wired by hand, one method per
@@ -200,7 +201,37 @@ final class ServiceFactories {
 		$this->registerContractServices(context: $context);
 		$this->registerFederationServices(context: $context);
 		$this->registerEolServices(context: $context);
+		$this->registerProbeServices(context: $context);
 	}//end registerDomainServices()
+
+	/**
+	 * Register the uptime probe runner with a user agent that names the app
+	 * version, `Stackiq-Probe/<version>`, so a monitored site can tell the
+	 * probe from a visitor.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	private function registerProbeServices(IRegistrationContext $context): void {
+		$context->registerService(
+			ProbeRunner::class,
+			static function ($container) {
+				$version = (string) $container->get('OCP\App\IAppManager')->getAppVersion('stackiq');
+				return new ProbeRunner(
+					clientService: $container->get('OCP\Http\Client\IClientService'),
+					container: $container,
+					expectation: $container->get('OCA\Stackiq\Service\Environment\ProbeExpectation'),
+					guard: $container->get('OCA\Stackiq\Service\Environment\ProbeAddressGuard'),
+					check: $container->get('OCA\Stackiq\Service\Environment\ProbeCheck'),
+					logger: $container->get('Psr\Log\LoggerInterface'),
+					userAgent: rtrim('Stackiq-Probe/'.$version, '/'),
+				);
+			}
+		);
+	}//end registerProbeServices()
 
 	/**
 	 * Register the organisation, merge and contact person services.
