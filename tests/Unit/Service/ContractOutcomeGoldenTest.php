@@ -45,6 +45,7 @@ use Psr\Log\AbstractLogger;
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  * @uses   \OCA\Stackiq\Service\ContractRecordStore
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 #[UsesClass(ObjectSaver::class)]
 class ContractOutcomeGoldenTest extends TestCase {
