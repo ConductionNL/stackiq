@@ -91,4 +91,25 @@ class EnvironmentStaffGroupsTest extends TestCase {
 		);
 		$this->assertSame(7, $writes[0][1]);
 	}//end testSavingRewritesEveryEnvironmentSchemaAndKeepsOtherActions()
+
+	public function testStaffAreAdministratorsAndMembersOfAConfiguredGroup(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('["beheer","support"]');
+
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'root');
+		$groups->method('isInGroup')->willReturnCallback(static fn (string $uid, string $group): bool => $uid === 'sam' && $group === 'support');
+
+		$service = new EnvironmentStaffGroups(
+			appConfig: $config,
+			groupManager: $groups,
+			db: $this->createMock(IDBConnection::class),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertFalse($service->isStaff(uid: ''));
+		$this->assertTrue($service->isStaff(uid: 'root'));
+		$this->assertTrue($service->isStaff(uid: 'sam'));
+		$this->assertFalse($service->isStaff(uid: 'visitor'));
+	}//end testStaffAreAdministratorsAndMembersOfAConfiguredGroup()
 }//end class
