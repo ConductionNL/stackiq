@@ -269,8 +269,11 @@ test.describe('client environments', () => {
 		expect(res.ok(), await res.text()).toBe(true)
 
 		expect(
-			(await (await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)).json())
-				.status,
+			(
+				await (
+					await page.request.get(`${OBJECTS}/clientEnvironment/${id}`)
+				).json()
+			).status,
 		).toBe('retired')
 
 		await gotoAppRoute(page, `/omgevingen/${id}`)
