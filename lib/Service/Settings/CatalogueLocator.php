@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
-use OCA\OpenRegister\Service\ConfigLookup;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -45,31 +44,23 @@ use RuntimeException;
 class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 	/**
-	 * The unique identifier for the OpenRegister application
-	 *
-	 * @var string The ID of the OpenRegister app
-	 */
-	private const OPENREGISTER_APP_ID = 'openregister';
-
-	/**
-	 * The register OpenRegister serves the shared organisation projection from.
-	 */
-	private const SHARED_ORGANISATION_REGISTER = 'directory';
-
-
-	/**
 	 * Cache for schema IDs by object type to avoid repeated database queries
 	 *
 	 * @var array<string, int|null>
 	 */
 	private array $schemaIdCache = [];
 
-	/**
-	 * Cache for register IDs by object type to avoid repeated database queries
-	 *
-	 * @var array<string, int|null>
-	 */
-	private array $registerIdCache = [];
+	/** @var OpenRegisterServices|null The OpenRegister service accessors, built on first use. */
+	private ?OpenRegisterServices $openRegisterServices = null;
+
+	/** @var LegacyConfiguredId|null The generic config key reader, built on first use. */
+	private ?LegacyConfiguredId $legacyConfiguredId = null;
+
+	/** @var CatalogueConfigs|null The register configuration reader, built on first use. */
+	private ?CatalogueConfigs $configs = null;
+
+	/** @var CatalogueRegisterIds|null The register id resolver, built on first use. */
+	private ?CatalogueRegisterIds $registerIds = null;
 
 	/** @var ConfiguredSchemaIds|null The configured schema id reader, built on first use. */
 	private ?ConfiguredSchemaIds $configuredSchemaIds = null;
@@ -102,16 +93,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function isOpenRegisterInstalled(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool {
-		if ($this->appManager->isInstalled(appId: self::OPENREGISTER_APP_ID) === false) {
-			return false;
-		}
-
-		if ($minVersion === null) {
-			return true;
-		}
-
-		$currentVersion = $this->appManager->getAppVersion(self::OPENREGISTER_APP_ID);
-		return version_compare($currentVersion, $minVersion, '>=');
+		return $this->openRegister()->isInstalled(minVersion: $minVersion);
 	}//end isOpenRegisterInstalled()
 
 	/**
@@ -122,7 +104,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
 	public function isOpenRegisterEnabled(): bool {
-		return $this->appManager->isEnabledForUser(self::OPENREGISTER_APP_ID);
+		return $this->openRegister()->isEnabled();
 	}//end isOpenRegisterEnabled()
 
 	/**
@@ -134,25 +116,19 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getObjectService(): ?\OCA\OpenRegister\Contract\ObjectServiceInterface {
-		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		}
-
-		throw new RuntimeException('OpenRegister service is not available.');
+		return $this->openRegister()->objectService();
 	}//end getObjectService()
 
 	/**
 	 * Get the OpenRegister RegisterService.
 	 *
 	 * @return \OCA\OpenRegister\Service\RegisterService|null The RegisterService instance or null if not available.
+	 *
+	 * @throws \RuntimeException If the service is not available
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getRegisterService(): ?\OCA\OpenRegister\Service\RegisterService {
-		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\RegisterService');
-		}
-
-		throw new RuntimeException('OpenRegister RegisterService is not available.');
+		return $this->openRegister()->registerService();
 	}//end getRegisterService()
 
 	/**
@@ -164,44 +140,32 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getConfigurationService(): ?\OCA\OpenRegister\Service\ConfigurationService {
-		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
-		}
-
-		throw new RuntimeException('Configuration service is not available.');
+		return $this->openRegister()->configurationService();
 	}//end getConfigurationService()
 
 	/**
 	 * Attempts to retrieve the RegisterResolverService from the container.
 	 *
-	 * The resolver centralises `<context>_register` / `<context>_schema` / `<context>_property`
-	 * config-key reads so per-install admin overrides (and request-scoped caching + tenant
-	 * awareness) behave identically across consumer apps. Returns `null` when OpenRegister
-	 * is not installed, or when the OR version pre-dates the resolver class (graceful
-	 * fallback — callers must consult their existing `getValueString` path in that case).
+	 * Null when OpenRegister is not installed or pre-dates the resolver; callers
+	 * then fall back to their existing config path.
 	 *
 	 * @return \OCA\OpenRegister\Service\RegisterResolverService|null The resolver or null.
 	 *
 	 * @spec openspec/changes/softwarecatalog-adopt-or-abstractions/tasks.md#phase-2
 	 */
 	public function getRegisterResolverService(): ?\OCA\OpenRegister\Service\RegisterResolverService {
-		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === false) {
-			return null;
-		}
-
-		if (class_exists('\OCA\OpenRegister\Service\RegisterResolverService') === false) {
-			// OR is installed but pre-dates the resolver (shipped on OR development 2026-06-12,
-			// commit 50a6a0afc). Caller falls back to the legacy IAppConfig path.
-			return null;
-		}
-
-		try {
-			return $this->container->get('OCA\OpenRegister\Service\RegisterResolverService');
-		} catch (\Throwable $e) {
-			// Container resolution may fail in test contexts where OR services are not wired.
-			return null;
-		}
+		return $this->openRegister()->registerResolverService();
 	}//end getRegisterResolverService()
+
+	/**
+	 * The OpenRegister service accessors, built once per locator.
+	 *
+	 * @return OpenRegisterServices The accessors.
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function openRegister(): OpenRegisterServices {
+		return $this->openRegisterServices ??= new OpenRegisterServices(appManager: $this->appManager, container: $this->container);
+	}//end openRegister()
 
 	/**
 	 * Gets the configured schema ID for a specific object type
@@ -252,7 +216,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		// Fall back to generic configuration for backward compatibility (see legacyConfiguredId).
 		if ($result === null) {
-			$result = $this->legacyConfiguredId(configKey: "{$objectType}_schema");
+			$result = $this->legacyConfiguredId()->find(configKey: "{$objectType}_schema");
 		}
 
 		if ($objectType === 'organization') {
@@ -325,47 +289,16 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	}//end typeSchemaId()
 
 	/**
-	 * The id stored under a generic `<type>_schema` / `<type>_register` key, or null.
+	 * The generic `<type>_schema` / `<type>_register` reader, built once per locator.
 	 *
-	 * Prefers the OR RegisterResolverService when available so per-install admin
-	 * overrides go through the same resolution pipeline used by every other
-	 * Conduction app (request-scoped caching + tenant-aware). Falls back to the
-	 * bare IAppConfig read when OR is absent, the resolver pre-dates W21-B, or
-	 * it answers nothing.
-	 *
-	 * @param string $configKey The app-config key.
-	 *
-	 * @return int|null The id, or null when the key is empty or absent.
+	 * @return LegacyConfiguredId The reader.
 	 * @spec   openspec/changes/softwarecatalog-adopt-or-abstractions/tasks.md#phase-2
 	 */
-	private function legacyConfiguredId(string $configKey): ?int {
-		$resolver = $this->getRegisterResolverService();
-		$configuredId = '';
-
-		if ($resolver !== null) {
-			try {
-				$configuredId = $resolver->lookupId(
-					lookup: new ConfigLookup(
-						appId: AppIdentity::APP_ID,
-						configKey: $configKey,
-						default: '',
-					)
-				);
-			} catch (\Throwable $e) {
-				// MissingConfigException or transient resolver failure — fall through to legacy read.
-				$configuredId = '';
-			}
-		}
-
-		if ($configuredId === '') {
-			$configuredId = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
-		}
-
-		if (empty($configuredId) === false) {
-			return (int)$configuredId;
-		}
-
-		return null;
+	private function legacyConfiguredId(): LegacyConfiguredId {
+		return $this->legacyConfiguredId ??= new LegacyConfiguredId(
+			config: $this->config,
+			resolver: fn (): mixed => $this->getRegisterResolverService()
+		);
 	}//end legacyConfiguredId()
 
 	/**
@@ -430,95 +363,8 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 */
 	#[Override]
 	public function getRegisterIdForObjectType(string $objectType): ?int {
-		// Check cache first for performance optimization.
-		if (array_key_exists($objectType, $this->registerIdCache) === true) {
-			$cachedValue = $this->registerIdCache[$objectType];
-			$this->logger->debug(
-				'SettingsService: Register ID retrieved from cache',
-				[
-					'objectType' => $objectType,
-					'cachedValue' => $cachedValue,
-					'fromCache' => true,
-				]
-			);
-			return $cachedValue;
-		}
-
-		$result = $this->sharedOrganisationRegisterIdFor(objectType: $objectType);
-		if ($result === null) {
-			$result = $this->catalogueRegisterIdFor(objectType: $objectType);
-		}
-
-		// Cache the result (even if null) to avoid repeated lookups.
-		$this->registerIdCache[$objectType] = $result;
-
-		$this->logger->debug(
-			'SettingsService: Register ID looked up and cached',
-			[
-				'objectType' => $objectType,
-				'result' => $result,
-				'fromCache' => false,
-			]
-		);
-
-		return $result;
+		return $this->registerIds()->forObjectType(objectType: $objectType);
 	}//end getRegisterIdForObjectType()
-
-	/**
-	 * The register serving the shared organisation projection, for an organisation on it; null otherwise.
-	 *
-	 * The register follows the schema. When the organisation lookup resolves to
-	 * OpenRegister's shared projection, the organisation lives in the register
-	 * that serves the projection, not in this app's: pairing this app's register
-	 * with the projection's schema finds nothing, so every reader of an
-	 * organisation (its type for the role groups, Access review) came back empty.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return int|null The register id, or null for any other type or a local organisation schema.
-	 *
-	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function sharedOrganisationRegisterIdFor(string $objectType): ?int {
-		if ($objectType !== 'organization') {
-			return null;
-		}
-
-		return $this->sharedOrganisationRegisterId();
-	}//end sharedOrganisationRegisterIdFor()
-
-	/**
-	 * The catalogue register an object type is configured in, or null.
-	 *
-	 * The AMEF register for organisations when AMEF also names the organisation
-	 * schema, then the voorzieningen register, then the legacy per-type key.
-	 * Register and schema must come from the same config: an install writes the
-	 * AMEF register with an empty organization_schema, so the schema falls back to
-	 * the voorzieningen one, and pairing it with the AMEF register found no
-	 * organisation at all (merge answered source-not-found). This is the register this app's own catalogue
-	 * objects live in, whatever the organisation schema resolves to: the
-	 * voorzieningen register falls back to it, and must never land on the
-	 * register that serves the shared organisation projection.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return int|null The register id, or null when none is configured.
-	 *
-	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function catalogueRegisterIdFor(string $objectType): ?int {
-		$amefConfig = [];
-		if ($objectType === 'organization') {
-			$amefConfig = $this->getAmefConfig();
-		}
-
-		if (empty($amefConfig['register']) === false && empty($amefConfig['organization_schema']) === false) {
-			return (int)$amefConfig['register'];
-		}
-
-		// Then the voorzieningen register, then the legacy per-object-type key (see legacyConfiguredId).
-		return ($this->voorzieningenRegisterId(objectType: $objectType) ?? $this->legacyConfiguredId(configKey: "{$objectType}_register"));
-	}//end catalogueRegisterIdFor()
 
 	/**
 	 * The register and schema the organisation pages read, once organisations are the shared organisation.
@@ -528,76 +374,24 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function sharedOrganisationSource(): ?array {
-		$registerId = $this->sharedOrganisationRegisterId();
-		$schemaId   = $this->getSchemaIdForObjectType(objectType: 'organization');
-		if ($registerId === null || $schemaId === null) {
-			return null;
-		}
-
-		return ['register' => $registerId, 'schema' => $schemaId];
+		return $this->registerIds()->sharedOrganisationSource();
 	}//end sharedOrganisationSource()
 
 	/**
-	 * The register serving OpenRegister's shared organisation projection, when organisations resolve to it.
+	 * The register ids of the object types, built once per locator.
 	 *
-	 * @return int|null The register id, or null when the organisation schema is a local one or the register cannot be resolved.
-	 *
-	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function sharedOrganisationRegisterId(): ?int {
-		$sharedSchemaId = $this->sharedOrganisation()->schemaId();
-		if ($sharedSchemaId === null || $this->getSchemaIdForObjectType(objectType: 'organization') !== $sharedSchemaId) {
-			return null;
-		}
-
-		try {
-			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
-			$register = $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
-		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation register is unavailable',
-				['error' => $e->getMessage()]
-			);
-			return null;
-		}
-
-		return (int)$register->getId();
-	}//end sharedOrganisationRegisterId()
-
-	/**
-	 * The voorzieningen register id for a catalog object type, or null.
-	 *
-	 * All catalog schemas (organisatie, contactpersoon, module, gebruik, contract,
-	 * koppeling, beoordeeling, suite, kwetsbaarheid, sector, …) live in the one
-	 * voorzieningen register, but this lookup previously mapped it only for
-	 * organisatie/contactpersoon — so a caller resolving e.g. `beoordeeling`
-	 * got null and the feature read as "not configured" (ratings submit,
-	 * aggregate and moderation were all dead this way). Mirror the schema-side
-	 * key map: any type with a `<type>_schema` in the voorzieningen config
-	 * belongs to the voorzieningen register.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return int|null The register id, or null when the type is not a catalog type or no register is set.
+	 * @return CatalogueRegisterIds The register id resolver.
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
-	private function voorzieningenRegisterId(string $objectType): ?int {
-		$voorzieningenConfig = $this->getVoorzieningenConfig();
-		$isVoorzieningenType = in_array($objectType, ['organization', 'contactPerson', 'contact'], true);
-		if ($isVoorzieningenType === false) {
-			$isVoorzieningenType = isset($voorzieningenConfig[$this->voorzieningenSchemaKey(objectType: $objectType)]);
-		}
-
-		if ($isVoorzieningenType === false) {
-			return null;
-		}
-
-		if (isset($voorzieningenConfig['register']) === true && empty($voorzieningenConfig['register']) === false) {
-			return (int)$voorzieningenConfig['register'];
-		}
-
-		return null;
-	}//end voorzieningenRegisterId()
+	private function registerIds(): CatalogueRegisterIds {
+		return $this->registerIds ??= new CatalogueRegisterIds(
+			locator: $this,
+			sharedOrganisation: $this->sharedOrganisation(),
+			container: $this->container,
+			logger: $this->logger,
+			legacyConfiguredId: fn (string $configKey): ?int => $this->legacyConfiguredId()->find(configKey: $configKey)
+		);
+	}//end registerIds()
 
 	/**
 	 * Clear cached schema and register IDs
@@ -613,12 +407,12 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			'SettingsService: Clearing configuration cache',
 			[
 				'cached_schema_ids' => count($this->schemaIdCache),
-				'cached_register_ids' => count($this->registerIdCache),
+				'cached_register_ids' => ($this->registerIds?->cachedCount() ?? 0),
 			]
 		);
 
 		$this->schemaIdCache = [];
-		$this->registerIdCache = [];
+		$this->registerIds?->clear();
 
 		$this->logger->info('SettingsService: Configuration cache cleared');
 	}//end clearConfigurationCache()
@@ -631,8 +425,8 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getVoorzieningenRegisterId(): ?int {
-		return (new VoorzieningenRegisterLookup(config: $this->config, logger: $this->logger))->find(
-			organizationRegister: fn (): ?int => $this->catalogueRegisterIdFor(objectType: 'organization')
+		return $this->configs()->voorzieningenRegisterId(
+			organizationRegister: fn (): ?int => $this->registerIds()->catalogueRegisterIdFor(objectType: 'organization')
 		);
 	}//end getVoorzieningenRegisterId()
 
@@ -643,33 +437,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getVoorzieningenConfig(): array {
-		$config = $this->config->getValueString(AppIdentity::APP_ID, 'voorzieningen_config', '{}');
-		$decoded = json_decode($config, true);
-
-		// Backward compatibility: build minimal structure from legacy scalar keys.
-		if (is_array($decoded) === false) {
-			$decoded = [
-				'register' => $this->config->getValueString(
-					AppIdentity::APP_ID,
-					'voorzieningen_register',
-					''
-				),
-				'organisatie_schema' => $this->config->getValueString(
-					AppIdentity::APP_ID,
-					'voorzieningen_organisatie_schema',
-					''
-				),
-				'contactpersoon_schema' => $this->config->getValueString(
-					AppIdentity::APP_ID,
-					'voorzieningen_contactpersoon_schema',
-					''
-				),
-			];
-		}
-
-		// Normalize to the new, clean structure: no *_source or *_register keys,.
-		// include all known schema keys, and accept legacy 'voorzieningen_*_schema' fallbacks.
-		return (new VoorzieningenConfigNormalizer())->normalize(input: $decoded);
+		return $this->configs()->getVoorzieningenConfig();
 	}//end getVoorzieningenConfig()
 
 	/**
@@ -681,13 +449,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function setVoorzieningenConfig(array $config): void {
-		// Clear cache since voorzieningen config affects schema and register IDs.
-		$this->clearConfigurationCache();
-
-		// Persist only normalized structure.
-		$normalized = (new VoorzieningenConfigNormalizer())->normalize(input: $config);
-		$jsonConfig = json_encode($normalized, JSON_PRETTY_PRINT);
-		$this->config->setValueString(AppIdentity::APP_ID, 'voorzieningen_config', $jsonConfig);
+		$this->configs()->setVoorzieningenConfig(config: $config);
 	}//end setVoorzieningenConfig()
 
 	/**
@@ -697,7 +459,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getAmefConfig(): array {
-		return (new AmefConfigReader(config: $this->config, container: $this->container, logger: $this->logger))->read();
+		return $this->configs()->getAmefConfig();
 	}//end getAmefConfig()
 
 	/**
@@ -709,18 +471,21 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function setAmefConfig(array $config): void {
-		$jsonConfig = json_encode($config, JSON_PRETTY_PRINT);
-		$this->config->setValueString(AppIdentity::APP_ID, 'amef_config', $jsonConfig);
-
-		// Clear configuration cache when AMEF config is updated.
-		$this->clearConfigurationCache();
-
-		$this->logger->debug(
-			'SettingsService: AMEF configuration updated and cache cleared',
-			[
-				'config_keys' => array_keys($config),
-				'cache_cleared' => true,
-			]
-		);
+		$this->configs()->setAmefConfig(config: $config);
 	}//end setAmefConfig()
+
+	/**
+	 * The stored register configurations, built once per locator.
+	 *
+	 * @return CatalogueConfigs The configuration reader and writer.
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function configs(): CatalogueConfigs {
+		return $this->configs ??= new CatalogueConfigs(
+			config: $this->config,
+			container: $this->container,
+			logger: $this->logger,
+			clearCache: fn () => $this->clearConfigurationCache()
+		);
+	}//end configs()
 }//end class
