@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/ConductionNL/stackiq/releases"><img src="https://img.shields.io/github/v/release/ConductionNL/stackiq" alt="Latest release"></a>
   <a href="https://github.com/ConductionNL/stackiq/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-EUPL--1.2-blue" alt="License"></a>
-  <a href="https://github.com/ConductionNL/stackiq/actions/workflows/code-quality.yml"><img src="https://github.com/ConductionNL/stackiq/actions/workflows/code-quality.yml/badge.svg" alt="Code quality"></a>
+  <a href="https://github.com/ConductionNL/stackiq/actions/workflows/ci.yml"><img src="https://github.com/ConductionNL/stackiq/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://stackiq.conduction.nl"><img src="https://img.shields.io/badge/docs-stackiq.conduction.nl-green" alt="Documentation"></a>
 </p>
 
