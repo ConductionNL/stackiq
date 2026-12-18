@@ -32,7 +32,6 @@ use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use ReflectionClass;
 use RuntimeException;
 
 /**
@@ -59,63 +58,6 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 
 	/**
-	 * Object type => key in the AMEF JSON config holding its schema id.
-	 *
-	 * Note relation vs relationship. Property definitions are root-level AMEF
-	 * objects. The 'property' mapping was removed: properties are never
-	 * root-level AMEF objects, only nested within other elements.
-	 *
-	 * @var array<string, string>
-	 */
-	private const AMEF_SCHEMA_KEYS = [
-		'model' => 'model_schema',
-		'element' => 'element_schema',
-		'relationship' => 'relation_schema',
-		'view' => 'view_schema',
-		'property_definition' => 'property_definition_schema',
-		'organization' => 'organization_schema',
-	];
-
-	/**
-	 * Object type => key in the voorzieningen config holding its schema id.
-	 *
-	 * Every catalog object type stored in the voorzieningen register must
-	 * be mapped here, or getSchemaIdForObjectType() returns null for it
-	 * even though its `<type>_schema` id is present in the config — which
-	 * silently killed the ratings feature (`beoordeeling` was unmapped, so
-	 * ReviewService/ReviewAggregateService read "not configured" forever).
-	 * The object type on the LEFT is the schema slug and moves with it.
-	 * The config KEY on the right is a stored app-config key and does NOT:
-	 * renaming it is a data migration across roughly forty sites in this
-	 * class alone, including differently-prefixed families
-	 * (`voorzieningen_contactpersoon_schema`) and compound keys
-	 * (`koppeling_gebruik_schema`). Renaming a subset would resolve some
-	 * types and silently leave others reporting "not configured", which is
-	 * how the ratings feature died once already. Tracked as its own change.
-	 *
-	 * @var array<string, string>
-	 */
-	private const VOORZIENINGEN_SCHEMA_KEYS = [
-		'module' => 'module_schema',
-		'compliancy' => 'compliancy_schema',
-		'moduleVersion' => 'moduleVersie_schema',
-		'sbomComponent' => 'sbomComponent_schema',
-		'software-review' => 'beoordeeling_schema',
-		'catalogService' => 'dienst_schema',
-		'usage' => 'gebruik_schema',
-		'catalogContract' => 'contract_schema',
-		'connection' => 'koppeling_schema',
-		'suite' => 'suite_schema',
-		'vulnerability' => 'kwetsbaarheid_schema',
-		'sector' => 'sector_schema',
-		// Planned maintenance on a product (lifecycle-maintenance-and-supplier-roadmap).
-		'maintenanceWindow' => 'maintenanceWindow_schema',
-		// Owner confirmation rounds (landscape-owner-attestation).
-		'attestationRound' => 'attestationRound_schema',
-		'attestationRequest' => 'attestationRequest_schema',
-	];
-
-	/**
 	 * Cache for schema IDs by object type to avoid repeated database queries
 	 *
 	 * @var array<string, int|null>
@@ -128,6 +70,9 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @var array<string, int|null>
 	 */
 	private array $registerIdCache = [];
+
+	/** @var ConfiguredSchemaIds|null The configured schema id reader, built on first use. */
+	private ?ConfiguredSchemaIds $configuredSchemaIds = null;
 
 	/** @var SharedOrganisationSchema|null The shared organisation helper, built on first use. */
 	private ?SharedOrganisationSchema $sharedOrganisation = null;
@@ -295,10 +240,10 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 		);
 
 		// First try register-specific configuration: the AMEF JSON config.
-		$result = $this->amefJsonSchemaId(objectType: $objectType);
+		$result = $this->configuredSchemaIds()->fromAmef(objectType: $objectType);
 
 		if ($result === null) {
-			$result = $this->voorzieningenSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
+			$result = $this->configuredSchemaIds()->fromVoorzieningen(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
 		}
 
 		if ($result === null) {
@@ -329,9 +274,19 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function organisationRetired(): bool {
-		$amefSchemaId = $this->amefJsonSchemaId(objectType: 'organization');
+		$amefSchemaId = $this->configuredSchemaIds()->fromAmef(objectType: 'organization');
 		return $this->sharedOrganisation()->retired(amefSchemaId: $amefSchemaId, voorzieningenConfig: $this->getVoorzieningenConfig());
 	}//end organisationRetired()
+
+	/**
+	 * The schema ids the AMEF and voorzieningen configurations hold.
+	 *
+	 * @return ConfiguredSchemaIds The reader, built once per locator.
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function configuredSchemaIds(): ConfiguredSchemaIds {
+		return $this->configuredSchemaIds ??= new ConfiguredSchemaIds(config: $this->config, logger: $this->logger);
+	}//end configuredSchemaIds()
 
 	/**
 	 * The shared organisation projection and the retirement of the local schema.
@@ -368,72 +323,6 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return null;
 	}//end typeSchemaId()
-
-	/**
-	 * The schema id the AMEF JSON config holds for an object type, or null.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return int|null The schema id, or null when the AMEF config has none.
-	 * @spec   openspec/specs/settings-service/spec.md
-	 */
-	private function amefJsonSchemaId(string $objectType): ?int {
-		$amefConfig = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
-		if (empty($amefConfig) === true || $amefConfig === '{}') {
-			return null;
-		}
-
-		$decodedAmefConfig = json_decode($amefConfig, true);
-		if (is_array($decodedAmefConfig) === false) {
-			return null;
-		}
-
-		$amefKey = self::AMEF_SCHEMA_KEYS[$objectType] ?? null;
-		if (isset($decodedAmefConfig[$amefKey]) === false) {
-			return null;
-		}
-
-		$schemaId = $decodedAmefConfig[$amefKey];
-		if (empty($schemaId) === true) {
-			return null;
-		}
-
-		$result = (int)$schemaId;
-		$this->logger->debug(
-			'SettingsService: Found schema ID in AMEF JSON config',
-			[
-				'objectType' => $objectType,
-				'amefKey' => $amefKey,
-				'schemaId' => $result,
-			]
-		);
-
-		return $result;
-	}//end amefJsonSchemaId()
-
-	/**
-	 * The schema id the voorzieningen config holds for a catalog object type, or null.
-	 *
-	 * Only object types in VOORZIENINGEN_SCHEMA_KEYS are read here.
-	 *
-	 * @param string               $objectType          The object type.
-	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen config.
-	 *
-	 * @return int|null The schema id, or null when the type is unmapped or its key is absent or empty.
-	 * @spec   openspec/specs/settings-service/spec.md
-	 */
-	private function voorzieningenSchemaId(string $objectType, array $voorzieningenConfig): ?int {
-		if (isset(self::VOORZIENINGEN_SCHEMA_KEYS[$objectType]) === false) {
-			return null;
-		}
-
-		$voorzieningenKey = self::VOORZIENINGEN_SCHEMA_KEYS[$objectType];
-		if (empty($voorzieningenConfig[$voorzieningenKey]) === true) {
-			return null;
-		}
-
-		return (int)$voorzieningenConfig[$voorzieningenKey];
-	}//end voorzieningenSchemaId()
 
 	/**
 	 * The id stored under a generic `<type>_schema` / `<type>_register` key, or null.
@@ -742,107 +631,10 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function getVoorzieningenRegisterId(): ?int {
-		$startTime = microtime(true);
-
-		$this->logger->debug(
-			'SettingsService: Starting voorzieningen register ID lookup',
-			[
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
+		return (new VoorzieningenRegisterLookup(config: $this->config, logger: $this->logger))->find(
+			organizationRegister: fn (): ?int => $this->catalogueRegisterIdFor(objectType: 'organization')
 		);
-
-		// Try voorzieningen-specific configuration first, then contactpersoon as fallback.
-		foreach (['organisatie', 'contactpersoon'] as $kind) {
-			$result = $this->voorzieningenConfiguredRegister(kind: $kind, startTime: $startTime);
-			if ($result !== null) {
-				return $result;
-			}
-		}
-
-		// Fall back to organization register for backward compatibility.
-		$this->logger->debug(
-			'SettingsService: Checking organization register for backward compatibility',
-			[
-				'configKey' => 'organization_register',
-			]
-		);
-
-		// The catalogue register, never the one serving the shared organisation projection.
-		$result = $this->catalogueRegisterIdFor(objectType: 'organization');
-
-		if ($result !== null) {
-			return $this->foundRegister(found: 'organization register for backward compatibility', registerId: $result, startTime: $startTime);
-		}
-
-		$this->logger->warning(
-			'SettingsService: No register ID found for voorzieningen',
-			[
-				'checkedConfigurations' => [
-					'voorzieningen_organisatie_register' => true,
-					'voorzieningen_contactpersoon_register' => true,
-					'organization_register' => true,
-				],
-				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
-			]
-		);
-
-		return null;
 	}//end getVoorzieningenRegisterId()
-
-	/**
-	 * The register configured under voorzieningen_<kind>_register, or null when it is empty.
-	 *
-	 * @param string $kind      'organisatie' or 'contactpersoon'.
-	 * @param float  $startTime When the lookup started, for the logged lookup time.
-	 *
-	 * @return int|null
-	 */
-	private function voorzieningenConfiguredRegister(string $kind, float $startTime): ?int {
-		$configKey = 'voorzieningen_'.$kind.'_register';
-		$this->logger->debug(
-			'SettingsService: Checking voorzieningen '.$kind.' register',
-			[
-				'configKey' => $configKey,
-			]
-		);
-
-		$registerId = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
-
-		$this->logger->debug(
-			'SettingsService: Voorzieningen '.$kind.' register result',
-			[
-				'configKey' => $configKey,
-				'rawValue' => $registerId,
-				'isEmpty' => empty($registerId) === true,
-			]
-		);
-
-		if (empty($registerId) === true) {
-			return null;
-		}
-
-		return $this->foundRegister(found: 'voorzieningen '.$kind.' register', registerId: (int)$registerId, startTime: $startTime);
-	}//end voorzieningenConfiguredRegister()
-
-	/**
-	 * Log a register the voorzieningen lookup found, with the lookup time, and return it.
-	 *
-	 * @param string $found      What was found, after "Found " in the log message.
-	 * @param int    $registerId The register id.
-	 * @param float  $startTime  When the lookup started.
-	 *
-	 * @return int The register id.
-	 */
-	private function foundRegister(string $found, int $registerId, float $startTime): int {
-		$this->logger->info(
-			'SettingsService: Found '.$found,
-			[
-				'registerId' => $registerId,
-				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
-			]
-		);
-		return $registerId;
-	}//end foundRegister()
 
 	/**
 	 * Get Voorzieningen configuration as JSON object
@@ -901,75 +693,11 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	/**
 	 * Gets AMEF configuration using ArchiMateService to avoid code duplication
 	 *
-	 * This method delegates to ArchiMateService's getAmefConfig method
-	 * to ensure consistency and avoid code duplication.
-	 *
 	 * @return array The AMEF configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function getAmefConfig(): array {
-		try {
-			// Get ArchiMateService from container to avoid circular dependency.
-			$archiMateService = $this->container->get(\OCA\Stackiq\Service\ArchiMateService::class);
-
-			// Use reflection to access the private getAmefConfig method.
-			// setAccessible() is unnecessary on PHP 8.1+ — private methods are
-			// already invokable via reflection without it.
-			$reflection = new ReflectionClass($archiMateService);
-			$method = $reflection->getMethod('getAmefConfig');
-
-			return $method->invoke($archiMateService);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to get AMEF config from ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			// Fallback to direct config access if ArchiMateService is not available.
-			$config = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
-			$decoded = json_decode($config, true);
-
-			if (is_array($decoded) === false) {
-				// Fallback to individual config values for backward compatibility.
-				$decoded = [
-					'register_id' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_register_id',
-						''
-					),
-					'organizations_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_organizations_schema',
-						''
-					),
-					'elements_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_elements_schema',
-						''
-					),
-					'relationships_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_relationships_schema',
-						''
-					),
-					'views_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_views_schema',
-						''
-					),
-					'models_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_models_schema',
-						''
-					),
-				];
-			}//end if
-
-			return $decoded;
-		}//end try
+		return (new AmefConfigReader(config: $this->config, container: $this->container, logger: $this->logger))->read();
 	}//end getAmefConfig()
 
 	/**
