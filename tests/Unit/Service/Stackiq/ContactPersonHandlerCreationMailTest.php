@@ -47,7 +47,7 @@ use OCA\Stackiq\Portal\PortalSignIn;
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  * @uses \OCA\Stackiq\Service\RoleGroupMap
- * @uses   \OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators
+ * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators
  */
 class ContactPersonHandlerCreationMailTest extends TestCase {
 

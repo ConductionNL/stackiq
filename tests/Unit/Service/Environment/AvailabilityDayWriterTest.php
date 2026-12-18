@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * Tests that a closed probe day is written once per environment and date, and stale days are closed.
  *
  * @covers \OCA\Stackiq\Service\Environment\AvailabilityDayWriter
- * @uses   \OCA\Stackiq\Service\Environment\AvailabilityRollup
+ * @covers \OCA\Stackiq\Service\Environment\AvailabilityRollup
  */
 class AvailabilityDayWriterTest extends TestCase {
 

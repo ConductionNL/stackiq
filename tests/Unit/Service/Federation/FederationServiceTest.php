@@ -45,7 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @covers \OCA\Stackiq\Service\Federation\FederationService
  * @uses   \OCA\Stackiq\Service\Federation\FederationConfig
- * @uses   \OCA\Stackiq\Service\Federation\FederationMerger
+ * @covers \OCA\Stackiq\Service\Federation\FederationMerger
  * @uses   \OCA\Stackiq\Service\Federation\FederationPlanRun
  * @uses   \OCA\Stackiq\Service\ObjectDataBag
  *

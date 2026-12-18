@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\EventListener\EnvironmentIncidentListener
  * @covers \OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener
- * @uses   \OCA\Stackiq\Service\Environment\IncidentTransition
+ * @covers \OCA\Stackiq\Service\Environment\IncidentTransition
  */
 class EnvironmentCheckAndWindowListenersTest extends TestCase {
 
