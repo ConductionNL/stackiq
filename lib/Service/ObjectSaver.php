@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 
 /**
  * Saves an object into a register/schema, creating it or updating the given uuid.
@@ -43,6 +44,7 @@ final class ObjectSaver {
 	 * @param string|null $uuid The uuid of the object to update, null to create.
 	 * @param bool|null $rbac Whether RBAC applies; null keeps the service default.
 	 * @param bool|null $multitenancy Whether multitenancy applies; null keeps the service default.
+	 * @param bool|null $validation Whether the object is validated against its schema; null keeps the service default.
 	 *
 	 * @return mixed The saved object as the object service returns it.
 	 *
@@ -56,12 +58,17 @@ final class ObjectSaver {
 		?string $uuid=null,
 		?bool $rbac=null,
 		?bool $multitenancy=null,
+		?bool $validation=null,
 	): mixed {
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$arguments = [
 			'object'  => $object,
 			'options' => new ObjectSaveOptions(target: $target, uuid: $uuid),
 		];
+
+		if ($validation !== null) {
+			$arguments['options'] = new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(validation: $validation));
+		}
 
 		if ($rbac !== null) {
 			$arguments['_rbac'] = $rbac;
