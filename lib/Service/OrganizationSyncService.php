@@ -874,9 +874,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function syncOrganisationObject(FullSyncRun $run, object $organisationObject): void {
 		try {
 			$this->processOrganisationObject(
-				organisationObject: $organisationObject,
-				register: $run->register,
-				contactSchema: $run->contactSchema,
+				parts: [
+					'organisationObject' => $organisationObject,
+					'register'           => $run->register,
+					'contactSchema'      => $run->contactSchema,
+				],
 				stats: $run->stats
 			);
 			$run->stats['organizationsProcessed']++;
@@ -1037,21 +1039,20 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Processes a single organisatie object
 	 *
-	 * @param object $organisationObject The organisatie object to process
-	 * @param string $register The register ID
-	 * @param string $contactSchema The contact schema ID
+	 * @param array $parts Keyed by organisationObject, register, contactSchema: The organisatie object to process; The register ID; The
+	 *                     contact schema ID.
 	 * @param array $stats Statistics array (passed by reference)
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function processOrganisationObject(
-		object $organisationObject,
-		string $register,
-		string $contactSchema,
-		array &$stats,
-	): void {
+	private function processOrganisationObject(array $parts, array &$stats): void {
+		[
+			'organisationObject' => $organisationObject,
+			'register'           => $register,
+			'contactSchema'      => $contactSchema,
+		] = $parts;
 		$objectData = $organisationObject->getObject();
 		$organisationId = ($objectData['id'] ?? $organisationObject->getId());
 
@@ -1099,7 +1100,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}
 
 		// Step 4: Update organisation entity with all usernames.
-		$this->updateOrganisationEntityUsers(organisationEntity: $organisationEntity, usernames: $usernames, stats: $stats);
+		$this->updateOrganisationEntityUsers(parts: ['organisationEntity' => $organisationEntity, 'usernames' => $usernames], stats: $stats);
 
 	}//end processOrganisatieObject()
 
@@ -2180,13 +2181,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Updates organisation entity with all usernames
 	 *
-	 * @param object $organisationEntity The organisation entity
-	 * @param array $usernames Array of usernames to add
+	 * @param array $parts Keyed by organisationEntity, usernames: The organisation entity; Array of usernames to add.
 	 * @param array $stats Statistics array (passed by reference)
 	 *
 	 * @return void
 	 */
-	private function updateOrganisationEntityUsers(object $organisationEntity, array $usernames, array &$stats): void {
+	private function updateOrganisationEntityUsers(array $parts, array &$stats): void {
+		[
+			'organisationEntity' => $organisationEntity,
+			'usernames'          => $usernames,
+		] = $parts;
 		try {
 			$organisationUuid = $organisationEntity->getUuid();
 			// OpenRegister is not on the analysis path, so the getUsers() call has no
@@ -2685,7 +2689,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					]
 				);
 
-				$this->processNestedContactPersons(organizationObject: $organizationObject, organisationEntity: $organisationEntity, stats: $stats);
+				$this->processNestedContactPersons(
+					parts: ['organizationObject' => $organizationObject, 'organisationEntity' => $organisationEntity],
+					stats: $stats
+				);
 
 				// Step 2: Find and process related contactpersonen objects (separate objects, not nested).
 				$this->logger->info(
@@ -2751,13 +2758,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * passed no contact person check; one that names an existing account outside the
 	 * organisation is skipped.
 	 *
-	 * @param \OCA\OpenRegister\Db\ObjectEntity $organizationObject The organization object.
-	 * @param object $organisationEntity The OpenRegister organisation of the organisatie.
+	 * @param array $parts Keyed by organizationObject, organisationEntity: The organization object; The OpenRegister organisation of the
+	 *                     organisatie.
 	 * @param array $stats The statistics array to update.
 	 *
 	 * @return void
 	 */
-	private function processNestedContactPersons($organizationObject, object $organisationEntity, array &$stats): void {
+	private function processNestedContactPersons(array $parts, array &$stats): void {
+		[
+			'organizationObject' => $organizationObject,
+			'organisationEntity' => $organisationEntity,
+		] = $parts;
 		try {
 			$objectData = $organizationObject->getObject();
 			$organizationUuid = $organizationObject->getUuid();
