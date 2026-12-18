@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use Closure;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Log\LoggerInterface;
 
@@ -48,14 +47,12 @@ class ViewEnricher {
 	 *
 	 * @param LoggerInterface               $logger              The logger.
 	 * @param RegisterConfigReaderInterface $settingsService     Settings service for the register configuration.
-	 * @param Closure                       $objectService       Gives OpenRegister's object service or null: fn (): ?ObjectServiceInterface.
-	 * @param Closure                       $currentOrganisation Gives the current organisation uuid or null: fn (): ?string.
+	 * @param ViewOpenRegisterAccess        $access              Gives OpenRegister's object service and the current organisation.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
-		private readonly Closure $objectService,
-		private readonly Closure $currentOrganisation,
+		private readonly ViewOpenRegisterAccess $access,
 	) {
 	}//end __construct()
 
@@ -493,8 +490,7 @@ class ViewEnricher {
 			logger: $this->logger,
 			settingsService: $this->settingsService,
 			expander: $this->moduleExpander(),
-			objectService: $this->objectService,
-			currentOrganisation: $this->currentOrganisation
+			access: $this->access
 		);
 	}//end gebruikLoader()
 
@@ -507,8 +503,7 @@ class ViewEnricher {
 		return $this->elementSources ??= new ViewElementSources(
 			logger: $this->logger,
 			settingsService: $this->settingsService,
-			objectService: $this->objectService,
-			currentOrganisation: $this->currentOrganisation
+			access: $this->access
 		);
 	}//end elementSources()
 }//end class

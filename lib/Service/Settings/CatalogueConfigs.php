@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
-use Closure;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -42,28 +41,28 @@ class CatalogueConfigs {
 	 * @param IAppConfig         $config     The app config holding the register configuration.
 	 * @param ContainerInterface $container  Resolves ArchiMateService for the AMEF configuration.
 	 * @param LoggerInterface    $logger     The logger.
-	 * @param Closure            $clearCache Forgets the cached schema and register ids: fn (): void.
+	 * @param CatalogueLocator   $locator    Forgets the cached schema and register ids after a write.
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
-		private readonly Closure $clearCache,
+		private readonly CatalogueLocator $locator,
 	) {
 	}//end __construct()
 
 	/**
 	 * Gets the configured register ID for the voorzieningen register
 	 *
-	 * @param Closure $organizationRegister Gives the catalogue's organization register id, or null.
+	 * @param callable $organizationRegister Gives the catalogue's organization register id, or null: fn (): ?int.
 	 *
 	 * @return int|null The register ID or null if not configured
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	public function voorzieningenRegisterId(Closure $organizationRegister): ?int {
+	public function voorzieningenRegisterId(callable $organizationRegister): ?int {
 		return (new VoorzieningenRegisterLookup(config: $this->config, logger: $this->logger))->find(
-			organizationRegister: $organizationRegister
+			organizationRegister: fn (): ?int => $organizationRegister()
 		);
 	}//end voorzieningenRegisterId()
 
@@ -113,7 +112,7 @@ class CatalogueConfigs {
 	 */
 	public function setVoorzieningenConfig(array $config): void {
 		// Clear cache since voorzieningen config affects schema and register IDs.
-		($this->clearCache)();
+		$this->locator->clearConfigurationCache();
 
 		// Persist only normalized structure.
 		$normalized = (new VoorzieningenConfigNormalizer())->normalize(input: $config);
@@ -144,7 +143,7 @@ class CatalogueConfigs {
 		$this->config->setValueString(AppIdentity::APP_ID, 'amef_config', $jsonConfig);
 
 		// Clear configuration cache when AMEF config is updated.
-		($this->clearCache)();
+		$this->locator->clearConfigurationCache();
 
 		$this->logger->debug(
 			'SettingsService: AMEF configuration updated and cache cleared',

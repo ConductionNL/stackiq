@@ -42,15 +42,13 @@ class ViewGebruikLoader {
 	 * @param LoggerInterface               $logger              The logger.
 	 * @param RegisterConfigReaderInterface $settingsService     Settings service for the register configuration.
 	 * @param ViewModuleExpander            $expander            Adds the modules to the gebruik.
-	 * @param Closure                       $objectService       Gives OpenRegister's object service or null: fn (): ?ObjectServiceInterface.
-	 * @param Closure                       $currentOrganisation Gives the current organisation uuid or null: fn (): ?string.
+	 * @param ViewOpenRegisterAccess        $access              Gives OpenRegister's object service and the current organisation.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
 		private readonly ViewModuleExpander $expander,
-		private readonly Closure $objectService,
-		private readonly Closure $currentOrganisation,
+		private readonly ViewOpenRegisterAccess $access,
 	) {
 	}//end __construct()
 
@@ -87,12 +85,12 @@ class ViewGebruikLoader {
 	 * @return array Gebruik data indexed by elementRef.
 	 */
 	private function loadOwnedGebruik(): array {
-		$objectService = ($this->objectService)();
+		$objectService = $this->access->objectService();
 		if ($objectService === null) {
 			return [];
 		}
 
-		$currentOrg = ($this->currentOrganisation)();
+		$currentOrg = $this->access->currentOrganisation();
 
 		// Use voorzieningen config for the correct gebruik register and schema.
 		$target = $this->gebruikTarget(missingConfigWarning: 'Voorzieningen register or gebruik schema not configured');
@@ -161,19 +159,30 @@ class ViewGebruikLoader {
 	 * @return array Gebruik data indexed by elementRef.
 	 */
 	private function searchOwnedGebruik(ObjectServiceInterface $objectService, array $query): array {
-		try {
-			return $this->readOwnedGebruik(objectService: $objectService, query: $query);
-		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'Failed to get regular gebruik',
-				context: [
-					'schema_id' => $query['@self']['schema'],
-					'error' => $e->getMessage(),
-				]
-			);
-			return [];
-		}//end try
+		return $this->guardedRead(
+			read: fn (): array => $this->readOwnedGebruik(objectService: $objectService, query: $query),
+			schemaId: $query['@self']['schema'],
+			failure: 'Failed to get regular gebruik'
+		);
 	}//end searchOwnedGebruik()
+
+	/**
+	 * Run a gebruik read; a failed read is logged and yields none.
+	 *
+	 * @param Closure $read     The read: fn (): array.
+	 * @param mixed   $schemaId The schema id the read searches, for the log.
+	 * @param string  $failure  The log message of a failed read.
+	 *
+	 * @return array The read's result, or an empty array when it failed.
+	 */
+	private function guardedRead(Closure $read, mixed $schemaId, string $failure): array {
+		try {
+			return $read();
+		} catch (\Exception $e) {
+			$this->logger->warning(message: $failure, context: ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
+			return [];
+		}
+	}//end guardedRead()
 
 	/**
 	 * Read the owned gebruik and group it by elementRef.
@@ -319,7 +328,7 @@ class ViewGebruikLoader {
 	 * @return array Deelnames gebruik data indexed by elementRef.
 	 */
 	private function loadDeelnamesGebruik(): array {
-		$objectService = ($this->objectService)();
+		$objectService = $this->access->objectService();
 		if ($objectService === null) {
 			return [];
 		}
@@ -341,7 +350,7 @@ class ViewGebruikLoader {
 	 * @return array|null The query, or null without an organisation or a configured register and schema.
 	 */
 	private function deelnamesGebruikQuery(): ?array {
-		$currentOrg = ($this->currentOrganisation)();
+		$currentOrg = $this->access->currentOrganisation();
 		if ($currentOrg === null) {
 			return null;
 		}
@@ -365,18 +374,11 @@ class ViewGebruikLoader {
 	 * @return array Deelnames gebruik data indexed by elementRef.
 	 */
 	private function searchDeelnamesGebruik(ObjectServiceInterface $objectService, array $query): array {
-		try {
-			return $this->readDeelnamesGebruik(objectService: $objectService, query: $query);
-		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'Failed to get deelnames gebruik data; view will render without deelnames',
-				context: [
-					'schema_id' => $query['@self']['schema'],
-					'error' => $e->getMessage(),
-				]
-			);
-			return [];
-		}//end try
+		return $this->guardedRead(
+			read: fn (): array => $this->readDeelnamesGebruik(objectService: $objectService, query: $query),
+			schemaId: $query['@self']['schema'],
+			failure: 'Failed to get deelnames gebruik data; view will render without deelnames'
+		);
 	}//end searchDeelnamesGebruik()
 
 	/**

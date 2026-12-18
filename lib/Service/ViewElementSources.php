@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use Closure;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Log\LoggerInterface;
@@ -40,14 +39,12 @@ class ViewElementSources {
 	 *
 	 * @param LoggerInterface               $logger              The logger.
 	 * @param RegisterConfigReaderInterface $settingsService     Settings service for the register configuration.
-	 * @param Closure                       $objectService       Gives OpenRegister's object service or null: fn (): ?ObjectServiceInterface.
-	 * @param Closure                       $currentOrganisation Gives the current organisation uuid or null: fn (): ?string.
+	 * @param ViewOpenRegisterAccess        $access              Gives OpenRegister's object service and the current organisation.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
-		private readonly Closure $objectService,
-		private readonly Closure $currentOrganisation,
+		private readonly ViewOpenRegisterAccess $access,
 	) {
 	}//end __construct()
 
@@ -85,7 +82,7 @@ class ViewElementSources {
 	 * @return array Products data indexed by elementRef.
 	 */
 	private function loadProductsData(): array {
-		$objectService = ($this->objectService)();
+		$objectService = $this->access->objectService();
 		if ($objectService === null) {
 			return [];
 		}
@@ -98,7 +95,7 @@ class ViewElementSources {
 
 		$query = $this->withOrganisation(
 			query: ['@self' => $target, '_limit' => 500],
-			currentOrg: ($this->currentOrganisation)()
+			currentOrg: $this->access->currentOrganisation()
 		);
 		return $this->indexProducts(objectService: $objectService, query: $query);
 	}//end loadProductsData()
@@ -240,13 +237,13 @@ class ViewElementSources {
 	 * @return array Modules data indexed by elementRef.
 	 */
 	private function loadModulesData(): array {
-		$objectService = ($this->objectService)();
+		$objectService = $this->access->objectService();
 		if ($objectService === null) {
 			return [];
 		}
 
 		// Get current organisation for filtering.
-		$currentOrg = ($this->currentOrganisation)();
+		$currentOrg = $this->access->currentOrganisation();
 
 		// Get configuration for modules register/schema.
 		$amefConfig = $this->settingsService->getAmefConfig();

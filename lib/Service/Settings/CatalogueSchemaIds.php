@@ -55,16 +55,16 @@ class CatalogueSchemaIds {
 	/**
 	 * Constructor.
 	 *
-	 * @param CatalogueLocator   $locator   Gives the voorzieningen configuration and the OpenRegister services.
 	 * @param IAppConfig         $config    The app config holding the register configuration.
-	 * @param ContainerInterface $container Resolves OpenRegister's SchemaMapper.
 	 * @param LoggerInterface    $logger    The logger.
+	 * @param CatalogueLocator   $locator   Gives the voorzieningen configuration and the OpenRegister services.
+	 * @param ContainerInterface $container Resolves OpenRegister's SchemaMapper.
 	 */
 	public function __construct(
-		private readonly CatalogueLocator $locator,
 		private readonly IAppConfig $config,
-		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
+		private readonly CatalogueLocator $locator,
+		private readonly ContainerInterface $container,
 	) {
 	}//end __construct()
 

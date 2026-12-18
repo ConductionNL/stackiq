@@ -240,10 +240,9 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 	private function registerIds(): CatalogueRegisterIds {
 		return $this->registerIds ??= new CatalogueRegisterIds(
 			locator: $this,
-			sharedOrganisation: $this->schemaIds()->sharedOrganisation(),
+			schemaIds: $this->schemaIds(),
 			container: $this->container,
-			logger: $this->logger,
-			legacyConfiguredId: fn (string $configKey): ?int => $this->schemaIds()->legacyConfiguredId()->find(configKey: $configKey)
+			logger: $this->logger
 		);
 	}//end registerIds()
 
@@ -339,7 +338,7 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			config: $this->config,
 			container: $this->container,
 			logger: $this->logger,
-			clearCache: fn () => $this->clearConfigurationCache()
+			locator: $this
 		);
 	}//end configs()
 }//end class

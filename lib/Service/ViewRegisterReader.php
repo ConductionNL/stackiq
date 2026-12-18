@@ -27,10 +27,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCP\App\IAppManager;
 use OCP\ICache;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -49,19 +46,15 @@ class ViewRegisterReader {
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppManager                   $appManager      Tells whether OpenRegister is installed.
-	 * @param ContainerInterface            $container       Resolves OpenRegister's object service.
+	 * @param ViewOpenRegisterAccess        $access          The object service, the organisation and the user id.
 	 * @param LoggerInterface               $logger          The logger.
 	 * @param RegisterConfigReaderInterface $settingsService Settings service for the register configuration.
-	 * @param IUserSession                  $userSession     The current user, for the organisation and the cache key.
 	 * @param ICache                        $viewsCache      Distributed cache for the views responses.
 	 */
 	public function __construct(
-		private readonly IAppManager $appManager,
-		private readonly ContainerInterface $container,
+		private readonly ViewOpenRegisterAccess $access,
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
-		private readonly IUserSession $userSession,
 		private readonly ICache $viewsCache,
 	) {
 	}//end __construct()
@@ -213,12 +206,7 @@ class ViewRegisterReader {
 	 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-006-drawn-views-shall-stay-inside-the-organisation-that-drew-them
 	 */
 	private function getViewsCacheKey(): string {
-		$userId = '';
-		$user = $this->userSession->getUser();
-		if ($user !== null) {
-			$userId = $user->getUID();
-		}
-
+		$userId = $this->access->userId();
 		$organisation = $this->currentOrganisation() ?? '';
 
 		return 'views_list_'.hash(algo: 'sha256', data: $userId."\n".$organisation);
@@ -234,19 +222,10 @@ class ViewRegisterReader {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function view(string $viewId): ?array {
-		$objectService = $this->objectService();
-		if ($objectService === null) {
-			throw new RuntimeException(message: 'OpenRegister ObjectService not available');
-		}
-
-		// Get AMEF configuration for view schema.
-		$amefConfig = $this->settingsService->getAmefConfig();
-		$registerId = $amefConfig['register_id'] ?? $amefConfig['register'] ?? null;
-		$viewSchemaId = $amefConfig['view_schema'] ?? null;
-
-		if ($registerId === null || $viewSchemaId === null) {
-			throw new RuntimeException(message: 'AMEF configuration not found for views');
-		}
+		$objectService = $this->requireObjectService();
+		$target = $this->viewTarget();
+		$registerId = $target['register'];
+		$viewSchemaId = $target['schema'];
 
 		try {
 			// Get specific view object by ID, with OpenRegister's RBAC and
@@ -292,35 +271,43 @@ class ViewRegisterReader {
 	}//end view()
 
 	/**
-	 * Get current active organisation UUID for filtering.
+	 * A stored view, but only when it was imported: a drawn view reads as missing.
 	 *
-	 * Uses the OpenRegister OrganisationService to retrieve the active organisation.
+	 * @param string $viewId The view identifier.
+	 *
+	 * @return array|null The imported view, or null when it is missing or drawn.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	public function importedView(string $viewId): ?array {
+		$view = $this->view(viewId: $viewId);
+		if ($view === null || (new ViewOrigin())->isImported(object: $view) === false) {
+			return null;
+		}
+
+		return $view;
+	}//end importedView()
+
+	/**
+	 * The object service, organisation and user id resolver the reader uses.
+	 *
+	 * @return ViewOpenRegisterAccess The resolver.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	public function access(): ViewOpenRegisterAccess {
+		return $this->access;
+	}//end access()
+
+	/**
+	 * Get current active organisation UUID for filtering.
 	 *
 	 * @return string|null Current organisation UUID or null if not available.
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function currentOrganisation(): ?string {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return null;
-		}
-
-		try {
-			$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
-			$activeOrg = $organisationService->getActiveOrganisation();
-			if ($activeOrg !== null) {
-				return $activeOrg->getUuid();
-			}
-
-			return null;
-		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'Failed to get current organisation from OpenRegister',
-				context: ['error' => $e->getMessage()]
-			);
-			return null;
-		}
+		return $this->access->currentOrganisation();
 	}//end currentOrganisation()
 
 	/**
@@ -331,26 +318,6 @@ class ViewRegisterReader {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function objectService(): ?ObjectServiceInterface {
-		if ($this->appManager->isInstalled('openregister') === false) {
-			return null;
-		}
-
-		try {
-			// Ask for the CONTRACT, not the concrete class. This method
-			// declares `?ObjectServiceInterface`, and resolving the concrete
-			// ObjectService returns something that only satisfies it by
-			// coincidence — under test it is a double of the concrete class,
-			// which does not implement the interface, so the declared return
-			// type rejected it.
-			return $this->container->get(ObjectServiceInterface::class);
-		} catch (\Exception $e) {
-			$this->logger->warning(
-				'Failed to get ObjectService',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
-			return null;
-		}
+		return $this->access->objectService();
 	}//end objectService()
 }//end class

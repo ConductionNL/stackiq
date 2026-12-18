@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
-use Closure;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -51,18 +50,16 @@ class CatalogueRegisterIds {
 	/**
 	 * Constructor.
 	 *
-	 * @param CatalogueLocator        $locator            Gives the schema ids, the configurations and the schema key map.
-	 * @param SharedOrganisationSchema $sharedOrganisation The shared organisation projection.
-	 * @param ContainerInterface      $container          Resolves OpenRegister's RegisterMapper.
-	 * @param LoggerInterface         $logger             The logger.
-	 * @param Closure                 $legacyConfiguredId Reads the generic `<type>_register` key: fn (string $configKey): ?int.
+	 * @param CatalogueLocator   $locator   Gives the schema ids, the configurations and the schema key map.
+	 * @param CatalogueSchemaIds $schemaIds Gives the shared organisation projection and the generic `<type>_register` key reader.
+	 * @param ContainerInterface $container Resolves OpenRegister's RegisterMapper.
+	 * @param LoggerInterface    $logger    The logger.
 	 */
 	public function __construct(
 		private readonly CatalogueLocator $locator,
-		private readonly SharedOrganisationSchema $sharedOrganisation,
+		private readonly CatalogueSchemaIds $schemaIds,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
-		private readonly Closure $legacyConfiguredId,
 	) {
 	}//end __construct()
 
@@ -183,7 +180,8 @@ class CatalogueRegisterIds {
 		}
 
 		// Then the voorzieningen register, then the legacy per-object-type key (see legacyConfiguredId).
-		return ($this->voorzieningenRegisterId(objectType: $objectType) ?? ($this->legacyConfiguredId)("{$objectType}_register"));
+		$legacy = $this->schemaIds->legacyConfiguredId();
+		return ($this->voorzieningenRegisterId(objectType: $objectType) ?? $legacy->find(configKey: "{$objectType}_register"));
 	}//end catalogueRegisterIdFor()
 
 	/**
@@ -211,7 +209,7 @@ class CatalogueRegisterIds {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function sharedOrganisationRegisterId(): ?int {
-		$sharedSchemaId = $this->sharedOrganisation->schemaId();
+		$sharedSchemaId = $this->schemaIds->sharedOrganisation()->schemaId();
 		if ($sharedSchemaId === null || $this->locator->getSchemaIdForObjectType(objectType: 'organization') !== $sharedSchemaId) {
 			return null;
 		}

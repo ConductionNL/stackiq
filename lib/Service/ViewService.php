@@ -91,12 +91,16 @@ class ViewService implements ViewServiceInterface {
 		IUserSession $userSession,
 		ICacheFactory $cacheFactory,
 	) {
-		$this->reader = new ViewRegisterReader(
+		$access = new ViewOpenRegisterAccess(
 			appManager: $appManager,
 			container: $container,
+			userSession: $userSession,
+			logger: $logger
+		);
+		$this->reader = new ViewRegisterReader(
+			access: $access,
 			logger: $logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
 			viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
 		);
 	}//end __construct()
@@ -217,9 +221,9 @@ class ViewService implements ViewServiceInterface {
 	 */
 	private function viewResponse(string $viewId, array $options): array {
 		// Get specific view from OpenRegister.
-		$view = $this->reader->view(viewId: $viewId);
 		// A drawn view answers as a missing one, so a uuid does not reveal that it exists.
-		if ($view === null || (new ViewOrigin())->isImported(object: $view) === false) {
+		$view = $this->reader->importedView(viewId: $viewId);
+		if ($view === null) {
 			return [
 				'success' => false,
 				'error' => "View with ID '$viewId' not found",
@@ -293,8 +297,7 @@ class ViewService implements ViewServiceInterface {
 		return $this->enricher ??= new ViewEnricher(
 			logger: $this->logger,
 			settingsService: $this->settingsService,
-			objectService: fn () => $this->reader->objectService(),
-			currentOrganisation: fn () => $this->reader->currentOrganisation()
+			access: $this->reader->access()
 		);
 	}//end enricher()
 }//end class
