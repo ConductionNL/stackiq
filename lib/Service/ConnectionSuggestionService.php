@@ -183,7 +183,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		// provision always does), so the more specific reason wins the dedupe.
 		$suggestions = [];
 		$candidates = array_merge(
-			$this->carryOverSuggestions(usage: $usage, module: $module, others: $others),
+			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
 			$this->landscapeSuggestions(module: $module, others: $others)
 		);
 		foreach ($candidates as $suggestion) {
@@ -281,15 +281,18 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * application at another version, or an application whose planned
 	 * replacement is this one, offered as drafts from the successor.
 	 *
-	 * @param array<string, mixed>       $usage  The usage.
-	 * @param string                     $module The usage's application.
-	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 * @param array $parts Keyed by usage, module, others: The usage; The usage's application; The organisation's other usages.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
-	private function carryOverSuggestions(array $usage, string $module, array $others): array {
+	private function carryOverSuggestions(array $parts): array {
+		[
+			'usage'  => $usage,
+			'module' => $module,
+			'others' => $others,
+		] = $parts;
 		$version = RelationRefs::ref(value: ($usage['moduleVersion'] ?? null));
 		$suggestions = [];
 		foreach ($others as $other) {

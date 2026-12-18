@@ -110,7 +110,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 				return;
 			}
 
-			$this->updateModuleRegisteredBy(moduleObject: $moduleObject, registeredBy: $registeredBy, orgType: $orgType);
+			$this->updateModuleRegisteredBy(parts: ['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ModuleRegistrationService: Failed to set registeredBy',
@@ -236,13 +236,17 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	/**
 	 * Persist registeredBy on the module object if not already correct.
 	 *
-	 * @param object $moduleObject The module entity to update
-	 * @param string $registeredBy The resolved registeredBy value
-	 * @param string $orgType The originating organisation type
+	 * @param array $parts Keyed by moduleObject, registeredBy, orgType: The module entity to update; The resolved registeredBy value;
+	 *                     The originating organisation type.
 	 *
 	 * @return void
 	 */
-	private function updateModuleRegisteredBy(object $moduleObject, string $registeredBy, string $orgType): void {
+	private function updateModuleRegisteredBy(array $parts): void {
+		[
+			'moduleObject' => $moduleObject,
+			'registeredBy' => $registeredBy,
+			'orgType'      => $orgType,
+		] = $parts;
 		$moduleId = $moduleObject->getId();
 		$moduleData = $moduleObject->getObject();
 		$currentValue = $moduleData['registeredBy'] ?? null;

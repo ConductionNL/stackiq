@@ -80,7 +80,7 @@ class RoleGrantSeeder {
 		$result = ['written' => 0, 'unchanged' => 0, 'withoutContactPerson' => 0, 'failed' => 0, 'seeded' => false];
 
 		foreach ($this->rolesPerMember() as $member) {
-			$outcome = $this->seedMember(user: $member['user'], roles: $member['roles'], target: $target);
+			$outcome = $this->seedMember(parts: ['user' => $member['user'], 'roles' => $member['roles'], 'target' => $target]);
 			$result[$outcome]++;
 		}
 
@@ -121,13 +121,17 @@ class RoleGrantSeeder {
 	/**
 	 * Write the missing roles onto one member's contact person.
 	 *
-	 * @param IUser                                                          $user   The member.
-	 * @param list<string>                                                   $roles  The roles of the role groups they are in.
-	 * @param array{register: int, schema: int, objectService: ObjectServiceInterface} $target The contact person register.
+	 * @param array $parts Keyed by user, roles, target: The member; The roles of the role groups they are in; The contact person
+	 *                     register.
 	 *
 	 * @return string `written`, `unchanged`, `withoutContactPerson` or `failed`.
 	 */
-	private function seedMember(IUser $user, array $roles, array $target): string {
+	private function seedMember(array $parts): string {
+		[
+			'user'   => $user,
+			'roles'  => $roles,
+			'target' => $target,
+		] = $parts;
 		try {
 			$contactPerson = $this->findContactPerson(user: $user, target: $target);
 			if ($contactPerson === null) {

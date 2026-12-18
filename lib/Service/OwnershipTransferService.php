@@ -94,7 +94,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$items = [];
 		$moving = [];
 		foreach ($objects as $object) {
-			$item = $this->planItem(object: $object, source: $source, targetKnown: $targetKnown);
+			$item = $this->planItem(parts: ['object' => $object, 'source' => $source, 'targetKnown' => $targetKnown]);
 			$items[] = $item;
 			if ($item['action'] === 'move') {
 				$moving[$item['schema'] . ':' . $item['id']] = $item;
@@ -185,13 +185,17 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	/**
 	 * One chosen entry, planned.
 	 *
-	 * @param mixed  $object      The chosen entry
-	 * @param string $source      The source organisation
-	 * @param bool   $targetKnown Whether the target organisation exists and differs from the source
+	 * @param array $parts Keyed by object, source, targetKnown: The chosen entry; The source organisation; Whether the target
+	 *                     organisation exists and differs from the source.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function planItem(mixed $object, string $source, bool $targetKnown): array {
+	private function planItem(array $parts): array {
+		[
+			'object'      => $object,
+			'source'      => $source,
+			'targetKnown' => $targetKnown,
+		] = $parts;
 		if (is_array($object) === false) {
 			$object = [];
 		}

@@ -962,7 +962,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				return new JSONResponse(['success' => false, 'message' => 'User not found'], 404);
 			}
 
-			$this->syncUserCatalogGroups(user: $user, username: $username, requestedGroups: $groups);
+			$this->syncUserCatalogGroups(parts: ['user' => $user, 'username' => $username, 'requestedGroups' => $groups]);
 
 			return new JSONResponse(
 				['success' => true, 'message' => 'User groups updated successfully', 'groups' => $this->resolveCatalogGroupNames(user: $user)]
@@ -1087,15 +1087,19 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	/**
 	 * Sync a user's software-catalog group memberships to the requested list.
 	 *
-	 * @param \OCP\IUser $user The Nextcloud user object.
-	 * @param string $username The username (for logging).
-	 * @param string[] $requestedGroups The desired software-catalog group IDs.
+	 * @param array $parts Keyed by user, username, requestedGroups: The Nextcloud user object; The username (for logging); The desired
+	 *                     software-catalog group IDs.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
-	private function syncUserCatalogGroups(\OCP\IUser $user, string $username, array $requestedGroups): void {
+	private function syncUserCatalogGroups(array $parts): void {
+		[
+			'user'            => $user,
+			'username'        => $username,
+			'requestedGroups' => $requestedGroups,
+		] = $parts;
 		$allowedGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
 		$validGroups = array_intersect($requestedGroups, $allowedGroups);
 		$currentGroups = $this->groupManager->getUserGroups($user);
