@@ -94,9 +94,9 @@ class QueryLimitBoundingTest extends TestCase {
 		);
 
 		$reflection = new ReflectionClass(ViewService::class);
-		$method = $reflection->getMethod('getViewsFromRegister');
-		$method->setAccessible(true);
-		$method->invoke($service);
+		$property = $reflection->getProperty('reader');
+		$property->setAccessible(true);
+		$property->getValue($service)->allViews();
 
 		$this->assertIsArray($capturedQuery);
 		$this->assertArrayHasKey('_limit', $capturedQuery);
