@@ -198,10 +198,11 @@ class ViewServiceReadGoldenTest extends TestCase {
 	 * @return mixed The list, or the Throwable it raised.
 	 */
 	private function readList(): mixed {
-		$target = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'getViewsFromRegister');
-		$target->setAccessible(accessible: true);
+		$property = (new ReflectionClass(objectOrClass: ViewService::class))->getProperty(name: 'reader');
+		$property->setAccessible(accessible: true);
+		$service = $this->service();
 		try {
-			return $target->invoke($this->service());
+			return $property->getValue($service)->allViews();
 		} catch (\Throwable $e) {
 			return get_class($e) . ': ' . $e->getMessage();
 		}
