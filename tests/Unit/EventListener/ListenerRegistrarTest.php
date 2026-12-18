@@ -29,38 +29,34 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\AnonymousRegistrationListener;
 use OCA\Stackiq\EventListener\AttestationCorrectionListener;
-use OCA\Stackiq\EventListener\CatalogueListenerRegistrar;
 use OCA\Stackiq\EventListener\CatalogueMergeRelinker;
-use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
-use OCA\Stackiq\EventListener\ConnectionShareSubscriber;
 use OCA\Stackiq\EventListener\ContactPersonOrganisationListener;
+use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
 use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
-use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
-use OCA\Stackiq\EventListener\EnvironmentChangeListener;
-use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
-use OCA\Stackiq\EventListener\EnvironmentIncidentListener;
-use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
+use OCA\Stackiq\EventListener\EnvironmentChangeListener;
 use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
+use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
+use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
+use OCA\Stackiq\EventListener\EnvironmentIncidentListener;
 use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
 use OCA\Stackiq\EventListener\ModuleComplianceSubscriber;
 use OCA\Stackiq\EventListener\ModuleComponentListener;
 use OCA\Stackiq\EventListener\ModuleRegistrationSubscriber;
 use OCA\Stackiq\EventListener\ModuleVersionPublicationListener;
-use OCA\Stackiq\EventListener\ObjectGuardRegistrar;
-use OCA\Stackiq\EventListener\RoleGrantLoginListener;
 use OCA\Stackiq\EventListener\StackiqEventListener;
+use OCA\Stackiq\EventListener\RoleGrantLoginListener;
 use OCA\Stackiq\EventListener\TestEventListener;
 use OCA\Stackiq\EventListener\UsageClassificationSubscriber;
+use OCA\Stackiq\EventListener\ConnectionShareSubscriber;
 use OCA\Stackiq\EventListener\UsageProviderListener;
 use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInEvent;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -68,9 +64,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
  */
-#[UsesClass(CatalogueListenerRegistrar::class)]
-#[UsesClass(EnvironmentListenerRegistrar::class)]
-#[UsesClass(ObjectGuardRegistrar::class)]
 final class ListenerRegistrarTest extends TestCase {
 
 	/**

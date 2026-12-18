@@ -29,7 +29,6 @@ use OCA\Stackiq\Service\ReferenceComponentCoverageDerivation;
 use OCA\Stackiq\Service\ReferenceComponentCoverageService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,7 +38,6 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
  * @uses   \OCA\Stackiq\Service\SearchSelection
  */
-#[UsesClass(LandscapeScenarioReader::class)]
 final class LandscapeComparisonServiceEdgesTest extends TestCase {
 
 	/**

@@ -20,19 +20,18 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
+use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
-use OCA\Stackiq\Service\CardDavAddressBookReader;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ContractStatusService;
 use OCA\Stackiq\Service\EolMatcherService;
 use OCA\Stackiq\Service\EolSyncService;
-use OCA\Stackiq\Service\EolVersionWriter;
 use OCA\Stackiq\Service\FacetService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCA\Stackiq\Service\Federation\FederationMerger;
@@ -57,15 +56,12 @@ use OCA\Stackiq\Service\ReviewService;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\SettingsService;
-use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCA\Stackiq\Service\ViewOpenRegisterAccess;
-use OCA\Stackiq\Service\ViewRegisterReader;
 use OCA\Stackiq\Service\ViewService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -122,10 +118,6 @@ use RuntimeException;
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
 #[UsesClass(EolVersionWriter::class)]
-#[UsesClass(CardDavAddressBookReader::class)]
-#[UsesClass(ContactPersonCollaborators::class)]
-#[UsesClass(ViewOpenRegisterAccess::class)]
-#[UsesClass(ViewRegisterReader::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**

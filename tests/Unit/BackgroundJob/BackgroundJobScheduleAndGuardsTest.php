@@ -25,7 +25,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\EolSyncJob;
 use OCA\Stackiq\BackgroundJob\FederationSyncJob;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
-use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
@@ -52,7 +51,6 @@ use RuntimeException;
 #[CoversClass(OrganizationContactSyncJob::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
-#[UsesClass(OrganizationContactSyncRun::class)]
 final class BackgroundJobScheduleAndGuardsTest extends TestCase {
 
 	/**

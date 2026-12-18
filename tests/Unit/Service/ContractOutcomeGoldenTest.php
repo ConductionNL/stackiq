@@ -26,16 +26,14 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\ContractApprovalService;
-use OCA\Stackiq\Service\ContractRecordStore;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Golden cases for matching and projecting a concluded decision outcome.
@@ -45,7 +43,6 @@ use Psr\Log\AbstractLogger;
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
-#[UsesClass(ContractRecordStore::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

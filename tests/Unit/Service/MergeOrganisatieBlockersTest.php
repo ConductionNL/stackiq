@@ -27,8 +27,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\Stackiq\Service\MergeGroupMembership;
 use OCA\Stackiq\Service\MergeOrganisatieService;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SettingsService;
@@ -36,10 +34,10 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroupManager;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Cases for the merge blockers and the field re-pointing.
@@ -52,7 +50,6 @@ use Psr\Log\AbstractLogger;
  * @uses \OCA\Stackiq\Service\MergeRun
  * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
  */
-#[UsesClass(MergeGroupMembership::class)]
 class MergeOrganisatieBlockersTest extends TestCase {
 
 	/**

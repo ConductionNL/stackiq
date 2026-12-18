@@ -22,7 +22,6 @@ use OCA\Stackiq\BackgroundJob\EolSyncJob;
 use OCA\Stackiq\BackgroundJob\FederationSyncJob;
 use OCA\Stackiq\BackgroundJob\JobRegistrar;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
-use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Kernel\Contracts\ContractStatusServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
@@ -35,7 +34,6 @@ use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -51,7 +49,6 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\BackgroundJob\EolSyncJob
  * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  */
-#[UsesClass(OrganizationContactSyncRun::class)]
 class JobRegistrarTest extends TestCase {
 
 	/**

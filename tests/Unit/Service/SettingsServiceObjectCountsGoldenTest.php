@@ -27,14 +27,10 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateService;
-use OCA\Stackiq\Service\Settings\AmefConfigReader;
-use OCA\Stackiq\Service\Settings\CatalogueConfigs;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCA\Stackiq\Service\Settings\OpenRegisterServices;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -49,9 +45,6 @@ use Psr\Log\AbstractLogger;
  * @spec openspec/specs/settings-service/spec.md
  * @uses \OCA\Stackiq\Service\Settings\CatalogueLocator
  */
-#[UsesClass(AmefConfigReader::class)]
-#[UsesClass(CatalogueConfigs::class)]
-#[UsesClass(OpenRegisterServices::class)]
 class SettingsServiceObjectCountsGoldenTest extends TestCase {
 
 	/**

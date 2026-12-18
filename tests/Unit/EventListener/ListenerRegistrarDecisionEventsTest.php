@@ -22,25 +22,18 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\EventListener;
 
-use OCA\Stackiq\EventListener\CatalogueListenerRegistrar;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
-use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
-use OCA\Stackiq\EventListener\ObjectGuardRegistrar;
 use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
  */
 #[CoversClass(ListenerRegistrar::class)]
-#[UsesClass(CatalogueListenerRegistrar::class)]
-#[UsesClass(EnvironmentListenerRegistrar::class)]
-#[UsesClass(ObjectGuardRegistrar::class)]
 final class ListenerRegistrarDecisionEventsTest extends TestCase {
 
 	/**

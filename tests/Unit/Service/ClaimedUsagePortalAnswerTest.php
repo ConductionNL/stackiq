@@ -25,11 +25,9 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\Stackiq\Service\ClaimedUsageService;
-use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,7 +43,6 @@ use RuntimeException;
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
-#[UsesClass(ObjectSaver::class)]
 class ClaimedUsagePortalAnswerTest extends TestCase {
 
 	private const SUPPLIER = 'org-centric';

@@ -22,12 +22,8 @@ namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCA\Stackiq\AppInfo\Application;
-use OCA\Stackiq\BackgroundJob\SyncJobRegistrar;
 use OCA\Stackiq\Controller\HealthController;
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
-use OCA\Stackiq\EventListener\CatalogueListenerRegistrar;
-use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
-use OCA\Stackiq\EventListener\ObjectGuardRegistrar;
 use OCA\Stackiq\Listener\McpToolProvidersListener;
 use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCP\App\IAppManager;
@@ -38,7 +34,6 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IRequest;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -55,10 +50,6 @@ use Psr\Container\ContainerInterface;
  * @uses   \OCA\Stackiq\Service\ContractBindings
  * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
  */
-#[UsesClass(SyncJobRegistrar::class)]
-#[UsesClass(CatalogueListenerRegistrar::class)]
-#[UsesClass(EnvironmentListenerRegistrar::class)]
-#[UsesClass(ObjectGuardRegistrar::class)]
 final class ApplicationBootAndRegisterTest extends TestCase {
 
 	/**

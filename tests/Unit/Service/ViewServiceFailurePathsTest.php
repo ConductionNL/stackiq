@@ -26,21 +26,13 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
-use OCA\Stackiq\Service\ViewElementSources;
-use OCA\Stackiq\Service\ViewEnricher;
-use OCA\Stackiq\Service\ViewGebruikLoader;
-use OCA\Stackiq\Service\ViewModuleExpander;
-use OCA\Stackiq\Service\ViewOpenRegisterAccess;
-use OCA\Stackiq\Service\ViewRegisterReader;
 use OCA\Stackiq\Service\ViewService;
-use OCA\Stackiq\Service\ViewTransformer;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -51,13 +43,6 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\ViewService
  * @uses   \OCA\Stackiq\Service\SearchBounds
  */
-#[UsesClass(ViewElementSources::class)]
-#[UsesClass(ViewEnricher::class)]
-#[UsesClass(ViewGebruikLoader::class)]
-#[UsesClass(ViewModuleExpander::class)]
-#[UsesClass(ViewOpenRegisterAccess::class)]
-#[UsesClass(ViewRegisterReader::class)]
-#[UsesClass(ViewTransformer::class)]
 final class ViewServiceFailurePathsTest extends TestCase {
 
 	/**

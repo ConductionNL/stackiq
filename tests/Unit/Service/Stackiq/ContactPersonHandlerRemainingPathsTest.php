@@ -41,7 +41,6 @@ use RuntimeException;
 #[CoversClass(ContactPersonHandler::class)]
 #[UsesClass(ContactPersonEmail::class)]
 #[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
-#[UsesClass(ContactPersonCollaborators::class)]
 class ContactPersonHandlerRemainingPathsTest extends TestCase {
 	private IUserManager&MockObject $userManager;
 

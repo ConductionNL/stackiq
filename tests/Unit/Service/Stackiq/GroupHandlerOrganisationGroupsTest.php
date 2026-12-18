@@ -26,23 +26,21 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\RoleGrantSync;
 use OCA\Stackiq\Service\RoleGroupMap;
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
-use OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup;
-use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
+use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Putting a contact person's user in their organisation's group, and the group configuration and listing.
@@ -51,7 +49,6 @@ use RuntimeException;
  * @uses \OCA\Stackiq\Service\RoleGrantSync
  * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
-#[UsesClass(OrganisationRecordLookup::class)]
 class GroupHandlerOrganisationGroupsTest extends TestCase {
 	/**
 	 * The group manager.

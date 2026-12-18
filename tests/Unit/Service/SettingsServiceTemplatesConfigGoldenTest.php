@@ -25,13 +25,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
-use OCA\Stackiq\Service\Settings\CatalogueConfigs;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -47,7 +45,6 @@ use Psr\Log\NullLogger;
  *
  * @spec openspec/specs/settings-service/spec.md
  */
-#[UsesClass(CatalogueConfigs::class)]
 class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 
 	/**

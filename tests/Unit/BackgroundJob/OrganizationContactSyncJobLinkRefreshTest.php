@@ -27,25 +27,15 @@ namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
-use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\OrganizationSyncService;
-use OCA\Stackiq\Service\Settings\AmefConfigReader;
-use OCA\Stackiq\Service\Settings\CatalogueConfigs;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCA\Stackiq\Service\Settings\CatalogueRegisterIds;
-use OCA\Stackiq\Service\Settings\CatalogueSchemaIds;
-use OCA\Stackiq\Service\Settings\ConfiguredSchemaIds;
 use OCA\Stackiq\Service\Settings\CronjobSettings;
 use OCA\Stackiq\Service\Settings\EmailSettings;
-use OCA\Stackiq\Service\Settings\LegacyConfiguredId;
-use OCA\Stackiq\Service\Settings\OpenRegisterServices;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
-use OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer;
-use OCA\Stackiq\Service\Settings\VoorzieningenRegisterLookup;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\StackiqContactSyncService;
-use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
+use OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -59,6 +49,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the contactsUid link refresh of OrganizationContactSyncJob.
@@ -70,15 +61,6 @@ use RuntimeException;
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 #[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
-#[UsesClass(OrganizationContactSyncRun::class)]
-#[UsesClass(AmefConfigReader::class)]
-#[UsesClass(CatalogueConfigs::class)]
-#[UsesClass(CatalogueRegisterIds::class)]
-#[UsesClass(CatalogueSchemaIds::class)]
-#[UsesClass(ConfiguredSchemaIds::class)]
-#[UsesClass(LegacyConfiguredId::class)]
-#[UsesClass(OpenRegisterServices::class)]
-#[UsesClass(VoorzieningenRegisterLookup::class)]
 class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 
 	/**

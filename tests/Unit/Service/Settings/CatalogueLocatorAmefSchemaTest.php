@@ -20,15 +20,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
-use OCA\Stackiq\Service\Settings\CatalogueConfigs;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCA\Stackiq\Service\Settings\CatalogueSchemaIds;
-use OCA\Stackiq\Service\Settings\ConfiguredSchemaIds;
-use OCA\Stackiq\Service\Settings\LegacyConfiguredId;
-use OCA\Stackiq\Service\Settings\OpenRegisterServices;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,11 +37,6 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/settings-service/spec.md
  */
-#[UsesClass(CatalogueConfigs::class)]
-#[UsesClass(CatalogueSchemaIds::class)]
-#[UsesClass(ConfiguredSchemaIds::class)]
-#[UsesClass(LegacyConfiguredId::class)]
-#[UsesClass(OpenRegisterServices::class)]
 class CatalogueLocatorAmefSchemaTest extends TestCase {
 
 	/**

@@ -26,17 +26,9 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\OpenRegister\Service\ConfigLookup;
 use OCA\OpenRegister\Service\RegisterResolverService;
-use OCA\Stackiq\Service\Settings\AmefConfigReader;
-use OCA\Stackiq\Service\Settings\CatalogueConfigs;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCA\Stackiq\Service\Settings\CatalogueRegisterIds;
-use OCA\Stackiq\Service\Settings\CatalogueSchemaIds;
-use OCA\Stackiq\Service\Settings\ConfiguredSchemaIds;
-use OCA\Stackiq\Service\Settings\LegacyConfiguredId;
-use OCA\Stackiq\Service\Settings\OpenRegisterServices;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -53,13 +45,6 @@ use RuntimeException;
  *
  * @spec openspec/specs/settings-service/spec.md
  */
-#[UsesClass(AmefConfigReader::class)]
-#[UsesClass(CatalogueConfigs::class)]
-#[UsesClass(CatalogueRegisterIds::class)]
-#[UsesClass(CatalogueSchemaIds::class)]
-#[UsesClass(ConfiguredSchemaIds::class)]
-#[UsesClass(LegacyConfiguredId::class)]
-#[UsesClass(OpenRegisterServices::class)]
 class CatalogueLocatorSchemaLookupTest extends TestCase {
 
 	/**

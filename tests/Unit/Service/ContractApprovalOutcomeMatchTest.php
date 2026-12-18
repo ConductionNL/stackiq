@@ -18,7 +18,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
-use OCA\Stackiq\Service\ContractRecordStore;
 use OCA\Stackiq\Service\SearchBounds;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -33,7 +32,6 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(ContractApprovalService::class)]
 #[UsesClass(SearchBounds::class)]
-#[UsesClass(ContractRecordStore::class)]
 final class ContractApprovalOutcomeMatchTest extends TestCase {
 
 	/**
