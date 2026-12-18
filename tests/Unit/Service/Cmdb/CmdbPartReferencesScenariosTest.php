@@ -27,7 +27,7 @@ use ZipArchive;
  * Tests for CmdbPartReferences.
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
+ * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
 final class CmdbPartReferencesScenariosTest extends TestCase {

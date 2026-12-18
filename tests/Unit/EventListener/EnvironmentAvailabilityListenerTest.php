@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * Tests that a workplace check counts its probe day on the row, and a closed day is queued for writing.
  *
  * @covers \OCA\Stackiq\EventListener\EnvironmentAvailabilityListener
- * @uses   \OCA\Stackiq\Service\Environment\AvailabilityRollup
+ * @covers \OCA\Stackiq\Service\Environment\AvailabilityRollup
  */
 class EnvironmentAvailabilityListenerTest extends TestCase {
 

@@ -48,7 +48,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
  * @uses \OCA\Stackiq\Service\RoleGrantSync
  * @uses \OCA\Stackiq\Service\RoleGroupMap
- * @uses   \OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup
+ * @covers \OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup
  */
 class GroupHandlerOrganisationGroupsTest extends TestCase {
 	/**

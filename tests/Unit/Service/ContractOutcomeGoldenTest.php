@@ -44,7 +44,7 @@ use Psr\Log\AbstractLogger;
  * @uses   \OCA\Stackiq\Service\SearchBounds
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
- * @uses   \OCA\Stackiq\Service\ContractRecordStore
+ * @covers \OCA\Stackiq\Service\ContractRecordStore
  * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 #[UsesClass(ObjectSaver::class)]
