@@ -65,7 +65,7 @@ class ReleasePlanService {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function plan(string $release): array {
-		$environments = $this->list(schema: 'environment', filters: ['status' => 'active']);
+		$environments = $this->list(schema: 'stackiqEnvironment', filters: ['status' => 'active']);
 		$windows      = $this->list(schema: 'maintenanceWindow', filters: ['release' => $release]);
 
 		return ['release' => $release] + self::count(environments: $environments, windows: $windows, release: $release);

@@ -25,6 +25,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Adds users to an organisation entity, moved out of OrganisatieService to keep its coupling down.
@@ -89,6 +90,11 @@ class OrganisationMemberAdder {
 	 * @return array{all: array, current: array} The users after and before the merge.
 	 */
 	private function mergeUsers(string $organizationUuid, array $usernames): array {
+		// OpenRegister is optional: without it there is no organisation to add users to.
+		if (class_exists('OCA\OpenRegister\Db\OrganisationMapper') === false) {
+			throw new RuntimeException('OpenRegister is not available.');
+		}
+
 		// Get the organization entity.
 		$organisationMapper = $this->container->get('OCA\OpenRegister\Db\OrganisationMapper');
 		$organisationEntity = $organisationMapper->findByUuid($organizationUuid);

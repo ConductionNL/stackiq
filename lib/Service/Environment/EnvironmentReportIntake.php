@@ -31,7 +31,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The decisions of EnvironmentReportController::report(), moved out of it to keep its coupling down.
+ * The decisions of EnvironmentReportController::report() and issueToken(), moved out of it to keep its coupling down.
  *
  * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
  */
@@ -83,6 +83,30 @@ final class EnvironmentReportIntake {
 			return $this->answer(status: Http::STATUS_INTERNAL_SERVER_ERROR, body: ['error' => 'The report could not be stored']);
 		}
 	}//end take()
+
+	/**
+	 * Issue a new report token for an environment, for a caller already known to be staff or not.
+	 *
+	 * @param bool   $staff       Whether the caller is environment staff.
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return array{status: int, body: array<string, mixed>, throttle: bool} 201 {token}, 403 outside the staff
+	 *                                                                          groups, 404 when the environment takes no reports.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+	 */
+	public function issue(bool $staff, string $environment): array {
+		if ($staff === false) {
+			return $this->answer(status: Http::STATUS_FORBIDDEN, body: ['error' => 'Only environment staff may issue report tokens']);
+		}
+
+		$token = $this->reports->issueToken(environment: $environment);
+		if ($token === null) {
+			return $this->answer(status: Http::STATUS_NOT_FOUND, body: ['error' => 'No environment with this id takes reports']);
+		}
+
+		return $this->answer(status: Http::STATUS_CREATED, body: ['token' => $token]);
+	}//end issue()
 
 	/**
 	 * Store the report of a known environment.

@@ -76,7 +76,7 @@ class EnvironmentHealthService {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'environment'),
+				options: new ObjectFindOptions(register: self::REGISTER, schema: 'stackiqEnvironment'),
 				_rbac: true,
 				_multitenancy: false
 			);

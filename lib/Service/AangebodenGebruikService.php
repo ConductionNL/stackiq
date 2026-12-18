@@ -25,13 +25,9 @@ namespace OCA\Stackiq\Service;
 
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AangebodenGebruikServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCA\Stackiq\Service\Support\RegisteredByFromOrganisation;
+use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
@@ -71,6 +67,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/aangeboden-gebruik-api/spec.md#requirement-the-system-shall-list-offered-usage-records-scoped-to-the-callers-role-req-001
  */
 class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
+
+	use OfferObjectAccess;
 
 	/**
 	 * Query key => option keys it is read from, in order of preference; cast to int.
@@ -141,7 +139,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
 				$this->logger->warning('No current organization available for afnemer filtering');
-				return (new EmptyListing())->page() + ['message' => 'No current organization available'];
+				return $this->emptyPage() + ['message' => 'No current organization available'];
 			}
 
 			// Get configuration for gebruiks register/schema.
@@ -552,7 +550,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @return array The empty page
 	 */
 	private function emptyKoppelingenPage(?string $error): array {
-		$page = (new EmptyListing())->page();
+		$page = $this->emptyPage();
 		if ($error !== null) {
 			$page['error'] = $error;
 		}
@@ -816,29 +814,14 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			$gebruikData['@self'] = $selfData;
 
 			// Update registeredBy based on the accepting organisation's type.
-			$gebruikData = (new RegisteredByFromOrganisation(settingsService: $this->settingsService, logger: $this->logger))->apply(
-				objectService: $objectService,
-				objectData: $gebruikData,
-				organisationUuid: $currentOrg
-			);
+			$gebruikData = $this->withRegisteredBy(objectService: $objectService, objectData: $gebruikData, organisationUuid: $currentOrg);
 
 			// Save the updated object with RBAC and multitenancy disabled.
 			// Use register/schema from the found entity for correct table routing.
 			// The PAYLOAD is what is sent — `setObject()` is not on the published
 			// ObjectEntityInterface (ADR-084), and `saveObject()` is PUT-semantic,
 			// so $gebruikData already carries every unchanged field forward.
-			$updatedGebruik = $objectService->saveObject(
-				object: $gebruikData,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $existingGebruik->getRegister(),
-							schema: $existingGebruik->getSchema()
-						),
-					uuid: $gebruikId
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$updatedGebruik = $this->saveOverAsSystem(objectService: $objectService, existing: $existingGebruik, object: $gebruikData, uuid: $gebruikId);
 
 			$this->logger->info(
 				'Successfully updated gebruik @self property',
@@ -911,12 +894,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 		foreach ($schemasToTry as $schemaId) {
 			try {
-				$object = $objectService->find(
-					id: $objectId,
-					options: new ObjectFindOptions(register: $registerId, schema: $schemaId),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$object = $this->findAsSystem(objectService: $objectService, id: $objectId, register: $registerId, schema: $schemaId);
 				if ($object !== null) {
 					return $object;
 				}
@@ -955,20 +933,6 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	private function getObjectService(): ObjectServiceInterface {
 		return $this->openRegisterLookup()->objectService();
 	}//end getObjectService()
-
-	/**
-	 * The OpenRegister lookups, built from this service's app manager, container, session and logger.
-	 *
-	 * @return OpenRegisterLookup
-	 */
-	private function openRegisterLookup(): OpenRegisterLookup {
-		return new OpenRegisterLookup(
-			appManager: $this->appManager,
-			container: $this->container,
-			userSession: $this->userSession,
-			logger: $this->logger
-		);
-	}//end openRegisterLookup()
 
 	/**
 	 * Get configuration for gebruiks objects (register ID and schema IDs)
@@ -1210,11 +1174,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			$objectService->setRegister($existingGebruik->getRegister());
 			$objectService->setSchema($existingGebruik->getSchema());
 
-			$deleteResult = $objectService->deleteObject(
-				new ObjectDeletion(uuid: $gebruikId),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$deleteResult = $this->deleteAsSystem(objectService: $objectService, uuid: $gebruikId);
 
 			$this->logger->info(
 				'Successfully deleted gebruik object',

@@ -42,6 +42,7 @@ use RuntimeException;
  * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class ClaimedUsagePortalAnswerTest extends TestCase {
 

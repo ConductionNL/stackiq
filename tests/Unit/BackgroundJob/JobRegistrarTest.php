@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\BackgroundJob\FederationSyncJob
  * @uses   \OCA\Stackiq\BackgroundJob\EolSyncJob
  * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
+ * @uses   \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  */
 class JobRegistrarTest extends TestCase {
 
@@ -118,7 +119,7 @@ class JobRegistrarTest extends TestCase {
 	}//end testTheFourHandWiredJobsAreRegistered()
 
 	/**
-	 * The contact sync job is built from its seven collaborators.
+	 * The contact sync job is built from its collaborators, in this lookup order.
 	 *
 	 * @return void
 	 */

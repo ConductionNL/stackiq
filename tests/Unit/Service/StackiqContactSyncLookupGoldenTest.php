@@ -222,6 +222,13 @@ class StackiqContactSyncLookupGoldenTest extends TestCase {
 	 * @return mixed
 	 */
 	private function call(StackiqContactSyncService $service, string $method, array $args = []): mixed {
+		if (in_array($method, ['userAddressBookKeys', 'existingNamedAddressBookKey'], true) === true) {
+			// These two live on the address book reader the service holds.
+			$books = (new ReflectionClass(objectOrClass: StackiqContactSyncService::class))->getProperty(name: 'books');
+			$books->setAccessible(accessible: true);
+			return $books->getValue($service)->$method(...$args);
+		}
+
 		$target = (new ReflectionClass(objectOrClass: StackiqContactSyncService::class))->getMethod(name: $method);
 		$target->setAccessible(accessible: true);
 		return $target->invokeArgs($service, $args);

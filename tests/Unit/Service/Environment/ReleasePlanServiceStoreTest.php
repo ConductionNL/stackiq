@@ -87,7 +87,7 @@ class ReleasePlanServiceStoreTest extends TestCase {
 	 */
 	public function testPlanReadsTheStore(): void {
 		$service                         = $this->service();
-		$this->bySchema['environment']       = ['results' => [
+		$this->bySchema['stackiqEnvironment']       = ['results' => [
 			$this->entity(['status' => 'active'], 'env-1'),
 			['id' => 'env-2', 'status' => 'active'],
 			['@self' => ['id' => 'env-3'], 'kind' => 'self-hosted'],
@@ -109,7 +109,7 @@ class ReleasePlanServiceStoreTest extends TestCase {
 	 */
 	public function testPlanWithACountAnswer(): void {
 		$service                   = $this->service();
-		$this->bySchema['environment'] = 3;
+		$this->bySchema['stackiqEnvironment'] = 3;
 
 		$this->assertSame(['release' => '1', 'planned' => 0, 'total' => 0], $service->plan(release: '1'));
 	}//end testPlanWithACountAnswer()

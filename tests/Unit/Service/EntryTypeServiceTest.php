@@ -22,14 +22,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\EntryType\EntryMove;
 use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\EntryType\EntryTypeRefusal;
 use OCA\Stackiq\Service\EntryTypeService;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\OpenRegisterEntityDouble;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -388,7 +391,11 @@ class EntryTypeFakeMove {
  * @covers \OCA\Stackiq\Service\EntryType\EntryReferences
  * @covers \OCA\Stackiq\Service\EntryType\EntryTypeRefusal
  * @covers \OCA\Stackiq\Service\EntryType\EntryShape
+ * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[UsesClass(EntryMove::class)]
+#[UsesClass(ObjectSaver::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';

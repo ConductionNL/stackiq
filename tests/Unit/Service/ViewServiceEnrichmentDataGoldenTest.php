@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -176,13 +178,19 @@ class ViewServiceEnrichmentDataGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $this->logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $this->logger
+				),
+				logger: $this->logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end service()
 
@@ -195,10 +203,14 @@ class ViewServiceEnrichmentDataGoldenTest extends TestCase {
 	 */
 	private function load(string $method): array {
 		$service = $this->service();
-		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
-		$loader = $reflection->getMethod(name: $method);
-		$loader->setAccessible(accessible: true);
-		return $loader->invoke($service);
+		$enricherAccessor = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'enricher');
+		$enricherAccessor->setAccessible(accessible: true);
+		$enricher = $enricherAccessor->invoke($service);
+		$accessor = (new ReflectionClass(objectOrClass: $enricher))->getMethod(name: 'elementSources');
+		$accessor->setAccessible(accessible: true);
+		$sources = $accessor->invoke($enricher);
+		$names = ['getProductsData' => 'productsData', 'getModulesData' => 'modulesData'];
+		return $sources->{$names[$method] ?? $method}();
 	}//end load()
 
 	/**
