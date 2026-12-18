@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
@@ -348,13 +349,16 @@ class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 		$cronjobs->method('isCronjobEnabled')->willReturn(true);
 
 		$job = new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			($sync ?? $this->createMock(OrganizationSyncService::class)),
-			$contacts,
-			$this->settings($store, $appManager),
-			$cronjobs,
-			$appManager,
-			$logger
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: ($sync ?? $this->createMock(OrganizationSyncService::class)),
+				contactSync: $contacts,
+				settingsService: $this->settings($store, $appManager),
+				cronjobSettings: $cronjobs,
+				appManager: $appManager,
+				logger: $logger,
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 
 		$run = new \ReflectionMethod($job, 'run');

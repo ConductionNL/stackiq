@@ -22,6 +22,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
@@ -125,13 +127,15 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 
 		$job = new OrganizationContactSyncJob(
 			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
-			orgSyncService: $this->createMock(originalClassName: OrganizationSyncServiceInterface::class),
-			contactSync: $this->contacts,
-			settingsService: $settings,
-			cronjobSettings: $this->createMock(originalClassName: CronjobSettingsInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			profiles: $this->profiles
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $this->createMock(originalClassName: OrganizationSyncServiceInterface::class),
+				contactSync: $this->contacts,
+				settingsService: $settings,
+				cronjobSettings: $this->createMock(originalClassName: CronjobSettingsInterface::class),
+				appManager: $this->createMock(originalClassName: IAppManager::class),
+				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				links: new ContactsUidLink(profiles: $this->profiles)
+			)
 		);
 
 		$sync = (new ReflectionProperty(class: $job, property: 'sync'))->getValue($job);

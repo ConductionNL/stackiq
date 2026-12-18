@@ -26,8 +26,10 @@ use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -57,16 +59,7 @@ final class SyncJobRegistrar {
 		$context->registerService(
 			OrganizationContactSyncJob::class,
 			function ($container) {
-				return new OrganizationContactSyncJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					orgSyncService: $container->get(OrganizationSyncServiceInterface::class),
-					contactSync: $container->get(StackiqContactSyncServiceInterface::class),
-					settingsService: $container->get(SettingsServiceInterface::class),
-					cronjobSettings: $container->get(CronjobSettingsInterface::class),
-					appManager: $container->get(IAppManager::class),
-					logger: $container->get(LoggerInterface::class),
-					profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter')
-				);
+				return self::contactSyncJob(container: $container);
 			}
 		);
 
@@ -82,4 +75,25 @@ final class SyncJobRegistrar {
 			}
 		);
 	}//end register()
+	/**
+	 * Build the organisation contact sync job with its run.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return OrganizationContactSyncJob The job.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function contactSyncJob(ContainerInterface $container): OrganizationContactSyncJob {
+		$sync = new OrganizationContactSyncRun(
+			orgSyncService: $container->get(OrganizationSyncServiceInterface::class),
+			contactSync: $container->get(StackiqContactSyncServiceInterface::class),
+			settingsService: $container->get(SettingsServiceInterface::class),
+			cronjobSettings: $container->get(CronjobSettingsInterface::class),
+			appManager: $container->get(IAppManager::class),
+			logger: $container->get(LoggerInterface::class),
+			links: new ContactsUidLink(profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter'))
+		);
+		return new OrganizationContactSyncJob(timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'), sync: $sync);
+	}//end contactSyncJob()
 }//end class
