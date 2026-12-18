@@ -73,7 +73,7 @@ class EnvironmentSummaryService {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public function summary(DateTimeImmutable $now): array {
-		$environments = $this->list(schema: 'stackiqEnvironment', filters: []);
+		$environments = $this->list(schema: 'clientEnvironment', filters: []);
 		$days         = [];
 		foreach ($environments as $environment) {
 			if (self::isActiveHosted(environment: $environment) === true) {

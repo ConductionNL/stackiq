@@ -86,7 +86,7 @@ class EnvironmentEventWriterTest extends TestCase {
 					throw new \RuntimeException('no schema');
 				}
 
-				$slug = ((string) $id === '7') ? 'stackiqEnvironment' : 'module';
+				$slug = ((string) $id === '7') ? 'clientEnvironment' : 'module';
 				return new class ($slug) {
 					/**
 					 * @param string $slug The slug.

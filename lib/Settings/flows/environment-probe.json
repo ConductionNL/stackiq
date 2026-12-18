@@ -112,7 +112,7 @@
       "type": "openregister.object-write",
       "config": {
         "register": "%REGISTER%",
-        "schema": "stackiqEnvironment",
+        "schema": "clientEnvironment",
         "operation": "upsert",
         "match": [
           {
