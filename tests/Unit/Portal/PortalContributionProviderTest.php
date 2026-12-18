@@ -342,6 +342,30 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**
+	 * Planned maintenance labels every field and reads its impact, status and
+	 * agreement as words (boards conduction/PtHome 'Volgende update',
+	 * commonground/PtStart).
+	 *
+	 * @return void
+	 */
+	public function testClientMaintenanceReadsInWords(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$maintenance = array_values(
+			array_filter($manifest['collections'], static fn (array $collection): bool => $collection['id'] === 'clientMaintenance')
+		)[0];
+		foreach ($maintenance['fields'] as $field) {
+			$this->assertNotSame(expected: '', actual: ($maintenance['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
+		}
+
+		$this->assertSame(expected: 'Gepland', actual: $maintenance['fieldConfigs']['status']['valueLabels']['planned']);
+		$this->assertSame(expected: ['no impact', 'degraded', 'unavailable'], actual: array_keys($maintenance['fieldConfigs']['impact']['valueLabels']));
+		$this->assertSame(
+			expected: ['not-asked', 'awaiting', 'agreed', 'move-requested'],
+			actual: array_keys($maintenance['fieldConfigs']['agreement']['valueLabels'])
+		);
+	}//end testClientMaintenanceReadsInWords()
+
+	/**
 	 * A service check reads its service and state as words, so the portal's
 	 * health tiles say 'Werkplek' and 'Werkt' (board commonground/PtStart).
 	 *
