@@ -39,8 +39,6 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ContractApprovalServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -771,12 +769,12 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 			return;
 		}
 
-		$objectService->saveObject(
+		(new ObjectSaver())->save(
+			objectService: $objectService,
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $contract->getRegister(), schema: $contract->getSchema()),
-				uuid: $contract->getUuid()
-			)
+			register: $contract->getRegister(),
+			schema: $contract->getSchema(),
+			uuid: $contract->getUuid()
 		);
 
 	}//end persistContract()
