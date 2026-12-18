@@ -169,27 +169,6 @@ class PortfolioReportDerivation {
 	}//end isEolApproaching()
 
 	/**
-	 * Render a report row's EOL status as a short CSV label.
-	 *
-	 * @param array<string,mixed> $row A report row (carries `eol.passed` and `eolApproaching`).
-	 *
-	 * @return string One of `passed`, `approaching`, `ok`.
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
-	 */
-	public function eolStatusLabel(array $row): string {
-		if ($row['eol']['passed'] === true) {
-			return 'passed';
-		}
-
-		if ($row['eolApproaching'] === true) {
-			return 'approaching';
-		}
-
-		return 'ok';
-	}//end eolStatusLabel()
-
-	/**
 	 * Annualised cost of a single contract. Mirrors
 	 * `src/utils/contractCost.js` `annualisedCost()`.
 	 *
@@ -393,19 +372,26 @@ class PortfolioReportDerivation {
 	}//end valueAssessment()
 
 	/**
-	 * The CSV cell for the mismatch flag.
+	 * A cell a spreadsheet opens as text, never as a formula.
 	 *
-	 * @param array<string,mixed> $row A report row.
+	 * Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is
+	 * run as a formula by Excel and LibreOffice when the CSV is opened. Such a
+	 * cell gets a leading apostrophe, so it shows as the text it is. A plain
+	 * number (a negative cost) is left as it is. Module names and rationales
+	 * can come from an imported third-party file, so every cell goes through
+	 * this.
 	 *
-	 * @return string "yes" or "no".
+	 * @param string $value The cell.
 	 *
-	 * @spec openspec/specs/application-value-assessment/spec.md#requirement-req-ava-003-the-portfolio-report-plots-value-against-fit-and-flags-classes-the-scores-contradict
+	 * @return string
+	 *
+	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
 	 */
-	public function mismatchLabel(array $row): string {
-		if (($row['timeMismatch'] ?? false) === true) {
-			return 'yes';
+	public function csvSafeCell(string $value): string {
+		if ($value === '' || is_numeric($value) === true || in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) === false) {
+			return $value;
 		}
 
-		return 'no';
-	}//end mismatchLabel()
+		return "'" . $value;
+	}//end csvSafeCell()
 }//end class

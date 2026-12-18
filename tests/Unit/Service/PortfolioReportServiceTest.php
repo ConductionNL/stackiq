@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
+use OCA\Stackiq\Service\PortfolioReportFigures;
 use OCA\Stackiq\Service\PortfolioReportService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
@@ -36,7 +37,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
-use ReflectionMethod;
 
 /**
  * Tests for PortfolioReportService.
@@ -44,32 +44,6 @@ use ReflectionMethod;
  * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md
  */
 class PortfolioReportServiceTest extends TestCase {
-	/**
-	 * Build a service instance without invoking the constructor — sufficient
-	 * for the pure private derivation methods under test.
-	 *
-	 * @return PortfolioReportService
-	 */
-	private function makeService(): PortfolioReportService {
-		$reflection = new ReflectionClass(PortfolioReportService::class);
-		return $reflection->newInstanceWithoutConstructor();
-	}//end makeService()
-
-	/**
-	 * Invoke a private method via reflection.
-	 *
-	 * @param object $object The instance.
-	 * @param string $method The method name.
-	 * @param array $args Positional arguments.
-	 *
-	 * @return mixed
-	 */
-	private function invokePrivate(object $object, string $method, array $args) {
-		$reflection = new ReflectionMethod($object, $method);
-		$reflection->setAccessible(true);
-		return $reflection->invokeArgs($object, $args);
-	}//end invokePrivate()
-
 	/**
 	 * Build a fresh derivation helper — every method under it is pure
 	 * (no I/O), so a plain `new` is sufficient (no reflection needed).
@@ -285,7 +259,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAggregateQuadrantsCountsAndSums(): void {
-		$service = $this->makeService();
+		$figures = new PortfolioReportFigures($this->makeDerivation());
 		$rows = [
 			[
 				'quadrant' => 'Migrate',
@@ -313,7 +287,7 @@ class PortfolioReportServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->invokePrivate($service, 'aggregateQuadrants', [$rows]);
+		$result = $figures->aggregateQuadrants($rows);
 
 		$this->assertSame(2, $result['Migrate']['count']);
 		$this->assertSame(1, $result['Migrate']['eolExposedCount']);
@@ -611,10 +585,10 @@ class PortfolioReportServiceTest extends TestCase {
 		$this->assertSame("'@SUM(A1)", $second['module']);
 		$this->assertSame("'\tcmd", $second['timeRationale']);
 
-		$this->assertSame('-12.5', PortfolioReportService::csvSafeCell(value: '-12.5'));
-		$this->assertSame("'-1+2", PortfolioReportService::csvSafeCell(value: '-1+2'));
-		$this->assertSame("'+31 6", PortfolioReportService::csvSafeCell(value: '+31 6'));
-		$this->assertSame('Gewone naam', PortfolioReportService::csvSafeCell(value: 'Gewone naam'));
-		$this->assertSame('', PortfolioReportService::csvSafeCell(value: ''));
+		$this->assertSame('-12.5', $this->makeDerivation()->csvSafeCell(value: '-12.5'));
+		$this->assertSame("'-1+2", $this->makeDerivation()->csvSafeCell(value: '-1+2'));
+		$this->assertSame("'+31 6", $this->makeDerivation()->csvSafeCell(value: '+31 6'));
+		$this->assertSame('Gewone naam', $this->makeDerivation()->csvSafeCell(value: 'Gewone naam'));
+		$this->assertSame('', $this->makeDerivation()->csvSafeCell(value: ''));
 	}//end testTheCsvNeutralisesFormulaCells()
 }//end class

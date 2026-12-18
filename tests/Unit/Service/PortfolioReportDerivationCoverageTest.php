@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\PortfolioOverlapRows;
+use OCA\Stackiq\Service\PortfolioReportCsv;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use PHPUnit\Framework\TestCase;
 
@@ -18,6 +19,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Stackiq\Service\PortfolioReportDerivation
  * @covers \OCA\Stackiq\Service\PortfolioOverlapRows
+ * @covers \OCA\Stackiq\Service\PortfolioReportCsv
  */
 final class PortfolioReportDerivationCoverageTest extends TestCase {
 
@@ -27,10 +29,10 @@ final class PortfolioReportDerivationCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testEolStatusLabelApproaching(): void {
-		$derivation = new PortfolioReportDerivation();
+		$csv = new PortfolioReportCsv(new PortfolioReportDerivation());
 
-		self::assertSame('approaching', $derivation->eolStatusLabel(['eol' => ['passed' => false], 'eolApproaching' => true]));
-		self::assertSame('passed', $derivation->eolStatusLabel(['eol' => ['passed' => true], 'eolApproaching' => true]));
+		self::assertSame('approaching', $csv->eolStatusLabel(['eol' => ['passed' => false], 'eolApproaching' => true]));
+		self::assertSame('passed', $csv->eolStatusLabel(['eol' => ['passed' => true], 'eolApproaching' => true]));
 	}//end testEolStatusLabelApproaching()
 
 	/**

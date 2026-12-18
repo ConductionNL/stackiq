@@ -386,13 +386,12 @@ class CatalogExportService implements CatalogExportServiceInterface {
 	 * @param array<int, array<int, string>> $rows The rows.
 	 *
 	 * @return string
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) csvSafeCell() is the portfolio report's pure cell guard, shared so every CSV escapes alike.
 	 */
 	private static function csv(array $rows): string {
+		$guard  = new PortfolioReportDerivation();
 		$handle = fopen('php://temp', 'r+');
 		foreach ($rows as $row) {
-			fputcsv($handle, array_map(static fn (string $cell): string => PortfolioReportService::csvSafeCell(value: $cell), $row), escape: '');
+			fputcsv($handle, array_map(static fn (string $cell): string => $guard->csvSafeCell(value: $cell), $row), escape: '');
 		}
 
 		rewind($handle);

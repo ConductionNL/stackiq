@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Service\MergeGroupMembership;
 use OCA\Stackiq\Service\MergeOrganisatieService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
@@ -40,6 +41,7 @@ use Psr\Log\AbstractLogger;
  * Cases for the owning organisation and the target group.
  *
  * @covers \OCA\Stackiq\Service\MergeOrganisatieService
+ * @covers \OCA\Stackiq\Service\MergeGroupMembership
  * @uses   \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/specs/organisation-merge/spec.md
@@ -222,7 +224,8 @@ class MergeOrganisatieLookupTest extends TestCase {
 	 * @return string|null
 	 */
 	private static function targetGroup(MergeOrganisatieService $service): ?string {
-		return (new \ReflectionMethod(MergeOrganisatieService::class, 'resolveTargetGroup'))->invoke($service, 'org-t')?->getGID();
+		$groups = (new \ReflectionMethod(MergeOrganisatieService::class, 'groupMembership'))->invoke($service);
+		return (new \ReflectionMethod(MergeGroupMembership::class, 'resolveTargetGroup'))->invoke($groups, 'org-t')?->getGID();
 
 	}//end targetGroup()
 

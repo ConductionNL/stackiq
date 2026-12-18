@@ -32,10 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTimeImmutable;
 use Exception;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\PortfolioReportServiceInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
@@ -83,45 +80,20 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 */
 	public const DEFAULT_PAGE_SIZE_CEILING = 500;
 
-	/**
-	 * Contract query limit as a multiple of the gebruik page-size ceiling —
-	 * an organisation's gebruiken may each carry more than one linked
-	 * contract (renewals, multiple services), so the contract bound is
-	 * generous relative to the gebruik bound while staying explicit.
-	 */
-	private const CONTRACT_LIMIT_MULTIPLIER = 5;
 
 	/**
-	 * The CSV export's header line, in column order.
-	 */
-	private const CSV_HEADER = [
-		'organisation',
-		'module',
-		'timeClassification',
-		'timeRationale',
-		'timeReviewDate',
-		'lifecyclePhase',
-		'eolStatus',
-		'hostingModel',
-		'annualisedCost',
-		'oneOffCost',
-		'businessValue',
-		'technicalFit',
-		'riskScore',
-		'scoredOn',
-		'suggestedTimeClassification',
-		'timeMismatch',
-		'overlapsWith',
-	];
-
-	/**
-	 * Per-request cache of resolved moduleVersie/module objects, keyed
-	 * `"{schemaId}:{uuid}"`, so the same relation is never fetched twice
-	 * while building one report.
+	 * Per-row figures, quadrant totals, overlap and CSV rendering; built on first use.
 	 *
-	 * @var array<string,array<string,mixed>|null>
+	 * @var PortfolioReportFigures|null
 	 */
-	private array $relationCache = [];
+	private ?PortfolioReportFigures $figures = null;
+
+	/**
+	 * OpenRegister reads, configuration and the relation cache; built on first use.
+	 *
+	 * @var PortfolioReportSource|null
+	 */
+	private ?PortfolioReportSource $source = null;
 
 	/**
 	 * Constructor.
@@ -163,45 +135,22 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 */
 	#[Override]
 	public function buildReport(string $organisationUuid): array {
-		$this->relationCache = [];
+		$this->source()->resetCache();
 		$rows = $this->buildRows(organisationUuid: $organisationUuid);
 
 		return [
 			'organisation' => $organisationUuid,
-			'generatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
+			'generatedAt' => $rows['generatedAt'],
 			'pageSizeCeiling' => $rows['ceiling'],
 			'totalGebruiken' => $rows['total'],
 			'includedGebruiken' => count($rows['rows']),
 			'truncated' => $rows['truncated'],
-			'quadrants' => $this->aggregateQuadrants(rows: $rows['rows']),
+			'quadrants' => $this->figures()->aggregateQuadrants(rows: $rows['rows']),
 			'overlap' => count(array_filter($rows['rows'], static fn (array $row): bool => ($row['overlapsWith'] ?? []) !== [])),
 			'rows' => $rows['rows'],
 		];
 	}//end buildReport()
 
-	/**
-	 * A cell a spreadsheet opens as text, never as a formula.
-	 *
-	 * Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is
-	 * run as a formula by Excel and LibreOffice when the CSV is opened. Such a
-	 * cell gets a leading apostrophe, so it shows as the text it is. A plain
-	 * number (a negative cost) is left as it is. Module names and rationales
-	 * can come from an imported third-party file, so every cell goes through
-	 * this.
-	 *
-	 * @param string $value The cell.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-csv-export-of-the-portfolio-report
-	 */
-	public static function csvSafeCell(string $value): string {
-		if ($value === '' || is_numeric($value) === true || in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) === false) {
-			return $value;
-		}
-
-		return "'" . $value;
-	}//end csvSafeCell()
 
 	/**
 	 * Build the CSV export of the same bounded, organisation-scoped row set
@@ -217,100 +166,11 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 */
 	#[Override]
 	public function buildCsv(string $organisationUuid): string {
-		$this->relationCache = [];
+		$this->source()->resetCache();
 		$built = $this->buildRows(organisationUuid: $organisationUuid);
 
-		$lines = [self::CSV_HEADER];
-		foreach ($built['rows'] as $row) {
-			$lines[] = $this->csvLine(row: $row, organisationUuid: $organisationUuid);
-		}
-
-		return $this->renderCsv(lines: $lines);
+		return $this->figures()->csv(rows: $built['rows'], organisationUuid: $organisationUuid);
 	}//end buildCsv()
-
-	/**
-	 * One CSV data line for a report row, every cell made spreadsheet-safe.
-	 *
-	 * @param array<string,mixed> $row              The report row.
-	 * @param string              $organisationUuid The exported organisation UUID.
-	 *
-	 * @return array<int,string> The cells.
-	 */
-	private function csvLine(array $row, string $organisationUuid): array {
-		return array_map(
-			static fn ($cell): string => self::csvSafeCell(value: (string)$cell),
-			array_merge(
-				$this->csvClassificationCells(row: $row, organisationUuid: $organisationUuid),
-				$this->csvFigureCells(row: $row)
-			)
-		);
-	}//end csvLine()
-
-	/**
-	 * The organisation, module, classification, lifecycle and hosting cells of a row.
-	 *
-	 * @param array<string,mixed> $row              The report row.
-	 * @param string              $organisationUuid The exported organisation UUID.
-	 *
-	 * @return array<int,mixed> The raw cells.
-	 */
-	private function csvClassificationCells(array $row, string $organisationUuid): array {
-		return [
-			$organisationUuid,
-			$row['moduleName'],
-			$row['timeClassification'] ?? '',
-			$row['timeRationale'] ?? '',
-			$row['timeReviewDate'] ?? '',
-			$row['lifecyclePhase'],
-			$this->derivation->eolStatusLabel(row: $row),
-			implode('|', $row['hostingModel']),
-		];
-	}//end csvClassificationCells()
-
-	/**
-	 * The cost, score and suggestion cells of a row.
-	 *
-	 * @param array<string,mixed> $row The report row.
-	 *
-	 * @return array<int,mixed> The raw cells.
-	 */
-	private function csvFigureCells(array $row): array {
-		return [
-			(string)$row['annualisedCost'],
-			(string)$row['oneOffCost'],
-			(string)($row['businessValue'] ?? ''),
-			(string)($row['technicalFit'] ?? ''),
-			(string)($row['riskScore'] ?? ''),
-			$row['scoredOn'] ?? '',
-			$row['suggestedTimeClassification'] ?? '',
-			$this->derivation->mismatchLabel(row: $row),
-			(new PortfolioOverlapRows(relations: $this->derivation))->label(row: $row),
-		];
-	}//end csvFigureCells()
-
-	/**
-	 * Write CSV lines to a document.
-	 *
-	 * @param array<int,array<int,string>> $lines The lines, header first.
-	 *
-	 * @return string The CSV document, or '' when the buffer cannot be read.
-	 */
-	private function renderCsv(array $lines): string {
-		$handle = fopen('php://temp', 'r+');
-		foreach ($lines as $line) {
-			fputcsv($handle, $line);
-		}
-
-		rewind($handle);
-		$csv = stream_get_contents($handle);
-		fclose($handle);
-
-		if ($csv === false) {
-			return '';
-		}
-
-		return $csv;
-	}//end renderCsv()
 
 	/**
 	 * Fetch the organisation's gebruiken (bounded), resolve their
@@ -319,7 +179,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 *
 	 * @param string $organisationUuid The `afnemer` organisation UUID.
 	 *
-	 * @return array{rows: array<int,array<string,mixed>>, total: int, ceiling: int, truncated: bool}
+	 * @return array{rows: array<int,array<string,mixed>>, total: int, ceiling: int, truncated: bool, generatedAt: string}
 	 *
 	 * @throws Exception When OpenRegister or configuration resolution fails.
 	 *
@@ -332,9 +192,9 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 		$usages = $this->derivation->normalizeResults(results: $gebruikResult['results'] ?? []);
 		$total = (int)($gebruikResult['total'] ?? count($usages));
 
-		$run->contractsByGebruik = $this->fetchContractsForGebruiken(gebruikIds: $this->collectGebruikIds(usages: $usages), run: $run);
+		$run->contractsByGebruik = $this->source()->contractsFor(gebruikIds: $this->collectGebruikIds(usages: $usages), run: $run);
 
-		$rows = (new PortfolioOverlapRows(relations: $this->derivation))->rows(
+		$rows = $this->figures()->withOverlap(
 			rows: $this->buildRowsFor(usages: $usages, run: $run),
 			usages: $usages,
 			componentNames: $this->componentNames(usages: $usages)
@@ -345,6 +205,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			'total' => $total,
 			'ceiling' => $run->ceiling,
 			'truncated' => $total > count($usages),
+			'generatedAt' => $run->now->format(DATE_ATOM),
 		];
 	}//end buildRows()
 
@@ -361,10 +222,9 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	private function startRun(string $organisationUuid): PortfolioReportRun {
 		$run = new PortfolioReportRun();
 		$run->organisationUuid = $organisationUuid;
-		$run->objectService    = $this->getObjectService();
-		$run->cfg     = $this->getRegisterConfig();
-		$run->ceiling = $this->getPageSizeCeiling();
-		$run->now     = new DateTimeImmutable();
+		$run->objectService    = $this->source()->objectService();
+		$run->cfg     = $this->source()->registerConfig();
+		$run->ceiling = $this->source()->pageSizeCeiling();
 
 		return $run;
 	}//end startRun()
@@ -450,7 +310,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 		$gebruikId = $this->gebruikIdOf(usage: $usage);
 		$module = $this->moduleFields(usage: $usage, run: $run);
 		$versionId = $this->derivation->resolveRelationId(value: $usage['moduleVersion'] ?? null);
-		$moduleVersion = $this->fetchRelation(id: $versionId, schemaId: $run->cfg['moduleVersieSchema']);
+		$moduleVersion = $this->source()->relation(id: $versionId, schemaId: $run->cfg['moduleVersieSchema']);
 		$classification = $this->normalizeClassification(value: $usage['timeClassification'] ?? null);
 
 		return $this->scoresFor(usage: $usage, classification: $classification)
@@ -458,9 +318,9 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			+ $module
 			+ $this->classificationFields(usage: $usage, classification: $classification)
 			+ ['lifecyclePhase' => $this->derivation->deriveLifecyclePhase(usage: $usage, now: $run->now)]
-			+ $this->eolFields(moduleVersion: $moduleVersion, now: $run->now)
-			+ ['hostingModel' => $this->hostingModelOf(usage: $usage)]
-			+ $this->costFields(contracts: $run->contractsByGebruik[$gebruikId] ?? []);
+			+ $this->figures()->eolFields(moduleVersion: $moduleVersion, now: $run->now)
+			+ ['hostingModel' => $this->figures()->hostingModelOf(usage: $usage)]
+			+ $this->figures()->costFields(contracts: $run->contractsByGebruik[$gebruikId] ?? []);
 	}//end buildRow()
 
 	/**
@@ -473,7 +333,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	 */
 	private function moduleFields(array $usage, PortfolioReportRun $run): array {
 		$moduleId = $this->derivation->resolveRelationId(value: $usage['module'] ?? null);
-		$module = $this->fetchRelation(id: $moduleId, schemaId: $run->cfg['moduleSchema']);
+		$module = $this->source()->relation(id: $moduleId, schemaId: $run->cfg['moduleSchema']);
 
 		return [
 			'moduleId' => $moduleId,
@@ -515,73 +375,6 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	}//end classificationFields()
 
 	/**
-	 * The end-of-support state of a moduleVersie.
-	 *
-	 * @param array<string,mixed>|null $moduleVersion The moduleVersie data bag, or null.
-	 * @param DateTimeImmutable        $now           Reference moment.
-	 *
-	 * @return array{eol: array<string,mixed>, eolApproaching: bool}
-	 */
-	private function eolFields(?array $moduleVersion, DateTimeImmutable $now): array {
-		return [
-			'eol' => $this->derivation->deriveEolState(moduleVersion: $moduleVersion, now: $now),
-			'eolApproaching' => $this->derivation->isEolApproaching(moduleVersion: $moduleVersion, now: $now),
-		];
-	}//end eolFields()
-
-	/**
-	 * The hosting models of a gebruik, as a list of non-empty strings.
-	 *
-	 * @param array<string,mixed> $usage The gebruik data bag.
-	 *
-	 * @return array<int,string> The hosting models.
-	 */
-	private function hostingModelOf(array $usage): array {
-		$hostingModel = $usage['cloudDienstverleningsmodel'] ?? [];
-		if (is_array($hostingModel) === false) {
-			// A scalar (non-array) stored value — normalise to a one-element
-			// list so the row/aggregate code always iterates an array.
-			$hostingModel = [$hostingModel];
-		}
-
-		return array_values(array_filter($hostingModel, static fn ($v) => is_string($v) === true && $v !== ''));
-	}//end hostingModelOf()
-
-	/**
-	 * The summed annualised and one-off cost of a gebruik's contracts.
-	 *
-	 * @param array<int,array<string,mixed>> $contracts Contract data bags.
-	 *
-	 * @return array{annualisedCost: float, oneOffCost: float}
-	 */
-	private function costFields(array $contracts): array {
-		$cost = $this->sumContractCost(contracts: $contracts);
-
-		return [
-			'annualisedCost' => $cost['annual'],
-			'oneOffCost' => $cost['oneOff'],
-		];
-	}//end costFields()
-
-	/**
-	 * Sum annualised + one-off cost across a set of contracts.
-	 *
-	 * @param array<int,array<string,mixed>> $contracts Contract data bags.
-	 *
-	 * @return array{annual: float, oneOff: float}
-	 */
-	private function sumContractCost(array $contracts): array {
-		$cost = ['annual' => 0.0, 'oneOff' => 0.0];
-		foreach ($contracts as $contract) {
-			$c = $this->derivation->annualisedCost(contract: $contract);
-			$cost['annual'] = $cost['annual'] + $c['annual'];
-			$cost['oneOff'] = $cost['oneOff'] + $c['oneOff'];
-		}
-
-		return $cost;
-	}//end sumContractCost()
-
-	/**
 	 * Normalize a raw `timeClassification` value to one of the four
 	 * canonical quadrant values, or null when absent/invalid.
 	 *
@@ -605,175 +398,6 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	}//end normalizeClassification()
 
 	/**
-	 * Aggregate report rows into per-quadrant figures (count, EOL exposure,
-	 * cloud-transition share, summed annualised/one-off cost).
-	 *
-	 * @param array<int,array<string,mixed>> $rows Report rows from {@see buildRows()}.
-	 *
-	 * @return array<string,array<string,mixed>> Quadrant key → aggregate figures.
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
-	 */
-	private function aggregateQuadrants(array $rows): array {
-		$quadrants = $this->emptyQuadrants();
-		foreach ($rows as $row) {
-			$quadrants[$row['quadrant']] = $this->mergeRowIntoQuadrant(
-				quadrant: $quadrants[$row['quadrant']] ?? $quadrants[self::QUADRANT_UNCLASSIFIED],
-				row: $row
-			);
-		}
-
-		return $quadrants;
-	}//end aggregateQuadrants()
-
-	/**
-	 * Every quadrant in rendered order, with zeroed figures.
-	 *
-	 * @return array<string,array<string,mixed>> Quadrant key → empty aggregate.
-	 */
-	private function emptyQuadrants(): array {
-		$quadrants = [];
-		foreach (self::QUADRANTS as $quadrant) {
-			$quadrants[$quadrant] = [
-				'count' => 0,
-				'eolExposedCount' => 0,
-				'cloudTransition' => [],
-				'annualisedCost' => 0.0,
-				'oneOffCost' => 0.0,
-			];
-		}
-
-		return $quadrants;
-	}//end emptyQuadrants()
-
-	/**
-	 * Fold one report row's figures into a quadrant's running aggregate.
-	 *
-	 * @param array<string,mixed> $quadrant The quadrant's current aggregate.
-	 * @param array<string,mixed> $row The row to fold in.
-	 *
-	 * @return array<string,mixed> The updated aggregate.
-	 */
-	private function mergeRowIntoQuadrant(array $quadrant, array $row): array {
-		$quadrant['count']++;
-		if ($row['eol']['passed'] === true || $row['eolApproaching'] === true) {
-			$quadrant['eolExposedCount']++;
-		}
-
-		foreach ($row['hostingModel'] as $model) {
-			$quadrant['cloudTransition'][$model] = ($quadrant['cloudTransition'][$model] ?? 0) + 1;
-		}
-
-		$quadrant['annualisedCost'] += $row['annualisedCost'];
-		$quadrant['oneOffCost'] += $row['oneOffCost'];
-
-		return $quadrant;
-	}//end mergeRowIntoQuadrant()
-
-	/**
-	 * Fetch contracts linked to a bounded set of gebruik ids, indexed by
-	 * gebruik uuid.
-	 *
-	 * @param array<int,string>  $gebruikIds The gebruik uuids to fetch contracts for.
-	 * @param PortfolioReportRun $run        The report run (register ids, ceiling).
-	 *
-	 * @return array<string,array<int,array<string,mixed>>> Gebruik uuid → contract rows.
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-report-aggregation-queries-are-bounded
-	 */
-	private function fetchContractsForGebruiken(array $gebruikIds, PortfolioReportRun $run): array {
-		if ($gebruikIds === [] || $run->cfg['contractSchema'] === null) {
-			return [];
-		}
-
-		$objectService = $this->getObjectService();
-		$query = $this->contractQuery(gebruikIds: $gebruikIds, run: $run);
-
-		try {
-			$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PortfolioReportService: contract fetch failed', ['error' => $e->getMessage()]);
-			return [];
-		}
-
-		$contracts = $this->derivation->normalizeResults(results: $result['results'] ?? []);
-
-		return $this->indexContractsByGebruik(contracts: $this->ownedContracts(contracts: $contracts, organisationUuid: $run->organisationUuid));
-	}//end fetchContractsForGebruiken()
-
-	/**
-	 * The contracts the reporting organisation owns.
-	 *
-	 * The search runs without RBAC, so it also finds a contract another
-	 * organisation (a supplier) keeps on this organisation's usage. A contract
-	 * is readable only by its owner (decision 409), so the report counts only
-	 * the contracts whose owning organisation is the reporting one, and drops
-	 * a contract whose owner it cannot read.
-	 *
-	 * @param array<int,array<string,mixed>> $contracts        The contract data bags.
-	 * @param string                         $organisationUuid The reporting organisation.
-	 *
-	 * @return array<int,array<string,mixed>> The contracts it owns.
-	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-contracts-must-be-readable-only-by-the-owning-organisation-and-admins-req-006
-	 */
-	private function ownedContracts(array $contracts, string $organisationUuid): array {
-		if ($organisationUuid === '') {
-			return [];
-		}
-
-		return array_values(
-			array_filter(
-				$contracts,
-				static function (array $contract) use ($organisationUuid): bool {
-					$owner = ($contract['@self']['organisation'] ?? $contract['_organisation'] ?? '');
-					return is_string($owner) === true && $owner === $organisationUuid;
-				}
-			)
-		);
-	}//end ownedContracts()
-
-	/**
-	 * The bounded contract query for a set of gebruik ids.
-	 *
-	 * @param array<int,string>  $gebruikIds The gebruik uuids.
-	 * @param PortfolioReportRun $run        The report run.
-	 *
-	 * @return array<string,mixed> The query.
-	 */
-	private function contractQuery(array $gebruikIds, PortfolioReportRun $run): array {
-		return [
-			'@self' => [
-				'register' => $run->cfg['registerId'],
-				'schema' => $run->cfg['contractSchema'],
-			],
-			'usage' => $gebruikIds,
-			'_limit' => min($run->ceiling * self::CONTRACT_LIMIT_MULTIPLIER, 5000),
-		];
-	}//end contractQuery()
-
-	/**
-	 * Index contracts by the gebruik they belong to, dropping unlinked ones.
-	 *
-	 * @param array<int,array<string,mixed>> $contracts The contract data bags.
-	 *
-	 * @return array<string,array<int,array<string,mixed>>> Gebruik uuid → contract rows.
-	 */
-	private function indexContractsByGebruik(array $contracts): array {
-		$indexed = [];
-		foreach ($contracts as $contract) {
-			$gebruikId = $this->derivation->resolveRelationId(value: $contract['usage'] ?? null);
-			if ($gebruikId === '') {
-				continue;
-			}
-
-			$indexed[$gebruikId][] = $contract;
-		}
-
-		return $indexed;
-	}//end indexContractsByGebruik()
-
-	/**
 	 * The names of the reference components the usages name, read once per
 	 * component through the relation cache.
 	 *
@@ -786,12 +410,12 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	private function componentNames(array $usages): array {
 		$names = [];
 		foreach ($usages as $usage) {
-			foreach ((new PortfolioOverlapRows(relations: $this->derivation))->componentIds(usage: $usage) as $componentId) {
+			foreach ($this->figures()->componentIds(usage: $usage) as $componentId) {
 				if (isset($names[$componentId]) === true) {
 					continue;
 				}
 
-				$component = $this->fetchRelation(id: $componentId, schemaId: null);
+				$component = $this->source()->relation(id: $componentId, schemaId: null);
 				$names[$componentId] = (string)($component['name'] ?? $component['title'] ?? $componentId);
 			}
 		}
@@ -800,124 +424,35 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	}//end componentNames()
 
 	/**
-	 * Fetch and cache a single related object (moduleVersie or module) by id.
+	 * The data source, built on first use.
 	 *
-	 * @param string   $id       The related object's uuid ('' resolves to null without a lookup).
-	 * @param int|null $schemaId The related object's schema id (for a scoped lookup).
-	 *
-	 * @return array<string,mixed>|null The related object's data bag, or null when unresolved.
+	 * @return PortfolioReportSource
 	 */
-	private function fetchRelation(string $id, ?int $schemaId): ?array {
-		if ($id === '') {
-			return null;
+	private function source(): PortfolioReportSource {
+		if ($this->source === null) {
+			$this->source = new PortfolioReportSource(
+				catalogue: $this->catalogue,
+				appManager: $this->appManager,
+				container: $this->container,
+				logger: $this->logger,
+				config: $this->config,
+				derivation: $this->derivation
+			);
 		}
 
-		$cacheKey = $schemaId . ':' . $id;
-		if (array_key_exists($cacheKey, $this->relationCache) === false) {
-			$this->relationCache[$cacheKey] = $this->loadRelation(id: $id);
-		}
-
-		return $this->relationCache[$cacheKey];
-	}//end fetchRelation()
+		return $this->source;
+	}//end source()
 
 	/**
-	 * Load a related object's data bag, or null when it cannot be found.
+	 * The figures helper, built on first use.
 	 *
-	 * @param string $id The related object's uuid.
-	 *
-	 * @return array<string,mixed>|null The data bag, or null.
+	 * @return PortfolioReportFigures
 	 */
-	private function loadRelation(string $id): ?array {
-		try {
-			$objectService = $this->getObjectService();
-			$entity = $objectService->find(id: $id, _rbac: false, _multitenancy: false);
-			if ($entity !== null) {
-				return $entity->getObject();
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('PortfolioReportService: relation fetch failed', ['id' => $id, 'error' => $e->getMessage()]);
+	private function figures(): PortfolioReportFigures {
+		if ($this->figures === null) {
+			$this->figures = new PortfolioReportFigures(derivation: $this->derivation);
 		}
 
-		return null;
-	}//end loadRelation()
-
-	/**
-	 * Resolve the voorzieningen register + schema ids this service needs.
-	 *
-	 * @return array{registerId: int|null, gebruikSchema: int|null, contractSchema: int|null, moduleSchema: int|null, moduleVersieSchema: int|null}
-	 *
-	 * @throws Exception When the voorzieningen configuration is unavailable.
-	 */
-	private function getRegisterConfig(): array {
-		$config = $this->catalogue->getVoorzieningenConfig();
-
-		$registerId = $config['register'] ?? null;
-		if (empty($registerId) === true) {
-			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
-		}
-
-		return [
-			'registerId' => (int)$registerId,
-			'gebruikSchema' => self::schemaIdOrNull(value: $config['gebruik_schema'] ?? null),
-			'contractSchema' => self::schemaIdOrNull(value: $config['contract_schema'] ?? null),
-			'moduleSchema' => self::schemaIdOrNull(value: $config['module_schema'] ?? null),
-			'moduleVersieSchema' => self::schemaIdOrNull(value: $config['moduleVersie_schema'] ?? null),
-		];
-	}//end getRegisterConfig()
-
-	/**
-	 * A configured schema id as an int, or null when unset/empty.
-	 *
-	 * @param mixed $value The configured value.
-	 *
-	 * @return int|null The schema id, or null.
-	 */
-	private static function schemaIdOrNull(mixed $value): ?int {
-		if (empty($value) === true) {
-			return null;
-		}
-
-		return (int)$value;
-	}//end schemaIdOrNull()
-
-	/**
-	 * Resolve the configured report page-size ceiling, falling back to
-	 * {@see self::DEFAULT_PAGE_SIZE_CEILING} when unset or invalid.
-	 *
-	 * @return int The page-size ceiling (always >= 1).
-	 *
-	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-report-aggregation-queries-are-bounded
-	 */
-	private function getPageSizeCeiling(): int {
-		try {
-			$value = $this->config->getValueInt(AppIdentity::APP_ID, 'portfolio_report_page_size_ceiling', self::DEFAULT_PAGE_SIZE_CEILING);
-		} catch (\Throwable $e) {
-			$value = self::DEFAULT_PAGE_SIZE_CEILING;
-		}
-
-		if ($value > 0) {
-			return $value;
-		}
-
-		return self::DEFAULT_PAGE_SIZE_CEILING;
-	}//end getPageSizeCeiling()
-
-	/**
-	 * Lazily resolve the OpenRegister ObjectService.
-	 *
-	 * @return ObjectServiceInterface The service.
-	 *
-	 * @throws Exception When OpenRegister is not installed or unresolvable.
-	 */
-	private function getObjectService(): ObjectServiceInterface {
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			throw new Exception('OpenRegister app is not installed');
-		}
-
-		try {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		} catch (\Throwable $e) {
-			throw new Exception('Failed to get OpenRegister service: ' . $e->getMessage());
-		}
-	}//end getObjectService()
+		return $this->figures;
+	}//end figures()
 }//end class
