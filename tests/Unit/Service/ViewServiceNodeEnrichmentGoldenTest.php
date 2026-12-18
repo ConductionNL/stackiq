@@ -30,6 +30,7 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewTransformer;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -570,7 +571,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 
 		$transformed = [];
 		foreach ($views as $view) {
-			$transformed[] = $this->call(method: 'transformView', args: [$view]);
+			$transformed[] = (new ViewTransformer())->view(view: $view);
 		}
 
 		$expected = [
