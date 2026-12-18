@@ -45,7 +45,7 @@ class ProbeCheck {
 	 *
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-001-an-environment-can-carry-one-http-probe
 	 */
-	public static function interval(mixed $interval): int {
+	public function interval(mixed $interval): int {
 		if (is_int($interval) === false) {
 			return self::DEFAULT_INTERVAL;
 		}
@@ -66,7 +66,7 @@ class ProbeCheck {
 	 *
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
-	public static function row(array $environment, array $verdict, ?int $latencyMs, int $interval, DateTimeImmutable $now): array {
+	public function row(array $environment, array $verdict, ?int $latencyMs, int $interval, DateTimeImmutable $now): array {
 		$row = [
 			'environment'             => (string) ($environment['uuid'] ?? ''),
 			'service'                 => IncidentTransition::SERVICE,
@@ -97,7 +97,7 @@ class ProbeCheck {
 	 *
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
-	public static function isDue(array $probe, ?string $checkedAt, DateTimeImmutable $now): bool {
+	public function isDue(array $probe, ?string $checkedAt, DateTimeImmutable $now): bool {
 		if (($probe['paused'] ?? false) === true || is_string($probe['url'] ?? null) === false) {
 			return false;
 		}
@@ -106,7 +106,7 @@ class ProbeCheck {
 			return true;
 		}
 
-		return ($now->getTimestamp() - strtotime($checkedAt)) >= self::interval(interval: ($probe['intervalSeconds'] ?? null));
+		return ($now->getTimestamp() - strtotime($checkedAt)) >= $this->interval(interval: ($probe['intervalSeconds'] ?? null));
 	}//end isDue()
 
 	/**
@@ -118,7 +118,7 @@ class ProbeCheck {
 	 *
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
-	public static function checkId(string $environment): string {
+	public function checkId(string $environment): string {
 		$hash = sha1('stackiq:environment-workplace-probe:'.strtolower($environment));
 
 		return sprintf(
