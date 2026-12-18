@@ -821,12 +821,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		return $this->validateCurrentPasswordIfRequired(
-			parts: [
-				'isAdmin'         => $isAdmin,
-				'isSelfReset'     => $isSelfReset,
-				'username'        => $username,
-				'currentPassword' => $currentPassword,
-			]
+			parts: ['isAdmin' => $isAdmin, 'isSelfReset' => $isSelfReset, 'username' => $username, 'currentPassword' => $currentPassword]
 		);
 
 	}//end validatePasswordChangePermission()
@@ -843,12 +838,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
 	private function validateCurrentPasswordIfRequired(array $parts): ?JSONResponse {
-		[
-			'isAdmin'         => $isAdmin,
-			'isSelfReset'     => $isSelfReset,
-			'username'        => $username,
-			'currentPassword' => $currentPassword,
-		] = $parts;
+		['isAdmin' => $isAdmin, 'isSelfReset' => $isSelfReset, 'username' => $username, 'currentPassword' => $currentPassword] = $parts;
 		if ($isSelfReset === false || $isAdmin === true) {
 			return null;
 		}
@@ -1095,11 +1085,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
 	private function syncUserCatalogGroups(array $parts): void {
-		[
-			'user'            => $user,
-			'username'        => $username,
-			'requestedGroups' => $requestedGroups,
-		] = $parts;
+		['user' => $user, 'username' => $username, 'requestedGroups' => $requestedGroups] = $parts;
 		$allowedGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
 		$validGroups = array_intersect($requestedGroups, $allowedGroups);
 		$currentGroups = $this->groupManager->getUserGroups($user);

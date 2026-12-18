@@ -356,12 +356,8 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-re-import-replaces-the-previous-component-set-and-is-soft-delete-aware
 	 */
 	private function replacePreviousComponentSet(array $parts): array {
-		[
-			'objectService'     => $objectService,
-			'registerId'        => $registerId,
-			'componentSchemaId' => $componentSchemaId,
-			'moduleVersieUuid'  => $moduleVersieUuid,
-		] = $parts;
+		['objectService' => $objectService, 'registerId' => $registerId, 'componentSchemaId' => $componentSchemaId,
+			'moduleVersieUuid' => $moduleVersieUuid] = $parts;
 		$previous = $objectService->searchObjects(
 			[
 				'@self' => [

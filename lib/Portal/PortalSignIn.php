@@ -254,12 +254,7 @@ class PortalSignIn {
 	 * @return string `granted` or portaliq's refusal word.
 	 */
 	private function provisionAndClaim(array $parts): string {
-		[
-			'user'             => $user,
-			'portal'           => $portal,
-			'audience'         => $audience,
-			'organisationUuid' => $organisationUuid,
-		] = $parts;
+		['user' => $user, 'portal' => $portal, 'audience' => $audience, 'organisationUuid' => $organisationUuid] = $parts;
 		$provision = new ($this->provisionEventClass)(
 			appId: AppIdentity::APP_ID,
 			audience: $audience,

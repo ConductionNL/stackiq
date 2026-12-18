@@ -505,13 +505,8 @@ class OrganizationHandler {
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
 	private function findExistingContactgegevens(array $parts): ?object {
-		[
-			'email'                   => $email,
-			'organizationUuid'        => $organizationUuid,
-			'objectService'           => $objectService,
-			'registerId'              => $registerId,
-			'contactgegevensSchemaId' => $contactgegevensSchemaId,
-		] = $parts;
+		['email' => $email, 'organizationUuid' => $organizationUuid, 'objectService' => $objectService, 'registerId' => $registerId,
+			'contactgegevensSchemaId' => $contactgegevensSchemaId] = $parts;
 		try {
 			if (empty($email) === true || empty($organizationUuid) === true) {
 				return null;

@@ -532,12 +532,7 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return ObjectEntityInterface The saved entity
 	 */
 	private function claimAanbod(array $parts): ObjectEntityInterface {
-		[
-			'objectService'  => $objectService,
-			'existingAanbod' => $existingAanbod,
-			'aanbodId'       => $aanbodId,
-			'roles'          => $roles,
-		] = $parts;
+		['objectService' => $objectService, 'existingAanbod' => $existingAanbod, 'aanbodId' => $aanbodId, 'roles' => $roles] = $parts;
 		$currentOrg = $roles['currentOrg'];
 		$aanbodData = $existingAanbod->getObject();
 

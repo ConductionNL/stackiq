@@ -242,11 +242,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 * @return void
 	 */
 	private function updateModuleRegisteredBy(array $parts): void {
-		[
-			'moduleObject' => $moduleObject,
-			'registeredBy' => $registeredBy,
-			'orgType'      => $orgType,
-		] = $parts;
+		['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType] = $parts;
 		$moduleId = $moduleObject->getId();
 		$moduleData = $moduleObject->getObject();
 		$currentValue = $moduleData['registeredBy'] ?? null;

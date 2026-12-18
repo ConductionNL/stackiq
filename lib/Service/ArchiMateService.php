@@ -501,12 +501,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @spec openspec/specs/org-archimate-export/spec.md
 	 */
 	private function collectOrgExportData(array $parts): array {
-		[
-			'objectService' => $objectService,
-			'voorzConfig'   => $voorzConfig,
-			'orgScope'      => $orgScope,
-			'options'       => $options,
-		] = $parts;
+		['objectService' => $objectService, 'voorzConfig' => $voorzConfig, 'orgScope' => $orgScope, 'options' => $options] = $parts;
 		$gebruikSchemaId = null;
 		if (empty($voorzConfig['gebruik_schema']) === false) {
 			$gebruikSchemaId = $voorzConfig['gebruik_schema'];
@@ -610,11 +605,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function mergeAllModules(array $parts): array {
-		[
-			'objectService' => $objectService,
-			'query'         => $query,
-			'modulesData'   => $modulesData,
-		] = $parts;
+		['objectService' => $objectService, 'query' => $query, 'modulesData' => $modulesData] = $parts;
 		$allModules = $objectService->searchObjects(
 			query: SearchBounds::bounded(query: $query),
 			_rbac: false,

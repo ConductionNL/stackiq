@@ -233,11 +233,7 @@ class ViewModuleExpander {
 			if ($parentNode !== null) {
 				// Create a new node for this module as child of the referentiecomponent.
 				$moduleNode = $this->createModuleNode(
-					parts: [
-						'module'               => $module,
-						'parentNode'           => $parentNode,
-						'referenceComponentId' => $referenceComponentId,
-					]
+					parts: ['module' => $module, 'parentNode' => $parentNode, 'referenceComponentId' => $referenceComponentId]
 				);
 				$expandedNodes[] = $moduleNode;
 
@@ -331,11 +327,7 @@ class ViewModuleExpander {
 	 * @return array New module node.
 	 */
 	private function createModuleNode(array $parts): array {
-		[
-			'module'               => $module,
-			'parentNode'           => $parentNode,
-			'referenceComponentId' => $referenceComponentId,
-		] = $parts;
+		['module' => $module, 'parentNode' => $parentNode, 'referenceComponentId' => $referenceComponentId] = $parts;
 		$moduleId = $module['id'] ?? $module['identifier'] ?? uniqid('module_');
 		$moduleName = $module['name'] ?? 'Unnamed Module';
 

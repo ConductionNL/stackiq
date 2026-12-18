@@ -223,12 +223,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-8-2
 	 */
 	private function syncStandards(array $parts): void {
-		[
-			'moduleObject'     => $moduleObject,
-			'moduleId'         => $moduleId,
-			'moduleUuid'       => $moduleUuid,
-			'currentStandards' => $currentStandards,
-		] = $parts;
+		['moduleObject' => $moduleObject, 'moduleId' => $moduleId, 'moduleUuid' => $moduleUuid, 'currentStandards' => $currentStandards] = $parts;
 		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $moduleUuid);
 
 		$this->logger->debug(

@@ -359,11 +359,7 @@ class StackiqEventListener implements IEventListener {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
 	 */
 	private function refetchOrganizationWithContactpersonen(array $parts): ?\OCA\OpenRegister\Db\ObjectEntity {
-		[
-			'objectId'        => $objectId,
-			'settingsService' => $settingsService,
-			'logger'          => $logger,
-		] = $parts;
+		['objectId' => $objectId, 'settingsService' => $settingsService, 'logger' => $logger] = $parts;
 		try {
 			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
 			$register = $voorzieningenConfig['register'] ?? '';
@@ -709,11 +705,7 @@ class StackiqEventListener implements IEventListener {
 
 		$ctx['logger']->info('Stackiq: Processing active organization update', $facts);
 		$orgWithContacts = $this->refetchOrganizationWithContactpersonen(
-			parts: [
-				'objectId'        => $ctx['objectId'],
-				'settingsService' => $ctx['settings'],
-				'logger'          => $ctx['logger'],
-			]
+			parts: ['objectId' => $ctx['objectId'], 'settingsService' => $ctx['settings'], 'logger' => $ctx['logger']]
 		);
 		if ($orgWithContacts !== null) {
 			$this->runOrganizationSync(object: $orgWithContacts, phase: 'update', logger: $ctx['logger']);

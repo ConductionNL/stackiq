@@ -834,11 +834,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function fullSyncObjects(FullSyncRun $run): array {
 		$organisationObjects = $this->getOrganisationObjectsByTimeWindow(
-			parts: [
-				'register'           => $run->register,
-				'organizationSchema' => $run->organizationSchema,
-				'minutesBack'        => $run->minutesBack,
-			]
+			parts: ['register' => $run->register, 'organizationSchema' => $run->organizationSchema, 'minutesBack' => $run->minutesBack]
 		);
 		$this->logFullSyncObjects(run: $run, organisationObjects: $organisationObjects);
 		return $organisationObjects;
@@ -874,11 +870,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function syncOrganisationObject(FullSyncRun $run, object $organisationObject): void {
 		try {
 			$this->processOrganisationObject(
-				parts: [
-					'organisationObject' => $organisationObject,
-					'register'           => $run->register,
-					'contactSchema'      => $run->contactSchema,
-				],
+				parts: ['organisationObject' => $organisationObject, 'register' => $run->register, 'contactSchema' => $run->contactSchema],
 				stats: $run->stats
 			);
 			$run->stats['organizationsProcessed']++;
@@ -953,11 +945,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Array of organisatie objects
 	 */
 	private function getOrganisationObjectsByTimeWindow(array $parts): array {
-		[
-			'register'           => $register,
-			'organizationSchema' => $organizationSchema,
-			'minutesBack'        => $minutesBack,
-		] = $parts;
+		['register' => $register, 'organizationSchema' => $organizationSchema, 'minutesBack' => $minutesBack] = $parts;
 		try {
 			// Build base query for register and schema. A sync tick may
 			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
@@ -1048,11 +1036,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function processOrganisationObject(array $parts, array &$stats): void {
-		[
-			'organisationObject' => $organisationObject,
-			'register'           => $register,
-			'contactSchema'      => $contactSchema,
-		] = $parts;
+		['organisationObject' => $organisationObject, 'register' => $register, 'contactSchema' => $contactSchema] = $parts;
 		$objectData = $organisationObject->getObject();
 		$organisationId = ($objectData['id'] ?? $organisationObject->getId());
 
@@ -1076,11 +1060,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		// Step 2: Get all contact persons for this organisation.
 		$contactPersons = $this->getContactPersonsForOrganisation(
-			parts: [
-				'organisationId' => $organisationId,
-				'register'       => $register,
-				'contactSchema'  => $contactSchema,
-			]
+			parts: ['organisationId' => $organisationId, 'register' => $register, 'contactSchema' => $contactSchema]
 		);
 		$this->logger->debug(
 			'OrganizationSyncService: Found contact persons',
@@ -1953,11 +1933,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array Array of contact person objects
 	 */
 	private function getContactPersonsForOrganisation(array $parts): array {
-		[
-			'organisationId' => $organisationId,
-			'register'       => $register,
-			'contactSchema'  => $contactSchema,
-		] = $parts;
+		['organisationId' => $organisationId, 'register' => $register, 'contactSchema' => $contactSchema] = $parts;
 		if (empty($contactSchema) === true) {
 			$this->logger->debug('OrganizationSyncService: No contact schema configured, skipping contact person lookup');
 			return [];
@@ -2187,10 +2163,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function updateOrganisationEntityUsers(array $parts, array &$stats): void {
-		[
-			'organisationEntity' => $organisationEntity,
-			'usernames'          => $usernames,
-		] = $parts;
+		['organisationEntity' => $organisationEntity, 'usernames' => $usernames] = $parts;
 		try {
 			$organisationUuid = $organisationEntity->getUuid();
 			// OpenRegister is not on the analysis path, so the getUsers() call has no
@@ -2765,10 +2738,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function processNestedContactPersons(array $parts, array &$stats): void {
-		[
-			'organizationObject' => $organizationObject,
-			'organisationEntity' => $organisationEntity,
-		] = $parts;
+		['organizationObject' => $organizationObject, 'organisationEntity' => $organisationEntity] = $parts;
 		try {
 			$objectData = $organizationObject->getObject();
 			$organizationUuid = $organizationObject->getUuid();
@@ -4535,12 +4505,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function updateOrganisationObjectOwner(array $parts): void {
-		[
-			'organisationObject' => $organisationObject,
-			'organisationEntity' => $organisationEntity,
-			'register'           => $register,
-			'organizationSchema' => $organizationSchema,
-		] = $parts;
+		['organisationObject' => $organisationObject, 'organisationEntity' => $organisationEntity, 'register' => $register,
+			'organizationSchema' => $organizationSchema] = $parts;
 		try {
 			$organisationId = $organisationObject->getUuid();
 			$organisationEntityUuid = $organisationEntity->getUuid();

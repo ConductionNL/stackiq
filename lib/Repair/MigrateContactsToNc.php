@@ -249,11 +249,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 * @spec exclude system-context adoption
 	 */
 	private function migrateType(array $parts): array {
-		[
-			'output'     => $output,
-			'registerId' => $registerId,
-			'objectType' => $objectType,
-		] = $parts;
+		['output' => $output, 'registerId' => $registerId, 'objectType' => $objectType] = $parts;
 		$stats = [
 			'linked' => 0,
 			'created' => 0,

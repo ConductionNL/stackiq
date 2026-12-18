@@ -252,11 +252,7 @@ class FacetService implements FacetServiceInterface {
 		$baseObjects = $fetched['objects'];
 
 		$modulesByObjectId = $this->resolveModulesPerObject(
-			parts: [
-				'objectService' => $objectService,
-				'schema'        => $schema,
-				'baseObjects'   => $baseObjects,
-			]
+			parts: ['objectService' => $objectService, 'schema' => $schema, 'baseObjects' => $baseObjects]
 		);
 
 		[$dimValsByObjId, $definitions] = $this->dimensionValuesAndDefinitions(modulesByObjectId: $modulesByObjectId);
@@ -637,11 +633,7 @@ class FacetService implements FacetServiceInterface {
 	 * @return array<string,array<int,array>> Object id => list of module objects.
 	 */
 	private function resolveModulesPerObject(array $parts): array {
-		[
-			'objectService' => $objectService,
-			'schema'        => $schema,
-			'baseObjects'   => $baseObjects,
-		] = $parts;
+		['objectService' => $objectService, 'schema' => $schema, 'baseObjects' => $baseObjects] = $parts;
 		$modulesByObjectId = [];
 
 		if ($schema === 'module') {

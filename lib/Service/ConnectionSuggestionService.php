@@ -288,11 +288,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	private function carryOverSuggestions(array $parts): array {
-		[
-			'usage'  => $usage,
-			'module' => $module,
-			'others' => $others,
-		] = $parts;
+		['usage' => $usage, 'module' => $module, 'others' => $others] = $parts;
 		$version = RelationRefs::ref(value: ($usage['moduleVersion'] ?? null));
 		$suggestions = [];
 		foreach ($others as $other) {

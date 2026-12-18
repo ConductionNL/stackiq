@@ -127,11 +127,7 @@ class RoleGrantSeeder {
 	 * @return string `written`, `unchanged`, `withoutContactPerson` or `failed`.
 	 */
 	private function seedMember(array $parts): string {
-		[
-			'user'   => $user,
-			'roles'  => $roles,
-			'target' => $target,
-		] = $parts;
+		['user' => $user, 'roles' => $roles, 'target' => $target] = $parts;
 		try {
 			$contactPerson = $this->findContactPerson(user: $user, target: $target);
 			if ($contactPerson === null) {

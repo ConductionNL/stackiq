@@ -191,11 +191,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function planItem(array $parts): array {
-		[
-			'object'      => $object,
-			'source'      => $source,
-			'targetKnown' => $targetKnown,
-		] = $parts;
+		['object' => $object, 'source' => $source, 'targetKnown' => $targetKnown] = $parts;
 		if (is_array($object) === false) {
 			$object = [];
 		}

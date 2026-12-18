@@ -219,11 +219,7 @@ class EolSyncService implements EolSyncServiceInterface {
 			}
 
 			$cycles = $this->fetchCycles(
-				parts: [
-					'objectService' => $objectService,
-					'config'        => $config,
-					'productSlug'   => $slug,
-				]
+				parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]
 			);
 
 			$moduleVersions = $this->fetchModuleVersions(
@@ -350,11 +346,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @return array The matching `eol_cycle` rows (normalised arrays).
 	 */
 	private function fetchCycles(array $parts): array {
-		[
-			'objectService' => $objectService,
-			'config'        => $config,
-			'productSlug'   => $productSlug,
-		] = $parts;
+		['objectService' => $objectService, 'config' => $config, 'productSlug' => $productSlug] = $parts;
 		try {
 			$objectService->setRegister($config['register']);
 			$objectService->setSchema($config['cycleSchema']);
@@ -397,12 +389,8 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @return array The module's `moduleVersie` rows (normalised arrays).
 	 */
 	private function fetchModuleVersions(array $parts): array {
-		[
-			'objectService'    => $objectService,
-			'moduleRegisterId' => $moduleRegisterId,
-			'versionSchemaId'  => $versionSchemaId,
-			'moduleUuid'       => $moduleUuid,
-		] = $parts;
+		['objectService' => $objectService, 'moduleRegisterId' => $moduleRegisterId, 'versionSchemaId' => $versionSchemaId,
+			'moduleUuid' => $moduleUuid] = $parts;
 		$query = [
 			'@self' => [
 				'schema' => $versionSchemaId,

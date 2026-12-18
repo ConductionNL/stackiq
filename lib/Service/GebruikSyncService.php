@@ -238,11 +238,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		return $this->searchAmefElementsByIds(
-			parts: [
-				'ids'      => $referenceIds,
-				'register' => $target['register'],
-				'schema'   => $target['schema'],
-			]
+			parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]
 		);
 	}//end searchReferencedAmefElements()
 
@@ -444,11 +440,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
 	private function searchAmefElementsByIds(array $parts): array {
-		[
-			'ids'      => $ids,
-			'register' => $register,
-			'schema'   => $schema,
-		] = $parts;
+		['ids' => $ids, 'register' => $register, 'schema' => $schema] = $parts;
 		$foundElements = [];
 
 		foreach ($ids as $id) {

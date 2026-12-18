@@ -2951,13 +2951,8 @@ XML;
 	 * @return array Array of enriched view data arrays.
 	 */
 	private function copyAndEnrichViews(array $parts): array {
-		[
-			'baseObjects'     => $baseObjects,
-			'orgName'         => $orgName,
-			'appElements'     => $appElements,
-			'relationships'   => $relationships,
-			'sourcePropDefId' => $sourcePropDefId,
-		] = $parts;
+		['baseObjects' => $baseObjects, 'orgName' => $orgName, 'appElements' => $appElements, 'relationships' => $relationships,
+			'sourcePropDefId' => $sourcePropDefId] = $parts;
 		$viewCopies = [];
 
 		// Build a reverse lookup: refCompIdentifier => [(appIdentifier, relIdentifier, moduleName)].
@@ -3322,12 +3317,8 @@ XML;
 	 * @return array Organization items for the SWC folders.
 	 */
 	private function buildSwcOrganizationFolders(array $parts): array {
-		[
-			'gebruiktAppElements'  => $gebruiktAppElements,
-			'deelnamesAppElements' => $deelnamesAppElements,
-			'relationships'        => $relationships,
-			'viewCopies'           => $viewCopies,
-		] = $parts;
+		['gebruiktAppElements' => $gebruiktAppElements, 'deelnamesAppElements' => $deelnamesAppElements, 'relationships' => $relationships,
+			'viewCopies' => $viewCopies] = $parts;
 		$folders = [];
 
 		// Typed application folders — only created when data exists.
@@ -3393,15 +3384,8 @@ XML;
 	 * @return string The assembled XML string.
 	 */
 	private function assembleOrganizationXml(array $parts): string {
-		[
-			'baseObjects'     => $baseObjects,
-			'orgName'         => $orgName,
-			'appElements'     => $appElements,
-			'relationships'   => $relationships,
-			'viewCopies'      => $viewCopies,
-			'swcFolders'      => $swcFolders,
-			'sourcePropDefId' => $sourcePropDefId,
-		] = $parts;
+		['baseObjects' => $baseObjects, 'orgName' => $orgName, 'appElements' => $appElements, 'relationships' => $relationships,
+			'viewCopies' => $viewCopies, 'swcFolders' => $swcFolders, 'sourcePropDefId' => $sourcePropDefId] = $parts;
 		// Extract model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $baseObjects);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];

@@ -786,12 +786,7 @@ class SymfonyEmailService {
 	 * @throws \Exception If email sending fails.
 	 */
 	private function sendEmail(array $parts): bool {
-		[
-			'recipientEmail' => $recipientEmail,
-			'recipientName'  => $recipientName,
-			'subject'        => $subject,
-			'htmlBody'       => $htmlBody,
-		] = $parts;
+		['recipientEmail' => $recipientEmail, 'recipientName' => $recipientName, 'subject' => $subject, 'htmlBody' => $htmlBody] = $parts;
 		try {
 			[$senderEmail, $senderName, $transportType] = $this->resolveSender();
 
@@ -979,12 +974,7 @@ class SymfonyEmailService {
 
 		try {
 			return $this->sendEmail(
-				parts: [
-					'recipientEmail' => $testEmail,
-					'recipientName'  => 'Test Recipient',
-					'subject'        => $subject,
-					'htmlBody'       => $htmlBody,
-				]
+				parts: ['recipientEmail' => $testEmail, 'recipientName' => 'Test Recipient', 'subject' => $subject, 'htmlBody' => $htmlBody]
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -1195,11 +1185,7 @@ class SymfonyEmailService {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-7
 	 */
 	private function ensureEmailDeliveryReady(array $parts): ?array {
-		[
-			'logPrefix'       => $logPrefix,
-			'settingsKey'     => $settingsKey,
-			'extraLogContext' => $extraLogContext,
-		] = $parts;
+		['logPrefix' => $logPrefix, 'settingsKey' => $settingsKey, 'extraLogContext' => $extraLogContext] = $parts;
 		$configStatus = $this->isEmailSystemConfigured();
 		if ($configStatus['configured'] === false) {
 			$this->logger->info(
