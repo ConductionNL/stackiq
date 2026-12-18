@@ -76,7 +76,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	#[DataProvider('malformedDrafts')]
 	public function testAMalformedDraftIsRefusedBeforeAnySave(array $elements, array $relations, string $message): void {
 		try {
-			$this->service()->draftView(name: 'Concept', description: '', elements: $elements, relations: $relations);
+			$this->service()->draftView(draft: ['name' => 'Concept', 'description' => '', 'elements' => $elements, 'relations' => $relations]);
 			$this->fail(message: 'The draft was not refused.');
 		} catch (InvalidArgumentException $e) {
 			$this->assertStringContainsString(needle: $message, haystack: $e->getMessage());
@@ -118,7 +118,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 */
 	public function testADraftWithoutANameIsRefused(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
-		$this->service()->draftView(name: '  ', description: '', elements: [['key' => 'a', 'type' => 'Node', 'name' => 'S']], relations: []);
+		$this->service()->draftView(draft: ['name' => '  ', 'description' => '', 'elements' => [['key' => 'a', 'type' => 'Node', 'name' => 'S']], 'relations' => []]);
 	}//end testADraftWithoutANameIsRefused()
 
 	/**
@@ -128,13 +128,15 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 */
 	public function testEveryCreatedObjectCarriesTheMarkInItsOwnSave(): void {
 		$result = $this->service(uid: 'anna')->draftView(
-			name: 'Zaakgericht werken, concept',
-			description: 'How the case system hands documents to document management.',
-			elements: [
+			draft: [
+				'name' => 'Zaakgericht werken, concept',
+				'description' => 'How the case system hands documents to document management.',
+				'elements' => [
 				['key' => 'a', 'type' => 'ApplicationComponent', 'name' => 'Zaaksysteem'],
 				['key' => 'b', 'type' => 'ApplicationComponent', 'name' => 'Documentbeheer'],
 			],
-			relations: [['source' => 'a', 'target' => 'b', 'type' => 'Flow']]
+				'relations' => [['source' => 'a', 'target' => 'b', 'type' => 'Flow']],
+			]
 		);
 
 		$this->assertSame(expected: ['element', 'element', 'relation', 'view'], actual: array_column(array: $this->saves, column_key: 'schema'));
@@ -181,13 +183,15 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->rows['relation'] = [['identifier' => 'id-rel', 'type' => 'Flow', 'source' => 'id-zaak', 'target' => 'id-dms']];
 
 		$result = $this->service()->draftView(
-			name: 'Concept',
-			description: '',
-			elements: [
+			draft: [
+				'name' => 'Concept',
+				'description' => '',
+				'elements' => [
 				['key' => 'a', 'uuid' => self::EXISTING],
 				['key' => 'b', 'type' => 'ApplicationComponent', 'name' => 'Documentbeheer'],
 			],
-			relations: [['source' => 'a', 'target' => 'b', 'type' => 'Flow']]
+				'relations' => [['source' => 'a', 'target' => 'b', 'type' => 'Flow']],
+			]
 		);
 
 		$this->assertSame(expected: ['view'], actual: array_column(array: $this->saves, column_key: 'schema'));
@@ -211,10 +215,12 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->rows['relation'] = [['identifier' => 'id-rel', 'type' => 'Serving', 'source' => 'id-zaak', 'target' => 'id-zaak']];
 
 		$this->service()->draftView(
-			name: 'Concept',
-			description: '',
-			elements: [['key' => 'a', 'uuid' => self::EXISTING]],
-			relations: [['source' => 'a', 'target' => 'a', 'type' => 'Flow']]
+			draft: [
+				'name' => 'Concept',
+				'description' => '',
+				'elements' => [['key' => 'a', 'uuid' => self::EXISTING]],
+				'relations' => [['source' => 'a', 'target' => 'a', 'type' => 'Flow']],
+			]
 		);
 
 		$this->assertSame(expected: ['relation', 'view'], actual: array_column(array: $this->saves, column_key: 'schema'));
@@ -231,10 +237,12 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 
 		try {
 			$this->service()->draftView(
-				name: 'Concept',
-				description: '',
-				elements: [['key' => 'a', 'uuid' => '22222222-2222-4222-8222-222222222222']],
-				relations: []
+				draft: [
+					'name' => 'Concept',
+					'description' => '',
+					'elements' => [['key' => 'a', 'uuid' => '22222222-2222-4222-8222-222222222222']],
+					'relations' => [],
+				]
 			);
 		} finally {
 			$this->assertSame(expected: [], actual: $this->saves);
@@ -251,10 +259,12 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 
 		try {
 			$this->service()->draftView(
-				name: 'Concept',
-				description: '',
-				elements: [['key' => 'a', 'type' => 'Node', 'name' => 'S1'], ['key' => 'b', 'type' => 'Node', 'name' => 'S2']],
-				relations: [['source' => 'a', 'target' => 'b', 'type' => 'Flow']]
+				draft: [
+					'name' => 'Concept',
+					'description' => '',
+					'elements' => [['key' => 'a', 'type' => 'Node', 'name' => 'S1'], ['key' => 'b', 'type' => 'Node', 'name' => 'S2']],
+					'relations' => [['source' => 'a', 'target' => 'b', 'type' => 'Flow']],
+				]
 			);
 			$this->fail(message: 'The refusal was not passed on.');
 		} catch (DraftRefusedException $e) {
@@ -273,7 +283,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->refuse = 'view';
 		$this->expectException(exception: DraftRefusedException::class);
 
-		$this->service()->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'uuid' => self::EXISTING]], relations: []);
+		$this->service()->draftView(draft: ['name' => 'Concept', 'description' => '', 'elements' => [['key' => 'a', 'uuid' => self::EXISTING]], 'relations' => []]);
 	}//end testARefusedViewSaveIsForbidden()
 
 	/**
@@ -287,7 +297,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->amefConfig = [];
 		$this->register = ArchitectureViewDraftService::REGISTER;
 
-		$this->service()->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'type' => 'Node', 'name' => 'Server']], relations: []);
+		$this->service()->draftView(draft: ['name' => 'Concept', 'description' => '', 'elements' => [['key' => 'a', 'type' => 'Node', 'name' => 'Server']], 'relations' => []]);
 
 		self::assertSame(expected: ['element', 'view'], actual: array_column($this->saves, 'schema'));
 	}//end testWithoutAnAmefMappingTheDraftUsesTheVngGemmaSlug()
@@ -306,10 +316,12 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->expectExceptionMessage(message: 'The element could not be saved: database gone');
 
 		$this->service(objects: $objects)->draftView(
-			name: 'Concept',
-			description: '',
-			elements: [['key' => 'a', 'type' => 'Node', 'name' => 'S']],
-			relations: []
+			draft: [
+				'name' => 'Concept',
+				'description' => '',
+				'elements' => [['key' => 'a', 'type' => 'Node', 'name' => 'S']],
+				'relations' => [],
+			]
 		);
 	}//end testAnotherSaveFailureIsNotForbidden()
 
@@ -326,7 +338,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$this->expectException(exception: InvalidArgumentException::class);
 		$this->expectExceptionMessage(message: "Element 'a' names an element that does not exist or that you cannot read.");
 
-		$this->service(objects: $objects)->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'uuid' => self::EXISTING]], relations: []);
+		$this->service(objects: $objects)->draftView(draft: ['name' => 'Concept', 'description' => '', 'elements' => [['key' => 'a', 'uuid' => self::EXISTING]], 'relations' => []]);
 	}//end testANamedElementWhoseLookupFailsIsRefused()
 
 	/**
@@ -349,10 +361,12 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		];
 
 		$this->service()->draftView(
-			name: 'Concept',
-			description: '',
-			elements: [['key' => 'a', 'uuid' => self::EXISTING]],
-			relations: [['source' => 'a', 'target' => 'a', 'type' => 'Flow']]
+			draft: [
+				'name' => 'Concept',
+				'description' => '',
+				'elements' => [['key' => 'a', 'uuid' => self::EXISTING]],
+				'relations' => [['source' => 'a', 'target' => 'a', 'type' => 'Flow']],
+			]
 		);
 
 		$this->assertSame(expected: ['view'], actual: array_column(array: $this->saves, column_key: 'schema'));
@@ -371,7 +385,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		$objects->method('saveObject')->willThrowException($refusal);
 
 		try {
-			$this->service(objects: $objects)->draftView(name: 'Concept', description: '', elements: [['key' => 'a', 'type' => 'Node', 'name' => 'S']], relations: []);
+			$this->service(objects: $objects)->draftView(draft: ['name' => 'Concept', 'description' => '', 'elements' => [['key' => 'a', 'type' => 'Node', 'name' => 'S']], 'relations' => []]);
 			$this->fail(message: 'The refusal was not passed on.');
 		} catch (DraftRefusedException $e) {
 			$this->assertSame(expected: $refusal, actual: $e);
