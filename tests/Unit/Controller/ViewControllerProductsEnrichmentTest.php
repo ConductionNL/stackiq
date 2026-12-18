@@ -44,6 +44,11 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\ViewElementSources;
+use OCA\Stackiq\Service\ViewEnricher;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
+use OCA\Stackiq\Service\ViewTransformer;
 
 /**
  * GET /api/views/{viewId}?include_products=true, controller to service.
@@ -54,6 +59,11 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ViewService::class)]
 #[UsesClass(SearchBounds::class)]
 #[UsesClass(ViewOrigin::class)]
+#[UsesClass(ViewElementSources::class)]
+#[UsesClass(ViewEnricher::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
+#[UsesClass(ViewTransformer::class)]
 class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**

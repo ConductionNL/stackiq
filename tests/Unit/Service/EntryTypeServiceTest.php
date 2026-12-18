@@ -39,6 +39,8 @@ require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
+ * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class EntryTypeFakeEntity {
 

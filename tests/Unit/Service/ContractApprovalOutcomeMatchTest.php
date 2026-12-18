@@ -26,12 +26,14 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\ContractRecordStore;
 
 /**
  * Matching a decision outcome to its contract.
  */
 #[CoversClass(ContractApprovalService::class)]
 #[UsesClass(SearchBounds::class)]
+#[UsesClass(ContractRecordStore::class)]
 final class ContractApprovalOutcomeMatchTest extends TestCase {
 
 	/**
