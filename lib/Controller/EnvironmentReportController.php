@@ -15,10 +15,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Controller;
 
-use DateTimeImmutable;
-use InvalidArgumentException;
 use OCA\Stackiq\Kernel\AppIdentity;
-use OCA\Stackiq\Service\Environment\BackupReport;
+use OCA\Stackiq\Service\Environment\EnvironmentReportIntake;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\AppFramework\Controller;
@@ -31,9 +29,6 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
-use RuntimeException;
-use Throwable;
 
 /**
  * A self-hosted client posts its versions here with its environment's token; staff issue
@@ -51,18 +46,16 @@ class EnvironmentReportController extends Controller {
 	 *
 	 * @param IRequest                 $request The request.
 	 * @param EnvironmentReportService $reports The reports.
-	 * @param BackupReport             $backups The back-up reports of instances.
+	 * @param EnvironmentReportIntake  $intake  Takes a report.
 	 * @param EnvironmentStaffGroups   $staff   The staff groups.
 	 * @param IUserSession             $session The user session.
-	 * @param LoggerInterface          $logger  The logger.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly EnvironmentReportService $reports,
-		private readonly BackupReport $backups,
+		private readonly EnvironmentReportIntake $intake,
 		private readonly EnvironmentStaffGroups $staff,
 		private readonly IUserSession $session,
-		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -85,40 +78,16 @@ class EnvironmentReportController extends Controller {
 	#[AnonRateLimit(limit: 30, period: 3600)]
 	#[BruteForceProtection(action: self::BRUTE_FORCE_ACTION)]
 	public function report(): JSONResponse {
-		$environment = $this->reports->environmentOf(token: self::bearer(header: $this->request->getHeader('Authorization')));
-		if ($environment === null) {
-			$response = new JSONResponse(['error' => 'Unknown report token'], Http::STATUS_UNAUTHORIZED);
+		$answer = $this->intake->take(
+			token: self::bearer(header: $this->request->getHeader('Authorization')),
+			param: fn (string $name): mixed => $this->request->getParam($name)
+		);
+		$response = new JSONResponse($answer['body'], $answer['status']);
+		if ($answer['throttle'] === true) {
 			$response->throttle(['action' => self::BRUTE_FORCE_ACTION]);
-			return $response;
 		}
 
-		$now = new DateTimeImmutable('now');
-		if ($this->reports->tooSoon(environment: $environment, now: $now) === true) {
-			return new JSONResponse(['error' => 'At most one report per hour'], Http::STATUS_TOO_MANY_REQUESTS);
-		}
-
-		try {
-			if ($this->reports->kindOf(environment: $environment) === 'instance') {
-				$this->backups->accept(environment: $environment, backup: $this->request->getParam('backup'), now: $now);
-				return new JSONResponse(['reportedAt' => $now->format(DATE_ATOM)]);
-			}
-
-			$fields = $this->reports->accept(
-				environment: $environment,
-				nextcloudVersion: $this->request->getParam('nextcloudVersion'),
-				apps: $this->request->getParam('apps'),
-				now: $now
-			);
-		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
-		} catch (RuntimeException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
-		} catch (Throwable $e) {
-			$this->logger->error('EnvironmentReportController: could not store a report', ['environment' => $environment, 'error' => $e->getMessage()]);
-			return new JSONResponse(['error' => 'The report could not be stored'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		return new JSONResponse(['reportedAt' => $fields['lastReportedAt']]);
+		return $response;
 	}//end report()
 
 	/**

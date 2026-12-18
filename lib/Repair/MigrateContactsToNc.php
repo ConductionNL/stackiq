@@ -34,11 +34,10 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Repair;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -364,14 +363,14 @@ class MigrateContactsToNc implements IRepairStep {
 			// denies the write as 'Anonymous'. The guard keeps compatibility
 			// with released OR versions that do not ship runAsSystem() yet.
 			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
-				return $objectService->saveObject(
+				return (new ObjectSaver())->save(
+					objectService: $objectService,
 					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $registerId, schema: $schemaId),
-						uuid: $uuid
-					),
-					_rbac: false,
-					_multitenancy: false
+					register: $registerId,
+					schema: $schemaId,
+					uuid: $uuid,
+					rbac: false,
+					multitenancy: false
 				);
 			};
 

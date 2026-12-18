@@ -33,6 +33,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * Once organisations resolve to the shared organisation, an organisation's link lives on its profile.
@@ -43,6 +44,7 @@ use ReflectionMethod;
  * @package  OCA\Stackiq\Tests\Unit\BackgroundJob
  *
  * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
+ * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  * @uses \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
@@ -132,7 +134,8 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 			profiles: $this->profiles
 		);
 
-		(new ReflectionMethod(objectOrMethod: $job, method: 'refreshContactsUidLinks'))->invoke($job);
+		$sync = (new ReflectionProperty(class: $job, property: 'sync'))->getValue($job);
+		(new ReflectionMethod(objectOrMethod: $sync, method: 'refreshContactsUidLinks'))->invoke($sync);
 	}//end refresh()
 
 	/**

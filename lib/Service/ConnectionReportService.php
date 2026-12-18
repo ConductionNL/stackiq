@@ -305,7 +305,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
 	public function federationPulled(array $pull): bool {
-		$described = $this->describePull(pull: $pull);
+		$described = (new FederationPullDescription())->describe(pull: $pull);
 		if ($described === null) {
 			return false;
 		}
@@ -314,19 +314,6 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		return $this->report(key: self::KEY_FEDERATION, status: $status, message: $message);
 	}//end federationPulled()
-
-	/**
-	 * What a federation pull says about the connection.
-	 *
-	 * @param array<string, mixed> $pull The result of FederationService::pullAllPeers().
-	 *
-	 * @return array{0: string, 1: string}|null The status and the message, or null when federation is switched off.
-	 *
-	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
-	 */
-	public function describePull(array $pull): ?array {
-		return (new FederationPullDescription())->describe(pull: $pull);
-	}//end describePull()
 
 	/**
 	 * After an EOL sync settings save: refresh, and send no report.

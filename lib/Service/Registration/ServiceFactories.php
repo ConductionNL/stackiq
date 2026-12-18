@@ -47,6 +47,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
@@ -62,6 +63,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
@@ -138,9 +140,11 @@ final class ServiceFactories {
 					_logger: $c->get(LoggerInterface::class),
 					_emailService: $c->get(SymfonyEmailService::class),
 					config: $c->get(IConfig::class),
-					roleGroupMap: $c->get(RoleGroupMap::class),
-					contactPersonEmail: $c->get(ContactPersonEmail::class),
-					portalSignIn: $c->get(PortalSignIn::class)
+					collaborators: new ContactPersonCollaborators(
+						roleGroupMap: $c->get(RoleGroupMap::class),
+						contactPersonEmail: $c->get(ContactPersonEmail::class),
+						portalSignIn: $c->get(PortalSignIn::class)
+					)
 				);
 			}
 		);
@@ -216,8 +220,12 @@ final class ServiceFactories {
 					logger: $container->get('Psr\Log\LoggerInterface'),
 					container: $container,
 					appManager: $container->get('OCP\App\IAppManager'),
-					userManager: $container->get(IUserManager::class),
-					emailService: $container->get(SymfonyEmailService::class),
+					memberAdder: new OrganisationMemberAdder(
+						logger: $container->get('Psr\Log\LoggerInterface'),
+						container: $container,
+						userManager: $container->get(IUserManager::class),
+						emailService: $container->get(SymfonyEmailService::class),
+					),
 				);
 			}
 		);

@@ -147,7 +147,7 @@ test.afterAll(async () => {
 })
 
 // @e2e assistant-insight::an-administrator-reviews-what-an-assistant-changed
-test('filtering on the submit tool leaves one row whose record link opens the contract', async ({
+test('AssistantActionsView: filtering on the submit tool leaves one row whose record link opens the contract', async ({
 	page,
 }) => {
 	const asked: URLSearchParams[] = []

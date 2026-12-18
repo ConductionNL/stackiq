@@ -24,8 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Stackiq;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IGroup;
@@ -206,28 +205,22 @@ class OrganizationHandler {
 					// contract does not carry, and supplying no register/schema at
 					// all left the write to whatever the service happened to be
 					// scoped to at that moment.
-					$objectService->saveObject(
+					(new ObjectSaver())->save(
+						objectService: $objectService,
 						object: $objectData,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(
-									register: $organizationObject->getRegister(),
-									schema: $organizationObject->getSchema()
-								),
-							uuid: $organizationObject->getUuid()
-						)
+						register: $organizationObject->getRegister(),
+						schema: $organizationObject->getSchema(),
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
 				if ($registerId !== null && $organizationSchemaId !== null) {
-					$objectService->saveObject(
+					(new ObjectSaver())->save(
+						objectService: $objectService,
 						object: $objectData,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(
-									register: (int)$registerId,
-									schema: (int)$organizationSchemaId
-								),
-							uuid: $organizationObject->getUuid()
-						)
+						register: (int)$registerId,
+						schema: (int)$organizationSchemaId,
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
@@ -433,18 +426,20 @@ class OrganizationHandler {
 					// Create or update the contactgegevens object via ObjectService.
 					if ($existingContactgegevens !== null) {
 						// Update existing contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
+						$contactgegevensObject = (new ObjectSaver())->save(
+							objectService: $objectService,
 							object: $contactgegevensData,
-							options: new ObjectSaveOptions(
-								target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId),
-								uuid: $existingContactgegevens->getUuid()
-							)
+							register: $registerId,
+							schema: $contactgegevensSchemaId,
+							uuid: $existingContactgegevens->getUuid()
 						);
 					} else {
 						// Create new contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
+						$contactgegevensObject = (new ObjectSaver())->save(
+							objectService: $objectService,
 							object: $contactgegevensData,
-							options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId))
+							register: $registerId,
+							schema: $contactgegevensSchemaId
 						);
 					}
 

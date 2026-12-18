@@ -34,8 +34,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -56,6 +54,13 @@ class EolSyncService implements EolSyncServiceInterface {
 	private const SOURCE = 'endoflife.date';
 
 	/**
+	 * Saves a stamped version.
+	 *
+	 * @var EolVersionWriter
+	 */
+	private readonly EolVersionWriter $versionWriter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SettingsService $settingsService The settings service (OpenRegister and register/schema resolution).
@@ -65,6 +70,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @param LoggerInterface $logger The logger.
 	 * @param ConnectionReportService|null $connectionReports Tells integriq what a save or a run met.
 	 * @param TechnologyComponentEolStamper|null $componentStamper Stamps a version's end of support on its technology components.
+	 * @param EolVersionWriter|null $versionWriter Saves a stamped version; built from the logger when absent.
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
@@ -76,7 +82,9 @@ class EolSyncService implements EolSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly ?ConnectionReportService $connectionReports = null,
 		private readonly ?TechnologyComponentEolStamper $componentStamper = null,
+		?EolVersionWriter $versionWriter = null,
 	) {
+		$this->versionWriter = ($versionWriter ?? new EolVersionWriter(logger: $logger));
 	}//end __construct()
 
 	/**
@@ -436,27 +444,13 @@ class EolSyncService implements EolSyncServiceInterface {
 		int $versionSchemaId,
 		array $stampedVersion,
 	): void {
-		$uuid = (string)($stampedVersion['id'] ?? '');
-		if ($uuid === '') {
-			$this->logger->warning('[EolSyncService] Stamped moduleVersie has no uuid — skipping save');
-			return;
-		}
-
-		try {
-			$objectService->saveObject(
-				object: $stampedVersion,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $moduleRegisterId, schema: $versionSchemaId),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'[EolSyncService] Failed to save a stamped moduleVersie — left untouched',
-				['uuid' => $uuid, 'error' => $e->getMessage()]
-			);
+		$saved = $this->versionWriter->save(
+			objectService: $objectService,
+			moduleRegisterId: $moduleRegisterId,
+			versionSchemaId: $versionSchemaId,
+			stampedVersion: $stampedVersion
+		);
+		if ($saved === false) {
 			return;
 		}
 

@@ -28,11 +28,10 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Federation;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ObjectDataBag;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use Override;
@@ -712,12 +711,12 @@ class FederationService implements FederationServiceInterface {
 			}
 
 			try {
-				$objectService->saveObject(
+				(new ObjectSaver())->save(
+					objectService: $objectService,
 					object: $mirror,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-						uuid: $uuid
-					)
+					register: $target['register'],
+					schema: $target['schema'],
+					uuid: $uuid
 				);
 				$count++;
 			} catch (\Throwable $e) {
