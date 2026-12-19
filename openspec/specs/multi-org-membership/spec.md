@@ -68,6 +68,8 @@ authenticated user's own organisation memberships, as resolved server-side,
 and MUST indicate which one is currently active.
 
 #### Scenario: Switcher lists the user's organisations with the active one marked
+
+<!-- @e2e exclude covered by tests/Unit/Service/ShellOrganisationsTest.php::testListsTheUsersOrganisationsAndTheActiveOne (phpunit) — the list comes from one backend call whose shape the switcher renders; the test asserts the user's organisations (and only those OpenRegister returns for them) with the active one marked -->
 - GIVEN an authenticated user who is a member of organisation A and organisation B, with A currently active
 - WHEN the user opens the organisation switcher
 - THEN both organisation A and organisation B MUST be listed

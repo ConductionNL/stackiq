@@ -72,12 +72,17 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 	private function loader(
 		array|Exception $rows,
 		array $config=['register' => 'reg', 'gebruik_schema' => 'gebruik'],
-		?string $organisation='org-a'
+		?string $organisation='org-a',
+		bool $failWhenRbac=false
 	): ViewGebruikLoader {
 		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
-			function (array $query=[], bool $_rbac=true, bool $_multitenancy=true) use ($rows): array {
+			function (array $query=[], bool $_rbac=true, bool $_multitenancy=true) use ($rows, $failWhenRbac): array {
 				$this->searches[] = [$query, $_rbac, $_multitenancy];
+				if ($failWhenRbac === true && $_rbac === true) {
+					throw new Exception('owned query failed');
+				}
+
 				if ($rows instanceof Exception) {
 					throw $rows;
 				}
@@ -228,5 +233,49 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 		$this->assertTrue(condition: $this->searches[0][1]);
 		$this->assertFalse(condition: $this->searches[1][1]);
 		$this->assertArrayNotHasKey(key: 'participants', array: $this->searches[0][0]);
+	}
+	/**
+	 * Fifty shared usages from ten organisations all come back, each with its owner's name.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-query-handles-large-result-sets
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-node-includes-owning-organization-name
+	 *
+	 * @return void
+	 */
+	public function testAllSharedUsagesAreReturnedWithTheNameOfTheirOwningOrganisation(): void {
+		$rows = [];
+		for ($i = 0; $i < 50; $i++) {
+			$owner = ($i % 10);
+			$rows[] = [
+				'elementRef' => 'el-'.$i,
+				'consumer' => ['id' => 'org-'.$owner, 'name' => 'Organisation '.$owner],
+			];
+		}
+
+		$data = $this->loader(rows: $rows)->deelnamesData();
+
+		$this->assertCount(expectedCount: 50, haystack: $data);
+		$this->assertSame(expected: 'Organisation 7', actual: $data['el-37'][0]['_sourceOrganization']);
+		$this->assertSame(expected: 'org-7', actual: $data['el-37'][0]['_sourceOrganizationId']);
+		$this->assertCount(expectedCount: 1, haystack: $this->searches, message: 'one query, not paged per organisation');
+	}
+
+	/**
+	 * A failing owned query leaves the deelnames intact.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#regular-gebruik-query-fails-but-deelnames-succeeds
+	 *
+	 * @return void
+	 */
+	public function testAFailingOwnedQueryDoesNotTakeTheDeelnamesWithIt(): void {
+		$rows = [['elementRef' => 'el-1'], ['elementRef' => 'el-2'], ['elementRef' => 'el-3']];
+		$loader = $this->loader(rows: $rows, failWhenRbac: true);
+
+		$owned = $loader->ownedData();
+		$shared = $loader->deelnamesData();
+
+		$this->assertSame(expected: [], actual: $owned);
+		$this->assertTrue(condition: $this->wasLogged(level: 'warning', message: 'Failed to get regular gebruik'));
+		$this->assertSame(expected: ['el-1', 'el-2', 'el-3'], actual: array_keys($shared));
 	}
 }

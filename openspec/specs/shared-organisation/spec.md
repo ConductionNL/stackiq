@@ -19,17 +19,23 @@ projection, so the local schema still answers.
 
 #### Scenario: A fresh install resolves to the projection
 
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testWithNoLocalSchemaItResolvesToTheProjection (phpunit) — the lookup is a service call, not a page; the test builds an instance with no local organisation schema and asserts the lookup answers the projection id -->
+
 - **GIVEN** an instance with no local organisation schema
 - **WHEN** an organisation lookup runs
 - **THEN** it resolves to `nc-organisation`.
 
 #### Scenario: An un-migrated instance keeps its own rows
 
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testALocalSchemaWinsOverTheProjection (phpunit) — the lookup is a service call, not a page; the test builds an instance with a local organisation schema and asserts the lookup answers it, not the projection -->
+
 - **GIVEN** an instance whose local organisation schema still holds rows
 - **WHEN** an organisation lookup runs
 - **THEN** it resolves to the local schema, not the projection.
 
 #### Scenario: A missing projection does not blank the lookup
+
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testAMissingProjectionFallsThroughToTheLocalSchema (phpunit) — the lookup is a service call, not a page; the test removes the projection and asserts the local schema id still comes back -->
 
 - **GIVEN** an OpenRegister with no `nc-organisation`
 - **WHEN** an organisation lookup runs
