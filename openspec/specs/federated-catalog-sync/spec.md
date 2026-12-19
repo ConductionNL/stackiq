@@ -184,16 +184,22 @@ the web UI.
 Pulling a peer SHALL fetch that peer's public listing of published entries over HTTP at the peer's address, after the SSRF guard allows the host, following pages up to a configured cap. Only those entries SHALL be merged. A fetch that fails SHALL count as a failure for that peer and SHALL NOT change its mirrors.
 
 #### Scenario: Pulling a reachable peer
+
+<!-- @e2e exclude covered by tests/Unit/Service/FederationServiceTest.php::testPullPeerMergesNewEntries and tests/Unit/Service/Federation/FederationServiceTest.php::testSuccessfulPullAppliesThePlan (phpunit) — the pull reads a peer over HTTP and writes mirrors to the object store; the tests assert the created mirrors carry the peer as source and are not local entries, and go red when no mirror is created -->
 - GIVEN the peer catalogus.drechtsteden.nl publishes 1,204 entries
 - WHEN an administrator chooses Pull now
 - THEN 1,204 mirrors exist for that peer, and none of them is a local entry
 
 #### Scenario: An unreachable peer
+
+<!-- @e2e exclude covered by tests/Unit/Service/Federation/FederationServiceTest.php::testFailedFetchCountsAFailure and tests/Unit/Service/FederationServiceTest.php::testPullPeerMarksStaleAfterFailureThreshold (phpunit) — a peer that does not answer cannot be induced from a browser session; the tests assert the failure count rises, the error is recorded and nothing is merged, and go red when the failure is not recorded -->
 - GIVEN the peer apps.wshd.nl does not answer
 - WHEN the scheduled pull runs
 - THEN its mirrors are unchanged, its failure count rises, and the peers table shows "Error: not reachable"
 
 #### Scenario: A blocked host
+
+<!-- @e2e exclude covered by tests/Unit/Service/Federation/FederationServiceTest.php::testPullPeerRefusesABlockedHost and ::testABlockedHostOrAMissingClientRecordsTheError and tests/Unit/Service/FederationServiceTest.php::testPullPeerBlockedBySsrfGuard (phpunit) — the address check runs before any request leaves the server, so nothing is visible in a browser; the tests assert no request is made and the peer's error is recorded as blocked, and go red when the check is removed -->
 - GIVEN a peer address that resolves to a private network
 - WHEN a pull runs
 - THEN no request is made and the peer shows as blocked
