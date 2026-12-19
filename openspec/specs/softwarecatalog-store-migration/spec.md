@@ -32,6 +32,7 @@ The factory contract gives apps:
   `useDetailView`).
 
 #### Scenario: object store uses createObjectStore
+<!-- @e2e exclude covered by tests/vitest/storeMigrationShape.spec.js 'builds the object store with createObjectStore under the id "object", stackiq plugin included' (vitest) — the scenario is a property of the parsed source file, which the test reads -->
 
 - **GIVEN** the store at `src/store/modules/object.js`
 - **WHEN** the file is parsed
@@ -65,6 +66,7 @@ parallel `defineStore` modules with their own CRUD methods that
 duplicate the lib base.
 
 #### Scenario: plugin uses lib helpers
+<!-- @e2e exclude covered by tests/vitest/storeMigrationShape.spec.js 'imports buildHeaders and buildQueryString from the library and exports a factory' (vitest) — the scenario is a property of the parsed source file, which the test reads -->
 
 - **GIVEN** `src/store/plugins/stackiqPlugin.js`
 - **WHEN** the file is parsed
@@ -101,6 +103,7 @@ These stores MUST NOT be migrated to `createObjectStore` —
 for these endpoints.
 
 #### Scenario: non-CRUD stores remain vanilla
+<!-- @e2e exclude covered by tests/vitest/storeMigrationShape.spec.js 'keeps the %s store a vanilla defineStore without an OpenRegister CRUD surface' (vitest, one case per store) — defineStore, no createObjectStore, no register/schema/objectId in state; mutation-checked -->
 
 - **GIVEN** the four current vanilla stores
   `navigation`, `settings`, `catalog`, `organisatie`
