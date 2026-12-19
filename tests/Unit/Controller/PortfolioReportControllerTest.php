@@ -133,6 +133,8 @@ class PortfolioReportControllerTest extends TestCase {
 	 * denied (403) BEFORE the report service is ever invoked — fail closed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-request-for-an-unauthorised-organisation-is-denied
 	 */
 	public function testCrossOrganisationRequestIsDeniedBeforeQuery(): void {
 		$service = $this->createMock(PortfolioReportService::class);
@@ -234,6 +236,8 @@ class PortfolioReportControllerTest extends TestCase {
 	 * builder is never invoked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#csv-export-is-denied-for-an-unauthorised-organisation
 	 */
 	public function testCsvFormatDeniedForUnauthorisedOrganisation(): void {
 		$service = $this->createMock(PortfolioReportService::class);
