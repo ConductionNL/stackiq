@@ -19,12 +19,14 @@ or a named group (never a `field:` recipient pointing at a nested-object or
 non-existent property), and provide both `nl` and `en` subject strings.
 
 #### Scenario: Reported vulnerability urgently notifies admins and record managers
+@e2e exclude The dispatch is OpenRegister's notification engine; tests/Unit/Settings/NotificationRulesRecipientsTest.php asserts the rule is created-triggered, goes by nc-notification and email, addresses the admins group and the manage-ACL holders, and names name, CVE code and CVSS score in nl and en (the admins group is now software-catalog-admins).
 
 - **WHEN** a `kwetsbaarheid` record is created
 - **THEN** the engine dispatches `nc-notification` + `email` to the `stackiq-admins` group and the record's manage-ACL holders
 - **AND** the subject includes the vulnerability name, CVE code, and CVSS score in the recipient's locale (nl/en)
 
 #### Scenario: New review notifies record managers
+@e2e exclude The dispatch is OpenRegister's notification engine; tests/Unit/Settings/NotificationRulesRecipientsTest.php asserts the review rule is created-triggered, goes by nc-notification and addresses the manage-ACL holders and the admins group.
 
 - **WHEN** a `beoordeeling` record is created
 - **THEN** the engine dispatches an `nc-notification` to the record's manage-ACL holders and the `stackiq-admins` group

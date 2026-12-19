@@ -188,6 +188,11 @@ describe('GemmaPlate rendering', () => {
 		expect(wrapper.find('[data-testid="gemma-plate-no-model"]').text()).toBe(
 			'No GEMMA model',
 		)
+		expect(
+			wrapper
+				.findComponent('[data-testid="gemma-plate-no-model"]')
+				.props('description'),
+		).toBe('Import the GEMMA model to see coverage.')
 	})
 
 	it('hands the coverage to the map on a GEMMA view, and draws no map without a model', async () => {
