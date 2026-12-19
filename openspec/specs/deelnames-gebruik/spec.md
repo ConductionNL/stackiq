@@ -47,18 +47,24 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 Deelnames gebruiksobjecten are owned by other organizations, so the query MUST bypass RBAC to find records where the current organization appears in the `deelnemers` array.
 
 #### Scenario: Deelnames query bypasses RBAC
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the RBAC flag is an argument of the search call, not something a browser session can observe; the unit test asserts it is off and goes red when it is switched on -->
 - GIVEN organization A is searching for deelnames gebruik
 - WHEN the ObjectService search is executed for deelnames
 - THEN the search MUST be called with `_rbac: false`
 - AND the query MUST filter on `deelnemers` containing organization A's UUID
 
 #### Scenario: Deelnames query also disables multitenancy
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the multitenancy flag is an argument of the search call, not something a browser session can observe; the unit test asserts it is off and goes red when it is switched on -->
 - GIVEN organization A is searching for deelnames gebruik in a multi-tenant environment
 - WHEN the ObjectService search is executed for deelnames
 - THEN the search MUST be called with `_rbac: false` AND `_multitenancy: false`
 - AND results MUST include gebruiksobjecten from all tenants where organization A is listed as deelnemer
 
 #### Scenario: Deelnames query targets correct register and schema
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the register, schema and participants filter are the search query itself; the unit test asserts the configured pair and the active organisation -->
 - GIVEN the voorzieningen register and gebruik schema are configured
 - WHEN the deelnames query is executed
 - THEN the ObjectService search MUST target the voorzieningen register
@@ -73,6 +79,8 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 - AND results MUST include the owning organization's name for display purposes
 
 #### Scenario: RBAC-enabled query for regular gebruik runs separately
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheOwnedQueryRunsSeparatelyWithRbacEnabled (phpunit) — the owned and the deelnames query are two search calls with different flags; the unit test asserts both calls and that only the owned one is RBAC-enabled -->
 - GIVEN organization A has both owned and deelnames gebruik
 - WHEN both queries execute
 - THEN the regular gebruik query MUST use standard RBAC (organization-filtered)
@@ -225,6 +233,8 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 - AND the frontend MUST display a non-blocking notification that deelnames data could not be loaded
 
 #### Scenario: Deelnames schema not configured
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAnUnconfiguredGebruikSchemaFailsGracefullyWithAWarning (phpunit) — a missing voorzieningen config is an installation state a browser session cannot induce; the unit test asserts the empty result, the logged warning and that no search is made -->
 - GIVEN the gebruik schema is not configured in the voorzieningen register
 - WHEN a deelnames query is attempted
 - THEN the query MUST fail gracefully with a logged warning
