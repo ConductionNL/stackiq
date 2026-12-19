@@ -67,34 +67,40 @@ The relationship-based reads MUST stay as they are: an organisation MUST continu
 Because contract CRUD runs entirely through the OpenRegister object store (ADR-022, `contract-administration`), contract read visibility MUST be governed by the `contract` schema's RBAC read rule. A contract MUST be readable only by users whose active organisation is the contract's owning organisation (`_organisation`), plus the `admin` group and the app's super-user group `software-catalog-admins`. Every other role granted a contract read, `ambtenaar` included, MUST be match-scoped to the caller's own organisation via the schema's `_organisation` field. An unscoped grant or a `crossOrganisation` grant for any role other than `admin` and `software-catalog-admins` is a spec violation. A custom endpoint that reads a contract with RBAC or multitenancy switched off MUST check the owning organisation before it reads.
 
 #### Scenario: Vendor cannot read another organisation's contract
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testAVendorCannotReadAnotherOrganisationsContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by municipality A, and a user in the `aanbod-beheerder` group whose active organisation is vendor V
 - WHEN the user attempts to read the contract via the OpenRegister object API
 - THEN the read MUST be denied (empty/404, governed by the schema RBAC rule)
 - AND V MUST NOT receive any field of the contract object
 
 #### Scenario: The owning organisation and admins read the contract
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testTheOwningOrganisationAndAdminsReadTheContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by municipality A
 - WHEN a user whose active organisation is A, or a user in the `admin` group, reads the contract
 - THEN the read MUST succeed
 
 #### Scenario: A civil servant of another organisation cannot read the contract
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testACivilServantReadsOnlyTheirOwnOrganisationsContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by organisation A, and a user in the `ambtenaar` group, not `admin`, not `software-catalog-admins`, whose active organisation is B
 - WHEN the user lists contracts or reads this contract via the OpenRegister object API
 - THEN the contract MUST NOT be in the list and the read MUST be denied, empty result or 404
 - AND B MUST NOT receive any field of the contract object
 
 #### Scenario: A civil servant of the owning organisation reads the contract
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testACivilServantReadsOnlyTheirOwnOrganisationsContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by organisation A, and a user in the `ambtenaar` group whose active organisation is A
 - WHEN the user reads the contract
 - THEN the read MUST succeed
 
 #### Scenario: Municipality-side role cannot read another organisation's contract
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testAMunicipalitySideRoleCannotReadAnotherOrganisationsContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by organisation A, and a user in the `gebruik-beheerder` group, not `admin`, not `software-catalog-admins`, whose active organisation is B, not A
 - WHEN the user attempts to read the contract via the OpenRegister object API
 - THEN the read MUST be denied, empty result or 404, governed by the schema RBAC rule
 - AND B MUST NOT receive any field of the contract object
 
 #### Scenario: software-catalog-admins retains unrestricted contract read access
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/ContractReadDecisionTest.php::testTheCatalogueAdminsReadAnyContract evaluates the shipped catalogContract read rule for the caller's groups and organisation, and goes red when a role loses its organisation match.
 - GIVEN a contract owned by any organisation
 - WHEN a user in the `software-catalog-admins` group reads the contract via the OpenRegister object API
 - THEN the read MUST succeed regardless of the user's active organisation
@@ -124,6 +130,7 @@ Every entry in `appinfo/routes.php` whose controller method reads a `gebruik`, `
 The `gebruik`, `koppeling`, and `organisatie` schemas' OpenRegister `authorization.read` rules MUST NOT grant `gebruik-beheerder` an unscoped (bare) read. Any `gebruik-beheerder` read of these schemas issued through OpenRegister's standard, RBAC-enabled object API (i.e. any read that does not bypass RBAC with `_rbac: false`) MUST be denied unless the caller's active organisation matches the object's `_organisation` field, or — for `gebruik` specifically — the object's `afnemer` field. This closes the gap identified in this change's `context-brief.md`: `koppeling` and `organisatie` have no app-local controller, so a read of either schema through the generic OpenRegister object API was gated solely by this schema config, and the bare `gebruik-beheerder` grant let any `gebruik-beheerder` read every other organisation's koppelingen and organisaties. This requirement is a schema-level, defense-in-depth complement to REQ-003's existing app-level `gebruik` scoping — it does not replace or alter REQ-003, REQ-005, or the `deelnames-gebruik` capability. `gebruik.deelnemers` (array-membership sharing) is explicitly and deliberately NOT expressible as a schema-RBAC match condition today (OpenRegister's `OperatorEvaluator` has no array-contains operator) and remains an accepted residual enforced only by the app-level `deelnames-gebruik` path per REQ-005 — this MUST NOT be silently treated as covered by this requirement.
 
 #### Scenario: gebruik-beheerder is denied another organisation's koppeling via the generic object API
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/SchemaReadDecisionTest.php::testAConnectionOfAnotherOrganisationIsDenied evaluates the shipped read rules for a gebruik-beheerder of another organisation, and goes red when the organisation match is dropped.
 - GIVEN a koppeling object owned by (`_organisation`) organisation B
 - AND a user in the `gebruik-beheerder` group whose active organisation is A, not B
 - WHEN the user reads the koppeling via OpenRegister's standard object API, not the app's `_rbac:false` bypass
@@ -131,6 +138,7 @@ The `gebruik`, `koppeling`, and `organisatie` schemas' OpenRegister `authorizati
 - AND no field of B's koppeling object MUST be returned
 
 #### Scenario: gebruik-beheerder is denied another organisation's non-public organisatie record via the generic object API
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/SchemaReadDecisionTest.php::testANonPublicOrganisationOfAnotherOrganisationIsDenied evaluates the shipped read rules for a gebruik-beheerder of another organisation, and goes red when the organisation match is dropped.
 - GIVEN an organisatie object owned by (`_organisation`) organisation B that does not satisfy any of the schema's public match rules, for example its status is not Actief
 - AND a user in the `gebruik-beheerder` group whose active organisation is A, not B
 - WHEN the user reads the organisatie object via OpenRegister's standard object API
@@ -138,6 +146,7 @@ The `gebruik`, `koppeling`, and `organisatie` schemas' OpenRegister `authorizati
 - AND no field of B's organisatie object MUST be returned
 
 #### Scenario: gebruik-beheerder is denied another organisation's gebruik record via the generic object API
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/SchemaReadDecisionTest.php::testAUsageOfAnotherOrganisationIsDenied evaluates the shipped read rules for a gebruik-beheerder of another organisation, and goes red when the organisation match is dropped.
 - GIVEN a gebruik object owned by (`_organisation`) organisation B with afnemer also organisation B
 - AND a user in the `gebruik-beheerder` group whose active organisation is A, not B
 - WHEN the user reads the gebruik object via OpenRegister's standard object API
@@ -145,11 +154,13 @@ The `gebruik`, `koppeling`, and `organisatie` schemas' OpenRegister `authorizati
 - AND no field of B's gebruik object MUST be returned
 
 #### Scenario: gebruik-beheerder retains read access to their own organisation's koppeling, organisatie, and gebruik records
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/SchemaReadDecisionTest.php::testTheOwnOrganisationsRecordsAreRead evaluates the shipped read rules for a gebruik-beheerder of another organisation, and goes red when the organisation match is dropped.
 - GIVEN a koppeling, an organisatie, and a gebruik object each owned by (`_organisation`) organisation A
 - WHEN a user in the `gebruik-beheerder` group whose active organisation is A reads each object via OpenRegister's standard object API
 - THEN all three reads MUST succeed
 
 #### Scenario: gebruik-beheerder retains read access to a gebruik record where their organisation is the afnemer but not the owner
+@e2e exclude The denial is OpenRegister's schema read rule; tests/Unit/Settings/SchemaReadDecisionTest.php::testAUsageWhereTheOrganisationIsTheConsumerIsRead evaluates the shipped read rules for a gebruik-beheerder of another organisation, and goes red when the organisation match is dropped.
 - GIVEN a gebruik object owned by (`_organisation`) organisation B with afnemer set to organisation A
 - WHEN a user in the `gebruik-beheerder` group whose active organisation is A reads the gebruik object via OpenRegister's standard object API
 - THEN the read MUST succeed
