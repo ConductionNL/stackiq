@@ -19,6 +19,7 @@ request naming an organisation the user does not belong to MUST be refused
 and MUST NOT change the session's active organisation.
 
 #### Scenario: Member switches into an organisation they belong to
+<!-- @e2e exclude covered by tests/vitest/organisationSwitcherSwitch.spec.js 'allows a switch the server accepts and reloads' (vitest) — selecting B posts OpenRegister's set-active for B and, on success, reloads so the session runs under B; the active organisation itself is held by OpenRegister, not stackiq -->
 - GIVEN an authenticated user who is a member of organisation A and organisation B
 - WHEN the user selects organisation B in the organisation switcher
 - THEN the request to change the active organisation MUST succeed
