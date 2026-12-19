@@ -1643,30 +1643,11 @@ XML;
 			unset($cleanData[$field]);
 		}
 
-		// Remove duplicate underscore fields that were created during parsing.
-		// Keep only the clean attribute names.
-		$fieldsToRemove = [];
-		foreach ($cleanData as $key => $value) {
-			// Remove fields that start with multiple underscores (___identifier, etc).
-			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === 1) {
-				$fieldsToRemove[] = $key;
-			} elseif (is_string($key) === true
-				&& str_starts_with($key, '_') === true
-				&& $key !== '_attributes'
-				&& $key !== '_value'
-				&& $key !== '_text'
-				&& $key !== '_xsi__type'
-			) {
-				// Remove single underscore fields that have clean equivalents.
-				$cleanKey = substr($key, 1);
-				if (isset($cleanData[$cleanKey]) === true) {
-					$fieldsToRemove[] = $key;
-				}
+		// Remove duplicate underscore fields that were created during parsing, keeping the clean attribute names.
+		foreach (array_keys($cleanData) as $key) {
+			if ($this->isDuplicateUnderscoreKey(key: $key, data: $cleanData) === true) {
+				unset($cleanData[$key]);
 			}
-		}
-
-		foreach ($fieldsToRemove as $field) {
-			unset($cleanData[$field]);
 		}
 
 		// Remove flattened properties that will be reconstructed separately.
@@ -1678,6 +1659,30 @@ XML;
 
 		return $cleanData;
 	}//end cleanObjectDataForXml()
+
+	/**
+	 * Whether a key is a parsing duplicate: one with several leading underscores, or a single-underscore key whose clean name exists.
+	 *
+	 * @param mixed $key The key.
+	 * @param array $data The data the key is in.
+	 *
+	 * @return boolean
+	 */
+	private function isDuplicateUnderscoreKey(mixed $key, array $data): bool {
+		if (is_string($key) === false) {
+			return false;
+		}
+
+		if (preg_match('/^_{2,}/', $key) === 1) {
+			return true;
+		}
+
+		if (str_starts_with($key, '_') === false || in_array($key, ['_attributes', '_value', '_text', '_xsi__type'], true) === true) {
+			return false;
+		}
+
+		return isset($data[substr($key, 1)]) === true;
+	}//end isDuplicateUnderscoreKey()
 
 	/**
 	 * Add clean data to XML node with proper ArchiMate structure.
@@ -1971,13 +1976,7 @@ XML;
 			$valueNode[0] = (string)$value['value'];
 		}
 
-		// The language, including the import service's double underscore forms.
-		foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-			if (isset($value[$longKey]) === true) {
-				$valueNode->addAttribute('xml:lang', $value[$longKey], 'http://www.w3.org/XML/1998/namespace');
-				break;
-			}
-		}
+		$this->addLanguageAttribute(node: $valueNode, data: $value);
 	}//end addPropertyValue()
 
 	/**
@@ -2042,49 +2041,61 @@ XML;
 	 * @return void
 	 */
 	private function addModelMetadataToXml(\SimpleXMLElement $xml, array $modelMetadata): void {
-		// Prefer xml field data (preserves full array structure with xml:lang from import).
+		// Prefer the xml field (it keeps the full structure with xml:lang from the import), else the flat field.
 		$xmlField = $modelMetadata['xml'] ?? [];
 
-		// Resolve name: prefer xml field (array with _value/_xml__lang), fall back to flat field.
-		$nameData = $xmlField['name'] ?? $modelMetadata['name'] ?? null;
-		if ($nameData !== null) {
-			$nameNode = $xml->addChild('name');
-			if (is_array($nameData) === true && isset($nameData['_value']) === true) {
-				$nameNode[0] = (string)$nameData['_value'];
-				foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-					if (isset($nameData[$longKey]) === true) {
-						$nameNode->addAttribute('xml:lang', $nameData[$longKey], 'http://www.w3.org/XML/1998/namespace');
-						break;
-					}
-				}
-			} elseif (is_string($nameData) === true) {
-				$nameNode[0] = $nameData;
-			}
-		}
+		$this->addLanguageTextChild(xml: $xml, tagName: 'name', data: ($xmlField['name'] ?? $modelMetadata['name'] ?? null));
+		$this->addLanguageTextChild(
+			xml: $xml,
+			tagName: 'documentation',
+			data: ($xmlField['documentation'] ?? $modelMetadata['documentation'] ?? null)
+		);
 
-		// Resolve documentation: prefer xml field, fall back to flat field.
-		$docData = $xmlField['documentation'] ?? $modelMetadata['documentation'] ?? null;
-		if ($docData !== null) {
-			$docNode = $xml->addChild('documentation');
-			if (is_array($docData) === true && isset($docData['_value']) === true) {
-				$docNode[0] = (string)$docData['_value'];
-				foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-					if (isset($docData[$longKey]) === true) {
-						$docNode->addAttribute('xml:lang', $docData[$longKey], 'http://www.w3.org/XML/1998/namespace');
-						break;
-					}
-				}
-			} elseif (is_string($docData) === true) {
-				$docNode[0] = $docData;
-			}
-		}
-
-		// Resolve properties: prefer xml field, fall back to flat field.
 		$propsData = $xmlField['properties'] ?? $modelMetadata['properties'] ?? null;
 		if ($propsData !== null && is_array($propsData) === true) {
 			$this->addPropertiesToXml(node: $xml, properties: $propsData);
 		}
 	}//end addModelMetadataToXml()
+
+	/**
+	 * Add a child with its text and language: from a structure with `_value`, or from a plain string; nothing for null.
+	 *
+	 * @param \SimpleXMLElement $xml The parent.
+	 * @param string $tagName The child tag.
+	 * @param mixed $data The structure, the string or null.
+	 *
+	 * @return void
+	 */
+	private function addLanguageTextChild(\SimpleXMLElement $xml, string $tagName, mixed $data): void {
+		if ($data === null) {
+			return;
+		}
+
+		$node = $xml->addChild($tagName);
+		if (is_array($data) === true && isset($data['_value']) === true) {
+			$node[0] = (string)$data['_value'];
+			$this->addLanguageAttribute(node: $node, data: $data);
+		} elseif (is_string($data) === true) {
+			$node[0] = $data;
+		}
+	}//end addLanguageTextChild()
+
+	/**
+	 * Add the xml:lang attribute from the first key that holds one, including the import service's double underscore forms.
+	 *
+	 * @param \SimpleXMLElement $node The node.
+	 * @param array $data The data that may hold the language.
+	 *
+	 * @return void
+	 */
+	private function addLanguageAttribute(\SimpleXMLElement $node, array $data): void {
+		foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
+			if (isset($data[$longKey]) === true) {
+				$node->addAttribute('xml:lang', $data[$longKey], 'http://www.w3.org/XML/1998/namespace');
+				return;
+			}
+		}
+	}//end addLanguageAttribute()
 
 	/**
 	 * Convert OpenRegister objects back to ArchiMate format

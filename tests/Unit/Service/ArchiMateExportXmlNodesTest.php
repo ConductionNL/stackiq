@@ -164,6 +164,33 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testAViewTakesItsIdentifierAndTypeFromTheImportKeys()
 
 	/**
+	 * Parsing duplicates leave the data: keys with several underscores, and an underscore key whose clean name exists; the others stay.
+	 *
+	 * @return void
+	 */
+	public function testParsingDuplicatesAreCleanedOutOfAnObject(): void {
+		$clean = self::call(
+			'cleanObjectDataForXml',
+			[
+				'object' => [
+					'section' => 'element',
+					'identifier' => 'id-1',
+					'name' => 'Kopie',
+					'_name' => 'Kopie',
+					'_only' => 'kept',
+					'_attributes' => ['x' => '1'],
+					'_value' => 'v',
+					'___identifier' => 'id-1',
+					'Status' => 'Actief',
+				],
+				'propDefMap' => ['propid-1' => 'Status'],
+			]
+		);
+
+		$this->assertSame(['name' => 'Kopie', '_only' => 'kept', '_attributes' => ['x' => '1'], '_value' => 'v'], $clean);
+	}//end testParsingDuplicatesAreCleanedOutOfAnObject()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void
