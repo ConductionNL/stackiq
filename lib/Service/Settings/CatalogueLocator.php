@@ -919,48 +919,39 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
-			$config = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
-			$decoded = json_decode($config, true);
-
-			if (is_array($decoded) === false) {
-				// Fallback to individual config values for backward compatibility.
-				$decoded = [
-					'register_id' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_register_id',
-						''
-					),
-					'organizations_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_organizations_schema',
-						''
-					),
-					'elements_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_elements_schema',
-						''
-					),
-					'relationships_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_relationships_schema',
-						''
-					),
-					'views_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_views_schema',
-						''
-					),
-					'models_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_models_schema',
-						''
-					),
-				];
-			}//end if
-
-			return $decoded;
+			return $this->storedAmefConfig();
 		}//end try
 	}//end getAmefConfig()
+
+	/**
+	 * The stored AMEF configuration, from the JSON value or else from the legacy single keys.
+	 *
+	 * @return array The AMEF configuration.
+	 */
+	private function storedAmefConfig(): array {
+		$config = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
+		$decoded = json_decode($config, true);
+
+		if (is_array($decoded) === true) {
+			return $decoded;
+		}
+
+		// Fallback to individual config values for backward compatibility.
+		$legacyKeys = [
+			'register_id' => 'amef_register_id',
+			'organizations_schema' => 'amef_organizations_schema',
+			'elements_schema' => 'amef_elements_schema',
+			'relationships_schema' => 'amef_relationships_schema',
+			'views_schema' => 'amef_views_schema',
+			'models_schema' => 'amef_models_schema',
+		];
+		$decoded = [];
+		foreach ($legacyKeys as $name => $configKey) {
+			$decoded[$name] = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
+		}
+
+		return $decoded;
+	}//end storedAmefConfig()
 
 	/**
 	 * Set AMEF configuration as JSON object
