@@ -1545,28 +1545,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return $verification;
 		}
 
-		foreach (array_keys($schemas) as $slug) {
-			if (is_string($slug) === false || $slug === '') {
-				continue;
-			}
-
-			try {
-				$matches = $schemaMapper->findBySlug(slug: $slug, limit: 1);
-			} catch (\Throwable $e) {
-				$matches = [];
-			}
-
-			if (empty($matches) === true) {
-				$verification['ok'] = false;
-				$verification['missingSchemas'][] = $slug;
-				$this->logger->warning(
-					'SettingsService: register verification found a schema slug from the shipped '
-					. 'register that does not resolve in OpenRegister — the import may not have '
-					. 'reached this instance.',
-					['schemaSlug' => $slug]
-				);
-			}
-		}//end foreach
+		foreach ($this->unresolvedSchemaSlugs(slugs: array_keys($schemas), schemaMapper: $schemaMapper) as $slug) {
+			$verification['ok'] = false;
+			$verification['missingSchemas'][] = $slug;
+			$this->logger->warning(
+				'SettingsService: register verification found a schema slug from the shipped '
+				. 'register that does not resolve in OpenRegister — the import may not have '
+				. 'reached this instance.',
+				['schemaSlug' => $slug]
+			);
+		}
 
 		// Also confirm the object types this app's own status reporting tracks
 		// (see getConfigurationStatus()) resolve to a schema id post-import.
@@ -1584,6 +1572,35 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $verification;
 	}//end verifyRegisterAgainstEffectiveConfig()
+
+	/**
+	 * The schema slugs that do not resolve in OpenRegister; non-string and empty slugs are skipped.
+	 *
+	 * @param array<int|string, mixed> $slugs        The slugs declared in the register.
+	 * @param object                   $schemaMapper The OpenRegister schema mapper.
+	 *
+	 * @return array<int, string> The slugs without a schema.
+	 */
+	private function unresolvedSchemaSlugs(array $slugs, object $schemaMapper): array {
+		$missing = [];
+		foreach ($slugs as $slug) {
+			if (is_string($slug) === false || $slug === '') {
+				continue;
+			}
+
+			try {
+				$matches = $schemaMapper->findBySlug(slug: $slug, limit: 1);
+			} catch (\Throwable $e) {
+				$matches = [];
+			}
+
+			if (empty($matches) === true) {
+				$missing[] = $slug;
+			}
+		}
+
+		return $missing;
+	}//end unresolvedSchemaSlugs()
 
 	/**
 	 * Persists the most recent register-verification result to app config
