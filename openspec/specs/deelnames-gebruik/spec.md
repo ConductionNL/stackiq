@@ -81,6 +81,8 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 - AND no other schemas or registers MUST be queried
 
 #### Scenario: Deelnames query handles large result sets
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAllSharedUsagesAreReturnedWithTheNameOfTheirOwningOrganisation (phpunit) — the query is one bounded search, not something a page paginates; the test returns fifty usages of ten organisations and asserts all fifty come back with their owner name -->
 - GIVEN organization A appears as deelnemer in 50 gebruiksobjecten across 10 organizations
 - WHEN the deelnames query is executed
 - THEN all 50 results MUST be returned
@@ -133,6 +135,8 @@ Gebruiksobjecten MUST have a `deelnemers` field that contains an array of partic
 When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST include metadata about the owning organization to enable attribution in the UI.
 
 #### Scenario: Deelnames node includes owning organization name
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAllSharedUsagesAreReturnedWithTheNameOfTheirOwningOrganisation (phpunit) — the owner name is carried on the loaded usage (_sourceOrganization, _sourceOrganizationId); the test asserts both for a shared usage -->
 - GIVEN a deelnames gebruiksobject owned by organization B
 - WHEN it is converted to a module overlay node
 - THEN the node MUST include `_sourceOrganization` with the owning organization's name
@@ -229,6 +233,8 @@ When an organization both owns a gebruiksobject AND appears in another organizat
 - THEN both "Topdesk" and "ServiceNow" MUST appear as separate overlay nodes on R1
 
 #### Scenario: Same module on different referentiecomponenten is not deduplicated
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testTheSameModuleOnTwoComponentsIsNotDeduplicatedAcrossThem (phpunit) — dedup is by element in the enrichment; the test puts one module owned on one node and shared on another and asserts both nodes keep it with their own classification -->
 - GIVEN organization A owns "Topdesk" linked to R1
 - AND organization A is deelnemer on "Topdesk" linked to R2 (different referentiecomponent)
 - WHEN results are merged
@@ -254,6 +260,8 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 - AND no HTTP error MUST be returned to the frontend
 
 #### Scenario: Regular gebruik query fails but deelnames succeeds
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingOwnedQueryDoesNotTakeTheDeelnamesWithIt (phpunit) — the owned query failing is a backend state a page cannot induce; the test fails only the RBAC-enabled search, asserts the warning is logged and the three shared usages still load -->
 - GIVEN the regular RBAC-enabled gebruik query fails
 - AND the deelnames query succeeds with 3 results
 - WHEN the view is rendered

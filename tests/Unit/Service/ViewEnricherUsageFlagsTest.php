@@ -127,4 +127,24 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 		$this->assertSame([], $view['viewNodes'][0]['deelnamesGebruik'], 'and not a second time as deelnames');
 		$this->assertSame([['id' => 'g-2', '_type' => 'deelnames']], $view['viewNodes'][1]['deelnamesGebruik']);
 	}
+
+	/**
+	 * The same module on two referentiecomponenten shows on both: owned on one, shared on the other.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#same-module-on-different-referentiecomponenten-is-not-deduplicated
+	 */
+	public function testTheSameModuleOnTwoComponentsIsNotDeduplicatedAcrossThem(): void {
+		$this->loader->method('ownedData')->willReturn(['el-1' => [['id' => 'g-1', 'module' => 'Topdesk', '_type' => 'regular']]]);
+		$this->loader->method('deelnamesData')->willReturn(['el-2' => [['id' => 'g-2', 'module' => 'Topdesk', '_type' => 'deelnames']]]);
+
+		$view = $this->enricher->enrichView(
+			view: self::view(),
+			options: ['include_gebruik' => true, 'include_deelnames_gebruik' => true]
+		);
+
+		$this->assertSame('Topdesk', $view['viewNodes'][0]['usage'][0]['module']);
+		$this->assertSame('regular', $view['viewNodes'][0]['usage'][0]['_type']);
+		$this->assertSame('Topdesk', $view['viewNodes'][1]['deelnamesGebruik'][0]['module']);
+		$this->assertSame('deelnames', $view['viewNodes'][1]['deelnamesGebruik'][0]['_type']);
+	}
 }
