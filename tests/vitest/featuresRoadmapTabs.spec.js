@@ -14,6 +14,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import manifest from '../../src/manifest.json'
 
 const auth = vi.hoisted(() => ({ user: { uid: 'u', isAdmin: false } }))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => auth.user }))
@@ -188,5 +189,18 @@ describe('FeaturesRoadmapTabs', () => {
 	it('counts nothing before the store has rendered', () => {
 		expect(storeItemCount(null)).toBeNull()
 		expect(storeItemCount({ cards: [{}], visibleBuiltIn: [] })).toBe(1)
+	})
+	it('reaches the Extensions tab from the footer Store entry', () => {
+		const entry = manifest.menu.find(
+			(item) => item.section === 'footer' && item.route === 'Store',
+		)
+		expect(entry).toBeDefined()
+		const page = manifest.pages.find((candidate) => candidate.id === 'Store')
+		expect(page.config.redirectToTab).toBe('extensions')
+		const { router } = mountTabs({ redirectToTab: page.config.redirectToTab })
+		expect(router.replace).toHaveBeenCalledWith({
+			name: 'FeaturesRoadmap',
+			query: { tab: 'extensions' },
+		})
 	})
 })

@@ -220,6 +220,7 @@ After implementation, the system MUST be tested with the organization that has t
 When an organization both owns a gebruiksobject AND appears in another organization's gebruiksobject for the same module, the deduplication logic MUST prevent rendering the same module twice on a referentiecomponent.
 
 #### Scenario: Same module from owned and deelnames sources
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedGebruikWinsOverTheSameEntryInDeelnames (phpunit) and tests/vitest/usageOverlay.spec.js 'draws an application both owned and shared once, as owned' (vitest) — the merge keeps the owned entry and the overlay draws one owned node for the module on that component; mutation-checked -->
 - GIVEN organization A owns a gebruiksobject for module "Topdesk" linked to referentiecomponent R1
 - AND organization A also appears as deelnemer on another gebruiksobject for "Topdesk" linked to R1
 - WHEN both owned and deelnames results are merged
