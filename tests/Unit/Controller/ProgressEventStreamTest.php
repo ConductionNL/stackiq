@@ -85,7 +85,7 @@ final class ProgressEventStreamTest extends TestCase {
 	}//end testCompletedOperationSendsProgressCompletedAndCloses()
 
 	/**
-	 * A running operation gets its progress and the first heartbeat; an unchanged poll sends no new progress.
+	 * A running operation gets each changed progress once and a heartbeat on the first poll only.
 	 *
 	 * @return void
 	 */
@@ -93,13 +93,14 @@ final class ProgressEventStreamTest extends TestCase {
 		$tracker = $this->createMock(ProgressTrackerInterface::class);
 		$tracker->method('getProgress')->willReturnOnConsecutiveCalls(
 			['phase' => 'running', 'note' => '<b>&\'"'],
-			['phase' => 'running', 'note' => '<b>&\'"'],
+			['phase' => 'running', 'note' => 'next'],
+			['phase' => 'running', 'note' => 'next'],
 			null
 		);
 
 		$output = $this->streamed(tracker: $tracker);
 
-		$this->assertSame(1, substr_count($output, "event: progress\n"));
+		$this->assertSame(2, substr_count($output, "event: progress\n"));
 		$this->assertStringContainsString('\u003Cb\u003E\u0026\u0027\u0022', $output);
 		$this->assertSame(1, substr_count($output, "event: heartbeat\n"));
 		$this->assertMatchesRegularExpression('/^event: progress\ndata: [^\n]+\n\nevent: heartbeat\n/', $output);
