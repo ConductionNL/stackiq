@@ -202,6 +202,13 @@ class PortalContributionProvider {
 					'columns' => [
 						['field' => 'name', 'label' => 'App'],
 						['field' => 'installedVersion', 'label' => 'Versie'],
+						[
+							'field'       => 'enabled',
+							'label'       => 'Status',
+							'render'      => 'chip',
+							'valueLabels' => ['true' => 'Aan', 'false' => 'Uit'],
+							'tones'       => ['true' => 'success', 'false' => 'neutral'],
+						],
 					],
 				],
 			],
