@@ -202,6 +202,7 @@ The request SHALL carry either `municipalityUuid`, the uuid of an existing stack
 - **AND** the section SHALL ask the admin to pick the municipality from the list
 
 #### Scenario: The section sends a typed name to the server and lists only live municipalities
+<!-- @e2e exclude covered by tests/vitest/CmdbImport.spec.js::posts a typed name that two municipalities share as municipalityName and shows MUNICIPALITY_AMBIGUOUS (vitest) — the chooser lists only the live municipalities with distinct labels, and a typed name posts municipalityName with no municipalityUuid; the test goes red on any other field -->
 
 - **GIVEN** two live municipalities named `Gemeente Bergen`, a merged one and an inactive one
 - **WHEN** the admin opens the section and types `gemeente bergen`
@@ -675,6 +676,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** the block SHALL hold no input field
 
 #### Scenario: An edited pack whose newer shipped version was not applied says so
+<!-- @e2e exclude covered by tests/vitest/cmdbImportMapping.spec.js::marks an edited pack and says a newer shipped version was not applied (vitest) — the edited usage pack says version 1.1.0 was not applied, and the unedited row shows no hint; the test goes red when the hint shows on every row -->
 
 - **GIVEN** the mapping endpoint answers an edited usage pack with `newerShipped` `true` and `shippedVersion` `1.1.0`
 - **WHEN** the mapping block renders
