@@ -112,6 +112,41 @@ class EmailSettings implements EmailSettingsInterface {
 	}//end redactEmailSecrets()
 
 	/**
+	 * The stored email settings: the key in the result, then the config key, its default and how to read it.
+	 *
+	 * Covers the sender, which notices are on, the portal new contacts sign in to, and the SMTP, SendGrid, Mailgun,
+	 * Postmark, Amazon SES and Mailjet transports. The templates are read apart.
+	 *
+	 * @var array<string, array{0: string, 1: string, 2: string}>
+	 */
+	private const SETTINGS = [
+		'enabled' => ['email_enabled', 'false', 'flag'],
+		'senderEmail' => ['sender_email', 'noreply@softwarecatalogus.nl', 'string'],
+		'senderName' => ['sender_name', 'Software Catalogus', 'string'],
+		'testReceiverOverride' => ['test_receiver_override', '', 'string'],
+		'organizationRegistrationEnabled' => ['email_org_registration_enabled', 'true', 'flag'],
+		'organizationActivationEnabled' => ['email_org_activation_enabled', 'true', 'flag'],
+		'userCreationEnabled' => ['email_user_creation_enabled', 'true', 'flag'],
+		'userOrganisationEnabled' => ['email_user_organisation_enabled', 'true', 'flag'],
+		'portalSignInPortal' => [PortalSignIn::CONFIG_KEY, '', 'string'],
+		'transportType' => ['email_transport_type', 'smtp', 'string'],
+		'smtpHost' => ['email_smtp_host', 'localhost', 'string'],
+		'smtpPort' => ['email_smtp_port', '587', 'int'],
+		'smtpEncryption' => ['email_smtp_encryption', 'tls', 'string'],
+		'smtpUsername' => ['email_smtp_username', '', 'string'],
+		'smtpPassword' => ['email_smtp_password', '', 'string'],
+		'sendgridApiKey' => ['email_sendgrid_api_key', '', 'string'],
+		'mailgunApiKey' => ['email_mailgun_api_key', '', 'string'],
+		'mailgunDomain' => ['email_mailgun_domain', '', 'string'],
+		'postmarkApiKey' => ['email_postmark_api_key', '', 'string'],
+		'sesAccessKey' => ['email_ses_access_key', '', 'string'],
+		'sesSecretKey' => ['email_ses_secret_key', '', 'string'],
+		'sesRegion' => ['email_ses_region', 'us-east-1', 'string'],
+		'mailjetApiKey' => ['email_mailjet_api_key', '', 'string'],
+		'mailjetSecretKey' => ['email_mailjet_secret_key', '', 'string'],
+	];
+
+	/**
 	 * Gets email configuration settings
 	 *
 	 * WARNING: returns REAL secret values — it is what SymfonyEmailService uses to send
@@ -125,150 +160,20 @@ class EmailSettings implements EmailSettingsInterface {
 		$this->logger->debug('Stackiq: Loading email settings from configuration');
 
 		$app = AppIdentity::APP_ID;
-		$settings = [
-			'enabled' => $this->config->getValueString(
-				$app,
-				'email_enabled',
-				'false'
-			) === 'true',
-			'senderEmail' => $this->config->getValueString(
-				$app,
-				'sender_email',
-				'noreply@softwarecatalogus.nl'
-			),
-			'senderName' => $this->config->getValueString(
-				$app,
-				'sender_name',
-				'Software Catalogus'
-			),
-			'testReceiverOverride' => $this->config->getValueString(
-				$app,
-				'test_receiver_override',
-				''
-			),
-			'organizationRegistrationEnabled' => $this->config->getValueString(
-				$app,
-				'email_org_registration_enabled',
-				'true'
-			) === 'true',
-			'organizationActivationEnabled' => $this->config->getValueString(
-				$app,
-				'email_org_activation_enabled',
-				'true'
-			) === 'true',
-			'userCreationEnabled' => $this->config->getValueString(
-				$app,
-				'email_user_creation_enabled',
-				'true'
-			) === 'true',
-			'userOrganisationEnabled' => $this->config->getValueString(
-				$app,
-				'email_user_organisation_enabled',
-				'true'
-			) === 'true',
+		$settings = [];
+		foreach (self::SETTINGS as $name => [$configKey, $default, $type]) {
+			$value = $this->config->getValueString($app, $configKey, $default);
+			$settings[$name] = match ($type) {
+				'flag' => $value === 'true',
+				'int' => (int)$value,
+				default => $value,
+			};
+		}
 
-			// The Portaliq portal new contacts sign in to (PortalSignIn::CONFIG_KEY).
-			'portalSignInPortal' => $this->config->getValueString(
-				$app,
-				PortalSignIn::CONFIG_KEY,
-				''
-			),
-
-			// Symfony Mailer transport configuration.
-			'transportType' => $this->config->getValueString(
-				$app,
-				'email_transport_type',
-				'smtp'
-			),
-
-			// SMTP configuration.
-			'smtpHost' => $this->config->getValueString(
-				$app,
-				'email_smtp_host',
-				'localhost'
-			),
-			'smtpPort' => (int)$this->config->getValueString(
-				$app,
-				'email_smtp_port',
-				'587'
-			),
-			'smtpEncryption' => $this->config->getValueString(
-				$app,
-				'email_smtp_encryption',
-				'tls'
-			),
-			'smtpUsername' => $this->config->getValueString(
-				$app,
-				'email_smtp_username',
-				''
-			),
-			'smtpPassword' => $this->config->getValueString(
-				$app,
-				'email_smtp_password',
-				''
-			),
-
-			// SendGrid configuration.
-			'sendgridApiKey' => $this->config->getValueString(
-				$app,
-				'email_sendgrid_api_key',
-				''
-			),
-
-			// Mailgun configuration.
-			'mailgunApiKey' => $this->config->getValueString(
-				$app,
-				'email_mailgun_api_key',
-				''
-			),
-			'mailgunDomain' => $this->config->getValueString(
-				$app,
-				'email_mailgun_domain',
-				''
-			),
-
-			// Postmark configuration.
-			'postmarkApiKey' => $this->config->getValueString(
-				$app,
-				'email_postmark_api_key',
-				''
-			),
-
-			// Amazon SES configuration.
-			'sesAccessKey' => $this->config->getValueString(
-				$app,
-				'email_ses_access_key',
-				''
-			),
-			'sesSecretKey' => $this->config->getValueString(
-				$app,
-				'email_ses_secret_key',
-				''
-			),
-			'sesRegion' => $this->config->getValueString(
-				$app,
-				'email_ses_region',
-				'us-east-1'
-			),
-
-			// Mailjet configuration.
-			'mailjetApiKey' => $this->config->getValueString(
-				$app,
-				'email_mailjet_api_key',
-				''
-			),
-			'mailjetSecretKey' => $this->config->getValueString(
-				$app,
-				'email_mailjet_secret_key',
-				''
-			),
-
-			// Templates.
-			'templates' => [
-				'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
-				'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
-				'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
-			],
+		$settings['templates'] = [
+			'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
+			'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
+			'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
 		];
 
 		$this->logger->info(
