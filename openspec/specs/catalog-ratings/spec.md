@@ -47,6 +47,8 @@ MUST fully remove a dangerous base entry (such as a bare `"public"` read
 grant), not append a narrower rule alongside it.
 
 #### Scenario: An authorization list in a fragment replaces the base list
+
+<!-- @e2e exclude covered by tests/Unit/Service/DeepMergeAuthorizationTest.php::testAuthorizationListReplacesNotConcatenates (phpunit) — the merge runs when the register is imported, not in a page; the test merges a fragment onto a base and asserts the list is replaced, and goes red when authorization lists concatenate -->
 - **GIVEN** a base schema authorization block with `read: ["public"]`
 - **AND** a register fragment overlaying that schema's `authorization.read` with `[{"group":"public","match":{"status":"approved"}}]`
 - **WHEN** `deepMergeConfig()` merges the fragment onto the base
@@ -54,6 +56,8 @@ grant), not append a narrower rule alongside it.
 - **AND** MUST NOT contain the bare string `"public"`
 
 #### Scenario: Non-authorization list keys still concatenate (unchanged regression)
+
+<!-- @e2e exclude covered by tests/Unit/Service/DeepMergeAuthorizationTest.php::testNonAuthorizationListsStillConcatenate (phpunit) — the merge runs when the register is imported, not in a page; the test asserts the required list is concatenated, and goes red when lists are replaced -->
 - **GIVEN** a base schema with `required: ["naam"]`
 - **AND** a register fragment overlaying that schema's `required` with `["waardering"]`
 - **WHEN** `deepMergeConfig()` merges the fragment onto the base
@@ -223,6 +227,8 @@ which is the exact hole this capability was written to close.
 
 #### Scenario: No fragment overlays a schema the register does not declare
 
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testEveryFragmentOverlaysASchemaThatExists (phpunit) — this compares shipped register files with each other at review time and has no page -->
+
 - **WHEN** every `register.d` fragment's schema keys are compared against the
   register's declared schemas
 - **THEN** every key is present in the register.
@@ -245,6 +251,8 @@ merged at all.
 
 #### Scenario: The merged register gates the review schema
 
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (phpunit) — the gate is shipped register configuration; the test merges every fragment and asserts the gated read, and goes red when the merge stops replacing authorization lists -->
+
 - **GIVEN** the register JSON with every `register.d` fragment merged over it
 - **WHEN** the `authorization.read` of the schema named by
   `ReviewService::REVIEW_TYPE` is inspected
@@ -252,6 +260,8 @@ merged at all.
 - **AND** it does not contain the bare string `"public"`.
 
 #### Scenario: The base register on its own is not gated
+
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheBaseRegisterIsUngatedWithoutTheFragment (phpunit) — this asserts the shipped base file on its own, which has no page -->
 
 - **WHEN** the register JSON is inspected WITHOUT its fragments
 - **THEN** the review schema's `authorization.read` contains the bare
