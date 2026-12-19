@@ -917,25 +917,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		];
 
 		// STEP 1: Extract and store model metadata.
-		if (isset($data['_attributes']) === true) {
-			$normalized['model_metadata'] = $data['_attributes'];
-		}
-
-		// Also extract name and documentation from root level.
-		if (isset($data['name']) === true) {
-			$normalized['model_metadata']['name'] = $data['name'];
-		}
-
-		if (isset($data['documentation']) === true) {
-			$normalized['model_metadata']['documentation'] = $data['documentation'];
-		}
-
-		if (isset($data['properties']) === true) {
-			$normalized['model_metadata']['properties'] = $data['properties'];
-		}
-
-		// Store propertyDefinitionMap in model_metadata.
-		$normalized['model_metadata']['propertyDefinitionMap'] = $propDefMap;
+		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -949,28 +931,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 2: Process each section and store complete raw XML data.
 		$scope = new ArchiMateImportScope(modelIdentifier: $modelIdentifier, propDefMap: $propDefMap);
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
-		$alternativeNames = [
-			'views' => ['views', 'diagrams'],
-			'organizations' => ['organizations', 'organisation'],
-			'property_definitions' => ['propertyDefinitions', 'property_definitions', 'propertydefinitions'],
-		];
 		foreach ($sections as $section) {
-			$sectionData = null;
-			$actualSectionName = null;
-			if (isset($data[$section]) === true) {
-				$sectionData = $data[$section];
-				$actualSectionName = $section;
-			} else {
-				if (isset($alternativeNames[$section]) === true) {
-					foreach ($alternativeNames[$section] as $altName) {
-						if (isset($data[$altName]) === true) {
-							$sectionData = $data[$altName];
-							$actualSectionName = $altName;
-							break;
-						}
-					}
-				}
-			}
+			$sectionData = $this->sectionDataOf(data: $data, section: $section);
 
 			if ($sectionData !== null) {
 				// Organizations are hierarchical folder trees, not flat objects with identifiers.
@@ -1004,6 +966,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		);
 		return $normalized;
 	}//end normalizeArchiMateData()
+
+	/**
+	 * The model metadata of an import: its attributes, then the name, documentation and properties of the root, then the property definition map.
+	 *
+	 * @param array $data The parsed model.
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return array The model metadata.
+	 */
+	private function modelMetadataOf(array $data, array $propDefMap): array {
+		$metadata = [];
+		if (isset($data['_attributes']) === true) {
+			$metadata = $data['_attributes'];
+		}
+
+		foreach (['name', 'documentation', 'properties'] as $rootKey) {
+			if (isset($data[$rootKey]) === true) {
+				$metadata[$rootKey] = $data[$rootKey];
+			}
+		}
+
+		$metadata['propertyDefinitionMap'] = $propDefMap;
+
+		return $metadata;
+	}//end modelMetadataOf()
+
+	/**
+	 * The data of a section, under its own name or the alternative one an export may use; null when the model has none.
+	 *
+	 * @param array $data The parsed model.
+	 * @param string $section The section.
+	 *
+	 * @return mixed The section data, or null.
+	 */
+	private function sectionDataOf(array $data, string $section): mixed {
+		$alternativeNames = [
+			'views' => ['diagrams'],
+			'organizations' => ['organisation'],
+			'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
+		];
+
+		foreach ([$section, ...($alternativeNames[$section] ?? [])] as $name) {
+			if (isset($data[$name]) === true) {
+				return $data[$name];
+			}
+		}
+
+		return null;
+	}//end sectionDataOf()
 
 	/**
 	 * Extract data from a specific section, flatten properties, and store xml
