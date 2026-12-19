@@ -99,6 +99,42 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testAViewNodeKeepsExtraAttributesATextLabelAndAViewReference()
 
 	/**
+	 * The style children come out in the XSD order, a label array becomes a structure, and a single nested node is written like a list.
+	 *
+	 * @return void
+	 */
+	public function testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten(): void {
+		$node = self::element('node');
+
+		self::call(
+			'addNodeDataToXmlElement',
+			[
+				'nodeElement' => $node,
+				'nodeData' => [
+					'_identifier' => 'n-1',
+					'label' => ['_value' => 'Gemeente'],
+					'style' => [
+						'font' => ['_name' => 'Arial'],
+						'fillColor' => ['_r' => '1'],
+						'lineColor' => ['_r' => '2'],
+						'ignored' => ['_r' => '3'],
+					],
+					'node' => ['_identifier' => 'n-2'],
+				],
+			]
+		);
+
+		$children = [];
+		foreach ($node->style->children(self::NS) as $child) {
+			$children[] = $child->getName();
+		}
+
+		$this->assertSame(['lineColor', 'fillColor', 'font'], $children);
+		$this->assertSame('Gemeente', trim((string) $node->label));
+		$this->assertSame('n-2', (string) $node->node['identifier']);
+	}//end testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void
