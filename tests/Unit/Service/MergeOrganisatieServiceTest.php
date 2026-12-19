@@ -86,6 +86,13 @@ class MergeOrganisatieServiceTest extends TestCase {
 	private array $audits = [];
 
 	/**
+	 * Every call on the progress tracker, in order: 'progress:<type>', 'stats:<type>=<count>', 'complete'.
+	 *
+	 * @var list<string>
+	 */
+	private array $tracker = [];
+
+	/**
 	 * Reset captured saves between tests.
 	 *
 	 * @return void
@@ -570,6 +577,39 @@ class MergeOrganisatieServiceTest extends TestCase {
 	}//end testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted()
 
 	/**
+	 * While a merge runs, each relation type that finished is reported to the
+	 * progress operation with its count, and the operation completes only once,
+	 * after every type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md
+	 */
+	public function testEachFinishedRelationTypeIsReportedBeforeTheOperationCompletes(): void {
+		$service = $this->makeService(
+			organisations: [
+				'org-a' => $this->entity(['id' => 'org-a', 'status' => 'Active', 'group' => 'group-a']),
+				'org-b' => $this->entity(['id' => 'org-b', 'status' => 'Active', 'group' => 'group-b']),
+			],
+			typedFixtures: $this->fullFixtureSet(),
+			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
+		);
+
+		$result = $service->execute(sourceUuid: 'org-a', targetUuid: 'org-b');
+
+		$this->assertSame(['complete'], array_values(array_filter($this->tracker, static fn (string $call): bool => $call === 'complete')));
+		$this->assertSame('complete', $this->tracker[array_key_last($this->tracker)], 'the operation completes last');
+		$expected = [];
+		// Group membership moves with the organisation itself; it is no relation-type step.
+		foreach (array_diff_key($result['counts'], ['groupMembers' => true]) as $type => $count) {
+			$expected[] = 'progress:'.$type;
+			$expected[] = 'stats:'.$type.'='.$count;
+		}
+
+		$this->assertSame([...$expected, 'complete'], $this->tracker, 'one progress step and its count per relation type, then complete');
+	}//end testEachFinishedRelationTypeIsReportedBeforeTheOperationCompletes()
+
+	/**
 	 * NC group membership is migrated from source to target; pre-existing
 	 * target membership does not error.
 	 *
@@ -956,7 +996,23 @@ class MergeOrganisatieServiceTest extends TestCase {
 		$progressTracker->method('startOperation')->willReturn('op-1');
 		$progressTracker->method('incrementProgress')->willReturnCallback(
 			function (string $currentItem = '', string $itemType = '') {
-				$this->events[] = 'progress:'.$currentItem;
+				$this->events[]  = 'progress:'.$currentItem;
+				$this->tracker[] = 'progress:'.$currentItem;
+				return null;
+			}
+		);
+		$progressTracker->method('updateStatistics')->willReturnCallback(
+			function (array $statistics) {
+				foreach ($statistics as $type => $count) {
+					$this->tracker[] = 'stats:'.$type.'='.$count;
+				}
+
+				return null;
+			}
+		);
+		$progressTracker->method('completeOperation')->willReturnCallback(
+			function () {
+				$this->tracker[] = 'complete';
 				return null;
 			}
 		);
