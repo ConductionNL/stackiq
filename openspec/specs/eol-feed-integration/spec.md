@@ -133,6 +133,7 @@ the same underlying sync/match logic.
   last-run timestamp)
 
 #### Scenario: An admin triggers a sync manually
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php::testEolEndpointsDelegateToService (phpunit) and tests/Unit/Service/Settings/EolSyncSettingsTest.php::testStatusRoundTripsAfterARun (phpunit) — the trigger runs the same EolSyncService::run() at once and returns its status, which the status endpoint the settings view reads then reports -->
 
 - **WHEN** an admin calls the manual EOL sync trigger from settings
 - **THEN** the same match logic runs immediately, outside the scheduled
