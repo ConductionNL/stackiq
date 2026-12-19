@@ -55,25 +55,11 @@ class IncidentTransition {
 			return $none;
 		}
 
-		$wasFailing = (($old['state'] ?? null) === 'failed');
-		$isFailing  = (($new['state'] ?? null) === 'failed');
-		$since      = self::text(value: $old['failingSince'] ?? null);
-		$open       = self::text(value: $old['incidentEvent'] ?? null);
+		$since = self::text(value: $old['failingSince'] ?? null);
+		$open  = self::text(value: $old['incidentEvent'] ?? null);
 
-		if ($isFailing === true && $wasFailing === false) {
-			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
-		}
-
-		if ($isFailing === true && $open === null) {
-			$start = ($since ?? self::text(value: $old['checkedAt'] ?? null));
-			return [
-				'patch' => ['failingSince' => (string) $start, 'incidentEvent' => $eventId],
-				'event' => self::event(id: $eventId, start: $start, minutes: null),
-			];
-		}
-
-		if ($isFailing === true) {
-			return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
+		if (($new['state'] ?? null) === 'failed') {
+			return self::decideFailing(old: $old, new: $new, eventId: $eventId, wasFailing: (($old['state'] ?? null) === 'failed'));
 		}
 
 		if (in_array(($new['state'] ?? null), ['ok', 'warning'], true) === false) {
@@ -87,6 +73,35 @@ class IncidentTransition {
 
 		return ['patch' => $patch, 'event' => self::event(id: $open, start: $since, minutes: self::minutes(from: $since, to: $new['checkedAt'] ?? null))];
 	}//end decide()
+
+	/**
+	 * The patch and event for a check that is failing now: start tracking, open the incident, or keep it open.
+	 *
+	 * @param array<string, mixed> $old        The stored check.
+	 * @param array<string, mixed> $new        The check as it will be stored.
+	 * @param string               $eventId    A fresh uuid for an incident that opens now.
+	 * @param boolean              $wasFailing Whether the stored check was failing already.
+	 *
+	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
+	 */
+	private static function decideFailing(array $old, array $new, string $eventId, bool $wasFailing): array {
+		$since = self::text(value: $old['failingSince'] ?? null);
+		$open  = self::text(value: $old['incidentEvent'] ?? null);
+
+		if ($wasFailing === false) {
+			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
+		}
+
+		if ($open === null) {
+			$start = ($since ?? self::text(value: $old['checkedAt'] ?? null));
+			return [
+				'patch' => ['failingSince' => (string) $start, 'incidentEvent' => $eventId],
+				'event' => self::event(id: $eventId, start: $start, minutes: null),
+			];
+		}
+
+		return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
+	}//end decideFailing()
 
 	/**
 	 * The incident event: open without a duration, closed with one.

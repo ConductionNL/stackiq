@@ -247,21 +247,66 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function getSettings(): array {
-		// Initialize the data array.
 		$data = [];
+		$data['registerTypes'] = $this->settingsRegisterTypes();
 
-		// Define the register-specific configuration.
-		$data['registerTypes'] = [
+		// Deprecated: For backward compatibility only - use registerTypes instead.
+		$data['objectTypes'] = [
+			'organization',
+			'contact',
+		];
+
+		$data['openRegisters'] = false;
+		$data['availableRegisters'] = [];
+
+		// Check if the OpenRegister service is available.
+		try {
+			if ($this->catalogue->getObjectService() !== null) {
+				$data['openRegisters'] = true;
+				$data['availableRegisters'] = $this->loadAvailableRegisters();
+			}
+		} catch (\RuntimeException $e) {
+			// Service not available, continue with default values.
+			$this->logger->info(
+				'OpenRegister service not available',
+				[
+					'exception' => $e->getMessage(),
+				]
+			);
+		}//end try
+
+		$defaults = $this->settingsDefaults(registerTypes: $data['registerTypes'], objectTypes: $data['objectTypes']);
+
+		// Old individual config keys are kept only for backward compatibility during migration.
+		try {
+			foreach ($defaults as $key => $defaultValue) {
+				$data['configuration'][$key] = $this->config->getValueString($this->appName, $key, $defaultValue);
+			}
+
+			// Add catalog location.
+			$data['catalogLocation'] = $this->getCatalogLocation();
+
+			return $data;
+		} catch (\Exception $e) {
+			throw new \RuntimeException('Failed to retrieve settings: ' . $e->getMessage());
+		}
+	}//end getSettings()
+
+	/**
+	 * The register-specific configuration: register name, description and object types.
+	 *
+	 * @return array<string, array<string, mixed>> Register types keyed by register
+	 */
+	private function settingsRegisterTypes(): array {
+		return [
 			'amef' => [
 				'name' => 'AMEF',
 				'description' => 'AMEF register for architectural elements',
 				'objectTypes' => ['organization', 'element', 'relation', 'view', 'model', 'property', 'property-definition'],
-				// Complete AMEF object types.
 			],
 			'voorzieningen' => [
 				'name' => 'Voorzieningen',
 				'description' => 'Voorzieningen register for software catalog services',
-				// All voorzieningen schemas.
 				'objectTypes' => [
 					'sector',
 					'suite',
@@ -280,183 +325,171 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				],
 			],
 		];
+	}//end settingsRegisterTypes()
 
-		// Deprecated: For backward compatibility only - use registerTypes instead.
-		$data['objectTypes'] = [
-			'organization',
-			'contact',
-		];
-
-		$data['openRegisters'] = false;
-		$data['availableRegisters'] = [];
-
-		// Check if the OpenRegister service is available.
-		try {
-			$openRegisters = $this->catalogue->getObjectService();
-			if ($openRegisters !== null) {
-				$data['openRegisters'] = true;
-
-				// Add additional error handling for OpenRegister internal errors.
-				try {
-					$registerService = $this->catalogue->getRegisterService();
-					$rawRegisters = $registerService->findAll();
-
-					// Convert Register entities to arrays first.
-					$rawRegisters = array_map(
-						function ($register) {
-							if (is_object($register) === true && method_exists($register, 'jsonSerialize') === true) {
-								return $register->jsonSerialize();
-							}
-
-							return (array)$register;
-						},
-						$rawRegisters
-					);
-
-					// Collect all schema IDs that need to be fetched (batch approach).
-					$allSchemaIds = [];
-					foreach ($rawRegisters as $register) {
-						foreach (($register['schemas'] ?? []) as $schema) {
-							if (is_int($schema) === true || is_numeric($schema) === true) {
-								$allSchemaIds[] = (int)$schema;
-							}
-						}
-					}
-
-					// Batch fetch all schemas in one query if we have IDs.
-					$schemaMap = [];
-					if (empty($allSchemaIds) === false) {
-						try {
-							$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-							$schemas = $schemaMapper->findMultipleOptimized(array_unique($allSchemaIds));
-							foreach ($schemas as $schema) {
-								$schemaMap[$schema->getId()] = $schema->jsonSerialize();
-							}
-						} catch (\Exception $e) {
-							$this->logger->warning('Failed to batch fetch schemas', ['error' => $e->getMessage()]);
-						}
-					}
-
-					// Map schema details back to registers.
-					$rawRegisters = array_map(
-						function ($register) use ($schemaMap) {
-							if (isset($register['schemas']) === true && is_array($register['schemas']) === true) {
-								$schemaDetails = [];
-								foreach ($register['schemas'] as $schema) {
-									if (is_array($schema) === true && isset($schema['slug']) === true) {
-										// Schema is already a full object.
-										$schemaDetails[] = $schema;
-									} elseif (is_int($schema) === true || is_numeric($schema) === true) {
-										// Schema is an ID - get from pre-fetched map.
-										if (isset($schemaMap[(int)$schema]) === true) {
-											$schemaDetails[] = $schemaMap[(int)$schema];
-										}
-									}
-								}
-
-								$register['schemas'] = $schemaDetails;
-							}
-
-							return $register;
-						},
-						$rawRegisters
-					);
-
-					// Filter schemas to remove properties field for cleaner response.
-					$data['availableRegisters'] = array_map(
-						function ($register) {
-							if (isset($register['schemas']) === true && is_array($register['schemas']) === true) {
-								$register['schemas'] = array_map(
-									function ($schema) {
-										// Keep only essential schema fields, remove properties.
-										if (is_array($schema) === true) {
-											return array_filter(
-												$schema,
-												function ($key) {
-													return in_array($key, ['properties']) === false;
-												},
-												ARRAY_FILTER_USE_KEY
-											);
-										}
-
-										return $schema;
-									},
-									$register['schemas']
-								);
-							}
-
-							return $register;
-						},
-						$rawRegisters
-					);
-				} catch (\TypeError $e) {
-					// Handle OpenRegister internal errors (e.g. RegisterMapper parameter issues).
-					$this->logger->warning(
-						'OpenRegister internal error - using empty registers list',
-						[
-							'exception' => $e->getMessage(),
-							'file' => $e->getFile(),
-							'line' => $e->getLine(),
-						]
-					);
-					$data['availableRegisters'] = [];
-				} catch (\Exception $e) {
-					// Handle any other OpenRegister errors.
-					$this->logger->warning(
-						'OpenRegister getRegisters() failed - using empty registers list',
-						[
-							'exception' => $e->getMessage(),
-							'file' => $e->getFile(),
-							'line' => $e->getLine(),
-						]
-					);
-					$data['availableRegisters'] = [];
-				}//end try
-			}//end if
-		} catch (\RuntimeException $e) {
-			// Service not available, continue with default values.
-			$this->logger->info(
-				'OpenRegister service not available',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-		}//end try
-
-		// Build defaults array dynamically based on register types and their object types.
+	/**
+	 * The default value of every settings key, for the register types and the legacy object types.
+	 *
+	 * @param array<string, array<string, mixed>> $registerTypes Register types keyed by register
+	 * @param array<int, string>                  $objectTypes   Legacy object types
+	 *
+	 * @return array<string, string> Default values keyed by settings key
+	 */
+	private function settingsDefaults(array $registerTypes, array $objectTypes): array {
 		$defaults = [];
-		foreach ($data['registerTypes'] as $registerType => $config) {
+		foreach ($registerTypes as $registerType => $config) {
 			foreach ($config['objectTypes'] as $objectType) {
-				// Always use openregister as source.
 				$defaults["{$registerType}_{$objectType}_source"] = 'openregister';
 				$defaults["{$registerType}_{$objectType}_schema"] = '';
 				$defaults["{$registerType}_{$objectType}_register"] = '';
 			}
 		}
 
-		// Also maintain backward compatibility for the old structure.
-		foreach ($data['objectTypes'] as $type) {
+		foreach ($objectTypes as $type) {
 			$defaults["{$type}_source"] = 'openregister';
 			$defaults["{$type}_schema"] = '';
 			$defaults["{$type}_register"] = '';
 		}
 
-		// Note: Old individual config keys are no longer used.
-		// They are maintained only for backward compatibility during migration.
-		// Get the current values from the configuration.
+		return $defaults;
+	}//end settingsDefaults()
+
+	/**
+	 * Load the registers with their schemas, without the schema properties.
+	 *
+	 * @return array The registers, empty when OpenRegister fails internally
+	 */
+	private function loadAvailableRegisters(): array {
 		try {
-			foreach ($defaults as $key => $defaultValue) {
-				$data['configuration'][$key] = $this->config->getValueString($this->appName, $key, $defaultValue);
-			}
+			$rawRegisters = array_map(
+				static function ($register) {
+					if (is_object($register) === true && method_exists($register, 'jsonSerialize') === true) {
+						return $register->jsonSerialize();
+					}
 
-			// Add catalog location.
-			$data['catalogLocation'] = $this->getCatalogLocation();
+					return (array)$register;
+				},
+				$this->catalogue->getRegisterService()->findAll()
+			);
 
-			return $data;
+			$schemaMap = $this->fetchSchemaMap(registers: $rawRegisters);
+
+			return array_map(
+				fn ($register) => $this->withoutSchemaProperties(register: $this->withSchemaDetails(register: $register, schemaMap: $schemaMap)),
+				$rawRegisters
+			);
+		} catch (\TypeError $e) {
+			// Handle OpenRegister internal errors (e.g. RegisterMapper parameter issues).
+			$this->logger->warning(
+				'OpenRegister internal error - using empty registers list',
+				[
+					'exception' => $e->getMessage(),
+					'file' => $e->getFile(),
+					'line' => $e->getLine(),
+				]
+			);
 		} catch (\Exception $e) {
-			throw new \RuntimeException('Failed to retrieve settings: ' . $e->getMessage());
+			// Handle any other OpenRegister errors.
+			$this->logger->warning(
+				'OpenRegister getRegisters() failed - using empty registers list',
+				[
+					'exception' => $e->getMessage(),
+					'file' => $e->getFile(),
+					'line' => $e->getLine(),
+				]
+			);
+		}//end try
+
+		return [];
+	}//end loadAvailableRegisters()
+
+	/**
+	 * Batch fetch the schemas the registers reference by id.
+	 *
+	 * @param array  $registers      The registers as arrays
+	 * @param string $failureMessage Warning logged when the schema mapper fails
+	 *
+	 * @return array Serialized schemas keyed by schema id
+	 */
+	private function fetchSchemaMap(array $registers, string $failureMessage = 'Failed to batch fetch schemas'): array {
+		$schemaIds = [];
+		foreach ($registers as $register) {
+			foreach (($register['schemas'] ?? []) as $schema) {
+				if (is_int($schema) === true || is_numeric($schema) === true) {
+					$schemaIds[] = (int)$schema;
+				}
+			}
 		}
-	}//end getSettings()
+
+		$schemaMap = [];
+		if (empty($schemaIds) === true) {
+			return $schemaMap;
+		}
+
+		try {
+			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
+			foreach ($schemaMapper->findMultipleOptimized(array_unique($schemaIds)) as $schema) {
+				$schemaMap[$schema->getId()] = $schema->jsonSerialize();
+			}
+		} catch (\Exception $e) {
+			$this->logger->warning($failureMessage, ['error' => $e->getMessage()]);
+		}
+
+		return $schemaMap;
+	}//end fetchSchemaMap()
+
+	/**
+	 * Replace the schema ids of a register with the pre-fetched schema details.
+	 *
+	 * @param array $register  The register as array
+	 * @param array $schemaMap Serialized schemas keyed by schema id
+	 *
+	 * @return array The register with its schema details
+	 */
+	private function withSchemaDetails(array $register, array $schemaMap): array {
+		if (isset($register['schemas']) === false || is_array($register['schemas']) === false) {
+			return $register;
+		}
+
+		$schemaDetails = [];
+		foreach ($register['schemas'] as $schema) {
+			if (is_array($schema) === true && isset($schema['slug']) === true) {
+				// Schema is already a full object.
+				$schemaDetails[] = $schema;
+			} elseif ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
+				$schemaDetails[] = $schemaMap[(int)$schema];
+			}
+		}
+
+		$register['schemas'] = $schemaDetails;
+		return $register;
+	}//end withSchemaDetails()
+
+	/**
+	 * Drop the properties field from every schema of a register, for a cleaner response.
+	 *
+	 * @param array $register The register as array
+	 *
+	 * @return array The register without schema properties
+	 */
+	private function withoutSchemaProperties(array $register): array {
+		if (isset($register['schemas']) === false || is_array($register['schemas']) === false) {
+			return $register;
+		}
+
+		$register['schemas'] = array_map(
+			static function ($schema) {
+				if (is_array($schema) === true) {
+					return array_diff_key($schema, ['properties' => true]);
+				}
+
+				return $schema;
+			},
+			$register['schemas']
+		);
+
+		return $register;
+	}//end withoutSchemaProperties()
 
 	/**
 	 * Update the settings configuration
@@ -1512,28 +1545,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return $verification;
 		}
 
-		foreach (array_keys($schemas) as $slug) {
-			if (is_string($slug) === false || $slug === '') {
-				continue;
-			}
-
-			try {
-				$matches = $schemaMapper->findBySlug(slug: $slug, limit: 1);
-			} catch (\Throwable $e) {
-				$matches = [];
-			}
-
-			if (empty($matches) === true) {
-				$verification['ok'] = false;
-				$verification['missingSchemas'][] = $slug;
-				$this->logger->warning(
-					'SettingsService: register verification found a schema slug from the shipped '
-					. 'register that does not resolve in OpenRegister — the import may not have '
-					. 'reached this instance.',
-					['schemaSlug' => $slug]
-				);
-			}
-		}//end foreach
+		foreach ($this->unresolvedSchemaSlugs(slugs: array_keys($schemas), schemaMapper: $schemaMapper) as $slug) {
+			$verification['ok'] = false;
+			$verification['missingSchemas'][] = $slug;
+			$this->logger->warning(
+				'SettingsService: register verification found a schema slug from the shipped '
+				. 'register that does not resolve in OpenRegister — the import may not have '
+				. 'reached this instance.',
+				['schemaSlug' => $slug]
+			);
+		}
 
 		// Also confirm the object types this app's own status reporting tracks
 		// (see getConfigurationStatus()) resolve to a schema id post-import.
@@ -1551,6 +1572,35 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $verification;
 	}//end verifyRegisterAgainstEffectiveConfig()
+
+	/**
+	 * The schema slugs that do not resolve in OpenRegister; non-string and empty slugs are skipped.
+	 *
+	 * @param array<int|string, mixed> $slugs        The slugs declared in the register.
+	 * @param object                   $schemaMapper The OpenRegister schema mapper.
+	 *
+	 * @return array<int, string> The slugs without a schema.
+	 */
+	private function unresolvedSchemaSlugs(array $slugs, object $schemaMapper): array {
+		$missing = [];
+		foreach ($slugs as $slug) {
+			if (is_string($slug) === false || $slug === '') {
+				continue;
+			}
+
+			try {
+				$matches = $schemaMapper->findBySlug(slug: $slug, limit: 1);
+			} catch (\Throwable $e) {
+				$matches = [];
+			}
+
+			if (empty($matches) === true) {
+				$missing[] = $slug;
+			}
+		}
+
+		return $missing;
+	}//end unresolvedSchemaSlugs()
 
 	/**
 	 * Persists the most recent register-verification result to app config
@@ -1578,6 +1628,30 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			);
 		}
 	}//end persistRegisterVerificationStatus()
+
+	/**
+	 * The settings keys that must be filled for each email transport type.
+	 */
+	private const TRANSPORT_CREDENTIAL_KEYS = [
+		'smtp' => ['smtpHost', 'smtpPort'],
+		'mailjet' => ['mailjetApiKey', 'mailjetSecretKey'],
+		'sendgrid' => ['sendgridApiKey'],
+		'mailgun' => ['mailgunApiKey', 'mailgunDomain'],
+		'postmark' => ['postmarkApiKey'],
+		'ses' => ['sesAccessKey', 'sesSecretKey'],
+	];
+
+	/**
+	 * The AMEF config keys that hold a schema id.
+	 */
+	private const AMEF_SCHEMA_KEYS = [
+		'organization_schema',
+		'element_schema',
+		'relation_schema',
+		'view_schema',
+		'model_schema',
+		'property_definition_schema',
+	];
 
 	/**
 	 * The user groups the app needs, by id, with what each is for (matching the role-based system).
@@ -2120,25 +2194,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return bool True if credentials are present.
 	 */
 	private function hasValidCredentials(array $emailSettings): bool {
-		$transportType = $emailSettings['transportType'] ?? 'smtp';
-
-		switch ($transportType) {
-			case 'smtp':
-				return empty($emailSettings['smtpHost']) === false && empty($emailSettings['smtpPort']) === false;
-			case 'mailjet':
-				return empty($emailSettings['mailjetApiKey']) === false
-					&& empty($emailSettings['mailjetSecretKey']) === false;
-			case 'sendgrid':
-				return empty($emailSettings['sendgridApiKey']) === false;
-			case 'mailgun':
-				return empty($emailSettings['mailgunApiKey']) === false && empty($emailSettings['mailgunDomain']) === false;
-			case 'postmark':
-				return empty($emailSettings['postmarkApiKey']) === false;
-			case 'ses':
-				return empty($emailSettings['sesAccessKey']) === false && empty($emailSettings['sesSecretKey']) === false;
-			default:
-				return false;
+		$required = self::TRANSPORT_CREDENTIAL_KEYS[($emailSettings['transportType'] ?? 'smtp')] ?? null;
+		if ($required === null) {
+			return false;
 		}
+
+		foreach ($required as $key) {
+			if (empty($emailSettings[$key]) === true) {
+				return false;
+			}
+		}
+
+		return true;
 	}//end hasValidCredentials()
 
 	/**
@@ -3201,9 +3268,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	private function configureAmef(): array {
 		try {
-			// Get available registers.
-			$objectService = $this->catalogue->getObjectService();
-			if ($objectService === null) {
+			if ($this->catalogue->getObjectService() === null) {
 				return [
 					'success' => false,
 					'message' => 'OpenRegister service not available',
@@ -3211,8 +3276,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 
 			try {
-				$registerService = $this->catalogue->getRegisterService();
-				$registers = $registerService->findAll();
+				$registers = $this->catalogue->getRegisterService()->findAll();
 			} catch (\TypeError|\Exception $e) {
 				$this->logger->warning(
 					'OpenRegister RegisterService->findAll() failed in configureAmef',
@@ -3235,87 +3299,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				];
 			}
 
-			// Detect AMEF register by presence of core AMEF schemas (not by slug).
-			$candidate = null;
-			$amefCoreSlugs = ['model', 'element', 'relation', 'view', 'organization', 'property', 'property-definition'];
-
-			// Convert all registers to arrays first.
-			$registers = array_map(
-				function ($register) {
-					if (($register instanceof \OCA\OpenRegister\Db\Register)) {
-						return $register->jsonSerialize();
-					}
-
-					return (array)$register;
-				},
-				$registers
-			);
-
-			// Collect all schema IDs for batch fetch.
-			$allSchemaIds = [];
-			foreach ($registers as $register) {
-				foreach (($register['schemas'] ?? []) as $schema) {
-					if (is_int($schema) === true || is_numeric($schema) === true) {
-						$allSchemaIds[] = (int)$schema;
-					}
-				}
-			}
-
-			// Batch fetch all schemas in one query.
-			$schemaMap = [];
-			if (empty($allSchemaIds) === false) {
-				try {
-					$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-					$schemas = $schemaMapper->findMultipleOptimized(array_unique($allSchemaIds));
-					foreach ($schemas as $schema) {
-						$schemaMap[$schema->getId()] = $schema->jsonSerialize();
-					}
-				} catch (\Exception $e) {
-					$this->logger->warning('SchemaMapper not available for AMEF detection', ['error' => $e->getMessage()]);
-				}
-			}
-
-			foreach ($registers as $register) {
-				// Handle schemas - they might be IDs (integers) or full objects.
-				$schemas = $register['schemas'] ?? [];
-				$schemaSlugs = [];
-				$schemaDetails = [];
-
-				foreach ($schemas as $schema) {
-					if (is_array($schema) === true && isset($schema['slug']) === true) {
-						// Schema is already a full object.
-						$schemaSlugs[] = strtolower($schema['slug']);
-						$schemaDetails[] = $schema;
-					} elseif (is_int($schema) === true || is_numeric($schema) === true) {
-						// Schema is an ID - get from pre-fetched map.
-						if (isset($schemaMap[(int)$schema]) === true) {
-							$schemaArray = $schemaMap[(int)$schema];
-							$schemaSlugs[] = strtolower($schemaArray['slug'] ?? '');
-							$schemaDetails[] = $schemaArray;
-						}
-					}
-				}
-
-				// Store schema details back for later use.
-				$register['schemas'] = $schemaDetails;
-
-				$matches = array_intersect($amefCoreSlugs, $schemaSlugs);
-				if (count($matches) >= 3) {
-					// Threshold: at least model + 2 others.
-					$candidate = $register;
-					// Prefer the register with most matches.
-					if (isset($bestCount) === false || count($matches) > $bestCount) {
-						$best = $register;
-						$bestCount = count($matches);
-					}
-				}
-			}//end foreach
-
-			$targetRegister = $candidate;
-			if (isset($best) === true) {
-				$targetRegister = $best;
-			}
-
+			$targetRegister = $this->detectAmefRegister(registers: $registers);
 			if ($targetRegister === null) {
 				return [
 					'success' => false,
@@ -3323,30 +3307,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				];
 			}
 
-			$config = [
-				'register' => (string)($targetRegister['id'] ?? ''),
-				// Initialize all known keys with empty strings to provide a stable shape.
-				'organization_schema' => '',
-				'element_schema' => '',
-				'relation_schema' => '',
-				'view_schema' => '',
-				'model_schema' => '',
-				'property_definition_schema' => '',
-			];
-
-			foreach (($targetRegister['schemas'] ?? []) as $schema) {
-				$slug = strtolower($schema['slug'] ?? '');
-				$allowed = ['organization','element','relation','view','model','property-definition'];
-				if (in_array($slug, $allowed, true) === true) {
-					// Handle property-definition schema with underscore in config key.
-					$configKey = $slug . '_schema';
-					if ($slug === 'property-definition') {
-						$configKey = 'property_definition_schema';
-					}
-
-					$config[$configKey] = (string)$schema['id'];
-				}
-			}
+			$config = $this->amefConfigFromRegister(register: $targetRegister);
 
 			// Persist consolidated AMEF config JSON.
 			$this->catalogue->setAmefConfig(config: $config);
@@ -3365,6 +3326,80 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end configureAmef()
+
+	/**
+	 * Detect the AMEF register by the presence of core AMEF schemas (not by slug).
+	 *
+	 * @param array $registers The registers as returned by OpenRegister
+	 *
+	 * @return array|null The register with the most core schemas (at least 3), with schema details, or null
+	 */
+	private function detectAmefRegister(array $registers): ?array {
+		$amefCoreSlugs = ['model', 'element', 'relation', 'view', 'organization', 'property', 'property-definition'];
+
+		$registers = array_map(
+			static function ($register) {
+				if (($register instanceof \OCA\OpenRegister\Db\Register)) {
+					return $register->jsonSerialize();
+				}
+
+				return (array)$register;
+			},
+			$registers
+		);
+
+		$schemaMap = $this->fetchSchemaMap(registers: $registers, failureMessage: 'SchemaMapper not available for AMEF detection');
+
+		$best = null;
+		$bestCount = 0;
+		foreach ($registers as $register) {
+			$register = $this->withSchemaDetails(register: $register, schemaMap: $schemaMap);
+			$schemaSlugs = array_map(
+				static fn ($schema) => strtolower($schema['slug'] ?? ''),
+				($register['schemas'] ?? [])
+			);
+
+			// Threshold: at least model + 2 others; prefer the register with most matches.
+			$matches = count(array_intersect($amefCoreSlugs, $schemaSlugs));
+			if ($matches >= 3 && $matches > $bestCount) {
+				$best = $register;
+				$bestCount = $matches;
+			}
+		}
+
+		return $best;
+	}//end detectAmefRegister()
+
+	/**
+	 * Build the AMEF config (register id and one schema id per known key) from a register.
+	 *
+	 * @param array $register The AMEF register with schema details
+	 *
+	 * @return array<string, string> The AMEF configuration
+	 */
+	private function amefConfigFromRegister(array $register): array {
+		// All known keys start empty to provide a stable shape.
+		$config = [
+			'register' => (string)($register['id'] ?? ''),
+			'organization_schema' => '',
+			'element_schema' => '',
+			'relation_schema' => '',
+			'view_schema' => '',
+			'model_schema' => '',
+			'property_definition_schema' => '',
+		];
+
+		$allowed = ['organization', 'element', 'relation', 'view', 'model', 'property-definition'];
+		foreach (($register['schemas'] ?? []) as $schema) {
+			$slug = strtolower($schema['slug'] ?? '');
+			if (in_array($slug, $allowed, true) === true) {
+				// The property-definition schema has an underscore in its config key.
+				$config[str_replace('-', '_', $slug) . '_schema'] = (string)$schema['id'];
+			}
+		}
+
+		return $config;
+	}//end amefConfigFromRegister()
 
 	/**
 	 * Configure required user groups
@@ -3933,88 +3968,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Remove framework routing keys.
 			unset($config['_route']);
 
-			// Load existing config to allow merging.
+			// Load existing config to allow merging (getAmefConfig() is declared to return array).
 			$existing = $this->catalogue->getAmefConfig();
-			// No is_array() fallback: getAmefConfig() is declared to return array.
 
-			// Determine target register id.
-			if (isset($config['register']) === true) {
-				$targetRegisterId = (string)$config['register'];
-			} else {
-				$targetRegisterId = '';
-				if (isset($existing['register']) === true) {
-					$targetRegisterId = (string)$existing['register'];
-				}
-			}
+			$targetRegisterId = (string)($config['register'] ?? ($existing['register'] ?? ''));
 
-			// If a register is provided, validate that provided schema ids belong to that register.
-			// Only accept singular keys; ignore unknown keys silently.
-			$allowedKeys = [
-				'organization_schema',
-				'element_schema',
-				'relation_schema',
-				'view_schema',
-				'model_schema',
-				'property_definition_schema',
-			];
-
+			// Only singular schema keys are accepted; unknown keys are ignored silently.
 			$validated = [];
-			if ($targetRegisterId !== '') {
-				$objectService = $this->catalogue->getObjectService();
-				if ($objectService !== null) {
-					// Build a set of schema ids for the chosen register.
-					try {
-						$registerService = $this->catalogue->getRegisterService();
-						$registers = $registerService->findAll();
-						$schemaIdSet = [];
-						foreach ($registers as $register) {
-							$register = $register->jsonSerialize();
-							if ((string)($register['id'] ?? '') === $targetRegisterId) {
-								foreach (($register['schemas'] ?? []) as $schema) {
-									if (is_array($schema) === true && isset($schema['id']) === true) {
-										$schemaIdSet[(string)$schema['id']] = true;
-									} else {
-										$schemaIdSet[(string)$schema] = true;
-									}
-								}
-
-								break;
-							}
-						}
-					} catch (\TypeError|\Exception $e) {
-						$this->logger->warning(
-							'OpenRegister RegisterService->findAll() failed in updateAmefConfig',
-							[
-								'exception' => $e->getMessage(),
-								'file' => $e->getFile(),
-								'line' => $e->getLine(),
-							]
-						);
-						// Continue with empty schema set which will cause validation to fail gracefully.
-						$schemaIdSet = [];
-					}//end try
-
-					// Validate each provided schema id against the chosen register.
-					foreach ($allowedKeys as $key) {
-						if (array_key_exists($key, $config) === true) {
-							$value = (string)$config[$key];
-							if ($value !== '' && isset($schemaIdSet[$value]) === true) {
-								$validated[$key] = $value;
-							} else {
-								// Skip invalid or cross-register ids.
-								$this->logger->warning(
-									'SettingsService: Ignored AMEF config key, invalid schema/register combo',
-									[
-										'key' => $key,
-										'value' => $value,
-										'register' => $targetRegisterId,
-									]
-								);
-							}
-						}
-					}
-				}//end if
-			}//end if
+			if ($targetRegisterId !== '' && $this->catalogue->getObjectService() !== null) {
+				$validated = $this->validatedAmefSchemaKeys(config: $config, registerId: $targetRegisterId);
+			}
 
 			// Merge: keep register and any validated schema keys; drop unknowns.
 			$merged = $existing;
@@ -4022,7 +3985,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$merged['register'] = $targetRegisterId;
 			}
 
-			foreach ($allowedKeys as $key) {
+			foreach (self::AMEF_SCHEMA_KEYS as $key) {
 				if (array_key_exists($key, $validated) === true) {
 					$merged[$key] = $validated[$key];
 				} elseif (array_key_exists($key, $merged) === false) {
@@ -4052,6 +4015,86 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end updateAmefConfig()
+
+	/**
+	 * Keep the provided AMEF schema ids that belong to the chosen register.
+	 *
+	 * @param array  $config     The provided AMEF configuration
+	 * @param string $registerId The chosen register id
+	 *
+	 * @return array<string, string> The valid schema ids keyed by config key
+	 */
+	private function validatedAmefSchemaKeys(array $config, string $registerId): array {
+		$schemaIdSet = $this->registerSchemaIdSet(registerId: $registerId);
+
+		$validated = [];
+		foreach (self::AMEF_SCHEMA_KEYS as $key) {
+			if (array_key_exists($key, $config) === false) {
+				continue;
+			}
+
+			$value = (string)$config[$key];
+			if ($value !== '' && isset($schemaIdSet[$value]) === true) {
+				$validated[$key] = $value;
+				continue;
+			}
+
+			// Skip invalid or cross-register ids.
+			$this->logger->warning(
+				'SettingsService: Ignored AMEF config key, invalid schema/register combo',
+				[
+					'key' => $key,
+					'value' => $value,
+					'register' => $registerId,
+				]
+			);
+		}
+
+		return $validated;
+	}//end validatedAmefSchemaKeys()
+
+	/**
+	 * The set of schema ids (as keys) of one register.
+	 *
+	 * @param string $registerId The register id
+	 *
+	 * @return array<string, true> Schema ids, empty when the registers cannot be read
+	 */
+	private function registerSchemaIdSet(string $registerId): array {
+		$schemaIdSet = [];
+		try {
+			foreach ($this->catalogue->getRegisterService()->findAll() as $register) {
+				$register = $register->jsonSerialize();
+				if ((string)($register['id'] ?? '') !== $registerId) {
+					continue;
+				}
+
+				foreach (($register['schemas'] ?? []) as $schema) {
+					$schemaId = $schema;
+					if (is_array($schema) === true && isset($schema['id']) === true) {
+						$schemaId = $schema['id'];
+					}
+
+					$schemaIdSet[(string)$schemaId] = true;
+				}
+
+				break;
+			}
+		} catch (\TypeError|\Exception $e) {
+			$this->logger->warning(
+				'OpenRegister RegisterService->findAll() failed in updateAmefConfig',
+				[
+					'exception' => $e->getMessage(),
+					'file' => $e->getFile(),
+					'line' => $e->getLine(),
+				]
+			);
+			// An empty schema set makes validation fail gracefully.
+			return [];
+		}
+
+		return $schemaIdSet;
+	}//end registerSchemaIdSet()
 
 	/**
 	 * Get Voorzieningen configuration only
@@ -4670,26 +4713,36 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		foreach ($overlay as $key => $value) {
 			$childReplaceLists = ($replaceLists === true || $key === 'authorization');
 
-			if (is_array($value) === true
-				&& isset($base[$key]) === true
-				&& is_array($base[$key]) === true
-			) {
-				$baseIsList = ($base[$key] === [] || array_keys($base[$key]) === range(0, (count($base[$key]) - 1)));
-				$overlayIsList = ($value === [] || array_keys($value) === range(0, (count($value) - 1)));
-				if ($baseIsList === true && $overlayIsList === true) {
-					if ($childReplaceLists === true) {
-						$base[$key] = $value;
-					} else {
-						$base[$key] = array_merge($base[$key], $value);
-					}
-				} else {
-					$base[$key] = self::deepMergeConfig(base: $base[$key], overlay: $value, replaceLists: $childReplaceLists);
-				}
-			} else {
+			if (is_array($value) === false || isset($base[$key]) === false || is_array($base[$key]) === false) {
 				$base[$key] = $value;
+				continue;
 			}
+
+			if (self::isListArray(value: $base[$key]) === false || self::isListArray(value: $value) === false) {
+				$base[$key] = self::deepMergeConfig(base: $base[$key], overlay: $value, replaceLists: $childReplaceLists);
+				continue;
+			}
+
+			// Two lists: replaced under `authorization` (fail-closed), appended elsewhere.
+			if ($childReplaceLists === true) {
+				$base[$key] = $value;
+				continue;
+			}
+
+			$base[$key] = array_merge($base[$key], $value);
 		}//end foreach
 
 		return $base;
 	}//end deepMergeConfig()
+
+	/**
+	 * Whether an array is empty or a list with keys 0..n-1.
+	 *
+	 * @param array $value The array.
+	 *
+	 * @return bool
+	 */
+	private static function isListArray(array $value): bool {
+		return ($value === [] || array_keys($value) === range(0, (count($value) - 1)));
+	}//end isListArray()
 }//end class
