@@ -77,6 +77,8 @@ the local `organization` schema: the readers move in a later step.
 
 #### Scenario: An unpublished profile is not public
 
+<!-- @e2e exclude covered by tests/Unit/Service/CatalogOrganizationRegisterShapeTest.php::testReadGrantsMatchOnlyFieldsTheProfileCarries (phpunit) - the gate is a read rule of the shipped schema that OpenRegister evaluates; the test asserts the public grant matches publicationDate not after now and that no bare public read exists, and goes red when the gate is changed -->
+
 - **GIVEN** a profile without a `publicationDate`
 - **WHEN** an anonymous reader asks for it
 - **THEN** the public publication gate does not admit it.
@@ -219,6 +221,8 @@ Once an instance has adopted its organisations into OpenRegister and pruned the 
 - **THEN** the seed objects of the `organization` schema are not part of the import, and every other seed object is.
 
 #### Scenario: A fresh or un-migrated instance is unchanged
+
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testAFreshOrUnmigratedInstanceIsNotMigrated (phpunit) - the migrated marker is an app-config value; the test asserts a local schema and a fresh instance are not recorded as migrated and keep their lookup, and goes red when a missing schema is marked migrated -->
 
 - **GIVEN** no configured organisation schema, or one that exists
 - **WHEN** the lookup runs or the register is imported
