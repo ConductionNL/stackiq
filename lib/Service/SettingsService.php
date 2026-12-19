@@ -4696,26 +4696,36 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		foreach ($overlay as $key => $value) {
 			$childReplaceLists = ($replaceLists === true || $key === 'authorization');
 
-			if (is_array($value) === true
-				&& isset($base[$key]) === true
-				&& is_array($base[$key]) === true
-			) {
-				$baseIsList = ($base[$key] === [] || array_keys($base[$key]) === range(0, (count($base[$key]) - 1)));
-				$overlayIsList = ($value === [] || array_keys($value) === range(0, (count($value) - 1)));
-				if ($baseIsList === true && $overlayIsList === true) {
-					if ($childReplaceLists === true) {
-						$base[$key] = $value;
-					} else {
-						$base[$key] = array_merge($base[$key], $value);
-					}
-				} else {
-					$base[$key] = self::deepMergeConfig(base: $base[$key], overlay: $value, replaceLists: $childReplaceLists);
-				}
-			} else {
+			if (is_array($value) === false || isset($base[$key]) === false || is_array($base[$key]) === false) {
 				$base[$key] = $value;
+				continue;
 			}
+
+			if (self::isListArray(value: $base[$key]) === false || self::isListArray(value: $value) === false) {
+				$base[$key] = self::deepMergeConfig(base: $base[$key], overlay: $value, replaceLists: $childReplaceLists);
+				continue;
+			}
+
+			// Two lists: replaced under `authorization` (fail-closed), appended elsewhere.
+			if ($childReplaceLists === true) {
+				$base[$key] = $value;
+				continue;
+			}
+
+			$base[$key] = array_merge($base[$key], $value);
 		}//end foreach
 
 		return $base;
 	}//end deepMergeConfig()
+
+	/**
+	 * Whether an array is empty or a list with keys 0..n-1.
+	 *
+	 * @param array $value The array.
+	 *
+	 * @return bool
+	 */
+	private static function isListArray(array $value): bool {
+		return ($value === [] || array_keys($value) === range(0, (count($value) - 1)));
+	}//end isListArray()
 }//end class
