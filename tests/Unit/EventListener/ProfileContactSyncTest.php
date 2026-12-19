@@ -1,19 +1,8 @@
 <?php
 
 /**
- * Unit tests for ProfileContactSync.
- *
- * @category  Test
- * @package   OCA\Stackiq\Tests\Unit\EventListener
- * @author    Conduction b.v. <info@conduction.nl>
- * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link      https://github.com/ConductionNL/stackiq
- *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
- *
- * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
 
 declare(strict_types=1);
@@ -26,90 +15,90 @@ use OCP\User\Events\UserChangedEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where an account sync looks for the user's contactpersoon.
+ * The parameter object that carries one profile change into the contact sync.
  *
  * @covers \OCA\Stackiq\EventListener\ProfileContactSync
  */
-class ProfileContactSyncTest extends TestCase {
-	/**
-	 * Register and schema come from the voorzieningen configuration.
-	 *
-	 * @return void
-	 */
-	public function testRegisterAndSchemaComeFromTheConfiguration(): void {
-		$sync                      = new ProfileContactSync();
-		$sync->voorzieningenConfig = ['register' => '4', 'contactpersoon_schema' => 17, 'organisatie_schema' => 9];
-
-		self::assertSame('4', $sync->register());
-		self::assertSame(17, $sync->schema());
-		self::assertSame(['register' => 4, 'schema' => 17], $sync->selfQuery());
-	}
+final class ProfileContactSyncTest extends TestCase {
 
 	/**
-	 * Without configuration both are empty and the query asks for register and schema zero.
+	 * Build the carrier for a profile change.
 	 *
-	 * @return void
-	 */
-	public function testAMissingConfigurationIsEmpty(): void {
-		$sync = new ProfileContactSync();
-
-		self::assertSame('', $sync->register());
-		self::assertSame('', $sync->schema());
-		self::assertSame(['register' => 0, 'schema' => 0], $sync->selfQuery());
-		self::assertSame('', $sync->userId);
-		self::assertSame([], $sync->patch);
-	}
-
-	/**
-	 * A sync of one account change for user alice, whose current address is given.
-	 *
-	 * @param string $feature  The changed feature.
-	 * @param mixed  $value    The new value.
-	 * @param mixed  $oldValue The previous value.
-	 * @param string $current  The account's current e-mail address.
+	 * @param string      $feature  The changed feature.
+	 * @param mixed       $value    The new value.
+	 * @param mixed       $oldValue The old value.
+	 * @param string|null $email    The user's current email address.
 	 *
 	 * @return ProfileContactSync
 	 */
-	private function syncOf(string $feature, mixed $value, mixed $oldValue, string $current): ProfileContactSync {
+	private function sync(string $feature, mixed $value, mixed $oldValue, ?string $email='new@example.org'): ProfileContactSync {
 		$user = $this->createMock(IUser::class);
-		$user->method('getEMailAddress')->willReturn($current);
-
-		$sync         = new ProfileContactSync();
-		$sync->event  = new UserChangedEvent($user, $feature, $value, $oldValue);
+		$user->method('getEMailAddress')->willReturn($email);
+		$sync = new ProfileContactSync();
+		$sync->event = new UserChangedEvent($user, $feature, $value, $oldValue);
 		$sync->userId = 'alice';
+
 		return $sync;
-	}
+	}//end sync()
 
 	/**
-	 * On an e-mail change the previous address is tried first, then the new one, then the user id.
+	 * The register, schema and self query read from the configuration.
 	 *
 	 * @return void
 	 */
-	public function testAnEmailChangeTriesThePreviousAddressFirst(): void {
-		$sync = $this->syncOf(feature: 'eMailAddress', value: 'new@example.com', oldValue: 'old@example.com', current: 'new@example.com');
+	public function testRegisterSchemaAndSelfQuery(): void {
+		$sync = $this->sync('displayName', 'A', 'B');
+		self::assertSame('', $sync->register());
+		self::assertSame('', $sync->schema());
 
-		self::assertSame(['old@example.com', 'new@example.com', 'alice'], $sync->emailCandidates());
-	}
+		$sync->voorzieningenConfig = ['register' => '4', 'contactpersoon_schema' => '9'];
+		self::assertSame('4', $sync->register());
+		self::assertSame('9', $sync->schema());
+		self::assertSame(['register' => 4, 'schema' => 9], $sync->selfQuery());
+	}//end testRegisterSchemaAndSelfQuery()
 
 	/**
-	 * Empty and repeated candidates are left out.
+	 * Only string values count as new or previous values.
 	 *
 	 * @return void
 	 */
-	public function testEmptyAndRepeatedCandidatesAreLeftOut(): void {
-		$sync = $this->syncOf(feature: 'eMailAddress', value: '', oldValue: null, current: '');
-
-		self::assertSame(['alice'], $sync->emailCandidates());
-	}
+	public function testNewAndPreviousValue(): void {
+		self::assertSame('A', $this->sync('displayName', 'A', 'B')->newValue());
+		self::assertSame('B', $this->sync('displayName', 'A', 'B')->previousValue());
+		self::assertSame('', $this->sync('displayName', 5, 6)->newValue());
+		self::assertNull($this->sync('displayName', 5, 6)->previousValue());
+	}//end testNewAndPreviousValue()
 
 	/**
-	 * The previous value of another feature is never taken for an address.
+	 * The contacts uid is trimmed, and empty when absent or not a string.
 	 *
 	 * @return void
 	 */
-	public function testThePreviousValueOfAnotherFeatureIsNotAnAddress(): void {
-		$sync = $this->syncOf(feature: 'displayName', value: 'Alice', oldValue: 'Old Name', current: 'alice@example.com');
+	public function testContactsUid(): void {
+		$sync = $this->sync('displayName', 'A', 'B');
+		self::assertSame('', $sync->contactsUid());
 
-		self::assertSame(['alice@example.com', 'alice'], $sync->emailCandidates());
-	}
-}
+		$sync->contactData = ['contactsUid' => 7];
+		self::assertSame('', $sync->contactsUid());
+
+		$sync->contactData = ['contactsUid' => ' uid-1 '];
+		self::assertSame('uid-1', $sync->contactsUid());
+	}//end testContactsUid()
+
+	/**
+	 * The email candidates are the previous address (on an email change), the current one and the user id.
+	 *
+	 * @return void
+	 */
+	public function testEmailCandidates(): void {
+		self::assertSame(
+			['old@example.org', 'new@example.org', 'alice'],
+			$this->sync('eMailAddress', 'new@example.org', 'old@example.org')->emailCandidates()
+		);
+		self::assertSame(
+			['new@example.org', 'alice'],
+			$this->sync('displayName', 'A', 'old@example.org')->emailCandidates()
+		);
+		self::assertSame(['alice'], $this->sync('displayName', 'A', 'B', null)->emailCandidates());
+	}//end testEmailCandidates()
+}//end class

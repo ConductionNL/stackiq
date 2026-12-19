@@ -40,7 +40,7 @@ class EnvironmentStaffGroups {
 
 	public const ADMIN = 'admin';
 
-	public const SCHEMAS = ['stackiqEnvironment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'];
+	public const SCHEMAS = ['clientEnvironment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'];
 
 	public const ACTIONS = ['read', 'create', 'update', 'delete'];
 

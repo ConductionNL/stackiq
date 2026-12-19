@@ -115,6 +115,9 @@ final class RenameCollidingSchemaSlugsTest extends TestCase {
 				'query service stackiq',
 				'query catalogService stackiq',
 				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `service`; nothing to do.',
+				'query environment stackiq',
+				'query clientEnvironment stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `environment`; nothing to do.',
 			],
 			$this->runOver(['contract' => [7], 'catalogContract' => []])
 		);
@@ -136,6 +139,9 @@ final class RenameCollidingSchemaSlugsTest extends TestCase {
 				'query catalogService stackiq',
 				'log.warning RenameCollidingSchemaSlugs: both slugs exist; refusing to merge them. {"from":"service","to":"catalogService","old":[3],"new":[4]}',
 				'out.warning RenameCollidingSchemaSlugs: both `service` and `catalogService` exist; refusing to merge them. Resolve by hand.',
+				'query environment stackiq',
+				'query clientEnvironment stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `environment`; nothing to do.',
 			],
 			$this->runOver(['contract' => null, 'service' => [3], 'catalogService' => [4]])
 		);
@@ -158,6 +164,9 @@ final class RenameCollidingSchemaSlugsTest extends TestCase {
 				'write UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ? ["catalogService",5]',
 				'log.error RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema. {"from":"service","id":5,"exception":"write failed"}',
 				'out.warning RenameCollidingSchemaSlugs: renaming `service` failed; see the log.',
+				'query environment stackiq',
+				'query clientEnvironment stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `environment`; nothing to do.',
 			],
 			$this->runOver(['contract' => [1, 2], 'service' => [5]], ['catalogService'])
 		);
@@ -170,8 +179,34 @@ final class RenameCollidingSchemaSlugsTest extends TestCase {
 				'query service stackiq',
 				'query catalogService stackiq',
 				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `service`; nothing to do.',
+				'query environment stackiq',
+				'query clientEnvironment stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `environment`; nothing to do.',
 			],
 			$this->runOver(['contract' => [1], 'catalogContract' => null])
 		);
 	}//end testDuplicatesAnUnreadableTargetAndAFailingWriteAreReported()
+
+	/**
+	 * This app's `environment` yields to integriq's and becomes `clientEnvironment`.
+	 *
+	 * @return void
+	 */
+	public function testEnvironmentYieldsToIntegriq(): void {
+		self::assertSame(
+			[
+				'query contract stackiq',
+				'query catalogContract stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `contract`; nothing to do.',
+				'query service stackiq',
+				'query catalogService stackiq',
+				'out.info RenameCollidingSchemaSlugs: no stackiq-owned `service`; nothing to do.',
+				'query environment stackiq',
+				'query clientEnvironment stackiq',
+				'write UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ? ["clientEnvironment",9]',
+				'out.info RenameCollidingSchemaSlugs: schema 9 renamed `environment` -> `clientEnvironment` (collided with integriq); its objects stay attached.',
+			],
+			$this->runOver(['environment' => [9], 'clientEnvironment' => []])
+		);
+	}//end testEnvironmentYieldsToIntegriq()
 }//end class

@@ -30,7 +30,7 @@ use ReflectionProperty;
  * path, or outside the API, is never decorated.
  *
  * @covers \OCA\Stackiq\Middleware\ApiContractMiddleware
- * @uses   \OCA\Stackiq\Middleware\Support\ApiPathAliases
+ * @covers \OCA\Stackiq\Middleware\Support\ApiPathAliases
  * @uses   \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
  */
 final class ApiContractMiddlewareTitlesTest extends TestCase {

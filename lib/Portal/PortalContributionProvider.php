@@ -114,7 +114,7 @@ class PortalContributionProvider {
 		[
 			'id' => 'clientEnvironments',
 			'register' => self::REGISTER,
-			'schema' => 'stackiqEnvironment',
+			'schema' => 'clientEnvironment',
 			'scopeField' => 'client',
 			'scopeClaim' => self::CLIENT_CLAIM,
 			'filter' => ['status' => ['active', 'suspended']],
@@ -169,6 +169,7 @@ class PortalContributionProvider {
 					'certificateValidUntil',
 					'backupSchedule',
 					'clientSince',
+					'apps',
 				],
 			],
 			'fieldConfigs' => [
@@ -193,6 +194,16 @@ class PortalContributionProvider {
 				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
 				'backupSchedule' => ['label' => 'Back-ups'],
 				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
+				// The installed apps as a table under the facts, name and version
+				// (board conduction/PtHome 'Je omgeving').
+				'apps' => [
+					'label' => 'Apps',
+					'format' => 'lines',
+					'columns' => [
+						['field' => 'name', 'label' => 'App'],
+						['field' => 'installedVersion', 'label' => 'Versie'],
+					],
+				],
 			],
 		],
 		[
@@ -204,6 +215,30 @@ class PortalContributionProvider {
 			'label' => 'Service checks',
 			'listable' => true,
 			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
+			// The service and state read as words on the portal's health tiles
+			// (board commonground/PtStart 'Gezondheid van je omgeving').
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'service' => [
+					'label' => 'Dienst',
+					'valueLabels' => [
+						'workplace' => 'Werkplek',
+						'sign-in' => 'Inloggen (SSO)',
+						'mail' => 'Mail',
+						'backup' => 'Back-up',
+						'test-environment' => 'Testomgeving',
+						'certificate' => 'Certificaat',
+					],
+				],
+				'state' => [
+					'label' => 'Status',
+					'valueLabels' => ['ok' => 'Werkt', 'warning' => 'Vraagt aandacht', 'failed' => 'Werkt niet', 'unknown' => 'Onbekend'],
+				],
+				'text' => ['label' => 'Toelichting'],
+				'latencyMs' => ['label' => 'Reactietijd (ms)'],
+				'checkedAt' => ['label' => 'Gecontroleerd op'],
+				'expectedIntervalMinutes' => ['label' => 'Verwachte interval (minuten)'],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentAvailability',
@@ -246,6 +281,37 @@ class PortalContributionProvider {
 				'impact',
 				'status',
 				'agreement',
+			],
+			// The maintenance reads in the client's words (boards conduction/PtHome
+			// 'Volgende update', commonground/PtStart); a portal words the labels
+			// in another language through its own texts.
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'title' => ['label' => 'Onderhoud'],
+				'startsAt' => ['label' => 'Begint'],
+				'endsAt' => ['label' => 'Eindigt'],
+				'release' => ['label' => 'Release'],
+				'changes' => ['label' => 'Wat verandert'],
+				'downtimeMinutes' => ['label' => 'Onderbreking (minuten)'],
+				'runbookUrl' => ['label' => 'Draaiboek'],
+				'testedOnTestEnvironmentAt' => ['label' => 'Op de testomgeving sinds', 'format' => 'date'],
+				'impact' => [
+					'label' => 'Gevolg',
+					'valueLabels' => ['no impact' => 'Geen onderbreking', 'degraded' => 'Trager', 'unavailable' => 'Niet bereikbaar'],
+				],
+				'status' => [
+					'label' => 'Status',
+					'valueLabels' => ['planned' => 'Gepland', 'in progress' => 'Bezig', 'completed' => 'Klaar', 'cancelled' => 'Geannuleerd'],
+				],
+				'agreement' => [
+					'label' => 'Akkoord',
+					'valueLabels' => [
+						'not-asked' => 'Niet gevraagd',
+						'awaiting' => 'Wacht op je akkoord',
+						'agreed' => 'Akkoord',
+						'move-requested' => 'Verplaatsen gevraagd',
+					],
+				],
 			],
 		],
 		[

@@ -35,7 +35,7 @@ class EnvironmentEventWriter {
 
 	public const REGISTER = 'stackiq';
 
-	public const ENVIRONMENT = 'stackiqEnvironment';
+	public const ENVIRONMENT = 'clientEnvironment';
 
 	public const EVENT = 'environmentEvent';
 

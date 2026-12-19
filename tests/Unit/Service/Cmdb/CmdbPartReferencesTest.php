@@ -29,7 +29,7 @@ use ZipArchive;
  * Which oversized workbook parts refuse the import and which are left unread.
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
+ * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
 class CmdbPartReferencesTest extends TestCase {

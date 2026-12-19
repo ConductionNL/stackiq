@@ -50,9 +50,9 @@ use Psr\Container\ContainerInterface;
  * @uses   \OCA\Stackiq\Service\ContractBindings
  * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
  * @uses   \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
- * @uses   \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @uses   \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @uses   \OCA\Stackiq\EventListener\ObjectGuardRegistrar
+ * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
 final class ApplicationBootAndRegisterTest extends TestCase {
 

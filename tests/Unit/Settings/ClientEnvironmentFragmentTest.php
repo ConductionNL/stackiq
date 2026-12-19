@@ -33,13 +33,13 @@ class ClientEnvironmentFragmentTest extends TestCase {
 
 	public function testTheStackiqRegisterCarriesBothSchemas(): void {
 		$list = $this->merged()['components']['registers']['stackiq']['schemas'];
-		$this->assertContains('stackiqEnvironment', $list);
+		$this->assertContains('clientEnvironment', $list);
 		$this->assertContains('environmentEvent', $list);
 		$this->assertContains('module', $list);
 	}//end testTheStackiqRegisterCarriesBothSchemas()
 
 	public function testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot(): void {
-		$env = $this->merged()['components']['schemas']['stackiqEnvironment'];
+		$env = $this->merged()['components']['schemas']['clientEnvironment'];
 		$this->assertTrue($env['hardValidation']);
 		$this->assertSame(['host', 'kind'], $env['required']);
 		$this->assertSame(
@@ -47,15 +47,29 @@ class ClientEnvironmentFragmentTest extends TestCase {
 			$env['allOf']
 		);
 		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $env['properties']['status']['enum']);
-		$this->assertSame(['platform', 'instance', 'self-hosted'], $env['properties']['kind']['enum']);
+		$this->assertSame(['platform', 'instance', 'self-hosted', 'website'], $env['properties']['kind']['enum']);
 		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $env['properties']['hostingLocation']['enum']);
 	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
+
+	/**
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-001-an-environment-can-carry-one-http-probe
+	 */
+	public function testAnEnvironmentCanCarryOneProbe(): void {
+		$env   = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
+		$probe = $env['probe'];
+		$this->assertSame('object', $probe['type']);
+		$this->assertSame(['url'], $probe['required']);
+		$this->assertSame(30, $probe['properties']['intervalSeconds']['minimum']);
+		$this->assertSame(60, $probe['properties']['intervalSeconds']['default']);
+		$this->assertSame(['status', 'keyword', 'json'], array_keys($probe['properties']['expect']['properties']));
+		$this->assertContains('probe', $env['source']['enum']);
+	}//end testAnEnvironmentCanCarryOneProbe()
 
 	/**
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in
 	 */
 	public function testInUseNumbersOnlyNoContractedOnes(): void {
-		$props = $this->merged()['components']['schemas']['stackiqEnvironment']['properties'];
+		$props = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
 		foreach (['storageUsedBytes', 'usersTotal', 'usersActive30d', 'certificateValidUntil', 'identityProvider', 'groupSync', 'secondFactorForAdmins'] as $field) {
 			$this->assertArrayHasKey($field, $props);
 		}
@@ -79,7 +93,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	 * @spec openspec/changes/environment-status-feed/design.md
 	 */
 	public function testActiveUsersAreTheTwentyFourHourFigure(): void {
-		$props = $this->merged()['components']['schemas']['stackiqEnvironment']['properties'];
+		$props = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
 		$this->assertSame('integer', $props['usersActiveToday']['type']);
 		$this->assertSame(0, $props['usersActiveToday']['minimum']);
 		$this->assertSame('Active today', $props['usersActiveToday']['title']);
@@ -90,7 +104,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 	 */
 	public function testBothSchemasStartAtAdministratorsOnly(): void {
 		$schemas = $this->merged()['components']['schemas'];
-		foreach (['stackiqEnvironment', 'environmentEvent'] as $slug) {
+		foreach (['clientEnvironment', 'environmentEvent'] as $slug) {
 			$this->assertSame(
 				['read' => ['admin'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
 				$schemas[$slug]['authorization'],

@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * left out.
  *
  * @covers \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
- * @uses   \OCA\Stackiq\Middleware\Support\ApiPathAliases
+ * @covers \OCA\Stackiq\Middleware\Support\ApiPathAliases
  */
 class OpenApiDocumentTest extends TestCase {
 
