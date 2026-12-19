@@ -769,41 +769,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			// Verify that the active organization is either the afnemer or aanbieder.
 			$gebruikData = $existingGebruik->getObject();
-			$consumerInfo = $gebruikData['consumer'] ?? null;
-			$providerInfo = $gebruikData['provider'] ?? null;
-
-			// Check various ways the afnemer might be stored (UUID, object, or string).
-			$consumerId = null;
-			if (is_array(value: $consumerInfo) === true && isset($consumerInfo['id']) === true) {
-				$consumerId = $consumerInfo['id'];
-			} elseif (is_string(value: $consumerInfo) === true) {
-				$consumerId = $consumerInfo;
-			}
-
-			// Check various ways the aanbieder might be stored (UUID, object, or string).
-			$providerId = null;
-			if (is_array(value: $providerInfo) === true && isset($providerInfo['id']) === true) {
-				$providerId = $providerInfo['id'];
-			} elseif (is_string(value: $providerInfo) === true) {
-				$providerId = $providerInfo;
-			}
-
-			// Allow operation if current org is either afnemer or aanbieder.
-			$isConsumer = ($consumerId !== null && $consumerId === $currentOrg);
-			$isProvider = ($providerId !== null && $providerId === $currentOrg);
+			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
+			$consumerId = $parties['consumerId'];
+			$providerId = $parties['providerId'];
+			$isConsumer = $parties['isConsumer'];
+			$isProvider = $parties['isProvider'];
 
 			if ($isConsumer === false && $isProvider === false) {
 				return [
 					'success' => false,
 					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
 					'usage' => null,
-					'debug' => [
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-						'current_org' => $currentOrg,
-					],
+					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
 				];
 			}
 
@@ -1156,53 +1133,23 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			// SECURITY CHECK: Verify that the active organization is either the afnemer or aanbieder.
 			// This is critical since we're bypassing RBAC.
-			$consumerInfo = $gebruikData['consumer'] ?? null;
-			$providerInfo = $gebruikData['provider'] ?? null;
-
-			// Check various ways the afnemer might be stored (UUID, object, or string).
-			$consumerId = null;
-			if (is_array(value: $consumerInfo) === true && isset($consumerInfo['id']) === true) {
-				$consumerId = $consumerInfo['id'];
-			} elseif (is_string(value: $consumerInfo) === true) {
-				$consumerId = $consumerInfo;
-			}
-
-			// Check various ways the aanbieder might be stored (UUID, object, or string).
-			$providerId = null;
-			if (is_array(value: $providerInfo) === true && isset($providerInfo['id']) === true) {
-				$providerId = $providerInfo['id'];
-			} elseif (is_string(value: $providerInfo) === true) {
-				$providerId = $providerInfo;
-			}
-
-			// Allow operation if current org is either afnemer or aanbieder.
-			$isConsumer = ($consumerId !== null && $consumerId === $currentOrg);
-			$isProvider = ($providerId !== null && $providerId === $currentOrg);
+			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
+			$consumerId = $parties['consumerId'];
+			$providerId = $parties['providerId'];
+			$isConsumer = $parties['isConsumer'];
+			$isProvider = $parties['isProvider'];
 
 			if ($isConsumer === false && $isProvider === false) {
 				$this->logger->warning(
 					'Unauthorized delete attempt - user is not afnemer or aanbieder',
-					[
-						'gebruik_id' => $gebruikId,
-						'current_org' => $currentOrg,
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-					]
+					['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
 				);
 
 				return [
 					'success' => false,
 					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
 					'deleted' => false,
-					'debug' => [
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-						'current_org' => $currentOrg,
-					],
+					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
 				];
 			}//end if
 
@@ -1254,4 +1201,52 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			];
 		}//end try
 	}//end deleteGebruikAsAfnemer()
+
+	/**
+	 * Who the afnemer (consumer) and the aanbieder (provider) of a usage are, and which of them the current organisation is.
+	 *
+	 * @param array $gebruikData The usage object data.
+	 * @param mixed $currentOrg The current organisation.
+	 *
+	 * @return array{consumerId: mixed, providerId: mixed, isConsumer: bool, isProvider: bool, trace: array}
+	 *     The parties; `trace` is what a refusal reports.
+	 */
+	private function partiesOf(array $gebruikData, mixed $currentOrg): array {
+		$consumerInfo = $gebruikData['consumer'] ?? null;
+		$providerInfo = $gebruikData['provider'] ?? null;
+		$consumerId = $this->organisationIdOf(info: $consumerInfo);
+		$providerId = $this->organisationIdOf(info: $providerInfo);
+
+		return [
+			'consumerId' => $consumerId,
+			'providerId' => $providerId,
+			'isConsumer' => ($consumerId !== null && $consumerId === $currentOrg),
+			'isProvider' => ($providerId !== null && $providerId === $currentOrg),
+			'trace' => [
+				'afnemer_in_object' => $consumerInfo,
+				'resolved_afnemer_id' => $consumerId,
+				'aanbieder_in_object' => $providerInfo,
+				'resolved_aanbieder_id' => $providerId,
+			],
+		];
+	}//end partiesOf()
+
+	/**
+	 * The organisation id of a party stored as an object with an id, or as a plain id string.
+	 *
+	 * @param mixed $info The stored party.
+	 *
+	 * @return mixed The id, or null when the party holds none.
+	 */
+	private function organisationIdOf(mixed $info): mixed {
+		if (is_array(value: $info) === true && isset($info['id']) === true) {
+			return $info['id'];
+		}
+
+		if (is_string(value: $info) === true) {
+			return $info;
+		}
+
+		return null;
+	}//end organisationIdOf()
 }//end class
