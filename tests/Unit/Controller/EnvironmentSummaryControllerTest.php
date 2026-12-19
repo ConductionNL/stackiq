@@ -178,6 +178,29 @@ class EnvironmentSummaryControllerTest extends TestCase {
 		$this->assertSame('w-1', $zuiddrecht['nextWindow']['id']);
 	}//end testNoorsDashboardReadsTheSummary()
 
+	/**
+	 * A client with two environments: users add up, apps and hosts merge without duplicates and a
+	 * disabled app stays out.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-b-the-summary-lists-installations-clients-and-upcoming-windows
+	 */
+	public function testAClientWithTwoEnvironmentsAddsUpUsersAndMergesApps(): void {
+		$now          = new DateTimeImmutable('2026-12-16T09:00:00+01:00');
+		$environments = [
+			['id' => 'e1', 'kind' => 'instance', 'status' => 'active', 'host' => 'a.example.nl', 'client' => 'c1', 'clientName' => 'Gemeente A', 'usersTotal' => 100, 'apps' => [['appId' => 'dossiq', 'enabled' => true], ['appId' => 'off', 'enabled' => false]]],
+			['id' => 'e2', 'kind' => 'instance', 'status' => 'active', 'host' => 'b.example.nl', 'client' => 'c1', 'usersTotal' => 25, 'apps' => [['appId' => 'dossiq'], ['appId' => 'pipelinq']]],
+		];
+
+		$summary = EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: $now);
+
+		$this->assertCount(1, $summary['clients']);
+		$client = $summary['clients'][0];
+		$this->assertSame('Gemeente A', $client['clientName']);
+		$this->assertSame(125, $client['usersTotal']);
+		$this->assertSame(['a.example.nl', 'b.example.nl'], $client['environments']);
+		$this->assertSame(['dossiq', 'pipelinq'], $client['apps']);
+	}//end testAClientWithTwoEnvironmentsAddsUpUsersAndMergesApps()
+
 	public function testAnEmptyCountPerKindIsAnObject(): void {
 		$summary = $this->createMock(EnvironmentSummaryService::class);
 		$summary->method('summary')->willReturn(['environments' => ['total' => 0, 'byKind' => []]]);
