@@ -1613,6 +1613,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end persistRegisterVerificationStatus()
 
 	/**
+	 * The settings keys that must be filled for each email transport type.
+	 */
+	private const TRANSPORT_CREDENTIAL_KEYS = [
+		'smtp' => ['smtpHost', 'smtpPort'],
+		'mailjet' => ['mailjetApiKey', 'mailjetSecretKey'],
+		'sendgrid' => ['sendgridApiKey'],
+		'mailgun' => ['mailgunApiKey', 'mailgunDomain'],
+		'postmark' => ['postmarkApiKey'],
+		'ses' => ['sesAccessKey', 'sesSecretKey'],
+	];
+
+	/**
 	 * The AMEF config keys that hold a schema id.
 	 */
 	private const AMEF_SCHEMA_KEYS = [
@@ -2165,25 +2177,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return bool True if credentials are present.
 	 */
 	private function hasValidCredentials(array $emailSettings): bool {
-		$transportType = $emailSettings['transportType'] ?? 'smtp';
-
-		switch ($transportType) {
-			case 'smtp':
-				return empty($emailSettings['smtpHost']) === false && empty($emailSettings['smtpPort']) === false;
-			case 'mailjet':
-				return empty($emailSettings['mailjetApiKey']) === false
-					&& empty($emailSettings['mailjetSecretKey']) === false;
-			case 'sendgrid':
-				return empty($emailSettings['sendgridApiKey']) === false;
-			case 'mailgun':
-				return empty($emailSettings['mailgunApiKey']) === false && empty($emailSettings['mailgunDomain']) === false;
-			case 'postmark':
-				return empty($emailSettings['postmarkApiKey']) === false;
-			case 'ses':
-				return empty($emailSettings['sesAccessKey']) === false && empty($emailSettings['sesSecretKey']) === false;
-			default:
-				return false;
+		$required = self::TRANSPORT_CREDENTIAL_KEYS[($emailSettings['transportType'] ?? 'smtp')] ?? null;
+		if ($required === null) {
+			return false;
 		}
+
+		foreach ($required as $key) {
+			if (empty($emailSettings[$key]) === true) {
+				return false;
+			}
+		}
+
+		return true;
 	}//end hasValidCredentials()
 
 	/**
