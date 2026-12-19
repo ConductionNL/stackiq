@@ -16,11 +16,18 @@ import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 import { expect, test } from '@playwright/test'
 import {
 	cleanupByToken,
+	createObject,
 	newApiContext,
 	resolveConfig,
 	RUN_ID,
 } from '../workflows/_fixtures.ts'
-import { indexMain, openCreateDialog, showTable } from '../workflows/_ui.ts'
+import {
+	clickAction,
+	indexMain,
+	openCreateDialog,
+	openRowActions,
+	showTable,
+} from '../workflows/_ui.ts'
 import { gotoAppRoute } from './_helpers.ts'
 
 const COOPERATION = `Samenwerking ${RUN_ID}`
@@ -75,5 +82,35 @@ test.describe('fe-organizations create', () => {
 		const row = indexMain(page).locator('tr', { hasText: COOPERATION })
 		await expect(row).toBeVisible()
 		await expect(row).toContainText('Collaboration')
+	})
+
+	// @e2e fe-organizations::save-an-organisation
+	test('editing an organisation saves the new name and the list shows it', async ({
+		page,
+	}) => {
+		const before = `Gemeente ${RUN_ID}`
+		const after = `Gemeente hernoemd ${RUN_ID}`
+		await createObject(ctx, config.register, config.organisatie_schema, {
+			name: before,
+			type: 'Municipality',
+		})
+		await gotoAppRoute(page, '/organisaties')
+		await openRowActions(page, before)
+		await clickAction(page, 'Edit')
+
+		const dialog = page.locator('[role="dialog"], .modal-container').first()
+		await dialog.waitFor({ state: 'visible', timeout: 15000 })
+		const name = dialog.getByLabel('Name', { exact: true })
+		await expect(name).toHaveValue(before)
+		await name.fill(after)
+		await dialog.getByRole('button', { name: /^(Save|Update)$/ }).click()
+		await expect(dialog).toBeHidden({ timeout: 20000 })
+
+		await gotoAppRoute(page, '/organisaties')
+		await showTable(page)
+		await expect(indexMain(page).locator('tr', { hasText: after })).toBeVisible()
+		await expect(indexMain(page).locator('tr', { hasText: before })).toHaveCount(
+			0,
+		)
 	})
 })
