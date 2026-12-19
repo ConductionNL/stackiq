@@ -359,119 +359,13 @@ class OrganizationHandler {
 
 			foreach ($contactpersonen as $index => $contactPerson) {
 				try {
-					// Get the contactgegevens schema ID from settings.
-					$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-					$contactgegevensSchemaId = $settingsService->getSchemaIdForObjectType('contactgegevens');
-					$registerId = $settingsService->getVoorzieningenRegisterId();
-
-					if ($registerId === null) {
-						throw new \Exception('Voorzieningen register ID not configured');
-					}
-
-					$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
-
-					// Check if contactgegevens object already exists for this email + organization.
-					$existingContactgegevens = $this->findExistingContactgegevens(
-						email: $contactEmail,
-						organizationUuid: $organizationUuid,
+					// No null guard: saveObject() returns a non-nullable ObjectEntityInterface
+					// and throws on failure, which the catch below handles.
+					$processedContacts[] = $this->saveContactgegevens(
 						objectService: $objectService,
-						registerId: $registerId,
-						contactgegevensSchemaId: $contactgegevensSchemaId
-					);
-
-					$logMessage = 'Creating new contactgegevens object';
-					if ($existingContactgegevens !== null) {
-						$logMessage = 'Updating existing contactgegevens object';
-					}
-
-					$existingId = null;
-					if ($existingContactgegevens !== null) {
-						$existingId = $existingContactgegevens->getId();
-					}
-
-					$this->_logger->info(
-						$logMessage,
-						[
-							'contactgegevensSchemaId' => $contactgegevensSchemaId,
-							'organizationUuid' => $organizationUuid,
-							'contactpersoonIndex' => $index,
-							'email' => $contactEmail,
-							'existingId' => $existingId,
-						]
-					);
-
-					$title = $this->buildContactPersonTitle(contactPerson: $contactPerson);
-
-					// Create contactgegevens object with proper schema.
-					$contactRole = $contactPerson['role'] ?? '';
-					$contactRoles = $this->mapRoleToRoles(
-						role: $contactRole,
-						isFirstContact: ($index === 0)
-					);
-					$contactgegevensData = [
-						// Required by OpenRegister.
-						'title' => $title,
-						'voornaam' => $contactPerson['voornaam'] ?? '',
-						'tussenvoegsel' => $contactPerson['tussenvoegsel'] ?? '',
-						'achternaam' => $contactPerson['achternaam'] ?? '',
-						'telefoon' => $contactPerson['telefoon'] ?? '',
-						'email' => $contactEmail,
-						'role' => $contactRole,
-						// Link to organization.
-						'organisation' => $organizationUuid,
-						'roles' => $contactRoles,
-						// Will be set when user is created.
-						'username' => '',
-					];
-
-					// If updating existing contactgegevens, preserve the username if it exists.
-					if ($existingContactgegevens !== null) {
-						$existingData = $existingContactgegevens->getObject();
-						$contactgegevensData['username'] = $existingData['username'] ?? '';
-					}
-
-					// Create or update the contactgegevens object via ObjectService.
-					if ($existingContactgegevens !== null) {
-						// Update existing contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
-							object: $contactgegevensData,
-							options: new ObjectSaveOptions(
-								target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId),
-								uuid: $existingContactgegevens->getUuid()
-							)
-						);
-					} else {
-						// Create new contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
-							object: $contactgegevensData,
-							options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId))
-						);
-					}
-
-					// No null guard: saveObject() returns a non-nullable
-					// ObjectEntityInterface and throws on failure, which the
-					// catch below handles.
-					$processedContacts[] = $contactgegevensObject;
-
-					$actionLogMessage = 'Created new contactgegevens from contactpersoon';
-					$actionValue = 'create';
-					if ($existingContactgegevens !== null) {
-						$actionLogMessage = 'Updated existing contactgegevens from contactpersoon';
-						$actionValue = 'update';
-					}
-
-					$this->_logger->info(
-						$actionLogMessage,
-						[
-							'organizationId' => $organizationUuid,
-							// UUID, not getId(): `getId()` is not on
-							// ObjectEntityInterface (ADR-084), and the UUID is
-							// the identifier every other log line here carries.
-							'contactgegevensId' => $contactgegevensObject->getUuid(),
-							'contactpersoonIndex' => $index,
-							'email' => $contactgegevensData['email'],
-							'action' => $actionValue,
-						]
+						contactPerson: $contactPerson,
+						index: $index,
+						organizationUuid: $organizationUuid
 					);
 				} catch (\Exception $e) {
 					$this->_logger->error(
@@ -498,6 +392,126 @@ class OrganizationHandler {
 			return [];
 		}//end try
 	}//end processContactpersonen()
+
+	/**
+	 * Create or update the contactgegevens object of one contact person of an organisation.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param mixed $contactPerson The contact person data.
+	 * @param int|string $index The position in the organisation's contact list; the first is the first contact.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 *
+	 * @return object The saved object.
+	 *
+	 * @throws \Exception When the register is not configured or the save fails.
+	 */
+	private function saveContactgegevens(object $objectService, mixed $contactPerson, int|string $index, mixed $organizationUuid): object {
+		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
+		$contactgegevensSchemaId = $settingsService->getSchemaIdForObjectType('contactgegevens');
+		$registerId = $settingsService->getVoorzieningenRegisterId();
+
+		if ($registerId === null) {
+			throw new \Exception('Voorzieningen register ID not configured');
+		}
+
+		$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
+
+		// An existing contactgegevens object for this email and organisation is updated, else one is created.
+		$existing = $this->findExistingContactgegevens(
+			email: $contactEmail,
+			organizationUuid: $organizationUuid,
+			objectService: $objectService,
+			registerId: $registerId,
+			contactgegevensSchemaId: $contactgegevensSchemaId
+		);
+
+		$logMessage = 'Creating new contactgegevens object';
+		$existingId = null;
+		if ($existing !== null) {
+			$logMessage = 'Updating existing contactgegevens object';
+			$existingId = $existing->getId();
+		}
+
+		$this->_logger->info(
+			$logMessage,
+			[
+				'contactgegevensSchemaId' => $contactgegevensSchemaId,
+				'organizationUuid' => $organizationUuid,
+				'contactpersoonIndex' => $index,
+				'email' => $contactEmail,
+				'existingId' => $existingId,
+			]
+		);
+
+		$contactgegevensData = $this->contactgegevensData(
+			contactPerson: $contactPerson,
+			organizationUuid: $organizationUuid,
+			isFirstContact: ($index === 0)
+		);
+		if ($existing !== null) {
+			// The username is set when the user is created: keep it.
+			$contactgegevensData['username'] = ($existing->getObject()['username'] ?? '');
+		}
+
+		$target = new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId);
+		$saved = $objectService->saveObject(
+			object: $contactgegevensData,
+			options: new ObjectSaveOptions(target: $target, uuid: $existing?->getUuid())
+		);
+
+		$actionLogMessage = 'Created new contactgegevens from contactpersoon';
+		$actionValue = 'create';
+		if ($existing !== null) {
+			$actionLogMessage = 'Updated existing contactgegevens from contactpersoon';
+			$actionValue = 'update';
+		}
+
+		$this->_logger->info(
+			$actionLogMessage,
+			[
+				'organizationId' => $organizationUuid,
+				// The UUID, not getId(): getId() is not on ObjectEntityInterface (ADR-084),
+				// and the UUID is the identifier every other log line here carries.
+				'contactgegevensId' => $saved->getUuid(),
+				'contactpersoonIndex' => $index,
+				'email' => $contactgegevensData['email'],
+				'action' => $actionValue,
+			]
+		);
+
+		return $saved;
+	}//end saveContactgegevens()
+
+	/**
+	 * The contactgegevens data of a contact person, linked to its organisation, with the roles its role maps to.
+	 *
+	 * @param mixed $contactPerson The contact person data.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 * @param bool $isFirstContact Whether this is the organisation's first contact.
+	 *
+	 * @return array The data.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-mapping toggle
+	 */
+	private function contactgegevensData(mixed $contactPerson, mixed $organizationUuid, bool $isFirstContact): array {
+		$contactRole = $contactPerson['role'] ?? '';
+
+		return [
+			// Required by OpenRegister.
+			'title' => $this->buildContactPersonTitle(contactPerson: $contactPerson),
+			'voornaam' => $contactPerson['voornaam'] ?? '',
+			'tussenvoegsel' => $contactPerson['tussenvoegsel'] ?? '',
+			'achternaam' => $contactPerson['achternaam'] ?? '',
+			'telefoon' => $contactPerson['telefoon'] ?? '',
+			'email' => ($contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? ''),
+			'role' => $contactRole,
+			// Link to organization.
+			'organisation' => $organizationUuid,
+			'roles' => $this->mapRoleToRoles(role: $contactRole, isFirstContact: $isFirstContact),
+			// Will be set when user is created.
+			'username' => '',
+		];
+	}//end contactgegevensData()
 
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
