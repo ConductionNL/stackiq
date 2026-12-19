@@ -85,12 +85,15 @@ class EnvironmentSummaryService {
 			}
 		}
 
-		return self::compose(
+		return self::withOutages(
+			summary: self::compose(
+				environments: $environments,
+				days: $days,
+				windows: $this->list(schema: 'maintenanceWindow', filters: []),
+				events: $this->list(schema: 'environmentEvent', filters: ['type' => 'app-installed', '_order' => ['occurredAt' => 'DESC']]),
+				now: $now
+			),
 			environments: $environments,
-			days: $days,
-			windows: $this->list(schema: 'maintenanceWindow', filters: []),
-			events: $this->list(schema: 'environmentEvent', filters: ['type' => 'app-installed', '_order' => ['occurredAt' => 'DESC']]),
-			now: $now,
 			checks: $this->list(schema: 'environmentCheck', filters: ['state' => 'failed'])
 		);
 	}//end summary()
@@ -103,13 +106,12 @@ class EnvironmentSummaryService {
 	 * @param list<array<string, mixed>>                $windows      Maintenance windows.
 	 * @param list<array<string, mixed>>                $events       Environment events (app-installed at least).
 	 * @param DateTimeImmutable                         $now          The time of reading.
-	 * @param list<array<string, mixed>>                $checks       Current checks (failed ones at least).
 	 *
-	 * @return array<string, mixed> {environments, uptime30d, releasePlan, installsPerDay, clients, upcomingWindows, outages}
+	 * @return array<string, mixed> {environments, uptime30d, releasePlan, installsPerDay, clients, upcomingWindows}
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
-	public static function compose(array $environments, array $days, array $windows, array $events, DateTimeImmutable $now, array $checks=[]): array {
+	public static function compose(array $environments, array $days, array $windows, array $events, DateTimeImmutable $now): array {
 		$active = array_values(
 			array_filter(
 				$environments,
@@ -128,9 +130,28 @@ class EnvironmentSummaryService {
 			'installsPerDay'  => self::installs(events: $events, now: $now),
 			'clients'         => self::clients(environments: $active, windows: $windows, now: $now),
 			'upcomingWindows' => self::upcoming(windows: $windows, environments: $byId, now: $now),
-			'outages'         => self::outages(environments: $active, checks: $checks),
 		];
 	}//end compose()
+
+	/**
+	 * The summary with its `outages` block.
+	 *
+	 * @param array<string, mixed>       $summary      What compose() answered.
+	 * @param list<array<string, mixed>> $environments All environments.
+	 * @param list<array<string, mixed>> $checks       Current checks (failed ones at least).
+	 *
+	 * @return array<string, mixed> The summary plus outages.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	public static function withOutages(array $summary, array $environments, array $checks): array {
+		$active = array_filter(
+			$environments,
+			static fn (array $environment): bool => ($environment['status'] ?? 'active') === 'active'
+		);
+
+		return $summary + ['outages' => self::outages(environments: array_values($active), checks: $checks)];
+	}//end withOutages()
 
 	/**
 	 * The active environments with a failing check ("Omgevingen met storing",

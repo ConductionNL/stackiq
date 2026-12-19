@@ -19,6 +19,7 @@ use DateTimeImmutable;
 use OCA\Stackiq\Service\Environment\ProbeRunner;
 use OCA\Stackiq\Service\Environment\ProbeSchedule;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -41,24 +42,25 @@ class EnvironmentProbeJob extends TimedJob {
 	 * Set the collaborators and the interval.
 	 *
 	 * @param ITimeFactory    $timeFactory The clock.
+	 * @param LoggerInterface $logger      Logs a run that failed.
 	 * @param ProbeSchedule   $schedule    Picks the due environments.
 	 * @param ProbeRunner     $runner      Calls them and saves the results.
-	 * @param LoggerInterface $logger      Logs a run that failed.
 	 */
 	public function __construct(
 		ITimeFactory $timeFactory,
+		private readonly LoggerInterface $logger,
 		private readonly ProbeSchedule $schedule,
 		private readonly ProbeRunner $runner,
-		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $timeFactory);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
+		$this->setTimeSensitivity(sensitivity: IJob::TIME_SENSITIVE);
 	}//end __construct()
 
 	/**
 	 * Run the due probes.
 	 *
-	 * @param mixed $argument Unused.
+	 * @param mixed $argument The job argument, which this job does not use.
 	 *
 	 * @return void
 	 *
@@ -66,11 +68,22 @@ class EnvironmentProbeJob extends TimedJob {
 	 */
 	#[Override]
 	protected function run($argument): void {
-		$now = new DateTimeImmutable('@'.$this->time->getTime());
+		$this->runDue(now: new DateTimeImmutable('@'.$this->time->getTime()));
+	}//end run()
+
+	/**
+	 * Probe the environments that are due at the given time; a failed run is logged and the next tick tries again.
+	 *
+	 * @param DateTimeImmutable $now The time of this run.
+	 *
+	 * @return void
+	 */
+	private function runDue(DateTimeImmutable $now): void {
 		try {
-			$this->runner->run(environments: $this->schedule->due(now: $now), now: $now);
+			$due = $this->schedule->due(now: $now);
+			$this->runner->run(environments: $due, now: $now);
 		} catch (Throwable $e) {
 			$this->logger->warning('[EnvironmentProbeJob] Could not run the probes: '.$e->getMessage());
 		}
-	}//end run()
+	}//end runDue()
 }//end class

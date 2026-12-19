@@ -15,11 +15,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Environment;
 
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use Psr\Container\ContainerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use Psr\Container\ContainerInterface;
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
 
 /**
  * Turns a monitor list into environments with probes (design D5): matched on the

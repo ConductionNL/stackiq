@@ -22,7 +22,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IPromise;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -49,19 +48,13 @@ class ProbeRunner {
 	 *
 	 * @param IClientService     $clientService The HTTP client (blocks local addresses itself as well).
 	 * @param ContainerInterface $container     Resolves OpenRegister's object service when a result is saved.
-	 * @param ProbeExpectation   $expectation   Judges an answer.
-	 * @param ProbeAddressGuard  $guard         Refuses private and non-https addresses.
-	 * @param ProbeCheck         $check         Builds the check row and its fixed uuid.
-	 * @param LoggerInterface    $logger        Logs a probe that could not be saved.
+	 * @param ProbeCollaborators $parts         Judges an answer, guards the address, builds the row, logs.
 	 * @param string             $userAgent     The user agent, `Stackiq-Probe/<version>`.
 	 */
 	public function __construct(
 		private readonly IClientService $clientService,
 		private readonly ContainerInterface $container,
-		private readonly ProbeExpectation $expectation,
-		private readonly ProbeAddressGuard $guard,
-		private readonly ProbeCheck $check,
-		private readonly LoggerInterface $logger,
+		private readonly ProbeCollaborators $parts,
 		private readonly string $userAgent = 'Stackiq-Probe',
 	) {
 	}//end __construct()
@@ -81,11 +74,10 @@ class ProbeRunner {
 		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
 			$pending = array_map(fn (array $environment): array => $this->start(environment: $environment), $batch);
 			foreach ($pending as $call) {
-				$row = $this->check->row(
+				$row = $this->parts->check->row(
 					environment: $call['environment'],
 					verdict: $this->finish(call: $call),
 					latencyMs: $call['latency']->millis,
-					interval: $this->check->interval(interval: ($call['environment']['probe']['intervalSeconds'] ?? null)),
 					now: $now
 				);
 				$this->save(row: $row);
@@ -113,9 +105,9 @@ class ProbeRunner {
 
 		$call = [
 			'environment' => $environment,
-			'expect'      => $this->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
+			'expect'      => $this->parts->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
 			'promise'     => null,
-			'refusal'     => $this->guard->refusal(url: $url, schemes: $schemes),
+			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
 			'latency'     => new ProbeLatency(),
 		];
 		if ($call['refusal'] === null) {
@@ -139,9 +131,9 @@ class ProbeRunner {
 
 		try {
 			$response = $call['promise']->wait();
-			return $this->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: (string) $response->getBody());
+			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: (string) $response->getBody());
 		} catch (Throwable $e) {
-			return $this->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
+			return $this->parts->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
 		}
 	}//end finish()
 
@@ -176,13 +168,13 @@ class ProbeRunner {
 				object: $row,
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
-					uuid: $this->check->checkId(environment: (string) $row['environment'])
+					uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
 				),
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (Throwable $e) {
-			$this->logger->warning(
+			$this->parts->logger->warning(
 				'stackiq probe: result for {environment} not saved: {error}',
 				['environment' => $row['environment'], 'error' => $e->getMessage()]
 			);

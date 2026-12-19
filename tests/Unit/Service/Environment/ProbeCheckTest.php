@@ -24,7 +24,6 @@ class ProbeCheckTest extends TestCase {
 			environment: ['uuid' => self::ENV, 'client' => 'client-1'],
 			verdict: ['state' => 'ok', 'text' => 'HTTP 200'],
 			latencyMs: 212,
-			interval: 60,
 			now: new DateTimeImmutable('2026-12-18T09:12:00+01:00')
 		);
 		$this->assertSame(
@@ -44,10 +43,9 @@ class ProbeCheckTest extends TestCase {
 
 	public function testNoAnswerHasNoLatencyAndNoClientIsLeftOut(): void {
 		$row = (new ProbeCheck())->row(
-			environment: ['uuid' => self::ENV],
+			environment: ['uuid' => self::ENV, 'probe' => ['intervalSeconds' => 300]],
 			verdict: ['state' => 'failed', 'text' => 'timeout after 10 s'],
 			latencyMs: null,
-			interval: 300,
 			now: new DateTimeImmutable('2026-12-18T09:12:00+01:00')
 		);
 		$this->assertArrayNotHasKey('latencyMs', $row);
@@ -77,11 +75,11 @@ class ProbeCheckTest extends TestCase {
 	}//end testTheCheckIdIsStablePerEnvironment()
 
 	public function testTwoFailedProbeResultsOpenAnIncident(): void {
-		$first  = (new ProbeCheck())->row(environment: ['uuid' => self::ENV], verdict: ['state' => 'failed', 'text' => 'HTTP 500'], latencyMs: 40, interval: 60, now: new DateTimeImmutable('2026-12-18T14:10:00+00:00'));
+		$first  = (new ProbeCheck())->row(environment: ['uuid' => self::ENV], verdict: ['state' => 'failed', 'text' => 'HTTP 500'], latencyMs: 40, now: new DateTimeImmutable('2026-12-18T14:10:00+00:00'));
 		$step1  = (new IncidentTransition())->decide(old: ['service' => 'workplace', 'state' => 'ok', 'checkedAt' => '2026-12-18T14:09:00+00:00'], new: $first, eventId: 'unused');
 		$this->assertNull($step1['event']);
 
-		$second = (new ProbeCheck())->row(environment: ['uuid' => self::ENV], verdict: ['state' => 'failed', 'text' => 'HTTP 500'], latencyMs: 41, interval: 60, now: new DateTimeImmutable('2026-12-18T14:11:00+00:00'));
+		$second = (new ProbeCheck())->row(environment: ['uuid' => self::ENV], verdict: ['state' => 'failed', 'text' => 'HTTP 500'], latencyMs: 41, now: new DateTimeImmutable('2026-12-18T14:11:00+00:00'));
 		$step2  = (new IncidentTransition())->decide(old: $first + $step1['patch'], new: $second, eventId: 'incident-1');
 		$this->assertSame('2026-12-18T14:10:00+00:00', $step2['event']['occurredAt']);
 	}//end testTwoFailedProbeResultsOpenAnIncident()

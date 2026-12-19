@@ -9,6 +9,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Environment\ProbeAddressGuard;
 use OCA\Stackiq\Service\Environment\ProbeCheck;
+use OCA\Stackiq\Service\Environment\ProbeCollaborators;
 use OCA\Stackiq\Service\Environment\ProbeExpectation;
 use OCA\Stackiq\Service\Environment\ProbeLatency;
 use OCA\Stackiq\Service\Environment\ProbeRunner;
@@ -71,10 +72,7 @@ class ProbeRunnerTest extends TestCase {
 		return new ProbeRunner(
 			clientService: $clients,
 			container: $container,
-			expectation: new ProbeExpectation(),
-			guard: $guard,
-			check: new ProbeCheck(),
-			logger: $this->createMock(LoggerInterface::class),
+			parts: new ProbeCollaborators(new ProbeExpectation(), $guard, new ProbeCheck(), $this->createMock(LoggerInterface::class)),
 			userAgent: 'Stackiq-Probe/1.2.3'
 		);
 	}//end runner()
@@ -132,15 +130,63 @@ class ProbeRunnerTest extends TestCase {
 		$runner = new ProbeRunner(
 			clientService: $clients,
 			container: $container,
-			expectation: new ProbeExpectation(),
-			guard: new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
-			check: new ProbeCheck(),
-			logger: $this->createMock(LoggerInterface::class)
+			parts: new ProbeCollaborators(
+				new ProbeExpectation(),
+				new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
+				new ProbeCheck(),
+				$this->createMock(LoggerInterface::class)
+			)
 		);
 		$rows = $runner->run(environments: [$this->env(uuid: self::OK_ENV, url: 'https://slow.example.nl/')], now: new DateTimeImmutable());
 		$this->assertSame(['state' => 'failed', 'text' => 'timeout after 10 s'], ['state' => $rows[0]['state'], 'text' => $rows[0]['text']]);
 		$this->assertArrayNotHasKey('latencyMs', $rows[0]);
 	}//end testATimeoutFailsWithItsReason()
+
+	private function failingRunner(RuntimeException $error, ObjectServiceInterface $objects, LoggerInterface $logger): ProbeRunner {
+		$promise = $this->createMock(IPromise::class);
+		$promise->method('wait')->willThrowException($error);
+		$client = $this->createMock(IClient::class);
+		$client->method('getAsync')->willReturn($promise);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($client);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+
+		return new ProbeRunner(
+			clientService: $clients,
+			container: $container,
+			parts: new ProbeCollaborators(
+				new ProbeExpectation(),
+				new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
+				new ProbeCheck(),
+				$logger
+			)
+		);
+	}//end failingRunner()
+
+	public function testAnAnswerlessCallNamesWhyInPlainWords(): void {
+		$cases = [
+			'cURL error 6: Could not resolve host: gone.example.nl' => 'host does not resolve',
+			'cURL error 7: Failed to connect to host'              => 'no connection',
+		];
+		foreach ($cases as $message => $text) {
+			$runner = $this->failingRunner(new RuntimeException($message), $this->createMock(ObjectServiceInterface::class), $this->createMock(LoggerInterface::class));
+			$rows   = $runner->run(environments: [$this->env(uuid: self::OK_ENV, url: 'https://gone.example.nl/')], now: new DateTimeImmutable());
+			$this->assertSame($text, $rows[0]['text']);
+		}
+	}//end testAnAnswerlessCallNamesWhyInPlainWords()
+
+	public function testAResultThatCannotBeSavedIsLoggedAndTheRunGoesOn(): void {
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('saveObject')->willThrowException(new RuntimeException('register missing'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('not saved'), $this->arrayHasKey('error'));
+
+		$runner = $this->failingRunner(new RuntimeException('cURL error 7'), $objects, $logger);
+		$rows   = $runner->run(environments: [$this->env(uuid: self::OK_ENV, url: 'https://down.example.nl/')], now: new DateTimeImmutable());
+
+		$this->assertCount(1, $rows);
+	}//end testAResultThatCannotBeSavedIsLoggedAndTheRunGoesOn()
 
 	public function testTheLatencyComesFromTheTransferStatistics(): void {
 		$latency = new ProbeLatency();

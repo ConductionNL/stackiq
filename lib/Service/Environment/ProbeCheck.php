@@ -59,14 +59,14 @@ class ProbeCheck {
 	 * @param array<string, mixed>          $environment The environment row (uuid, client).
 	 * @param array{state: string, text: string} $verdict     What ProbeExpectation::judge() answered.
 	 * @param int|null                      $latencyMs   The answer time, null when no answer came.
-	 * @param int                           $interval    The probe interval in seconds.
 	 * @param DateTimeImmutable             $now         The time of the result.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
-	public function row(array $environment, array $verdict, ?int $latencyMs, int $interval, DateTimeImmutable $now): array {
+	public function row(array $environment, array $verdict, ?int $latencyMs, DateTimeImmutable $now): array {
+		$interval = $this->interval(interval: ($environment['probe']['intervalSeconds'] ?? null));
 		$row = [
 			'environment'             => (string) ($environment['uuid'] ?? ''),
 			'service'                 => IncidentTransition::SERVICE,
@@ -119,16 +119,10 @@ class ProbeCheck {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	public function checkId(string $environment): string {
-		$hash = sha1('stackiq:environment-workplace-probe:'.strtolower($environment));
+		$hex = sha1('stackiq:environment-workplace-probe:'.strtolower($environment));
+		$hex[12] = '5';
+		$hex[16] = dechex((hexdec($hex[16]) & 0x3) | 0x8);
 
-		return sprintf(
-			'%s-%s-5%s-%x%s-%s',
-			substr($hash, 0, 8),
-			substr($hash, 8, 4),
-			substr($hash, 13, 3),
-			((hexdec(substr($hash, 16, 1)) & 0x3) | 0x8),
-			substr($hash, 17, 3),
-			substr($hash, 20, 12)
-		);
+		return implode('-', [substr($hex, 0, 8), substr($hex, 8, 4), substr($hex, 12, 4), substr($hex, 16, 4), substr($hex, 20, 12)]);
 	}//end checkId()
 }//end class

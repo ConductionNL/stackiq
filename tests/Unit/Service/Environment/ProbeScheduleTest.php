@@ -74,4 +74,17 @@ class ProbeScheduleTest extends TestCase {
 
 		$this->assertCount(ProbeSchedule::PER_RUN, $this->schedule(environments: $environments, checks: [])->due(now: new DateTimeImmutable()));
 	}//end testOneRunTakesAtMostTwenty()
+
+	public function testAReadThatFailsIsLoggedAndNothingIsDue(): void {
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('searchObjects')->willThrowException(new \RuntimeException('register missing'));
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('warning')->with($this->stringContains('could not read'), $this->arrayHasKey('error'));
+
+		$schedule = new ProbeSchedule(container: $container, check: new ProbeCheck(), logger: $logger);
+
+		$this->assertSame([], $schedule->due(now: new DateTimeImmutable('2026-12-18T09:12:00+00:00')));
+	}//end testAReadThatFailsIsLoggedAndNothingIsDue()
 }//end class

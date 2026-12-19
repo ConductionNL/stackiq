@@ -209,9 +209,9 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['environment' => 'env-retired', 'service' => 'workplace', 'state' => 'failed'],
 		];
 
-		$summary = EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: new DateTimeImmutable('2026-12-18T12:00:00+01:00'), checks: $checks);
+		$summary = EnvironmentSummaryService::withOutages(summary: EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: new DateTimeImmutable('2026-12-18T12:00:00+01:00')), environments: $environments, checks: $checks);
 
 		$this->assertSame(['failing' => 1, 'paused' => 1], $summary['outages']);
-		$this->assertSame(['failing' => 0, 'paused' => 0], EnvironmentSummaryService::compose(environments: [], days: [], windows: [], events: [], now: new DateTimeImmutable())['outages']);
+		$this->assertSame(['failing' => 0, 'paused' => 0], EnvironmentSummaryService::withOutages(summary: [], environments: [], checks: [])['outages']);
 	}//end testTheSummaryCountsOutagesAndNeverAPausedProbe()
 }//end class

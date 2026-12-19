@@ -223,10 +223,7 @@ final class ServiceFactories {
 				return new ProbeRunner(
 					clientService: $container->get('OCP\Http\Client\IClientService'),
 					container: $container,
-					expectation: $container->get('OCA\Stackiq\Service\Environment\ProbeExpectation'),
-					guard: $container->get('OCA\Stackiq\Service\Environment\ProbeAddressGuard'),
-					check: $container->get('OCA\Stackiq\Service\Environment\ProbeCheck'),
-					logger: $container->get('Psr\Log\LoggerInterface'),
+					parts: $container->get('OCA\Stackiq\Service\Environment\ProbeCollaborators'),
 					userAgent: rtrim('Stackiq-Probe/'.$version, '/'),
 				);
 			}
