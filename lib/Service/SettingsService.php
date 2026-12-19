@@ -1613,6 +1613,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end persistRegisterVerificationStatus()
 
 	/**
+	 * The AMEF config keys that hold a schema id.
+	 */
+	private const AMEF_SCHEMA_KEYS = [
+		'organization_schema',
+		'element_schema',
+		'relation_schema',
+		'view_schema',
+		'model_schema',
+		'property_definition_schema',
+	];
+
+	/**
 	 * The user groups the app needs, by id, with what each is for (matching the role-based system).
 	 */
 	private const REQUIRED_USER_GROUPS = [
@@ -3934,88 +3946,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Remove framework routing keys.
 			unset($config['_route']);
 
-			// Load existing config to allow merging.
+			// Load existing config to allow merging (getAmefConfig() is declared to return array).
 			$existing = $this->catalogue->getAmefConfig();
-			// No is_array() fallback: getAmefConfig() is declared to return array.
 
-			// Determine target register id.
-			if (isset($config['register']) === true) {
-				$targetRegisterId = (string)$config['register'];
-			} else {
-				$targetRegisterId = '';
-				if (isset($existing['register']) === true) {
-					$targetRegisterId = (string)$existing['register'];
-				}
-			}
+			$targetRegisterId = (string)($config['register'] ?? ($existing['register'] ?? ''));
 
-			// If a register is provided, validate that provided schema ids belong to that register.
-			// Only accept singular keys; ignore unknown keys silently.
-			$allowedKeys = [
-				'organization_schema',
-				'element_schema',
-				'relation_schema',
-				'view_schema',
-				'model_schema',
-				'property_definition_schema',
-			];
-
+			// Only singular schema keys are accepted; unknown keys are ignored silently.
 			$validated = [];
-			if ($targetRegisterId !== '') {
-				$objectService = $this->catalogue->getObjectService();
-				if ($objectService !== null) {
-					// Build a set of schema ids for the chosen register.
-					try {
-						$registerService = $this->catalogue->getRegisterService();
-						$registers = $registerService->findAll();
-						$schemaIdSet = [];
-						foreach ($registers as $register) {
-							$register = $register->jsonSerialize();
-							if ((string)($register['id'] ?? '') === $targetRegisterId) {
-								foreach (($register['schemas'] ?? []) as $schema) {
-									if (is_array($schema) === true && isset($schema['id']) === true) {
-										$schemaIdSet[(string)$schema['id']] = true;
-									} else {
-										$schemaIdSet[(string)$schema] = true;
-									}
-								}
-
-								break;
-							}
-						}
-					} catch (\TypeError|\Exception $e) {
-						$this->logger->warning(
-							'OpenRegister RegisterService->findAll() failed in updateAmefConfig',
-							[
-								'exception' => $e->getMessage(),
-								'file' => $e->getFile(),
-								'line' => $e->getLine(),
-							]
-						);
-						// Continue with empty schema set which will cause validation to fail gracefully.
-						$schemaIdSet = [];
-					}//end try
-
-					// Validate each provided schema id against the chosen register.
-					foreach ($allowedKeys as $key) {
-						if (array_key_exists($key, $config) === true) {
-							$value = (string)$config[$key];
-							if ($value !== '' && isset($schemaIdSet[$value]) === true) {
-								$validated[$key] = $value;
-							} else {
-								// Skip invalid or cross-register ids.
-								$this->logger->warning(
-									'SettingsService: Ignored AMEF config key, invalid schema/register combo',
-									[
-										'key' => $key,
-										'value' => $value,
-										'register' => $targetRegisterId,
-									]
-								);
-							}
-						}
-					}
-				}//end if
-			}//end if
+			if ($targetRegisterId !== '' && $this->catalogue->getObjectService() !== null) {
+				$validated = $this->validatedAmefSchemaKeys(config: $config, registerId: $targetRegisterId);
+			}
 
 			// Merge: keep register and any validated schema keys; drop unknowns.
 			$merged = $existing;
@@ -4023,7 +3963,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$merged['register'] = $targetRegisterId;
 			}
 
-			foreach ($allowedKeys as $key) {
+			foreach (self::AMEF_SCHEMA_KEYS as $key) {
 				if (array_key_exists($key, $validated) === true) {
 					$merged[$key] = $validated[$key];
 				} elseif (array_key_exists($key, $merged) === false) {
@@ -4053,6 +3993,86 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end updateAmefConfig()
+
+	/**
+	 * Keep the provided AMEF schema ids that belong to the chosen register.
+	 *
+	 * @param array  $config     The provided AMEF configuration
+	 * @param string $registerId The chosen register id
+	 *
+	 * @return array<string, string> The valid schema ids keyed by config key
+	 */
+	private function validatedAmefSchemaKeys(array $config, string $registerId): array {
+		$schemaIdSet = $this->registerSchemaIdSet(registerId: $registerId);
+
+		$validated = [];
+		foreach (self::AMEF_SCHEMA_KEYS as $key) {
+			if (array_key_exists($key, $config) === false) {
+				continue;
+			}
+
+			$value = (string)$config[$key];
+			if ($value !== '' && isset($schemaIdSet[$value]) === true) {
+				$validated[$key] = $value;
+				continue;
+			}
+
+			// Skip invalid or cross-register ids.
+			$this->logger->warning(
+				'SettingsService: Ignored AMEF config key, invalid schema/register combo',
+				[
+					'key' => $key,
+					'value' => $value,
+					'register' => $registerId,
+				]
+			);
+		}
+
+		return $validated;
+	}//end validatedAmefSchemaKeys()
+
+	/**
+	 * The set of schema ids (as keys) of one register.
+	 *
+	 * @param string $registerId The register id
+	 *
+	 * @return array<string, true> Schema ids, empty when the registers cannot be read
+	 */
+	private function registerSchemaIdSet(string $registerId): array {
+		$schemaIdSet = [];
+		try {
+			foreach ($this->catalogue->getRegisterService()->findAll() as $register) {
+				$register = $register->jsonSerialize();
+				if ((string)($register['id'] ?? '') !== $registerId) {
+					continue;
+				}
+
+				foreach (($register['schemas'] ?? []) as $schema) {
+					$schemaId = $schema;
+					if (is_array($schema) === true && isset($schema['id']) === true) {
+						$schemaId = $schema['id'];
+					}
+
+					$schemaIdSet[(string)$schemaId] = true;
+				}
+
+				break;
+			}
+		} catch (\TypeError|\Exception $e) {
+			$this->logger->warning(
+				'OpenRegister RegisterService->findAll() failed in updateAmefConfig',
+				[
+					'exception' => $e->getMessage(),
+					'file' => $e->getFile(),
+					'line' => $e->getLine(),
+				]
+			);
+			// An empty schema set makes validation fail gracefully.
+			return [];
+		}
+
+		return $schemaIdSet;
+	}//end registerSchemaIdSet()
 
 	/**
 	 * Get Voorzieningen configuration only
