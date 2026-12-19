@@ -114,6 +114,8 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing (phpunit)
+
 ### Requirement: Setup status reports every manifest step
 
 `GET /api/setup/status` MUST report a `done` state for every step id in `manifest.setup.steps`.

@@ -458,6 +458,9 @@ class SetupControllerTest extends TestCase {
 		$this->assertStringContainsString('atlantis', $response->getData()['message']);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#a-failed-load-leaves-the-step-open
+	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		// The pick is recorded only after a successful load, so a failed card
 		// leaves the step open for an operator who asked for data.
@@ -471,5 +474,6 @@ class SetupControllerTest extends TestCase {
 		$response = $this->controllerPosting(['dataset' => 'demo'])->runAction('load-demo-data');
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
 	}
 }
