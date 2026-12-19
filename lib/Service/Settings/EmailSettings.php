@@ -202,80 +202,20 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function updateEmailSettings(array $emailSettings): array {
-		$allowedSettings = [
-			'enabled' => 'email_enabled',
-			'senderEmail' => 'sender_email',
-			'senderName' => 'sender_name',
-			'testReceiverOverride' => 'test_receiver_override',
-			'organizationRegistrationEnabled' => 'email_org_registration_enabled',
-			'organizationActivationEnabled' => 'email_org_activation_enabled',
-			'userCreationEnabled' => 'email_user_creation_enabled',
-			'userOrganisationEnabled' => 'email_user_organisation_enabled',
-			'portalSignInPortal' => PortalSignIn::CONFIG_KEY,
-
-			// Symfony Mailer transport configuration.
-			'transportType' => 'email_transport_type',
-
-			// SMTP configuration.
-			'smtpHost' => 'email_smtp_host',
-			'smtpPort' => 'email_smtp_port',
-			'smtpEncryption' => 'email_smtp_encryption',
-			'smtpUsername' => 'email_smtp_username',
-			'smtpPassword' => 'email_smtp_password',
-
-			// SendGrid configuration.
-			'sendgridApiKey' => 'email_sendgrid_api_key',
-
-			// Mailgun configuration.
-			'mailgunApiKey' => 'email_mailgun_api_key',
-			'mailgunDomain' => 'email_mailgun_domain',
-
-			// Postmark configuration.
-			'postmarkApiKey' => 'email_postmark_api_key',
-
-			// Amazon SES configuration.
-			'sesAccessKey' => 'email_ses_access_key',
-			'sesSecretKey' => 'email_ses_secret_key',
-			'sesRegion' => 'email_ses_region',
-
-			// Mailjet configuration.
-			'mailjetApiKey' => 'email_mailjet_api_key',
-			'mailjetSecretKey' => 'email_mailjet_secret_key',
-		];
 		$updatedSettings = [];
 
-		foreach ($allowedSettings as $settingKey => $configKey) {
-			if (array_key_exists($settingKey, $emailSettings) === true) {
-				$value = $emailSettings[$settingKey];
+		foreach (self::SETTINGS as $settingKey => [$configKey]) {
+			if (array_key_exists($settingKey, $emailSettings) === false) {
+				continue;
+			}
 
-				// Skip the masked placeholder — the client is echoing back the redacted value;
-				// preserve the real stored secret. Keyed off the same constant the GET responses
-				// redact with, so a new provider cannot be masked on read but clobbered on write.
-				if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
-					continue;
-				}
+			$value = $this->valueToStore(settingKey: $settingKey, value: $emailSettings[$settingKey]);
+			if ($value === null) {
+				continue;
+			}
 
-				// A portal slug is stored trimmed; anything that is not a slug clears it,
-				// so the mails fall back to Nextcloud's own login page.
-				if ($settingKey === 'portalSignInPortal') {
-					$value = trim((string)$value);
-					if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
-						$value = '';
-					}
-				}
-
-				// Convert boolean values to strings.
-				if (is_bool($value) === true) {
-					if ($value === true) {
-						$value = 'true';
-					} else {
-						$value = 'false';
-					}
-				}
-
-				$this->config->setValueString(AppIdentity::APP_ID, $configKey, (string)$value);
-				$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
-			}//end if
+			$this->config->setValueString(AppIdentity::APP_ID, $configKey, $value);
+			$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
 		}//end foreach
 
 		$this->logger->info(
@@ -287,6 +227,43 @@ class EmailSettings implements EmailSettingsInterface {
 
 		return $updatedSettings;
 	}//end updateEmailSettings()
+
+	/**
+	 * The string to store for one email setting, or null when the setting is left as it is.
+	 *
+	 * @param string $settingKey The setting's key in the request.
+	 * @param mixed  $value      The value the client sent.
+	 *
+	 * @return string|null The value to store, or null to skip the masked placeholder of a secret.
+	 */
+	private function valueToStore(string $settingKey, mixed $value): ?string {
+		// Skip the masked placeholder — the client is echoing back the redacted value;
+		// preserve the real stored secret. Keyed off the same constant the GET responses
+		// redact with, so a new provider cannot be masked on read but clobbered on write.
+		if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
+			return null;
+		}
+
+		// A portal slug is stored trimmed; anything that is not a slug clears it,
+		// so the mails fall back to Nextcloud's own login page.
+		if ($settingKey === 'portalSignInPortal') {
+			$value = trim((string)$value);
+			if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
+				$value = '';
+			}
+		}
+
+		// Convert boolean values to strings.
+		if (is_bool($value) === true) {
+			if ($value === true) {
+				return 'true';
+			}
+
+			return 'false';
+		}
+
+		return (string)$value;
+	}//end valueToStore()
 
 	/**
 	 * Gets email template content for a specific template
