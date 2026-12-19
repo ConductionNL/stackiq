@@ -674,15 +674,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
 			$registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
 
-			// Find the publication register.
-			$publicationRegister = null;
-			$registers = $registerMapper->findAll();
-			foreach ($registers as $register) {
-				if ($register->getSlug() === 'publication') {
-					$publicationRegister = $register;
-					break;
-				}
-			}
+			$publicationRegister = $this->findPublicationRegister(registerMapper: $registerMapper);
 
 			if ($publicationRegister === null) {
 				$result['message'] = 'Publication register not found';
@@ -691,30 +683,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$registerId = (string)$publicationRegister->getId();
 
-			// Find the theme schema that has data in magic mapper tables.
-			//
-			// `page` and `menu` were here too, until opencatalogi retired its CMS
-			// and those moved to Portaliq. Writing `page_schema` / `menu_schema`
-			// into opencatalogi's app config now points it at schemas that no
-			// longer exist there, which reads as a configured integration and
-			// resolves to nothing.
-			$schemas = $schemaMapper->findAll();
-			$themeSchemaId = null;
-
-			foreach ($schemas as $schema) {
-				$slug = $schema->getSlug();
-				$schemaId = $schema->getId();
-
-				// Check if this schema has a magic mapper table with data for register 1.
-				$tableName = 'oc_openregister_table_' . $registerId . '_' . $schemaId;
-
-				// Try to find schemas that have actual data.
-				if ($slug === 'theme' && $themeSchemaId === null) {
-					if ($this->tableHasData(tableName: $tableName) === true) {
-						$themeSchemaId = (string)$schemaId;
-					}
-				}
-			}//end foreach
+			$themeSchemaId = $this->findThemeSchemaId(schemaMapper: $schemaMapper, registerId: $registerId);
 
 			// Set the opencatalogi app configuration.
 			$configured = [];
@@ -746,6 +715,63 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $result;
 	}//end configureOpenCatalogi()
+
+	/**
+	 * Finds the register OpenCatalogi publishes into, by its slug.
+	 *
+	 * @param object $registerMapper OpenRegister's register mapper.
+	 *
+	 * @return object|null The register, or null when there is none.
+	 */
+	private function findPublicationRegister(object $registerMapper): ?object {
+		$publicationRegister = null;
+		$registers = $registerMapper->findAll();
+		foreach ($registers as $register) {
+			if ($register->getSlug() === 'publication') {
+				$publicationRegister = $register;
+				break;
+			}
+		}
+
+		return $publicationRegister;
+	}//end findPublicationRegister()
+
+	/**
+	 * Finds the theme schema that holds data in the magic mapper tables of a register.
+	 *
+	 * @param object $schemaMapper OpenRegister's schema mapper.
+	 * @param string $registerId   The publication register id.
+	 *
+	 * @return string|null The schema id, or null when no theme schema has data.
+	 */
+	private function findThemeSchemaId(object $schemaMapper, string $registerId): ?string {
+		// Find the theme schema that has data in magic mapper tables.
+		//
+		// `page` and `menu` were here too, until opencatalogi retired its CMS
+		// and those moved to Portaliq. Writing `page_schema` / `menu_schema`
+		// into opencatalogi's app config now points it at schemas that no
+		// longer exist there, which reads as a configured integration and
+		// resolves to nothing.
+		$schemas = $schemaMapper->findAll();
+		$themeSchemaId = null;
+
+		foreach ($schemas as $schema) {
+			$slug = $schema->getSlug();
+			$schemaId = $schema->getId();
+
+			// Check if this schema has a magic mapper table with data for register 1.
+			$tableName = 'oc_openregister_table_' . $registerId . '_' . $schemaId;
+
+			// Try to find schemas that have actual data.
+			if ($slug === 'theme' && $themeSchemaId === null) {
+				if ($this->tableHasData(tableName: $tableName) === true) {
+					$themeSchemaId = (string)$schemaId;
+				}
+			}
+		}//end foreach
+
+		return $themeSchemaId;
+	}//end findThemeSchemaId()
 
 	/**
 	 * Check if a database table exists and has data
