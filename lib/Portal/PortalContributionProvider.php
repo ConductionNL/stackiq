@@ -194,14 +194,22 @@ class PortalContributionProvider {
 				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
 				'backupSchedule' => ['label' => 'Back-ups'],
 				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
-				// The installed apps as a table under the facts, name and version
-				// (board conduction/PtHome 'Je omgeving').
+				// The installed apps as a table under the facts, name, version and
+				// a status chip (board conduction/PtHome 'Je omgeving'; the chip
+				// render is portaliq#4705).
 				'apps' => [
 					'label' => 'Apps',
 					'format' => 'lines',
 					'columns' => [
 						['field' => 'name', 'label' => 'App'],
 						['field' => 'installedVersion', 'label' => 'Versie'],
+						[
+							'field' => 'enabled',
+							'label' => 'Status',
+							'render' => 'chip',
+							'valueLabels' => ['true' => 'Actief', 'false' => 'Uit'],
+							'tones' => ['true' => 'success', 'false' => 'neutral'],
+						],
 					],
 				],
 			],
