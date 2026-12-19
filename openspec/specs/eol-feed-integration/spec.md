@@ -106,6 +106,8 @@ OpenRegister's PUT-semantic `saveObject`.
 
 #### Scenario: Provenance distinguishes feed-sourced dates from manual entry
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testStampPreservesEveryOtherFieldAndAddsProvenance and ::testUnmatchedVersionNeverGainsProvenance (phpunit) — provenance is stamped by the matcher on the stored object; the tests assert the source and updated-on fields on a matched version and their absence on a hand-entered one (the fields are now eolSource and eolUpdatedOn) -->
+
 - **WHEN** a user views a `moduleVersie` whose `datumEindeOndersteuning` was
   set by the matcher
 - **THEN** `eolBron` and `eolBijgewerktOp` are present and identify the value
@@ -122,6 +124,8 @@ endpoint on the settings admin controller. Both trigger paths SHALL invoke
 the same underlying sync/match logic.
 
 #### Scenario: The scheduled job runs the match
+
+<!-- @e2e exclude covered by tests/Unit/BackgroundJob/EolSyncJobTest.php::testTheJobRunsTheSyncOnItsConfiguredInterval and tests/Unit/Service/EolSyncServiceTest.php::testSuccessfulRunMatchesStampsAndReportsStatus (phpunit) — a cron interval elapsing is not something a page triggers; the job test asserts the sync runs once, its status summary is logged and the configured interval is used, and the service test asserts the matched and skipped counts are recorded -->
 
 - **WHEN** the EOL background job's configured interval elapses
 - **THEN** it runs the matcher across all modules with `eolProductSlug` set
@@ -174,6 +178,8 @@ field, or outbound network call to endoflife.date (or any other EOL feed)
 SHALL exist in stackiq code.
 
 #### Scenario: The matcher's data source is OpenRegister, not HTTP
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolFeedHasNoHttpTest.php::testTheEolCodeNeverReachesForTheFeedOverHttp (phpunit) — this is a property of the code, not of a screen; the test reads the matcher, sync and job sources without comments and goes red on any URL or HTTP client, and a second test asserts the reads go through the object service -->
 
 - **WHEN** the EOL matcher is inspected
 - **THEN** its data access is limited to `ObjectService`/`ConfigurationService`
