@@ -16,6 +16,9 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 - THEN the dashboard, the Applications page and an application's detail page load and an application can be created
 
 #### Scenario: The licence is declared
+
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheAppStoreLicenceIsTheShippedLicence (phpunit) — the licence is a property of the repository files; the test reads LICENSE and appinfo/info.xml and asserts both name EUPL-1.2 -->
+
 - GIVEN the repository at any release tag
 - WHEN `LICENSE` and `appinfo/info.xml` are read
 - THEN both name the EUPL-1.2
@@ -44,6 +47,9 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 - THEN buttons, links and active menu items use that colour
 
 #### Scenario: A hard-coded colour is added
+
+<!-- @e2e exclude covered by tests/vitest/stylelintThemeColours.spec.js::'fails on a hex colour outside a var() fallback' (vitest) — the scenario is about the lint run, not a page; the test lints a component with a bare hex colour through the repository's stylelint config and asserts one error on that line -->
+
 - GIVEN a component under `src/` with a hex colour outside a `var()` fallback
 - WHEN stylelint runs
 - THEN it fails on that line
@@ -100,6 +106,9 @@ Each catalogue detail page SHALL have a History tab that shows who changed the r
 - THEN the change is listed with the colleague's name, the changed fields and the time
 
 #### Scenario: Every detail page has the tab
+
+<!-- @e2e exclude covered by tests/vitest/manifestHistoryTabs.spec.js::'%s has a tab drawn by the audit widget' (vitest) — the scenario reads the merged manifest; the test builds it from src/manifest.json and src/manifest.d and asserts one audit-widget tab on every detail page -->
+
 - GIVEN the merged manifest
 - WHEN its detail pages are read
 - THEN each one declares a History tab with an audit widget

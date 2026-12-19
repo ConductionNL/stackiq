@@ -103,12 +103,16 @@ rows.
 
 #### Scenario: Report query sets an explicit limit
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testBuildReportGebruikAndContractQueriesCarryLimit (phpunit) — the query shape is not visible from a page; the test captures every OpenRegister query the report issues and asserts a positive _limit on each -->
+
 - **WHEN** the portfolio report endpoint builds its query for an
   organisation's gebruiken
 - **THEN** the query array MUST include an explicit `_limit` value
 - **AND** the value MUST NOT be silently omitted or left to default
 
 #### Scenario: Truncation is disclosed, not silent
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testBuildReportDisclosesTruncation (phpunit) — a page-size ceiling of one cannot be configured from a browser on a seeded install; the test answers 5 of which 1 fits and asserts truncated, the total and the included count -->
 
 - **GIVEN** an organisation's gebruik count exceeds the report's page-size
   ceiling
@@ -128,6 +132,8 @@ authorised to see SHALL be denied (fail closed), never silently returned
 empty or narrowed after an initial broader fetch.
 
 #### Scenario: Report request for an unauthorised organisation is denied
+
+<!-- @e2e exclude covered by tests/Unit/Controller/PortfolioReportControllerTest.php::testCrossOrganisationRequestIsDeniedBeforeQuery (phpunit) — the test requests another organisation's report and asserts the 403 and that the report is never built, so none of its data can be in the answer -->
 
 - **GIVEN** a user is not authorised to see organisation B's gebruiken
 - **WHEN** that user requests the portfolio report for organisation B
@@ -160,6 +166,8 @@ the export SHALL NOT be a separate unbounded or unscoped data path.
   lifecycle phase, EOL status, hosting/deployment model, and annualised cost
 
 #### Scenario: CSV export is denied for an unauthorised organisation
+
+<!-- @e2e exclude covered by tests/Unit/Controller/PortfolioReportControllerTest.php::testCsvFormatDeniedForUnauthorisedOrganisation (phpunit) — the test requests another organisation's CSV and asserts the 403 and that no CSV is built -->
 
 - **GIVEN** a user is not authorised to see organisation B's gebruiken
 - **WHEN** that user requests the CSV export for organisation B

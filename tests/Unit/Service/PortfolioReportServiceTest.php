@@ -310,6 +310,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * explicit `_limit` — never an unbounded `searchObjectsPaginated()` call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-query-sets-an-explicit-limit
 	 */
 	public function testBuildReportGebruikAndContractQueriesCarryLimit(): void {
 		$capturedQueries = [];
@@ -389,6 +391,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * incomplete total.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#truncation-is-disclosed-not-silent
 	 */
 	public function testBuildReportDisclosesTruncation(): void {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
