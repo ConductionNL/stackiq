@@ -82,4 +82,12 @@ describe('view store toggles', () => {
 			params: { include_gebruik: true, include_deelnames_gebruik: true },
 		})
 	})
+
+	// @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled
+	it('the product toggle alone sends include_products', async () => {
+		const store = useViewStore()
+		store.setIncludeProducts(true)
+		await store.fetchView('v1')
+		expect(get.mock.calls[0][1]).toEqual({ params: { include_products: true } })
+	})
 })

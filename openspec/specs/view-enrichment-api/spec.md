@@ -63,6 +63,9 @@ The frontend filter toggle state MUST be translated to the correct backend query
 - AND the request MUST include `include_modules=true`
 
 #### Scenario: Product filter is enabled
+
+<!-- @e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the product toggle alone sends include_products' (vitest) — the store builds the request before it leaves the page; the test turns the Product toggle on and asserts include_products=true on the fetch, and goes red when the toggle no longer maps to the parameter -->
+
 - GIVEN the user enables the "Product" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_products=true`
@@ -83,6 +86,8 @@ The frontend filter toggle state MUST be translated to the correct backend query
 The enrichment API MUST return module overlay nodes in the same format as base GEMMA viewNodes so the frontend rendering pipeline requires no structural changes.
 
 #### Scenario: Enriched response contains module nodes
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testEveryModuleReferentiecomponentMatchAddsAModuleNodeInViewNodeFormat (phpunit) — the unit test expands a view with module mappings and asserts one node per match, every viewNode field, the parent viewNodeId and _isModuleExpansion -->
 - GIVEN a view is requested with `include_modules=true`
 - WHEN the active organization has modules linked to referentiecomponenten on this view
 - THEN the response `viewNodes` array MUST contain additional entries for each module-referentiecomponent match
@@ -91,6 +96,8 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each module node MUST have `_isModuleExpansion` set to `true`
 
 #### Scenario: No matching modules exist
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testModulesThatMatchNoReferentiecomponentLeaveOnlyTheBaseNodes (phpunit) — modules that match no referentiecomponent on the view leave the view exactly as it was, without an error -->
 - GIVEN a view is requested with `include_modules=true`
 - WHEN the active organization has no modules matching referentiecomponenten on this view
 - THEN the response MUST contain only the base viewNodes
