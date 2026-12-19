@@ -1552,7 +1552,6 @@ XML;
 	 * @return void
 	 */
 	private function addOrganizationItemToXml(\SimpleXMLElement $itemNode, array $itemData): void {
-		// Add identifierRef attribute if present.
 		if (isset($itemData['_identifierRef']) === true) {
 			$itemNode->addAttribute('identifierRef', (string)$itemData['_identifierRef']);
 		} elseif (isset($itemData['_attributes']['identifierRef']) === true) {
@@ -1560,50 +1559,51 @@ XML;
 		}
 
 		// XSD order: label → documentation → item.
-		// Labels first.
-		if (isset($itemData['label']) === true) {
-			$labels = $itemData['label'];
-			if (is_array($labels) === true && $this->isList(arr: $labels) === false) {
-				$labels = [$labels];
-				// Single label → list.
-			}
-
-			if (is_array($labels) === true) {
-				foreach ($labels as $labelData) {
-					if (is_array($labelData) === true) {
-						$labelElement = $itemNode->addChild('label');
-						$this->arrayToXml(data: $labelData, xml: $labelElement);
-					} elseif (is_string($labelData) === true) {
-						$labelElement = $itemNode->addChild('label');
-						$labelElement[0] = $labelData;
-					}
-				}
-			} elseif (is_string($labels) === true) {
-				$labelElement = $itemNode->addChild('label');
-				$labelElement[0] = $labels;
-			}
-		}//end if
-
-		// Documentation.
+		$this->addOrganizationItemLabels(itemNode: $itemNode, labels: ($itemData['label'] ?? null));
 		$this->addLongTextChild(parent: $itemNode, tagName: 'documentation', data: $itemData['documentation'] ?? null);
 
-		// Nested items.
-		if (isset($itemData['item']) === true) {
-			$items = $itemData['item'];
-			if (is_array($items) === true && $this->isList(arr: $items) === false) {
-				$items = [$items];
-			}
+		$items = ($itemData['item'] ?? []);
+		if (is_array($items) === true && $this->isList(arr: $items) === false) {
+			$items = [$items];
+		}
 
-			if (is_array($items) === true) {
-				foreach ($items as $childItemData) {
-					if (is_array($childItemData) === true) {
-						$childNode = $itemNode->addChild('item');
-						$this->addOrganizationItemToXml(itemNode: $childNode, itemData: $childItemData);
-					}
-				}
+		if (is_array($items) === false) {
+			return;
+		}
+
+		foreach ($items as $childItemData) {
+			if (is_array($childItemData) === true) {
+				$this->addOrganizationItemToXml(itemNode: $itemNode->addChild('item'), itemData: $childItemData);
 			}
 		}
 	}//end addOrganizationItemToXml()
+
+	/**
+	 * Add the labels of an organisation item: structures for arrays, text for strings, a single label as a list of one.
+	 *
+	 * @param \SimpleXMLElement $itemNode The item XML node.
+	 * @param mixed $labels The label data: a string, one label structure or a list of them.
+	 *
+	 * @return void
+	 */
+	private function addOrganizationItemLabels(\SimpleXMLElement $itemNode, mixed $labels): void {
+		if (is_array($labels) === true && $this->isList(arr: $labels) === false) {
+			$labels = [$labels];
+		}
+
+		if (is_array($labels) === false) {
+			$labels = [$labels];
+		}
+
+		foreach ($labels as $labelData) {
+			if (is_array($labelData) === true) {
+				$this->arrayToXml(data: $labelData, xml: $itemNode->addChild('label'));
+			} elseif (is_string($labelData) === true) {
+				$labelElement = $itemNode->addChild('label');
+				$labelElement[0] = $labelData;
+			}
+		}
+	}//end addOrganizationItemLabels()
 
 	/**
 	 * Format XML output with proper indentation and line breaks.
@@ -2657,11 +2657,8 @@ XML;
 	 * @return array Array of [moduleRefMap, moduleNameMap].
 	 */
 	private function buildModuleLookupMaps(array $gebruikData, array $modulesData): array {
-		// ModuleId => [refCompIdentifiers].
-		$moduleRefMap = [];
-		// ModuleId => name.
+		// ModuleId => name, from the modules, then from the usages for modules not listed.
 		$moduleNameMap = [];
-		// Build name map from modules data.
 		foreach ($modulesData as $module) {
 			if (is_object($module) === true && method_exists($module, 'jsonSerialize') === true) {
 				$module = $module->jsonSerialize();
@@ -2674,7 +2671,8 @@ XML;
 			}
 		}
 
-		// Build ref map from gebruik data.
+		// ModuleId => [refCompIdentifiers].
+		$moduleRefMap = [];
 		foreach ($gebruikData as $usage) {
 			if (is_object($usage) === true && method_exists($usage, 'jsonSerialize') === true) {
 				$usage = $usage->jsonSerialize();
@@ -2685,39 +2683,15 @@ XML;
 				continue;
 			}
 
-			// Get module name from gebruik if not already known.
 			if (isset($moduleNameMap[$moduleId]) === false) {
 				$moduleNameMap[$moduleId] = $usage['moduleName'] ?? $usage['@self']['name'] ?? 'Module';
 			}
 
-			// Get referentiecomponenten UUIDs.
 			$refComps = $usage['usedForReferenceComponents'] ?? [];
-			if (is_array($refComps) === false) {
-				continue;
+			if (is_array($refComps) === true) {
+				$moduleRefMap = $this->addUsageReferenceComponents(moduleRefMap: $moduleRefMap, moduleId: $moduleId, refComps: $refComps);
 			}
-
-			foreach ($refComps as $refComp) {
-				$refCompUuid = ($refComp['id'] ?? $refComp['uuid'] ?? null);
-				if (is_string($refComp) === true) {
-					$refCompUuid = $refComp;
-				}
-
-				if ($refCompUuid === null) {
-					continue;
-				}
-
-				// Build the ArchiMate identifier (id-{uuid}).
-				$refCompIdentifier = 'id-' . $refCompUuid;
-
-				if (isset($moduleRefMap[$moduleId]) === false) {
-					$moduleRefMap[$moduleId] = [];
-				}
-
-				if (in_array($refCompIdentifier, $moduleRefMap[$moduleId]) === false) {
-					$moduleRefMap[$moduleId][] = $refCompIdentifier;
-				}
-			}//end foreach
-		}//end foreach
+		}
 
 		$this->logger->debug(
 			'Module lookup maps built',
@@ -2729,6 +2703,35 @@ XML;
 
 		return [$moduleRefMap, $moduleNameMap];
 	}//end buildModuleLookupMaps()
+
+	/**
+	 * Add the reference components a usage is used for, as ArchiMate identifiers (id-{uuid}), once per module.
+	 *
+	 * @param array<string, array<int, string>> $moduleRefMap The module to identifiers map so far.
+	 * @param mixed $moduleId The module id.
+	 * @param array $refComps The reference components: uuid strings or objects with an id or uuid.
+	 *
+	 * @return array<string, array<int, string>> The map.
+	 */
+	private function addUsageReferenceComponents(array $moduleRefMap, mixed $moduleId, array $refComps): array {
+		foreach ($refComps as $refComp) {
+			$refCompUuid = ($refComp['id'] ?? $refComp['uuid'] ?? null);
+			if (is_string($refComp) === true) {
+				$refCompUuid = $refComp;
+			}
+
+			if ($refCompUuid === null) {
+				continue;
+			}
+
+			$refCompIdentifier = 'id-' . $refCompUuid;
+			if (in_array($refCompIdentifier, ($moduleRefMap[$moduleId] ?? [])) === false) {
+				$moduleRefMap[$moduleId][] = $refCompIdentifier;
+			}
+		}
+
+		return $moduleRefMap;
+	}//end addUsageReferenceComponents()
 
 	/**
 	 * The names of the partners that share each module, from deelname gebruik.
