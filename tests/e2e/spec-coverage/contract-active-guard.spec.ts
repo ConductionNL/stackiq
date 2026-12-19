@@ -137,3 +137,33 @@ test('a new contract cannot be created Active', async () => {
 	).json()
 	expect(list.results ?? list.data ?? []).toHaveLength(0)
 })
+
+// @e2e contract-decision-delegation::decidesk-unavailable-blocks-approval
+test('submitting for approval without decidesk fails and leaves the contract alone', async ({
+	page,
+}) => {
+	const config = await (
+		await apiCtx.get('/index.php/apps/stackiq/api/contracts/approval/config')
+	).json()
+	test.skip(
+		config.configured === true,
+		'decidesk is installed here; the unavailable path needs it absent',
+	)
+
+	const submit = await apiCtx.post(
+		`/index.php/apps/stackiq/api/contracts/${ids.contract}/approval/submit`,
+		{ failOnStatusCode: false },
+	)
+	expect(submit.ok(), `submit answered ${submit.status()}`).toBeFalsy()
+
+	const stored = await (await apiCtx.get(objectsUrl(ids.contract))).json()
+	expect(stored.status).toBe('In negotiation')
+	expect(stored.approvalState ?? 'none').toBe('none')
+	expect(stored.approvalDecisionId ?? null).toBeFalsy()
+
+	await gotoAppRoute(page, `/contracten/${ids.contract}`)
+	await dismissSupportDialog(page)
+	await expect(page.getByText('In negotiation').first()).toBeVisible({
+		timeout: 30000,
+	})
+})
