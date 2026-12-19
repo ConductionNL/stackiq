@@ -720,43 +720,10 @@ XML;
 			return;
 		}
 
-		// DEBUG: Check if this is our target view with nodes.
-		$targetId = 'id-1c197dc3-71e5-40dc-8f5d-a96e983b41af';
-		if (isset($viewData['_identifier']) === true && $viewData['_identifier'] === $targetId) {
-			$nodeCountValue = 0;
-			if (is_array($viewData['node'] ?? null) === true) {
-				$nodeCountValue = count($viewData['node']);
-			}
+		$this->logTargetView(view: $view, viewData: $viewData);
 
-			$nodeSampleValue = 'NO FIRST NODE';
-			if (isset($viewData['node'][0]) === true) {
-				$nodeSampleValue = $viewData['node'][0];
-			}
-
-			$this->logger->debug(
-				'Found target view with specific ID',
-				[
-					'identifier' => $viewData['_identifier'],
-					'raw_view' => $view,
-					'extracted_view_data' => $viewData,
-					'node_analysis' => [
-						'has_node' => isset($viewData['node']) === true,
-						'node_count' => $nodeCountValue,
-						'node_sample' => $nodeSampleValue,
-					],
-				]
-			);
-		}//end if
-
-		$nodeCountValue = 0;
-		if (is_array($viewData['node'] ?? null) === true) {
-			$nodeCountValue = count($viewData['node']);
-		}
-
-		$connectionCountValue = 0;
-		if (is_array($viewData['connection'] ?? null) === true) {
-			$connectionCountValue = count($viewData['connection']);
-		}
+		$nodeCountValue = $this->countListed(data: $viewData, key: 'node');
+		$connectionCountValue = $this->countListed(data: $viewData, key: 'connection');
 
 		$this->logger->debug(
 			'Processing view with custom logic',
@@ -781,6 +748,56 @@ XML;
 			$this->addViewConnections(viewNode: $viewNode, connections: $viewData['connection']);
 		}
 	}//end addViewToFolder()
+
+	/**
+	 * Logs the extracted data of one known view, when this is that view.
+	 *
+	 * @param array $view     The view as stored.
+	 * @param array $viewData The extracted view data.
+	 *
+	 * @return void
+	 */
+	private function logTargetView(array $view, array $viewData): void {
+		$targetId = 'id-1c197dc3-71e5-40dc-8f5d-a96e983b41af';
+		if (isset($viewData['_identifier']) === false || $viewData['_identifier'] !== $targetId) {
+			return;
+		}
+
+		$nodeSampleValue = 'NO FIRST NODE';
+		if (isset($viewData['node'][0]) === true) {
+			$nodeSampleValue = $viewData['node'][0];
+		}
+
+		$this->logger->debug(
+			'Found target view with specific ID',
+			[
+				'identifier' => $viewData['_identifier'],
+				'raw_view' => $view,
+				'extracted_view_data' => $viewData,
+				'node_analysis' => [
+					'has_node' => isset($viewData['node']) === true,
+					'node_count' => $this->countListed(data: $viewData, key: 'node'),
+					'node_sample' => $nodeSampleValue,
+				],
+			]
+		);
+	}//end logTargetView()
+
+	/**
+	 * The number of entries under a key of the view data, 0 when it is not a list.
+	 *
+	 * @param array  $data The view data.
+	 * @param string $key  The key to count under.
+	 *
+	 * @return int The number of entries.
+	 */
+	private function countListed(array $data, string $key): int {
+		if (is_array($data[$key] ?? null) === true) {
+			return count($data[$key]);
+		}
+
+		return 0;
+	}//end countListed()
 
 	/**
 	 * Extract view data from different possible formats.
@@ -2732,10 +2749,7 @@ XML;
 				continue;
 			}
 
-			$partner = $usage['_sourceOrganization'] ?? null;
-			if (empty($partner) === true && is_array($usage['consumer'] ?? null) === true) {
-				$partner = $usage['consumer']['name'] ?? null;
-			}
+			$partner = $this->partnerNameOf(usage: $usage);
 
 			if (is_string($partner) === false || $partner === '') {
 				continue;
@@ -2749,6 +2763,22 @@ XML;
 
 		return $partnerMap;
 	}//end buildPartnerMap()
+
+	/**
+	 * The name of the organisation behind a shared usage.
+	 *
+	 * @param array $usage The shared usage.
+	 *
+	 * @return mixed The `_sourceOrganization`, else the consumer's name, else null.
+	 */
+	private function partnerNameOf(array $usage): mixed {
+		$partner = $usage['_sourceOrganization'] ?? null;
+		if (empty($partner) === true && is_array($usage['consumer'] ?? null) === true) {
+			$partner = $usage['consumer']['name'] ?? null;
+		}
+
+		return $partner;
+	}//end partnerNameOf()
 
 	/**
 	 * Check if a Bron property definition exists in base objects, add one if not.
