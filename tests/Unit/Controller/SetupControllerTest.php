@@ -209,6 +209,13 @@ class SetupControllerTest extends TestCase {
 		$this->assertStringContainsString('No example data', $data['message']);
 	}
 
+	/**
+	 * Loading with no posted or stored dataset answers 400 with "Pick a dataset first." and imports nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#loading-without-any-choice-is-refused
+	 */
 	public function testLoadingWithoutAChoiceRefusesRatherThanGuessing(): void {
 		// 🔴 NO SILENT DEFAULT. Importing because the operator clicked Run one
 		// step early would plant example objects nobody asked for.
@@ -219,6 +226,7 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertSame(400, $response->getStatus());
 		$this->assertFalse($response->getData()['success']);
+		$this->assertSame('Pick a dataset first.', $response->getData()['message']);
 	}
 
 	public function testTheLegacyActionStillImportsTheShippedDataset(): void {
@@ -271,6 +279,13 @@ class SetupControllerTest extends TestCase {
 		$this->assertTrue($this->controller->runAction('skip-example-set')->getData()['success']);
 	}
 
+	/**
+	 * A load while another one runs answers 409 and imports nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#second-load-while-one-runs
+	 */
 	public function testALoadAlreadyRunningIsRefusedAndImportsNothing(): void {
 		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
 		$lock->method('acquireLock')->willThrowException(new \OCP\Lock\LockedException('x'));

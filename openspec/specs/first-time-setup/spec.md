@@ -54,6 +54,8 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **THEN** the server answers 400 with "Pick a dataset first."
 - **AND** nothing is imported
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testLoadingWithoutAChoiceRefusesRatherThanGuessing (phpunit)
+
 ### Requirement: Example data is imported through OpenRegister and the outcome is reported
 
 `DemoDataService::install()` SHALL import the descriptor through OpenRegister's `ConfigurationService::importFromApp` under the app id `stackiq.demo`, after resolving each object's schema slug to the schema of the register the object names. It SHALL report how many objects the file carries. A missing or unreadable descriptor, or a missing OpenRegister, SHALL raise an error that the controller reports as `success: false` with HTTP 500, and the step SHALL stay undecided. Running the import a second time SHALL be safe.
