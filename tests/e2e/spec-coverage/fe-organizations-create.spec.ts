@@ -108,11 +108,9 @@ test.describe('fe-organizations create', () => {
 
 		await gotoAppRoute(page, '/organisaties')
 		await showTable(page)
-		await expect(
-			indexMain(page).locator('tr', { hasText: after }),
-		).toBeVisible()
-		await expect(
-			indexMain(page).locator('tr', { hasText: before }),
-		).toHaveCount(0)
+		await expect(indexMain(page).locator('tr', { hasText: after })).toBeVisible()
+		await expect(indexMain(page).locator('tr', { hasText: before })).toHaveCount(
+			0,
+		)
 	})
 })
