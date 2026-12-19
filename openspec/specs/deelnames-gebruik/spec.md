@@ -26,18 +26,27 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 - AND no error MUST be returned for the empty regular gebruik result
 
 #### Scenario: Deelnames flag is not set
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithoutTheDeelnamesFlagOnlyOwnedGebruikIsRead (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view with include_gebruik only and asserts the shared query never runs and only owned gebruik lands on the nodes -->
+
 - GIVEN organization A appears in `deelnemers` of 3 gebruiksobjecten
 - WHEN the view is requested with `include_gebruik=true` but WITHOUT `include_deelnames_gebruik`
 - THEN the response MUST NOT include the 3 shared gebruiksobjecten
 - AND only directly owned gebruik MUST be included
 
 #### Scenario: Both flags disabled returns base view only
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view without either flag and asserts no usage query runs and the view comes back unchanged -->
+
 - GIVEN organization A has both owned and deelnames gebruik
 - WHEN the view is requested WITHOUT `include_gebruik` and WITHOUT `include_deelnames_gebruik`
 - THEN the response MUST contain only the base GEMMA view nodes
 - AND no gebruik or deelnames queries MUST be executed
 
 #### Scenario: Deelnames without gebruik flag still returns deelnames
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testTheDeelnamesFlagAloneReturnsSharedGebruikAndNoOwned (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view with include_deelnames_gebruik only and asserts the shared gebruik lands on its node and no owned gebruik is read -->
+
 - GIVEN organization A has deelnames gebruik but the `include_gebruik` flag is false
 - WHEN the view is requested with `include_deelnames_gebruik=true` only
 - THEN the response MUST include deelnames module overlay nodes
@@ -112,6 +121,9 @@ Gebruiksobjecten MUST have a `deelnemers` field that contains an array of partic
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
 
 #### Scenario: Organization appears in deelnemers of its own gebruiksobject
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedGebruikWinsOverTheSameEntryInDeelnames (phpunit) — which queries a flag triggers is not visible from a page; the test returns the same object from the owned and the shared query and asserts it appears once, as owned -->
+
 - GIVEN organization A owns a gebruiksobject AND also appears in its own `deelnemers` array
 - WHEN organization A queries with both `include_gebruik=true` and `include_deelnames_gebruik=true`
 - THEN the gebruiksobject MUST appear only once in the results (deduplicated)
