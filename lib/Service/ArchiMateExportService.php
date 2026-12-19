@@ -3402,16 +3402,64 @@ XML;
 		array $swcFolders,
 		string $sourcePropDefId,
 	): string {
-		// Extract model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $baseObjects);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
 
-		// Create base XML.
 		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
+		$this->replaceModelName(xml: $xml, modelName: 'Stackiq ' . $orgName);
 
-		// Override model name.
-		$modelName = 'Stackiq ' . $orgName;
-		// Remove existing name children and add new one.
+		$objectsBySection = $this->groupObjectsBySection(baseObjects: $baseObjects);
+
+		$elementsFolder = $xml->addChild('elements');
+		$this->addSectionObjects(folder: $elementsFolder, objects: ($objectsBySection['element'] ?? []), sectionName: 'elements', propDefMap: $propDefMap);
+		$hasSharedBy = $this->addAppElements(elementsFolder: $elementsFolder, appElements: $appElements);
+
+		$relsFolder = $xml->addChild('relationships');
+		$this->addSectionObjects(
+			folder: $relsFolder,
+			objects: ($objectsBySection['relationship'] ?? []),
+			sectionName: 'relationships',
+			propDefMap: $propDefMap
+		);
+		$this->addSwcRelationships(relsFolder: $relsFolder, relationships: $relationships);
+
+		$propDefsFolder = $xml->addChild('propertyDefinitions');
+		$this->addSectionObjects(
+			folder: $propDefsFolder,
+			objects: ($objectsBySection['property_definition'] ?? []),
+			sectionName: 'property_definitions',
+			propDefMap: $propDefMap
+		);
+		$this->addSwcPropertyDefinitions(
+			propDefsFolder: $propDefsFolder,
+			relationships: $relationships,
+			sourcePropDefId: $sourcePropDefId,
+			hasSharedBy: $hasSharedBy
+		);
+
+		$orgsFolder = $xml->addChild('organizations');
+		$this->addOrganizationTree(orgsFolder: $orgsFolder, objects: ($objectsBySection['organization'] ?? []));
+		$this->addSwcOrganizationFolder(orgsFolder: $orgsFolder, orgName: $orgName, swcFolders: $swcFolders);
+
+		$diagramsFolder = $xml->addChild('views')->addChild('diagrams');
+		$this->addSectionObjects(folder: $diagramsFolder, objects: ($objectsBySection['view'] ?? []), sectionName: 'views', propDefMap: $propDefMap);
+		foreach ($viewCopies as $vc) {
+			$viewNode = $diagramsFolder->addChild('view');
+			$this->addViewDataToXmlNode(viewNode: $viewNode, viewData: $vc['xml']);
+		}
+
+		return $this->formatXmlOutput(xmlString: $xml->asXML());
+	}//end assembleOrganizationXml()
+
+	/**
+	 * Replace the model's name with the organisation's model name.
+	 *
+	 * @param \SimpleXMLElement $xml The model.
+	 * @param string $modelName The new name.
+	 *
+	 * @return void
+	 */
+	private function replaceModelName(\SimpleXMLElement $xml, string $modelName): void {
 		foreach ($xml->children() as $child) {
 			if ($child->getName() === 'name') {
 				$dom = dom_import_simplexml($child);
@@ -3422,8 +3470,16 @@ XML;
 
 		$nameEl = $xml->addChild('name', htmlspecialchars($modelName));
 		$nameEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+	}//end replaceModelName()
 
-		// Organize base objects by section.
+	/**
+	 * Group the base objects, as arrays, by their section.
+	 *
+	 * @param array $baseObjects The base objects.
+	 *
+	 * @return array<string, array> The objects per section; objects without a section are left out.
+	 */
+	private function groupObjectsBySection(array $baseObjects): array {
 		$objectsBySection = [];
 		foreach ($baseObjects as $object) {
 			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
@@ -3436,27 +3492,43 @@ XML;
 			}
 		}
 
-		// --- Elements section ---.
-		$elementsFolder = $xml->addChild('elements');
-		$sectionMapping = ['element' => 'elements'];
-		foreach ($objectsBySection as $dbSection => $objects) {
-			if (($sectionMapping[$dbSection] ?? null) === 'elements') {
-				foreach ($objects as $obj) {
-					if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-						$obj = $obj->jsonSerialize();
-					}
+		return $objectsBySection;
+	}//end groupObjectsBySection()
 
-					$this->addObjectDirectlyToXmlWithProperties(
-						folder: $elementsFolder,
-						object: $obj,
-						sectionName: 'elements',
-						propertyDefinitionMap: $propDefMap
-					);
-				}
+	/**
+	 * Write the base objects of one section into its folder.
+	 *
+	 * @param \SimpleXMLElement $folder The section folder.
+	 * @param array $objects The section's objects.
+	 * @param string $sectionName The section name the writer knows.
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return void
+	 */
+	private function addSectionObjects(\SimpleXMLElement $folder, array $objects, string $sectionName, array $propDefMap): void {
+		foreach ($objects as $obj) {
+			if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
+				$obj = $obj->jsonSerialize();
 			}
-		}
 
-		// Add SWC application elements.
+			$this->addObjectDirectlyToXmlWithProperties(
+				folder: $folder,
+				object: $obj,
+				sectionName: $sectionName,
+				propertyDefinitionMap: $propDefMap
+			);
+		}
+	}//end addSectionObjects()
+
+	/**
+	 * Add the Stackiq application elements.
+	 *
+	 * @param \SimpleXMLElement $elementsFolder The elements folder.
+	 * @param array $appElements The application elements.
+	 *
+	 * @return boolean Whether an element names the partner that shares it.
+	 */
+	private function addAppElements(\SimpleXMLElement $elementsFolder, array $appElements): bool {
 		$hasSharedBy = false;
 		foreach ($appElements as $appEl) {
 			$elNode = $elementsFolder->addChild('element');
@@ -3464,7 +3536,6 @@ XML;
 			$elNode->addAttribute('xsi:type', $appEl['xsi_type'], 'http://www.w3.org/2001/XMLSchema-instance');
 			$nameChild = $elNode->addChild('name', htmlspecialchars($appEl['name']));
 			$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
-			// Add Bron property.
 			$propsEl = $elNode->addChild('properties');
 			$propEl = $propsEl->addChild('property');
 			$propEl->addAttribute('propertyDefinitionRef', $appEl['bronPropDefId']);
@@ -3478,26 +3549,18 @@ XML;
 			}
 		}
 
-		// --- Relationships section ---.
-		$relsFolder = $xml->addChild('relationships');
-		foreach ($objectsBySection as $dbSection => $objects) {
-			if ($dbSection === 'relationship') {
-				foreach ($objects as $obj) {
-					if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-						$obj = $obj->jsonSerialize();
-					}
+		return $hasSharedBy;
+	}//end addAppElements()
 
-					$this->addObjectDirectlyToXmlWithProperties(
-						folder: $relsFolder,
-						object: $obj,
-						sectionName: 'relationships',
-						propertyDefinitionMap: $propDefMap
-					);
-				}
-			}
-		}
-
-		// Add SWC relationships.
+	/**
+	 * Add the Stackiq relationships.
+	 *
+	 * @param \SimpleXMLElement $relsFolder The relationships folder.
+	 * @param array $relationships The relationships.
+	 *
+	 * @return void
+	 */
+	private function addSwcRelationships(\SimpleXMLElement $relsFolder, array $relationships): void {
 		foreach ($relationships as $rel) {
 			$relNode = $relsFolder->addChild('relationship');
 			$relNode->addAttribute('identifier', $rel['identifier']);
@@ -3514,126 +3577,114 @@ XML;
 				$extraEl->addChild('value', htmlspecialchars($property['value'], ENT_XML1));
 			}
 		}
+	}//end addSwcRelationships()
 
-		// --- Property Definitions section ---.
-		$propDefsFolder = $xml->addChild('propertyDefinitions');
-		foreach ($objectsBySection as $dbSection => $objects) {
-			if ($dbSection === 'property_definition') {
-				foreach ($objects as $obj) {
-					if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-						$obj = $obj->jsonSerialize();
-					}
-
-					$this->addObjectDirectlyToXmlWithProperties(
-						folder: $propDefsFolder,
-						object: $obj,
-						sectionName: 'property_definitions',
-						propertyDefinitionMap: $propDefMap
-					);
-				}
-			}
-		}
-
-		// The connection flow properties (REQ-CDX-004), when a flow uses them.
+	/**
+	 * Add the property definitions Stackiq's own nodes use: the connection flow
+	 * properties (REQ-CDX-004), Bron when created here and Gedeeld door.
+	 *
+	 * @param \SimpleXMLElement $propDefsFolder The property definitions folder.
+	 * @param array $relationships The relationships.
+	 * @param string $sourcePropDefId The Bron property definition id.
+	 * @param boolean $hasSharedBy Whether a shared element uses Gedeeld door.
+	 *
+	 * @return void
+	 */
+	private function addSwcPropertyDefinitions(
+		\SimpleXMLElement $propDefsFolder,
+		array $relationships,
+		string $sourcePropDefId,
+		bool $hasSharedBy,
+	): void {
 		if (str_contains(json_encode($relationships), 'id-swc-propdef-connection-') === true) {
 			foreach (ConnectionFlows::PROPERTY_DEFINITIONS as $identifier => $name) {
-				$flowPropNode = $propDefsFolder->addChild('propertyDefinition');
-				$flowPropNode->addAttribute('identifier', $identifier);
-				$flowPropNode->addAttribute('type', 'string');
-				$flowName = $flowPropNode->addChild('name', $name);
-				$flowName->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+				$this->addStringPropertyDefinition(folder: $propDefsFolder, identifier: $identifier, name: $name);
 			}
 		}
 
-		// Add Bron property definition if we created it.
 		if ($sourcePropDefId === 'id-swc-propdef-bron') {
-			$propDefNode = $propDefsFolder->addChild('propertyDefinition');
-			$propDefNode->addAttribute('identifier', $sourcePropDefId);
-			$propDefNode->addAttribute('type', 'string');
-			$nameChild = $propDefNode->addChild('name', 'Bron');
-			$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+			$this->addStringPropertyDefinition(folder: $propDefsFolder, identifier: $sourcePropDefId, name: 'Bron');
 		}
 
-		// Add the Gedeeld door property definition when a shared element uses it.
 		if ($hasSharedBy === true) {
-			$propDefNode = $propDefsFolder->addChild('propertyDefinition');
-			$propDefNode->addAttribute('identifier', self::SHARED_BY_PROPDEF_ID);
-			$propDefNode->addAttribute('type', 'string');
-			$nameChild = $propDefNode->addChild('name', 'Gedeeld door');
-			$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+			$this->addStringPropertyDefinition(folder: $propDefsFolder, identifier: self::SHARED_BY_PROPDEF_ID, name: 'Gedeeld door');
 		}
+	}//end addSwcPropertyDefinitions()
 
-		// --- Organizations section ---.
-		$orgsFolder = $xml->addChild('organizations');
-		// Write existing organization tree.
-		foreach ($objectsBySection as $dbSection => $objects) {
-			if ($dbSection === 'organization') {
-				foreach ($objects as $obj) {
-					if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-						$obj = $obj->jsonSerialize();
-					}
+	/**
+	 * Add one string property definition with a Dutch name.
+	 *
+	 * @param \SimpleXMLElement $folder The property definitions folder.
+	 * @param string $identifier The identifier.
+	 * @param string $name The name.
+	 *
+	 * @return void
+	 */
+	private function addStringPropertyDefinition(\SimpleXMLElement $folder, string $identifier, string $name): void {
+		$node = $folder->addChild('propertyDefinition');
+		$node->addAttribute('identifier', $identifier);
+		$node->addAttribute('type', 'string');
+		$nameChild = $node->addChild('name', $name);
+		$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+	}//end addStringPropertyDefinition()
 
-					$xmlField = $obj['xml'] ?? [];
-					if (isset($xmlField['item']) === true) {
-						$items = $xmlField['item'];
-						if (isset($items[0]) === false) {
-							$items = [$items];
-						}
+	/**
+	 * Write the existing organisation tree.
+	 *
+	 * @param \SimpleXMLElement $orgsFolder The organisations folder.
+	 * @param array $objects The organisation section's objects.
+	 *
+	 * @return void
+	 */
+	private function addOrganizationTree(\SimpleXMLElement $orgsFolder, array $objects): void {
+		foreach ($objects as $obj) {
+			if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
+				$obj = $obj->jsonSerialize();
+			}
 
-						foreach ($items as $itemData) {
-							if (is_array($itemData) === true) {
-								$itemNode = $orgsFolder->addChild('item');
-								$this->addOrganizationItemToXml(itemNode: $itemNode, itemData: $itemData);
-							}
-						}
-					}
-				}
-			}//end if
-		}//end foreach
+			$items = ($obj['xml'] ?? [])['item'] ?? null;
+			if ($items === null) {
+				continue;
+			}
 
-		// Add SWC folder: top-level folder named after organization, with sub-folders.
-		if (empty($swcFolders) === false) {
-			$orgFolder = $orgsFolder->addChild('item');
-			$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($orgName));
-			$orgLabelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
-			foreach ($swcFolders as $folderData) {
-				$subFolder = $orgFolder->addChild('item');
-				$labelEl = $subFolder->addChild('label', htmlspecialchars($folderData['label']['_value']));
-				$labelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
-				foreach ($folderData['items'] as $identifierRefItem) {
-					$childItem = $subFolder->addChild('item');
-					$childItem->addAttribute('identifierRef', $identifierRefItem['_identifierRef']);
+			if (isset($items[0]) === false) {
+				$items = [$items];
+			}
+
+			foreach ($items as $itemData) {
+				if (is_array($itemData) === true) {
+					$itemNode = $orgsFolder->addChild('item');
+					$this->addOrganizationItemToXml(itemNode: $itemNode, itemData: $itemData);
 				}
 			}
 		}
+	}//end addOrganizationTree()
 
-		// --- Views section ---.
-		$viewsSection = $xml->addChild('views');
-		$diagramsFolder = $viewsSection->addChild('diagrams');
-		// Write original views.
-		foreach ($objectsBySection as $dbSection => $objects) {
-			if ($dbSection === 'view') {
-				foreach ($objects as $obj) {
-					if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-						$obj = $obj->jsonSerialize();
-					}
+	/**
+	 * Add the Stackiq folder: a top-level folder named after the organisation, with sub-folders.
+	 *
+	 * @param \SimpleXMLElement $orgsFolder The organisations folder.
+	 * @param string $orgName The organisation name.
+	 * @param array $swcFolders The sub-folders.
+	 *
+	 * @return void
+	 */
+	private function addSwcOrganizationFolder(\SimpleXMLElement $orgsFolder, string $orgName, array $swcFolders): void {
+		if (empty($swcFolders) === true) {
+			return;
+		}
 
-					$this->addObjectDirectlyToXmlWithProperties(
-						folder: $diagramsFolder,
-						object: $obj,
-						sectionName: 'views',
-						propertyDefinitionMap: $propDefMap
-					);
-				}
+		$orgFolder = $orgsFolder->addChild('item');
+		$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($orgName));
+		$orgLabelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+		foreach ($swcFolders as $folderData) {
+			$subFolder = $orgFolder->addChild('item');
+			$labelEl = $subFolder->addChild('label', htmlspecialchars($folderData['label']['_value']));
+			$labelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
+			foreach ($folderData['items'] as $identifierRefItem) {
+				$childItem = $subFolder->addChild('item');
+				$childItem->addAttribute('identifierRef', $identifierRefItem['_identifierRef']);
 			}
 		}
-
-		// Write enriched view copies.
-		foreach ($viewCopies as $vc) {
-			$viewNode = $diagramsFolder->addChild('view');
-			$this->addViewDataToXmlNode(viewNode: $viewNode, viewData: $vc['xml']);
-		}
-
-		return $this->formatXmlOutput(xmlString: $xml->asXML());
-	}//end assembleOrganizationXml()
+	}//end addSwcOrganizationFolder()
 }//end class
