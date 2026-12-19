@@ -942,119 +942,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$this->logger->info('SettingsService: OpenRegister is available');
 
-			// Load settings from file if needed (do this first).
-			$loadStart = microtime(true);
-			try {
-				if ($this->shouldLoadSettings() === true) {
-					$this->logger->info('SettingsService: Loading settings from file');
-					$loadResult = $this->loadSettings();
-					$results['settingsLoaded'] = true;
-					$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
-					$this->logger->info(
-						'SettingsService: Settings loaded successfully',
-						[
-							'imported' => $results['configurationImported'],
-						]
-					);
-				} else {
-					$results['settingsLoaded'] = true;
-					// Already up to date.
-					$this->logger->info('SettingsService: Settings already up to date');
-				}
-			} catch (\Exception $e) {
-				$error = 'Settings loading failed: ' . $e->getMessage();
-				$results['errors'][] = $error;
-				$this->logger->error(
-					'SettingsService: ' . $error,
-					[
-						'exception' => $e,
-					]
-				);
-			}//end try
-
-			$results['timing']['settings_load'] = round((microtime(true) - $loadStart) * 1000, 2) . 'ms';
-
-			// Try auto-configuration after import if not already configured.
-			$autoConfigStart = microtime(true);
-			if ($this->isFullyConfigured() === false) {
-				$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
-
-				try {
-					// First try the post-import auto-configuration (more specific).
-					$configuration = $this->autoConfigureAfterImport();
-					if (empty($configuration) === false) {
-						$this->updateSettings(data: $configuration);
-						$results['autoConfigAfterImport'] = true;
-						$results['autoConfigured'] = true;
-						$this->logger->info(
-							'SettingsService: Auto-configuration after import successful',
-							[
-								'configuration' => array_keys($configuration),
-							]
-						);
-					} else {
-						// Fallback to general auto-configuration.
-						$this->logger->info(
-							'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
-						);
-						$configuration = $this->autoConfigure();
-						if (empty($configuration) === false) {
-							$this->updateSettings(data: $configuration);
-							$results['autoConfigured'] = true;
-							$this->logger->info(
-								'SettingsService: General auto-configuration successful',
-								[
-									'configuration' => array_keys($configuration),
-								]
-							);
-						}
-					}//end if
-				} catch (\Exception $e) {
-					$error = 'Auto-configuration failed: ' . $e->getMessage();
-					$results['errors'][] = $error;
-					$this->logger->error(
-						'SettingsService: ' . $error,
-						[
-							'exception' => $e,
-						]
-					);
-				}//end try
-			} else {
-				$this->logger->info('SettingsService: App is already fully configured');
-			}//end if
-
-			$results['timing']['auto_config'] = round((microtime(true) - $autoConfigStart) * 1000, 2) . 'ms';
-
-			// Final configuration status check.
-			$results['fullyConfigured'] = $this->isFullyConfigured();
-
-			if ($results['fullyConfigured'] === false) {
-				$warning = 'App is not fully configured after initialization. Manual configuration may be required.';
-				$results['warnings'][] = $warning;
-				$this->logger->warning(
-					'SettingsService: ' . $warning,
-					[
-						'configStatus' => $this->getConfigurationStatus(),
-					]
-				);
-			}
-
-			$results['timing']['total'] = round((microtime(true) - $startTime) * 1000, 2) . 'ms';
-
-			$this->logger->info(
-				'SettingsService: Initialization completed',
-				[
-					'results' => [
-						'openRegister' => $results['openRegister'],
-						'autoConfigured' => $results['autoConfigured'],
-						'fullyConfigured' => $results['fullyConfigured'],
-						'settingsLoaded' => $results['settingsLoaded'],
-						'errors' => count($results['errors']),
-						'warnings' => count($results['warnings']),
-					],
-					'timing' => $results['timing'],
-				]
-			);
+			$this->initializeLoadSettings(results: $results);
+			$this->initializeAutoConfigure(results: $results);
+			$this->initializeFinish(results: $results, startTime: $startTime);
 		} catch (\Exception $e) {
 			$error = 'Initialization failed: ' . $e->getMessage();
 			$results['errors'][] = $error;
@@ -1069,6 +959,148 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $results;
 	}//end initialize()
+
+	/**
+	 * Loads the settings from file when they are out of date and records the outcome.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 */
+	private function initializeLoadSettings(array &$results): void {
+		// Load settings from file if needed (do this first).
+		$loadStart = microtime(true);
+		try {
+			if ($this->shouldLoadSettings() === true) {
+				$this->logger->info('SettingsService: Loading settings from file');
+				$loadResult = $this->loadSettings();
+				$results['settingsLoaded'] = true;
+				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
+				$this->logger->info(
+					'SettingsService: Settings loaded successfully',
+					[
+						'imported' => $results['configurationImported'],
+					]
+				);
+			} else {
+				$results['settingsLoaded'] = true;
+				// Already up to date.
+				$this->logger->info('SettingsService: Settings already up to date');
+			}
+		} catch (\Exception $e) {
+			$error = 'Settings loading failed: ' . $e->getMessage();
+			$results['errors'][] = $error;
+			$this->logger->error(
+				'SettingsService: ' . $error,
+				[
+					'exception' => $e,
+				]
+			);
+		}//end try
+
+		$results['timing']['settings_load'] = round((microtime(true) - $loadStart) * 1000, 2) . 'ms';
+	}//end initializeLoadSettings()
+
+	/**
+	 * Auto-configures the app after import when it is not fully configured, and records the outcome.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 */
+	private function initializeAutoConfigure(array &$results): void {
+		// Try auto-configuration after import if not already configured.
+		$autoConfigStart = microtime(true);
+		if ($this->isFullyConfigured() === false) {
+			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
+
+			try {
+				// First try the post-import auto-configuration (more specific).
+				$configuration = $this->autoConfigureAfterImport();
+				if (empty($configuration) === false) {
+					$this->updateSettings(data: $configuration);
+					$results['autoConfigAfterImport'] = true;
+					$results['autoConfigured'] = true;
+					$this->logger->info(
+						'SettingsService: Auto-configuration after import successful',
+						[
+							'configuration' => array_keys($configuration),
+						]
+					);
+				} else {
+					// Fallback to general auto-configuration.
+					$this->logger->info(
+						'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
+					);
+					$configuration = $this->autoConfigure();
+					if (empty($configuration) === false) {
+						$this->updateSettings(data: $configuration);
+						$results['autoConfigured'] = true;
+						$this->logger->info(
+							'SettingsService: General auto-configuration successful',
+							[
+								'configuration' => array_keys($configuration),
+							]
+						);
+					}
+				}//end if
+			} catch (\Exception $e) {
+				$error = 'Auto-configuration failed: ' . $e->getMessage();
+				$results['errors'][] = $error;
+				$this->logger->error(
+					'SettingsService: ' . $error,
+					[
+						'exception' => $e,
+					]
+				);
+			}//end try
+		} else {
+			$this->logger->info('SettingsService: App is already fully configured');
+		}//end if
+
+		$results['timing']['auto_config'] = round((microtime(true) - $autoConfigStart) * 1000, 2) . 'ms';
+	}//end initializeAutoConfigure()
+
+	/**
+	 * Records the final configuration status, a warning when it is incomplete, and the timing.
+	 *
+	 * @param array $results   The initialization results, updated in place.
+	 * @param float $startTime When initialization started.
+	 *
+	 * @return void
+	 */
+	private function initializeFinish(array &$results, float $startTime): void {
+		// Final configuration status check.
+		$results['fullyConfigured'] = $this->isFullyConfigured();
+
+		if ($results['fullyConfigured'] === false) {
+			$warning = 'App is not fully configured after initialization. Manual configuration may be required.';
+			$results['warnings'][] = $warning;
+			$this->logger->warning(
+				'SettingsService: ' . $warning,
+				[
+					'configStatus' => $this->getConfigurationStatus(),
+				]
+			);
+		}
+
+		$results['timing']['total'] = round((microtime(true) - $startTime) * 1000, 2) . 'ms';
+
+		$this->logger->info(
+			'SettingsService: Initialization completed',
+			[
+				'results' => [
+					'openRegister' => $results['openRegister'],
+					'autoConfigured' => $results['autoConfigured'],
+					'fullyConfigured' => $results['fullyConfigured'],
+					'settingsLoaded' => $results['settingsLoaded'],
+					'errors' => count($results['errors']),
+					'warnings' => count($results['warnings']),
+				],
+				'timing' => $results['timing'],
+			]
+		);
+	}//end initializeFinish()
 
 	/**
 	 * The register configuration with every ADR-037 fragment merged in, and the fragments' signature.
