@@ -113,11 +113,11 @@ class ConceptOrganisatiesWidget implements IWidget {
 	#[Override]
 	public function load(): void {
 		$appId = AppIdentity::APP_ID;
-		// The webpack runtime and the widget's small registrar only: Nextcloud runs load()
+		// The widget's own small webpack runtime and registrar only: Nextcloud runs load()
 		// for every enabled widget on every Dashboard, shown or not. Vue, pinia, the
 		// component and nextcloud-vue load when the Dashboard draws the widget
 		// (src/conceptOrganisatiesWidget.js).
-		Util::addScript(application: $appId, file: $appId . '-runtime');
+		Util::addScript(application: $appId, file: $appId . '-widget-runtime');
 		Util::addScript(application: $appId, file: $appId . '-conceptOrganisatiesWidget');
 		Util::addStyle(application: $appId, file: 'dashboardWidgets');
 	}//end load()
