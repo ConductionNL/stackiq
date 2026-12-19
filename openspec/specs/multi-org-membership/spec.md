@@ -84,6 +84,8 @@ does not satisfy both conditions MUST be denied before any membership
 mutation is attempted.
 
 #### Scenario: Beheerder grants an existing colleague access to their organisation
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the beheerder's grant reaches OpenRegister's joinOrganisation once and answers 200 -->
 - GIVEN an authenticated user who is a member of organisation A and holds the beheerder role
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the beheerder grants that second user access to organisation A
@@ -91,6 +93,8 @@ mutation is attempted.
 - AND the second user MUST subsequently be able to switch their active organisation to organisation A
 
 #### Scenario: A non-beheerder member cannot grant access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantRefusesNonBeheerder (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that joinOrganisation is never called, and goes red when the guard is removed -->
 - GIVEN an authenticated user who is a member of organisation A but does not hold the beheerder role
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the non-beheerder member attempts to grant that second user access to organisation A
@@ -98,6 +102,8 @@ mutation is attempted.
 - AND the second user's membership MUST NOT change
 
 #### Scenario: A beheerder of a different organisation cannot grant access to an organisation they do not belong to
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantRefusesBeheerderOfDifferentOrganisation (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that joinOrganisation is never called, and goes red when the membership check is removed -->
 - GIVEN an authenticated user who holds the beheerder role but is a member of organisation B only, not organisation A
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the user attempts to grant that second user access to organisation A
@@ -105,12 +111,16 @@ mutation is attempted.
 - AND the second user's membership of organisation A MUST NOT change
 
 #### Scenario: A beheerder can revoke another member's access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testRevokeAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the revoke reaches OpenRegister's leaveOrganisation once and answers 200 -->
 - GIVEN an authenticated user who is a member of organisation A and holds the beheerder role
 - AND a second user who is currently a member of organisation A
 - WHEN the beheerder revokes that second user's access to organisation A
 - THEN the second user MUST no longer be a member of organisation A
 
 #### Scenario: A non-beheerder member cannot revoke another member's access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testRevokeRefusesNonBeheerder (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that leaveOrganisation is never called, and goes red when the guard is removed -->
 - GIVEN an authenticated user who is a member of organisation A but does not hold the beheerder role
 - AND a second user who is currently a member of organisation A
 - WHEN the non-beheerder member attempts to revoke that second user's access

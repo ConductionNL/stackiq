@@ -54,12 +54,16 @@ the local `organization` schema: the readers move in a later step.
 
 #### Scenario: The profile carries what the projection lacks
 
+<!-- @e2e exclude covered by tests/Unit/Service/CatalogOrganizationRegisterShapeTest.php::testTheProfileCarriesWhatTheProjectionLacks (phpunit) — the schema shape is shipped register configuration read from the merged register; the test asserts the property split -->
+
 - **GIVEN** the merged register configuration
 - **WHEN** the `catalogOrganization` schema is read
 - **THEN** every `organization` property outside the projection's identity facet is on it
 - **AND** no identity-facet property is on it.
 
 #### Scenario: The identity is referenced, not copied
+
+<!-- @e2e exclude covered by tests/Unit/Service/CatalogOrganizationRegisterShapeTest.php::testTheIdentityIsReferencedNotCopied (phpunit) — the schema shape is shipped register configuration read from the merged register; the test asserts the required $ref -->
 
 - **GIVEN** the `catalogOrganization` schema
 - **WHEN** its `organization` property is read
@@ -87,6 +91,8 @@ is not imported.
 
 #### Scenario: An organisation without a profile gets one
 
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfilePlanTest.php::testAnOrganisationWithoutAProfileGetsOne (phpunit) — the profile writes are planned by occ stackiq:organisations:profiles, which has no browser surface; the test asserts the planned create and that no identity property is copied -->
+
 - **GIVEN** a local organisation with a status and a Contacts entry and no profile
 - **WHEN** `stackiq:organisations:profiles --apply` runs
 - **THEN** a profile is created with `organization` set to its uuid and those facts
@@ -94,11 +100,15 @@ is not imported.
 
 #### Scenario: A profile value is never overwritten
 
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfilePlanTest.php::testAProfileValueIsNeverOverwritten (phpunit) — the plan is computed by the occ command, which has no browser surface; the test asserts only empty properties are filled -->
+
 - **GIVEN** a profile whose status differs from the local organisation's
 - **WHEN** the command runs with `--apply`
 - **THEN** the profile keeps its status and only its empty properties are filled.
 
 #### Scenario: A second run writes nothing
+
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfilePlanTest.php::testASecondRunWritesNothing (phpunit) — idempotence of an occ command has no browser surface; the test asserts an empty plan on the second run -->
 
 - **GIVEN** the command has run with `--apply`
 - **WHEN** it runs again
@@ -106,11 +116,15 @@ is not imported.
 
 #### Scenario: A dry run writes nothing
 
+<!-- @e2e exclude covered by tests/Unit/Command/OrganisationProfilesCommandTest.php::testADryRunReportsAndSavesNothing (phpunit) — an occ command without --apply has no browser surface; the test asserts the report and that nothing is saved -->
+
 - **GIVEN** organisations that need profiles
 - **WHEN** the command runs without `--apply`
 - **THEN** it reports how many profiles it would create and fill, and saves none.
 
 #### Scenario: A migrated instance has nothing to copy
+
+<!-- @e2e exclude covered by tests/Unit/Command/OrganisationProfilesCommandTest.php::testAMigratedInstanceIsRefused (phpunit) — an occ command run against a migrated instance has no browser surface; the test asserts the refusal -->
 
 - **GIVEN** an instance whose organisation lookup resolves to `nc-organisation`
 - **WHEN** the command runs
@@ -128,6 +142,8 @@ the record that stores it.
 
 #### Scenario: A reader sees the identity and the catalogue facts together
 
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfileOverlayTest.php::testTheProfileFactsAreJoinedOntoTheOrganisation and ::testTheProfileIsAuthoritativeForTheCatalogueFacts (phpunit) — the join is a service transform of two object lists; the tests assert the joined record, including that a profile name does not replace the organisation name -->
+
 - **GIVEN** a shared organisation and a profile referencing it with a status and a Contacts entry
 - **WHEN** the two are joined
 - **THEN** the record carries the organisation's name and type and the profile's status and Contacts entry
@@ -135,11 +151,15 @@ the record that stores it.
 
 #### Scenario: An organisation without a profile reads as it is
 
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfileOverlayTest.php::testAnOrganisationWithoutAProfileReadsAsItIs (phpunit) — the join is a service transform; the test asserts the record is returned unchanged in place -->
+
 - **GIVEN** a shared organisation no profile references
 - **WHEN** it is joined
 - **THEN** it is returned unchanged, in its place in the list.
 
 #### Scenario: A reader finds a shared organisation in the register that serves it
+
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testOnTheProjectionTheRegisterIsTheDirectory and ::testWithALocalSchemaTheRegisterStaysThisApps and ::testWithoutTheDirectoryTheLookupAnswersAsBefore (phpunit) — the register id is a service answer between two apps, not something a page shows; the tests assert all three cases -->
 
 - **GIVEN** the organisation lookup resolves to `nc-organisation`
 - **WHEN** a reader asks for the organisation's register
@@ -148,6 +168,8 @@ the record that stores it.
 - **AND** the voorzieningen register, which every catalogue object lives in, stays this app's register.
 
 #### Scenario: A write goes to where each property lives
+
+<!-- @e2e exclude covered by tests/Unit/Service/Organisation/OrganisationProfileOverlayTest.php::testAJoinedRecordSplitsIntoItsTwoHalves (phpunit) — the split is a service transform; the test asserts the profile half, the identity half and that metadata is in neither -->
 
 - **GIVEN** a joined organisation record
 - **WHEN** it is split
@@ -168,17 +190,23 @@ Once an instance has adopted its organisations into OpenRegister and pruned the 
 
 #### Scenario: A pruned schema marks the instance as migrated
 
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testAPrunedSchemaMarksTheInstanceAsMigrated and ::testTheImportSeesAPrunedSchemaAsMigrated (phpunit) — the lookup and the import ask a service that reads and writes the retired marker; the tests assert the marker and the resolved schema id -->
+
 - **GIVEN** a configured organisation schema that no longer exists, and OpenRegister serving `nc-organisation`
 - **WHEN** the organisation lookup runs, or a register import starts
 - **THEN** the instance is recorded as migrated and organisations resolve to `nc-organisation`.
 
 #### Scenario: A re-created local schema does not take organisations back
 
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorSharedOrganisationTest.php::testARecreatedLocalSchemaDoesNotTakeOrganisationsBack (phpunit) — a register import re-creating the local schema happens at upgrade time, outside any browser session; the test asserts the lookup still resolves to the projection -->
+
 - **GIVEN** an instance recorded as migrated
 - **WHEN** a register import has re-created an empty local `organization` schema and the configuration points at it
 - **THEN** organisations still resolve to `nc-organisation`.
 
 #### Scenario: The import leaves the shipped organisations out
+
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceRetiredOrganisationSeedsTest.php::testOnlyTheOrganisationSeedsAreLeftOut (phpunit) — the seed filter runs inside the register import; the test asserts the organisation seeds are dropped and every other seed object is kept -->
 
 - **GIVEN** an instance recorded as migrated
 - **WHEN** the register is imported

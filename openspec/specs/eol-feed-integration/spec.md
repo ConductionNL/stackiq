@@ -15,6 +15,8 @@ provisions.
 
 #### Scenario: A mapped module is eligible for matching
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncServiceTest.php::testUnmappedModuleIsNeverProcessed (phpunit) — module selection happens inside a background sync with no browser surface; the test asserts mapped modules are matched and unmapped ones get no read or write, and goes red when the guards are removed -->
+
 - **WHEN** an admin sets `eolProductSlug` on a `module` (e.g. `postgresql`)
 - **THEN** the EOL matcher includes that module in its next run
 - **AND** modules with no `eolProductSlug` set are skipped without any read
@@ -54,11 +56,15 @@ untouched.
 
 #### Scenario: Unambiguous match stamps the version
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testUnambiguousMatchAtMostSpecificLevel (phpunit) — the matcher is a service transform over register rows; the test asserts the stamp comes from the single most-specific cycle -->
+
 - **WHEN** a `moduleVersie` with `versie` `21.3.1` is matched against
   `eol_cycle` rows containing exactly one cycle `21.3` for the mapped product
 - **THEN** that `moduleVersie` is stamped from the `21.3` cycle's `eol` date
 
 #### Scenario: Ambiguous match is skipped, not guessed
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testAmbiguousTieIsNotMatched (phpunit) — the matcher is a service transform over register rows; the test asserts a tie at the most-specific level is not stamped and goes red when ties are allowed -->
 
 - **WHEN** a `moduleVersie` with `versie` `2` matches two candidate cycles
   (`2.0` and `2.1`) at the same most-specific level with no single
@@ -68,6 +74,8 @@ untouched.
   unchanged
 
 #### Scenario: No match leaves the version untouched
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testNoCandidateIsNotMatched (phpunit) — the matcher is a service transform over register rows; the test asserts a version with no candidate cycle is not stamped -->
 
 - **WHEN** a `moduleVersie`'s `versie` matches no cycle for the mapped
   product
@@ -86,6 +94,8 @@ to `versie`, `status`, `gebruiken`) SHALL be carried forward unchanged, per
 OpenRegister's PUT-semantic `saveObject`.
 
 #### Scenario: An unrelated field survives a stamp
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testStampPreservesEveryOtherFieldAndAddsProvenance (phpunit) — the stamp is built by a service from the stored object; the test asserts every other field is kept and the eol date, source and timestamp are set -->
 
 - **WHEN** a `moduleVersie` with an existing `beschrijvingKort` value is
   matched and stamped
@@ -139,6 +149,8 @@ roadmap, and the `eol-approaching` notification rule (all declared in
 regardless of feed availability.
 
 #### Scenario: Missing register degrades to manual-only, not an error
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncServiceTest.php::testDisabledConfigDegradesGracefully and ::testUnresolvableRegisterDegradesGracefully and ::testOpenRegisterNotInstalledDegradesGracefully (phpunit) — a missing register is an installation state a browser session cannot induce; the tests assert no module is modified, no error is thrown and the status carries the unavailable reason, and go red when the degrade path is removed -->
 
 - **WHEN** the EOL sync runs (scheduled or manual) and the configured
   register/schema cannot be found

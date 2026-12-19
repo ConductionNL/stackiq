@@ -53,6 +53,8 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 An administrator SHALL be able to choose, per outside system, the lifecycle state from which stackiq sends an application ("Pas versturen vanaf levenscyclusstatus" on board SkSettingsExchange). Applications in an earlier state SHALL stay in stackiq. Provider: OpenRegister flows (an `object.updated` trigger and a filter node on the lifecycle status) and integriq's source call; stackiq ships the outbound flow template and writes the chosen state into its filter.
 
 #### Scenario: An application in planning is not sent
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testByDefaultAPlannedApplicationIsNotSent and ::testTheStatesSentFollowTheLifecycle (phpunit) — a message reaching an outside service desk cannot be observed from a browser; stackiq's part is the filter on the outbound flow, and the tests assert it leaves out planned applications and go red when the default state changes -->
 - GIVEN the service desk exchange is set up with threshold "In gebruik"
 - WHEN a user saves an application in use with lifecycle state "Gepland"
 - THEN no message is sent to the service desk
@@ -63,6 +65,8 @@ An administrator SHALL be able to choose, per outside system, the lifecycle stat
 - THEN the outbound flow sends the application to the service desk once
 
 #### Scenario: The threshold is changed
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testTheSetUpUsesTheChosenStateAndTheStatusReadsIt and ::testAChosenStateGoesIntoTheOutboundFilterOnly (phpunit) — the published flow's filter is stackiq's output to OpenRegister, not a page; the tests assert the chosen state lands in the outbound filter only and in the stored setting -->
 - GIVEN an administrator on the exchange settings
 - WHEN they choose "Concept" and save
 - THEN the filter of the published outbound flow uses "Concept" from the next change on

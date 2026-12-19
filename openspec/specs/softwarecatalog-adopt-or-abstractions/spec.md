@@ -114,6 +114,8 @@ tag stripped).
 
 #### Scenario: Lang stamping on app fetch
 
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'builds a language-stamped object URL by default' (vitest) — the URL is built by a composable before any request leaves the page; the test asserts the _lang parameter on the built URL, and goes red when the language is not stamped -->
+
 - GIVEN the user's Nextcloud locale is `en_GB`
 - WHEN `useOrClient().fetchObject({register: 7, schema: 21, uuid: 'xyz'})`
   is called
@@ -121,6 +123,8 @@ tag stripped).
   `/index.php/apps/openregister/api/objects/7/21/xyz?_lang=en`
 
 #### Scenario: Locale region tag stripped
+
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'strips the region tag from an underscore locale' and ::'strips the region tag from a hyphen locale' (vitest) — the language code is resolved by a composable before the URL is built; the tests assert the bare code, and go red when the region tag is kept -->
 
 - GIVEN `OC.getLocale()` returns `nl_NL`
 - WHEN `orClient.js` builds the URL
@@ -171,6 +175,8 @@ canonical nc-vue badge style.
   (i18n-keyed)
 
 #### Scenario: No badge when served = source
+
+<!-- @e2e exclude covered by tests/vitest/utils-translationBadge.spec.js::'returns null when no badge is warranted' and ::'is false when source equals served' (vitest) — whether a badge is shown is decided by a pure function of the object and the served language; the tests assert no badge descriptor when the two match, and go red when the check is removed -->
 
 - GIVEN an application with `sourceLanguage: "nl"` and the user's
   locale is `nl_NL`

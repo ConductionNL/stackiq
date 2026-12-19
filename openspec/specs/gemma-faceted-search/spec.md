@@ -74,6 +74,8 @@ Every OpenRegister `searchObjects()` (or equivalent aggregate) call issued by th
 
 #### Scenario: Facet aggregation query sets an explicit limit
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsQueriesCarryExplicitLimit (phpunit) — the limit is a parameter of the query the service sends to the object store, not something a page shows; the test captures every query and asserts a positive _limit, and goes red when it is omitted -->
+
 - GIVEN `FacetService` builds a query to aggregate `referentiecomponent` values across the `module` schema
 - WHEN the query array is constructed
 - THEN it MUST include an explicit `_limit` value
@@ -178,6 +180,8 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 
 #### Scenario: Repeated identical facet request is served from cache
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsServesFromCacheOnHit (phpunit) — a cache hit is observable only as the object store not being queried; the test asserts the cached payload is returned flagged as cached with no query made, and goes red when the cache is not read -->
+
 - GIVEN a facet request was made 10 seconds ago with a given filter combination
 - AND no relevant module, dienst, or element data has changed
 - WHEN the same request is made again by the same user
@@ -192,6 +196,8 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 - AND the next facet request MUST recompute the aggregation
 
 #### Scenario: Cache key includes RBAC/tenant context
+
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testCacheKeyDiffersPerUser (phpunit) — the cache key is built inside the service; the test asserts two users get different keys for the same filters, and goes red when the user is left out of the key -->
 
 - GIVEN two users with different RBAC scopes request facets for the same filter combination
 - WHEN both requests are served

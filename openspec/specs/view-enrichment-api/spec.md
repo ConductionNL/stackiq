@@ -29,12 +29,18 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - AND all view rendering MUST go through the enrichment API
 
 #### Scenario: Enrichment API returns 404 for non-existent view
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAViewThatDoesNotExistAnswers404WithAnErrorMessage (phpunit) — the 404 and its message are the controller's answer to a service envelope with no view; the unit test asserts both and goes red when the status changes -->
+
 - GIVEN a view ID that does not exist in the system
 - WHEN `GET /stackiq/api/views/{invalidId}` is called
 - THEN the response MUST have status 404
 - AND the response body MUST contain an error message indicating the view was not found
 
 #### Scenario: Enrichment API handles server errors gracefully
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAFailingServiceAnswers500WithAMessageAndLogsTheError (phpunit) — an unavailable ObjectService cannot be induced from a browser session; the unit test throws from the service and asserts the 500, the message and the error log entry -->
+
 - GIVEN the ObjectService is temporarily unavailable
 - WHEN `GET /stackiq/api/views/{viewId}` is called
 - THEN the response MUST have status 503 or 500
@@ -253,6 +259,9 @@ The API MUST validate all input parameters and return clear error messages for i
 - AND the error message MUST indicate the organization UUID is invalid
 
 #### Scenario: Unknown query parameter is ignored
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnUnknownQueryParameterIsIgnored (phpunit) — the controller reads only the four known enrichment parameters; the unit test sends an unknown one next to include_modules and asserts the service receives only the known option -->
+
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&unknown_param=true`
 - WHEN the request is processed
 - THEN the `unknown_param` MUST be silently ignored
