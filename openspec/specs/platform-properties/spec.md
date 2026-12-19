@@ -82,6 +82,7 @@ An administrator SHALL be able to choose, per outside system, the lifecycle stat
 The exchange settings SHALL show a Webhooks section that lists the webhooks on catalogue schemas with address, events and last delivery, and lets an administrator add, edit and remove one. A webhook SHALL fire on the chosen events (for example "Applicatie gewijzigd", "Contract gewijzigd", "Gebruik aangemaakt"). Provider: OpenRegister webhooks (delivery, retries, signing); stackiq lists and creates them for its own register and schemas only.
 
 #### Scenario: An administrator adds a webhook
+<!-- @e2e exclude covered by tests/vitest/catalogueWebhooks.spec.js 'shows an empty state with Add webhook, and adds one through OpenRegister' (vitest) — the form posts to OpenRegister's webhooks API filtered to the catalogue register and the module schema, then the list is read again and shows it; mutation-checked -->
 - GIVEN an administrator on the exchange settings
 - WHEN they add a webhook with an address and the event "Applicatie gewijzigd"
 - THEN the webhook is stored in OpenRegister for the module schema and appears in the list
@@ -92,6 +93,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 - THEN the address receives a message, and the list shows the status code and time of the last delivery
 
 #### Scenario: A webhook of another app stays out
+<!-- @e2e exclude covered by tests/vitest/catalogueWebhooks.spec.js "lists only the catalogue register's webhooks with address, events and last delivery" (vitest) — a webhook on another register and an unfiltered one are left out; mutation-checked -->
 - GIVEN OpenRegister holds a webhook on another app's register
 - WHEN the Webhooks section loads
 - THEN that webhook is not listed
