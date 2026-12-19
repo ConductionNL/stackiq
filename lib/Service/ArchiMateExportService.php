@@ -3254,61 +3254,13 @@ XML;
 			$elementRef = $node['_elementRef'] ?? $node['_attributes']['elementRef'] ?? null;
 
 			if ($elementRef !== null && isset($refCompApps[$elementRef]) === true) {
-				$apps = $refCompApps[$elementRef];
-				$parentW = (int)($node['_w'] ?? $node['_attributes']['w'] ?? 120);
-				$parentH = (int)($node['_h'] ?? $node['_attributes']['h'] ?? 80);
-				$parentIdentifier = $node['_identifier'] ?? $node['_attributes']['identifier'] ?? null;
-
-				// Calculate child node positions.
-				$childW = max($parentW - 20, 40);
-				$childH = 18;
-				$gap = 2;
-				$childX = 10;
-
-				// Ensure nested nodes array.
-				if (isset($node['node']) === false) {
-					$node['node'] = [];
-				} elseif ($this->isList(arr: $node['node']) === false) {
-					$node['node'] = [$node['node']];
-				}
-
-				$existingChildCount = count($node['node']);
-
-				foreach ($apps as $index => $app) {
-					$stackIndex = $existingChildCount + $index;
-					$childY = $parentH - 5 - (($stackIndex + 1) * ($childH + $gap));
-					if ($childY < 20) {
-						$childY = 20 + ($stackIndex * ($childH + $gap));
-					}
-
-					$childNodeId = 'id-swc-node-' . $app['appIdentifier'] . '-' . str_replace('id-', '', $elementRef);
-
-					$childNode = [
-						'_identifier' => $childNodeId,
-						'_elementRef' => $app['appIdentifier'],
-						'_xsi__type' => 'Element',
-						'_x' => (string)$childX,
-						'_y' => (string)max(20, $childY),
-						'_w' => (string)$childW,
-						'_h' => (string)$childH,
-						'style' => $this->applicationNodeStyle(kind: $app['kind'] ?? 'own'),
-					];
-
-					$node['node'][] = $childNode;
-
-					// Create connection for the relationship.
-					if (empty($parentIdentifier) === false) {
-						$connId = 'id-swc-conn-' . str_replace('id-swc-rel-', '', $app['relIdentifier']);
-						$newConnections[] = [
-							'_identifier' => $connId,
-							'_relationshipRef' => $app['relIdentifier'],
-							'_source' => $childNodeId,
-							'_target' => $parentIdentifier,
-							'_xsi__type' => 'Relationship',
-						];
-					}
-				}//end foreach
-			}//end if
+				$node = $this->injectApplicationNodes(
+					node: $node,
+					elementRef: $elementRef,
+					apps: $refCompApps[$elementRef],
+					newConnections: $newConnections
+				);
+			}
 
 			// Recurse into nested nodes.
 			if (isset($node['node']) === true && is_array($node['node']) === true) {
@@ -3329,6 +3281,71 @@ XML;
 
 		return $nodes;
 	}//end processNodesForInjection()
+
+	/**
+	 * Stack a child node for each application inside a reference component node, and record a connection to the parent for each.
+	 *
+	 * @param array $node The reference component node.
+	 * @param string $elementRef The element the node shows.
+	 * @param array $apps The applications to inject.
+	 * @param array $newConnections The connections to add, appended to.
+	 *
+	 * @return array The node with the injected children.
+	 */
+	private function injectApplicationNodes(array $node, string $elementRef, array $apps, array &$newConnections): array {
+		$parentW = (int)($node['_w'] ?? $node['_attributes']['w'] ?? 120);
+		$parentH = (int)($node['_h'] ?? $node['_attributes']['h'] ?? 80);
+		$parentIdentifier = $node['_identifier'] ?? $node['_attributes']['identifier'] ?? null;
+
+		// Child node geometry.
+		$childW = max($parentW - 20, 40);
+		$childH = 18;
+		$gap = 2;
+		$childX = 10;
+
+		// Ensure nested nodes array.
+		if (isset($node['node']) === false) {
+			$node['node'] = [];
+		} elseif ($this->isList(arr: $node['node']) === false) {
+			$node['node'] = [$node['node']];
+		}
+
+		$existingChildCount = count($node['node']);
+
+		foreach ($apps as $index => $app) {
+			$stackIndex = $existingChildCount + $index;
+			$childY = $parentH - 5 - (($stackIndex + 1) * ($childH + $gap));
+			if ($childY < 20) {
+				$childY = 20 + ($stackIndex * ($childH + $gap));
+			}
+
+			$childNodeId = 'id-swc-node-' . $app['appIdentifier'] . '-' . str_replace('id-', '', $elementRef);
+
+			$node['node'][] = [
+				'_identifier' => $childNodeId,
+				'_elementRef' => $app['appIdentifier'],
+				'_xsi__type' => 'Element',
+				'_x' => (string)$childX,
+				'_y' => (string)max(20, $childY),
+				'_w' => (string)$childW,
+				'_h' => (string)$childH,
+				'style' => $this->applicationNodeStyle(kind: $app['kind'] ?? 'own'),
+			];
+
+			// A connection for the relationship.
+			if (empty($parentIdentifier) === false) {
+				$newConnections[] = [
+					'_identifier' => 'id-swc-conn-' . str_replace('id-swc-rel-', '', $app['relIdentifier']),
+					'_relationshipRef' => $app['relIdentifier'],
+					'_source' => $childNodeId,
+					'_target' => $parentIdentifier,
+					'_xsi__type' => 'Relationship',
+				];
+			}
+		}
+
+		return $node;
+	}//end injectApplicationNodes()
 
 	/**
 	 * The style of a nested application node: own green, shared blue.

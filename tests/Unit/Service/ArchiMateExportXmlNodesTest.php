@@ -191,6 +191,47 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testParsingDuplicatesAreCleanedOutOfAnObject()
 
 	/**
+	 * Applications are stacked from the bottom of a reference component node, below the children it has, never above the top margin.
+	 *
+	 * @return void
+	 */
+	public function testApplicationsAreStackedInsideAReferenceComponentNode(): void {
+		$apps = [
+			['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-1', 'kind' => 'own'],
+			['appIdentifier' => 'id-a2', 'relIdentifier' => 'id-swc-rel-2', 'kind' => 'own'],
+		];
+		$connections = [];
+
+		$nodes = self::call(
+			'processNodesForInjection',
+			[
+				'nodes' => [
+					['_identifier' => 'id-big', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '80'],
+					['_identifier' => 'id-small', '_elementRef' => 'id-rc', '_w' => '50', '_h' => '40'],
+					['_identifier' => 'id-busy', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '80', 'node' => [['_identifier' => 'id-existing']]],
+				],
+				'refCompApps' => ['id-rc' => $apps],
+				'newConnections' => &$connections,
+			]
+		);
+
+		$geometry = static fn (array $node): array => array_map(
+			static fn (array $child): array => [$child['_x'], $child['_y'], $child['_w'], $child['_h']],
+			$node['node']
+		);
+
+		$this->assertSame([['10', '55', '80', '18'], ['10', '35', '80', '18']], $geometry($nodes[0]));
+		$this->assertSame([['10', '20', '40', '18'], ['10', '40', '40', '18']], $geometry($nodes[1]));
+		$this->assertSame('id-existing', $nodes[2]['node'][0]['_identifier']);
+		$busy = $nodes[2];
+		$busy['node'] = array_slice($busy['node'], 1);
+		$this->assertSame([['10', '35', '80', '18'], ['10', '60', '80', '18']], $geometry($busy));
+		$this->assertCount(6, $connections);
+		$this->assertSame('id-swc-conn-1', $connections[0]['_identifier']);
+		$this->assertSame('id-big', $connections[0]['_target']);
+	}//end testApplicationsAreStackedInsideAReferenceComponentNode()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void
