@@ -42,16 +42,25 @@ Sends the app's transactional notification emails — organisation registration 
 The mail settings SHALL let an administrator open a template, edit it, see the variables it may use, save it through `POST /api/email/templates/{templateName}`, and reset it to the default. Save SHALL report success only when the backend confirms it, and SHALL show the backend's error otherwise. The next mail of that kind SHALL use the saved template.
 
 #### Scenario: Saving an edited activation mail
+
+<!-- @e2e exclude covered by tests/vitest/emailTemplateSave.spec.js::'saves an edited template and says so only when the backend confirms it' and ::'opens each template with what the backend stores' (vitest) — the tests mount the mail section, save an edited activation template and assert the POST body and the success message, and assert a template opens with what the backend stores -->
+
 - GIVEN an administrator edits the activation template
 - WHEN they choose Save
 - THEN the template is stored, a success message shows, and reopening the template shows the edit
 
 #### Scenario: The backend refuses
+
+<!-- @e2e exclude covered by tests/vitest/emailTemplateSave.spec.js::'shows the backend refusal and no success for an empty template' (vitest) — the test answers the save with the backend's 400 and asserts the error 'Template content is required' and no success message -->
+
 - GIVEN the template content is empty
 - WHEN the administrator chooses Save
 - THEN the error "Template content is required" shows and no success message appears
 
 #### Scenario: Reset to default
+
+<!-- @e2e exclude covered by tests/vitest/emailTemplateSave.spec.js::'resets to the default, which a save then stores' (vitest) — the test resets the activation template, asserts the GET of its /default and that the following save posts the default text -->
+
 - GIVEN an edited template
 - WHEN the administrator chooses Reset to default and saves
 - THEN the default text from `GET /api/email/templates/{templateName}/default` is stored
@@ -61,6 +70,9 @@ The mail settings SHALL let an administrator open a template, edit it, see the v
 When the mail transport is `null` or not configured, the mail settings and the user and group settings SHALL show a warning that registration and activation mails are not sent until a transport is set, with a link to the transport settings.
 
 #### Scenario: A fresh install
+
+<!-- @e2e exclude covered by tests/vitest/emailTransportWarning.spec.js::'shows in the mail settings when the transport is null, and links to the transport' (vitest) — the test mounts the mail settings with the default null transport and asserts the warning that no mail is sent -->
+
 - GIVEN the transport is the default `null`
 - WHEN an administrator opens the mail settings
 - THEN a warning says no mail is sent until a transport is configured
