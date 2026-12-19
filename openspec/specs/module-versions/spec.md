@@ -16,11 +16,13 @@ stackiq SHALL record each released version of an application as a module version
 - THEN the Module versions page lists 1.5.0 for OpenRegister with that date
 
 #### Scenario: Planned releases
+<!-- @e2e exclude covered by tests/vitest/moduleVersionPages.spec.js::offers planned releases as a quick filter on a status the schema knows (vitest) — the quick filter is {status: in development} and the schema enum holds that status; the test goes red on any other filter -->
 - GIVEN a version with status "in development"
 - WHEN a user picks the quick filter "Planned releases"
 - THEN only versions in development are listed
 
 #### Scenario: A version opens on its own page
+<!-- @e2e exclude covered by tests/vitest/moduleVersionPages.spec.js::opens a version on a detail page with its data, application and usages, compliance claims and release files (vitest) — the detail page places the data, related, compliance and files widgets; the test goes red when one is missing -->
 - GIVEN version 1.4.2 of OpenRegister
 - WHEN a user opens it from the list
 - THEN its detail page shows the version data, the application and its usages, the compliance claims and the release files

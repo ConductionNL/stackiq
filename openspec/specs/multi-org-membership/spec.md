@@ -153,6 +153,7 @@ calling OpenRegister's `OrganisationService` (`setActiveOrganisation`,
 parallel membership store for the same relationship.
 
 #### Scenario: A granted user's membership is visible through OpenRegister's own membership query
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — a grant is one joinOrganisation call on OpenRegister's OrganisationService, which holds the membership that getUserOrganisations reads; the controller keeps no record of its own, and the test goes red when the call is missing -->
 - GIVEN a beheerder of organisation A grants a second user access to organisation A
 - WHEN OpenRegister's own `getUserOrganisations` is evaluated for that second user
 - THEN organisation A MUST be included in the result
