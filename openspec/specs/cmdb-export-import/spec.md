@@ -372,6 +372,8 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 
 #### Scenario: Rows with the same manufacturer share one organisation
 
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorIsOneSupplier (phpunit) — the import is a service run over an export file with a faked object store; the test imports Fabfrikant in three spellings and asserts one Supplier and the same provider on all three modules, and goes red when names are not normalised -->
+
 - **GIVEN** three rows whose "Vendor" is `Fabfrikant`, `Fabfrikant ` and `FABFRIKANT`
 - **WHEN** they are imported
 - **THEN** exactly one organisation `Fabfrikant` of type `Supplier` SHALL exist
@@ -394,6 +396,8 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 - **AND** the module with APPID `1234` SHALL have `provider` = the existing organisation's uuid
 
 #### Scenario: A municipality that builds its own applications stays one organisation
+
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorNamedAsTheMunicipalityIsTheMunicipality (phpunit) — the import is a service run over an export file with a faked object store; the test asserts the modules point at the municipality and no organisation is created, and goes red when names are not normalised -->
 
 - **GIVEN** the municipality `Gemeente Voorbeeldstad` and rows whose "Vendor" is `Gemeente Voorbeeldstad`
 - **WHEN** they are imported
