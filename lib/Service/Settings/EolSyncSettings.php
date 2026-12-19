@@ -148,16 +148,10 @@ class EolSyncSettings {
 			$current['enabled'] = ($data['enabled'] === true || $data['enabled'] === 'true');
 		}
 
-		if (array_key_exists('register', $data) === true && trim((string)$data['register']) !== '') {
-			$current['register'] = trim((string)$data['register']);
-		}
-
-		if (array_key_exists('productSchema', $data) === true && trim((string)$data['productSchema']) !== '') {
-			$current['productSchema'] = trim((string)$data['productSchema']);
-		}
-
-		if (array_key_exists('cycleSchema', $data) === true && trim((string)$data['cycleSchema']) !== '') {
-			$current['cycleSchema'] = trim((string)$data['cycleSchema']);
+		foreach (['register', 'productSchema', 'cycleSchema'] as $key) {
+			if (array_key_exists($key, $data) === true && trim((string)$data[$key]) !== '') {
+				$current[$key] = trim((string)$data[$key]);
+			}
 		}
 
 		if (array_key_exists('intervalSeconds', $data) === true && (int)$data['intervalSeconds'] > 0) {
