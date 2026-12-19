@@ -24,6 +24,8 @@ provisions.
 
 #### Scenario: Register and schema names are configurable, not hardcoded
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncConfigurableNamesTest.php::testASavedNameTakesEffectOnTheNextRun (phpunit), tests/Unit/Service/Settings/EolSyncSettingsTest.php::testDefaultsMatchEndoflifeDateSourceProvisioning (phpunit) and tests/vitest/eolSyncSettingsFields.spec.js (vitest) — the panel fields are editable and pre-filled from the defaults, and a saved name is read by the very next sync run; no page of its own beyond the settings panel the vitest mounts -->
+
 - **WHEN** an admin opens the EOL sync settings panel
 - **THEN** the register slug and the `eol_product`/`eol_cycle` schema slugs are
   editable fields, pre-filled with the defaults matching the Integriq
