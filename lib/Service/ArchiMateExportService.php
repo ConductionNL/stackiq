@@ -1156,129 +1156,39 @@ XML;
 			]
 		);
 
-		// Create base XML structure with model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $objects);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
 		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
 
-		// Add model name and properties if available.
 		if (empty($modelMetadata) === false) {
 			$this->addModelMetadataToXml(xml: $xml, modelMetadata: $modelMetadata);
 		}
 
-		// Step 1: Organize objects by section in single pass.
-		$objectsBySection = [];
-		$unmatchedCount = 0;
+		$objectsBySection = $this->groupObjectsBySection(baseObjects: $objects);
 
-		foreach ($objects as $object) {
-			// Serialize object if needed.
-			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-				$object = $object->jsonSerialize();
-			}
-
-			$sectionName = $object['section'] ?? null;
-
-			if (empty($sectionName) === false) {
-				if (isset($objectsBySection[$sectionName]) === false) {
-					$objectsBySection[$sectionName] = [];
-				}
-
-				$objectsBySection[$sectionName][] = $object;
-			} else {
-				$unmatchedCount++;
+		// The stored (singular) section of each XML section, in the order the sections are written.
+		$storedSections = [
+			'elements' => 'element',
+			'relationships' => 'relationship',
+			'organizations' => 'organization',
+			'property_definitions' => 'property_definition',
+			'views' => 'view',
+		];
+		$sectionCounts = [];
+		foreach ($storedSections as $sectionName => $storedName) {
+			$sectionObjects = ($objectsBySection[$storedName] ?? []);
+			if (empty($sectionObjects) === false) {
+				$sectionCounts[$sectionName] = count($sectionObjects);
+				$this->writeSection(xml: $xml, sectionName: $sectionName, sectionObjects: $sectionObjects, propDefMap: $propDefMap);
 			}
 		}
 
-		// Step 2: Generate XML sections directly.
-		$validSections = ['elements', 'relationships', 'organizations', 'property_definitions', 'views'];
-		$sectionCounts = [];
-
-		// Map singular section names to plural for XML generation.
-		$sectionMapping = [
-			'element' => 'elements',
-			'relationship' => 'relationships',
-			'view' => 'views',
-			'organization' => 'organizations',
-			'property_definition' => 'property_definitions',
-		];
-
-		foreach ($validSections as $sectionName) {
-			// Check both singular and plural section names.
-			$sectionObjects = [];
-			foreach ($objectsBySection as $dbSection => $objects) {
-				if (isset($sectionMapping[$dbSection]) === true && $sectionMapping[$dbSection] === $sectionName) {
-					$sectionObjects = array_merge($sectionObjects, $objects);
-				}
-			}
-
-			if (empty($sectionObjects) === false) {
-				$sectionCounts[$sectionName] = count($sectionObjects);
-
-				// Organizations are stored as a single tree object with the full hierarchy.
-				// in the xml field. Write items directly as children of <organizations>.
-				if ($sectionName === 'organizations') {
-					$orgFolder = $this->createSectionFolder(xml: $xml, sectionName: $sectionName);
-					foreach ($sectionObjects as $object) {
-						if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-							$object = $object->jsonSerialize();
-						}
-
-						$xmlField = $object['xml'] ?? [];
-						// The xml field contains the raw organizations data with 'item' array.
-						if (isset($xmlField['item']) === true) {
-							$items = $xmlField['item'];
-							// Ensure items is a list (could be single assoc array for one top-level folder).
-							if (isset($items[0]) === false) {
-								$items = [$items];
-							}
-
-							foreach ($items as $itemData) {
-								if (is_array($itemData) === true) {
-									$itemNode = $orgFolder->addChild('item');
-									$this->addOrganizationItemToXml(itemNode: $itemNode, itemData: $itemData);
-								}
-							}
-						}
-					}//end foreach
-
-					$this->logger->debug(
-						"Generated XML section: {$sectionName} (tree mode)",
-						[
-							'object_count' => count($sectionObjects),
-						]
-					);
-					continue;
-				}//end if
-
-				// Create section folder.
-				$sectionFolder = $this->createSectionFolder(xml: $xml, sectionName: $sectionName);
-
-				// Add all objects in this section.
-				foreach ($sectionObjects as $object) {
-					$this->addObjectDirectlyToXmlWithProperties(
-						folder: $sectionFolder,
-						object: $object,
-						sectionName: $sectionName,
-						propertyDefinitionMap: $propDefMap
-					);
-				}
-
-				$this->logger->debug(
-					"Generated XML section: {$sectionName}",
-					[
-						'object_count' => count($sectionObjects),
-					]
-				);
-			}//end if
-		}//end foreach
-
-		// Debug logging.
 		$this->logger->info(
 			'Section-based XML generation completed',
 			[
 				'sections_found' => array_keys($objectsBySection),
 				'section_counts' => $sectionCounts,
-				'unmatched_objects' => $unmatchedCount,
+				'unmatched_objects' => count($objects) - array_sum(array_map('count', $objectsBySection)),
 				'total_objects_processed' => count($objects),
 				'sections_with_data' => array_keys($sectionCounts),
 			]
@@ -1286,6 +1196,38 @@ XML;
 
 		return $this->formatXmlOutput(xmlString: $xml->asXML());
 	}//end generateXmlFromObjects()
+
+	/**
+	 * Write one section: the organisations as the tree their object holds, every other section object by object.
+	 *
+	 * @param \SimpleXMLElement $xml The model.
+	 * @param string $sectionName The XML section name.
+	 * @param array $sectionObjects The section's objects.
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return void
+	 */
+	private function writeSection(\SimpleXMLElement $xml, string $sectionName, array $sectionObjects, array $propDefMap): void {
+		$folder = $this->createSectionFolder(xml: $xml, sectionName: $sectionName);
+
+		// Organisations are one tree object with the whole hierarchy in its xml field.
+		if ($sectionName === 'organizations') {
+			$this->addOrganizationTree(orgsFolder: $folder, objects: $sectionObjects);
+			$this->logger->debug("Generated XML section: {$sectionName} (tree mode)", ['object_count' => count($sectionObjects)]);
+			return;
+		}
+
+		foreach ($sectionObjects as $object) {
+			$this->addObjectDirectlyToXmlWithProperties(
+				folder: $folder,
+				object: $object,
+				sectionName: $sectionName,
+				propertyDefinitionMap: $propDefMap
+			);
+		}
+
+		$this->logger->debug("Generated XML section: {$sectionName}", ['object_count' => count($sectionObjects)]);
+	}//end writeSection()
 
 	/**
 	 * Create section element in XML (matching original ArchiMate structure).
