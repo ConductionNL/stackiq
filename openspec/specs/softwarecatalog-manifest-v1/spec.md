@@ -107,6 +107,9 @@ schema. Validation MUST be runnable from the repo with `node
 tests/validate-manifest.js`.
 
 #### Scenario: Validator script exits 0
+
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'the validator script exits 0 and reports zero errors' (vitest) — a build-time check, not a page; the test runs node tests/validate-manifest.js and asserts exit status 0 and the zero-errors line -->
+
 - GIVEN the migrated `src/manifest.json`
 - AND the schema bundle from
   `node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest.schema.json`
@@ -126,11 +129,17 @@ property `_Ctor`, object is not extensible") against frozen module
 exports.
 
 #### Scenario: defaultPageTypes is shallow-cloned at bootstrap
+
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'passes a shallow clone of defaultPageTypes as pageTypes' (vitest) — the scenario reads the bootstrap code; the test asserts the spread clone in src/main.js and that the clone is what reaches the pageTypes prop -->
+
 - GIVEN `src/main.js`
 - WHEN reading the bootstrap code
 - THEN it MUST include a shallow clone of `defaultPageTypes` (e.g. `{ ...defaultPageTypes }`) before passing to `App.vue`'s `pageTypes` prop
 
 #### Scenario: customComponents is shallow-cloned at bootstrap
+
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'passes a shallow clone of customComponents as customComponents' (vitest) — the scenario reads the bootstrap code; the test asserts the spread clone in src/main.js and that the clone is what reaches the customComponents prop -->
+
 - GIVEN `src/main.js`
 - WHEN reading the bootstrap code
 - THEN it MUST include a shallow clone of `customComponents` (e.g. `{ ...customComponents }`) before passing to `App.vue`'s `customComponents` prop
@@ -159,6 +168,9 @@ while the package's `exports` field only declares the `import`
 condition.
 
 #### Scenario: webpack alias exists
+
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'aliases @nextcloud/axios$ to the CJS entry' (vitest) — the test loads webpack.config.js and asserts the resolved alias path -->
+
 - GIVEN `stackiq/webpack.config.js`
 - WHEN reading the resolved webpack config
 - THEN `webpackConfig.resolve.alias['@nextcloud/axios$']` MUST equal `path.resolve(__dirname, 'node_modules/@nextcloud/axios/dist/index.js')`
