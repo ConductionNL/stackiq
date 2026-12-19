@@ -2732,22 +2732,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				];
 			}
 
-			// If force import is requested or auto-config not completed, reset auto-configuration flag.
-			if ($forceImport === true || $versionInfo['autoConfigCompleted'] === false) {
-				$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
-				if ($forceImport === true) {
-					$reasonValue = 'force_import_requested';
-				} else {
-					$reasonValue = 'auto_config_not_completed';
-				}
-
-				$this->logger->info(
-					'SettingsService: Reset auto-configuration flag',
-					[
-						'reason' => $reasonValue,
-					]
-				);
-			}
+			$this->resetAutoConfigFlag(forceImport: $forceImport, versionInfo: $versionInfo);
 
 			// Perform the import.
 			$this->logger->info('SettingsService: Starting settings import');
@@ -2759,33 +2744,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// Auto-configure after successful import.
-			$autoConfigResult = null;
-			try {
-				$this->logger->info('SettingsService: Starting auto-configuration after import');
-				$autoConfigResult = $this->autoConfigureAfterImport();
-				if (empty($autoConfigResult) === false) {
-					$this->logger->info('SettingsService: Updating settings with auto-configuration result');
-					$this->updateSettings(data: $autoConfigResult);
-					$this->logger->info(
-						'SettingsService: Auto-configuration completed after import',
-						[
-							'configuration' => array_keys($autoConfigResult),
-						]
-					);
-				} else {
-					$this->logger->info('SettingsService: Auto-configuration yielded no results');
-				}
-			} catch (\Exception $e) {
-				$this->logger->warning(
-					'SettingsService: Auto-configuration failed after import',
-					[
-						'exception_message' => $e->getMessage(),
-						'exception' => $e,
-					]
-				);
-				// Don't fail the entire import if auto-configuration fails.
-			}//end try
+			$autoConfigResult = $this->autoConfigureAfterManualImport();
 
 			// Wait a moment for any async operations to complete.
 			usleep(100000);
@@ -2828,6 +2787,69 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end manualImport()
+
+	/**
+	 * Resets the auto-configuration flag when the import is forced or auto-configuration never completed.
+	 *
+	 * @param bool  $forceImport Whether the import is forced.
+	 * @param array $versionInfo The version info read before the import.
+	 *
+	 * @return void
+	 */
+	private function resetAutoConfigFlag(bool $forceImport, array $versionInfo): void {
+		// If force import is requested or auto-config not completed, reset auto-configuration flag.
+		if ($forceImport === true || $versionInfo['autoConfigCompleted'] === false) {
+			$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
+			if ($forceImport === true) {
+				$reasonValue = 'force_import_requested';
+			} else {
+				$reasonValue = 'auto_config_not_completed';
+			}
+
+			$this->logger->info(
+				'SettingsService: Reset auto-configuration flag',
+				[
+					'reason' => $reasonValue,
+				]
+			);
+		}
+	}//end resetAutoConfigFlag()
+
+	/**
+	 * Auto-configures after a manual import; a failure is logged and never fails the import.
+	 *
+	 * @return array|null The configuration that was stored, or null when there was none.
+	 */
+	private function autoConfigureAfterManualImport(): ?array {
+		$autoConfigResult = null;
+		try {
+			$this->logger->info('SettingsService: Starting auto-configuration after import');
+			$autoConfigResult = $this->autoConfigureAfterImport();
+			if (empty($autoConfigResult) === false) {
+				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
+				$this->updateSettings(data: $autoConfigResult);
+				$this->logger->info(
+					'SettingsService: Auto-configuration completed after import',
+					[
+						'configuration' => array_keys($autoConfigResult),
+					]
+				);
+			} else {
+				$this->logger->info('SettingsService: Auto-configuration yielded no results');
+			}
+		} catch (\Exception $e) {
+			$this->logger->warning(
+				'SettingsService: Auto-configuration failed after import',
+				[
+					'exception_message' => $e->getMessage(),
+					'exception' => $e,
+				]
+			);
+			// Don't fail the entire import if auto-configuration fails.
+		}//end try
+
+		return $autoConfigResult;
+	}//end autoConfigureAfterManualImport()
 
 	/**
 	 * Perform consolidated auto-configuration with clean separation of concerns
