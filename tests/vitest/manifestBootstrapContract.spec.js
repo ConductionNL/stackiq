@@ -69,4 +69,12 @@ describe('manifest bootstrap contract', () => {
 			path.resolve(root, 'node_modules/@nextcloud/axios/dist/index.js'),
 		)
 	})
+
+	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#manifest-declares-or-dependency
+	it('declares openregister as a manifest dependency', () => {
+		const manifest = JSON.parse(
+			fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'),
+		)
+		expect(manifest.dependencies).toContain('openregister')
+	})
 })

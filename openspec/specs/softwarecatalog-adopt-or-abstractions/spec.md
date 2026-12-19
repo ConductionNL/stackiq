@@ -48,6 +48,8 @@ The manifest MUST set:
 
 #### Scenario: Manifest declares OR dependency
 
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'declares openregister as a manifest dependency' (vitest) — a property of src/manifest.json; the test reads it and asserts openregister among the dependencies (the CnDependencyMissing render is marked future in the scenario) -->
+
 - GIVEN `src/manifest.json`
 - WHEN reading `manifest.dependencies`
 - THEN it MUST contain `"openregister"`
@@ -217,6 +219,8 @@ Stackiq write paths MUST stamp `X-OpenRegister-Organisation` when a tenant is ac
 
 #### Scenario: Header stamping on write
 
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'stamps X-OpenRegister-Organisation when organisation is set' (vitest) — the header is built before the request leaves the page; the test passes tenant-b-uuid as the active organisation and asserts the header carries it (the server-side validation is OpenRegister's) -->
+
 - GIVEN `useTenantContext().activeOrganisationUuid` is
   `tenant-b-uuid`
 - WHEN a user PATCHes an application
@@ -226,6 +230,8 @@ Stackiq write paths MUST stamp `X-OpenRegister-Organisation` when a tenant is ac
   header against the session and reject on mismatch
 
 #### Scenario: No header when no tenant active
+
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'does NOT stamp the organisation header when organisation is null' (vitest) — the test builds the write headers without an active tenant and asserts the header is absent, leaving OpenRegister to stamp from the session -->
 
 - GIVEN `useTenantContext().activeOrganisationUuid` is null
 - WHEN a user PATCHes an application
