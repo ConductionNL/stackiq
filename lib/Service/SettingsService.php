@@ -4346,102 +4346,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// 3. BULK FETCH: Get existing organisaties in one query.
-			$existingOrganisaties = $objectService->searchObjectsPaginated(
-				query: [
-					'@self' => [
-						'register' => $voorzieningenConfig['register'],
-						'schema' => $voorzieningenConfig['organisatie_schema'],
-					],
-					'_limit' => 10000,
-					// Get all existing.
-				],
-				_rbac: false,
-				_multitenancy: false
+			$existingUuids = $this->existingOrganisationUuids(
+				objectService: $objectService,
+				voorzieningenConfig: $voorzieningenConfig,
+				totalOrganisations: count($allOrganisations)
 			);
 
-			$this->logger->info(
-				'Retrieved existing organisaties from voorzieningen register',
-				[
-					'existing_count' => count($existingOrganisaties['results'] ?? []),
-				]
-			);
-
-			// 4. MEMORY-EFFICIENT: Build lookup set for existing UUIDs.
-			// Now we can compare by UUID since we force UUIDs to match OpenRegister organisation UUIDs.
-			$existingUuids = array_flip(
-				array_map(
-					function ($org) {
-						if ($org instanceof \OCA\OpenRegister\Db\ObjectEntity) {
-							return $org->getUuid() ?? '';
-						}
-
-						return $org['@self']['id'] ?? '';
-					},
-					$existingOrganisaties['results'] ?? []
-				)
-			);
-
-			$this->logger->debug(
-				'Deduplication analysis',
-				[
-					'existing_uuids_count' => count($existingUuids),
-					'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-					'total_openregister_orgs' => count($allOrganisations),
-				]
-			);
-
-			// 5. BATCH PREPARATION: Filter and prepare objects for bulk creation.
-			$organisationsToCreate = [];
-			$skippedCount = 0;
-			foreach ($allOrganisations as $organisation) {
-				$orgUuid = $organisation->getUuid();
-
-				// DEBUG: Log first few comparisons.
-				if (count($organisationsToCreate) < 3) {
-					$this->logger->debug(
-						'UUID comparison debug',
-						[
-							'openregister_uuid' => $orgUuid,
-							'exists_in_voorzieningen' => isset($existingUuids[$orgUuid]) === true,
-							'organisation_name' => $organisation->getName(),
-						]
-					);
-				}
-
-				// Skip if already exists (compare by UUID now that we force UUIDs).
-				if (isset($existingUuids[$orgUuid]) === true) {
-					$skippedCount++;
-					continue;
-				}
-
-				// Prepare organisatie data with forced UUID.
-				$statusValue = 'Inactief';
-				if ($organisation->getActive() === true) {
-					$statusValue = 'Active';
-				}
-
-				$organisationsToCreate[] = [
-					'id' => $orgUuid,
-					// Force the UUID to match OpenRegister organisation UUID.
-					'@self' => [
-						'id' => $orgUuid,
-						// Also set in @self section for consistency.
-						'uuid' => $orgUuid,
-					],
-					'name' => $organisation->getName(),
-					'description' => $organisation->getDescription() ?? '',
-					'type' => $this->determineOrganisationType(organisation: $organisation),
-					'status' => $statusValue,
-					'website' => '',
-					'e-mailadres' => null,
-					'telefoonnummer' => null,
-					'oin' => '',
-					'cbs' => '',
-					'participants' => [],
-					'contactpersonen' => [],
-				];
-			}//end foreach
+			$prepared = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
+			$organisationsToCreate = $prepared['create'];
+			$skippedCount = $prepared['skipped'];
 
 			$results = [
 				'total_organisations' => count($allOrganisations),
@@ -4474,100 +4387,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				return ['success' => true, 'results' => $results];
 			}
 
-			// 6. ULTRA-FAST BULK PROCESSING: Process in optimized batches.
-			$objectService->setRegister($voorzieningenConfig['register']);
-			$objectService->setSchema($voorzieningenConfig['organisatie_schema']);
+			$results = $this->saveOrganisationBatches(
+				objectService: $objectService,
+				voorzieningenConfig: $voorzieningenConfig,
+				organisations: $organisationsToCreate,
+				batchSize: $batchSize,
+				results: $results
+			);
 
-			$batches = array_chunk($organisationsToCreate, $batchSize);
-
-			foreach ($batches as $batchIndex => $batch) {
-				$batchStartTime = microtime(true);
-
-				try {
-					$this->logger->debug(
-						'Processing batch',
-						[
-							'batch' => $batchIndex + 1,
-							'total_batches' => count($batches),
-							'objects_in_batch' => count($batch),
-						]
-					);
-
-					// BULK OPERATION: Create entire batch in single operation.
-					$bulkResult = $objectService->saveObjects(
-						objects: $batch,
-						options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
-								register: $voorzieningenConfig['register'],
-								schema: $voorzieningenConfig['organisatie_schema']
-							)),
-						_rbac: false,
-						_multitenancy: false
-					);
-
-					$batchTime = microtime(true) - $batchStartTime;
-					$objectsPerSecond = count($batch) / $batchTime;
-
-					$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
-					$results['failed_count'] += $bulkResult['statistics']['errors'] ?? 0;
-					$results['batches_processed']++;
-
-					$results['performance'][] = [
-						'batch' => $batchIndex + 1,
-						'objects' => count($batch),
-						'time_seconds' => round($batchTime, 3),
-						'objects_per_second' => round($objectsPerSecond, 0),
-					];
-
-					$this->logger->info(
-						'Bulk organisation sync batch completed',
-						[
-							'batch' => $batchIndex + 1,
-							'total_batches' => count($batches),
-							'objects_in_batch' => count($batch),
-							'objects_per_second' => round($objectsPerSecond, 0),
-						]
-					);
-				} catch (\Exception $e) {
-					$results['failed_count'] += count($batch);
-					$this->logger->error(
-						'Bulk organisation sync batch failed',
-						[
-							'batch' => $batchIndex + 1,
-							'error' => $e->getMessage(),
-							'objects_in_batch' => count($batch),
-						]
-					);
-				}//end try
-			}//end foreach
-
-			$totalTime = microtime(true) - $startTime;
-			$overallPerformance = 0;
-			if ($results['created_count'] > 0) {
-				$overallPerformance = (int)round($results['created_count'] / max($totalTime, 0.001));
-			}
-
-			$estimatedImprovementValue = 'baseline';
-			if ($overallPerformance > 10) {
-				$estimatedImprovementValue = 'high';
-			}
-
-			$createdCount = $results['created_count'];
-			$existingCount = $results['existing_count'];
-			$failedCount = $results['failed_count'];
-			$syncMessage = "Sync completed: {$createdCount} created, {$existingCount} existing, {$failedCount} failed";
-
-			return [
-				'success' => true,
-				'message' => $syncMessage,
-				'results' => array_merge(
-					$results,
-					[
-						'total_time_seconds' => round($totalTime, 3),
-						'overall_objects_per_second' => round($overallPerformance, 0),
-						'estimated_improvement' => $estimatedImprovementValue,
-					]
-				),
-			];
+			return $this->syncCompletedResponse(results: $results, startTime: $startTime);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Organisation sync failed',
@@ -4583,6 +4411,256 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end syncOrganisationsToVoorzieningenOptimized()
+
+	/**
+	 * The UUIDs of the organisaties already in the voorzieningen register, as a lookup set.
+	 *
+	 * @param object $objectService       The OpenRegister object service.
+	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
+	 * @param int    $totalOrganisations  The number of OpenRegister organisations, for the log.
+	 *
+	 * @return array<string, int> The UUIDs as keys.
+	 */
+	private function existingOrganisationUuids(
+		object $objectService,
+		array $voorzieningenConfig,
+		int $totalOrganisations
+	): array {
+		// 3. BULK FETCH: Get existing organisaties in one query.
+		$existingOrganisaties = $objectService->searchObjectsPaginated(
+			query: [
+				'@self' => [
+					'register' => $voorzieningenConfig['register'],
+					'schema' => $voorzieningenConfig['organisatie_schema'],
+				],
+				'_limit' => 10000,
+				// Get all existing.
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$this->logger->info(
+			'Retrieved existing organisaties from voorzieningen register',
+			[
+				'existing_count' => count($existingOrganisaties['results'] ?? []),
+			]
+		);
+
+		// 4. MEMORY-EFFICIENT: Build lookup set for existing UUIDs.
+		// Now we can compare by UUID since we force UUIDs to match OpenRegister organisation UUIDs.
+		$existingUuids = array_flip(
+			array_map(
+				function ($org) {
+					if ($org instanceof \OCA\OpenRegister\Db\ObjectEntity) {
+						return $org->getUuid() ?? '';
+					}
+
+					return $org['@self']['id'] ?? '';
+				},
+				$existingOrganisaties['results'] ?? []
+			)
+		);
+
+		$this->logger->debug(
+			'Deduplication analysis',
+			[
+				'existing_uuids_count' => count($existingUuids),
+				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
+				'total_openregister_orgs' => $totalOrganisations,
+			]
+		);
+
+		return $existingUuids;
+	}//end existingOrganisationUuids()
+
+	/**
+	 * The organisation objects still to create, and how many were skipped because they already exist.
+	 *
+	 * @param array $allOrganisations The OpenRegister organisations.
+	 * @param array $existingUuids    The UUIDs already in the voorzieningen register, as keys.
+	 *
+	 * @return array{create: array, skipped: int} The objects to create and the skipped count.
+	 */
+	private function organisationsToCreate(array $allOrganisations, array $existingUuids): array {
+		$organisationsToCreate = [];
+		$skippedCount = 0;
+		foreach ($allOrganisations as $organisation) {
+			$orgUuid = $organisation->getUuid();
+
+			// DEBUG: Log first few comparisons.
+			if (count($organisationsToCreate) < 3) {
+				$this->logger->debug(
+					'UUID comparison debug',
+					[
+						'openregister_uuid' => $orgUuid,
+						'exists_in_voorzieningen' => isset($existingUuids[$orgUuid]) === true,
+						'organisation_name' => $organisation->getName(),
+					]
+				);
+			}
+
+			// Skip if already exists (compare by UUID now that we force UUIDs).
+			if (isset($existingUuids[$orgUuid]) === true) {
+				$skippedCount++;
+				continue;
+			}
+
+			// Prepare organisatie data with forced UUID.
+			$statusValue = 'Inactief';
+			if ($organisation->getActive() === true) {
+				$statusValue = 'Active';
+			}
+
+			$organisationsToCreate[] = [
+				'id' => $orgUuid,
+				// Force the UUID to match OpenRegister organisation UUID.
+				'@self' => [
+					'id' => $orgUuid,
+					// Also set in @self section for consistency.
+					'uuid' => $orgUuid,
+				],
+				'name' => $organisation->getName(),
+				'description' => $organisation->getDescription() ?? '',
+				'type' => $this->determineOrganisationType(organisation: $organisation),
+				'status' => $statusValue,
+				'website' => '',
+				'e-mailadres' => null,
+				'telefoonnummer' => null,
+				'oin' => '',
+				'cbs' => '',
+				'participants' => [],
+				'contactpersonen' => [],
+			];
+		}//end foreach
+
+		return ['create' => $organisationsToCreate, 'skipped' => $skippedCount];
+	}//end organisationsToCreate()
+
+	/**
+	 * Saves the organisation objects in batches and adds the counts and the timing per batch to the results.
+	 *
+	 * @param object $objectService       The OpenRegister object service.
+	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
+	 * @param array  $organisations       The objects to create.
+	 * @param int    $batchSize           The objects per batch.
+	 * @param array  $results             The results so far.
+	 *
+	 * @return array The results with the batch figures added.
+	 */
+	private function saveOrganisationBatches(
+		object $objectService,
+		array $voorzieningenConfig,
+		array $organisations,
+		int $batchSize,
+		array $results
+	): array {
+		$objectService->setRegister($voorzieningenConfig['register']);
+		$objectService->setSchema($voorzieningenConfig['organisatie_schema']);
+
+		$batches = array_chunk($organisations, $batchSize);
+
+		foreach ($batches as $batchIndex => $batch) {
+			$batchStartTime = microtime(true);
+
+			try {
+				$this->logger->debug(
+					'Processing batch',
+					[
+						'batch' => $batchIndex + 1,
+						'total_batches' => count($batches),
+						'objects_in_batch' => count($batch),
+					]
+				);
+
+				// BULK OPERATION: Create entire batch in single operation.
+				$bulkResult = $objectService->saveObjects(
+					objects: $batch,
+					options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
+							register: $voorzieningenConfig['register'],
+							schema: $voorzieningenConfig['organisatie_schema']
+						)),
+					_rbac: false,
+					_multitenancy: false
+				);
+
+				$batchTime = microtime(true) - $batchStartTime;
+				$objectsPerSecond = count($batch) / $batchTime;
+
+				$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
+				$results['failed_count'] += $bulkResult['statistics']['errors'] ?? 0;
+				$results['batches_processed']++;
+
+				$results['performance'][] = [
+					'batch' => $batchIndex + 1,
+					'objects' => count($batch),
+					'time_seconds' => round($batchTime, 3),
+					'objects_per_second' => round($objectsPerSecond, 0),
+				];
+
+				$this->logger->info(
+					'Bulk organisation sync batch completed',
+					[
+						'batch' => $batchIndex + 1,
+						'total_batches' => count($batches),
+						'objects_in_batch' => count($batch),
+						'objects_per_second' => round($objectsPerSecond, 0),
+					]
+				);
+			} catch (\Exception $e) {
+				$results['failed_count'] += count($batch);
+				$this->logger->error(
+					'Bulk organisation sync batch failed',
+					[
+						'batch' => $batchIndex + 1,
+						'error' => $e->getMessage(),
+						'objects_in_batch' => count($batch),
+					]
+				);
+			}//end try
+		}//end foreach
+
+		return $results;
+	}//end saveOrganisationBatches()
+
+	/**
+	 * The response of a finished organisation sync: the message, the totals and the speed.
+	 *
+	 * @param array $results   The results with the batch figures.
+	 * @param float $startTime When the sync started.
+	 *
+	 * @return array The response.
+	 */
+	private function syncCompletedResponse(array $results, float $startTime): array {
+		$totalTime = microtime(true) - $startTime;
+		$overallPerformance = 0;
+		if ($results['created_count'] > 0) {
+			$overallPerformance = (int)round($results['created_count'] / max($totalTime, 0.001));
+		}
+
+		$estimatedImprovementValue = 'baseline';
+		if ($overallPerformance > 10) {
+			$estimatedImprovementValue = 'high';
+		}
+
+		$createdCount = $results['created_count'];
+		$existingCount = $results['existing_count'];
+		$failedCount = $results['failed_count'];
+		$syncMessage = "Sync completed: {$createdCount} created, {$existingCount} existing, {$failedCount} failed";
+
+		return [
+			'success' => true,
+			'message' => $syncMessage,
+			'results' => array_merge(
+				$results,
+				[
+					'total_time_seconds' => round($totalTime, 3),
+					'overall_objects_per_second' => round($overallPerformance, 0),
+					'estimated_improvement' => $estimatedImprovementValue,
+				]
+			),
+		];
+	}//end syncCompletedResponse()
 
 	/**
 	 * Determine organisation type based on organisation properties
