@@ -163,6 +163,74 @@ test('a report runs with its fields in order and only BBN2 rows', async ({
 	}
 })
 
+// @e2e catalogue-exports-and-reports::an-information-manager-builds-a-supplier-overview-report
+// @e2e catalogue-exports-and-reports::a-filter-narrows-the-report
+test('a report built in the dialog runs with its columns in order and its filter applied', async ({
+	page,
+}) => {
+	const name = `${RUN_ID} Applications per supplier`
+	await page.goto(`${APP_BASE}/reports/custom`)
+	await dismissSupportDialog(page)
+	await dismissWalkthrough(page)
+	await page
+		.getByTestId('custom-reports-schema')
+		.locator('input')
+		.fill('Applications')
+	await page.keyboard.press('Enter')
+	await page.getByTestId('custom-reports-new').click()
+
+	const dialog = page.getByRole('dialog', { name: /New report over/ })
+	await expect(dialog).toBeVisible({ timeout: 15_000 })
+	const fields = dialog.getByRole('combobox', {
+		name: /Fields, in the order of the columns/,
+	})
+	for (const label of ['Name', 'Supplier', 'License type']) {
+		await fields.fill(label)
+		await page.keyboard.press('Enter')
+	}
+	// Close the open option list, which covers the rest of the form.
+	await fields.press('Escape')
+	await expect(dialog).toBeVisible()
+	await dialog.getByRole('button', { name: 'Add row' }).click()
+	const rowDialog = page.getByRole('dialog', { name: 'Add row' })
+	await expect(rowDialog).toBeVisible({ timeout: 15_000 })
+	await rowDialog.getByRole('combobox', { name: /Field/ }).fill('BBN level')
+	await page.keyboard.press('Enter')
+	await rowDialog.getByRole('textbox', { name: /Equals/ }).fill('BBN2')
+	await rowDialog.getByRole('button', { name: 'Create' }).click()
+	await expect(rowDialog).toBeHidden()
+	await expect(dialog.getByRole('cell', { name: 'BBN2' })).toBeVisible()
+	await dialog.getByRole('textbox', { name: /^Name/ }).fill(name)
+	await dialog.getByRole('button', { name: 'Create' }).click()
+
+	const row = page.getByTestId('custom-report-row').filter({ hasText: name })
+	await expect(row).toBeVisible({ timeout: 30_000 })
+	const href = String(
+		await row.getByTestId('custom-report-run').getAttribute('href'),
+	)
+	const id = href.match(/export-profiles\/([^/]+)\/run/)?.[1] ?? ''
+	expect(id, `profile id in ${href}`).not.toBe('')
+	profiles.push(id)
+
+	const run = await ctx.get(href.replace(/^https?:\/\/[^/]+/, ''))
+	expect(run.ok(), `run: HTTP ${run.status()}`).toBe(true)
+	const lines = (await run.text())
+		.split(/\r?\n/)
+		.filter((line) => line.trim() !== '' && !line.startsWith('#'))
+	const header = lines[0]
+		.split(',')
+		.map((cell) => cell.replace(/^"|"$/g, '').trim().toLowerCase())
+	expect(header).toEqual(['name', 'provider', 'licentietype'])
+	const body = lines.slice(1)
+	expect(body.some((line) => line.includes(`${RUN_ID} report module 1`))).toBe(
+		true,
+	)
+	expect(
+		body.some((line) => line.includes(`${RUN_ID} report module 2`)),
+		'the BBN1 application is filtered out',
+	).toBe(false)
+})
+
 // @e2e catalogue-exports-and-reports::another-users-reports-stay-private
 test("another account's report is not listed", async ({ page, playwright }) => {
 	const uid = `rep-${RUN_ID}`.slice(0, 60)
