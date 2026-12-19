@@ -46,10 +46,23 @@ A background job SHALL run each unpaused probe whose last result is older than i
 
 ### Requirement: REQ-EUP-003 A monitor list imports as environments with probes, idempotently
 
-Stackiq SHALL import a list of `{name, url, interval, paused}` from an occ command and an admin-only endpoint. It SHALL match an existing environment on the probe URL (then on the host for a `status.php` URL) and update it, and SHALL create a missing one with status `planned`, no client, source `probe`, and kind `instance` for a `status.php` URL or `website` otherwise. A second import of the same list SHALL change nothing. A row with a refused URL SHALL be reported and SHALL NOT stop the other rows.
+Stackiq SHALL import a list of `{name, url, interval, paused}` from an occ command and an admin-only endpoint. It SHALL match an existing environment on the probe URL (then on the host for a `status.php` URL) and update it, and SHALL create a missing one with status `active` when its probe is not paused and `planned` when it is, no client, source `probe`, and kind `instance` for a `status.php` URL or `website` otherwise. A second import of the same list SHALL change nothing. A row with a refused URL SHALL be reported and SHALL NOT stop the other rows.
 
 #### Scenario: Importing the same list twice
 @e2e exclude server-side import: the build covers it in a unit test and a live run recorded in the PR
 - **GIVEN** a list of three monitors, one of them paused
 - **WHEN** it is imported twice
 - **THEN** the first import creates three environments with probes (one paused) and the second reports three unchanged
+
+#### Scenario: A running probe makes a new environment active
+@e2e exclude server-side import: the build covers it in a unit test
+- **GIVEN** a list with one monitor that is not paused and one that is
+- **WHEN** it is imported
+- **THEN** the environment of the running monitor is created `active`, so the environment summary counts it
+- **AND** the environment of the paused monitor is created `planned`
+
+#### Scenario: The import leaves an existing environment's status alone
+@e2e exclude server-side import: the build covers it in a unit test
+- **GIVEN** an environment a person set to `planned` whose monitor is not paused
+- **WHEN** the import updates its probe
+- **THEN** its status stays `planned`
