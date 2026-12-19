@@ -1960,18 +1960,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->logger->info('Stackiq: Using provided email settings');
 			}
 
-			// Log the email configuration (without sensitive data).
-			$this->logger->info(
-				'Stackiq: Email configuration',
-				[
-					'enabled' => $emailSettings['enabled'] ?? false,
-					'transport_type' => $emailSettings['transportType'] ?? 'unknown',
-					'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
-					'sender_name' => $emailSettings['senderName'] ?? 'not set',
-					'has_mailjet_api_key' => empty($emailSettings['mailjetApiKey']) === false,
-					'has_mailjet_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
-				]
-			);
+			$this->logTestEmailConfiguration(emailSettings: $emailSettings);
 
 			// Check if email is enabled.
 			if (($emailSettings['enabled'] ?? false) === false) {
@@ -2016,20 +2005,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			$email = (new Email())
-				->from(new Address($senderEmail, $senderName))
-				->to($recipient)
-				->subject('Software Catalogus - Test Email')
-				->html(
-					'
-                    <h1>Test Email - Software Catalogus</h1>
-                    <p>Dit is een test email van de Software Catalogus.</p>
-                    <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
-                    <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
-                    <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
-                    <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
-                '
-				);
+			$email = $this->buildTestEmail(
+				senderEmail: $senderEmail,
+				senderName: $senderName,
+				recipient: $recipient,
+				transportType: $transportType
+			);
 
 			$this->logger->info('Stackiq: Email message created, attempting to send');
 
@@ -2066,6 +2047,54 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end sendTestEmail()
+
+	/**
+	 * Logs the email configuration of a test email, without the secrets.
+	 *
+	 * @param array $emailSettings The email settings in use.
+	 *
+	 * @return void
+	 */
+	private function logTestEmailConfiguration(array $emailSettings): void {
+		$this->logger->info(
+			'Stackiq: Email configuration',
+			[
+				'enabled' => $emailSettings['enabled'] ?? false,
+				'transport_type' => $emailSettings['transportType'] ?? 'unknown',
+				'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
+				'sender_name' => $emailSettings['senderName'] ?? 'not set',
+				'has_mailjet_api_key' => empty($emailSettings['mailjetApiKey']) === false,
+				'has_mailjet_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
+			]
+		);
+	}//end logTestEmailConfiguration()
+
+	/**
+	 * The test email message.
+	 *
+	 * @param string $senderEmail   The sender address.
+	 * @param string $senderName    The sender name.
+	 * @param string $recipient     The recipient address.
+	 * @param string $transportType The transport, shown in the message.
+	 *
+	 * @return Email The message.
+	 */
+	private function buildTestEmail(string $senderEmail, string $senderName, string $recipient, string $transportType): Email {
+		return (new Email())
+			->from(new Address($senderEmail, $senderName))
+			->to($recipient)
+			->subject('Software Catalogus - Test Email')
+			->html(
+				'
+                    <h1>Test Email - Software Catalogus</h1>
+                    <p>Dit is een test email van de Software Catalogus.</p>
+                    <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
+                    <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
+                    <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
+                    <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
+                '
+			);
+	}//end buildTestEmail()
 
 	/**
 	 * Test email connection without sending an actual email
