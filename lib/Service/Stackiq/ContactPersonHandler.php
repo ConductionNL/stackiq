@@ -354,270 +354,27 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				return null;
 			}
 
-			// Generate username first to check both email and username existence.
-			$username = $objectData['username'] ?? '';
-			if (empty($username) === true) {
-				$this->_logger->info(
-					'[USER] Step 1: Generating username',
-					[
-						'contactId' => $contactId,
-						'email' => $email,
-					]
-				);
-				$username = $this->generateUsernameFromContactData(contactData: $objectData);
-				$this->_logger->critical(
-					'📝 USERNAME GENERATED',
-					[
-						'app' => 'stackiq',
-						'contactId' => $contactId,
-						'generatedUsername' => $username,
-						'email' => $email,
-					]
-				);
+			// Generate the username first to check both email and username existence.
+			$username = $this->usernameForContact(objectData: $objectData, contactId: $contactId, email: $email);
+			$account = [
+				'username' => $username,
+				'email' => $email,
+				'contactId' => $contactId,
+				'organizationUuid' => $organizationUuid,
+				'startTime' => $startTime,
+			];
+
+			$existing = $this->findAndRefreshExistingUser(account: $account, objectData: $objectData, isFirstContact: $isFirstContact);
+			if ($existing !== null) {
+				return $existing;
 			}
 
-			// Check if user already exists by email.
-			$this->_logger->info(
-				'[USER] Step 2: Checking existing user by email',
-				[
-					'email' => $email,
-				]
+			return $this->createNewUser(
+				contactPersonObject: $contactPersonObject,
+				objectData: $objectData,
+				account: $account,
+				isFirstContact: $isFirstContact
 			);
-			if ($this->_userManager->userExists($email) === true) {
-				$this->_logger->critical(
-					'♻️ USER EXISTS BY EMAIL',
-					[
-						'app' => 'stackiq',
-						'email' => $email,
-						'contactpersoonId' => $contactId,
-					]
-				);
-
-				$existingUser = $this->_userManager->get($email);
-				if (empty($existingUser) === false) {
-					// Store organization UUID for existing user.
-					if (empty($organizationUuid) === false) {
-						$this->storeUserOrganizationUuid(user: $existingUser, organizationUuid: $organizationUuid);
-					}
-
-					// Store contact name fields for existing user (update if contact data changed).
-					$this->storeContactNameFields(user: $existingUser, contactData: $objectData);
-
-					// Update groups for existing user.
-					$this->assignUserGroups(user: $existingUser, objectData: $objectData, isFirstContact: $isFirstContact);
-
-					$this->_logger->critical(
-						'✅ EXISTING USER UPDATED',
-						[
-							'app' => 'stackiq',
-							'username' => $existingUser->getUID(),
-							'email' => $email,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-
-					return $existingUser;
-				}//end if
-			}//end if
-
-			// Check if user already exists by username.
-			$this->_logger->info(
-				'[USER] Step 3: Checking existing user by username',
-				[
-					'username' => $username,
-				]
-			);
-			$existingUserByUsername = $this->_userManager->get($username);
-			if (empty($existingUserByUsername) === false) {
-				$this->_logger->critical(
-					'♻️ USER EXISTS BY USERNAME',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'contactpersoonId' => $contactId,
-					]
-				);
-
-				// Store organization UUID for existing user.
-				if (empty($organizationUuid) === false) {
-					$this->storeUserOrganizationUuid(user: $existingUserByUsername, organizationUuid: $organizationUuid);
-				}
-
-				// Store contact name fields for existing user (update if contact data changed).
-				$this->storeContactNameFields(user: $existingUserByUsername, contactData: $objectData);
-
-				// Update groups for existing user.
-				$this->assignUserGroups(
-					user: $existingUserByUsername,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
-
-				$this->_logger->critical(
-					'✅ EXISTING USER UPDATED BY USERNAME',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $existingUserByUsername->getEMailAddress(),
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-
-				return $existingUserByUsername;
-			}//end if
-
-			// Create new user account.
-			$this->_logger->critical(
-				'🚀 CREATING NEW USER ACCOUNT',
-				[
-					'app' => 'stackiq',
-					'username' => $username,
-					'email' => $email,
-					'contactId' => $contactId,
-				]
-			);
-
-			// Build a password that satisfies NC default policy (≥10 chars, upper+lower+digit+special).
-			$randomPw = $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_UPPER)
-				. $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_LOWER)
-				. $this->_secureRandom->generate(length: 2, characters: ISecureRandom::CHAR_DIGITS)
-				. $this->_secureRandom->generate(length: 2, characters: '!@#$%^&*()-_=+[]');
-			$user = $this->_userManager->createUser(uid: $username, password: $randomPw);
-
-			if (empty($user) === false) {
-				$this->_logger->critical(
-					'🎊 NEW USER ACCOUNT CREATED',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $email,
-						'contactId' => $contactId,
-						'userId' => $user->getUID(),
-					]
-				);
-
-				// Note: filesystem pre-warming via exec() has been removed.
-				// The exec() spawned a raw PHP process that used \OC::$server (fatal on NC 34)
-				// and created a fork-bomb risk when user creation is triggered from an
-				// unauthenticated path. NC performs setupFS/copySkeleton automatically on
-				// first login without any pre-warming.
-				// Set user details.
-				$this->_logger->info(
-					'[USER] Step 4: Setting user details',
-					[
-						'username' => $username,
-					]
-				);
-				$user->setEMailAddress($email);
-				$displayName = $this->getDisplayNameFromContactData(contactData: $objectData);
-				$user->setDisplayName($displayName);
-
-				// Store contact name fields in Nextcloud user config for /me endpoint.
-				$this->storeContactNameFields(user: $user, contactData: $objectData);
-
-				$this->_logger->critical(
-					'📋 USER DETAILS SET',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $email,
-						'displayName' => $displayName,
-						'firstName' => $objectData['voornaam'] ?? '',
-						'middleName' => $objectData['tussenvoegsel'] ?? '',
-						'lastName' => $objectData['achternaam'] ?? '',
-						'role' => $objectData['role'] ?? '',
-					]
-				);
-
-				// Store organization UUID in user config for OpenConnector access.
-				if (empty($organizationUuid) === false) {
-					$this->_logger->info(
-						'[USER] Step 5: Storing organization UUID',
-						[
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-					$this->storeUserOrganizationUuid(user: $user, organizationUuid: $organizationUuid);
-				}
-
-				// Set user groups based on roles and organization.
-				$this->_logger->info(
-					'[USER] Step 6: Assigning user groups',
-					[
-						'username' => $username,
-						'isFirstContact' => $isFirstContact,
-					]
-				);
-				$assignedRole = $this->assignUserGroups(
-					user: $user,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
-
-				// Read the existing roles BEFORE writing username: assigning a key
-				// narrows the inferred array shape, after which phpstan reports
-				// every other offset as non-existent.
-				$currentRoles = $objectData['roles'] ?? [];
-
-				// Update the contact person with username and auto-assigned role.
-				$objectData['username'] = $username;
-				if (empty($assignedRole) === false
-					&& (empty($currentRoles) === true || is_array($currentRoles) === false)
-				) {
-					$objectData['roles'] = [$assignedRole];
-					$this->_logger->info(
-						'Auto-populated rollen field on contactpersoon',
-						[
-							'username' => $username,
-							'assignedRole' => $assignedRole,
-						]
-					);
-				}
-
-				$contactPersonObject->setObject($objectData);
-
-				$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
-
-				// Send user creation email.
-				$this->_logger->info(
-					'[USER] Step 7: Sending user creation email',
-					[
-						'username' => $username,
-						'email' => $email,
-					]
-				);
-				$this->sendUserCreationEmail(user: $user, objectData: $objectData);
-
-				$creationTime = round(microtime(true) - $startTime, 3);
-				$this->_logger->critical(
-					'🎉 USER ACCOUNT CREATION COMPLETED',
-					[
-						'app' => 'stackiq',
-						'contactpersoonId' => $contactId,
-						'username' => $username,
-						'email' => $email,
-						'displayName' => $displayName,
-						'organizationUuid' => $organizationUuid,
-						'creationTime' => $creationTime . 's',
-					]
-				);
-
-				return $user;
-			}//end if
-
-			$this->_logger->error(
-				'❌ USER CREATION RETURNED NULL',
-				[
-					'app' => 'stackiq',
-					'username' => $username,
-					'email' => $email,
-					'contactpersoonId' => $contactId,
-					'note' => 'No exception thrown but createUser returned null',
-				]
-			);
-
-			return null;
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'💥 USER CREATION EXCEPTION',
@@ -637,6 +394,325 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			return null;
 		}//end try
 	}//end createUserAccount()
+
+	/**
+	 * The username of a contact person: the stored one, else one generated from the contact data.
+	 *
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param mixed $contactId The contact person id.
+	 * @param string $email The email address.
+	 *
+	 * @return string The username.
+	 */
+	private function usernameForContact(array $objectData, mixed $contactId, string $email): string {
+		$username = $objectData['username'] ?? '';
+		if (empty($username) === false) {
+			return $username;
+		}
+
+		$this->_logger->info('[USER] Step 1: Generating username', ['contactId' => $contactId, 'email' => $email]);
+		$username = $this->generateUsernameFromContactData(contactData: $objectData);
+		$this->_logger->critical(
+			'📝 USERNAME GENERATED',
+			[
+				'app' => 'stackiq',
+				'contactId' => $contactId,
+				'generatedUsername' => $username,
+				'email' => $email,
+			]
+		);
+
+		return $username;
+	}//end usernameForContact()
+
+	/**
+	 * Find the user the contact person already has, by email and then by username, and bring it up to date.
+	 *
+	 * @param array<string, mixed> $account The account: username, email, contactId, organizationUuid.
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param bool $isFirstContact Whether this is the first contact.
+	 *
+	 * @return \OCP\IUser|null The existing user, or null when there is none.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
+	 */
+	private function findAndRefreshExistingUser(array $account, array $objectData, bool $isFirstContact): ?\OCP\IUser {
+		$email = $account['email'];
+		$username = $account['username'];
+		$organizationUuid = $account['organizationUuid'];
+
+		$this->_logger->info('[USER] Step 2: Checking existing user by email', ['email' => $email]);
+		if ($this->_userManager->userExists($email) === true) {
+			$this->_logger->critical(
+				'♻️ USER EXISTS BY EMAIL',
+				[
+					'app' => 'stackiq',
+					'email' => $email,
+					'contactpersoonId' => $account['contactId'],
+				]
+			);
+
+			$existingUser = $this->_userManager->get($email);
+			if (empty($existingUser) === false) {
+				$this->refreshExistingUser(
+					user: $existingUser,
+					objectData: $objectData,
+					organizationUuid: $organizationUuid,
+					isFirstContact: $isFirstContact
+				);
+				$this->_logger->critical(
+					'✅ EXISTING USER UPDATED',
+					[
+						'app' => 'stackiq',
+						'username' => $existingUser->getUID(),
+						'email' => $email,
+						'organizationUuid' => $organizationUuid,
+					]
+				);
+
+				return $existingUser;
+			}
+		}
+
+		$this->_logger->info('[USER] Step 3: Checking existing user by username', ['username' => $username]);
+		$existingUserByUsername = $this->_userManager->get($username);
+		if (empty($existingUserByUsername) === true) {
+			return null;
+		}
+
+		$this->_logger->critical(
+			'♻️ USER EXISTS BY USERNAME',
+			[
+				'app' => 'stackiq',
+				'username' => $username,
+				'contactpersoonId' => $account['contactId'],
+			]
+		);
+		$this->refreshExistingUser(
+			user: $existingUserByUsername,
+			objectData: $objectData,
+			organizationUuid: $organizationUuid,
+			isFirstContact: $isFirstContact
+		);
+		$this->_logger->critical(
+			'✅ EXISTING USER UPDATED BY USERNAME',
+			[
+				'app' => 'stackiq',
+				'username' => $username,
+				'email' => $existingUserByUsername->getEMailAddress(),
+				'organizationUuid' => $organizationUuid,
+			]
+		);
+
+		return $existingUserByUsername;
+	}//end findAndRefreshExistingUser()
+
+	/**
+	 * Bring an existing user up to date: its organisation, its contact name fields and its groups.
+	 *
+	 * @param \OCP\IUser $user The user.
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param mixed $organizationUuid The organisation uuid, or empty.
+	 * @param bool $isFirstContact Whether this is the first contact.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
+	 */
+	private function refreshExistingUser(\OCP\IUser $user, array $objectData, mixed $organizationUuid, bool $isFirstContact): void {
+		if (empty($organizationUuid) === false) {
+			$this->storeUserOrganizationUuid(user: $user, organizationUuid: $organizationUuid);
+		}
+
+		// Update the contact name fields in case the contact data changed.
+		$this->storeContactNameFields(user: $user, contactData: $objectData);
+		$this->assignUserGroups(user: $user, objectData: $objectData, isFirstContact: $isFirstContact);
+	}//end refreshExistingUser()
+
+	/**
+	 * Create the Nextcloud user of a contact person, fill in its details and groups, record the account on the contact and mail it.
+	 *
+	 * @param object $contactPersonObject The contact person object.
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param array<string, mixed> $account The account: username, email, contactId, organizationUuid, startTime.
+	 * @param bool $isFirstContact Whether this is the first contact.
+	 *
+	 * @return \OCP\IUser|null The created user, or null when Nextcloud created none.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
+	 */
+	private function createNewUser(object $contactPersonObject, array $objectData, array $account, bool $isFirstContact): ?\OCP\IUser {
+		$username = $account['username'];
+		$email = $account['email'];
+		$contactId = $account['contactId'];
+		$organizationUuid = $account['organizationUuid'];
+
+		$this->_logger->critical(
+			'🚀 CREATING NEW USER ACCOUNT',
+			[
+				'app' => 'stackiq',
+				'username' => $username,
+				'email' => $email,
+				'contactId' => $contactId,
+			]
+		);
+
+		$user = $this->_userManager->createUser(uid: $username, password: $this->newUserPassword());
+		if (empty($user) === true) {
+			$this->_logger->error(
+				'❌ USER CREATION RETURNED NULL',
+				[
+					'app' => 'stackiq',
+					'username' => $username,
+					'email' => $email,
+					'contactpersoonId' => $contactId,
+					'note' => 'No exception thrown but createUser returned null',
+				]
+			);
+
+			return null;
+		}
+
+		$this->_logger->critical(
+			'🎊 NEW USER ACCOUNT CREATED',
+			[
+				'app' => 'stackiq',
+				'username' => $username,
+				'email' => $email,
+				'contactId' => $contactId,
+				'userId' => $user->getUID(),
+			]
+		);
+
+		// Filesystem pre-warming via exec() was removed: it spawned a raw PHP process that used
+		// \OC::$server (fatal on NC 34) and risked a fork bomb when user creation is triggered from an
+		// unauthenticated path. NC performs setupFS/copySkeleton on first login without it.
+		$displayName = $this->setNewUserDetails(user: $user, objectData: $objectData, account: $account);
+
+		if (empty($organizationUuid) === false) {
+			$this->_logger->info(
+				'[USER] Step 5: Storing organization UUID',
+				[
+					'username' => $username,
+					'organizationUuid' => $organizationUuid,
+				]
+			);
+			$this->storeUserOrganizationUuid(user: $user, organizationUuid: $organizationUuid);
+		}
+
+		$this->_logger->info(
+			'[USER] Step 6: Assigning user groups',
+			[
+				'username' => $username,
+				'isFirstContact' => $isFirstContact,
+			]
+		);
+		$assignedRole = $this->assignUserGroups(user: $user, objectData: $objectData, isFirstContact: $isFirstContact);
+
+		$objectData = $this->recordAccountOnContact(
+			contactPersonObject: $contactPersonObject,
+			objectData: $objectData,
+			username: $username,
+			assignedRole: $assignedRole
+		);
+
+		$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
+
+		$this->_logger->info('[USER] Step 7: Sending user creation email', ['username' => $username, 'email' => $email]);
+		$this->sendUserCreationEmail(user: $user, objectData: $objectData);
+
+		$this->_logger->critical(
+			'🎉 USER ACCOUNT CREATION COMPLETED',
+			[
+				'app' => 'stackiq',
+				'contactpersoonId' => $contactId,
+				'username' => $username,
+				'email' => $email,
+				'displayName' => $displayName,
+				'organizationUuid' => $organizationUuid,
+				'creationTime' => round(microtime(true) - $account['startTime'], 3) . 's',
+			]
+		);
+
+		return $user;
+	}//end createNewUser()
+
+	/**
+	 * A password that satisfies the Nextcloud default policy (at least 10 characters, upper, lower, digit, special).
+	 *
+	 * @return string The password.
+	 */
+	private function newUserPassword(): string {
+		return $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_UPPER)
+			. $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_LOWER)
+			. $this->_secureRandom->generate(length: 2, characters: ISecureRandom::CHAR_DIGITS)
+			. $this->_secureRandom->generate(length: 2, characters: '!@#$%^&*()-_=+[]');
+	}//end newUserPassword()
+
+	/**
+	 * Set the email, display name and contact name fields of a new user.
+	 *
+	 * @param \OCP\IUser $user The new user.
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param array<string, mixed> $account The account: username, email.
+	 *
+	 * @return string The display name.
+	 */
+	private function setNewUserDetails(\OCP\IUser $user, array $objectData, array $account): string {
+		$this->_logger->info('[USER] Step 4: Setting user details', ['username' => $account['username']]);
+		$user->setEMailAddress($account['email']);
+		$displayName = $this->getDisplayNameFromContactData(contactData: $objectData);
+		$user->setDisplayName($displayName);
+
+		// The contact name fields feed the /me endpoint.
+		$this->storeContactNameFields(user: $user, contactData: $objectData);
+
+		$this->_logger->critical(
+			'📋 USER DETAILS SET',
+			[
+				'app' => 'stackiq',
+				'username' => $account['username'],
+				'email' => $account['email'],
+				'displayName' => $displayName,
+				'firstName' => $objectData['voornaam'] ?? '',
+				'middleName' => $objectData['tussenvoegsel'] ?? '',
+				'lastName' => $objectData['achternaam'] ?? '',
+				'role' => $objectData['role'] ?? '',
+			]
+		);
+
+		return $displayName;
+	}//end setNewUserDetails()
+
+	/**
+	 * Write the username, and the assigned role when the contact has none, back on the contact person.
+	 *
+	 * @param object $contactPersonObject The contact person object.
+	 * @param array<string, mixed> $objectData The contact person data.
+	 * @param string $username The username.
+	 * @param mixed $assignedRole The role the user was given, or empty.
+	 *
+	 * @return array<string, mixed> The updated contact person data.
+	 */
+	private function recordAccountOnContact(object $contactPersonObject, array $objectData, string $username, mixed $assignedRole): array {
+		$currentRoles = ($objectData['roles'] ?? []);
+
+		$objectData['username'] = $username;
+		if (empty($assignedRole) === false && (empty($currentRoles) === true || is_array($currentRoles) === false)) {
+			$objectData['roles'] = [$assignedRole];
+			$this->_logger->info(
+				'Auto-populated rollen field on contactpersoon',
+				[
+					'username' => $username,
+					'assignedRole' => $assignedRole,
+				]
+			);
+		}
+
+		$contactPersonObject->setObject($objectData);
+
+		return $objectData;
+	}//end recordAccountOnContact()
 
 	/**
 	 * Assigns user groups based on organization type and roles
