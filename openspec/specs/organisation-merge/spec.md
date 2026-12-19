@@ -94,6 +94,8 @@ On successful completion of all relation types, `execute` MUST update the source
 - AND A MUST still be resolvable by direct UUID lookup (e.g. for the redirect the tombstone's `mergedInto` supports)
 
 #### Scenario: The tombstone is applied only after every relation type completes
+
+<!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted (phpunit) — the intermediate state is internal to a running merge, not observable from a page; the test records the write and progress order and asserts the tombstone is the last write, after every relation type was repointed and reported -->
 - GIVEN `execute('A-uuid', 'B-uuid')` has completed `gebruik` and `contract` but not yet `contactpersoon`, `aanbod`, or `compliancy`
 - WHEN organisation A is read at that point
 - THEN A's `status` MUST NOT yet equal `'samengevoegd'`
@@ -164,6 +166,8 @@ Execute MUST call `ProgressTracker::startOperation('org_merge', ...)` at the sta
 `dryRun` and `execute` MUST each write an audit log entry recording the acting user, timestamp, `sourceUuid`, `targetUuid`, and (for execute) per-relation-type counts; execute MUST additionally write one entry per relation type as it completes plus a final summary entry, so a partially-completed merge is traceable from the audit log alone.
 
 #### Scenario: Execute writes a summary audit entry
+
+<!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testExecuteWritesASummaryAuditEntryWithActorAndCounts (phpunit) — the audit log is a server-side log entry plus an admin_audit event, not a screen; the test runs execute as admin1 and asserts the single summary entry with actor, source, target and the final counts -->
 - GIVEN `execute('A-uuid', 'B-uuid')` completes successfully as user `admin1`
 - WHEN the audit log is queried for this operation
 - THEN it MUST contain a summary entry with actor `admin1`, `sourceUuid = 'A-uuid'`, `targetUuid = 'B-uuid'`, and the final per-type counts

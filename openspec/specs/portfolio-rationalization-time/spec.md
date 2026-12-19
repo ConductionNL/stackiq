@@ -143,6 +143,8 @@ empty or narrowed after an initial broader fetch.
 
 #### Scenario: Report request for an authorised organisation returns only that organisation's data
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testTheReportQueryIsScopedToTheRequestedOrganisation (phpunit) — the authorisation is the controller's and the scoping is the usage query; the test requests the report for organisation A and asserts the one usage query is filtered on A and the report names A -->
+
 - **GIVEN** a user is authorised to see organisation A
 - **WHEN** that user requests the portfolio report for organisation A
 - **THEN** the response contains only gebruiken, EOL exposure, and cost
@@ -157,6 +159,8 @@ annualised cost), scoped and bounded identically to the on-screen report —
 the export SHALL NOT be a separate unbounded or unscoped data path.
 
 #### Scenario: CSV export matches the on-screen report's scope
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testTheCsvHoldsOneRowPerReportRowWithTheSameScope (phpunit) — the test builds the report and the CSV over the same usages and asserts one CSV row per report row, the identical queries (organisation scope and page-size bound) and the TIME, rationale, review date and cost columns -->
 
 - **GIVEN** a user views the portfolio report for an organisation
 - **WHEN** the user exports it as CSV
