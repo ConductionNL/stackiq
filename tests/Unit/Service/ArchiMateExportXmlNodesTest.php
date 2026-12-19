@@ -135,6 +135,35 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten()
 
 	/**
+	 * A view takes its identifier and its xsi:type from the import service's keys, and the declared attributes are not repeated.
+	 *
+	 * @return void
+	 */
+	public function testAViewTakesItsIdentifierAndTypeFromTheImportKeys(): void {
+		$view = self::element('view');
+
+		self::call(
+			'addViewDataToXmlNode',
+			[
+				'viewNode' => $view,
+				'viewData' => [
+					'_attributes' => ['viewpoint' => 'layered', ':skip' => 'x'],
+					'_identifier' => 'v-1',
+					'_xsi__type' => 'Diagram',
+					'name' => 'Overzicht',
+					'connection' => ['_identifier' => 'c-1'],
+				],
+			]
+		);
+
+		$this->assertSame('v-1', (string) $view['identifier']);
+		$this->assertSame('layered', (string) $view['viewpoint']);
+		$this->assertSame('Diagram', (string) $view->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+		$this->assertSame('c-1', (string) $view->connection['identifier']);
+		$this->assertCount(3, iterator_to_array($view->attributes()) + iterator_to_array($view->attributes('http://www.w3.org/2001/XMLSchema-instance')));
+	}//end testAViewTakesItsIdentifierAndTypeFromTheImportKeys()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void

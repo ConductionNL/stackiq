@@ -1374,44 +1374,7 @@ XML;
 	 * @return void
 	 */
 	private function addViewDataToXmlNode(\SimpleXMLElement $viewNode, array $viewData): void {
-		// Add attributes first.
-		if (isset($viewData['_attributes']) === true) {
-			foreach ($viewData['_attributes'] as $attrKey => $attrValue) {
-				if (str_starts_with($attrKey, ':') === true) {
-					continue;
-					// Skip duplicate attributes with colon prefix.
-				}
-
-				// Handle namespaced attributes (e.g., xsi:type).
-				[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attrKey);
-				if ($nsPrefix !== null) {
-					$nsUri = $this->getNamespaceUri(xml: $viewNode, prefix: $nsPrefix);
-					if (empty($nsUri) === false) {
-						$viewNode->addAttribute($nsPrefix . ':' . $local, (string)$attrValue, $nsUri);
-						continue;
-					}
-				}
-
-				$viewNode->addAttribute($attrKey, (string)$attrValue);
-			}
-		}
-
-		// Add identifier directly if present, unless the attributes above already set it.
-		if ((isset($viewData['_identifier']) === true || isset($viewData['identifier']) === true)
-			&& isset($viewNode['identifier']) === false
-		) {
-			$identifier = $viewData['_identifier'] ?? $viewData['identifier'];
-			$viewNode->addAttribute('identifier', (string)$identifier);
-		}
-
-		// Add xsi:type if present.
-		foreach (['_xsi__type', 'xsi:type', '_xsi:type'] as $typeKey) {
-			if (isset($viewData[$typeKey]) === true) {
-				$xsiNs = 'http://www.w3.org/2001/XMLSchema-instance';
-				$viewNode->addAttribute('xsi:type', (string)$viewData[$typeKey], $xsiNs);
-				break;
-			}
-		}
+		$this->addViewAttributes(viewNode: $viewNode, viewData: $viewData);
 
 		// XSD-required order for ViewType (Diagram): name → documentation → properties → node → connection.
 		$this->addLongTextChild(parent: $viewNode, tagName: 'name', data: $viewData['name'] ?? null);
@@ -1420,36 +1383,63 @@ XML;
 			$this->addPropertiesToXml(node: $viewNode, properties: $viewData['properties']);
 		}
 
-		// Nodes.
-		if (isset($viewData['node']) === true && is_array($viewData['node']) === true) {
-			$nodes = $viewData['node'];
-			if ($this->isList(arr: $nodes) === false) {
-				$nodes = [$nodes];
-			}
-
-			foreach ($nodes as $nodeData) {
-				if (is_array($nodeData) === true) {
-					$nodeElement = $viewNode->addChild('node');
-					$this->addNodeDataToXmlElement(nodeElement: $nodeElement, nodeData: $nodeData);
-				}
-			}
+		foreach ($this->asList(value: ($viewData['node'] ?? null)) as $nodeData) {
+			$this->addNodeDataToXmlElement(nodeElement: $viewNode->addChild('node'), nodeData: $nodeData);
 		}
 
-		// Connections.
-		if (isset($viewData['connection']) === true && is_array($viewData['connection']) === true) {
-			$connections = $viewData['connection'];
-			if ($this->isList(arr: $connections) === false) {
-				$connections = [$connections];
-			}
-
-			foreach ($connections as $connectionData) {
-				if (is_array($connectionData) === true) {
-					$connectionElement = $viewNode->addChild('connection');
-					$this->arrayToXml(data: $connectionData, xml: $connectionElement);
-				}
-			}
+		foreach ($this->asList(value: ($viewData['connection'] ?? null)) as $connectionData) {
+			$this->arrayToXml(data: $connectionData, xml: $viewNode->addChild('connection'));
 		}
 	}//end addViewDataToXmlNode()
+
+	/**
+	 * The array entries of a value that is one entry or a list of them; anything but an array gives none.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return array<int, array> The entries that are arrays.
+	 */
+	private function asList(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		if ($this->isList(arr: $value) === false) {
+			$value = [$value];
+		}
+
+		return array_values(array_filter($value, 'is_array'));
+	}//end asList()
+
+	/**
+	 * Add the attributes of a view: its declared ones, then the identifier and the xsi:type when still missing.
+	 *
+	 * @param \SimpleXMLElement $viewNode The view XML node.
+	 * @param array $viewData The view data array.
+	 *
+	 * @return void
+	 */
+	private function addViewAttributes(\SimpleXMLElement $viewNode, array $viewData): void {
+		foreach (($viewData['_attributes'] ?? []) as $attrKey => $attrValue) {
+			// Skip duplicate attributes with a colon prefix.
+			if (str_starts_with($attrKey, ':') === false) {
+				$this->addAttributeInNamespace(element: $viewNode, key: $attrKey, value: (string)$attrValue);
+			}
+		}
+
+		// The identifier, unless the attributes above already set it.
+		$identifier = $viewData['_identifier'] ?? $viewData['identifier'] ?? null;
+		if ($identifier !== null && isset($viewNode['identifier']) === false) {
+			$viewNode->addAttribute('identifier', (string)$identifier);
+		}
+
+		foreach (['_xsi__type', 'xsi:type', '_xsi:type'] as $typeKey) {
+			if (isset($viewData[$typeKey]) === true) {
+				$viewNode->addAttribute('xsi:type', (string)$viewData[$typeKey], 'http://www.w3.org/2001/XMLSchema-instance');
+				break;
+			}
+		}
+	}//end addViewAttributes()
 
 	/**
 	 * Add node data to XML element with specialized handling.
@@ -1957,93 +1947,96 @@ XML;
 
 		$propertiesNode = $node->addChild('properties');
 
-		// Handle the nested structure from import service: properties.property[].
-		$propList = [];
-		if (isset($properties['property']) === true) {
-			// Structure from import: properties.property (single object or array).
-			if ($this->isList(arr: $properties['property']) === true) {
-				// Multiple properties as array.
-				$propList = $properties['property'];
-			} else {
-				// Single property as object - wrap in array.
-				$propList = [$properties['property']];
-			}
-		} elseif ($this->isList(arr: $properties) === true) {
-			// Direct array of properties.
-			$propList = $properties;
-		} else {
-			// Single property object.
-			$propList = [$properties];
-		}
-
-		foreach ($propList as $property) {
+		foreach ($this->propertyList(properties: $properties) as $property) {
 			if (is_array($property) === false) {
 				continue;
 			}
 
 			$propertyNode = $propertiesNode->addChild('property');
-
-			// Look for propertyDefinitionRef in various forms (including double underscore from import service).
-			$propDefRef = null;
-			foreach (['propertyDefinitionRef', '_propertyDefinitionRef', '___propertyDefinitionRef'] as $refKey) {
-				if (isset($property[$refKey]) === true) {
-					$propDefRef = (string)$property[$refKey];
-					break;
-				}
-			}
-
-			// Also check in _attributes, but avoid duplicate if we already found one.
-			if ($propDefRef === null && isset($property['_attributes']['propertyDefinitionRef']) === true) {
-				$propDefRef = (string)$property['_attributes']['propertyDefinitionRef'];
-			}
-
-			// Skip and clean up malformed attributes that would create invalid XML.
-			if (isset($property['_attributes'][':propertyDefinitionRef']) === true) {
-				unset($property['_attributes'][':propertyDefinitionRef']);
-			}
-
-			// Also check for other malformed attribute patterns.
-			$badAttrs = [];
-			foreach ($property['_attributes'] ?? [] as $attrName => $attrValue) {
-				if (str_starts_with($attrName, ':') === true) {
-					$badAttrs[] = $attrName;
-				}
-			}
-
-			foreach ($badAttrs as $badAttr) {
-				unset($property['_attributes'][$badAttr]);
-			}
-
+			$propDefRef = $this->propertyDefinitionRef(property: $property);
 			if (empty($propDefRef) === false) {
 				$propertyNode->addAttribute('propertyDefinitionRef', $propDefRef);
 			}
 
-			// Handle value in various forms.
 			if (isset($property['value']) === true) {
-				if (is_array($property['value']) === true) {
-					$valueNode = $propertyNode->addChild('value');
-					if (isset($property['value']['_value']) === true) {
-						$valueNode[0] = (string)$property['value']['_value'];
-					} elseif (isset($property['value']['value']) === true) {
-						$valueNode[0] = (string)$property['value']['value'];
-					}
-
-					// Add xml:lang if present in various forms (including double underscore from import service).
-					foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-						if (isset($property['value'][$longKey]) === true) {
-							$xmlNs = 'http://www.w3.org/XML/1998/namespace';
-							$valueNode->addAttribute('xml:lang', $property['value'][$longKey], $xmlNs);
-							break;
-						}
-					}
-				} else {
-					// Simple string value.
-					$valueNode = $propertyNode->addChild('value');
-					$valueNode[0] = (string)$property['value'];
-				}//end if
-			}//end if
-		}//end foreach
+				$this->addPropertyValue(propertyNode: $propertyNode, value: $property['value']);
+			}
+		}
 	}//end addPropertiesToXml()
+
+	/**
+	 * The properties as a list: the import structure `property` (one or many), a list, or a single property.
+	 *
+	 * @param array $properties The properties array.
+	 *
+	 * @return array The property list.
+	 */
+	private function propertyList(array $properties): array {
+		if (isset($properties['property']) === true) {
+			if ($this->isList(arr: $properties['property']) === true) {
+				return $properties['property'];
+			}
+
+			return [$properties['property']];
+		}
+
+		if ($this->isList(arr: $properties) === true) {
+			return $properties;
+		}
+
+		return [$properties];
+	}//end propertyList()
+
+	/**
+	 * The property definition reference: from its keys (including the import service's underscore forms), else `_attributes`.
+	 *
+	 * @param array $property The property.
+	 *
+	 * @return string|null The reference, or null.
+	 */
+	private function propertyDefinitionRef(array $property): ?string {
+		foreach (['propertyDefinitionRef', '_propertyDefinitionRef', '___propertyDefinitionRef'] as $refKey) {
+			if (isset($property[$refKey]) === true) {
+				return (string)$property[$refKey];
+			}
+		}
+
+		if (isset($property['_attributes']['propertyDefinitionRef']) === true) {
+			return (string)$property['_attributes']['propertyDefinitionRef'];
+		}
+
+		return null;
+	}//end propertyDefinitionRef()
+
+	/**
+	 * Add the value of a property: text, or a structure with its text and an optional language.
+	 *
+	 * @param \SimpleXMLElement $propertyNode The property node.
+	 * @param mixed $value The value.
+	 *
+	 * @return void
+	 */
+	private function addPropertyValue(\SimpleXMLElement $propertyNode, mixed $value): void {
+		$valueNode = $propertyNode->addChild('value');
+		if (is_array($value) === false) {
+			$valueNode[0] = (string)$value;
+			return;
+		}
+
+		if (isset($value['_value']) === true) {
+			$valueNode[0] = (string)$value['_value'];
+		} elseif (isset($value['value']) === true) {
+			$valueNode[0] = (string)$value['value'];
+		}
+
+		// The language, including the import service's double underscore forms.
+		foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
+			if (isset($value[$longKey]) === true) {
+				$valueNode->addAttribute('xml:lang', $value[$longKey], 'http://www.w3.org/XML/1998/namespace');
+				break;
+			}
+		}
+	}//end addPropertyValue()
 
 	/**
 	 * Add a child element with text content and optional xml:lang attribute.
