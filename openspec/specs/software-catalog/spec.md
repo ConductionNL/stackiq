@@ -32,11 +32,13 @@ otherwise look for `catalogContract_schema` and resolve nothing.
 decidiq's `Decision.decisionType` enum value, not a schema slug.
 
 #### Scenario: Every catalogue type still resolves
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorCatalogTypeResolutionTest.php::testEveryCatalogTypeResolves (phpunit) — catalogContract resolves to its schema and register through the pinned contract_schema key; a register shape, not a page -->
 
 - **WHEN** each catalogue object type is resolved to a schema and a register
 - **THEN** `catalogContract` resolves to both, through the pinned legacy key.
 
 #### Scenario: The catalogue facet points at its owner
+<!-- @e2e exclude covered by tests/Unit/Settings/SoftwareCatalogNamespacingTest.php::testTheCatalogueFacetPointsAtItsOwner (phpunit) — reads the shipped register JSON: catalogContract.contract is a plain uuid with x-external-register shillinq, no $ref -->
 
 - **WHEN** the register JSON is read
 - **THEN** `catalogContract` carries a `contract` property targeting shillinq.
@@ -60,12 +62,14 @@ The rename SHALL NOT touch `service` where it is a property name, including the
 `catalogContract`.
 
 #### Scenario: The Dutch pass and the colliding pass compose
+<!-- @e2e exclude covered by tests/Unit/Settings/SoftwareCatalogNamespacingTest.php::testTheDutchPassRunsBeforeTheCollidingPass, tests/Unit/Repair/RenameDutchSchemaSlugDecisionsTest.php (dienst -> catalogService) and tests/Unit/Repair/RenameCollidingSchemaSlugsTest.php (UPDATE by schema id) (phpunit) — a repair-order property, not a page -->
 
 - **GIVEN** an install carrying `dienst`
 - **WHEN** the repair steps run in order
 - **THEN** the row ends on `catalogService`, keeping its schema id throughout.
 
 #### Scenario: An install already on the colliding slug is moved
+<!-- @e2e exclude covered by tests/Unit/Repair/RenameCollidingSchemaSlugsTest.php::testDuplicatesAnUnreadableTargetAndAFailingWriteAreReported (phpunit) — the colliding pass writes slug catalogService onto the row that carried service, keeping its id -->
 
 - **GIVEN** an install carrying `service` under this app
 - **WHEN** the colliding pass runs
