@@ -24,6 +24,8 @@ valid without the new fields, and SHALL be treated as unclassified
 
 #### Scenario: Existing objects are unaffected by the schema addition
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioTimeRegisterShapeTest.php::testGebruikHasOptionalTimeFields (phpunit) — the register import is not driven from a page; the test asserts the three TIME fields are optional, so existing objects without them stay valid, and the report test asserts such usages sit in Unclassified -->
+
 - **WHEN** the updated register definition is imported over existing
   gebruik data
 - **THEN** existing gebruik objects without the new fields load and save
@@ -31,6 +33,8 @@ valid without the new fields, and SHALL be treated as unclassified
 - **AND** they are excluded from every TIME quadrant count until classified
 
 #### Scenario: Clearing the classification returns the gebruik to unclassified
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testAClearedClassificationFallsIntoUnclassified (phpunit) — the test reports usages with a null, empty and absent classification and asserts each lands in Unclassified and in no TIME quadrant count -->
 
 - **WHEN** a user clears a previously set `timeClassification` on a gebruik
 - **THEN** the gebruik has no `timeClassification` value
