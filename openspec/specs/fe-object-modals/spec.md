@@ -18,6 +18,9 @@ The object modal SHALL allow creating a new object or editing an existing one, v
 `ObjectModal.vue` builds the form from the schema, validates input, and on submit dispatches a create or update action and surfaces success/error feedback.
 
 #### Scenario: Save a valid object
+
+<!-- @e2e exclude covered by tests/vitest/objectModalSave.spec.js::'creates a new publication from the form, stores it and refreshes the publications' (vitest) — the test submits a valid form and asserts the POST, the stored object, the success state and the refresh -->
+
 - WHEN the user submits a valid form
 - THEN the modal MUST dispatch a save action and report the result
 
