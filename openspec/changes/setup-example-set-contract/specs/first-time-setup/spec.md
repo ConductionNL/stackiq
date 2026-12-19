@@ -21,3 +21,5 @@ A load SHALL hold an exclusive lock for its duration.
 - GIVEN an import is running
 - WHEN another load is posted
 - THEN the response is 409 and nothing is imported
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testALoadAlreadyRunningIsRefusedAndImportsNothing (phpunit)
