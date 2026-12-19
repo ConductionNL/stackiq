@@ -179,6 +179,8 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: Non-owning authenticated user submits a contract for approval
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitRefusesUnauthorizedCaller and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitNonOwningAanbodBeheerderIsRefused and ::testAuthorizeSubmitRefusesCallerWithNeitherRole (phpunit) — the 403 is a controller guard on an API route backed by the ownership rule in ContractApprovalService, and the decision request is an in-process event dispatch; the controller tests assert the status and that no submit happens, the service tests assert the ownership rule, and both go red when the check is removed -->
+
 - **GIVEN** a contract owned by organisation A
 - **AND** a user who is authenticated, not an instance admin, and whose active organisation is B (or who holds no `aanbod-beheerder` role)
 - **WHEN** `POST /api/contracts/{contractUuid}/approval/submit` is called for the contract owned by A
@@ -188,12 +190,16 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: Non-owning authenticated user submits a contract renewal
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitRenewalRefusesUnauthorizedCaller and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitNonOwningAanbodBeheerderIsRefused (phpunit) — the 403 is a controller guard on an API route backed by the ownership rule in ContractApprovalService, and the decision request is an in-process event dispatch; the controller tests assert the status and that no submit happens, the service tests assert the ownership rule, and both go red when the check is removed -->
+
 - **GIVEN** the same non-owning user as above
 - **WHEN** `POST /api/contracts/{contractUuid}/approval/renewal` is called for the contract owned by A
 - **THEN** the response has status 403
 - **AND** no decidesk decision is raised
 
 #### Scenario: Owning aanbod-beheerder submits a contract for approval
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerRaiseTest.php::testSubmitReturnsPendingDecision and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitOwningAanbodBeheerderIsAuthorized (phpunit) — the 200 with the pending decision is an API answer and the dispatch is an in-process event; the tests assert the status, decisionId, approvalState and a single submit -->
 
 - **GIVEN** a contract owned by organisation A
 - **AND** a user in group `aanbod-beheerder` whose active organisation is A
@@ -203,6 +209,8 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 - **AND** `DecisionRequestedEvent` is dispatched exactly once
 
 #### Scenario: Instance admin submits any contract for approval
+
+<!-- @e2e exclude covered by tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitAdminAlwaysAuthorized and tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitAllowsAuthorizedCaller (phpunit) — the admin bypass is a service rule behind an API route; the tests assert admin is authorised for any contract and that an authorised caller gets 200 -->
 
 - **GIVEN** a contract owned by any organisation
 - **AND** a user in group `admin`
