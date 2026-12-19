@@ -267,6 +267,51 @@ class SetupControllerTest extends TestCase {
 		$this->assertSame('none', $written['demo_dataset'] ?? null, 'skipping IS choosing none');
 	}
 
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#load-by-the-shared-id
+	 */
+	public function testLoadByTheSharedIdImportsAndRecordsTheChoice(): void {
+		// The admin picked the example dataset a step earlier.
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->expects($this->once())->method('install')
+			->willReturn(['objects' => 12, 'registers' => 1, 'schemas' => 3]);
+
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$data = $this->controller->runAction('load-example-set')->getData();
+
+		$this->assertTrue($data['success']);
+		$this->assertStringContainsString('12', $data['message']);
+		$this->assertSame(['demo_dataset' => 'demo', 'demo_data_decided' => 'installed'], $written);
+	}
+
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#skip-by-the-shared-id
+	 */
+	public function testSkipByTheSharedIdImportsNothingAndAnswersBothSteps(): void {
+		$this->demoData->expects($this->never())->method('install');
+
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$response = $this->controller->runAction('skip-example-set');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertTrue($response->getData()['success']);
+		$this->assertSame(['demo_dataset' => 'none', 'demo_data_decided' => 'skipped'], $written);
+	}
+
 	public function testTheAdr042ActionIdsAreAnswered(): void {
 		$this->appConfig->method('getValueString')->willReturn('demo');
 		$this->demoData->method('install')
