@@ -297,6 +297,9 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - AND `available_products_count` MUST be 0
 
 #### Scenario: Product filter is enabled but no product schema is configured
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerProductsEnrichmentTest.php::testUnconfiguredDienstSchemaAnswersEmptyProducts (phpunit) — an unconfigured dienst schema cannot be set up from a browser session on a seeded install; the test runs the real controller and view service with the schema unset and asserts the 200, empty products on every node and the logged warning -->
+
 - GIVEN the instance has no product-equivalent register/schema configured
 - WHEN the view is fetched with `include_products=true`
 - THEN the response MUST still succeed (200)

@@ -88,6 +88,13 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 	private bool $dienstConfigured = true;
 
 	/**
+	 * The warnings the view service logged.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $warnings = [];
+
+	/**
 	 * Call GET /api/views/view-1 with the given query parameters.
 	 *
 	 * @param array<string, mixed> $params The query parameters.
@@ -168,6 +175,9 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message): void {
+			$this->warnings[] = (string)$message;
+		});
 		$viewService = new ViewService(
 			logger: $logger,
 			settingsService: $settingsService,
@@ -280,9 +290,12 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**
 	 * With the dienst schema unconfigured the view is still answered, every
-	 * referencing node with an empty products list.
+	 * referencing node with an empty products list, and the missing schema
+	 * is logged rather than thrown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled-but-no-product-schema-is-configured
 	 */
 	public function testUnconfiguredDienstSchemaAnswersEmptyProducts(): void {
 		$this->dienstConfigured = false;
@@ -297,5 +310,6 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 		$nodes = $this->nodesById($result['data']);
 		$this->assertSame([], $nodes['vn-1']['products']);
 		$this->assertSame([], $nodes['vn-2']['products']);
+		$this->assertContains('Voorzieningen register or dienst schema not configured for products', $this->warnings);
 	}//end testUnconfiguredDienstSchemaAnswersEmptyProducts()
 }//end class
