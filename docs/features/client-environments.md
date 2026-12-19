@@ -96,6 +96,34 @@ Integriq reads the instances; stackiq never holds a source's password. Add each 
 
 The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. The platform feed (tenants, checks and back-up runs from the hosting platform) waits on its API.
 
+## Uptime probes
+
+Stackiq can check an address itself, without integriq. Give an environment a probe and a background job calls its address every minute (`intervalSeconds`, at least 30, 60 by default). The result is the environment's workplace check, so health, availability and outages work as above.
+
+![An environment whose probe gets HTTP 500: the failed workplace check under Health, the probe's address and interval under Uptime probe](../images/environment-uptime-probe.png)
+
+- **What counts as up**: the expected status (200 by default). A `/status.php` address also has to answer `installed: true` and `maintenance: false`; maintenance reads as a warning. A probe may also ask for a word in the answer (`keyword`) or a JSON value (`json: {path, equals}`).
+- **Safety**: only `https`, unless the probe allows `http`. An address that resolves to a private, loopback or link-local address is never called and reads as failed.
+- **Limits**: 20 probes per run, 5 at a time, 10 seconds per call, at most 3 redirects. The probe sends the user agent `Stackiq-Probe/<version>`.
+- **Paused**: a paused probe is not called and is neither up nor down.
+- An environment that integriq already feeds (an instance or platform source) is left to that feed.
+
+### Importing a monitor list
+
+An admin imports a list of monitors in one go. Each row creates an environment with a probe, or updates the probe of the environment that has the same probe address (for a `status.php` address: the same host). Importing the same list again changes nothing.
+
+```json
+[
+  { "name": "Noorderwaard", "url": "https://noorderwaard.commonground.nu/status.php", "interval": 60, "paused": false },
+  { "name": "conduction.nl", "url": "https://www.conduction.nl/", "interval": 300 }
+]
+```
+
+- Command: `occ stackiq:environment:import-probes monitors.json` (add `--dry-run` to see the counts without saving).
+- API: `POST /index.php/apps/stackiq/api/environments/probes/import` with `{"monitors": [...], "mode": "apply"}` (or `"preview"`), admins only.
+
+Both answer how many environments were created, updated and unchanged, and which addresses were refused and why. A new environment starts as planned, without a client: link it to its client on its page.
+
 ## Freshness and the staff summary
 
 Every source writes on its own interval, and each write stamps `lastReportedAt` and `reportSource`. Data older than its source's limit reads as stale, with its last time: inventory from the platform or an operator-run instance after 120 minutes, checks after 10 minutes, back-up runs after 26 hours and a self-hosted report after 8 days. An environment that nothing reports (entered by hand) is never stale.

@@ -47,9 +47,23 @@ class ClientEnvironmentFragmentTest extends TestCase {
 			$env['allOf']
 		);
 		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $env['properties']['status']['enum']);
-		$this->assertSame(['platform', 'instance', 'self-hosted'], $env['properties']['kind']['enum']);
+		$this->assertSame(['platform', 'instance', 'self-hosted', 'website'], $env['properties']['kind']['enum']);
 		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $env['properties']['hostingLocation']['enum']);
 	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
+
+	/**
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-001-an-environment-can-carry-one-http-probe
+	 */
+	public function testAnEnvironmentCanCarryOneProbe(): void {
+		$env   = $this->merged()['components']['schemas']['clientEnvironment']['properties'];
+		$probe = $env['probe'];
+		$this->assertSame('object', $probe['type']);
+		$this->assertSame(['url'], $probe['required']);
+		$this->assertSame(30, $probe['properties']['intervalSeconds']['minimum']);
+		$this->assertSame(60, $probe['properties']['intervalSeconds']['default']);
+		$this->assertSame(['status', 'keyword', 'json'], array_keys($probe['properties']['expect']['properties']));
+		$this->assertContains('probe', $env['source']['enum']);
+	}//end testAnEnvironmentCanCarryOneProbe()
 
 	/**
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-004-an-environment-holds-what-the-client-uses-and-how-it-signs-in

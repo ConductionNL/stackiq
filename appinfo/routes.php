@@ -360,6 +360,7 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // Environment feed set-up per integriq source (environment-status-feed REQ-ESF-001).
         ['name' => 'environmentFeed#config', 'url' => '/api/environments/feed', 'verb' => 'GET'],
         ['name' => 'environmentFeed#setUp', 'url' => '/api/environments/feed', 'verb' => 'POST'],
+        ['name' => 'environmentProbeImport#import', 'url' => '/api/environments/probes/import', 'verb' => 'POST'],
         // Staff summary for launchpad (environment-status-feed REQ-ESF-007).
         ['name' => 'environmentSummary#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
         ['name' => 'environment#health', 'url' => '/api/environments/{id}/health', 'verb' => 'GET'],
