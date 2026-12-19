@@ -24,7 +24,7 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 	CnFormDialog: {
 		name: 'CnFormDialog',
 		props: ['item', 'schema', 'dialogTitle', 'successText', 'recoverDraft'],
-		emits: ['create', 'close'],
+		emits: ['confirm', 'close'],
 		methods: { setResult: (...args) => setResult(...args) },
 		template: '<div class="form-dialog" />',
 	},
@@ -58,7 +58,7 @@ describe('CustomReportDialog', () => {
 		])
 		expect(dialog.props('dialogTitle')).toBe('New report over {schema}')
 
-		dialog.vm.$emit('create', {
+		dialog.vm.$emit('confirm', {
 			name: 'R',
 			fields: ['provider', 'name'],
 			valueMode: 'stored',
@@ -89,7 +89,7 @@ describe('CustomReportDialog', () => {
 			props: { registerId: 7, schema },
 		})
 
-		wrapper.findComponent({ name: 'CnFormDialog' }).vm.$emit('create', {})
+		wrapper.findComponent({ name: 'CnFormDialog' }).vm.$emit('confirm', {})
 		await flushPromises()
 
 		expect(setResult).toHaveBeenCalledWith({ error: 'name is required' })
