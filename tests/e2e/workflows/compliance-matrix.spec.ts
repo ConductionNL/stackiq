@@ -89,7 +89,7 @@ test.describe('compliance claim verification', () => {
 		await admin.dispose()
 	})
 
-	// @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#scenario-a-supplier-s-own-evidence-stays-claimed-until-a-reviewer-verifies-it
+	// @e2e openspec/specs/module-compliance-assessment/spec.md#scenario-a-suppliers-own-evidence-stays-claimed-until-a-reviewer-verifies-it
 	test('evidence alone stays claimed; a reviewer outside the supplier verifies it; new evidence resets it', async () => {
 		const claim = async (): Promise<Record<string, unknown>> => {
 			const res = await admin.get(

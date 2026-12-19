@@ -141,6 +141,7 @@ claimed, or absent. Applications whose module has no compliance data SHALL
 be listed as such — never omitted.
 
 #### Scenario: Organisation sees its compliance posture for a standard
+<!-- @e2e exclude covered by tests/vitest/complianceMatrix.spec.js 'lists every gebruik including applications with no compliance data' (vitest) — buildOrganisationCoverage lists every in-use application with verified / claimed / none, none included -->
 
 - **WHEN** a user selects their organisation and a standard version in the coverage view
 - **THEN** every in-use application is listed with verified / claimed / none for that standard
@@ -181,6 +182,7 @@ Stackiq SHALL list the GEMMA standards imported with the ArchiMate model on a St
 Stackiq SHALL offer a Nextcloud admin one action that sets each application's standards from its compliance records. Only a Nextcloud admin SHALL run it.
 
 #### Scenario: An admin syncs the standards
+<!-- @e2e exclude covered by tests/Unit/Service/ModuleComplianceBulkSyncGoldenTest.php::testBulkSyncMatchesTheRecording (phpunit), tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php::testBulkSyncStandardsReturnsResults (phpunit) and tests/vitest/bulkSyncDialogDom.spec.js 'renders the results and the module table after a sync' (vitest) — the service adds each compliance record's standard to its module's list, the endpoint returns the counts, the dialog shows Modules updated -->
 
 - **GIVEN** three applications whose compliance records name standards their `standaarden` list lacks
 - **WHEN** a Nextcloud admin runs Sync standards in the settings
@@ -188,6 +190,7 @@ Stackiq SHALL offer a Nextcloud admin one action that sets each application's st
 - **AND** the dialog reports how many applications changed
 
 #### Scenario: A non-admin is refused
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php::testBulkSyncStandardsRefusesNonAdmin (phpunit) — POST /api/bulk-sync-standards answers 403 for a non-admin and never reaches the compliance service, so nothing changes -->
 
 - **GIVEN** a signed-in user who is not a Nextcloud admin
 - **WHEN** they call the bulk sync endpoint
