@@ -319,4 +319,70 @@ class AangebodenGebruikServiceTest extends TestCase {
 
 	}//end testGetGebruiksWhereDeelnemersScopesQueryToCurrentOrg()
 
+	/**
+	 * REQ-005: an organisation that is afnemer on three offered gebruik records
+	 * sees all three through getGebruiksWhereAfnemer().
+	 *
+	 * @return void
+	 */
+	public function testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$offered = [];
+		foreach (['g1', 'g2', 'g3'] as $id) {
+			$offered[] = ['id' => $id, '@self' => ['organisation' => 'org-supplier']];
+		}
+
+		$this->objectService->method('searchObjectsPaginated')->willReturn(['results' => $offered, 'total' => 3]);
+
+		$result = $this->service->getGebruiksWhereAfnemer();
+
+		$this->assertSame(expected: 3, actual: $result['total']);
+		$this->assertSame(expected: ['g1', 'g2', 'g3'], actual: array_column(array: $result['results'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg()
+
+	/**
+	 * REQ-005: an organisation named in the deelnemers of two gebruik records,
+	 * owned by other organisations, gets both through getGebruiksWhereDeelnemers().
+	 *
+	 * @return void
+	 */
+	public function testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$this->objectService->method('searchObjects')->willReturn(
+			[
+				['id' => 'd1', '@self' => ['organisation' => 'org-x']],
+				['id' => 'd2', '@self' => ['organisation' => 'org-y']],
+			]
+		);
+
+		$result = $this->service->getGebruiksWhereDeelnemers();
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: 2, actual: $result['count']);
+		$this->assertSame(expected: ['d1', 'd2'], actual: array_column(array: $result['gebruiks'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers()
+
+	/**
+	 * REQ-001: when the ownership lookup throws, the read fails closed: an empty
+	 * envelope with the error, and the RBAC-disabled search is never issued.
+	 *
+	 * @return void
+	 */
+	public function testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows(): void {
+		$this->setUpService(activeOrgUuid: 'vendor-v');
+
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('OrganisationService unavailable'));
+		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $this->service->getKoppelingenGebruikByUuid(uuid: 'uuid-owned-by-g', isAmbtenaar: false);
+
+		$this->assertSame(expected: [], actual: $result['results']);
+		$this->assertSame(expected: 0, actual: $result['total']);
+
+	}//end testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows()
+
 }//end class

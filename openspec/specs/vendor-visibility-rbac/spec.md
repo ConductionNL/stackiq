@@ -8,12 +8,14 @@ TBD - created by archiving change vendor-visibility-rbac. Update Purpose after a
 Any code path that queries OpenRegister with `_rbac: false` and/or `_multitenancy: false` for a `gebruik`, `koppeling`, or `contract` object MUST first resolve the caller's role and the caller's organisation's relationship to the target object(s), and MUST return the deny result (the standard empty-result envelope) without issuing the bypass query when that resolution fails. A custom-scope veto evaluated after a default-open grant path has already executed MUST NOT exist anywhere in this surface.
 
 #### Scenario: Deny check short-circuits before the bypass query is built
+@e2e exclude A service guard; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidDeniesNonOwner asserts a caller of another organisation gets the empty envelope and searchObjectsPaginated is never invoked.
 - GIVEN a caller whose role/relationship resolution fails the visibility matrix for a given gebruik object
 - WHEN the controller processes the request
 - THEN the deny branch MUST return before `ObjectService::searchObjectsPaginated` (or `searchObjects`/`find`) is invoked with `_rbac: false`
 - AND no cross-organisation query MUST be issued to OpenRegister as a result of this request
 
 #### Scenario: Exception during resolution fails closed, not open
+@e2e exclude A service guard; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows asserts a throwing ownership lookup returns the empty envelope and issues no bypass search.
 - GIVEN role/relationship resolution throws an exception (e.g. OpenRegister's `OrganisationService` is unavailable)
 - WHEN a gebruik, koppeling, or contract read is requested
 - THEN the response MUST be the standard empty-result envelope or a 5xx error
@@ -24,6 +26,7 @@ Any code path that queries OpenRegister with `_rbac: false` and/or `_multitenanc
 An authenticated user whose only relevant group membership is `aanbod-beheerder`, and who is not `admin` or `ambtenaar`, MUST see only gebruik and koppeling objects where their active organisation is the `aanbieder` (offering party), never another organisation's applicatielandschap as a whole. `AangebodenGebruikService::getKoppelingenGebruikByUuid()` keeps its ownership check for this. The HTTP reads that applied it (`GET /api/gebruik`, `GET /api/koppelingen-gebruik/{uuid}`) are removed: only the retired tilburg-woo-ui SPA called them.
 
 #### Scenario: Vendor is denied a cross-organisation applicatielandschap read
+@e2e exclude A service guard; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidDeniesNonOwner asserts vendor V reading the uuid of municipality G gets an empty result and no search runs.
 - GIVEN a user in the `aanbod-beheerder` group whose active organisation is vendor V
 - WHEN the koppelingen and gebruik of a UUID that identifies a different organisation (e.g. municipality G, which V neither owns nor offers to) are read through `getKoppelingenGebruikByUuid()`
 - THEN the result MUST be the empty-result envelope
@@ -48,11 +51,13 @@ An authenticated user whose group membership includes `gebruik-beheerder` but no
 The relationship-based reads MUST stay as they are: an organisation MUST continue to see gebruik/koppeling objects where it is the `afnemer` (`AangebodenGebruikService::getGebruiksWhereAfnemer`) or a `deelnemer` (`getGebruiksWhereDeelnemers`, per `deelnames-gebruik`), scoped to its own active organisation UUID. These reads are served by the MCP tools; their HTTP routes (`GET /api/aangeboden-gebruik/afnemer` and `/deelnemers`) are removed.
 
 #### Scenario: Own organisation's afnemer view is preserved
+@e2e exclude A service read; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg asserts three offered records come back through getGebruiksWhereAfnemer.
 - GIVEN an authenticated user whose active organisation A is the afnemer on 3 offered gebruik records
 - WHEN the afnemer usages are read through `getGebruiksWhereAfnemer()`
 - THEN all 3 records MUST be returned
 
 #### Scenario: Own organisation's deelnemer view is preserved
+@e2e exclude A service read; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers asserts both records owned by other organisations come back through getGebruiksWhereDeelnemers.
 - GIVEN an authenticated user whose active organisation A appears in the `deelnemers` array of 2 gebruiksobjecten owned by other organisations
 - WHEN the deelnemer usages are read through `getGebruiksWhereDeelnemers()`
 - THEN both records MUST be returned
