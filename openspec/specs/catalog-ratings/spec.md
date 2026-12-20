@@ -107,6 +107,7 @@ user who is neither the review's owner nor a member of a group granted in
 `beoordeeling.authorization.update` MUST NOT be able to update the review.
 
 #### Scenario: The author edits their own review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen" (`_owner: "jan.jansen"`)
 - **WHEN** "jan.jansen" updates the review's `beschrijvingLang`
 - **THEN** the update succeeds

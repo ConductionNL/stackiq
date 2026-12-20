@@ -70,4 +70,17 @@ class ProfileFieldMapperTest extends TestCase {
 	public function testAnUnmappedFeatureMapsToNothing(string $feature): void {
 		self::assertNull((new ProfileFieldMapper())->mapToContactField(feature: $feature));
 	}
+
+	/**
+	 * The card property a changed feature is written to: e-mail and display
+	 * name are synced to the vCard, anything else is not.
+	 *
+	 * @return void
+	 */
+	public function testTheCardPropertyOfAChangedFeature(): void {
+		$mapper = new ProfileFieldMapper();
+		self::assertSame('EMAIL', $mapper->mapToCardProperty(feature: 'eMailAddress'));
+		self::assertSame('FN', $mapper->mapToCardProperty(feature: 'displayName'));
+		self::assertNull($mapper->mapToCardProperty(feature: 'avatar'));
+	}
 }

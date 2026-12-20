@@ -23,6 +23,8 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - AND the request MUST include enrichment parameters based on active filter toggles
 
 #### Scenario: Direct OpenRegister calls are no longer used for views
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'no source file reads a view from the OpenRegister object endpoint' (vitest) — the test scans every source file for the OpenRegister view object URL and the store test asserts the stackiq endpoint is the one called -->
 - GIVEN the frontend codebase
 - WHEN searching for view data fetch calls
 - THEN no calls to `/openregister/api/objects/vng-gemma/view/{id}` MUST exist for rendering
@@ -153,18 +155,24 @@ The enrichment API MUST know which organization to enrich for, either from the a
 The frontend endpoint configuration MUST point to the stackiq enrichment API.
 
 #### Scenario: GEMMA VIEW endpoint is configured
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'one view is read from the stackiq views endpoint by its id' (vitest) — the app has no endpoint constants file; the store builds the two URLs, and the test asserts the list and one view resolve to /apps/stackiq/api/views and /apps/stackiq/api/views/{id} -->
 - GIVEN the frontend endpoints constants file
 - WHEN the GEMMA.VIEW endpoint is resolved
 - THEN it MUST resolve to `/stackiq/api/views/{id}`
 - AND the GEMMA.VIEWS endpoint MUST resolve to `/stackiq/api/views`
 
 #### Scenario: Old OpenRegister view endpoint is removed
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'no source file reads a view from the OpenRegister object endpoint' (vitest) — the test fails when any file under src/ names the OpenRegister view object URL -->
 - GIVEN the frontend endpoint constants
 - WHEN searching for view-related endpoint definitions
 - THEN no endpoint MUST reference `/openregister/api/objects/vng-gemma/view/`
 - AND all view-related fetches MUST use the stackiq enrichment API
 
 #### Scenario: Endpoint supports query string parameters
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'the filters ride along as query parameters, not in the path' (vitest) and tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testBooleanQueryParametersAcceptTrueOneAndYes (phpunit) — the first sends the filters as parameters, the second asserts the controller reads true, 1 and yes as on and anything else as off -->
 - GIVEN the enrichment API endpoint
 - WHEN the frontend appends filter parameters
 - THEN the URL MUST support query parameters like `?include_modules=true&include_gebruik=true&include_deelnames_gebruik=true`

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for mapping one row of the previous catalogue's export into records per target.
+ * Unit tests for LegacyCatalogueRowMapper.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Service\LegacyCatalogue
@@ -9,8 +9,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,139 +23,129 @@ use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueRowMapper;
 use PHPUnit\Framework\TestCase;
 
 /**
- * LegacyCatalogueRowMapper.
+ * A legacy catalogue row maps through every pack into records, match values and errors.
+ *
+ * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
  */
-class LegacyCatalogueRowMapperTest extends TestCase {
+final class LegacyCatalogueRowMapperTest extends TestCase {
 
 	/**
-	 * A profile with three targets, key column "ID" and "-" meaning empty in "Versie".
+	 * A profile with four targets, a date column, an id column and an empty marker.
 	 *
 	 * @return CmdbImportProfile
 	 */
 	private function profile(): CmdbImportProfile {
 		$profile = $this->createMock(CmdbImportProfile::class);
-		$profile->method('dateColumns')->willReturn([]);
-		$profile->method('idColumns')->willReturn([]);
-		$profile->method('emptyValues')->willReturn(['Versie' => ['-']]);
-		$profile->method('targets')->willReturn(['manufacturer', 'module', 'version']);
-		$profile->method('pack')->willReturnCallback(static fn (string $target): array => ['target' => $target]);
+		$profile->method('dateColumns')->willReturn(['Datum']);
+		$profile->method('idColumns')->willReturn(['ID']);
+		$profile->method('emptyValues')->willReturn(['Leverancier' => ['-']]);
+		$profile->method('targets')->willReturn(['manufacturer', 'module', 'version', 'usage']);
+		$profile->method('pack')->willReturnCallback(static fn (string $target): array => ['pack' => $target]);
 		$profile->method('keyColumn')->willReturn('ID');
 
 		return $profile;
 	}//end profile()
 
 	/**
-	 * An engine that answers per target from a table, and records what it was asked.
+	 * An engine that records its calls and answers per pack.
 	 *
-	 * @param array<string, array<string, mixed>> $answers Result per target
+	 * @param array<string, array<string, mixed>> $answers The result per target.
 	 *
 	 * @return object
 	 */
 	private function engine(array $answers): object {
 		return new class($answers) {
-			/**
-			 * Calls made: target, cells, row.
-			 *
-			 * @var list<array{0: string, 1: array<string, string>, 2: int}>
-			 */
+			/** @var array<int, array<int, mixed>> */
 			public array $calls = [];
 
 			/**
-			 * Build.
-			 *
-			 * @param array<string, array<string, mixed>> $answers Result per target
+			 * @param array<string, array<string, mixed>> $answers The result per target.
 			 */
 			public function __construct(private readonly array $answers) {
 			}
 
-			/**
-			 * Map one row for one pack.
-			 *
-			 * @param array<string, mixed>  $pack  The pack
-			 * @param array<string, string> $cells The normalised cells
-			 * @param int                   $row   The row number
-			 *
-			 * @return array<string, mixed>
-			 */
 			public function mapRow(array $pack, array $cells, int $row): array {
-				$this->calls[] = [$pack['target'], $cells, $row];
-				return ($this->answers[$pack['target']] ?? []);
+				$this->calls[] = [$pack, $cells, $row];
+				return ($this->answers[$pack['pack']] ?? []);
 			}
 		};
 	}//end engine()
 
 	/**
-	 * A clean row maps into one record per target, the legacy id and the match keys.
+	 * A row maps into records per target and the values the matcher reads; the cells are normalised first.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
-	public function testACleanRowMapsIntoRecordsAndMatchKeys(): void {
+	public function testMapsARowThroughEveryPack(): void {
 		$engine = $this->engine(
 			[
-				'manufacturer' => ['data' => ['name' => 'Acme', 'registrationNumber' => '12345678']],
+				'manufacturer' => ['data' => ['registrationNumber' => '12345678', 'name' => 'Acme']],
 				'module' => ['data' => ['name' => 'Zaaksysteem']],
 				'version' => ['data' => ['version' => '2.1']],
+				'usage' => ['data' => ['status' => 'in gebruik']],
 			]
 		);
 		$mapper = new LegacyCatalogueRowMapper(profile: $this->profile(), engine: $engine);
 
-		$mapped = $mapper->map(['sheet' => 'Applicaties', 'row' => 7, 'cells' => ['ID' => ' L-1 ', 'Versie' => '-', 'Naam' => 'Zaaksysteem']]);
+		$mapped = $mapper->map(
+			row: ['sheet' => 'Applicaties', 'row' => 7, 'cells' => ['ID' => 42.0, 'Datum' => '45000', 'Leverancier' => '-']]
+		);
 
 		$this->assertSame('Applicaties', $mapped['sheet']);
 		$this->assertSame(7, $mapped['row']);
-		$this->assertSame('L-1', $mapped['legacyId'], 'the key cell is trimmed');
-		$this->assertSame(['manufacturer', 'module', 'version'], array_keys($mapped['records']));
+		$this->assertSame('42', $mapped['legacyId']);
+		$this->assertSame(['status' => 'in gebruik'], $mapped['records']['usage']);
 		$this->assertSame(
 			['supplierKvk' => '12345678', 'supplierName' => 'Acme', 'product' => 'Zaaksysteem', 'version' => '2.1'],
 			$mapped['match']
 		);
 		$this->assertSame([], $mapped['errors']);
 		$this->assertFalse($mapped['skipped']);
-		$this->assertCount(3, $engine->calls);
-		$this->assertSame('', $engine->calls[0][1]['Versie'], 'an empty marker is normalised before mapping');
+
+		$this->assertCount(4, $engine->calls);
+		$this->assertSame(['pack' => 'manufacturer'], $engine->calls[0][0]);
+		$this->assertSame(['ID' => '42', 'Datum' => '2023-03-15', 'Leverancier' => ''], $engine->calls[0][1]);
 		$this->assertSame(7, $engine->calls[0][2]);
-	}//end testACleanRowMapsIntoRecordsAndMatchKeys()
+	}//end testMapsARowThroughEveryPack()
 
 	/**
-	 * Errors of every target are collected; a missing required source field marks the row skipped.
+	 * A failed required field skips the row; other mapping errors are kept but do not skip it.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
-	public function testErrorsAreCollectedAndARequiredFieldSkipsTheRow(): void {
+	public function testRequiredFieldErrorSkipsTheRow(): void {
 		$engine = $this->engine(
 			[
-				'manufacturer' => ['errors' => [['message' => 'Value too long']]],
-				'module' => ['errors' => [['message' => 'Required source field "Naam" is empty'], []]],
+				'module' => ['data' => [], 'errors' => [['message' => 'Required source field "Naam" is empty']]],
+				'version' => ['errors' => [['message' => 'Value "x" is not a date']]],
 			]
 		);
 		$mapper = new LegacyCatalogueRowMapper(profile: $this->profile(), engine: $engine);
 
-		$mapped = $mapper->map(['cells' => []]);
+		$mapped = $mapper->map(row: ['cells' => ['ID' => ' L-1 ']]);
 
-		$this->assertSame(['Value too long', 'Required source field "Naam" is empty', ''], $mapped['errors']);
+		$this->assertSame(['Required source field "Naam" is empty', 'Value "x" is not a date'], $mapped['errors']);
 		$this->assertTrue($mapped['skipped']);
 		$this->assertSame('', $mapped['sheet']);
 		$this->assertSame(0, $mapped['row']);
-		$this->assertSame('', $mapped['legacyId']);
-		$this->assertSame(['manufacturer' => [], 'module' => [], 'version' => []], $mapped['records']);
+		$this->assertSame('L-1', $mapped['legacyId']);
+		$this->assertSame([], $mapped['records']['version']);
 		$this->assertSame(['supplierKvk' => '', 'supplierName' => '', 'product' => '', 'version' => ''], $mapped['match']);
-	}//end testErrorsAreCollectedAndARequiredFieldSkipsTheRow()
+	}//end testRequiredFieldErrorSkipsTheRow()
 
 	/**
-	 * Other errors alone do not skip the row.
+	 * Errors that are not about a required field keep the row.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
-	public function testOtherErrorsDoNotSkipTheRow(): void {
-		$engine = $this->engine(['version' => ['errors' => [['message' => 'Required format: a date'], ['message' => 'Unknown status, Required source field later']]]]);
+	public function testOtherErrorsKeepTheRow(): void {
+		$engine = $this->engine(['usage' => ['errors' => [['message' => 'Unknown status'], []]]]);
 		$mapper = new LegacyCatalogueRowMapper(profile: $this->profile(), engine: $engine);
 
-		$this->assertFalse($mapper->map(['cells' => ['ID' => 'x']])['skipped']);
-	}//end testOtherErrorsDoNotSkipTheRow()
+		$mapped = $mapper->map(row: ['row' => 3, 'cells' => []]);
+
+		$this->assertSame(['Unknown status', ''], $mapped['errors']);
+		$this->assertFalse($mapped['skipped']);
+		$this->assertSame('', $mapped['legacyId']);
+	}//end testOtherErrorsKeepTheRow()
 }//end class

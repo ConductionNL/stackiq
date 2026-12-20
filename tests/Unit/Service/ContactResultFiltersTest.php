@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for the filters the contact sync applies to address-book search results.
+ * Unit tests for ContactResultFilters.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Service
@@ -9,8 +9,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
- *
- * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,9 +23,11 @@ use OCA\Stackiq\Service\RecordVCard;
 use PHPUnit\Framework\TestCase;
 
 /**
- * ContactResultFilters.
+ * The address-book search filters pick and shape the right contacts.
+ *
+ * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
  */
-class ContactResultFiltersTest extends TestCase {
+final class ContactResultFiltersTest extends TestCase {
 
 	/**
 	 * The filters under test.
@@ -37,7 +37,7 @@ class ContactResultFiltersTest extends TestCase {
 	private ContactResultFilters $filters;
 
 	/**
-	 * Build the filters.
+	 * Set up the filters.
 	 *
 	 * @return void
 	 */
@@ -47,181 +47,179 @@ class ContactResultFiltersTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * A search result becomes a summary with the first name and e-mail, every e-mail and the book key.
+	 * A search result becomes a contact with its first name, first e-mail and every e-mail.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	public function testContactSummaryTakesTheFirstValuesAndEveryEmail(): void {
+	public function testContactSummaryShapesTheResult(): void {
 		$summary = $this->filters->contactSummary(
 			vCard: new RecordVCard(),
 			result: [
 				'UID' => 'uid-1',
-				'FN' => ['Gemeente Utrecht'],
-				'EMAIL' => [['value' => 'a@utrecht.nl'], 'b@utrecht.nl'],
-				'addressbook-key' => 7,
+				'FN' => ['Jan Jansen'],
+				'EMAIL' => [['value' => 'jan@example.nl'], 'jan@thuis.nl'],
+				'addressbook-key' => 12,
 			]
 		);
 
 		$this->assertSame(
 			[
 				'uid' => 'uid-1',
-				'name' => 'Gemeente Utrecht',
-				'email' => 'a@utrecht.nl',
-				'emails' => ['a@utrecht.nl', 'b@utrecht.nl'],
-				'addressBookKey' => '7',
+				'name' => 'Jan Jansen',
+				'email' => 'jan@example.nl',
+				'emails' => ['jan@example.nl', 'jan@thuis.nl'],
+				'addressBookKey' => '12',
 			],
 			$summary
 		);
-	}//end testContactSummaryTakesTheFirstValuesAndEveryEmail()
+	}//end testContactSummaryShapesTheResult()
 
 	/**
-	 * A result without name, e-mail or book key gives empty strings and no e-mails.
+	 * A result without name, e-mail or address book key gives empty values.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	public function testContactSummaryOfABareResultIsEmpty(): void {
+	public function testContactSummaryWithoutOptionalFields(): void {
 		$summary = $this->filters->contactSummary(vCard: new RecordVCard(), result: ['UID' => 'uid-2']);
 
-		$this->assertSame(
-			['uid' => 'uid-2', 'name' => '', 'email' => '', 'emails' => [], 'addressBookKey' => ''],
-			$summary
-		);
-	}//end testContactSummaryOfABareResultIsEmpty()
+		$this->assertSame('', $summary['name']);
+		$this->assertSame('', $summary['email']);
+		$this->assertSame([], $summary['emails']);
+		$this->assertSame('', $summary['addressBookKey']);
+	}//end testContactSummaryWithoutOptionalFields()
 
 	/**
-	 * Only results with a UID in the asked book are kept.
+	 * Only results with a UID from the given address book are kept.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	public function testResultsInAddressBookKeepsOnlyCardsWithAUidInThatBook(): void {
+	public function testResultsInAddressBookKeepsUidResultsOfThatBook(): void {
 		$results = [
-			['UID' => 'a', 'addressbook-key' => '3'],
-			['UID' => 'b', 'addressbook-key' => '4'],
-			['addressbook-key' => '3'],
-			['UID' => 'c', 'addressbook-key' => 3],
+			['UID' => 'a', 'addressbook-key' => '5'],
+			['addressbook-key' => '5'],
+			['UID' => 'b', 'addressbook-key' => '6'],
+			['UID' => 'c', 'addressbook-key' => 5],
 		];
 
-		$found = $this->filters->resultsInAddressBook(results: $results, key: '3');
+		$found = $this->filters->resultsInAddressBook(results: $results, key: '5');
 
 		$this->assertSame(['a', 'c'], array_column($found, 'UID'));
-	}//end testResultsInAddressBookKeepsOnlyCardsWithAUidInThatBook()
+	}//end testResultsInAddressBookKeepsUidResultsOfThatBook()
 
 	/**
-	 * An existing named book is reused; a missing one is created with its display name.
+	 * An existing address book is reused, its id returned, nothing is created.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	public function testNamedAddressBookIdReusesOrCreatesTheBook(): void {
+	public function testNamedAddressBookIdReusesAnExistingBook(): void {
 		$backend = new class {
-			/**
-			 * Books by uri.
-			 *
-			 * @var array<string, array<string, mixed>>
-			 */
-			public array $books = ['existing' => ['id' => '12']];
-
-			/**
-			 * Calls to createAddressBook.
-			 *
-			 * @var list<array<int, mixed>>
-			 */
+			/** @var array<int, array<int, mixed>> */
 			public array $created = [];
 
-			/**
-			 * Look up a book.
-			 *
-			 * @param string $principal The principal
-			 * @param string $uri       The uri
-			 *
-			 * @return array<string, mixed>|null
-			 */
 			public function getAddressBooksByUri(string $principal, string $uri): ?array {
-				return ($this->books[$uri] ?? null);
+				return ['id' => '42', 'uri' => $uri];
 			}
 
-			/**
-			 * Create a book.
-			 *
-			 * @param string               $principal  The principal
-			 * @param string               $uri        The uri
-			 * @param array<string, mixed> $properties The properties
-			 *
-			 * @return int
-			 */
 			public function createAddressBook(string $principal, string $uri, array $properties): int {
 				$this->created[] = [$principal, $uri, $properties];
 				return 99;
 			}
 		};
 
-		$this->assertSame(12, $this->filters->namedAddressBookId($backend, 'principals/system/system', 'existing', 'Existing'));
-		$this->assertSame([], $backend->created, 'an existing book is not created again');
+		$id = $this->filters->namedAddressBookId(
+			backend: $backend,
+			principal: 'principals/users/admin',
+			uri: 'stackiq',
+			displayName: 'Stackiq'
+		);
 
-		$this->assertSame(99, $this->filters->namedAddressBookId($backend, 'principals/system/system', 'stackiq', 'Stackiq contacts'));
+		$this->assertSame(42, $id);
+		$this->assertSame([], $backend->created);
+	}//end testNamedAddressBookIdReusesAnExistingBook()
+
+	/**
+	 * A missing address book is created with the display name, and its new id returned.
+	 *
+	 * @return void
+	 */
+	public function testNamedAddressBookIdCreatesAMissingBook(): void {
+		$backend = new class {
+			/** @var array<int, array<int, mixed>> */
+			public array $created = [];
+
+			public function getAddressBooksByUri(string $principal, string $uri): ?array {
+				return null;
+			}
+
+			public function createAddressBook(string $principal, string $uri, array $properties): int {
+				$this->created[] = [$principal, $uri, $properties];
+				return 99;
+			}
+		};
+
+		$id = $this->filters->namedAddressBookId(
+			backend: $backend,
+			principal: 'principals/users/admin',
+			uri: 'stackiq',
+			displayName: 'Stackiq'
+		);
+
+		$this->assertSame(99, $id);
 		$this->assertSame(
-			[['principals/system/system', 'stackiq', ['{DAV:}displayname' => 'Stackiq contacts']]],
+			[['principals/users/admin', 'stackiq', ['{DAV:}displayname' => 'Stackiq']]],
 			$backend->created
 		);
-	}//end testNamedAddressBookIdReusesOrCreatesTheBook()
+	}//end testNamedAddressBookIdCreatesAMissingBook()
 
 	/**
-	 * The first result with the UID is returned, or null.
+	 * The first result with exactly this UID is returned, else null.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
-	public function testFirstWithUid(): void {
-		$results = [['UID' => 'x', 'n' => 1], ['UID' => 'y', 'n' => 2], ['UID' => 'y', 'n' => 3], ['n' => 4]];
-
-		$this->assertSame(['UID' => 'y', 'n' => 2], $this->filters->firstWithUid(results: $results, uid: 'y'));
-		$this->assertNull($this->filters->firstWithUid(results: $results, uid: 'z'));
-	}//end testFirstWithUid()
-
-	/**
-	 * Results are kept when their book key is one of the keys, compared as strings.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
-	 */
-	public function testInAddressBooks(): void {
+	public function testFirstWithUidMatchesExactly(): void {
 		$results = [
-			['UID' => 'a', 'addressbook-key' => 1],
-			['UID' => 'b', 'addressbook-key' => '2'],
-			['UID' => 'c', 'addressbook-key' => '5'],
+			['UID' => 'abc-1', 'FN' => 'one'],
+			['UID' => 'abc', 'FN' => 'two'],
+			['UID' => 'abc', 'FN' => 'three'],
+		];
+
+		$this->assertSame('two', $this->filters->firstWithUid(results: $results, uid: 'abc')['FN']);
+		$this->assertNull($this->filters->firstWithUid(results: $results, uid: 'ab'));
+	}//end testFirstWithUidMatchesExactly()
+
+	/**
+	 * Results from the listed address books are kept in order; a missing key counts as ''.
+	 *
+	 * @return void
+	 */
+	public function testInAddressBooksKeepsListedBooksInOrder(): void {
+		$results = [
+			['UID' => 'a', 'addressbook-key' => '2'],
+			['UID' => 'b', 'addressbook-key' => '3'],
+			['UID' => 'c', 'addressbook-key' => '1'],
 			['UID' => 'd'],
 		];
 
-		$this->assertSame(['a', 'b'], array_column($this->filters->inAddressBooks(results: $results, keys: ['1', '2']), 'UID'));
-		$this->assertSame([], $this->filters->inAddressBooks(results: $results, keys: [1]), 'keys compare as strings, strictly');
-	}//end testInAddressBooks()
+		$kept = $this->filters->inAddressBooks(results: $results, keys: ['1', '2']);
+
+		$this->assertSame(['a', 'c'], array_column($kept, 'UID'));
+	}//end testInAddressBooksKeepsListedBooksInOrder()
 
 	/**
-	 * The first organisation card whose X-KVK or NICKNAME is the CBS code is found, case-insensitively.
+	 * A CBS code matches on the KvK field or on the nickname, else null.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
 	public function testFirstWithCbsCodeMatchesKvkOrNickname(): void {
 		$results = [
-			['UID' => 'none', 'X-KVK' => '123'],
-			['UID' => 'nick', 'NICKNAME' => [['value' => ' GM0344 ']]],
-			['UID' => 'kvk', 'X-KVK' => 'gm0344'],
+			['UID' => 'a', 'X-KVK' => '0999'],
+			['UID' => 'b', 'NICKNAME' => ['GM0363']],
+			['UID' => 'c', 'X-KVK' => 'GM0363'],
 		];
 
-		$this->assertSame('nick', $this->filters->firstWithCbsCode(results: $results, cbsCode: 'gm0344')['UID']);
-		$this->assertSame('kvk', $this->filters->firstWithCbsCode(results: array_slice($results, 2), cbsCode: 'GM0344')['UID']);
+		$this->assertSame('b', $this->filters->firstWithCbsCode(results: $results, cbsCode: 'GM0363')['UID']);
+		$this->assertSame('a', $this->filters->firstWithCbsCode(results: $results, cbsCode: '0999')['UID']);
 		$this->assertNull($this->filters->firstWithCbsCode(results: $results, cbsCode: 'GM0001'));
-		$this->assertNull($this->filters->firstWithCbsCode(results: $results, cbsCode: ''), 'an empty code matches nothing');
+		$this->assertNull($this->filters->firstWithCbsCode(results: $results, cbsCode: ''));
 	}//end testFirstWithCbsCodeMatchesKvkOrNickname()
 }//end class

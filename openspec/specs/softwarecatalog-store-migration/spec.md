@@ -44,6 +44,8 @@ The factory contract gives apps:
 
 #### Scenario: registerObjectType is invoked on bootstrap
 
+<!-- @e2e exclude covered by tests/vitest/storeMigrationLegacySignatures.spec.js (vitest) — store wiring with no page of its own; the test loads the settings through the real object store and asserts every stackiq-register schema gets a register/schema URL mapping, and that fetchCollection uses it -->
+
 - **GIVEN** the stackiqPlugin's `initializeVoorzieningenObjectTypes`
   action
 - **WHEN** `fetchSettings` resolves a non-empty `availableRegisters`
@@ -77,6 +79,8 @@ duplicate the lib base.
   `{ name: 'Softwarecatalog', state, getters, actions }`
 
 #### Scenario: legacy CRUD signatures keep working
+
+<!-- @e2e exclude covered by tests/vitest/storeMigrationLegacySignatures.spec.js (vitest) — store call signatures with no page of their own; the test drives the real object store with both saveObject signatures and asserts the same OpenRegister POST and PUT URL -->
 
 - **GIVEN** the stackiqPlugin's `saveObject` and
   `deleteObject` actions

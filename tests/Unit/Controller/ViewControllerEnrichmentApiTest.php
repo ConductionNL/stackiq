@@ -167,4 +167,32 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 			params: ['include_gebruik' => 'false', 'include_products' => '0']
 		)->getView(viewId: 'id-gemma-1');
 	}
+
+	/**
+	 * The boolean query parameters accept true, 1 and yes, and nothing else turns a filter on.
+	 *
+	 * @return void
+	 */
+	public function testBooleanQueryParametersAcceptTrueOneAndYes(): void {
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->expects($this->once())->method('getView')->with(
+			'id-gemma-1',
+			[
+				'include_modules' => true,
+				'include_gebruik' => true,
+				'include_deelnames_gebruik' => true,
+				'include_products' => false,
+			]
+		)->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1'], 'enrichments_applied' => []]);
+
+		$this->controller(
+			views: $views,
+			params: [
+				'include_modules' => 'true',
+				'include_gebruik' => '1',
+				'include_deelnames_gebruik' => 'yes',
+				'include_products' => 'nope',
+			]
+		)->getView(viewId: 'id-gemma-1');
+	}
 }

@@ -71,6 +71,8 @@ The coverage page SHALL let the user pick an imported GEMMA view and SHALL draw 
 
 #### Scenario: Colour is never the only signal
 
+<!-- @e2e exclude covered by tests/vitest/coverageViewMap.spec.js::'draws the picked view read-only with every component state in text' (vitest) — the test mounts the map with a gap, a covered and an overlap node and asserts each carries its state as badge text (Gap, Covered, Overlap) -->
+
 - **GIVEN** a view with a gap, a covered and an overlap node
 - **WHEN** the map renders
 - **THEN** each of the three nodes SHALL carry its state in text

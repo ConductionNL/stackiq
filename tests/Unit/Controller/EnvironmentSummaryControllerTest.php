@@ -138,6 +138,10 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['type' => 'app-installed', 'appId' => 'dossiq', 'environment' => 'env-3', 'occurredAt' => '2026-12-16T08:00:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-4', 'occurredAt' => '2026-12-16T08:30:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'x', 'environment' => 'env-5', 'occurredAt' => '2026-12-01T08:30:00+01:00'],
+			// Not counted: another event type, and installs without a readable time.
+			['type' => 'app-removed', 'appId' => 'pipelinq', 'environment' => 'env-6', 'occurredAt' => '2026-12-16T09:00:00+01:00'],
+			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-7'],
+			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-8', 'occurredAt' => 'yesterday-ish'],
 		];
 
 		$summary = EnvironmentSummaryService::compose(environments: $environments, days: $days, windows: $windows, events: $events, now: $now);
