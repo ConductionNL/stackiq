@@ -39,7 +39,7 @@ permission on the entry.
 
 #### Scenario: User without manage permission cannot publish
 
-@e2e exclude Forged-request authorization (IDOR) contract; covered by the PublicationController per-object ownership guard (403) — a server-side HTTP contract, asserted by Newman/PHPUnit, not reachable from the in-app router.
+@e2e exclude covered by tests/Unit/Controller/PublicationControllerTest.php::testUserWithoutManagePermissionIsRefusedOnForgedPublishAndDepublish (phpunit) — a forged publish or depublish from a user in no publishing group gets 403 and never reaches the service; a server-side contract, not reachable from the in-app router.
 
 - **WHEN** a user without manage permission on an entry attempts the publish action
 - **THEN** the action is refused (not offered in the UI; HTTP 403 on a forged request)
@@ -127,7 +127,7 @@ provisioned for nested contact persons SHALL be created **disabled**.
 
 #### Scenario: Repeated submissions are throttled
 
-@e2e exclude Brute-force throttling; covered by PHPUnit throttler-interaction tests (live throttle resets via occ security:bruteforce:reset in CI teardown).
+@e2e exclude covered by tests/Unit/Controller/IntakeControllerTest.php::testASpentBudgetIs429 and ::testADuplicateIs409 (phpunit) — a spent per-address budget is refused with 429 and a duplicate of a pending registration with 409.
 
 - **WHEN** the same remote address submits registrations beyond the throttle limit
 - **THEN** further submissions are delayed/rejected by the brute-force throttler
