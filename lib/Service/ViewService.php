@@ -462,14 +462,7 @@ class ViewService implements ViewServiceInterface {
 			throw new \RuntimeException(message: 'OpenRegister ObjectService not available');
 		}
 
-		// Get AMEF configuration for view schema.
-		$amefConfig = $this->settingsService->getAmefConfig();
-		$registerId = $amefConfig['register_id'] ?? $amefConfig['register'] ?? null;
-		$viewSchemaId = $amefConfig['view_schema'] ?? null;
-
-		if ($registerId === null || $viewSchemaId === null) {
-			throw new \RuntimeException(message: 'AMEF configuration not found for views');
-		}
+		[$registerId, $viewSchemaId] = $this->viewRegisterAndSchema();
 
 		try {
 			// Get specific view object by ID, with OpenRegister's RBAC and
@@ -513,6 +506,27 @@ class ViewService implements ViewServiceInterface {
 		}//end try
 
 	}//end getViewFromRegister()
+
+	/**
+	 * The AMEF register and view schema to read a single view from.
+	 *
+	 * @return array{0: mixed, 1: mixed} [registerId, viewSchemaId].
+	 *
+	 * @throws \RuntimeException When the AMEF configuration has no register or view schema.
+	 *
+	 * @spec openspec/specs/dashboard-views-api/spec.md
+	 */
+	private function viewRegisterAndSchema(): array {
+		$amefConfig = $this->settingsService->getAmefConfig();
+		$registerId = $amefConfig['register_id'] ?? $amefConfig['register'] ?? null;
+		$viewSchemaId = $amefConfig['view_schema'] ?? null;
+
+		if ($registerId === null || $viewSchemaId === null) {
+			throw new \RuntimeException(message: 'AMEF configuration not found for views');
+		}
+
+		return [$registerId, $viewSchemaId];
+	}//end viewRegisterAndSchema()
 
 	/**
 	 * Enrich multiple views with additional data.
