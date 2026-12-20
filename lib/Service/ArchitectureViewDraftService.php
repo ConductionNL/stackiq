@@ -199,21 +199,7 @@ class ArchitectureViewDraftService {
 			$created['elements'] += (int)$isNew;
 		}
 
-		$nodeIds = [];
-		$nodes = [];
-		foreach ($elements as $element) {
-			$key = (string)$element['key'];
-			$nodeIds[$key] = self::newIdentifier();
-			$nodes[] = [
-				'viewNodeId' => $nodeIds[$key],
-				'parent' => null,
-				'elementRef' => $refs[$key]['identifier'],
-				'width' => self::NODE_SIZE['width'],
-				'height' => self::NODE_SIZE['height'],
-				'name' => $refs[$key]['name'],
-				'type' => $refs[$key]['type'],
-			];
-		}
+		[$nodeIds, $nodes] = $this->draftNodes(elements: $elements, refs: $refs);
 
 		$connections = [];
 		foreach ($relations as $relation) {
@@ -231,8 +217,59 @@ class ArchitectureViewDraftService {
 			];
 		}
 
+		$view = $this->saveDraftView(name: $name, description: $description, nodes: $nodes, connections: $connections);
+
+		return ['uuid' => $view['uuid'], 'url' => '/apps/stackiq/views/' . $view['uuid'], 'created' => $created];
+	}//end draftView()
+
+	/**
+	 * One view node per drafted element, each with a fresh view-node id.
+	 *
+	 * @param list<array<string, mixed>>         $elements The drafted elements.
+	 * @param array<string, array<string, mixed>> $refs     The resolved element per key.
+	 *
+	 * @return array{0: array<string, string>, 1: list<array<string, mixed>>} [node id per key, nodes].
+	 *
+	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-002-stackiq-shall-offer-a-create-tool-that-writes-a-draft-view-from-elements-and-relations
+	 */
+	private function draftNodes(array $elements, array $refs): array {
+		$nodeIds = [];
+		$nodes = [];
+		foreach ($elements as $element) {
+			$key = (string)$element['key'];
+			$nodeIds[$key] = self::newIdentifier();
+			$nodes[] = [
+				'viewNodeId' => $nodeIds[$key],
+				'parent' => null,
+				'elementRef' => $refs[$key]['identifier'],
+				'width' => self::NODE_SIZE['width'],
+				'height' => self::NODE_SIZE['height'],
+				'name' => $refs[$key]['name'],
+				'type' => $refs[$key]['type'],
+			];
+		}
+
+		return [$nodeIds, $nodes];
+	}//end draftNodes()
+
+	/**
+	 * Saves the draft view itself, with the assistant mark.
+	 *
+	 * @param string                     $name        The view name.
+	 * @param string                     $description What the view shows.
+	 * @param list<array<string, mixed>> $nodes       The view nodes.
+	 * @param list<array<string, mixed>> $connections The view relationships.
+	 *
+	 * @return array<string, mixed> The saved view.
+	 *
+	 * @throws DraftRefusedException When OpenRegister refuses the save under the caller's rights.
+	 *
+	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-002-stackiq-shall-offer-a-create-tool-that-writes-a-draft-view-from-elements-and-relations
+	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-003-every-object-the-draft-tool-writes-shall-carry-the-assistant-mark-in-the-same-write
+	 */
+	private function saveDraftView(string $name, string $description, array $nodes, array $connections): array {
 		// `type` and `properties` are required by the view schema (ArchiMate: a diagram view, its property list).
-		$view = $this->save(schema: 'view', object: [
+		return $this->save(schema: 'view', object: [
 			'identifier' => self::newIdentifier(),
 			'type' => 'Diagram',
 			'properties' => [],
@@ -247,9 +284,7 @@ class ArchitectureViewDraftService {
 			'connections' => $connections,
 			'xml' => ['viewNodes' => $nodes, 'viewRelationships' => $connections],
 		]);
-
-		return ['uuid' => $view['uuid'], 'url' => '/apps/stackiq/views/' . $view['uuid'], 'created' => $created];
-	}//end draftView()
+	}//end saveDraftView()
 
 	/**
 	 * Refuse a malformed draft before anything is written.
