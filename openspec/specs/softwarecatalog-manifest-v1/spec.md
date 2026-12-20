@@ -5,99 +5,119 @@ status: done
 # stackiq-manifest-v1 Specification
 
 ## Purpose
-Defines the version 1.0.0 architectural manifest that drives Stackiq's UI declaratively: schema-backed list pages become type "index", single-object pages become type "detail" with sidebar tabs, the settings page becomes type "settings", and only two custom-fallback pages remain. Register slugs are driven by the @resolve:voorzieningen_register sentinel for per-tenant configurability, the manifest validates against the nc-vue schema, and bootstrap mounts CnAppRoot with shallow-cloned registries.
+Defines the architectural manifest (version 1.0.0 and later) that drives Stackiq's UI declaratively: schema-backed list pages become type "index", single-object pages become type "detail" with sidebar tabs, the settings page becomes type "settings", bespoke views stay custom pages that name a registered component. Register slugs are driven by the @resolve:voorzieningen_register sentinel for per-tenant configurability, the manifest validates against the nc-vue schema, and bootstrap mounts CnAppRoot with shallow-cloned registries.
 ## Requirements
 ### Requirement: REQ-SCMV1-1 Stackiq MUST ship `src/manifest.json`
 
 The repository MUST contain `src/manifest.json` referencing the
-`@conduction/nextcloud-vue` app-manifest schema as its `$schema`
-URL, with `version: "1.0.0"` and
-`dependencies: ["openregister"]`.
+`@conduction/nextcloud-vue` app-manifest v2 schema as its `$schema`
+URL, with a semantic `version` and `dependencies: ["openregister"]`.
 
 #### Scenario: Manifest exists at the canonical path
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'ships src/manifest.json on the v2 schema with openregister as its dependency' (vitest) — reads the shipped file, not a page -->
+
 - GIVEN a Stackiq repository checkout
 - WHEN reading `src/manifest.json`
 - THEN the file MUST exist
-- AND `manifest.version` MUST equal `"1.0.0"`
+- AND `manifest.$schema` MUST point at nextcloud-vue's `app-manifest-v2.schema.json`
+- AND `manifest.version` MUST be a semantic version
 - AND `manifest.dependencies` MUST equal `["openregister"]`
 
 ### Requirement: REQ-SCMV1-2 Index pages MUST be `type: "index"` with declarative config
 
-Schema-backed list pages MUST be declared as `type: "index"` with declarative config. Pages that render schema-backed list views — `Contactpersonen`, `Contracten`, `Standaarden`, `Reviews`, `Komplianties`, `Moduleversies` — MUST declare `type: "index"`. Each entry MUST
+Schema-backed list pages MUST be declared as `type: "index"` with declarative config. Pages that render schema-backed list views (among them `Organisaties`, `Contactpersonen`, `Contracten`, `Standaarden`, `BioMaatregelen`, `Reviews`, `Komplianties`, `Moduleversies`) MUST declare `type: "index"`. Each entry MUST
 declare `config.register`, `config.schema`, and
-`config.columns: string[]`. The `config.register` value MUST be
-`"@resolve:voorzieningen_register"` so the loader resolves the
-per-tenant register slug at manifest-load time.
+`config.columns: string[]`. The `config.register` value MUST be a
+`@resolve:` sentinel (`"@resolve:voorzieningen_register"`, or
+`"@resolve:amef_register"` for the GEMMA standards in `Standaarden`) so the loader resolves the
+per-tenant register slug at manifest-load time. The `Flows` index is
+not schema-backed and declares no register.
 
 #### Scenario: Contactpersonen index validates with sentinel register
-- GIVEN `src/manifest.json` page entry for `Contactpersonen` with `type: "index"`, `config: { register: "@resolve:voorzieningen_register", schema: "contactpersoon", columns: [...] }`
-- WHEN `validateManifest()` runs against the v1.x schema
-- THEN it MUST return `{ valid: true, errors: [] }`
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'the Contactpersonen index uses the sentinel register and validates on its own' (vitest) — reads the page entry and runs node tests/validate-manifest.js on the shipped manifest that holds it -->
+
+- GIVEN `src/manifest.json` page entry for `Contactpersonen` with `type: "index"`, `config: { register: "@resolve:voorzieningen_register", schema: "contactPerson", columns: [...] }`
+- WHEN `node tests/validate-manifest.js` validates the shipped manifest holding that page
+- THEN it MUST exit 0 and report zero errors
 
 #### Scenario: All six index pages use the sentinel
-- GIVEN the manifest's six `type: "index"` page entries
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'every schema-backed index page declares a sentinel register, a schema and columns' (vitest) — reads every index page of src/manifest.json -->
+
+- GIVEN the manifest's schema-backed `type: "index"` page entries
 - WHEN inspecting each entry's `config.register`
-- THEN every entry MUST equal `"@resolve:voorzieningen_register"`
+- THEN every entry MUST be a `@resolve:` sentinel
+- AND `Standaarden` MUST use `"@resolve:amef_register"`, every other one `"@resolve:voorzieningen_register"`
+- AND every entry MUST declare `config.schema` and a `config.columns` array
 
-### Requirement: REQ-SCMV1-3 Detail pages MUST be `type: "detail"` with `sidebarTabs`
+### Requirement: REQ-SCMV1-3 Detail pages MUST be `type: "detail"`
 
-Single-object detail pages MUST be declared as `type: "detail"` with `sidebarTabs`. Pages that render single-object detail views — `ContactpersoonDetail`, `ContractDetail`, `StandaardDetail`, `ReviewDetail`, `KompliantieDetail`, `ModuleversieDetail` — MUST declare `type: "detail"`. Each entry MUST declare
-`config.register: "@resolve:voorzieningen_register"`,
-`config.schema: <slug>`, and
-`config.sidebarTabs: SidebarTab[]` (top-level `sidebarTabs` array,
-preserving compatibility with decidesk's manifest convention) with
-at minimum an `overview`
-tab and an `audit` tab.
+Single-object detail pages MUST be declared as `type: "detail"`. Pages that render single-object detail views (among them `ContactpersoonDetail`, `ContractDetail`, `StandaardDetail`, `ReviewDetail`, `KompliantieDetail`, `ModuleversieDetail`) MUST declare `type: "detail"`. Each entry MUST declare
+`config.register` as a `@resolve:` sentinel and `config.schema: <slug>`.
 
 #### Scenario: ContractDetail dispatches via detail with sidebarTabs
-- GIVEN `pages[]` contains `{ id: "ContractDetail", route: "/contracten/:id", type: "detail", title: "Contract", config: { register: "@resolve:voorzieningen_register", schema: "contract", sidebarTabs: [...] } }`
-- WHEN `validateManifest()` runs
-- THEN it MUST return `{ valid: true, errors: [] }`
 
-### Requirement: REQ-SCMV1-4 Custom-fallback inventory MUST stay at exactly 2 entries
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'ContractDetail is a detail page on the catalogContract schema and validates' (vitest) — reads the page entry and runs node tests/validate-manifest.js on the shipped manifest that holds it -->
 
-After this migration, exactly two pages MUST stay `type: "custom"`:
-`Organisaties` (bespoke card view + add-contactpersoon flow) and
-`Dashboard` (info-box + 2 stats tables; pending widget extraction).
-Each surviving custom entry MUST declare its `component` field
-referencing `customComponents.js`.
+- GIVEN `pages[]` contains `{ id: "ContractDetail", route: "/contracten/:id", type: "detail", config: { register: "@resolve:voorzieningen_register", schema: "catalogContract" } }`
+- WHEN `node tests/validate-manifest.js` validates the shipped manifest holding that page
+- THEN it MUST exit 0 and report zero errors
+
+### Requirement: REQ-SCMV1-4 Every custom page MUST name a registered component
+
+A page that keeps `type: "custom"` (bespoke views such as `Modules`, `Diensten`, `Suites`, `ComplianceMatrix`, `LifecycleRoadmap`) MUST name its component in
+its `component` field, and that name MUST be a key of the registry exported by
+`src/customComponents.js`. The number of custom pages is not fixed: `Organisaties`
+and `Dashboard` are no longer custom (`index` and `dashboard`).
 
 #### Scenario: Exactly two custom pages
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'Organisaties and Dashboard are no longer custom pages' (vitest) — reads the two page entries -->
+
 - GIVEN `src/manifest.json`
-- WHEN counting `pages[*].type === "custom"`
-- THEN the count MUST be exactly 2
-- AND the two ids MUST be `Organisaties` and `Dashboard`
+- WHEN reading the `Organisaties` and `Dashboard` page entries
+- THEN `Organisaties` MUST be `type: "index"`
+- AND `Dashboard` MUST be `type: "dashboard"`
 
 #### Scenario: Custom pages reference customComponents entries
-- GIVEN the `Organisaties` and `Dashboard` page entries
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'every custom page names a component registered in customComponents.js' (vitest) — imports the registry and checks every custom page -->
+
+- GIVEN every `type: "custom"` page entry
 - WHEN inspecting each `component` field
-- THEN `Organisaties.component` MUST equal `"OrganisatieIndexView"`
-- AND `Dashboard.component` MUST equal `"DashboardCustomView"`
+- THEN it MUST be a key of the default export of `src/customComponents.js`
 
-### Requirement: REQ-SCMV1-5 The settings page MUST be `type: "settings"`
+### Requirement: REQ-SCMV1-5 Settings MUST be served by the Nextcloud admin section
 
-The `Settings` page MUST declare `type: "settings"` with
-`config.saveEndpoint` pointing at the existing
-`/index.php/apps/stackiq/api/settings` endpoint. The
-section orchestration MUST delegate to a custom component
-(`StackiqSettingsPage`) registered in `customComponents.js`
-while the library's settings orchestration matures.
+The manifest MUST NOT declare an in-app settings page. Stackiq's settings are
+registered in `appinfo/info.xml` as the admin setting `OCA\Stackiq\Settings\StackiqAdmin`
+in the admin section `OCA\Stackiq\Sections\StackiqAdmin`, and the settings view
+`StackiqSettingsPage` is registered in `customComponents.js`.
 
 #### Scenario: Settings declares type=settings and delegates to custom registry
-- GIVEN `pages[]` contains `{ id: "Settings", route: "/settings", type: "settings", config: { saveEndpoint: "/index.php/apps/stackiq/api/settings", sections: [...] } }`
-- WHEN `validateManifest()` runs
-- THEN it MUST return `{ valid: true, errors: [] }`
-- AND at least one section MUST reference `StackiqSettingsPage` via `widgets[].component` or a `custom` widget
 
-### Requirement: REQ-SCMV1-6 The manifest version MUST be 1.0.0
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'settings live in the Nextcloud admin section, not in a manifest page' (vitest) — reads src/manifest.json, appinfo/info.xml and the registry -->
 
-`src/manifest.json`'s top-level `version` field MUST equal
-`"1.0.0"` to mark Tier-4 adoption parity with decidesk.
+- GIVEN `src/manifest.json` and `appinfo/info.xml`
+- WHEN looking for the settings page
+- THEN no manifest page MUST be `type: "settings"`
+- AND `info.xml` MUST register `OCA\Stackiq\Settings\StackiqAdmin` and `OCA\Stackiq\Sections\StackiqAdmin`
+- AND `customComponents.js` MUST register `StackiqSettingsPage`
+
+### Requirement: REQ-SCMV1-6 The manifest version MUST be at least 1.0.0
+
+`src/manifest.json`'s top-level `version` field MUST be a semantic version of
+at least `"1.0.0"`, which marks Tier-4 adoption parity with decidesk.
 
 #### Scenario: Version is 1.0.0
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'the manifest version is a semantic version of at least 1.0.0' (vitest) — reads manifest.version -->
+
 - GIVEN `src/manifest.json`
 - WHEN reading `manifest.version`
-- THEN it MUST equal `"1.0.0"`
+- THEN it MUST be a semantic version with a major version of at least 1
 
 ### Requirement: REQ-SCMV1-7 Manifest MUST validate against the v1.x schema
 
@@ -146,17 +166,20 @@ exports.
 
 ### Requirement: REQ-SCMV1-9 `@resolve:` sentinel MUST drive register slugs
 
-Every `index` and `detail` page's `config.register` MUST equal
-`"@resolve:voorzieningen_register"` (NOT a literal slug). This
+Every `index` and `detail` page that names a register MUST name it as a `@resolve:` sentinel
+(`"@resolve:voorzieningen_register"` or `"@resolve:amef_register"`), NOT as a literal slug. This
 ensures per-tenant configurability — admins changing the
 Stackiq `voorzieningen_register` IAppConfig key see the
 manifest reflect that change without a rebuild.
 
 #### Scenario: No literal voorzieningen register slug
-- GIVEN every page in `src/manifest.json` of type `index` or `detail`
+
+<!-- @e2e exclude covered by tests/vitest/manifestShape.spec.js::'no index or detail page names a literal register slug' (vitest) — reads every index and detail page -->
+
+- GIVEN every page in `src/manifest.json` of type `index` or `detail` that declares `config.register`
 - WHEN inspecting each entry's `config.register`
 - THEN no entry MUST contain a literal value (e.g. `"voorzieningen"`)
-- AND every entry MUST equal `"@resolve:voorzieningen_register"`
+- AND every entry MUST start with `"@resolve:"`
 
 ### Requirement: REQ-SCMV1-10 Webpack MUST alias `@nextcloud/axios$`
 
