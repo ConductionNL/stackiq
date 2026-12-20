@@ -24,6 +24,7 @@ use DateTimeImmutable;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\ReferenceComponentCoverageServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Settings\UsageSource;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -141,21 +142,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
 	 */
 	private function usageSource(): array {
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			throw new Exception('OpenRegister app is not installed');
-		}
-
-		$config = $this->settingsService->getVoorzieningenConfig();
-		$source = [
-			'register' => (int)($config['register'] ?? 0),
-			'usage'    => (int)($config['gebruik_schema'] ?? 0),
-			'module'   => (int)($config['module_schema'] ?? 0),
-		];
-		if ($source['register'] === 0 || $source['usage'] === 0) {
-			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
-		}
-
-		return $source;
+		return UsageSource::of(appManager: $this->appManager, config: $this->settingsService);
 	}//end usageSource()
 
 	/**
