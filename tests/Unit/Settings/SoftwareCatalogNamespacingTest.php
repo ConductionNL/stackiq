@@ -54,7 +54,9 @@ class SoftwareCatalogNamespacingTest extends TestCase {
 	 * @return list<string>
 	 */
 	private static function steps(string $block): array {
-		$info = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		// Read the bytes, not the path: Nextcloud's external entity loader makes
+		// simplexml_load_file() return false for a valid file in CI.
+		$info = simplexml_load_string((string) file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		$out  = [];
 		foreach ($info->{'repair-steps'}->{$block}->step as $step) {
 			$out[] = trim((string) $step);
