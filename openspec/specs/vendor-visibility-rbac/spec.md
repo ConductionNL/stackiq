@@ -96,6 +96,7 @@ Because contract CRUD runs entirely through the OpenRegister object store (ADR-0
 - THEN the read MUST succeed regardless of the user's active organisation
 
 #### Scenario: A custom endpoint checks the owner before an unscoped read
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitRefusesUnauthorizedCaller and tests/Unit/Service/ContractSubmitAuthorisationTest.php::testEveryoneElseIsRefused (phpunit) — the order of the guard and the unscoped read is server-side, not a screen; the contract-approval submit endpoint (the app endpoint that reads a contract with _rbac/_multitenancy false) answers 403 to a non-admin of another organisation and never calls submitForApproval, and the owner check reads only the contract's _organisation and refuses other organisations, blank organisations and unloadable contracts; mutation-checked (dropping the controller guard fails it) -->
 - GIVEN an app endpoint that reads a contract with `_rbac: false` or `_multitenancy: false`
 - WHEN a user whose active organisation is not the contract's owner, and who is not an admin, calls it
 - THEN the endpoint MUST refuse before the unscoped read is issued
