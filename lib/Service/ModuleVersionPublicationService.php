@@ -470,15 +470,6 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return ObjectServiceInterface|null The service, or null when OpenRegister is absent.
 	 */
 	private function objectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (Throwable $e) {
-			$this->logger->debug('ModuleVersionPublicationService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'ModuleVersionPublicationService');
 	}//end objectService()
 }//end class
