@@ -127,7 +127,9 @@ class McpWriteTools {
 		}
 
 		return $this->guarded(
-			step: fn (): array => self::okOrError(result: $this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when))
+			step: fn (): array => McpArgumentValidator::okOrError(
+				result: $this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when)
+			)
 		);
 	}//end publishObject()
 
@@ -148,7 +150,7 @@ class McpWriteTools {
 		}
 
 		return $this->guarded(
-			step: fn (): array => self::okOrError(result: $this->publications->depublish((string)$args['objectType'], (string)$args['uuid']))
+			step: fn (): array => McpArgumentValidator::okOrError(result: $this->publications->depublish((string)$args['objectType'], (string)$args['uuid']))
 		);
 	}//end depublishObject()
 
@@ -322,7 +324,7 @@ class McpWriteTools {
 
 		$actorUid = $this->session->currentUser()?->getUID();
 		return $this->guarded(
-			step: fn (): array => self::okOrError(
+			step: fn (): array => McpArgumentValidator::okOrError(
 				result: $this->merges->execute(sourceUuid: (string)$args['sourceUuid'], targetUuid: (string)$args['targetUuid'], actorUid: $actorUid)
 			)
 		);
@@ -414,10 +416,10 @@ class McpWriteTools {
 		$uuid = (string)$args['uuid'];
 		$type = (string)($args['type'] ?? ModerationServiceInterface::MODERATED_TYPE);
 		if ($approve === true) {
-			return $this->guarded(step: fn (): array => self::okOrError(result: $this->moderation->approve($uuid, type: $type)));
+			return $this->guarded(step: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->approve($uuid, type: $type)));
 		}
 
-		return $this->guarded(step: fn (): array => self::okOrError(result: $this->moderation->reject($uuid, type: $type)));
+		return $this->guarded(step: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->reject($uuid, type: $type)));
 	}//end moderate()
 
 	/**
@@ -454,21 +456,6 @@ class McpWriteTools {
 			}
 		);
 	}//end objectAction()
-
-	/**
-	 * A service result with `ok: false` as a structured error.
-	 *
-	 * @param array<string, mixed> $result The service result.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function okOrError(array $result): array {
-		if (($result['ok'] ?? true) === false) {
-			return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The request was refused.'));
-		}
-
-		return $result;
-	}//end okOrError()
 
 	/**
 	 * Run a step, answering a failure as a structured error.
