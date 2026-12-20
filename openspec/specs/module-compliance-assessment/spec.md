@@ -67,14 +67,14 @@ guard). All compliance views SHALL treat `module.standaarden` as derived data
 
 #### Scenario: Adding a compliancy record updates the module's standards
 
-@e2e exclude Event-subscriber pipeline; covered by PHPUnit tests on ModuleComplianceService (existing behavior, retrofit).
+@e2e exclude Event-subscriber pipeline; covered by PHPUnit: ModuleComplianceServiceUpdateFlowTest::testChangedStandardVersionsAreSavedOnTheModule (and ModuleComplianceServiceTest::testExtractDeduplicates for exactly once).
 
 - **WHEN** a compliancy record linking a module to a new standard version is created and the module is subsequently updated
 - **THEN** the module's `standaarden` array contains that standard version's UUID exactly once
 
 #### Scenario: Unchanged standards do not trigger a re-save
 
-@e2e exclude Idempotency/loop guard; covered by PHPUnit tests asserting no second save call.
+@e2e exclude Idempotency/loop guard; covered by PHPUnit: ModuleComplianceServiceUpdateFlowTest::testAnUnchangedSetIsNotSaved (same set, other order, duplicates: no save).
 
 - **WHEN** the subscriber processes a module whose derived standards set equals the stored `standaarden`
 - **THEN** the module is not saved again
