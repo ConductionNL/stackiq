@@ -70,6 +70,8 @@ When a contact person is turned into a user account, manually or automatically, 
 
 #### Scenario: A contact without an email address is reported
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContactpersonenControllerConvertToUserTest.php::testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated (phpunit), tests/Unit/Service/Stackiq/ContactPersonHandlerAccountsTest.php (the empty address message) and tests/Unit/Service/ContactpersoonServiceTest.php::testAContactWithoutAnAddressIsNotConverted (phpunit) — the test converts a contact whose linked Nextcloud contact has no address through the real address resolver and asserts the 400 with the no-address message, and that no account or record write happens -->
+
 - **GIVEN** a contact person whose linked contact has no email address
 - **WHEN** a beheerder chooses Convert to user
 - **THEN** stackiq answers with a message that the contact has no email address

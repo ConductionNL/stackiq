@@ -82,6 +82,8 @@ The Data model page SHALL offer New data entity, which SHALL create an `element`
 
 #### Scenario: An imported entity cannot be given attributes
 
+<!-- @e2e exclude covered by tests/vitest/dataEntityAttributes.spec.js::'shows no edit control and the GGM notice on imported entity %s' (vitest) — the widget is mounted for an imported entity and for one without an origin, and the test asserts no edit button, no form, no field and the notice that the GGM publishes no attributes -->
+
 - **GIVEN** an imported GGM entity
 - **WHEN** its page renders
 - **THEN** the attribute section SHALL show no edit control

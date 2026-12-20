@@ -39,6 +39,8 @@ Stackiq SHALL show the Ask menu entry and page only when hermiq is enabled for t
 
 #### Scenario: Hermiq is missing
 
+<!-- @e2e exclude covered by tests/vitest/askMenuNeedsHermiq.spec.js::'is shown only when hermiq is installed' (vitest) and tests/Unit/Controller/AskControllerTest.php::testWithoutTheAssistantTheAnswerIs503 (phpunit) — the menu entry declares appInstalled hermiq, which the shell evaluates, and the controller answers 503 without the assistant -->
+
 - **GIVEN** hermiq is not installed
 - **WHEN** a user opens stackiq
 - **THEN** no Ask entry is shown

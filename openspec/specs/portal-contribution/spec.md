@@ -228,12 +228,16 @@ NOT carry an inline detail block, so a chosen row opens on the record page.
 
 #### Scenario: The environment list keeps its route
 
+<!-- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testClientPagesKeepTheListRoutesAndAddTheEnvironmentPage (phpunit) — the portal reads the manifest through the provider; the test asserts the clientEnvironments page with the label My environments and a page for every other client collection with its table block -->
+
 - **GIVEN** a signed-in client of organisation `org-1`
 - **WHEN** the portal reads stackiq's contribution
 - **THEN** it holds a page `clientEnvironments` with the label "My environments"
 - **AND** a page for every other client collection, each with its table and detail block
 
 #### Scenario: An environment opens on its own page
+
+<!-- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testClientPagesKeepTheListRoutesAndAddTheEnvironmentPage (phpunit) — the portal renders the page from the manifest; the test asserts the environment page opens a record of clientEnvironments headed by its host field -->
 
 - **GIVEN** the client's environment list
 - **WHEN** the client chooses the environment `zuiddrecht.commonground.nu`

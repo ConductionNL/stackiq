@@ -468,6 +468,7 @@ class PortalContributionProviderTest extends TestCase {
 			$this->assertSame(['type' => 'collection', 'collection' => $collection['id']], $pages[$collection['id']]['blocks'][0]);
 		}
 
+		$this->assertSame('My environments', $pages['clientEnvironments']['label']);
 		// The environment list has no inline detail: a row opens on its record page.
 		$this->assertCount(1, $pages['clientEnvironments']['blocks']);
 		$this->assertSame(['type' => 'detail', 'collection' => 'clientEnvironmentChecks'], $pages['clientEnvironmentChecks']['blocks'][1]);
