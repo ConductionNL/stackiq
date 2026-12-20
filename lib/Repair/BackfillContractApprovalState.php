@@ -87,29 +87,13 @@ class BackfillContractApprovalState implements IRepairStep {
 	public function run(IOutput $output): void {
 		$output->startProgress(1);
 
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			$output->info('OpenRegister not installed — skipping contract approvalState backfill');
-			$output->advance(1);
-			$output->finishProgress();
+		$source = $this->contractSource(output: $output);
+		if ($source === null) {
+			$this->finish(output: $output);
 			return;
 		}
 
-		$registerId = $this->settingsService->getVoorzieningenRegisterId();
-		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
-		if ($registerId === null || $schemaId === null) {
-			$output->info('Contract register/schema not configured — skipping approvalState backfill');
-			$output->advance(1);
-			$output->finishProgress();
-			return;
-		}
-
-		$objectService = $this->settingsService->getObjectService();
-		if ($objectService === null) {
-			$output->warning('OpenRegister ObjectService unavailable — skipping approvalState backfill');
-			$output->advance(1);
-			$output->finishProgress();
-			return;
-		}
+		[$objectService, $registerId, $schemaId] = $source;
 
 		// System path (decision 409): a repair step, run by occ, that returns no contract field.
 		try {
@@ -119,46 +103,105 @@ class BackfillContractApprovalState implements IRepairStep {
 		} catch (\Throwable $e) {
 			$output->warning(sprintf('Could not read contract objects: %s', $e->getMessage()));
 			$this->logger->error('[BackfillContractApprovalState] Failed to read contracts', ['error' => $e->getMessage()]);
-			$output->advance(1);
-			$output->finishProgress();
+			$this->finish(output: $output);
 			return;
 		}
 
 		$backfilled = 0;
 		foreach ($contracts as $contract) {
-			$data = $contract->getObject();
-
-			// Idempotent: any existing approvalState (incl. 'none') → no-op.
-			$existing = trim((string)($data['approvalState'] ?? ''));
-			if ($existing !== '') {
-				continue;
-			}
-
-			$data['approvalState'] = ContractApprovalServiceInterface::APPROVAL_NONE;
-			// Status is intentionally never touched — existing Actief
-			// contracts are grandfathered, no retroactive decision is raised.
-			try {
-				$objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $contract->getRegister(),
-								schema: $contract->getSchema()
-							),
-						uuid: $contract->getUuid()
-					)
-				);
+			if ($this->backfillContract(objectService: $objectService, contract: $contract) === true) {
 				$backfilled++;
-			} catch (\Throwable $e) {
-				$this->logger->error(
-					'[BackfillContractApprovalState] Failed to backfill a contract',
-					['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]
-				);
-			}//end try
-		}//end foreach
+			}
+		}
 
 		$output->info(sprintf('Contract approvalState backfill: %d contract(s) defaulted to none', $backfilled));
+		$this->finish(output: $output);
+	}//end run()
+
+	/**
+	 * The ObjectService and contract register/schema to backfill with, or
+	 * null (with the reason on the output) when OpenRegister, the contract
+	 * register/schema or the service is missing.
+	 *
+	 * @param IOutput $output The output interface for progress reporting.
+	 *
+	 * @return array{0: object, 1: int, 2: mixed}|null [ObjectService, registerId, schemaId], or null to skip.
+	 *
+	 * @spec openspec/specs/contract-decision-delegation/spec.md
+	 */
+	private function contractSource(IOutput $output): ?array {
+		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
+			$output->info('OpenRegister not installed — skipping contract approvalState backfill');
+			return null;
+		}
+
+		$registerId = $this->settingsService->getVoorzieningenRegisterId();
+		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
+		if ($registerId === null || $schemaId === null) {
+			$output->info('Contract register/schema not configured — skipping approvalState backfill');
+			return null;
+		}
+
+		$objectService = $this->settingsService->getObjectService();
+		if ($objectService === null) {
+			$output->warning('OpenRegister ObjectService unavailable — skipping approvalState backfill');
+			return null;
+		}
+
+		return [$objectService, $registerId, $schemaId];
+	}//end contractSource()
+
+	/**
+	 * Gives one contract approvalState 'none' when it has none. Idempotent:
+	 * any existing approvalState (incl. 'none') is left alone. Status is
+	 * intentionally never touched — existing Actief contracts are
+	 * grandfathered, no retroactive decision is raised.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param object $contract      The contract object entity.
+	 *
+	 * @return bool Whether the contract was saved with the default.
+	 *
+	 * @spec openspec/specs/contract-decision-delegation/spec.md
+	 */
+	private function backfillContract(object $objectService, object $contract): bool {
+		$data = $contract->getObject();
+		if (trim((string)($data['approvalState'] ?? '')) !== '') {
+			return false;
+		}
+
+		$data['approvalState'] = ContractApprovalServiceInterface::APPROVAL_NONE;
+		try {
+			$objectService->saveObject(
+				object: $data,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
+						register: $contract->getRegister(),
+						schema: $contract->getSchema()
+					),
+					uuid: $contract->getUuid()
+				)
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error(
+				'[BackfillContractApprovalState] Failed to backfill a contract',
+				['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		return true;
+	}//end backfillContract()
+
+	/**
+	 * Closes the single progress step.
+	 *
+	 * @param IOutput $output The output interface for progress reporting.
+	 *
+	 * @return void
+	 */
+	private function finish(IOutput $output): void {
 		$output->advance(1);
 		$output->finishProgress();
-	}//end run()
+	}//end finish()
 }//end class
