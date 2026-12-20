@@ -113,7 +113,7 @@ remove objects originating from that same peer.
 
 #### Scenario: Local entries survive a sync untouched
 
-@e2e exclude Backend merge invariant; covered by PHPUnit service tests on FederationService merge.
+@e2e exclude Backend merge invariant; covered by FederationMergerTest::testALocalEntryWithTheSameNameSurvivesTheSync (phpunit).
 
 - **WHEN** a scheduled sync pulls a peer catalog containing an entry with the same name as a locally-created entry
 - **THEN** the local entry is not modified
