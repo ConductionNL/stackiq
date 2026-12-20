@@ -273,7 +273,6 @@ A review SHALL be readable by others only once its status is approved. The Revie
 
 #### Scenario: A colleague does not see a pending review
 @e2e tests/e2e/workflows/review-moderation.spec.ts
-@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) - the read is OpenRegister's schema rule; the test asserts every read grant but the admins' matches approved reviews only, and goes red when a group loses the status match.
 
 - **GIVEN** a pending review written by an application owner of Gemeente Voorbeeld
 - **WHEN** a user of another organisation opens the Reviews index
@@ -281,7 +280,6 @@ A review SHALL be readable by others only once its status is approved. The Revie
 
 #### Scenario: The author cannot approve their own review
 @e2e tests/e2e/workflows/review-moderation.spec.ts
-@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewFormDoesNotOfferTheStatus (phpunit) - the form is built from the schema; the test asserts the status field is hidden on the form and defaults to pending, and goes red when either changes.
 
 - **GIVEN** an application owner adding a review on the Reviews index
 - **WHEN** the form opens
