@@ -795,21 +795,6 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
 	private function getObjectService(): ?ObjectServiceInterface {
-		try {
-			// Ask for the CONTRACT and narrow on the CONTRACT (ADR-084). Asking
-			// for the concrete class and gating on `instanceof ObjectService`
-			// made this method return null for anything that satisfies the
-			// published interface without being that exact class — which is
-			// every double a leaf app can build, so the ownership check silently
-			// fell through to its fail-closed arm and refused an owner.
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('ContractApprovalService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}//end try
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'ContractApprovalService');
 	}//end getObjectService()
 }//end class

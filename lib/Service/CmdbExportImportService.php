@@ -73,6 +73,7 @@ use OCA\OpenRegister\Service\Object\ObjectStateRequest;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Kernel\Contracts\CmdbExportImportServiceInterface;
 use OCA\Stackiq\Kernel\LogSafeMessage;
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbImportReport;
 use OCA\Stackiq\Service\Cmdb\CmdbImportRequest;
@@ -1024,14 +1025,24 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
 	private function normaliseRow(array $row, bool $date1904): array {
+		$kinds = new CmdbColumnKinds(dateColumns: $this->profile->dateColumns(), idColumns: $this->profile->idColumns());
+		$kinds = $kinds->withEmptyValues(emptyValues: $this->profile->emptyValues());
 		return $this->normaliser->normalise(
 			cells: array_merge($row['cells'], $this->profile->sheetConstants(sheetName: $row['sheet'])),
-			dateColumns: $this->profile->dateColumns(),
-			idColumns: $this->profile->idColumns(),
-			date1904: $date1904,
-			emptyValues: $this->profile->emptyValues()
+			kinds: $kinds->withDate1904(date1904: $date1904)
 		);
 	}//end normaliseRow()
+
+	/**
+	 * The profile's id columns, with no date or empty-value columns: what a match key is normalised with.
+	 *
+	 * @return CmdbColumnKinds
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	private function idColumnKinds(): CmdbColumnKinds {
+		return new CmdbColumnKinds(dateColumns: [], idColumns: $this->profile->idColumns());
+	}//end idColumnKinds()
 
 	/**
 	 * The warning for each formula cell of a row that had no cached value.
@@ -1213,7 +1224,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$winners = [];
 		foreach ($rows as $row) {
-			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], dateColumns: [], idColumns: $this->profile->idColumns());
+			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey === '') {
 				continue;
@@ -1911,13 +1922,11 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @return string|null Null when Contacts did not create the contact.
 	 */
 	private function createOwnerContact(array $owner): ?string {
-		$uid = $this->contactSync->syncToNamedAddressBook(
-			objectType: 'contactPerson',
-			record: self::ownerRecord(owner: $owner),
-			addressBookUri: self::OWNER_ADDRESS_BOOK_URI,
-			displayName: $this->l10n->t('Stackiq CMDB owners'),
-			fixedUid: ($owner['numberUid'] ?? $this->ownerIdentity->newContactUid())
-		);
+		$sync = new NamedAddressBookSync(objectType: 'contactPerson', record: self::ownerRecord(owner: $owner));
+		$sync->addressBookUri = self::OWNER_ADDRESS_BOOK_URI;
+		$sync->displayName    = $this->l10n->t('Stackiq CMDB owners');
+		$sync->fixedUid       = ($owner['numberUid'] ?? $this->ownerIdentity->newContactUid());
+		$uid = $this->contactSync->syncToNamedAddressBook(sync: $sync);
 		if ($uid === '') {
 			return null;
 		}
@@ -2570,7 +2579,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$keys = [];
 		foreach (($archive['appIds'] ?? []) as $appId) {
-			$values = $this->normaliser->normalise(cells: [$key => $appId], dateColumns: [], idColumns: $this->profile->idColumns());
+			$values = $this->normaliser->normalise(cells: [$key => $appId], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey !== '') {
 				$keys[$matchKey] = true;

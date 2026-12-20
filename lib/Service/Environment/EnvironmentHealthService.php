@@ -17,9 +17,9 @@ namespace OCA\Stackiq\Service\Environment;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\Stackiq\Service\SearchRows;
 use OCA\Stackiq\Service\SearchSelection;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -287,22 +287,6 @@ class EnvironmentHealthService {
 			_rbac: true,
 			_multitenancy: false
 		);
-		if (is_array($found) === false) {
-			return [];
-		}
-
-		$rows = [];
-		foreach (($found['results'] ?? $found) as $row) {
-			if ($row instanceof ObjectEntityInterface) {
-				$rows[] = $row->getObject() + ['id' => $row->getUuid()];
-				continue;
-			}
-
-			if (is_array($row) === true) {
-				$rows[] = $row;
-			}
-		}
-
-		return $rows;
+		return SearchRows::of(found: $found);
 	}//end list()
 }//end class

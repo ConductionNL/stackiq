@@ -549,15 +549,6 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 * @return ObjectServiceInterface|null The service, or null when OpenRegister is absent.
 	 */
 	private function getObjectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('MaintenanceRecipientService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'MaintenanceRecipientService');
 	}//end getObjectService()
 }//end class
