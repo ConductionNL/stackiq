@@ -20,6 +20,7 @@ The pages `Contracten`, `Organisaties`, `Komplianties` and `Moduleversies` SHALL
 
 #### Scenario: The active quick filter reaches the file
 @e2e tests/e2e/spec-coverage/catalogue-exports.spec.ts
+@e2e exclude covered by tests/vitest/facetedCatalogExport.spec.js::'downloads the list with its facets, search, active quick filter and columns' (vitest) and tests/Unit/Service/CatalogExportServiceTest.php::testTheFileHoldsTheMatchedRowsInThePagesColumns (phpunit) - the page sends the active quick filter and the service puts it in the row query; both go red when the filter is dropped.
 
 - **GIVEN** a municipal information manager on `/contracten` with the Active quick filter chosen, and the catalogue holds one active and one expired contract
 - **WHEN** they choose Export as Excel
@@ -86,6 +87,7 @@ The `OrganisatieDetail` page SHALL show an Export as ArchiMate action to a user 
 
 #### Scenario: The action is hidden on another organisation's page
 @e2e tests/e2e/spec-coverage/catalogue-exports.spec.ts
+@e2e exclude covered by tests/vitest/organisationExportAction.spec.js::'hides on another organisation the server refuses' (vitest) - the action asks the server for the page's organisation and renders only on a plain yes; the test answers no and asserts no export link, and goes red when the answer is ignored.
 
 - **GIVEN** a municipal information manager whose active organisation is Gemeente Voorbeeld and who is not an admin or `ambtenaar`
 - **WHEN** they open the detail page of a supplier organisation

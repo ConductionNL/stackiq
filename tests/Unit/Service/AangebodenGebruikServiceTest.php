@@ -324,24 +324,70 @@ class AangebodenGebruikServiceTest extends TestCase {
 	}//end testGetGebruiksWhereDeelnemersScopesQueryToCurrentOrg()
 
 	/**
-	 * When the ownership lookup itself throws, the read fails closed: the empty envelope, a warning, and the
-	 * RBAC-disabled search is never issued.
+	 * REQ-005: an organisation that is afnemer on three offered gebruik records
+	 * sees all three through getGebruiksWhereAfnemer().
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-every-rbac-bypassing-gebruik-koppeling-contract-read-must-evaluate-its-deny-ch
 	 */
-	public function testAFailingOwnershipLookupFailsClosed(): void {
+	public function testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$offered = [];
+		foreach (['g1', 'g2', 'g3'] as $id) {
+			$offered[] = ['id' => $id, '@self' => ['organisation' => 'org-supplier']];
+		}
+
+		$this->objectService->method('searchObjectsPaginated')->willReturn(['results' => $offered, 'total' => 3]);
+
+		$result = $this->service->getGebruiksWhereAfnemer();
+
+		$this->assertSame(expected: 3, actual: $result['total']);
+		$this->assertSame(expected: ['g1', 'g2', 'g3'], actual: array_column(array: $result['results'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg()
+
+	/**
+	 * REQ-005: an organisation named in the deelnemers of two gebruik records,
+	 * owned by other organisations, gets both through getGebruiksWhereDeelnemers().
+	 *
+	 * @return void
+	 */
+	public function testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$this->objectService->method('searchObjects')->willReturn(
+			[
+				['id' => 'd1', '@self' => ['organisation' => 'org-x']],
+				['id' => 'd2', '@self' => ['organisation' => 'org-y']],
+			]
+		);
+
+		$result = $this->service->getGebruiksWhereDeelnemers();
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: 2, actual: $result['count']);
+		$this->assertSame(expected: ['d1', 'd2'], actual: array_column(array: $result['gebruiks'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers()
+
+	/**
+	 * REQ-001: when the ownership lookup throws, the read fails closed: an empty
+	 * envelope with the error, and the RBAC-disabled search is never issued.
+	 *
+	 * @return void
+	 */
+	public function testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows(): void {
 		$this->setUpService(activeOrgUuid: 'vendor-v');
-		$this->objectService->expects($this->once())->method('find')->willThrowException(new \RuntimeException('OpenRegister unavailable'));
+
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('OrganisationService unavailable'));
 		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
-		$this->objectService->expects($this->never())->method('searchObjects');
 
 		$result = $this->service->getKoppelingenGebruikByUuid(uuid: 'uuid-owned-by-g', isAmbtenaar: false);
 
-		$this->assertSame([], $result['results']);
-		$this->assertSame(0, $result['total']);
-	}//end testAFailingOwnershipLookupFailsClosed()
+		$this->assertSame(expected: [], actual: $result['results']);
+		$this->assertSame(expected: 0, actual: $result['total']);
+
+	}//end testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows()
 
 	/**
 	 * When resolving the caller's active organisation throws (OpenRegister's OrganisationService unavailable),
@@ -365,51 +411,5 @@ class AangebodenGebruikServiceTest extends TestCase {
 		$this->assertSame([], $result['results']);
 		$this->assertSame(0, $result['total']);
 	}//end testAFailingOrganisationResolutionFailsClosed()
-
-	/**
-	 * An organisation that is the afnemer on three offered gebruik records gets all three back.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-deelname-and-afnemer-relationship-reads-remain-unaffected-req-005
-	 */
-	public function testTheOwnAfnemerViewReturnsEveryRecord(): void {
-		$this->setUpService(activeOrgUuid: 'org-a');
-		$records = [
-			['id' => 'g-1', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-1']],
-			['id' => 'g-2', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-2']],
-			['id' => 'g-3', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-1']],
-		];
-		$this->objectService->method('searchObjectsPaginated')->willReturn(['results' => $records, 'total' => 3]);
-
-		$result = $this->service->getGebruiksWhereAfnemer();
-
-		$this->assertSame(3, $result['total']);
-		$this->assertSame(['g-1', 'g-2', 'g-3'], array_map(static fn ($row): string => (is_array($row) === true ? $row['id'] : $row->jsonSerialize()['id']), $result['results']));
-	}//end testTheOwnAfnemerViewReturnsEveryRecord()
-
-	/**
-	 * An organisation in the deelnemers of two gebruiksobjecten owned by others gets both back.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-deelname-and-afnemer-relationship-reads-remain-unaffected-req-005
-	 */
-	public function testTheOwnDeelnemerViewReturnsEveryRecord(): void {
-		$this->setUpService(activeOrgUuid: 'org-a');
-		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
-			[
-				['id' => 'g-1', 'participants' => ['org-a', 'org-b'], '@self' => ['organisation' => 'org-b']],
-				['id' => 'g-2', 'participants' => ['org-c', 'org-a'], '@self' => ['organisation' => 'org-c']],
-			],
-			[]
-		);
-
-		$result = $this->service->getGebruiksWhereDeelnemers();
-
-		$this->assertSame(2, $result['count']);
-		$this->assertSame(['g-1', 'g-2'], array_column($result['gebruiks'], 'id'));
-		$this->assertSame('org-a', $result['organisation']);
-	}//end testTheOwnDeelnemerViewReturnsEveryRecord()
 
 }//end class

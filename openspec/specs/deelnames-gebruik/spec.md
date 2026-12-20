@@ -11,6 +11,7 @@ Surfaces shared (deelnames) usage on GEMMA views by retrieving, alongside an org
 The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by RBAC, then deelnames gebruik with RBAC disabled filtering by the `deelnemers` field.
 
 #### Scenario: Organization has both owned and shared gebruik
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames (phpunit) - which gebruik a view carries is a service result; the test asserts five owned and three shared objects on the nodes, the shared marked deelnames.
 - GIVEN organization A owns 5 gebruiksobjecten
 - AND organization A appears in the `deelnemers` field of 3 gebruiksobjecten owned by organization B
 - WHEN the view is requested with `include_gebruik=true` and `include_deelnames_gebruik=true`
@@ -19,6 +20,7 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 - AND shared module nodes MUST be marked with `_type: "deelnames"`
 
 #### Scenario: Organization has only deelnames gebruik
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testAnOrganisationWithOnlySharedGebruikGetsBothSharedObjects (phpunit) - the test asserts both shared objects come back with no owned read and no error.
 - GIVEN organization A owns 0 gebruiksobjecten
 - AND organization A appears in `deelnemers` of 2 gebruiksobjecten
 - WHEN the view is requested with `include_deelnames_gebruik=true`

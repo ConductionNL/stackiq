@@ -67,6 +67,8 @@ SHALL NOT mark the contract approved or active.
 
 #### Scenario: decidesk unavailable blocks approval
 
+<!-- @e2e exclude covered by tests/Unit/Service/ContractApprovalServiceTest.php::testSubmitFailsClosedWhenDelegationNotConfigured (phpunit) - without the decision app's event class the submit throws before any event is dispatched, so the contract keeps its status and approvalState; the test goes red when the throw is removed -->
+
 - **GIVEN** an `In onderhandeling` contract and no resolvable decidesk endpoint
 - **WHEN** a user clicks "Submit for approval"
 - **THEN** the action fails with a visible error
@@ -163,11 +165,15 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: A user cannot create an Active contract
 
+<!-- @e2e exclude covered by tests/Unit/Settings/ContractApprovalGuardTest.php::testCreatingAnActiveContractIsRefused and ::testCreatingAnActiveContractWithoutApprovalStateIsRefused (phpunit) - the refusal is a listener on the object event that stops the save and carries the message that an approved decision is needed; the tests assert both, and go red when the listener no longer stops the event -->
+
 - **GIVEN** an application owner on the Contracts page
 - **WHEN** they create a contract with status Active
 - **THEN** the save is refused with a message that an approval decision is needed
 
 #### Scenario: An approved decision makes the contract Active
+
+<!-- @e2e exclude covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected and tests/Unit/Settings/ContractApprovalGuardTest.php::testTheApprovedDecisionMakesTheContractActive (phpunit) - the approved outcome is projected by the service, not clicked; the tests assert a contract In negotiation with a pending decision is written Active with approvalState approved, and that the guard lets that write through -->
 
 - **GIVEN** a contract In negotiation with a pending decision
 - **WHEN** the decision is approved

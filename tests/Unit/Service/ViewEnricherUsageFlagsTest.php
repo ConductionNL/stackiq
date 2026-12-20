@@ -147,4 +147,49 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 		$this->assertSame('Topdesk', $view['viewNodes'][1]['deelnamesGebruik'][0]['module']);
 		$this->assertSame('deelnames', $view['viewNodes'][1]['deelnamesGebruik'][0]['_type']);
 	}
+
+	/**
+	 * Owned and shared gebruik are both on the view: five owned, three shared, the shared marked deelnames.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-has-both-owned-and-shared-gebruik
+	 */
+	public function testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames(): void {
+		$owned = static fn (string $id): array => ['id' => $id, '_type' => 'regular'];
+		$shared = static fn (string $id): array => ['id' => $id, '_type' => 'deelnames', '_sourceOrganization' => 'Org B'];
+		$this->loader->method('ownedData')->willReturn(
+			['el-1' => [$owned('o1'), $owned('o2'), $owned('o3'), $owned('o4'), $owned('o5')]]
+		);
+		$this->loader->method('deelnamesData')->willReturn(
+			['el-2' => [$shared('s1'), $shared('s2'), $shared('s3')]]
+		);
+
+		$view = $this->enricher->enrichView(
+			view: self::view(),
+			options: ['include_gebruik' => true, 'include_deelnames_gebruik' => true]
+		);
+
+		$ownedIds = array_merge(array_column($view['viewNodes'][0]['usage'], 'id'), array_column($view['viewNodes'][1]['usage'], 'id'));
+		$sharedRows = array_merge($view['viewNodes'][0]['deelnamesGebruik'], $view['viewNodes'][1]['deelnamesGebruik']);
+		$this->assertSame(['o1', 'o2', 'o3', 'o4', 'o5'], $ownedIds);
+		$this->assertSame(['s1', 's2', 's3'], array_column($sharedRows, 'id'));
+		$this->assertSame(['deelnames'], array_values(array_unique(array_column($sharedRows, '_type'))));
+	}
+
+	/**
+	 * An organisation with no gebruik of its own gets its two shared gebruiksobjecten, with no error and no owned read.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-has-only-deelnames-gebruik
+	 */
+	public function testAnOrganisationWithOnlySharedGebruikGetsBothSharedObjects(): void {
+		$this->loader->expects($this->never())->method('ownedData');
+		$this->loader->method('deelnamesData')->willReturn(
+			['el-1' => [['id' => 's1', '_type' => 'deelnames']], 'el-2' => [['id' => 's2', '_type' => 'deelnames']]]
+		);
+
+		$view = $this->enricher->enrichView(view: self::view(), options: ['include_deelnames_gebruik' => true]);
+
+		$sharedRows = array_merge($view['viewNodes'][0]['deelnamesGebruik'], $view['viewNodes'][1]['deelnamesGebruik']);
+		$this->assertSame(['s1', 's2'], array_column($sharedRows, 'id'));
+		$this->assertArrayNotHasKey('usage', $view['viewNodes'][0]);
+	}
 }
