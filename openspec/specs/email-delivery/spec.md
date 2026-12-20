@@ -14,12 +14,12 @@ Sends the app's transactional notification emails — organisation registration 
 `sendOrganizationRegistrationEmail`, `sendOrganizationActivationEmail`, `sendUserCreationEmail`, `sendUserUpdateEmail`, and `sendTestEmail` MUST render the corresponding template and dispatch the message via the configured transport, returning whether the send succeeded. Sends are skipped when the corresponding notification type is disabled.
 
 #### Scenario: REQ-001 case 1
-<!-- @e2e exclude EmailService send path on the server; the mail lands in an outside inbox -->
+<!-- @e2e exclude covered by tests/Unit/Service/SymfonyEmailServiceDeliveryTest.php::testAnEnabledUserCreationMailIsDispatched (phpunit) — the mail is sent once to the user and true is returned -->
 - WHEN `sendUserCreationEmail(user, org)` is called and the type is enabled
 - THEN the user-creation email MUST be dispatched and true returned
 
 #### Scenario: REQ-001 case 2
-<!-- @e2e exclude EmailService send path on the server; the mail lands in an outside inbox -->
+<!-- @e2e exclude covered by tests/Unit/Service/SymfonyEmailServiceDeliveryTest.php::testADisabledNotificationTypeSendsNothing (phpunit) — a disabled type sends nothing and returns false; the test goes red when the guard is removed -->
 - WHEN a notification type is disabled and its send method is called
 - THEN the email MUST NOT be sent
 
@@ -28,12 +28,12 @@ Sends the app's transactional notification emails — organisation registration 
 `getSenderEmail`/`setSenderEmail`, `getSenderName`/`setSenderName`, `getEmailSettings`, `getAvailableTransports`, `setTransportConfiguration`, `setEnabled`, `setTestReceiverOverride`, the per-type enable toggles (`setOrganizationRegistrationEnabled`, `setOrganizationActivationEnabled`, `setUserCreationEnabled`), and `isEmailSystemConfigured()` MUST read/persist the transport + sender + per-notification configuration and report whether the system is fully configured.
 
 #### Scenario: REQ-002 case 1
-<!-- @e2e exclude mail transport configuration persisted and read by EmailService on the server -->
+<!-- @e2e exclude covered by tests/Unit/Service/SymfonyEmailServiceSettingsTest.php::testSetTransportConfigurationMergesTheTypeWithTheConfig (phpunit) — the transport type and its config are written in one settings update -->
 - WHEN `setTransportConfiguration('smtp', cfg)` is called
 - THEN the SMTP transport configuration MUST be persisted
 
 #### Scenario: REQ-002 case 2
-<!-- @e2e exclude mail transport configuration persisted and read by EmailService on the server -->
+<!-- @e2e exclude covered by tests/Unit/Service/SymfonyEmailServiceDeliveryTest.php::testCredentialCheckPerTransport (phpunit) — isEmailSystemConfigured reports per transport whether the credentials are present -->
 - WHEN `isEmailSystemConfigured()` is called with a sender and transport set
 - THEN it MUST report configured
 

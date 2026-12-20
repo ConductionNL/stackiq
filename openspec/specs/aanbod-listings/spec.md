@@ -13,7 +13,7 @@ The offering (aanbod) of an organisation: the modules, services and connections 
 `AanbodService::getAanbod()` MUST return modules, diensten, and koppelingen where the current organisation is in the `aanbieder` property, plus gebruiks where the current organisation is in the `afnemer` property, excluding objects whose `@self.organisation` equals the current organisation, paginated by `limit`, `offset` and `page`. Without a current organisation it MUST return the empty listing. The former `GET /api/aanbod` is removed.
 
 #### Scenario: A listing for the active organisation
-<!-- @e2e exclude AanbodService read used by the MCP tools; no page in the WHEN -->
+<!-- @e2e exclude covered by tests/Unit/Service/AanbodServicePagingTest.php::testEveryTypeIsSearchedTaggedAndOwnObjectsAreLeftOut (phpunit) — the result carries the results array and the total -->
 - GIVEN the active organisation has 5 aanbod objects assigned
 - WHEN `getAanbod(['limit' => 20])` is called
 - THEN the result MUST contain `results` (array) and `total` (int)
@@ -23,7 +23,7 @@ The offering (aanbod) of an organisation: the modules, services and connections 
 `AanbodService::acceptAanbod()` MUST set the offer's `@self.organisation` to the active organisation, allowed only when the active organisation is the offer's `afnemer` (for gebruiks) or `aanbieder` (for modules/diensten/koppelingen), and MUST answer `Operation not allowed` otherwise. The former `PUT /api/aanbod/{uuid}/accept` is removed.
 
 #### Scenario: Another organisation cannot accept
-<!-- @e2e exclude AanbodService guard used by the MCP tools; no page in the WHEN -->
+<!-- @e2e exclude covered by tests/Unit/Service/AanbodServiceAcceptDenyTest.php::testOtherOrganisationMayNotAccept (phpunit) — success is false with the Operation not allowed error and saveObject is never called -->
 - GIVEN an offer whose afnemer is not the active organisation
 - WHEN `acceptAanbod()` is called for it
 - THEN the result MUST carry `success: false` and an `Operation not allowed` error, and nothing is written
@@ -33,7 +33,7 @@ The offering (aanbod) of an organisation: the modules, services and connections 
 `AanbodService::denyAanbod()` MUST delete the offer when the active organisation is the `afnemer` (for gebruiks) or `aanbieder` (for modules/diensten/koppelingen), and MUST refuse otherwise. The former `DELETE /api/aanbod/{uuid}/deny` is removed.
 
 #### Scenario: The afnemer denies an offer
-<!-- @e2e exclude AanbodService delete used by the MCP tools; no page in the WHEN -->
+<!-- @e2e exclude covered by tests/Unit/Service/AanbodServiceAcceptDenyTest.php::testConsumerDeniesAndObjectIsDeleted (phpunit) — the offer is deleted and the result carries deleted true; the test goes red when that flag flips -->
 - GIVEN an offer whose afnemer is the active organisation
 - WHEN `denyAanbod()` is called for it
 - THEN the offer MUST be deleted and the result MUST carry `deleted: true`
