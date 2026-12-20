@@ -20,10 +20,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
 use OCA\Stackiq\AppInfo\Application;
+use OCA\Stackiq\Middleware\Support\ApiPathAliases;
+use OCA\Stackiq\Middleware\Support\StandardProtocolPaths;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -35,6 +39,8 @@ use stdClass;
  * the Extensions tab said the registry did not answer.
  */
 #[CoversClass(Application::class)]
+#[UsesClass(ApiPathAliases::class)]
+#[UsesClass(StandardProtocolPaths::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 final class ApplicationStoreControllerTest extends TestCase {
@@ -64,9 +70,28 @@ final class ApplicationStoreControllerTest extends TestCase {
 
 		self::assertSame(['OCA\\Stackiq\\Controller\\StoreController'], array_keys($registered));
 
-		$request   = new stdClass();
-		$services  = new stdClass();
+		$factory   = $registered['OCA\\Stackiq\\Controller\\StoreController'];
+		$request   = $this->createMock(IRequest::class);
 		$container = $this->createMock(ContainerInterface::class);
+
+		if (class_exists(self::SERVICES) === true) {
+			// OpenRegister's own store services bundle is final and needs the
+			// engine's container: the factory must ask for it by that id.
+			$container->method('get')->willReturnCallback(
+				static function (string $id) use ($request): object {
+					if ($id === 'OCP\\IRequest') {
+						return $request;
+					}
+
+					throw new \RuntimeException('asked: '.$id);
+				}
+			);
+			$this->expectExceptionMessage('asked: '.self::SERVICES);
+			$factory($container);
+			return;
+		}
+
+		$services = new stdClass();
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => match ($id) {
 				'OCP\\IRequest' => $request,
@@ -74,7 +99,7 @@ final class ApplicationStoreControllerTest extends TestCase {
 			}
 		);
 
-		$controller = $registered['OCA\\Stackiq\\Controller\\StoreController']($container);
+		$controller = $factory($container);
 
 		self::assertInstanceOf(self::GENERIC, $controller);
 		self::assertSame('stackiq', $controller->appName);
