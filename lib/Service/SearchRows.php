@@ -45,18 +45,28 @@ final class SearchRows {
 			return [];
 		}
 
-		$rows = [];
-		foreach (($found['results'] ?? $found) as $row) {
-			if ($row instanceof ObjectEntityInterface) {
-				$rows[] = $row->getObject() + ['id' => $row->getUuid()];
-				continue;
-			}
+		$rows = array_map(callback: fn (mixed $row): ?array => self::row(row: $row), array: ($found['results'] ?? $found));
+		return array_values(array_filter($rows, fn (?array $row): bool => $row !== null));
+	}//end of()
 
-			if (is_array($row) === true) {
-				$rows[] = $row;
-			}
+	/**
+	 * One row as an array: an entity's object plus its uuid as `id`, an array as it is, anything else null.
+	 *
+	 * @param mixed $row The search row.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
+	 */
+	private static function row(mixed $row): ?array {
+		if ($row instanceof ObjectEntityInterface) {
+			return $row->getObject() + ['id' => $row->getUuid()];
 		}
 
-		return $rows;
-	}//end of()
+		if (is_array($row) === true) {
+			return $row;
+		}
+
+		return null;
+	}//end row()
 }//end class

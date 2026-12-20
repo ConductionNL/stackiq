@@ -127,9 +127,7 @@ class McpWriteTools {
 		}
 
 		return $this->guarded(
-			step: fn (): array => McpArgumentValidator::okOrError(
-				result: $this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when)
-			)
+			step: fn (): array => McpArgumentValidator::okOrError($this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when))
 		);
 	}//end publishObject()
 
