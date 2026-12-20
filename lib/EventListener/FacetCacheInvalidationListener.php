@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\EventListener;
 
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -79,24 +80,48 @@ class FacetCacheInvalidationListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		$object = match (true) {
-			$event instanceof ObjectCreatedEvent, $event instanceof ObjectDeletedEvent => $event->getObject(),
-			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
-			default => null,
-		};
+		$object = $this->changedObject(event: $event);
 		if ($object === null) {
 			return;
 		}
 
 		try {
-			$registerId = $this->catalogue->getVoorzieningenRegisterId();
-			if ($registerId === null || (int)$object->getRegister() !== $registerId) {
-				return;
+			if ($this->inVoorzieningenRegister(object: $object) === true) {
+				$this->cacheFactory->createDistributed(prefix: FacetService::CACHE_PREFIX)->clear();
 			}
-
-			$this->cacheFactory->createDistributed(prefix: FacetService::CACHE_PREFIX)->clear();
 		} catch (Throwable $e) {
 			$this->logger->warning('FacetCacheInvalidationListener: could not clear the facet cache', ['error' => $e->getMessage()]);
 		}
 	}//end handle()
+
+	/**
+	 * The object a create, update or delete event is about, or null for any other event.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return ObjectEntity|null The changed object.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
+	 */
+	private function changedObject(Event $event): ?ObjectEntity {
+		return match (true) {
+			$event instanceof ObjectCreatedEvent, $event instanceof ObjectDeletedEvent => $event->getObject(),
+			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
+			default => null,
+		};
+	}//end changedObject()
+
+	/**
+	 * Whether the object is stored in the configured voorzieningen register.
+	 *
+	 * @param ObjectEntity $object The changed object.
+	 *
+	 * @return bool True when its register is the voorzieningen register.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
+	 */
+	private function inVoorzieningenRegister(ObjectEntity $object): bool {
+		$registerId = $this->catalogue->getVoorzieningenRegisterId();
+		return $registerId !== null && (int)$object->getRegister() === $registerId;
+	}//end inVoorzieningenRegister()
 }//end class
