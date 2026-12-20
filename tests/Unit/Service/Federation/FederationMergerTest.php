@@ -271,6 +271,29 @@ class FederationMergerTest extends TestCase {
 	}//end testForeignAndUnidentifiedMirrorsAreIgnored()
 
 	/**
+	 * A local entry with the same name as a peer entry is left alone: the peer
+	 * entry becomes a separate, source-attributed create.
+	 *
+	 * @return void
+	 */
+	public function testALocalEntryWithTheSameNameSurvivesTheSync(): void {
+		$local = ['id' => 'local-1', 'name' => 'Zaaksysteem', 'description' => 'ours'];
+
+		$plan = $this->merger->plan(
+			peer: $this->peer(),
+			peerEntries: [['id' => 'p-1', 'name' => 'Zaaksysteem', 'description' => 'theirs']],
+			localMirrors: [$local]
+		);
+
+		$this->assertSame(expected: [], actual: $plan['update']);
+		$this->assertSame(expected: [], actual: $plan['withdraw']);
+		$this->assertCount(expectedCount: 1, haystack: $plan['create']);
+		$this->assertArrayNotHasKey(key: 'id', array: $plan['create'][0]);
+		$this->assertSame(expected: 'theirs', actual: $plan['create'][0]['description']);
+		$this->assertSame(expected: self::PEER_URL, actual: $plan['create'][0]['_source']['instance']);
+	}//end testALocalEntryWithTheSameNameSurvivesTheSync()
+
+	/**
 	 * Staleness starts at the default threshold of three consecutive failures.
 	 *
 	 * @return void

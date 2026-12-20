@@ -24,6 +24,7 @@ Stackiq SHALL offer a Processes page at `/processen` (page `Processen`) over the
 - **AND** the Processes page SHALL list the process with status draft
 
 #### Scenario: Another municipality does not see the process
+@e2e exclude Read scoping is OpenRegister's; tests/Unit/Settings/ProcessMappingRegisterShapeTest.php asserts process and step reads match on the reader's organisation, and only the catalogue admins read across organisations.
 
 - **GIVEN** a process of municipality A
 - **WHEN** a user of municipality B opens the Processes page
@@ -42,6 +43,7 @@ A step SHALL hold a list of `usage` objects: the organisation's applications in 
 - **AND** choosing the row SHALL open the step page
 
 #### Scenario: A hidden usage is counted, not dropped
+@e2e exclude tests/vitest/processStepUsagesRender.spec.js renders the step page with one visible application linked and the note that one linked application is not visible; tests/vitest/processStepUsages.spec.js asserts the visible list and the hidden count.
 
 - **GIVEN** a step linked to two usages, one of which the reader may not read
 - **WHEN** the reader opens the step page

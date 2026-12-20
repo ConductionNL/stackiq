@@ -61,6 +61,7 @@ class MasterDataDeclarationTest extends TestCase {
 	 * Vendors serialise as schema.org Organization and advertise the vendor role.
 	 *
 	 * @spec openspec/specs/vendor-product-master-data/spec.md#vendor-objects-serialize-with-the-semantic-type
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-the-fleet-vendor-role-resolves-to-stackiq-when-installed
 	 *
 	 * @return void
 	 */

@@ -39,7 +39,7 @@ permission on the entry.
 
 #### Scenario: User without manage permission cannot publish
 
-@e2e exclude Forged-request authorization (IDOR) contract; covered by the PublicationController per-object ownership guard (403) — a server-side HTTP contract, asserted by Newman/PHPUnit, not reachable from the in-app router.
+@e2e exclude covered by tests/Unit/Controller/PublicationControllerTest.php::testUserWithoutManagePermissionIsRefusedOnForgedPublishAndDepublish (phpunit) — a forged publish or depublish from a user in no publishing group gets 403 and never reaches the service; a server-side contract, not reachable from the in-app router.
 
 - **WHEN** a user without manage permission on an entry attempts the publish action
 - **THEN** the action is refused (not offered in the UI; HTTP 403 on a forged request)
@@ -120,14 +120,14 @@ provisioned for nested contact persons SHALL be created **disabled**.
 
 #### Scenario: Caller-controlled privileged fields are stripped
 
-@e2e exclude Intake hardening contract; covered by Newman negative payloads and PHPUnit.
+@e2e exclude covered by tests/Unit/Service/IntakeModerationTest.php::testEveryForbiddenKeyIsDiscardedAndPendingDefaultsHold (phpunit) — ownership, identity, moderation and publication keys from the caller are dropped and the registration is stored with the pending defaults.
 
 - **WHEN** an anonymous registration payload includes ownership, RBAC, status, or published fields
 - **THEN** those fields are discarded server-side and the registration is created with the server-assigned pending defaults
 
 #### Scenario: Repeated submissions are throttled
 
-@e2e exclude Brute-force throttling; covered by PHPUnit throttler-interaction tests (live throttle resets via occ security:bruteforce:reset in CI teardown).
+@e2e exclude covered by tests/Unit/Controller/IntakeControllerTest.php::testASpentBudgetIs429 and ::testADuplicateIs409 (phpunit) — a spent per-address budget is refused with 429 and a duplicate of a pending registration with 409.
 
 - **WHEN** the same remote address submits registrations beyond the throttle limit
 - **THEN** further submissions are delayed/rejected by the brute-force throttler
@@ -171,6 +171,8 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 - **THEN** no step asks for payment, a licence key or a subscription
 
 #### Scenario: The licence is EUPL-1.2
+
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheAppStoreLicenceIsTheShippedLicence (phpunit) — the licence is a property of the repository files; the test asserts LICENSE is the EUPL 1.2 text and info.xml declares EUPL-1.2 -->
 
 - **GIVEN** the stackiq repository
 - **WHEN** a reader opens `LICENSE` and `appinfo/info.xml`

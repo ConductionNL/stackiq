@@ -72,4 +72,15 @@ class IncidentTransitionTest extends TestCase {
 	public function testTheListenerMakesVersionFourUuids(): void {
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', EnvironmentIncidentListener::uuid());
 	}//end testTheListenerMakesVersionFourUuids()
+
+	public function testARecoveryWithoutAReadableTimeClosesTheIncidentWithoutADuration(): void {
+		$open = $this->probe(state: 'failed', at: '2026-11-26T14:15:00+01:00', extra: ['failingSince' => '2026-11-26T14:10:00+01:00', 'incidentEvent' => self::EVENT]);
+
+		foreach (['not a time', ''] as $at) {
+			$back = (new IncidentTransition())->decide(old: $open, new: $this->probe(state: 'warning', at: $at), eventId: 'other');
+			$this->assertSame(['failingSince' => '', 'incidentEvent' => ''], $back['patch'], $at);
+			$this->assertSame('Workplace outage', $back['event']['label'], $at);
+			$this->assertArrayNotHasKey('durationMinutes', $back['event']);
+		}
+	}//end testARecoveryWithoutAReadableTimeClosesTheIncidentWithoutADuration()
 }//end class

@@ -548,6 +548,36 @@ class PortfolioReportServiceTest extends TestCase {
 	}//end testRowsCarryTheScoresAndTheMismatch()
 
 	/**
+	 * A gebruik whose classification was cleared, or never set, is reported as Unclassified and counts toward no TIME quadrant.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#clearing-the-classification-returns-the-gebruik-to-unclassified
+	 */
+	public function testAClearedClassificationFallsIntoUnclassified(): void {
+		$usages = [
+			['id' => 'g-1', 'consumer' => 'org-a', 'timeClassification' => 'Migrate'],
+			['id' => 'g-2', 'consumer' => 'org-a', 'timeClassification' => null],
+			['id' => 'g-3', 'consumer' => 'org-a', 'timeClassification' => ''],
+			['id' => 'g-4', 'consumer' => 'org-a'],
+		];
+
+		$report = $this->serviceOver($usages)->buildReport('org-a');
+
+		$this->assertSame('Migrate', $report['rows'][0]['quadrant']);
+		foreach ([1, 2, 3] as $index) {
+			$this->assertNull($report['rows'][$index]['timeClassification']);
+			$this->assertSame('Unclassified', $report['rows'][$index]['quadrant']);
+		}
+
+		$this->assertSame(1, $report['quadrants']['Migrate']['count']);
+		$this->assertSame(3, $report['quadrants']['Unclassified']['count']);
+		foreach (['Tolerate', 'Invest', 'Eliminate'] as $quadrant) {
+			$this->assertSame(0, $report['quadrants'][$quadrant]['count']);
+		}
+	}//end testAClearedClassificationFallsIntoUnclassified()
+
+	/**
 	 * The report reads only the requested organisation's usage and names that organisation.
 	 *
 	 * @return void

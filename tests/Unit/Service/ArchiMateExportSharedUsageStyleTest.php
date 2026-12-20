@@ -284,6 +284,25 @@ class ArchiMateExportSharedUsageStyleTest extends TestCase {
 	}//end testTheExportWithoutDeelnamesNestsOnlyOwnApplications()
 
 	/**
+	 * An organisation without deelname gebruik exports valid XML with the option on:
+	 * no shared element and no shared-by property is written, and its own application stays.
+	 *
+	 * @return void
+	 */
+	public function testNoDeelnamesWithTheOptionOnWritesNoSharedElement(): void {
+		$xml = $this->export(
+			gebruik: [self::usage('m-a')],
+			deelnames: [],
+			withShare: true,
+		);
+
+		$this->assertSame([], $xml->xpath("//a:element[starts-with(@identifier, 'deelname-app-')]"));
+		$this->assertSame([], $xml->xpath("//a:propertyDefinition[a:name='Gedeeld door']"));
+		$this->assertNotEmpty($xml->xpath("//a:element[@identifier='id-swc-app-m-a']"));
+
+	}//end testNoDeelnamesWithTheOptionOnWritesNoSharedElement()
+
+	/**
 	 * A shared usage whose partner is unknown is nested shared, without the property.
 	 *
 	 * @return void

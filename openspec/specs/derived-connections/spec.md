@@ -24,6 +24,7 @@ For a usage, stackiq SHALL suggest every readable connection of the usage's appl
 - **AND** after Accept the usage's connections include it
 
 #### Scenario: A connection outside the landscape is not suggested
+@e2e exclude A filter rule; tests/Unit/Service/ConnectionSuggestionServiceTest.php::testTheLandscapeAndNationalProvisionsAreSuggested gives org-a usages of X and Y and a connection Z to X where only org-b uses Z, and asserts the suggestions for X are exactly X to Y and X to the BRP, without Z to X.
 
 - **GIVEN** a connection between X and Z, and the municipality does not use Z
 - **WHEN** the information manager opens the usage of X

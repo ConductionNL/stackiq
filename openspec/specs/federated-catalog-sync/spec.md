@@ -113,7 +113,7 @@ remove objects originating from that same peer.
 
 #### Scenario: Local entries survive a sync untouched
 
-@e2e exclude Backend merge invariant; covered by PHPUnit service tests on FederationService merge.
+@e2e exclude Backend merge invariant; covered by FederationMergerTest::testALocalEntryWithTheSameNameSurvivesTheSync (phpunit).
 
 - **WHEN** a scheduled sync pulls a peer catalog containing an entry with the same name as a locally-created entry
 - **THEN** the local entry is not modified
@@ -131,7 +131,7 @@ healthy peer's catalog no longer lists them.
 
 #### Scenario: Scheduled sync refreshes peer entries
 
-@e2e exclude Background TimedJob execution; covered by PHPUnit job tests and verified via occ background-job:list in the deploy checklist.
+@e2e exclude Background TimedJob execution; covered by FederationSyncJobRunTest::testARunAnnouncesThenPullsEverySubscribedPeer (phpunit) and verified via occ background-job:list in the deploy checklist.
 
 - **WHEN** the federation sync job runs for a subscribed, reachable peer
 - **THEN** new peer entries are created, changed entries updated, and entries no longer in the peer catalog removed

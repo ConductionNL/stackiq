@@ -24,8 +24,10 @@ namespaced `stackiq.{toolName}`.
 - WHEN OpenRegister dispatches `RegisterMcpToolProvidersEvent`
 - THEN the listener MUST register `StackiqToolProvider` on it
 - AND its listed tools MUST all carry ids starting with `stackiq.`
-- @e2e exclude DI-resolution assertion; asserted by PHPUnit bootstrapping
-  the container
+- @e2e exclude DI-resolution assertion; covered by
+  McpToolProvidersListenerTest::testTheProviderIsRegisteredOnTheEvent and
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (every id starts
+  with `stackiq.`) (PHPUnit)
 
 ### Requirement: Every tool descriptor MUST declare scope and reach from hermiq's closed vocabularies
 Every descriptor — derived and curated — SHALL declare `scope` (one of

@@ -21,6 +21,8 @@ The declaration SHALL be schema metadata only — no controller or service chang
 
 #### Scenario: The fleet vendor role resolves to stackiq when installed
 
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testTheVendorSchemaAdvertisesItsSemanticTypeAndRole and ::testTheProviderReferenceNamesTheVendorRoleAndStaysLocal (phpunit) — resolving another app's role reference is OpenRegister behaviour driven only by the `implements` declaration this app ships, which the first test asserts; the second asserts stackiq's own vendor references stay a local $ref, so stackiq works standalone with no consumer of the role -->
+
 - **WHEN** another app declares a property referencing `https://openregister.app/ns#Vendor` and stackiq is installed with `implements` advertising that role
 - **THEN** the reference is resolvable to stackiq's `organisatie` objects
 - **AND** stackiq continues to function standalone when no other app consumes the role

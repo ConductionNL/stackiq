@@ -197,6 +197,32 @@ class PublicationControllerTest extends TestCase {
 	}//end testNonOwnerBeheerderIsRefusedAndNeverReachesTheService()
 
 	/**
+	 * A user in no publishing group (no manage permission) gets 403 on a forged
+	 * publish or depublish request, even for an entry of their own organisation,
+	 * and the service is never reached.
+	 *
+	 * @return void
+	 */
+	public function testUserWithoutManagePermissionIsRefusedOnForgedPublishAndDepublish(): void {
+		$this->signIn(uid: 'carol', groups: ['users']);
+		$this->publicationService->method('isPublishableType')->willReturn(true);
+		$this->publicationService->method('resolveEntry')->willReturn(
+			['data' => ['_organisation' => 'org-1']]
+		);
+		$this->config->method('getUserValue')->willReturn('org-1');
+
+		$this->publicationService->expects($this->never())->method('publish');
+		$this->publicationService->expects($this->never())->method('depublish');
+
+		$publish = $this->controller()->publish(objectType: 'catalogService', uuid: 'uuid-9');
+		$depublish = $this->controller()->depublish(objectType: 'catalogService', uuid: 'uuid-9');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $publish->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $depublish->getStatus());
+
+	}//end testUserWithoutManagePermissionIsRefusedOnForgedPublishAndDepublish()
+
+	/**
 	 * A peer-sourced (federated mirror) entry is read-only locally, even for an
 	 * admin — publishing it would republish another instance's record as ours.
 	 *

@@ -262,6 +262,11 @@ describe('CmdbImportMapping', () => {
 		const newer = usage.find('[data-testid="cmdb-import-mapping-newer"]')
 		expect(newer.text()).toContain('a newer version of this pack (1.1.0)')
 		expect(newer.text()).toContain('It was not applied')
+		const unedited = wrapper.find('[data-testid="cmdb-import-mapping-module"]')
+		expect(unedited.exists()).toBe(true)
+		expect(
+			unedited.find('[data-testid="cmdb-import-mapping-newer"]').exists(),
+		).toBe(false)
 	})
 
 	it('lists the column-to-field mappings and the write rules of each sheet pack as text', async () => {

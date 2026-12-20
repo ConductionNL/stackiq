@@ -27,6 +27,7 @@ import {
 	APP_BASE,
 	appNav,
 	collectAppErrors,
+	dismissSupportDialog,
 	expectNoAppErrors,
 	gotoAppRoute,
 	navClickTo,
@@ -87,6 +88,105 @@ test.describe('operations-sync-status-and-progress', () => {
 		).toBeVisible()
 
 		expectNoAppErrors(bag)
+	})
+
+	/**
+	 * @e2e sync-status-and-progress::a-functional-administrator-checks-when-the-sync-last-ran
+	 */
+	test('a functional administrator who is not a Nextcloud admin reads the schedule and the last run', async ({
+		browser,
+	}) => {
+		const admin = await newApiContext()
+		const group = 'functioneel-beheerder'
+		const userId = `syncfb-${RUN_ID}`
+		const password = `Syncfb-${RUN_ID}-Pw!9`
+		// The group may already exist (GroupHandler keeps it); 102 = exists.
+		await admin.post('/ocs/v2.php/cloud/groups?format=json', {
+			form: { groupid: group },
+		})
+		const created = await admin.post('/ocs/v2.php/cloud/users?format=json', {
+			form: { userid: userId, password, 'groups[]': group },
+		})
+		expect(created.ok(), await created.text()).toBe(true)
+
+		const api = await playwrightRequest.newContext({
+			baseURL: BASE_URL,
+			storageState: { cookies: [], origins: [] },
+			httpCredentials: { username: userId, password, send: 'always' },
+			extraHTTPHeaders: { 'OCS-APIREQUEST': 'true' },
+		})
+		const context = await browser.newContext({
+			baseURL: BASE_URL,
+			storageState: { cookies: [], origins: [] },
+		})
+		try {
+			// Not a Nextcloud admin, yet the live status endpoint answers them.
+			const groups = await api.get(
+				`/ocs/v2.php/cloud/users/${userId}/groups?format=json`,
+			)
+			expect((await groups.json()).ocs.data.groups).not.toContain('admin')
+			expect((await api.get(`/index.php${STATUS_PATH}`)).status()).toBe(200)
+
+			// A sync that ran ten minutes ago on a five-minute schedule.
+			const finishedAt = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+			const body = statusBody(null)
+			body.interval = 300
+			body.lastRun = {
+				...(body.lastRun as Record<string, unknown>),
+				finishedAt,
+				trigger: 'scheduled',
+				organizationsProcessed: 12,
+				contactPersonsProcessed: 30,
+			}
+
+			const page = await context.newPage()
+			await page.route(`**${STATUS_PATH}*`, (route: Route) =>
+				route.fulfill({ json: body }),
+			)
+			await page.goto('/index.php/login')
+			await page.fill('#user', userId)
+			await page.fill('#password', password)
+			await page.click('button[type=submit]')
+			await page.waitForURL((url) => !url.pathname.includes('/login'), {
+				timeout: 30000,
+			})
+			const bag = collectAppErrors(page)
+			// A fresh account gets the support dialog once, a moment after the
+			// shell mounts; close it so the menu can be opened.
+			await gotoAppRoute(page, '/')
+			await page
+				.locator('[data-testid-modal="cn-support-dialog"]')
+				.first()
+				.waitFor({ state: 'visible', timeout: 10000 })
+				.catch(() => {})
+			await dismissSupportDialog(page)
+			await navClickTo(page, 'Synchronisation')
+			await expect(page).toHaveURL(new RegExp(`${PAGE_ROUTE}$`))
+
+			const main = page.locator('main').first()
+			await expect(main.locator('[data-fact="interval"]')).toHaveText(
+				'Every 5 minutes',
+			)
+			await expect(main.getByText('On', { exact: true })).toBeVisible()
+			await expect(main.locator('[data-fact="finishedAt"]')).toHaveText(
+				finishedAt,
+			)
+			await expect(main.locator('[data-fact="trigger"]')).toHaveText(
+				'Schedule',
+			)
+			await expect(
+				main.locator('[data-fact="organizationsProcessed"]'),
+			).toHaveText('12')
+			await expect(
+				main.locator('[data-fact="contactPersonsProcessed"]'),
+			).toHaveText('30')
+			expectNoAppErrors(bag)
+		} finally {
+			await context.close()
+			await api.dispose()
+			await admin.delete(`/ocs/v2.php/cloud/users/${userId}?format=json`)
+			await admin.dispose()
+		}
 	})
 
 	/**

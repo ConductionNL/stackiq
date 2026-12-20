@@ -109,5 +109,24 @@ namespace OCA\Stackiq\Tests\Unit\EventListener {
 			$listener->handle(new ClientEnvironmentsRequestedEvent(' '));
 			$listener->handle(new Event());
 		}//end testAnEmptyClientOrAnotherEventReadsNothing()
+
+		public function testEntityRowsAreReadAndACountAnswersNothing(): void {
+			$entity = $this->createMock(\OCA\OpenRegister\Contract\ObjectEntityInterface::class);
+			$entity->method('getObject')->willReturn(['client' => self::ZD, 'status' => 'active', 'host' => 'werkplek.zuiddrecht.nl']);
+			$entity->method('getUuid')->willReturn('e-7');
+			$service = $this->createMock(ObjectServiceInterface::class);
+			$service->method('searchObjectsBySlug')->willReturnOnConsecutiveCalls([$entity, 'not a row'], 3);
+			$container = $this->createMock(ContainerInterface::class);
+			$container->method('get')->willReturn($service);
+			$listener = new ClientEnvironmentsListener($container, $this->createMock(LoggerInterface::class));
+
+			$event = new ClientEnvironmentsRequestedEvent(self::ZD);
+			$listener->handle($event);
+			$this->assertSame([['ref' => 'e-7', 'label' => 'werkplek.zuiddrecht.nl']], $event->rows);
+
+			$counted = new ClientEnvironmentsRequestedEvent(self::ZD);
+			$listener->handle($counted);
+			$this->assertSame([], $counted->rows);
+		}//end testEntityRowsAreReadAndACountAnswersNothing()
 	}//end class
 }

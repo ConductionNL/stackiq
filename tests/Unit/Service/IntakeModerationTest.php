@@ -143,6 +143,36 @@ class IntakeModerationTest extends TestCase {
 	}//end testPrivilegedKeysAreStripped()
 
 	/**
+	 * Every caller-supplied ownership, identity, moderation and publication key
+	 * is discarded: none of the forbidden keys reaches the stored object, and the
+	 * registration still lands with the server-assigned pending defaults.
+	 *
+	 * @return void
+	 */
+	public function testEveryForbiddenKeyIsDiscardedAndPendingDefaultsHold(): void {
+		$objectService = $this->objectService([]);
+		$intake = new IntakeService($this->container($objectService), $this->settings(), $this->logger());
+
+		$payload = ['name' => 'Forged BV'];
+		foreach (['registrationStatus', 'publicationDate', 'depublicationDate', '_source', 'id', 'uuid', 'beoordeling', 'owner', '_organisation'] as $key) {
+			$payload[$key] = 'attacker-value';
+		}
+
+		$result = $intake->submit($payload);
+
+		$this->assertTrue($result['ok']);
+		$stored = $this->saved[0];
+		foreach (['owner', '_organisation', 'uuid', 'id', 'depublicationDate', 'registrationStatus', 'publicationDate'] as $key) {
+			$this->assertNotSame('attacker-value', $stored[$key] ?? null, $key . ' must not be caller-controlled');
+		}
+
+		$this->assertSame('pending', $stored['registrationStatus']);
+		$this->assertNull($stored['publicationDate']);
+		$this->assertArrayNotHasKey('_source', $stored);
+		$this->assertArrayNotHasKey('beoordeling', $stored);
+	}//end testEveryForbiddenKeyIsDiscardedAndPendingDefaultsHold()
+
+	/**
 	 * Anti-spam validation: missing required field is rejected.
 	 *
 	 * @return void

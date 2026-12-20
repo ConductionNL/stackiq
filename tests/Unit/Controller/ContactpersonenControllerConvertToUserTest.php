@@ -34,7 +34,9 @@ use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IGroup;
@@ -368,6 +370,45 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame(['success' => false, 'message' => 'Address in use'], $response->getData());
 	}//end testTheLinkedContactsEmailIsValidated()
+
+	/**
+	 * A linked Nextcloud contact without an email address is reported and no account is created.
+	 *
+	 * @return void
+	 */
+	public function testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated(): void {
+		$this->signIn(admin: true);
+		$data = ['contactsUid' => 'uid-x'];
+		$this->objectService->method('find')->willReturn($this->contactPerson($data));
+		$this->guard->method('allows')->willReturn(true);
+		$contacts = $this->createMock(StackiqContactSyncServiceInterface::class);
+		$contacts->method('findContactByUid')->with('uid-x')->willReturn(['UID' => 'uid-x', 'FN' => 'Zonder Adres']);
+		$this->handler->expects($this->once())->method('validateEmailForUsername')->with('')
+			->willReturn('No email address found on the contact person.');
+		$this->handler->expects($this->never())->method('createUserAccount');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$controller = new ContactpersonenController(
+			'stackiq',
+			$this->createMock(IRequest::class),
+			$this->createMock(RegisterConfigReaderInterface::class),
+			$this->handler,
+			$this->contactSvc,
+			$this->createMock(IUserManager::class),
+			$this->groupManager,
+			$this->userSession,
+			$this->createMock(ISecureRandom::class),
+			$this->createMock(LoggerInterface::class),
+			objectService: $this->objectService,
+			organisationService: $this->createMock(OrganisationService::class),
+			organisationGuard: $this->guard,
+			contactPersonEmail: new ContactPersonEmail($contacts),
+		);
+		$response = $controller->convertToUser('cp-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['success' => false, 'message' => 'No email address found on the contact person.'], $response->getData());
+	}//end testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated()
 
 	/**
 	 * When no account is created the answer is 500 and nothing is saved.

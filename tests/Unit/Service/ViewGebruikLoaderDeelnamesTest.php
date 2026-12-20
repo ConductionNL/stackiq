@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\ViewGebruikLoader
  * @uses   \OCA\Stackiq\Service\ViewModuleExpander
  * @uses   \OCA\Stackiq\Service\ViewOpenRegisterAccess
+ * @uses   \OCA\Stackiq\Service\SearchBounds
  */
 class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
