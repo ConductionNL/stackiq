@@ -131,7 +131,7 @@ healthy peer's catalog no longer lists them.
 
 #### Scenario: Scheduled sync refreshes peer entries
 
-@e2e exclude Background TimedJob execution; covered by PHPUnit job tests and verified via occ background-job:list in the deploy checklist.
+@e2e exclude Background TimedJob execution; covered by FederationSyncJobRunTest::testARunAnnouncesThenPullsEverySubscribedPeer (phpunit) and verified via occ background-job:list in the deploy checklist.
 
 - **WHEN** the federation sync job runs for a subscribed, reachable peer
 - **THEN** new peer entries are created, changed entries updated, and entries no longer in the peer catalog removed
