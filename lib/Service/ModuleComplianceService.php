@@ -120,54 +120,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		);
 
 		try {
-			// Get the object service.
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				throw new \RuntimeException('ObjectService not available');
-			}
-
-			// Get module UUID from entity.
-			$moduleUuid = $moduleObject->getUuid();
-			$moduleData = $moduleObject->getObject();
-
-			if ($moduleUuid === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Module object has no UUID',
-					[
-						'moduleId' => $moduleId,
-					]
-				);
-				return;
-			}
-
-			$this->logger->debug(
-				'ModuleComplianceService: Processing module',
-				[
-					'moduleId' => $moduleId,
-					'moduleUuid' => $moduleUuid,
-				]
-			);
-
-			// Compute desired standaarden and apply if changed.
-			$this->syncStandards(
-				moduleObject: $moduleObject,
-				moduleId: (string)$moduleId,
-				moduleUuid: $moduleUuid,
-				currentStandards: $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? [])
-			);
-
-			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
-
-			$this->logger->info(
-				'ModuleComplianceService: Completed module compliance update handling',
-				[
-					'moduleId' => $moduleId,
-					'moduleUuid' => $moduleUuid,
-					'executionTimeMs' => $executionTime,
-					'timestamp' => date('Y-m-d H:i:s'),
-				]
-			);
+			$this->processModuleCompliance(moduleObject: $moduleObject, moduleId: $moduleId, startTime: $startTime);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ModuleComplianceService: Failed to handle module compliance update',
@@ -182,6 +135,71 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			throw $e;
 		}//end try
 	}//end handleModuleComplianceUpdate()
+
+	/**
+	 * The work of handleModuleComplianceUpdate: sync the module's standards
+	 * and log the run time. A module without a UUID is skipped with a warning.
+	 *
+	 * @param object $moduleObject The module object that was updated.
+	 * @param mixed  $moduleId     The module id (for the log).
+	 * @param float  $startTime    microtime(true) at the start of the handling.
+	 *
+	 * @return void
+	 *
+	 * @throws \RuntimeException When the ObjectService is not available.
+	 *
+	 * @spec openspec/specs/module-compliance-assessment/spec.md
+	 */
+	private function processModuleCompliance(object $moduleObject, $moduleId, float $startTime): void {
+		// Get the object service.
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			throw new \RuntimeException('ObjectService not available');
+		}
+
+		// Get module UUID from entity.
+		$moduleUuid = $moduleObject->getUuid();
+		$moduleData = $moduleObject->getObject();
+
+		if ($moduleUuid === null) {
+			$this->logger->warning(
+				'ModuleComplianceService: Module object has no UUID',
+				[
+					'moduleId' => $moduleId,
+				]
+			);
+			return;
+		}
+
+		$this->logger->debug(
+			'ModuleComplianceService: Processing module',
+			[
+				'moduleId' => $moduleId,
+				'moduleUuid' => $moduleUuid,
+			]
+		);
+
+		// Compute desired standaarden and apply if changed.
+		$this->syncStandards(
+			moduleObject: $moduleObject,
+			moduleId: (string)$moduleId,
+			moduleUuid: $moduleUuid,
+			currentStandards: $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? [])
+		);
+
+		$endTime = microtime(true);
+		$executionTime = round(($endTime - $startTime) * 1000, 2);
+
+		$this->logger->info(
+			'ModuleComplianceService: Completed module compliance update handling',
+			[
+				'moduleId' => $moduleId,
+				'moduleUuid' => $moduleUuid,
+				'executionTimeMs' => $executionTime,
+				'timestamp' => date('Y-m-d H:i:s'),
+			]
+		);
+	}//end processModuleCompliance()
 
 	/**
 	 * Normalise the module's stored standaardVersies value to an array.
@@ -287,32 +305,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 */
 	private function getComplianceObjectsForModule(string $moduleUuid): array {
 		try {
-			// Get compliance schema ID from configuration.
-			$complianceSchemaId = $this->settingsService->getSchemaIdForObjectType('compliancy');
-
-			if ($complianceSchemaId === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Compliance schema not configured',
-					[
-						'moduleUuid' => $moduleUuid,
-					]
-				);
+			$scope = $this->complianceScope(moduleUuid: $moduleUuid);
+			if ($scope === null) {
 				return [];
 			}
 
-			// Get register ID from voorzieningen config.
-			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$registerId = $voorzieningenConfig['register'] ?? null;
-
-			if ($registerId === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Voorzieningen register not configured',
-					[
-						'moduleUuid' => $moduleUuid,
-					]
-				);
-				return [];
-			}
+			[$complianceSchemaId, $registerId] = $scope;
 
 			// Get object service.
 			$objectService = $this->getObjectService();
@@ -354,6 +352,47 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			throw $e;
 		}//end try
 	}//end getComplianceObjectsForModule()
+
+	/**
+	 * The compliance schema and voorzieningen register to read compliance
+	 * objects from, or null (with a warning) when either is not configured.
+	 *
+	 * @param string $moduleUuid The module UUID (for the log).
+	 *
+	 * @return array{0: mixed, 1: mixed}|null [complianceSchemaId, registerId].
+	 *
+	 * @spec openspec/specs/module-compliance-assessment/spec.md
+	 */
+	private function complianceScope(string $moduleUuid): ?array {
+		// Get compliance schema ID from configuration.
+		$complianceSchemaId = $this->settingsService->getSchemaIdForObjectType('compliancy');
+
+		if ($complianceSchemaId === null) {
+			$this->logger->warning(
+				'ModuleComplianceService: Compliance schema not configured',
+				[
+					'moduleUuid' => $moduleUuid,
+				]
+			);
+			return null;
+		}
+
+		// Get register ID from voorzieningen config.
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+		$registerId = $voorzieningenConfig['register'] ?? null;
+
+		if ($registerId === null) {
+			$this->logger->warning(
+				'ModuleComplianceService: Voorzieningen register not configured',
+				[
+					'moduleUuid' => $moduleUuid,
+				]
+			);
+			return null;
+		}
+
+		return [$complianceSchemaId, $registerId];
+	}//end complianceScope()
 
 	/**
 	 * Extract standaardversie UUIDs from compliance objects
@@ -634,24 +673,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		try {
 			$target = $this->bulkSyncTarget();
 
-			// Get all compliance objects (both schema AND register are required).
-			// Bulk sync structurally needs "all matching" — bounded at a
-			// documented safe ceiling rather than left unbounded.
-			$query = [
-				'@self' => [
-					'schema' => (int)$target['complianceSchemaId'],
-					'register' => (int)$target['registerId'],
-				],
-				'_limit' => 1000,
-			];
-			$complianceObjects = $target['objectService']->searchObjects($query);
-
-			$this->logger->info(
-				'ModuleComplianceService: Found compliance objects for bulk sync',
-				[
-					'count' => count($complianceObjects),
-				]
-			);
+			$complianceObjects = $this->allComplianceObjects(target: $target);
 
 			$results['totalProcessed'] = count($complianceObjects);
 
@@ -691,6 +713,37 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			throw $e;
 		}//end try
 	}//end bulkSyncModuleStandards()
+
+	/**
+	 * Every compliance object of the bulk sync target (both schema AND
+	 * register are required). Bulk sync structurally needs "all matching" —
+	 * bounded at a documented safe ceiling rather than left unbounded.
+	 *
+	 * @param array $target The bulk sync target from bulkSyncTarget().
+	 *
+	 * @return array The compliance objects.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function allComplianceObjects(array $target): array {
+		$query = [
+			'@self' => [
+				'schema' => (int)$target['complianceSchemaId'],
+				'register' => (int)$target['registerId'],
+			],
+			'_limit' => 1000,
+		];
+		$complianceObjects = $target['objectService']->searchObjects($query);
+
+		$this->logger->info(
+			'ModuleComplianceService: Found compliance objects for bulk sync',
+			[
+				'count' => count($complianceObjects),
+			]
+		);
+
+		return $complianceObjects;
+	}//end allComplianceObjects()
 
 	/**
 	 * The empty result of a bulk sync
