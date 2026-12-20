@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\LegacyCatalogue;
 
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbRowNormaliser;
 
@@ -62,9 +63,11 @@ final class LegacyCatalogueRowMapper {
 	public function map(array $row): array {
 		$cells = (new CmdbRowNormaliser())->normalise(
 			cells: ($row['cells'] ?? []),
-			dateColumns: $this->profile->dateColumns(),
-			idColumns: $this->profile->idColumns(),
-			emptyValues: $this->profile->emptyValues()
+			kinds: new CmdbColumnKinds(
+				dateColumns: $this->profile->dateColumns(),
+				idColumns: $this->profile->idColumns(),
+				emptyValues: $this->profile->emptyValues()
+			)
 		);
 
 		$records = [];

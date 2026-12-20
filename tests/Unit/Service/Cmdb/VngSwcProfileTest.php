@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 
 use OCA\Stackiq\Exception\CmdbImportException;
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackStore;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbRowNormaliser;
@@ -261,9 +262,7 @@ class VngSwcProfileTest extends TestCase {
 	private function records(CmdbImportProfile $profile, array $row): array {
 		$cells = (new CmdbRowNormaliser())->normalise(
 			cells: $row['cells'],
-			dateColumns: $profile->dateColumns(),
-			idColumns: $profile->idColumns(),
-			emptyValues: $profile->emptyValues()
+			kinds: new CmdbColumnKinds(dateColumns: $profile->dateColumns(), idColumns: $profile->idColumns(), emptyValues: $profile->emptyValues())
 		);
 
 		$engine = CmdbTestSupport::newPackClass(class: 'MappingEngine');

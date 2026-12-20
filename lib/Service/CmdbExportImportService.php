@@ -73,6 +73,7 @@ use OCA\OpenRegister\Service\Object\ObjectStateRequest;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Kernel\Contracts\CmdbExportImportServiceInterface;
 use OCA\Stackiq\Kernel\LogSafeMessage;
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbImportReport;
 use OCA\Stackiq\Service\Cmdb\CmdbImportRequest;
@@ -1024,14 +1025,27 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
 	private function normaliseRow(array $row, bool $date1904): array {
-		return $this->normaliser->normalise(
-			cells: array_merge($row['cells'], $this->profile->sheetConstants(sheetName: $row['sheet'])),
+		$kinds = new CmdbColumnKinds(
 			dateColumns: $this->profile->dateColumns(),
 			idColumns: $this->profile->idColumns(),
-			date1904: $date1904,
 			emptyValues: $this->profile->emptyValues()
 		);
+		return $this->normaliser->normalise(
+			cells: array_merge($row['cells'], $this->profile->sheetConstants(sheetName: $row['sheet'])),
+			kinds: $kinds->withDate1904(date1904: $date1904)
+		);
 	}//end normaliseRow()
+
+	/**
+	 * The profile's id columns, with no date or empty-value columns: what a match key is normalised with.
+	 *
+	 * @return CmdbColumnKinds
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	private function idColumnKinds(): CmdbColumnKinds {
+		return new CmdbColumnKinds(dateColumns: [], idColumns: $this->profile->idColumns());
+	}//end idColumnKinds()
 
 	/**
 	 * The warning for each formula cell of a row that had no cached value.
@@ -1213,7 +1227,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$winners = [];
 		foreach ($rows as $row) {
-			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], dateColumns: [], idColumns: $this->profile->idColumns());
+			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey === '') {
 				continue;
@@ -2568,7 +2582,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$keys = [];
 		foreach (($archive['appIds'] ?? []) as $appId) {
-			$values = $this->normaliser->normalise(cells: [$key => $appId], dateColumns: [], idColumns: $this->profile->idColumns());
+			$values = $this->normaliser->normalise(cells: [$key => $appId], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey !== '') {
 				$keys[$matchKey] = true;

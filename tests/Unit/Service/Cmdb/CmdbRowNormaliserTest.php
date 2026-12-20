@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbRowNormaliser;
 use PHPUnit\Framework\TestCase;
 
@@ -43,8 +44,7 @@ class CmdbRowNormaliserTest extends TestCase {
 				'Applicatie Naam' => '  naamtest123 ',
 				'Vendor' => null,
 			],
-			dateColumns: ['Datum', 'Referentie datum wijziging', 'End-of-Life Functioneel'],
-			idColumns: ['APPID']
+			kinds: new CmdbColumnKinds(dateColumns: ['Datum', 'Referentie datum wijziging', 'End-of-Life Functioneel'], idColumns: ['APPID'])
 		);
 
 		$this->assertSame(
@@ -70,9 +70,7 @@ class CmdbRowNormaliserTest extends TestCase {
 	public function testEmptyValuesBecomeEmpty(): void {
 		$row = (new CmdbRowNormaliser())->normalise(
 			cells: ['BNN Classificatie' => 'nb', 'End-of-Life Functioneel' => 49675, 'Roepnaam' => 'NB', 'Datum' => 49675],
-			dateColumns: ['End-of-Life Functioneel', 'Datum'],
-			idColumns: [],
-			emptyValues: ['BNN Classificatie' => ['NB'], 'End-of-Life Functioneel' => ['49675']]
+			kinds: new CmdbColumnKinds(dateColumns: ['End-of-Life Functioneel', 'Datum'], idColumns: [], emptyValues: ['BNN Classificatie' => ['NB'], 'End-of-Life Functioneel' => ['49675']])
 		);
 
 		$this->assertSame(['BNN Classificatie' => '', 'End-of-Life Functioneel' => '', 'Roepnaam' => 'NB', 'Datum' => '2036-01-01'], $row);
@@ -145,7 +143,7 @@ class CmdbRowNormaliserTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherScalarsBecomeText(): void {
-		$row = (new CmdbRowNormaliser())->normalise(cells: ['a' => true, 'b' => false, 'c' => 2.0, 'd' => 2.25], dateColumns: [], idColumns: []);
+		$row = (new CmdbRowNormaliser())->normalise(cells: ['a' => true, 'b' => false, 'c' => 2.0, 'd' => 2.25], kinds: new CmdbColumnKinds(dateColumns: [], idColumns: []));
 
 		$this->assertSame(['a' => 'TRUE', 'b' => 'FALSE', 'c' => '2', 'd' => '2.25'], $row);
 	}//end testOtherScalarsBecomeText()
@@ -158,8 +156,7 @@ class CmdbRowNormaliserTest extends TestCase {
 	public function testUnicodeWhitespaceIsTrimmed(): void {
 		$row = (new CmdbRowNormaliser())->normalise(
 			cells: ['APPID' => "APP-1\u{00A0}", 'Applicatie Naam' => "\u{FEFF}\u{200B} Naam\u{00A0}met spatie \u{00A0}"],
-			dateColumns: [],
-			idColumns: ['APPID']
+			kinds: new CmdbColumnKinds(dateColumns: [], idColumns: ['APPID'])
 		);
 
 		$this->assertSame('APP-1', $row['APPID']);

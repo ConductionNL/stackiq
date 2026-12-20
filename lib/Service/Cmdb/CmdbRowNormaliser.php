@@ -58,30 +58,27 @@ class CmdbRowNormaliser {
 	 * Normalise one row.
 	 *
 	 * @param array<string, mixed> $cells Column name => raw cell value.
-	 * @param array<int, string> $dateColumns Columns holding Excel serial dates.
-	 * @param array<int, string> $idColumns Columns holding identifiers.
-	 * @param bool $date1904 Whether the workbook uses the 1904 date system.
-	 * @param array<string, array<int, string>> $emptyValues Values that mean empty, per column.
+	 * @param CmdbColumnKinds $kinds The date, id and empty-value columns and the date system.
 	 *
 	 * @return array<string, string> Column name => normalised value.
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function normalise(array $cells, array $dateColumns, array $idColumns, bool $date1904 = false, array $emptyValues = []): array {
+	public function normalise(array $cells, CmdbColumnKinds $kinds): array {
 		$row = [];
 		foreach ($cells as $column => $value) {
 			$column = (string)$column;
-			if (self::meansEmpty(text: $this->toText(value: $value), empty: ($emptyValues[$column] ?? [])) === true) {
+			if (self::meansEmpty(text: $this->toText(value: $value), empty: ($kinds->emptyValues[$column] ?? [])) === true) {
 				$row[$column] = '';
 				continue;
 			}
 
-			if (in_array($column, $dateColumns, true) === true) {
-				$row[$column] = $this->normaliseDate(value: $value, date1904: $date1904);
+			if (in_array($column, $kinds->dateColumns, true) === true) {
+				$row[$column] = $this->normaliseDate(value: $value, date1904: $kinds->date1904());
 				continue;
 			}
 
-			if (in_array($column, $idColumns, true) === true) {
+			if (in_array($column, $kinds->idColumns, true) === true) {
 				$row[$column] = $this->normaliseId(value: $value);
 				continue;
 			}
