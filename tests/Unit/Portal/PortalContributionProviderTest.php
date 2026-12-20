@@ -336,9 +336,23 @@ class PortalContributionProviderTest extends TestCase {
 			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
 		}
 
+		// Every projected field still needs the client's word (the card, a portal's own columns).
+		foreach ($environment['fields'] as $field) {
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' is projected without a label');
+		}
+
+		$this->assertSame(expected: 'Ook bereikbaar op', actual: $environment['fieldConfigs']['otherHosts']['label']);
 		$this->assertSame(expected: 'Adres', actual: $environment['fieldConfigs']['host']['label']);
 		$this->assertSame(expected: 'Actief', actual: $environment['fieldConfigs']['status']['valueLabels']['active']);
 		$this->assertSame(expected: 'Eigen omgeving', actual: $environment['fieldConfigs']['kind']['valueLabels']['instance']);
+
+		// The list declares five columns (board commonground/PtEnvironment), each projected and labelled.
+		$columns = array_column($environment['columns'], 'field');
+		$this->assertSame(expected: ['host', 'packageName', 'nextcloudVersion', 'usersTotal', 'status'], actual: $columns);
+		foreach ($columns as $field) {
+			$this->assertContains(needle: $field, haystack: $environment['fields'], message: $field.' is a column but not projected');
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' column has no label');
+		}
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**

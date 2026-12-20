@@ -228,6 +228,7 @@ When an organization both owns a gebruiksobject AND appears in another organizat
 - AND the node MUST be marked as owned (not deelnames)
 
 #### Scenario: Different modules from same referentiecomponent are not deduplicated
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherSharedUsageDedupTest.php::testDifferentModulesOnTheSameComponentAreNotDeduplicated and tests/Unit/Service/SharedUsageFilterTest.php::testAnotherApplicationOnAnOwnedComponentIsKept (phpunit) — which shared gebruik survives the merge is decided in the view enrichment; the test owns Topdesk on R1, shares in ServiceNow and Topdesk on R1, and asserts ServiceNow stays while the shared Topdesk goes; mutation-checked (the old per-component array_diff_key fails it) -->
 - GIVEN organization A owns "Topdesk" linked to R1
 - AND organization A is deelnemer on "ServiceNow" also linked to R1
 - WHEN results are merged

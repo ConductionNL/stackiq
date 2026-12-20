@@ -12,7 +12,7 @@
 		"
 		:successText="t('stackiq', 'Report saved')"
 		:recoverDraft="false"
-		@create="onCreate"
+		@confirm="onCreate"
 		@close="$emit('close')" />
 </template>
 
