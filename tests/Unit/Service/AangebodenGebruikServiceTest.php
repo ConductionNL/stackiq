@@ -366,4 +366,50 @@ class AangebodenGebruikServiceTest extends TestCase {
 		$this->assertSame(0, $result['total']);
 	}//end testAFailingOrganisationResolutionFailsClosed()
 
+	/**
+	 * An organisation that is the afnemer on three offered gebruik records gets all three back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-deelname-and-afnemer-relationship-reads-remain-unaffected-req-005
+	 */
+	public function testTheOwnAfnemerViewReturnsEveryRecord(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+		$records = [
+			['id' => 'g-1', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-1']],
+			['id' => 'g-2', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-2']],
+			['id' => 'g-3', 'consumer' => 'org-a', '@self' => ['organisation' => 'vendor-1']],
+		];
+		$this->objectService->method('searchObjectsPaginated')->willReturn(['results' => $records, 'total' => 3]);
+
+		$result = $this->service->getGebruiksWhereAfnemer();
+
+		$this->assertSame(3, $result['total']);
+		$this->assertSame(['g-1', 'g-2', 'g-3'], array_map(static fn ($row): string => (is_array($row) === true ? $row['id'] : $row->jsonSerialize()['id']), $result['results']));
+	}//end testTheOwnAfnemerViewReturnsEveryRecord()
+
+	/**
+	 * An organisation in the deelnemers of two gebruiksobjecten owned by others gets both back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-deelname-and-afnemer-relationship-reads-remain-unaffected-req-005
+	 */
+	public function testTheOwnDeelnemerViewReturnsEveryRecord(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
+			[
+				['id' => 'g-1', 'participants' => ['org-a', 'org-b'], '@self' => ['organisation' => 'org-b']],
+				['id' => 'g-2', 'participants' => ['org-c', 'org-a'], '@self' => ['organisation' => 'org-c']],
+			],
+			[]
+		);
+
+		$result = $this->service->getGebruiksWhereDeelnemers();
+
+		$this->assertSame(2, $result['count']);
+		$this->assertSame(['g-1', 'g-2'], array_column($result['gebruiks'], 'id'));
+		$this->assertSame('org-a', $result['organisation']);
+	}//end testTheOwnDeelnemerViewReturnsEveryRecord()
+
 }//end class

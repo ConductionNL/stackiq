@@ -52,11 +52,15 @@ An authenticated user whose group membership includes `gebruik-beheerder` but no
 The relationship-based reads MUST stay as they are: an organisation MUST continue to see gebruik/koppeling objects where it is the `afnemer` (`AangebodenGebruikService::getGebruiksWhereAfnemer`) or a `deelnemer` (`getGebruiksWhereDeelnemers`, per `deelnames-gebruik`), scoped to its own active organisation UUID. These reads are served by the MCP tools; their HTTP routes (`GET /api/aangeboden-gebruik/afnemer` and `/deelnemers`) are removed.
 
 #### Scenario: Own organisation's afnemer view is preserved
+
+<!-- @e2e exclude covered by tests/Unit/Service/AangebodenGebruikServiceTest.php::testTheOwnAfnemerViewReturnsEveryRecord (phpunit) — the scenario names the service read getGebruiksWhereAfnemer(), which has no page of its own; the test gives it three records where the active organisation is the afnemer and asserts all three come back -->
 - GIVEN an authenticated user whose active organisation A is the afnemer on 3 offered gebruik records
 - WHEN the afnemer usages are read through `getGebruiksWhereAfnemer()`
 - THEN all 3 records MUST be returned
 
 #### Scenario: Own organisation's deelnemer view is preserved
+
+<!-- @e2e exclude covered by tests/Unit/Service/AangebodenGebruikServiceTest.php::testTheOwnDeelnemerViewReturnsEveryRecord (phpunit) — the scenario names the service read getGebruiksWhereDeelnemers(), which has no page of its own; the test gives it two gebruiksobjecten owned by other organisations with the active organisation among the deelnemers and asserts both come back -->
 - GIVEN an authenticated user whose active organisation A appears in the `deelnemers` array of 2 gebruiksobjecten owned by other organisations
 - WHEN the deelnemer usages are read through `getGebruiksWhereDeelnemers()`
 - THEN both records MUST be returned
