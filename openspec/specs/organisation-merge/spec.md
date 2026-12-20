@@ -157,6 +157,7 @@ Both endpoints MUST reject a merge (dry-run returns non-empty `blockers`; execut
 Execute MUST call `ProgressTracker::startOperation('org_merge', ...)` at the start of the merge, `setPhase`/`incrementProgress`/`updateStatistics` as each relation type is processed, and `completeOperation` on success, so the operation is observable through the existing progress-tracking SSE surface without a new progress mechanism (no app-local notification/progress dispatch, per ADR-031 precedent).
 
 #### Scenario: A long-running merge is observable via the existing progress endpoint
+@e2e exclude A progress-tracker contract; tests/Unit/Service/MergeOrganisatieServiceTest.php::testEachFinishedRelationTypeIsReportedBeforeTheOperationCompletes records every ProgressTracker call of an execute and asserts one incrementProgress plus updateStatistics with that type's count per finished relation type, in order, and completeOperation exactly once, after the last type. The snapshot getProgress returns is ProgressTracker's own (progress-tracking spec).
 - GIVEN `execute('A-uuid', 'B-uuid')` is in flight and has completed 2 of 5 relation types
 - WHEN `getProgress(operationId)` is called (per the progress-tracking spec)
 - THEN the returned snapshot's `processed_items`/`statistics` MUST reflect the 2 completed types

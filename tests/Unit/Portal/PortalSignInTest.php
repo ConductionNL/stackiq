@@ -188,6 +188,20 @@ class PortalSignInTest extends TestCase {
 	private string $claimResult = 'ok';
 
 	/**
+	 * Whether portaliq answers the provision event with a subject at all.
+	 *
+	 * @var bool
+	 */
+	private bool $answers = true;
+
+	/**
+	 * Whether dispatching throws, as when portaliq's listener fails.
+	 *
+	 * @var bool
+	 */
+	private bool $dispatchThrows = false;
+
+	/**
 	 * Nextcloud's reset tokens.
 	 *
 	 * @var IVerificationToken&MockObject
@@ -241,9 +255,13 @@ class PortalSignInTest extends TestCase {
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->dispatched[] = $event;
+				if ($this->dispatchThrows === true) {
+					throw new RuntimeException('portaliq listener failed');
+				}
+
 				if ($event instanceof FakeProvisionEvent) {
 					$event->refusal = $this->refusal;
-					if ($this->refusal === '') {
+					if ($this->refusal === '' && $this->answers === true) {
 						$event->subjectRef = $event->nextcloudUid;
 					}
 				}
@@ -409,4 +427,20 @@ class PortalSignInTest extends TestCase {
 		$this->claimResult = 'refused';
 		self::assertSame(expected: 'claim-refused', actual: $this->grant(organisation: 'org-centric', type: 'Supplier'));
 	}//end testRefusalsAreReported()
+
+	/**
+	 * A provision event nobody answers is reported as unanswered and asks no
+	 * claim; a failing listener is reported as unavailable.
+	 *
+	 * @return void
+	 */
+	public function testAnUnansweredOrFailingPortalGrantsNothing(): void {
+		$this->answers = false;
+		self::assertSame(expected: 'unanswered', actual: $this->grant(organisation: 'org-centric', type: 'Supplier'));
+		self::assertCount(expectedCount: 1, haystack: $this->dispatched);
+
+		$this->answers        = true;
+		$this->dispatchThrows = true;
+		self::assertSame(expected: 'unavailable', actual: $this->grant(organisation: 'org-centric', type: 'Supplier'));
+	}//end testAnUnansweredOrFailingPortalGrantsNothing()
 }//end class

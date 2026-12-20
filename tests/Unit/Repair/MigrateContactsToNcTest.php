@@ -66,6 +66,13 @@ class MigrateContactsToNcTest extends TestCase {
 	 *
 	 * @var array<int, array<int, string>>
 	 */
+	/**
+	 * Every object written, whole.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $savedObjects = [];
+
 	private array $configWrites = [];
 
 	/**
@@ -150,6 +157,7 @@ class MigrateContactsToNcTest extends TestCase {
 				}
 
 				$this->saved[] = [$register, $schema, $uuid, $object['contactsUid']];
+				$this->savedObjects[] = $object;
 				return $this->createMock(ObjectEntityInterface::class);
 			}
 		);
@@ -366,4 +374,85 @@ class MigrateContactsToNcTest extends TestCase {
 
 		$this->assertSame(expected: 'Migrate Stackiq contacts/organisations to the Nextcloud addressbook', actual: $step->getName());
 	}//end testName()
+	/**
+	 * A record whose contactsUid already resolves to a Contact is left alone on a re-run: no contact call, no write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md#requirement-req-scnc-005-the-system-shall-migrate-existing-identity-to-nextcloud-contacts-idempotently-and-fail-safe
+	 */
+	public function testARecordAlreadyLinkedIsANoOpOnReRun(): void {
+		$this->settings->method('getObjectService')->willReturn(
+			$this->objectService([11 => [['naam' => 'Piet', 'e-mailadres' => 'piet@example.nl', 'contactsUid' => 'uid-piet', 'id' => 'obj-piet']], 12 => []])
+		);
+		$this->contacts->expects($this->once())->method('findContactByUid')->with('uid-piet')->willReturn(['UID' => 'uid-piet']);
+		$this->contacts->expects($this->never())->method('findContactForRecord');
+		$this->contacts->expects($this->never())->method('syncToContacts');
+
+		$said = $this->runStep();
+
+		$this->assertSame(expected: [], actual: $this->saved, message: 'an already-linked record is not written');
+		$this->assertSame(
+			expected: ['info', 'Contacts migration [contactPerson]: 0 linked, 0 created, 1 already-linked, 0 skipped'],
+			actual: $said[0]
+		);
+	}//end testARecordAlreadyLinkedIsANoOpOnReRun()
+
+	/**
+	 * A legacy contact person whose e-mail matches no Contact gets a new Contact from its identity fields, and its
+	 * contactsUid is written onto the record with every identity field still in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md#requirement-req-scnc-005-the-system-shall-migrate-existing-identity-to-nextcloud-contacts-idempotently-and-fail-safe
+	 */
+	public function testANewContactIsCreatedAndItsUidWrittenWithTheIdentityKept(): void {
+		$record = ['naam' => 'Piet Jansen', 'e-mailadres' => 'piet@example.nl', 'telefoonnummer' => '0612345678', 'id' => 'obj-piet'];
+		$this->settings->method('getObjectService')->willReturn($this->objectService([11 => [$record], 12 => []]));
+		$this->contacts->method('findContactForRecord')->willReturn(null);
+		$this->contacts->expects($this->once())->method('syncToContacts')->with(
+			'contactPerson',
+			$this->callback(static fn (array $data): bool => $data['e-mailadres'] === 'piet@example.nl' && $data['naam'] === 'Piet Jansen')
+		)->willReturn('uid-new');
+
+		$said = $this->runStep();
+
+		$this->assertSame(expected: [[3, 11, 'obj-piet', 'uid-new']], actual: $this->saved);
+		$this->assertSame(expected: 'Piet Jansen', actual: $this->savedObjects[0]['naam']);
+		$this->assertSame(expected: 'piet@example.nl', actual: $this->savedObjects[0]['e-mailadres']);
+		$this->assertSame(expected: '0612345678', actual: $this->savedObjects[0]['telefoonnummer']);
+		$this->assertSame(
+			expected: ['info', 'Contacts migration [contactPerson]: 0 linked, 1 created, 0 already-linked, 0 skipped'],
+			actual: $said[0]
+		);
+	}//end testANewContactIsCreatedAndItsUidWrittenWithTheIdentityKept()
+
+	/**
+	 * When no contactsUid can be set, the source object is not written at all, a warning names it,
+	 * and the migration stays open for a later re-run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md#requirement-req-scnc-005-the-system-shall-migrate-existing-identity-to-nextcloud-contacts-idempotently-and-fail-safe
+	 */
+	public function testAFailedLinkLeavesTheSourceObjectIntactForAReRun(): void {
+		$this->settings->method('getObjectService')->willReturn(
+			$this->objectService([11 => [['naam' => 'Kapot', 'e-mailadres' => 'kapot@example.nl', 'id' => 'obj-broken']], 12 => []])
+		);
+		$this->contacts->method('findContactForRecord')->willReturn(null);
+		$this->contacts->method('syncToContacts')->willReturn('');
+		$this->logger->expects($this->once())->method('warning')->with(
+			'[MigrateContactsToNc] Could not resolve/create a contact; leaving object intact for re-run',
+			['objectType' => 'contactPerson', 'uuid' => 'obj-broken']
+		);
+
+		$said = $this->runStep();
+
+		$this->assertSame(expected: [], actual: $this->saved, message: 'the source object is not touched');
+		$this->assertSame(expected: [], actual: $this->configWrites, message: 'the step runs again next time');
+		$this->assertSame(
+			expected: ['info', 'Contacts migration [contactPerson]: 0 linked, 0 created, 0 already-linked, 1 skipped'],
+			actual: $said[0]
+		);
+	}//end testAFailedLinkLeavesTheSourceObjectIntactForAReRun()
 }//end class

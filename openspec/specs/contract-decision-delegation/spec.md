@@ -42,7 +42,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a contract for approval dispatches a decidesk decision request
 
-- @e2e exclude cross-app backend contract — the DecisionRequestedEvent dispatch shape + provenance fields are verified by ContractApprovalServiceTest (PHPUnit) and the merged decidesk decision-events contract; an end-to-end raise requires decidesk installed
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testAHandledApprovalIsRecordedAsPending (dispatchTyped with decisionType contract and the contract's provenance, decision id and approvalState pending saved, status untouched; phpunit, run green locally)
 - **GIVEN** an `In onderhandeling` contract and the decidesk event contract installed
 - **WHEN** a user clicks "Submit for approval" on the contract
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract` and the provenance fields populated from the contract object
@@ -51,7 +51,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a renewal uses contract-renewal
 
-- @e2e exclude cross-app backend contract — the decisionType=contract-renewal dispatch is verified by PHPUnit + the decidesk decision-events contract, not a UI flow
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testARenewalRaisesTheRenewalType (the typed in-process dispatch carries decisionType contract-renewal and the same provenance fields; phpunit, run green locally)
 - **GIVEN** an expiring or `Verlopen` contract
 - **WHEN** a user clicks "Submit renewal"
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract-renewal` and the same provenance fields
@@ -91,7 +91,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Approved decision activates the contract
 
-- @e2e exclude server-side projection — the approved -> approvalState=approved + status=Actief idempotent projection is verified by PHPUnit; the In onderhandeling -> Actief transition is applied server-side by the listener, not via a UI click
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (approved writes approvalState approved and the active status) and ::testNoOpOutcomesWriteNothing (a re-received approved outcome writes nothing; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending` and a decidesk decision id
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: approved` and `sourceApp: stackiq`
 - **THEN** `contract.approvalState` becomes `approved`
@@ -100,7 +100,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Rejected decision leaves the contract in negotiation
 
-- @e2e exclude server-side projection — the rejected/withdrawn -> approvalState=rejected with status unchanged path is verified by PHPUnit; status is never forced to Actief on a rejecting outcome
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (rejected and withdrawn write approvalState rejected and leave the status as it was; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending`
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: rejected` or `status: withdrawn`
 - **THEN** `contract.approvalState` becomes `rejected`
@@ -108,7 +108,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Outcome for another source app is ignored
 
-- @e2e exclude cross-app filter — the getSourceApp() filter is verified by the listener guard + PHPUnit; a foreign source app must never mutate a catalog contract
+- @e2e exclude cross-app filter; covered by tests/Unit/EventListener/DecisionConcludedListenerNamespaceTest.php::testAnotherConsumersDecisionIsStillIgnored (an approved outcome with sourceApp dossiq never reaches the contract projection; phpunit, run green locally, sourceApp-filter mutation caught)
 - **GIVEN** a `DecisionConcludedEvent` whose `sourceApp` is not `stackiq`
 - **WHEN** the listener receives it
 - **THEN** no contract is loaded or projected
