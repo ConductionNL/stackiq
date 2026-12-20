@@ -12,6 +12,9 @@
  *
  * @link https://conduction.nl
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * @spec openspec/specs/platform-properties/spec.md
  */
 
