@@ -194,7 +194,7 @@ class ViewEnricher {
 	/**
 	 * Load the owned and deelnames gebruik data when requested.
 	 *
-	 * Owned gebruik takes precedence over deelnames for the same elementRef.
+	 * Owned gebruik takes precedence over deelnames for the same application on the same elementRef.
 	 *
 	 * @param array $options Enrichment options.
 	 *
@@ -210,9 +210,9 @@ class ViewEnricher {
 			$data['deelnamesGebruik'] = $this->gebruikLoader()->deelnamesData();
 		}
 
-		// Deduplicate: owned gebruik takes precedence over deelnames for the same elementRef.
+		// Deduplicate: owned gebruik wins over deelnames for the same application on the same element.
 		if (empty($data['usage'] ?? []) === false && empty($data['deelnamesGebruik'] ?? []) === false) {
-			$data['deelnamesGebruik'] = array_diff_key($data['deelnamesGebruik'], $data['usage']);
+			$data['deelnamesGebruik'] = (new SharedUsageFilter())->withoutOwned(shared: $data['deelnamesGebruik'], owned: $data['usage']);
 		}
 
 		return $data;

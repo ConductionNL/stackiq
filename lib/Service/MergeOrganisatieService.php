@@ -165,6 +165,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @return array{sourceUuid: string, targetUuid: string, counts: array<string, int>, blockers: array<int, array{type: string, message: string}>}
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
+	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
 	 */
 	#[Override]
 	public function dryRun(string $sourceUuid, string $targetUuid): array {
@@ -177,7 +178,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 			'counts' => $this->previewCounts(run: $run, blockers: $blockers),
 			'blockers' => $blockers,
 		];
-		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview);
+		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview + ['actor' => (new MergeActor(container: $this->container))->uid()]);
 
 		return $preview;
 	}//end dryRun()

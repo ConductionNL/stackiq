@@ -37,6 +37,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -72,12 +73,20 @@ class MergeOrganisatieServiceTest extends TestCase {
 	private array $savedCalls = [];
 
 	/**
+	 * The audit context logged per action.
+	 *
+	 * @var array<string, array>
+	 */
+	private array $audits = [];
+
+	/**
 	 * Reset captured saves between tests.
 	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
 		$this->savedCalls = [];
+		$this->audits = [];
 	}//end setUp()
 
 	/**
@@ -498,6 +507,36 @@ class MergeOrganisatieServiceTest extends TestCase {
 	}//end testSourceOrganisationIsTombstonedAfterSuccessfulMerge()
 
 	/**
+	 * A dry run leaves one audit entry: actor, source, target and the counts it reported, and no completion status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
+	 */
+	public function testDryRunWritesAnAuditEntryWithActorAndCounts(): void {
+		$service = $this->makeService(
+			organisations: [
+				'org-a' => $this->entity(['id' => 'org-a', 'status' => 'Active', 'group' => 'group-a']),
+				'org-b' => $this->entity(['id' => 'org-b', 'status' => 'Active', 'group' => 'group-b']),
+			],
+			typedFixtures: $this->fullFixtureSet(),
+			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
+		);
+
+		$result = $service->dryRun(sourceUuid: 'org-a', targetUuid: 'org-b');
+
+		$entries = $this->audits['OrganisationMerge audit: organisation-merge.dry-run'] ?? [];
+		$this->assertCount(1, $entries, 'one dry-run entry');
+		$this->assertSame('admin1', $entries[0]['actor']);
+		$this->assertSame('org-a', $entries[0]['sourceUuid']);
+		$this->assertSame('org-b', $entries[0]['targetUuid']);
+		$this->assertSame($result['counts'], $entries[0]['counts']);
+		$this->assertSame(2, $entries[0]['counts']['usage']);
+		$this->assertArrayNotHasKey('status', $entries[0], 'a dry run reports no completion');
+		$this->assertArrayNotHasKey('actor', $result, 'the preview itself is unchanged');
+	}//end testDryRunWritesAnAuditEntryWithActorAndCounts()
+
+	/**
 	 * NC group membership is migrated from source to target; pre-existing
 	 * target membership does not error.
 	 *
@@ -842,6 +881,14 @@ class MergeOrganisatieServiceTest extends TestCase {
 					return $objectService;
 				}
 
+				if ($id === IUserSession::class) {
+					$user = $this->createMock(IUser::class);
+					$user->method('getUID')->willReturn('admin1');
+					$session = $this->createMock(IUserSession::class);
+					$session->method('getUser')->willReturn($user);
+					return $session;
+				}
+
 				throw new \RuntimeException('not bound: ' . $id);
 			}
 		);
@@ -881,13 +928,19 @@ class MergeOrganisatieServiceTest extends TestCase {
 		$organisationService = $this->createMock(OrganisatieService::class);
 		$progressTracker = $this->createMock(ProgressTracker::class);
 		$progressTracker->method('startOperation')->willReturn('op-1');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('info')->willReturnCallback(
+			function (string $message, array $context = []) {
+				$this->audits[$message][] = $context;
+			}
+		);
 		$organizationHandler = $this->createMock(OrganizationHandler::class);
 
 		return new MergeOrganisatieService(
 			container: $container,
 			appManager: $appManager,
 			groupManager: $groupManager,
-			logger: $this->createMock(LoggerInterface::class),
+			logger: $logger,
 			eventDispatcher: $this->createMock(IEventDispatcher::class),
 			settingsService: $settingsService,
 			organisationService: $organisationService,
