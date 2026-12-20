@@ -25,6 +25,17 @@ use ReflectionMethod;
  */
 class RoutePlaceholderBindingTest extends TestCase {
 	/**
+	 * Actions served by an OpenRegister AppHost generic that Application.php binds
+	 * in place of a local controller, with that generic's parameter names
+	 * (GenericStoreController::install(string $slug), ADR-080).
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private const GENERIC_ACTION_PARAMS = [
+		'store#install' => ['slug'],
+	];
+
+	/**
 	 * Each route whose URL carries a placeholder, as [name, url, placeholders with a route default].
 	 *
 	 * A placeholder with a route `defaults` entry (the SPA catch-all `/{path}`) is
@@ -61,13 +72,17 @@ class RoutePlaceholderBindingTest extends TestCase {
 	public function testEveryPlaceholderBindsToAParameter(string $name, string $url, array $defaults): void {
 		[$controller, $action] = explode('#', $name);
 		$class = 'OCA\\Stackiq\\Controller\\' . ucfirst($controller) . 'Controller';
-		$this->assertTrue(class_exists($class), "$name: controller class $class exists");
-		$this->assertTrue(method_exists($class, $action), "$name: action $class::$action exists");
+		if (class_exists($class) === false && isset(self::GENERIC_ACTION_PARAMS[$name]) === true) {
+			$params = self::GENERIC_ACTION_PARAMS[$name];
+		} else {
+			$this->assertTrue(class_exists($class), "$name: controller class $class exists");
+			$this->assertTrue(method_exists($class, $action), "$name: action $class::$action exists");
 
-		$params = array_map(
-			static fn (\ReflectionParameter $p): string => $p->getName(),
-			(new ReflectionMethod($class, $action))->getParameters()
-		);
+			$params = array_map(
+				static fn (\ReflectionParameter $p): string => $p->getName(),
+				(new ReflectionMethod($class, $action))->getParameters()
+			);
+		}
 		preg_match_all('/\{(\w+)\}/', $url, $m);
 		foreach (array_diff($m[1], $defaults) as $placeholder) {
 			$this->assertContains(
