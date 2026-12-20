@@ -100,7 +100,7 @@ test.beforeAll(async () => {
  */
 async function quality(
 	id: string,
-): Promise<{ score: number, status: string, confirmed: string }> {
+): Promise<{ score: number; status: string; confirmed: string }> {
 	const res = await apiCtx.get(
 		`/index.php/apps/openregister/api/objects/${cfg.register}/module/${id}`,
 	)
