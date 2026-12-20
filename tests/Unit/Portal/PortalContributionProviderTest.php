@@ -259,6 +259,27 @@ class PortalContributionProviderTest extends TestCase {
 	}
 
 	/**
+	 * The catalogue rename moved the `service` SCHEMA to `catalogService` but left
+	 * `service` as a PROPERTY: the vendor contract collection still reaches its
+	 * scope through the `service` property on `catalogContract`, and that
+	 * property's `$ref` resolves to the renamed schema.
+	 *
+	 * @spec openspec/specs/software-catalog/spec.md#scenario-the-via-property-is-still-a-property
+	 *
+	 * @return void
+	 */
+	public function testTheViaPropertyIsStillAProperty(): void {
+		$vendor = $this->provider->getContribution(['audience' => 'vendor-org']);
+		$contracts = $this->collectionsById($vendor)['vendorContracts'];
+
+		$this->assertSame('catalogContract', $contracts['schema']);
+		$this->assertSame('service', $contracts['via']);
+		$this->assertContains('service', $this->propertiesOf('catalogContract'));
+		$this->assertSame('catalogService', $this->refTarget('catalogContract', 'service'));
+		$this->assertNotEmpty($this->propertiesOf('catalogService'));
+	}//end testTheViaPropertyIsStillAProperty()
+
+	/**
 	 * Index a manifest's collections by their id, preserving declared order.
 	 *
 	 * @param array<string, mixed> $manifest The provider manifest.

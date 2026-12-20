@@ -24,8 +24,10 @@ namespaced `stackiq.{toolName}`.
 - WHEN OpenRegister dispatches `RegisterMcpToolProvidersEvent`
 - THEN the listener MUST register `StackiqToolProvider` on it
 - AND its listed tools MUST all carry ids starting with `stackiq.`
-- @e2e exclude DI-resolution assertion; asserted by PHPUnit bootstrapping
-  the container
+- @e2e exclude DI-resolution assertion; covered by
+  McpToolProvidersListenerTest::testTheProviderIsRegisteredOnTheEvent and
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (every id starts
+  with `stackiq.`) (PHPUnit)
 
 ### Requirement: Every tool descriptor MUST declare scope and reach from hermiq's closed vocabularies
 Every descriptor — derived and curated — SHALL declare `scope` (one of
@@ -44,7 +46,8 @@ declare `reach: external` regardless of its verb.
 - WHEN every entry is inspected
 - THEN each MUST carry a `scope` and a `reach` from the closed vocabularies
 - AND no read tool MUST carry `readOnlyHint: false`
-- @e2e exclude Descriptor-shape fixture assertion; covered by tests/Unit/Mcp/McpToolCatalogueTest.php::testTheCatalogueIsTheGrantMatrix (every descriptor is in the read or write matrix with its scope and reach, reads carry readOnlyHint true) and ::testEveryDescriptorIsComplete (phpunit, run green locally)
+- @e2e exclude Descriptor-shape fixture assertion; PHPUnit over the
+  descriptor constant
 
 #### Scenario: Publication tools are classified as external reach
 - GIVEN the descriptors for `stackiq.publishObject` and
@@ -52,7 +55,8 @@ declare `reach: external` regardless of its verb.
 - WHEN their `reach` is read
 - THEN it MUST be `external`
 - AND their `scope` MUST be `update`
-- @e2e exclude Fixture assertion; covered by tests/Unit/Mcp/McpToolCatalogueTest.php::testTheCatalogueIsTheGrantMatrix (publishObject and depublishObject are update/external; phpunit, run green locally)
+- @e2e exclude Fixture assertion; covered by
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (PHPUnit)
 
 ### Requirement: Read tools MUST be side-effect free and separated from write tools
 Curated read tools (`getMyContactProfile`, `listOffers`,
@@ -70,7 +74,7 @@ persist anything. `previewOrganisationMerge` MUST delegate to
 - THEN the response MUST contain the dry-run impact summary
 - AND no object write MUST occur (asserted via a mocked
   `MergeOrganisatieService` expecting `dryRun()` once and `execute()` never)
-- @e2e exclude MCP JSON-RPC path; covered by tests/Unit/Mcp/McpCuratedToolsTest.php::testTheMergePreviewNeverMerges (dry-run summary returned, no merge write; phpunit, run green locally)
+- @e2e exclude MCP JSON-RPC path; PHPUnit on the handler
 
 ### Requirement: Every write tool MUST delegate to the existing workflow service behind its existing guard
 Each write tool SHALL delegate to the named workflow method —
@@ -99,7 +103,8 @@ NOT be exposed as MCP tools.
 - THEN the tool MUST return a forbidden error
 - AND `ContractApprovalService::submitForApproval()` MUST NOT be invoked
 - AND no `DecisionRequestedEvent` MUST be dispatched
-- @e2e exclude Mirrors the REST 403 cases of `contract-approval-ownership-guard`; covered by tests/Unit/Mcp/McpContractToolsTest.php::testANonOwningCallerIsRefusedAndNothingIsRaised (forbidden, submitForApproval never invoked, nothing dispatched; phpunit, run green locally)
+- @e2e exclude Mirrors the REST 403 cases of
+  `contract-approval-ownership-guard`; PHPUnit with mocked dispatcher
 
 #### Scenario: Review submission cannot bypass moderation
 - GIVEN any caller
@@ -108,14 +113,15 @@ NOT be exposed as MCP tools.
 - THEN the persisted assessment MUST have `status: pending` (forced
   server-side by `ReviewService::submit()`)
 - AND the response MUST reflect the pending state
-- @e2e exclude Server-side forcing assertion; covered by tests/Unit/Mcp/McpCuratedToolsTest.php::testAReviewIsQueuedAsPending (phpunit, run green locally)
+- @e2e exclude Server-side forcing assertion; PHPUnit on the handler +
+  service
 
 #### Scenario: Argument validation precedes authorisation and business logic
 - GIVEN an invocation of any curated tool with a missing required argument
 - WHEN the provider dispatches it
 - THEN the tool MUST return a validation error naming the argument
 - AND no service method MUST have been called
-- @e2e exclude Validator-ladder assertion; covered by tests/Unit/Mcp/McpContractToolsTest.php::testABadArgumentReachesNoService and tests/Unit/Mcp/McpCuratedToolsTest.php::testABadArgumentReachesNoService (validation error naming the argument, no service called; phpunit, run green locally)
+- @e2e exclude Validator-ladder assertion; PHPUnit
 
 ### Requirement: Derived read tools MUST cover the 14 live catalogue schemas under their current English slugs
 `lib/Settings/register.d/mcp-full-action-surface.json` SHALL declare
@@ -147,7 +153,8 @@ MUST NOT be modified.
   schemas — in particular none of the retired Dutch slugs `moduleVersie`,
   `dienst`, `organisatie`, `contactpersoon`, `koppeling`, `gebruik`,
   `kwetsbaarheid`, `beoordeeling`)
-- @e2e exclude Config-merge assertion; covered by tests/Unit/Mcp/McpFragmentTest.php::testTheMergeAddsNoSchema (schema keys unchanged after the fragment merge; phpunit, run green locally)
+- @e2e exclude Config-merge assertion; PHPUnit on
+  `SettingsService::loadSettings()`
 
 ### Requirement: Derived write verbs MUST exist on vulnerability and nowhere else
 The fragment SHALL additionally declare `create` and `update` (with
