@@ -174,7 +174,7 @@ final class AttestationControllerTest extends TestCase {
 	public function testAMaintainerOfTheOrganisationStartsTheRound(): void {
 		$result = ['round' => ['id' => 'r1'], 'requestCount' => 4, 'unassigned' => [['entryId' => 'u5', 'entryName' => 'DMS']]];
 		$service = $this->createMock(AttestationService::class);
-		$service->expects($this->once())->method('start')->with('usage', 'org-1', '2026-12-01', 'Q4', 'max')->willReturn($result);
+		$service->expects($this->once())->method('start')->with(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'max'])->willReturn($result);
 
 		$response = $this->controller($this->user('max'), $this->access(false, ['maintainer'], ['org-2', 'org-1']), $service)->start();
 
