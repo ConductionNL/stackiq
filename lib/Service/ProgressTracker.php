@@ -450,13 +450,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 		];
 		$this->progress['phase_description'] = 'Failed';
 		$this->progress['status'] = 'failed';
-		$this->progress['estimated_completion'] = time();
-		$this->saveProgress();
-		$this->clearCurrent();
-
-		if ($this->progress['operation_id'] !== null) {
-			$this->store->clearCancel(operationId: $this->progress['operation_id']);
-		}
+		$this->endOperation();
 
 		$this->logger->error(
 			'Operation failed',
@@ -524,6 +518,18 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$this->progress['phase'] = 'completed';
 		$this->progress['phase_description'] = 'Cancelled';
 		$this->progress['status'] = 'cancelled';
+		$this->endOperation();
+	}//end cancelOperation()
+
+	/**
+	 * Stamp the end of a stopped operation, save it, release the running
+	 * pointer and drop any cancel request left for it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/progress-tracking/spec.md
+	 */
+	private function endOperation(): void {
 		$this->progress['estimated_completion'] = time();
 		$this->saveProgress();
 		$this->clearCurrent();
@@ -531,7 +537,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 		if ($this->progress['operation_id'] !== null) {
 			$this->store->clearCancel(operationId: $this->progress['operation_id']);
 		}
-	}//end cancelOperation()
+	}//end endOperation()
 
 	/**
 	 * The running operation of an operation type, or null when none runs.
