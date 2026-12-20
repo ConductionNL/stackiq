@@ -212,7 +212,7 @@ class ViewEnricher {
 
 		// Deduplicate: owned gebruik wins over deelnames for the same application on the same element.
 		if (empty($data['usage'] ?? []) === false && empty($data['deelnamesGebruik'] ?? []) === false) {
-			$data['deelnamesGebruik'] = SharedUsageFilter::withoutOwned(shared: $data['deelnamesGebruik'], owned: $data['usage']);
+			$data['deelnamesGebruik'] = (new SharedUsageFilter())->withoutOwned(shared: $data['deelnamesGebruik'], owned: $data['usage']);
 		}
 
 		return $data;

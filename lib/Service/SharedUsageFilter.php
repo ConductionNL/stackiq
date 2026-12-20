@@ -46,7 +46,7 @@ final class SharedUsageFilter {
 	 *
 	 * @spec openspec/specs/deelnames-gebruik/spec.md#requirement-deduplication-must-prevent-duplicate-module-nodes
 	 */
-	public static function withoutOwned(array $shared, array $owned): array {
+	public function withoutOwned(array $shared, array $owned): array {
 		$kept = [];
 		foreach ($shared as $elementRef => $rows) {
 			$ownedKeys = self::keysOf(rows: $owned[$elementRef] ?? []);
