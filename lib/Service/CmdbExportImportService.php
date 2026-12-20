@@ -1911,13 +1911,11 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @return string|null Null when Contacts did not create the contact.
 	 */
 	private function createOwnerContact(array $owner): ?string {
-		$uid = $this->contactSync->syncToNamedAddressBook(
-			objectType: 'contactPerson',
-			record: self::ownerRecord(owner: $owner),
-			addressBookUri: self::OWNER_ADDRESS_BOOK_URI,
-			displayName: $this->l10n->t('Stackiq CMDB owners'),
-			fixedUid: ($owner['numberUid'] ?? $this->ownerIdentity->newContactUid())
-		);
+		$sync = new NamedAddressBookSync(objectType: 'contactPerson', record: self::ownerRecord(owner: $owner));
+		$sync->addressBookUri = self::OWNER_ADDRESS_BOOK_URI;
+		$sync->displayName    = $this->l10n->t('Stackiq CMDB owners');
+		$sync->fixedUid       = ($owner['numberUid'] ?? $this->ownerIdentity->newContactUid());
+		$uid = $this->contactSync->syncToNamedAddressBook(sync: $sync);
 		if ($uid === '') {
 			return null;
 		}

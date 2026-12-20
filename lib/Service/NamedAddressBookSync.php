@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 /**
- * What StackiqContactSyncService::syncRecordToNamedAddressBook() resolves.
+ * What StackiqContactSyncService::syncToNamedAddressBook() resolves.
  *
  * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
  */
