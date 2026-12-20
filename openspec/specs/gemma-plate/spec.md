@@ -12,11 +12,13 @@ The GEMMA plate page: one GEMMA view with the organisation's applications per re
 The GEMMA plate page SHALL offer a picker of the imported GEMMA views of the application architecture, showing the GEMMA release. For the chosen view it SHALL draw the view's reference components in the view's groups (for example Front-office, Mid-office, Back-office en basisregistraties), each with the organisation's applications for it, read through `GET /api/views/{viewId}` with `include_gebruik`. The chosen view SHALL be kept in the URL.
 
 #### Scenario: A user switches plate
+<!-- @e2e exclude covered by tests/vitest/gemmaPlateViews.spec.js 'keeps a picked view in the URL and draws the whole model when the pick is cleared' and 'opens the view the URL names and draws its groups with the coverage states' (vitest) — picking a view fetches it with include_gebruik, draws its groups and components with the organisation's applications, and writes ?view= to the URL -->
 - GIVEN two imported GEMMA views
 - WHEN the user picks "GEMMA Applicatiearchitectuur, gemeentebreed"
 - THEN the plate shows that view's groups and reference components with the organisation's applications, and the URL names the view
 
 #### Scenario: No GEMMA model
+<!-- @e2e exclude covered by tests/vitest/gemmaPlateViews.spec.js 'says the GEMMA model is needed when no view is imported' (vitest) — the picker has no options and the page says to import the GEMMA model -->
 - GIVEN no GEMMA views are imported
 - WHEN the user opens the plate
 - THEN the page says the GEMMA model is needed and the picker is empty
@@ -47,11 +49,13 @@ The plate SHALL offer a layer "What comparable organisations use" and a table wi
 Where a GEMMA reference component or standard is named as a choice, its GEMMA definition (`element.documentation`) SHALL be readable in place: in the side panel of the plate for the selected component, in the reference component facet of the Applications and Services pages (name, "from GEMMA", the definition and a link "More in GEMMA Online" to `element.gemmaUrl`), and on a standard's page.
 
 #### Scenario: A user reads a definition in the facet
+<!-- @e2e exclude covered by tests/vitest/gemmaDefinitionPopover.spec.js 'gives each value an information button with its definition' and 'shows the name from GEMMA, the definition and the GEMMA Online link' (vitest) -->
 - GIVEN the Applications page with the reference component facet open
 - WHEN the user opens the information button next to "Zaaksysteem"
 - THEN a popover shows "Zaaksysteem, from GEMMA", its definition and a link to GEMMA Online
 
 #### Scenario: A component without a definition
+<!-- @e2e exclude covered by tests/vitest/gemmaDefinitionPopover.spec.js 'shows only the name and the link for a component without documentation' (vitest) -->
 - GIVEN a reference component with no documentation
 - WHEN its popover opens
 - THEN it shows the name and the GEMMA Online link only

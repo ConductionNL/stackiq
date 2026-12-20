@@ -41,6 +41,22 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 final class CatalogueListenerRegistrar {
 
 	/**
+	 * Object create and update.
+	 *
+	 * @var string[]
+	 */
+	private const ON_SAVE = [ObjectCreatedEvent::class, ObjectUpdatedEvent::class];
+
+	/**
+	 * Listeners that also run on delete; every other listener wired by registerOn runs on save.
+	 *
+	 * @var array<string, string[]>
+	 */
+	private const EVENTS = [
+		FacetCacheInvalidationListener::class => [ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class],
+	];
+
+	/**
 	 * Wire this group's event listeners.
 	 *
 	 * @param IRegistrationContext $context Registration context.
@@ -51,8 +67,7 @@ final class CatalogueListenerRegistrar {
 	 */
 	public function register(IRegistrationContext $context): void {
 		// Module-compliance subscriber, on create and update only.
-		$context->registerEventListener(ObjectCreatedEvent::class, ModuleComplianceSubscriber::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleComplianceSubscriber::class);
+		$this->registerOn(context: $context, listener: ModuleComplianceSubscriber::class);
 		// Security baseline classification: bbnLevel is the highest of the three aspects (REQ-BCL-002).
 		$context->registerEventListener(ObjectCreatedEvent::class, UsageClassificationSubscriber::class);
 		$context->registerEventListener(ObjectUpdatedEvent::class, UsageClassificationSubscriber::class);
@@ -61,8 +76,7 @@ final class CatalogueListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatedEvent::class, ConnectionShareSubscriber::class);
 		$context->registerEventListener(ObjectDeletedEvent::class, ConnectionShareSubscriber::class);
 		// Module registration sets registeredBy on each save.
-		$context->registerEventListener(ObjectCreatedEvent::class, ModuleRegistrationSubscriber::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleRegistrationSubscriber::class);
+		$this->registerOn(context: $context, listener: ModuleRegistrationSubscriber::class);
 		// After OpenRegister merges two applications or services, the catalogue's references follow the survivor.
 		$context->registerEventListener(ObjectsMergedEvent::class, CatalogueMergeRelinker::class);
 		// A module version is public only while its application is (publication-field-rules).
@@ -70,7 +84,24 @@ final class CatalogueListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleVersionPublicationListener::class);
 		$context->registerEventListener(ObjectDeletedEvent::class, ModuleVersionPublicationListener::class);
 		// One calendar event per contract end date and module end of support (adopt-integration-leaves).
-		$context->registerEventListener(ObjectCreatedEvent::class, LifecycleCalendarListener::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, LifecycleCalendarListener::class);
+		$this->registerOn(context: $context, listener: LifecycleCalendarListener::class);
+		// A changed module, service or GEMMA link makes the cached facet counts stale (gemma-faceted-search).
+		$this->registerOn(context: $context, listener: FacetCacheInvalidationListener::class);
 	}//end register()
+
+	/**
+	 * Wire a listener on create and update, or on the events EVENTS names for it.
+	 *
+	 * @param IRegistrationContext $context  Registration context.
+	 * @param string               $listener The listener class.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerOn(IRegistrationContext $context, string $listener): void {
+		foreach ((self::EVENTS[$listener] ?? self::ON_SAVE) as $event) {
+			$context->registerEventListener($event, $listener);
+		}
+	}//end registerOn()
 }//end class

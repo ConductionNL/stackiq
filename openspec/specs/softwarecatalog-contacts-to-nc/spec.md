@@ -100,11 +100,15 @@ its `contactsUid` has been successfully set.
 
 #### Scenario: Resolve an existing Contact on re-run
 
+<!-- @e2e exclude covered by tests/Unit/Repair/MigrateContactsToNcTest.php::testARecordAlreadyLinkedIsANoOpOnReRun (phpunit) — a repair step runs from occ or an upgrade, not from a page; the test runs the step over a record whose contactsUid resolves and asserts no contact lookup, no sync and no write -->
+
 - **GIVEN** an `organisatie`/`contactpersoon` whose `contactsUid` is already set
 - **WHEN** the repair step runs again
 - **THEN** it performs no change for that record (idempotent no-op)
 
 #### Scenario: Create a Contact when none matches
+
+<!-- @e2e exclude covered by tests/Unit/Repair/MigrateContactsToNcTest.php::testANewContactIsCreatedAndItsUidWrittenWithTheIdentityKept (phpunit) — a repair step runs from occ or an upgrade, not from a page; the test runs the step over a contact person whose e-mail matches no Contact and asserts the Contact is created from its identity fields and the contactsUid is written with every identity field still on the record -->
 
 - **GIVEN** a legacy `contactpersoon` with an e-mail that matches no NC Contact
 - **WHEN** the repair step runs
@@ -112,6 +116,8 @@ its `contactsUid` has been successfully set.
 - **AND** its `contactsUid` is written onto the relationship record before any identity field is cleared
 
 #### Scenario: Never lose data on failure
+
+<!-- @e2e exclude covered by tests/Unit/Repair/MigrateContactsToNcTest.php::testAFailedLinkLeavesTheSourceObjectIntactForAReRun (phpunit) — a failing Contacts backend cannot be induced from a browser; the test makes the sync return no uid and asserts the source object is not written, a warning names it and the step stays open for a re-run -->
 
 - **GIVEN** the repair step fails to set `contactsUid` for a record
 - **WHEN** the step completes

@@ -15,12 +15,16 @@ provisions.
 
 #### Scenario: A mapped module is eligible for matching
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncServiceTest.php::testUnmappedModuleIsNeverProcessed (phpunit) — module selection happens inside a background sync with no browser surface; the test asserts mapped modules are matched and unmapped ones get no read or write, and goes red when the guards are removed -->
+
 - **WHEN** an admin sets `eolProductSlug` on a `module` (e.g. `postgresql`)
 - **THEN** the EOL matcher includes that module in its next run
 - **AND** modules with no `eolProductSlug` set are skipped without any read
   or write against them
 
 #### Scenario: Register and schema names are configurable, not hardcoded
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncConfigurableNamesTest.php::testASavedNameTakesEffectOnTheNextRun (phpunit), tests/Unit/Service/Settings/EolSyncSettingsTest.php::testDefaultsMatchEndoflifeDateSourceProvisioning (phpunit) and tests/vitest/eolSyncSettingsFields.spec.js (vitest) — the panel fields are editable and pre-filled from the defaults, and a saved name is read by the very next sync run; no page of its own beyond the settings panel the vitest mounts -->
 
 - **WHEN** an admin opens the EOL sync settings panel
 - **THEN** the register slug and the `eol_product`/`eol_cycle` schema slugs are
@@ -54,11 +58,15 @@ untouched.
 
 #### Scenario: Unambiguous match stamps the version
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testUnambiguousMatchAtMostSpecificLevel (phpunit) — the matcher is a service transform over register rows; the test asserts the stamp comes from the single most-specific cycle -->
+
 - **WHEN** a `moduleVersie` with `versie` `21.3.1` is matched against
   `eol_cycle` rows containing exactly one cycle `21.3` for the mapped product
 - **THEN** that `moduleVersie` is stamped from the `21.3` cycle's `eol` date
 
 #### Scenario: Ambiguous match is skipped, not guessed
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testAmbiguousTieIsNotMatched (phpunit) — the matcher is a service transform over register rows; the test asserts a tie at the most-specific level is not stamped and goes red when ties are allowed -->
 
 - **WHEN** a `moduleVersie` with `versie` `2` matches two candidate cycles
   (`2.0` and `2.1`) at the same most-specific level with no single
@@ -68,6 +76,8 @@ untouched.
   unchanged
 
 #### Scenario: No match leaves the version untouched
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testNoCandidateIsNotMatched (phpunit) — the matcher is a service transform over register rows; the test asserts a version with no candidate cycle is not stamped -->
 
 - **WHEN** a `moduleVersie`'s `versie` matches no cycle for the mapped
   product
@@ -87,6 +97,8 @@ OpenRegister's PUT-semantic `saveObject`.
 
 #### Scenario: An unrelated field survives a stamp
 
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testStampPreservesEveryOtherFieldAndAddsProvenance (phpunit) — the stamp is built by a service from the stored object; the test asserts every other field is kept and the eol date, source and timestamp are set -->
+
 - **WHEN** a `moduleVersie` with an existing `beschrijvingKort` value is
   matched and stamped
 - **THEN** the saved object's `datumEindeOndersteuning`, `eolBron`, and
@@ -95,6 +107,8 @@ OpenRegister's PUT-semantic `saveObject`.
   unchanged on the saved object
 
 #### Scenario: Provenance distinguishes feed-sourced dates from manual entry
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolMatcherServiceTest.php::testStampPreservesEveryOtherFieldAndAddsProvenance and ::testUnmatchedVersionNeverGainsProvenance (phpunit) — provenance is stamped by the matcher on the stored object; the tests assert the source and updated-on fields on a matched version and their absence on a hand-entered one (the fields are now eolSource and eolUpdatedOn) -->
 
 - **WHEN** a user views a `moduleVersie` whose `datumEindeOndersteuning` was
   set by the matcher
@@ -113,12 +127,15 @@ the same underlying sync/match logic.
 
 #### Scenario: The scheduled job runs the match
 
+<!-- @e2e exclude covered by tests/Unit/BackgroundJob/EolSyncJobTest.php::testTheJobRunsTheSyncOnItsConfiguredInterval and tests/Unit/Service/EolSyncServiceTest.php::testSuccessfulRunMatchesStampsAndReportsStatus (phpunit) — a cron interval elapsing is not something a page triggers; the job test asserts the sync runs once, its status summary is logged and the configured interval is used, and the service test asserts the matched and skipped counts are recorded -->
+
 - **WHEN** the EOL background job's configured interval elapses
 - **THEN** it runs the matcher across all modules with `eolProductSlug` set
 - **AND** it records a status summary (matched count, skipped count,
   last-run timestamp)
 
 #### Scenario: An admin triggers a sync manually
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php::testEolEndpointsDelegateToService (phpunit) and tests/Unit/Service/Settings/EolSyncSettingsTest.php::testStatusRoundTripsAfterARun (phpunit) — the trigger runs the same EolSyncService::run() at once and returns its status, which the status endpoint the settings view reads then reports -->
 
 - **WHEN** an admin calls the manual EOL sync trigger from settings
 - **THEN** the same match logic runs immediately, outside the scheduled
@@ -139,6 +156,8 @@ roadmap, and the `eol-approaching` notification rule (all declared in
 regardless of feed availability.
 
 #### Scenario: Missing register degrades to manual-only, not an error
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolSyncServiceTest.php::testDisabledConfigDegradesGracefully and ::testUnresolvableRegisterDegradesGracefully and ::testOpenRegisterNotInstalledDegradesGracefully (phpunit) — a missing register is an installation state a browser session cannot induce; the tests assert no module is modified, no error is thrown and the status carries the unavailable reason, and go red when the degrade path is removed -->
 
 - **WHEN** the EOL sync runs (scheduled or manual) and the configured
   register/schema cannot be found
@@ -162,6 +181,8 @@ field, or outbound network call to endoflife.date (or any other EOL feed)
 SHALL exist in stackiq code.
 
 #### Scenario: The matcher's data source is OpenRegister, not HTTP
+
+<!-- @e2e exclude covered by tests/Unit/Service/EolFeedHasNoHttpTest.php::testTheEolCodeNeverReachesForTheFeedOverHttp (phpunit) — this is a property of the code, not of a screen; the test reads the matcher, sync and job sources without comments and goes red on any URL or HTTP client, and a second test asserts the reads go through the object service -->
 
 - **WHEN** the EOL matcher is inspected
 - **THEN** its data access is limited to `ObjectService`/`ConfigurationService`

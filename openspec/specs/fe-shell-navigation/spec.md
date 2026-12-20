@@ -36,6 +36,9 @@ The pagination control SHALL expose page navigation and emit page-change events 
 
 
 #### Scenario: Change page
+
+<!-- @e2e exclude covered by tests/vitest/paginationComponent.spec.js::'emits the page each navigation button asks for' (vitest) — the test mounts the control, clicks First, Previous, Next, Last and a page number and asserts each emitted page-changed -->
+
 - WHEN the user navigates to another page
 - THEN the control MUST emit the page change so the parent reloads that page
 
@@ -47,10 +50,16 @@ The reusable section and icon components SHALL render their content/state consis
 
 
 #### Scenario: Toggle a collapsible section
+
+<!-- @e2e exclude covered by tests/vitest/collapsibleSectionToggle.spec.js::'starts collapsed and shows its content after the toggle' and ::'hides its content again on the second toggle' (vitest) — the tests mount the section with a probe slot and assert the toggle shows and hides it -->
+
 - WHEN the user toggles a collapsible section
 - THEN it MUST show or hide its slot content
 
 #### Scenario: Render publication status
+
+<!-- @e2e exclude covered by tests/vitest/PublishedIcon.spec.js::'renders the published branch and its default tooltip' and ::'renders the unpublished branch and its default tooltip' (vitest) — the tests mount the icon for both states and assert the icon and tooltip -->
+
 - WHEN the published icon renders for an object
 - THEN it MUST reflect that object's publication state and tooltip
 

@@ -24,6 +24,7 @@ Stackiq SHALL offer an Architecture decisions page at `/architectuurbesluiten` (
 - **AND** its page SHALL show the rejected alternative with its reason
 
 #### Scenario: Another municipality does not see the decision
+@e2e exclude A read-rule decision; tests/Unit/Settings/ArchitectureDecisionReadDecisionTest.php evaluates the shipped architectureDecision read rules for a caller of municipality B in each group they name (and all at once) and asserts no read of municipality A's decision, while a caller of A reads it. CI has one municipality, so a second one is not seeded for a browser test.
 
 - **GIVEN** a decision of municipality A
 - **WHEN** a user of municipality B opens the Architecture decisions page

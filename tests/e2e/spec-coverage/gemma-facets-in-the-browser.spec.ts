@@ -308,25 +308,18 @@ test.describe('GEMMA facets on the Applications page', () => {
 
 	// @e2e gemma-faceted-search::saving-the-current-filter-state-as-a-view
 	// @e2e gemma-faceted-search::loading-a-saved-view-restores-its-facet-selection
-	test('a selection saved as a view comes back from the Saved views menu', async ({
+	test('a selection saved as a view comes back from the Actions menu', async ({
 		page,
 	}) => {
 		await openApplications(page)
 		await choose(page, 'Reference component', RC.zaak)
 		await expectListed(page, [ALPHA, GAMMA])
 
-		// With no saved view yet NcActions shows its one action inline, else a menu.
-		const inline = page.getByRole('button', {
-			name: 'Save current filters as view',
-		})
-		if (await inline.isVisible()) {
-			await inline.click()
-		} else {
-			await page.getByRole('button', { name: 'Saved views' }).click()
-			await page
-				.getByRole('menuitem', { name: 'Save current filters as view' })
-				.click()
-		}
+		// Saving and the saved views sit in the header's Actions menu.
+		await page.getByRole('button', { name: 'Actions' }).first().click()
+		await page
+			.getByRole('menuitem', { name: 'Save current filters as view' })
+			.click()
 		const dialog = page.getByRole('dialog', { name: 'Save as view' })
 		await dialog.getByRole('textbox', { name: 'View name' }).fill(VIEW_NAME)
 		await dialog.getByRole('button', { name: 'Save view' }).click()
@@ -339,7 +332,7 @@ test.describe('GEMMA facets on the Applications page', () => {
 		await expect.poll(() => facetParams(page)).toEqual({})
 
 		await openApplications(page)
-		await page.getByRole('button', { name: 'Saved views' }).click()
+		await page.getByRole('button', { name: 'Actions' }).first().click()
 		await page.getByRole('menuitem', { name: VIEW_NAME }).click()
 		await expectListed(page, [ALPHA, GAMMA])
 		expect(facetParams(page)).toEqual({ _gf_referenceComponent: [RC.zaak] })

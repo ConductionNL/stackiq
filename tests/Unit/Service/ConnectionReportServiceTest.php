@@ -385,6 +385,22 @@ class ConnectionReportServiceTest extends TestCase {
 	}//end testTheServiceDeskSetUpReportsItsOutcome()
 
 	/**
+	 * The environment feed set-up reports on the environments connection:
+	 * configured when every flow was created, an error otherwise.
+	 *
+	 * @return void
+	 */
+	public function testTheEnvironmentFeedSetUpReportsItsOutcome(): void {
+		$service = $this->service();
+
+		$this->assertTrue(condition: $service->environmentFeedSetUp(created: true, message: ' Feed for zuiddrecht.conduction.cloud created '));
+		$this->assertTrue(condition: $service->environmentFeedSetUp(created: false, message: 'Nothing was created'));
+
+		$this->assertSame(expected: ['report:environments:configured', 'report:environments:error'], actual: $this->sentSummary());
+		$this->assertSame(expected: 'Feed for zuiddrecht.conduction.cloud created', actual: $this->sent[0]->message);
+	}//end testTheEnvironmentFeedSetUpReportsItsOutcome()
+
+	/**
 	 * A peer URL without a host is named "A peer", never by its text.
 	 *
 	 * @return void

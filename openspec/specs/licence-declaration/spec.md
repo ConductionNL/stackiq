@@ -14,12 +14,16 @@ the one in the `LICENSE` file.
 
 #### Scenario: App Store metadata matches the shipped licence
 
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheAppStoreLicenceIsTheShippedLicence (phpunit) — the licence is a property of the repository files, not of a page; the test reads the files a tool reads and goes red on any other licence -->
+
 - **WHEN** an administrator views the app's licence in the Nextcloud App Store or via `occ app:list`
 - **THEN** the declared licence is EUPL-1.2
 - **AND** it matches the `EUROPEAN UNION PUBLIC LICENCE v. 1.2` text in the repository `LICENSE` file
 - **AND** no surface reports AGPL
 
 #### Scenario: Metadata files agree
+
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheMetadataFilesAgree (phpunit) — the licence is a property of the repository files, not of a page; the test reads the files a tool reads and goes red on any other licence -->
 
 - **WHEN** `appinfo/info.xml`, `composer.json`, and `publiccode.yml` are inspected
 - **THEN** each declares EUPL-1.2
@@ -35,11 +39,15 @@ identifier.
 
 #### Scenario: SPDX scan finds no AGPL identifier
 
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testNoLibFileDeclaresAgplAndEveryOneDeclaresEupl (phpunit) — the licence is a property of the repository files, not of a page; the test reads the files a tool reads and goes red on any other licence -->
+
 - **WHEN** an SPDX/REUSE scanner or `grep -rl 'AGPL-3.0' lib/ --include='*.php'` runs over the source tree
 - **THEN** it finds zero files declaring an AGPL identifier
 - **AND** every PHP file under `lib/` declares `SPDX-License-Identifier: EUPL-1.2`
 
 #### Scenario: A redistributor reading per-file headers inherits EUPL terms
+
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testEveryFileHeaderNamesOnlyEupl (phpunit) — the licence is a property of the repository files, not of a page; the test reads the files a tool reads and goes red on any other licence -->
 
 - **WHEN** a downstream redistributor reads the `SPDX-License-Identifier` docblock of any `lib/` PHP file
 - **THEN** it reads EUPL-1.2

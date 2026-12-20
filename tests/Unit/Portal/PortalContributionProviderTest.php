@@ -259,6 +259,27 @@ class PortalContributionProviderTest extends TestCase {
 	}
 
 	/**
+	 * The catalogue rename moved the `service` SCHEMA to `catalogService` but left
+	 * `service` as a PROPERTY: the vendor contract collection still reaches its
+	 * scope through the `service` property on `catalogContract`, and that
+	 * property's `$ref` resolves to the renamed schema.
+	 *
+	 * @spec openspec/specs/software-catalog/spec.md#scenario-the-via-property-is-still-a-property
+	 *
+	 * @return void
+	 */
+	public function testTheViaPropertyIsStillAProperty(): void {
+		$vendor = $this->provider->getContribution(['audience' => 'vendor-org']);
+		$contracts = $this->collectionsById($vendor)['vendorContracts'];
+
+		$this->assertSame('catalogContract', $contracts['schema']);
+		$this->assertSame('service', $contracts['via']);
+		$this->assertContains('service', $this->propertiesOf('catalogContract'));
+		$this->assertSame('catalogService', $this->refTarget('catalogContract', 'service'));
+		$this->assertNotEmpty($this->propertiesOf('catalogService'));
+	}//end testTheViaPropertyIsStillAProperty()
+
+	/**
 	 * Index a manifest's collections by their id, preserving declared order.
 	 *
 	 * @param array<string, mixed> $manifest The provider manifest.
@@ -336,9 +357,23 @@ class PortalContributionProviderTest extends TestCase {
 			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
 		}
 
+		// Every projected field still needs the client's word (the card, a portal's own columns).
+		foreach ($environment['fields'] as $field) {
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' is projected without a label');
+		}
+
+		$this->assertSame(expected: 'Ook bereikbaar op', actual: $environment['fieldConfigs']['otherHosts']['label']);
 		$this->assertSame(expected: 'Adres', actual: $environment['fieldConfigs']['host']['label']);
 		$this->assertSame(expected: 'Actief', actual: $environment['fieldConfigs']['status']['valueLabels']['active']);
 		$this->assertSame(expected: 'Eigen omgeving', actual: $environment['fieldConfigs']['kind']['valueLabels']['instance']);
+
+		// The list declares five columns (board commonground/PtEnvironment), each projected and labelled.
+		$columns = array_column($environment['columns'], 'field');
+		$this->assertSame(expected: ['host', 'packageName', 'nextcloudVersion', 'usersTotal', 'status'], actual: $columns);
+		foreach ($columns as $field) {
+			$this->assertContains(needle: $field, haystack: $environment['fields'], message: $field.' is a column but not projected');
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' column has no label');
+		}
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**
@@ -454,6 +489,7 @@ class PortalContributionProviderTest extends TestCase {
 			$this->assertSame(['type' => 'collection', 'collection' => $collection['id']], $pages[$collection['id']]['blocks'][0]);
 		}
 
+		$this->assertSame('My environments', $pages['clientEnvironments']['label']);
 		// The environment list has no inline detail: a row opens on its record page.
 		$this->assertCount(1, $pages['clientEnvironments']['blocks']);
 		$this->assertSame(['type' => 'detail', 'collection' => 'clientEnvironmentChecks'], $pages['clientEnvironmentChecks']['blocks'][1]);

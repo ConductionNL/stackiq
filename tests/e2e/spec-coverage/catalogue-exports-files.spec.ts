@@ -121,7 +121,9 @@ async function openList(page: Page, route: string, shows: string) {
 }
 
 /**
- * Choose an entry of the page's Export menu and wait for the file.
+ * Choose an entry of the page's Export menu and wait for the file. The library
+ * list pages carry an Export menu; Applications and Services keep both exports
+ * in their header's Actions menu.
  *
  * @param page  The page.
  * @param entry Export as CSV or Export as Excel.
@@ -131,10 +133,10 @@ async function exportAs(
 	page: Page,
 	entry: 'Export as CSV' | 'Export as Excel',
 ): Promise<Download> {
-	await page
-		.locator('main')
-		.first()
-		.getByRole('button', { name: 'Export' })
+	const main = page.locator('main').first()
+	await main
+		.getByRole('button', { name: 'Export', exact: true })
+		.or(main.getByRole('button', { name: 'Actions', exact: true }))
 		.first()
 		.click()
 	const download = page.waitForEvent('download', { timeout: 60_000 })
@@ -214,4 +216,33 @@ test('the BBN2 quick filter on Applications reaches the Excel file', async ({
 			.filter((cell) => /^BBN\d$/.test(cell))
 			.every((cell) => cell === 'BBN2'),
 	).toBe(true)
+})
+
+// @e2e catalogue-exports-and-reports::merged-organisations-stay-out-of-the-organisations-export
+// @e2e organisation-merge::tombstoned-organisation-is-excluded-from-the-default-organisation-listing
+test('a merged organisation stays out of the Organisations CSV', async ({
+	page,
+}) => {
+	const active = `${RUN_ID} active organisation`
+	const merged = `${RUN_ID} merged organisation`
+	await seed('organization', { name: active, type: 'Gemeente', status: 'Active' })
+	const mergedId = await seed('organization', {
+		name: merged,
+		type: 'Gemeente',
+		status: 'merged',
+	})
+	const main = await openList(page, '/organisaties', active)
+	await expect(main.getByText(merged)).toHaveCount(0)
+
+	const text = (await bytesOf(await exportAs(page, 'Export as CSV'))).toString(
+		'utf8',
+	)
+	expect(text).toContain(active)
+	expect(text).not.toContain(merged)
+
+	// The tombstone stays readable by its uuid.
+	await page.goto(`${APP_BASE}/organisaties/${mergedId}`)
+	await expect(page.locator('main').first().getByText(merged).first()).toBeVisible(
+		{ timeout: 30_000 },
+	)
 })

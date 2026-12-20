@@ -30,6 +30,7 @@ The comparison SHALL key elements, relationships, views, view nodes, property de
 `POST /api/archimate/round-trip-check` SHALL take an uploaded exchange file and a mode. In the mode before-import it SHALL convert the file with the import's own conversion, generate an exchange file from the result with the export's own generation, and compare it with the upload, saving nothing. In the mode against-imported it SHALL read the stored objects whose model identifier equals the file's, generate an exchange file from them and compare, saving nothing; when no stored object has that identifier it SHALL say the model is not imported. The import and the full export SHALL call the same conversion and generation methods the check calls.
 
 #### Scenario: A check before import leaves the register untouched
+@e2e exclude A no-write guard; tests/Unit/Service/ArchiMateRoundTripServiceTest.php runs checkBeforeImport on the GEMMA fixture and asserts every category with its source, result, missing, extra and changed counts, with an object service that fails the test on any saveObject or saveObjects call.
 
 - **GIVEN** a Nextcloud admin and a GEMMA exchange file
 - **WHEN** they run the check before import

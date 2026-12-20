@@ -41,6 +41,7 @@ The application page and the usage page SHALL offer "Confirm this entry is curre
 The app SHALL offer a Data quality page (board SkDataQuality) for one organisation's applications in use. Its figures SHALL be computed on the server from the rules the usage schema declares, over a bounded, organisation-scoped set of usages, and a user SHALL only see an organisation they may see the portfolio report of.
 
 #### Scenario: The page shows the score, the completeness, the confirmations and the rules
+<!-- @e2e exclude covered by tests/Unit/Service/DataQualityDerivationTest.php (testSummaryScoresTheRegisterOutOfAHundred, testRulesCountTheEntriesThatMeetThem, testTheLeastCompleteEntryComesFirstWithWhatIsMissing) (phpunit) and tests/vitest/dataQualityReportRender.spec.js 'renders the truncation warning, the figures and the table cells' (vitest) — the report derives score, completeness, confirmation counts and per-rule counts; the page renders the figures and the least complete entries first with what is missing and last confirmed -->
 
 - **GIVEN** an organisation with applications in use
 - **WHEN** a user who may see its portfolio report opens Data quality and picks it

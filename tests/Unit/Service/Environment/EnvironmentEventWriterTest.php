@@ -287,7 +287,7 @@ class EnvironmentEventWriterTest extends TestCase {
 	public function testLinkModulesWhenTheCatalogueCannotBeRead(): void {
 		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
 			$this->throwException(new \RuntimeException('down')),
-			'not a list'
+			7
 		);
 		$this->objectService->expects($this->never())->method('saveObject');
 		$writer = $this->writer();
@@ -295,4 +295,22 @@ class EnvironmentEventWriterTest extends TestCase {
 		$this->assertFalse($writer->linkModules($this->entity(['apps' => [['appId' => 'deck']]])));
 		$this->assertFalse($writer->linkModules($this->entity(['apps' => [['appId' => 'deck']]])));
 	}//end testLinkModulesWhenTheCatalogueCannotBeRead()
+
+	/**
+	 * When OpenRegister's object service is gone by the time the links are
+	 * saved, nothing is saved and nothing is reported as linked.
+	 *
+	 * @return void
+	 */
+	public function testLinkModulesWhenTheServiceIsGoneBeforeTheSave(): void {
+		$this->objectService->method('searchObjects')->willReturn([$this->entity(['nextcloudAppId' => 'deck'], '8', 'mod-deck')]);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnOnConsecutiveCalls(
+			$this->objectService,
+			$this->throwException(new \RuntimeException('app disabled'))
+		);
+
+		$this->assertFalse($this->writer($container)->linkModules($this->entity(['apps' => [['appId' => 'deck']]])));
+	}//end testLinkModulesWhenTheServiceIsGoneBeforeTheSave()
 }//end class

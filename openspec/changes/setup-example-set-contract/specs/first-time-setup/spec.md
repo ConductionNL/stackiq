@@ -9,9 +9,13 @@ The setup controller SHALL answer `load-example-set` and `skip-example-set`, and
 - WHEN `load-example-set` is posted
 - THEN the dataset is imported and the choice is recorded
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testLoadByTheSharedIdImportsAndRecordsTheChoice (phpunit)
+
 #### Scenario: Skip by the shared id
 - WHEN `skip-example-set` is posted
 - THEN nothing is imported and both setup steps count as answered
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testSkipByTheSharedIdImportsNothingAndAnswersBothSteps (phpunit)
 
 ### Requirement: One example import at a time
 
@@ -21,3 +25,5 @@ A load SHALL hold an exclusive lock for its duration.
 - GIVEN an import is running
 - WHEN another load is posted
 - THEN the response is 409 and nothing is imported
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testALoadAlreadyRunningIsRefusedAndImportsNothing (phpunit)

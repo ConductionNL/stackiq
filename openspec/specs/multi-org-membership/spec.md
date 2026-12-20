@@ -19,6 +19,7 @@ request naming an organisation the user does not belong to MUST be refused
 and MUST NOT change the session's active organisation.
 
 #### Scenario: Member switches into an organisation they belong to
+<!-- @e2e exclude covered by tests/vitest/organisationSwitcherSwitch.spec.js 'allows a switch the server accepts and reloads' (vitest) — selecting B posts OpenRegister's set-active for B and, on success, reloads so the session runs under B; the active organisation itself is held by OpenRegister, not stackiq -->
 - GIVEN an authenticated user who is a member of organisation A and organisation B
 - WHEN the user selects organisation B in the organisation switcher
 - THEN the request to change the active organisation MUST succeed
@@ -68,6 +69,8 @@ authenticated user's own organisation memberships, as resolved server-side,
 and MUST indicate which one is currently active.
 
 #### Scenario: Switcher lists the user's organisations with the active one marked
+
+<!-- @e2e exclude covered by tests/Unit/Service/ShellOrganisationsTest.php::testListsTheUsersOrganisationsAndTheActiveOne (phpunit) — the list comes from one backend call whose shape the switcher renders; the test asserts the user's organisations (and only those OpenRegister returns for them) with the active one marked -->
 - GIVEN an authenticated user who is a member of organisation A and organisation B, with A currently active
 - WHEN the user opens the organisation switcher
 - THEN both organisation A and organisation B MUST be listed
@@ -84,6 +87,8 @@ does not satisfy both conditions MUST be denied before any membership
 mutation is attempted.
 
 #### Scenario: Beheerder grants an existing colleague access to their organisation
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the beheerder's grant reaches OpenRegister's joinOrganisation once and answers 200 -->
 - GIVEN an authenticated user who is a member of organisation A and holds the beheerder role
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the beheerder grants that second user access to organisation A
@@ -91,6 +96,8 @@ mutation is attempted.
 - AND the second user MUST subsequently be able to switch their active organisation to organisation A
 
 #### Scenario: A non-beheerder member cannot grant access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantRefusesNonBeheerder (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that joinOrganisation is never called, and goes red when the guard is removed -->
 - GIVEN an authenticated user who is a member of organisation A but does not hold the beheerder role
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the non-beheerder member attempts to grant that second user access to organisation A
@@ -98,6 +105,8 @@ mutation is attempted.
 - AND the second user's membership MUST NOT change
 
 #### Scenario: A beheerder of a different organisation cannot grant access to an organisation they do not belong to
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantRefusesBeheerderOfDifferentOrganisation (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that joinOrganisation is never called, and goes red when the membership check is removed -->
 - GIVEN an authenticated user who holds the beheerder role but is a member of organisation B only, not organisation A
 - AND a second, existing Nextcloud user who is not yet a member of organisation A
 - WHEN the user attempts to grant that second user access to organisation A
@@ -105,12 +114,16 @@ mutation is attempted.
 - AND the second user's membership of organisation A MUST NOT change
 
 #### Scenario: A beheerder can revoke another member's access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testRevokeAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the revoke reaches OpenRegister's leaveOrganisation once and answers 200 -->
 - GIVEN an authenticated user who is a member of organisation A and holds the beheerder role
 - AND a second user who is currently a member of organisation A
 - WHEN the beheerder revokes that second user's access to organisation A
 - THEN the second user MUST no longer be a member of organisation A
 
 #### Scenario: A non-beheerder member cannot revoke another member's access
+
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testRevokeRefusesNonBeheerder (phpunit) — grant and revoke are API routes guarded in the controller, and the membership itself lives in OpenRegister; the test asserts the 403 and that leaveOrganisation is never called, and goes red when the guard is removed -->
 - GIVEN an authenticated user who is a member of organisation A but does not hold the beheerder role
 - AND a second user who is currently a member of organisation A
 - WHEN the non-beheerder member attempts to revoke that second user's access
@@ -140,6 +153,7 @@ calling OpenRegister's `OrganisationService` (`setActiveOrganisation`,
 parallel membership store for the same relationship.
 
 #### Scenario: A granted user's membership is visible through OpenRegister's own membership query
+<!-- @e2e exclude covered by tests/Unit/Controller/OrganisationMembersControllerTest.php::testGrantAuthorizesBeheerderAndDelegatesToOpenRegister (phpunit) — a grant is one joinOrganisation call on OpenRegister's OrganisationService, which holds the membership that getUserOrganisations reads; the controller keeps no record of its own, and the test goes red when the call is missing -->
 - GIVEN a beheerder of organisation A grants a second user access to organisation A
 - WHEN OpenRegister's own `getUserOrganisations` is evaluated for that second user
 - THEN organisation A MUST be included in the result

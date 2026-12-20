@@ -407,6 +407,39 @@ class SymfonyEmailServiceDeliveryTest extends TestCase {
 	}
 
 	/**
+	 * REQ-001: an enabled user-creation mail is dispatched once to the user and true is returned.
+	 *
+	 * @return void
+	 */
+	public function testAnEnabledUserCreationMailIsDispatched(): void {
+		$service   = $this->makeService(emailSettings: $this->readySettings());
+		$transport = new EmailDeliveryRecordingTransport();
+		$this->useTransport(service: $service, transport: $transport);
+
+		$result = $service->sendUserCreationEmail(['email' => 'user@example.org', 'name' => 'Jan Jansen'], ['name' => 'Gemeente Test']);
+
+		$this->assertTrue(condition: $result);
+		$this->assertCount(expectedCount: 1, haystack: $transport->sent);
+		$this->assertSame(expected: 'user@example.org', actual: $transport->sent[0]->getTo()[0]->getAddress());
+	}//end testAnEnabledUserCreationMailIsDispatched()
+
+	/**
+	 * REQ-001: a disabled notification type sends nothing.
+	 *
+	 * @return void
+	 */
+	public function testADisabledNotificationTypeSendsNothing(): void {
+		$service   = $this->makeService(emailSettings: $this->readySettings(overrides: ['userCreationEnabled' => false]));
+		$transport = new EmailDeliveryRecordingTransport();
+		$this->useTransport(service: $service, transport: $transport);
+
+		$result = $service->sendUserCreationEmail(['email' => 'user@example.org', 'name' => 'Jan Jansen'], ['name' => 'Gemeente Test']);
+
+		$this->assertFalse(condition: $result);
+		$this->assertSame(expected: [], actual: $transport->sent);
+	}//end testADisabledNotificationTypeSendsNothing()
+
+	/**
 	 * Compare results with a golden recorded from the code before the split.
 	 *
 	 * @param string $name    The fixture name.

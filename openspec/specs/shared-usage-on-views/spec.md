@@ -73,6 +73,8 @@ When the organisation export includes deelnames, every shared application nested
 
 #### Scenario: The export without deelnames is unchanged
 
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportSharedUsageStyleTest.php::testTheExportWithoutDeelnamesNestsOnlyOwnApplications (phpunit) — the test exports with Deelnames off and asserts only the own application is nested with the own colours, no shared property and no shared element -->
+
 - **GIVEN** the same organisation
 - **WHEN** the export runs with Deelnames not ticked
 - **THEN** only own applications SHALL be nested, with the own style, as before this change

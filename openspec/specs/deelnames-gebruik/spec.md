@@ -11,6 +11,7 @@ Surfaces shared (deelnames) usage on GEMMA views by retrieving, alongside an org
 The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by RBAC, then deelnames gebruik with RBAC disabled filtering by the `deelnemers` field.
 
 #### Scenario: Organization has both owned and shared gebruik
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames (phpunit) - which gebruik a view carries is a service result; the test asserts five owned and three shared objects on the nodes, the shared marked deelnames.
 - GIVEN organization A owns 5 gebruiksobjecten
 - AND organization A appears in the `deelnemers` field of 3 gebruiksobjecten owned by organization B
 - WHEN the view is requested with `include_gebruik=true` and `include_deelnames_gebruik=true`
@@ -19,6 +20,7 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 - AND shared module nodes MUST be marked with `_type: "deelnames"`
 
 #### Scenario: Organization has only deelnames gebruik
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testAnOrganisationWithOnlySharedGebruikGetsBothSharedObjects (phpunit) - the test asserts both shared objects come back with no owned read and no error.
 - GIVEN organization A owns 0 gebruiksobjecten
 - AND organization A appears in `deelnemers` of 2 gebruiksobjecten
 - WHEN the view is requested with `include_deelnames_gebruik=true`
@@ -26,18 +28,27 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 - AND no error MUST be returned for the empty regular gebruik result
 
 #### Scenario: Deelnames flag is not set
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithoutTheDeelnamesFlagOnlyOwnedGebruikIsRead (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view with include_gebruik only and asserts the shared query never runs and only owned gebruik lands on the nodes -->
+
 - GIVEN organization A appears in `deelnemers` of 3 gebruiksobjecten
 - WHEN the view is requested with `include_gebruik=true` but WITHOUT `include_deelnames_gebruik`
 - THEN the response MUST NOT include the 3 shared gebruiksobjecten
 - AND only directly owned gebruik MUST be included
 
 #### Scenario: Both flags disabled returns base view only
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view without either flag and asserts no usage query runs and the view comes back unchanged -->
+
 - GIVEN organization A has both owned and deelnames gebruik
 - WHEN the view is requested WITHOUT `include_gebruik` and WITHOUT `include_deelnames_gebruik`
 - THEN the response MUST contain only the base GEMMA view nodes
 - AND no gebruik or deelnames queries MUST be executed
 
 #### Scenario: Deelnames without gebruik flag still returns deelnames
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testTheDeelnamesFlagAloneReturnsSharedGebruikAndNoOwned (phpunit) — which queries a flag triggers is not visible from a page; the test enriches a view with include_deelnames_gebruik only and asserts the shared gebruik lands on its node and no owned gebruik is read -->
+
 - GIVEN organization A has deelnames gebruik but the `include_gebruik` flag is false
 - WHEN the view is requested with `include_deelnames_gebruik=true` only
 - THEN the response MUST include deelnames module overlay nodes
@@ -47,18 +58,24 @@ The ViewService MUST perform a two-phase retrieval: regular gebruik filtered by 
 Deelnames gebruiksobjecten are owned by other organizations, so the query MUST bypass RBAC to find records where the current organization appears in the `deelnemers` array.
 
 #### Scenario: Deelnames query bypasses RBAC
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the RBAC flag is an argument of the search call, not something a browser session can observe; the unit test asserts it is off and goes red when it is switched on -->
 - GIVEN organization A is searching for deelnames gebruik
 - WHEN the ObjectService search is executed for deelnames
 - THEN the search MUST be called with `_rbac: false`
 - AND the query MUST filter on `deelnemers` containing organization A's UUID
 
 #### Scenario: Deelnames query also disables multitenancy
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the multitenancy flag is an argument of the search call, not something a browser session can observe; the unit test asserts it is off and goes red when it is switched on -->
 - GIVEN organization A is searching for deelnames gebruik in a multi-tenant environment
 - WHEN the ObjectService search is executed for deelnames
 - THEN the search MUST be called with `_rbac: false` AND `_multitenancy: false`
 - AND results MUST include gebruiksobjecten from all tenants where organization A is listed as deelnemer
 
 #### Scenario: Deelnames query targets correct register and schema
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the register, schema and participants filter are the search query itself; the unit test asserts the configured pair and the active organisation -->
 - GIVEN the voorzieningen register and gebruik schema are configured
 - WHEN the deelnames query is executed
 - THEN the ObjectService search MUST target the voorzieningen register
@@ -66,6 +83,8 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 - AND no other schemas or registers MUST be queried
 
 #### Scenario: Deelnames query handles large result sets
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAllSharedUsagesAreReturnedWithTheNameOfTheirOwningOrganisation (phpunit) — the query is one bounded search, not something a page paginates; the test returns fifty usages of ten organisations and asserts all fifty come back with their owner name -->
 - GIVEN organization A appears as deelnemer in 50 gebruiksobjecten across 10 organizations
 - WHEN the deelnames query is executed
 - THEN all 50 results MUST be returned
@@ -73,6 +92,8 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 - AND results MUST include the owning organization's name for display purposes
 
 #### Scenario: RBAC-enabled query for regular gebruik runs separately
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheOwnedQueryRunsSeparatelyWithRbacEnabled (phpunit) — the owned and the deelnames query are two search calls with different flags; the unit test asserts both calls and that only the owned one is RBAC-enabled -->
 - GIVEN organization A has both owned and deelnames gebruik
 - WHEN both queries execute
 - THEN the regular gebruik query MUST use standard RBAC (organization-filtered)
@@ -104,6 +125,9 @@ Gebruiksobjecten MUST have a `deelnemers` field that contains an array of partic
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
 
 #### Scenario: Organization appears in deelnemers of its own gebruiksobject
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedGebruikWinsOverTheSameEntryInDeelnames (phpunit) — which queries a flag triggers is not visible from a page; the test returns the same object from the owned and the shared query and asserts it appears once, as owned -->
+
 - GIVEN organization A owns a gebruiksobject AND also appears in its own `deelnemers` array
 - WHEN organization A queries with both `include_gebruik=true` and `include_deelnames_gebruik=true`
 - THEN the gebruiksobject MUST appear only once in the results (deduplicated)
@@ -113,6 +137,8 @@ Gebruiksobjecten MUST have a `deelnemers` field that contains an array of partic
 When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST include metadata about the owning organization to enable attribution in the UI.
 
 #### Scenario: Deelnames node includes owning organization name
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAllSharedUsagesAreReturnedWithTheNameOfTheirOwningOrganisation (phpunit) — the owner name is carried on the loaded usage (_sourceOrganization, _sourceOrganizationId); the test asserts both for a shared usage -->
 - GIVEN a deelnames gebruiksobject owned by organization B
 - WHEN it is converted to a module overlay node
 - THEN the node MUST include `_sourceOrganization` with the owning organization's name
@@ -196,6 +222,7 @@ After implementation, the system MUST be tested with the organization that has t
 When an organization both owns a gebruiksobject AND appears in another organization's gebruiksobject for the same module, the deduplication logic MUST prevent rendering the same module twice on a referentiecomponent.
 
 #### Scenario: Same module from owned and deelnames sources
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testOwnedGebruikWinsOverTheSameEntryInDeelnames (phpunit) and tests/vitest/usageOverlay.spec.js 'draws an application both owned and shared once, as owned' (vitest) — the merge keeps the owned entry and the overlay draws one owned node for the module on that component; mutation-checked -->
 - GIVEN organization A owns a gebruiksobject for module "Topdesk" linked to referentiecomponent R1
 - AND organization A also appears as deelnemer on another gebruiksobject for "Topdesk" linked to R1
 - WHEN both owned and deelnames results are merged
@@ -203,12 +230,15 @@ When an organization both owns a gebruiksobject AND appears in another organizat
 - AND the node MUST be marked as owned (not deelnames)
 
 #### Scenario: Different modules from same referentiecomponent are not deduplicated
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherSharedUsageDedupTest.php::testDifferentModulesOnTheSameComponentAreNotDeduplicated and tests/Unit/Service/SharedUsageFilterTest.php::testAnotherApplicationOnAnOwnedComponentIsKept (phpunit) — which shared gebruik survives the merge is decided in the view enrichment; the test owns Topdesk on R1, shares in ServiceNow and Topdesk on R1, and asserts ServiceNow stays while the shared Topdesk goes; mutation-checked (the old per-component array_diff_key fails it) -->
 - GIVEN organization A owns "Topdesk" linked to R1
 - AND organization A is deelnemer on "ServiceNow" also linked to R1
 - WHEN results are merged
 - THEN both "Topdesk" and "ServiceNow" MUST appear as separate overlay nodes on R1
 
 #### Scenario: Same module on different referentiecomponenten is not deduplicated
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testTheSameModuleOnTwoComponentsIsNotDeduplicatedAcrossThem (phpunit) — dedup is by element in the enrichment; the test puts one module owned on one node and shared on another and asserts both nodes keep it with their own classification -->
 - GIVEN organization A owns "Topdesk" linked to R1
 - AND organization A is deelnemer on "Topdesk" linked to R2 (different referentiecomponent)
 - WHEN results are merged
@@ -225,6 +255,8 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 - AND the frontend MUST display a non-blocking notification that deelnames data could not be loaded
 
 #### Scenario: Deelnames schema not configured
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAnUnconfiguredGebruikSchemaFailsGracefullyWithAWarning (phpunit) — a missing voorzieningen config is an installation state a browser session cannot induce; the unit test asserts the empty result, the logged warning and that no search is made -->
 - GIVEN the gebruik schema is not configured in the voorzieningen register
 - WHEN a deelnames query is attempted
 - THEN the query MUST fail gracefully with a logged warning
@@ -232,6 +264,8 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 - AND no HTTP error MUST be returned to the frontend
 
 #### Scenario: Regular gebruik query fails but deelnames succeeds
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingOwnedQueryDoesNotTakeTheDeelnamesWithIt (phpunit) — the owned query failing is a backend state a page cannot induce; the test fails only the RBAC-enabled search, asserts the warning is logged and the three shared usages still load -->
 - GIVEN the regular RBAC-enabled gebruik query fails
 - AND the deelnames query succeeds with 3 results
 - WHEN the view is rendered
