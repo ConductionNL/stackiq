@@ -117,7 +117,7 @@ The appId this app passes to OpenRegister's configuration importer is NOT frozen
 - **GIVEN** OpenRegister holds this app's register and schemas created under the old id `softwarecatalog`
 - **WHEN** the register import runs with `appId = "stackiq"`
 - **THEN** `MigrateRegisterSlug` and `MigrateSchemaApplicationId` MUST already have moved the register slug and each schema's `application` onto `stackiq`, so OpenRegister finds the existing rows, and a schema that already has a twin under `stackiq` MUST be logged and left alone rather than merged
-- @e2e exclude Repair-step behaviour with no UI surface; covered by the repair steps' unit tests.
+- @e2e exclude covered by tests/Unit/Repair/MigrateSchemaApplicationIdTest.php::testRefusesASlugThatWouldCollide (phpunit)
 
 #### Scenario: Documentation publishes to a host that resolves
 
