@@ -76,6 +76,20 @@ class EmptyDemoPlaceholdersTest extends TestCase {
 	}//end testADescriptorWithoutObjectsIsUnchanged()
 
 	/**
+	 * The `@self` metadata of an object is never emptied, even when it reads as a placeholder list.
+	 *
+	 * @return void
+	 */
+	public function testSelfIsKeptAsItIs(): void {
+		$data = ['components' => ['objects' => [['@self' => [[]], 'leveranciers' => [[]]]]]];
+
+		$this->assertSame(
+			expected: ['@self' => [[]], 'leveranciers' => []],
+			actual: (new EmptyDemoPlaceholders())->strip(data: $data)['components']['objects'][0]
+		);
+	}//end testSelfIsKeptAsItIs()
+
+	/**
 	 * The shipped demo modules name two suppliers that are themselves seeded, and their values pass the
 	 * dependent-value rules the importer applies: a licence only with an open source licence type, and no
 	 * collaboration type on a municipality or a supplier.
