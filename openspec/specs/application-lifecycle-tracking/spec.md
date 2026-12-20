@@ -94,7 +94,7 @@ objects SHALL remain valid without the new fields.
 
 #### Scenario: Existing objects are unaffected by the schema addition
 
-@e2e exclude Schema-migration invariant; covered by PHPUnit register-import tests.
+@e2e exclude covered by tests/Unit/Service/LifecycleRegisterShapeTest.php::testGebruikHasOptionalReplacementFields (phpunit)
 
 - **WHEN** the updated register definition is imported over existing data
 - **THEN** existing gebruik objects without the new fields load and save unchanged
@@ -121,7 +121,7 @@ notifications imperatively.
 
 #### Scenario: Rules are declared in the canonical dialect
 
-@e2e exclude Declarative register-file shape; covered by a Newman/PHPUnit assertion on the register JSON.
+@e2e exclude covered by tests/Unit/Service/LifecycleRegisterShapeTest.php::testLifecycleRulesAreNeverDispatchedFromPhp (phpunit)
 
 - **WHEN** the register definition is inspected
 - **THEN** both lifecycle rules exist as `x-openregister-notifications` entries with scheduled triggers, bilingual subjects, and no imperative dispatch code in the app
