@@ -199,7 +199,7 @@ class EnvironmentProbeImport {
 	 * @return array<string, mixed> The saved environment with its uuid.
 	 */
 	private function save(?array $found, array $wanted): array {
-		$object = ['source' => 'probe', 'status' => 'planned'] + $wanted;
+		$object = ['source' => 'probe', 'status' => self::statusOf(probe: $wanted['probe'])] + $wanted;
 		$uuid   = null;
 		if ($found !== null) {
 			$uuid            = (string) $found['uuid'];
@@ -219,6 +219,25 @@ class EnvironmentProbeImport {
 
 		return ['uuid' => (string) ($entity->getUuid() ?? $uuid)] + $object;
 	}//end save()
+
+	/**
+	 * The status a new environment starts with: a probe that runs makes it
+	 * active, so the summary counts it; a paused probe leaves it planned.
+	 * An environment the import finds keeps its status (a person may have set it).
+	 *
+	 * @param array<string, mixed> $probe The wanted probe.
+	 *
+	 * @return string active or planned.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
+	 */
+	private static function statusOf(array $probe): string {
+		if (($probe['paused'] ?? false) === true) {
+			return 'planned';
+		}
+
+		return 'active';
+	}//end statusOf()
 
 	/**
 	 * The stored environments by uuid.
