@@ -123,7 +123,7 @@ class MergeControllerTest extends TestCase {
 		$controller = $this->makeController(isAdmin: true);
 		$this->mergeService->expects($this->once())
 			->method('dryRun')
-			->with('org-a', 'org-b')
+			->with('org-a', 'org-b', 'caller-uid')
 			->willReturn(['sourceUuid' => 'org-a', 'targetUuid' => 'org-b', 'counts' => [], 'blockers' => []]);
 
 		$response = $controller->dryRun(uuid: 'org-a', targetUuid: 'org-b');
