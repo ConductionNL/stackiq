@@ -56,11 +56,44 @@ final class ListenerRegistrar {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-9-1
 	 */
 	public function register(IRegistrationContext $context): void {
+		$this->registerSignInListeners(context: $context);
+		$this->registerCatalogueListeners(context: $context);
+		$this->registerEnvironmentListeners(context: $context);
+		$this->registerLifecycleListeners(context: $context);
+		$this->registerDecisionConclusion(context: $context);
+
+	}//end register()
+
+	/**
+	 * The sign-in listeners.
+	 *
+	 * Registration order is kept as it was in register().
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerSignInListeners(IRegistrationContext $context): void {
 		// TEST event listener for easily triggerable Nextcloud events.
 		$context->registerEventListener(UserLoggedInEvent::class, TestEventListener::class);
 		// Role groups follow the roles a person derives, at every sign-in.
 		$context->registerEventListener(UserLoggedInEvent::class, RoleGrantLoginListener::class);
+	}//end registerSignInListeners()
 
+	/**
+	 * The catalogue object listeners: compliance, classification, sharing, registration and the create/update guards.
+	 *
+	 * Registration order is kept as it was in register().
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerCatalogueListeners(IRegistrationContext $context): void {
 		// OpenRegister object lifecycle events are NO LONGER broadcast to
 		// StackiqEventListener.
 		//
@@ -116,7 +149,20 @@ final class ListenerRegistrar {
 		$context->registerEventListener(ObjectCreatingEvent::class, UsageProviderListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, UsageProviderListener::class);
 		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleRegistrationSubscriber::class);
+	}//end registerCatalogueListeners()
 
+	/**
+	 * The maintenance and client-environment listeners.
+	 *
+	 * Registration order is kept as it was in register().
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerEnvironmentListeners(IRegistrationContext $context): void {
 		// Queue the owner resolution when a supplier announces maintenance (lifecycle-maintenance-and-supplier-roadmap).
 		$context->registerEventListener(ObjectCreatedEvent::class, MaintenanceRecipientsListener::class);
 		// An environment maintenance window carries its environment's client (environment-maintenance-windows).
@@ -135,7 +181,20 @@ final class ListenerRegistrar {
 
 		// A changed app list or Nextcloud version of a client environment becomes environment events (client-environment-installation).
 		$context->registerEventListener(ObjectUpdatedEvent::class, EnvironmentChangeListener::class);
+	}//end registerEnvironmentListeners()
 
+	/**
+	 * The merge, publication, calendar, attestation and account listeners.
+	 *
+	 * Registration order is kept as it was in register().
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerLifecycleListeners(IRegistrationContext $context): void {
 		// A module version is public only while its application is (publication-field-rules).
 		// operations-record-reconciliation D3: after OpenRegister merges two
 		// applications or services, the catalogue's references follow the survivor.
@@ -153,10 +212,7 @@ final class ListenerRegistrar {
 
 		// Copy a changed account e-mail address onto the user's contactpersoon.
 		$context->registerEventListener(UserChangedEvent::class, UserChangedContactSyncListener::class);
-
-		$this->registerDecisionConclusion(context: $context);
-
-	}//end register()
+	}//end registerLifecycleListeners()
 
 	/**
 	 * Project a concluded contract-approval Decision from the decision app
