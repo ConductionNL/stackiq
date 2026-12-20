@@ -49,27 +49,16 @@ class EmptyDemoPlaceholders {
 	 * @spec openspec/changes/archive/2026-11-25-insight-supplier-facet/tasks.md#task-4-seed-suppliers-and-document-the-facet
 	 */
 	public function strip(array $data): array {
-		$objects = ($data['components']['objects'] ?? null);
-		if (is_array($objects) === false) {
-			return $data;
-		}
-
-		foreach ($objects as $index => $object) {
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			foreach ($object as $key => $value) {
+		return DemoObjectFields::map(
+			data: $data,
+			rewrite: static function (string $key, mixed $value): mixed {
 				if ($key !== '@self' && self::isPlaceholderList(value: $value) === true) {
-					$object[$key] = [];
+					return [];
 				}
+
+				return $value;
 			}
-
-			$objects[$index] = $object;
-		}
-
-		$data['components']['objects'] = $objects;
-		return $data;
+		);
 	}//end strip()
 
 	/**

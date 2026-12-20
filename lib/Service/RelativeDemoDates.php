@@ -130,25 +130,10 @@ class RelativeDemoDates {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public static function resolveDurations(array $data, DateTimeImmutable $now): array {
-		$objects = ($data['components']['objects'] ?? null);
-		if (is_array($objects) === false) {
-			return $data;
-		}
-
-		foreach ($objects as $index => $object) {
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			foreach ($object as $field => $value) {
-				$date = self::durationDate(value: $value, now: $now);
-				if ($date !== null) {
-					$data['components']['objects'][$index][$field] = $date;
-				}
-			}
-		}
-
-		return $data;
+		return DemoObjectFields::map(
+			data: $data,
+			rewrite: static fn (string $key, mixed $value): mixed => (self::durationDate(value: $value, now: $now) ?? $value)
+		);
 	}//end resolveDurations()
 
 	/**
