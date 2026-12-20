@@ -139,7 +139,7 @@ healthy peer's catalog no longer lists them.
 
 #### Scenario: Unreachable peer marks entries stale instead of deleting
 
-@e2e exclude The 3-strikes staleness transition needs a subscribed peer with merged entries plus a controllably-unreachable endpoint over repeated scheduled sync rounds (background TimedJob + two-instance fed-testbed topology); covered by PHPUnit service/job tests on the staleness counter and never-delete invariant.
+@e2e exclude The 3-strikes staleness transition needs a subscribed peer with merged entries plus a controllably-unreachable endpoint over repeated scheduled sync rounds (background TimedJob + two-instance fed-testbed topology); covered by PHPUnit: FederationServiceTest::testFailureAtThresholdMarksMirrorsStale (threshold crossing marks only that peer's mirrors stale) and FederationMergerTest::testMirrorNoLongerPublishedIsWithdrawn (never deleted).
 
 - **WHEN** a peer has failed 3 consecutive sync rounds
 - **THEN** that peer's entries are marked stale and the UI shows a staleness indicator with the last successful sync time
