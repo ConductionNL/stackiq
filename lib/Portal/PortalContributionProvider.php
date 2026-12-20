@@ -194,6 +194,24 @@ class PortalContributionProvider {
 				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
 				'backupSchedule' => ['label' => 'Back-ups'],
 				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
+				// Every other projected field in the client's words too (board
+				// commonground/PtEnvironment 'Domein en inloggen'), so the
+				// environment list never shows a schema's English title.
+				'otherHosts' => ['label' => 'Ook bereikbaar op'],
+				'testHost' => ['label' => 'Testomgeving'],
+				'nextcloudEdition' => ['label' => 'Nextcloud-editie'],
+				'storageUsedBytes' => ['label' => 'Opslag in gebruik'],
+				'usersActive30d' => ['label' => 'Actief (30 dagen)'],
+				'usersActiveToday' => ['label' => 'Vandaag actief'],
+				'identityProvider' => ['label' => 'Inlogdienst'],
+				'groupSync' => ['label' => 'Groepensynchronisatie'],
+				'secondFactorForAdmins' => ['label' => 'Tweede stap'],
+				'backupRetention' => ['label' => 'Bewaartermijn back-ups'],
+				'backupLocation' => ['label' => 'Locatie back-ups'],
+				'backupEncrypted' => ['label' => 'Back-ups versleuteld'],
+				'restoreTargetHours' => ['label' => 'Hersteltijd (uren)'],
+				'lastReportedAt' => ['label' => 'Laatste melding'],
+				'reportSource' => ['label' => 'Bron van de melding'],
 				// The installed apps as a table under the facts, name, version and
 				// a status chip (board conduction/PtHome 'Je omgeving'; the chip
 				// render is portaliq#4705).
