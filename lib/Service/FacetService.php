@@ -990,7 +990,8 @@ class FacetService implements FacetServiceInterface {
 		// A module's referenceComponents is a relation field, so it holds the
 		// element objects' uuids; an inline or imported link may carry the
 		// ArchiMate `identifier` instead. Look each kind up by its own key.
-		$uuids = array_values(array_filter($identifiers, static fn ($id): bool => preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string)$id) === 1));
+		$uuidPattern = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+		$uuids = array_values(array_filter($identifiers, static fn ($id): bool => preg_match($uuidPattern, (string)$id) === 1));
 		$archiMateIds = array_values(array_diff($identifiers, $uuids));
 
 		$elements = [];
