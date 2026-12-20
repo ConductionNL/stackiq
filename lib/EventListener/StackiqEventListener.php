@@ -30,11 +30,11 @@ use OCA\OpenRegister\Event\ObjectLockedEvent;
 use OCA\OpenRegister\Event\ObjectRevertedEvent;
 use OCA\OpenRegister\Event\ObjectUnlockedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
+use OCA\Stackiq\Service\OrganisationWithContacts;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Container\ContainerInterface;
@@ -372,21 +372,7 @@ class StackiqEventListener implements IEventListener {
 		LoggerInterface $logger,
 	): ?\OCA\OpenRegister\Db\ObjectEntity {
 		try {
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$orgWithContacts = $objectService->find(
-				id: $objectId,
-				options: new ObjectFindOptions(
-					register: $register,
-					schema: $organizationSchema,
-					extend: ['contactpersonen']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$orgWithContacts = (new OrganisationWithContacts(container: $this->container, settings: $settingsService))->find(objectId: $objectId);
 
 			$logger->info(
 				'Stackiq: Refetched organization with contactpersonen',
