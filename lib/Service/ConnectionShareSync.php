@@ -25,6 +25,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use OCA\Stackiq\Service\Settings\ObjectTypeTarget;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -185,7 +186,7 @@ class ConnectionShareSync {
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
 	public function backfill(): int {
-		$target = $this->target(objectType: 'usage');
+		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return 0;
 		}
@@ -219,7 +220,7 @@ class ConnectionShareSync {
 	 * @return list<array<string, mixed>>|null
 	 */
 	private function usagesListing(string $connection, ?string $deletedUsage): ?array {
-		$target = $this->target(objectType: 'usage');
+		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return null;
 		}
@@ -244,7 +245,7 @@ class ConnectionShareSync {
 	 * @return bool True when the connection was rewritten.
 	 */
 	private function write(string $connection, array $organisations): bool {
-		$target = $this->target(objectType: 'connection');
+		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'connection');
 		if ($target === null) {
 			return false;
 		}
@@ -324,21 +325,4 @@ class ConnectionShareSync {
 
 		return $records;
 	}//end search()
-
-	/**
-	 * The configured register and schema of an object type, or null when either is missing.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return array{register: int, schema: int}|null
-	 */
-	private function target(string $objectType): ?array {
-		$register = $this->types->getRegisterIdForObjectType($objectType);
-		$schema   = $this->types->getSchemaIdForObjectType($objectType);
-		if ($register === null || $schema === null) {
-			return null;
-		}
-
-		return ['register' => $register, 'schema' => $schema];
-	}//end target()
 }//end class

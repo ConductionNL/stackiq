@@ -22,8 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Listener;
 
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Service\SearchRows;
 use OCA\Stackiq\Service\SearchSelection;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -184,22 +184,6 @@ class ClientEnvironmentsListener implements IEventListener {
 			_rbac: false,
 			_multitenancy: false
 		);
-		if (is_array($found) === false) {
-			return [];
-		}
-
-		$rows = [];
-		foreach (($found['results'] ?? $found) as $row) {
-			if ($row instanceof ObjectEntityInterface) {
-				$rows[] = $row->getObject() + ['id' => $row->getUuid()];
-				continue;
-			}
-
-			if (is_array($row) === true) {
-				$rows[] = $row;
-			}
-		}
-
-		return $rows;
+		return SearchRows::of(found: $found);
 	}//end environmentsOf()
 }//end class
