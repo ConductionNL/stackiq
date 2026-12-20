@@ -41,6 +41,13 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 final class CatalogueListenerRegistrar {
 
 	/**
+	 * Object create and update.
+	 *
+	 * @var string[]
+	 */
+	private const ON_SAVE = [ObjectCreatedEvent::class, ObjectUpdatedEvent::class];
+
+	/**
 	 * Wire this group's event listeners.
 	 *
 	 * @param IRegistrationContext $context Registration context.
@@ -51,8 +58,7 @@ final class CatalogueListenerRegistrar {
 	 */
 	public function register(IRegistrationContext $context): void {
 		// Module-compliance subscriber, on create and update only.
-		$context->registerEventListener(ObjectCreatedEvent::class, ModuleComplianceSubscriber::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleComplianceSubscriber::class);
+		$this->registerOn(context: $context, listener: ModuleComplianceSubscriber::class, events: self::ON_SAVE);
 		// Security baseline classification: bbnLevel is the highest of the three aspects (REQ-BCL-002).
 		$context->registerEventListener(ObjectCreatedEvent::class, UsageClassificationSubscriber::class);
 		$context->registerEventListener(ObjectUpdatedEvent::class, UsageClassificationSubscriber::class);
@@ -61,8 +67,7 @@ final class CatalogueListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatedEvent::class, ConnectionShareSubscriber::class);
 		$context->registerEventListener(ObjectDeletedEvent::class, ConnectionShareSubscriber::class);
 		// Module registration sets registeredBy on each save.
-		$context->registerEventListener(ObjectCreatedEvent::class, ModuleRegistrationSubscriber::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleRegistrationSubscriber::class);
+		$this->registerOn(context: $context, listener: ModuleRegistrationSubscriber::class, events: self::ON_SAVE);
 		// After OpenRegister merges two applications or services, the catalogue's references follow the survivor.
 		$context->registerEventListener(ObjectsMergedEvent::class, CatalogueMergeRelinker::class);
 		// A module version is public only while its application is (publication-field-rules).
@@ -70,23 +75,25 @@ final class CatalogueListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatedEvent::class, ModuleVersionPublicationListener::class);
 		$context->registerEventListener(ObjectDeletedEvent::class, ModuleVersionPublicationListener::class);
 		// One calendar event per contract end date and module end of support (adopt-integration-leaves).
-		$context->registerEventListener(ObjectCreatedEvent::class, LifecycleCalendarListener::class);
-		$context->registerEventListener(ObjectUpdatedEvent::class, LifecycleCalendarListener::class);
-		$this->registerFacetCacheInvalidation(context: $context);
+		$this->registerOn(context: $context, listener: LifecycleCalendarListener::class, events: self::ON_SAVE);
+		// A changed module, service or GEMMA link makes the cached facet counts stale (gemma-faceted-search).
+		$this->registerOn(context: $context, listener: FacetCacheInvalidationListener::class, events: [...self::ON_SAVE, ObjectDeletedEvent::class]);
 	}//end register()
 
 	/**
-	 * A change to a module, service or its GEMMA links makes the cached facet counts stale.
+	 * Wire a listener on each of the given events.
 	 *
-	 * @param IRegistrationContext $context Registration context.
+	 * @param IRegistrationContext $context  Registration context.
+	 * @param string               $listener The listener class.
+	 * @param string[]             $events   The event classes.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function registerFacetCacheInvalidation(IRegistrationContext $context): void {
-		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $event) {
-			$context->registerEventListener($event, FacetCacheInvalidationListener::class);
+	private function registerOn(IRegistrationContext $context, string $listener, array $events): void {
+		foreach ($events as $event) {
+			$context->registerEventListener($event, $listener);
 		}
-	}//end registerFacetCacheInvalidation()
+	}//end registerOn()
 }//end class
