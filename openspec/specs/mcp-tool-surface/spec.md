@@ -24,8 +24,10 @@ namespaced `stackiq.{toolName}`.
 - WHEN OpenRegister dispatches `RegisterMcpToolProvidersEvent`
 - THEN the listener MUST register `StackiqToolProvider` on it
 - AND its listed tools MUST all carry ids starting with `stackiq.`
-- @e2e exclude DI-resolution assertion; asserted by PHPUnit bootstrapping
-  the container
+- @e2e exclude DI-resolution assertion; covered by
+  McpToolProvidersListenerTest::testTheProviderIsRegisteredOnTheEvent and
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (every id starts
+  with `stackiq.`) (PHPUnit)
 
 ### Requirement: Every tool descriptor MUST declare scope and reach from hermiq's closed vocabularies
 Every descriptor — derived and curated — SHALL declare `scope` (one of
@@ -53,7 +55,8 @@ declare `reach: external` regardless of its verb.
 - WHEN their `reach` is read
 - THEN it MUST be `external`
 - AND their `scope` MUST be `update`
-- @e2e exclude Fixture assertion; PHPUnit
+- @e2e exclude Fixture assertion; covered by
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (PHPUnit)
 
 ### Requirement: Read tools MUST be side-effect free and separated from write tools
 Curated read tools (`getMyContactProfile`, `listOffers`,
