@@ -137,6 +137,7 @@ class IntakeModerationTest extends TestCase {
 
 		$stored = $this->saved[0];
 		$this->assertSame('pending', $stored['registrationStatus']); // forced server-side
+		$this->assertArrayHasKey('publicationDate', $stored);
 		$this->assertNull($stored['publicationDate']);
 		$this->assertArrayNotHasKey('_source', $stored);
 		$this->assertArrayNotHasKey('beoordeling', $stored);

@@ -341,34 +341,11 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$organization = $orgEntity->jsonSerialize();
 			$orgName = $organization['name'] ?? $organization['@self']['name'] ?? 'Unknown';
 
-			// Get AMEF config and base objects.
-			$registerId = $this->requireAmefRegisterId();
-			$schemaIdMap = $this->createSchemaIdMap();
-
-			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(
+			$xml = $this->buildOrgArchiMateXml(
 				objectService: $objectService,
 				voorzConfig: $voorzConfig,
-				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid, 'name' => $orgName],
 				options: $options
-			);
-
-			// Delegate to export service.
-			$xml = $this->exportService->exportOrganizationArchiMateXml(
-				$objectService,
-				$registerId,
-				$schemaIdMap,
-				$orgName,
-				$organizationUuid,
-				$gebruikData,
-				$modulesData,
-				$deelnamesData,
-				$options,
-				$this->orgConnections(
-					objectService: $objectService,
-					orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-					schemaId: $voorzConfig['koppeling_schema'] ?? null,
-					options: $options
-				)
 			);
 
 			// Generate file name: DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
@@ -384,6 +361,52 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			return $this->exportFailure(message: 'Organization ArchiMate export failed', exception: $e);
 		}//end try
 	}//end exportOrgArchiMate()
+
+	/**
+	 * The enriched AMEFF XML for one organisation: the base GEMMA model with
+	 * the organisation's usages, modules, participations and connections.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param array  $voorzConfig   The voorzieningen register configuration.
+	 * @param array  $orgScope      `register`, `organisation` (uuid) and `name` of the organisation.
+	 * @param array  $options       The export options.
+	 *
+	 * @return string The XML.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function buildOrgArchiMateXml(object $objectService, array $voorzConfig, array $orgScope, array $options): string {
+		$scope = ['register' => $orgScope['register'], 'organisation' => $orgScope['organisation']];
+
+		// AMEF config first: an unconfigured AMEF register fails before any data is read.
+		$registerId = $this->requireAmefRegisterId();
+		$schemaIdMap = $this->createSchemaIdMap();
+
+		[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(
+			objectService: $objectService,
+			voorzConfig: $voorzConfig,
+			orgScope: $scope,
+			options: $options
+		);
+
+		return $this->exportService->exportOrganizationArchiMateXml(
+			$objectService,
+			$registerId,
+			$schemaIdMap,
+			$orgScope['name'],
+			$orgScope['organisation'],
+			$gebruikData,
+			$modulesData,
+			$deelnamesData,
+			$options,
+			$this->orgConnections(
+				objectService: $objectService,
+				orgScope: $scope,
+				schemaId: $voorzConfig['koppeling_schema'] ?? null,
+				options: $options
+			)
+		);
+	}//end buildOrgArchiMateXml()
 
 	/**
 	 * Log a failed export and answer it
@@ -735,33 +758,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				];
 			}
 
-			// Get object counts using the proper getter methods.
-			$elementObjects = $this->getElementObjects();
-			$organizationObjects = $this->getOrganizationObjects();
-			$viewObjects = $this->getViewObjects();
-			$relationshipObjects = $this->getRelationshipObjects();
-			$modelObjects = $this->getModelObjects();
-			$propertyObjects = $this->getPropertyObjects();
-			$propertyDefinitionObjects = $this->getPropertyDefinitionObjects();
-
-			// Calculate totals.
-			$elemCount = count($elementObjects) + count($organizationObjects);
-			$viewRelCount = count($viewObjects) + count($relationshipObjects);
-			$modelPropCount = count($modelObjects) + count($propertyObjects);
-			$totalCount = $elemCount + $viewRelCount + $modelPropCount + count($propertyDefinitionObjects);
-
-			return [
-				'success' => true,
-				'status' => 'ready',
-				'model_count' => count($modelObjects),
-				'total_objects' => $totalCount,
-				'element_count' => count($elementObjects),
-				'organization_count' => count($organizationObjects),
-				'view_count' => count($viewObjects),
-				'relationship_count' => count($relationshipObjects),
-				'property_count' => count($propertyObjects),
-				'property_definition_count' => count($propertyDefinitionObjects),
-			];
+			return $this->archiMateStatusCounts();
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to get ArchiMate status',
@@ -776,6 +773,43 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			];
 		}//end try
 	}//end getArchiMateStatus()
+
+	/**
+	 * The ready status with the number of AMEF objects per kind.
+	 *
+	 * @return array The status payload.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function archiMateStatusCounts(): array {
+		// Get object counts using the proper getter methods.
+		$elementObjects = $this->getElementObjects();
+		$organizationObjects = $this->getOrganizationObjects();
+		$viewObjects = $this->getViewObjects();
+		$relationshipObjects = $this->getRelationshipObjects();
+		$modelObjects = $this->getModelObjects();
+		$propertyObjects = $this->getPropertyObjects();
+		$propertyDefinitionObjects = $this->getPropertyDefinitionObjects();
+
+		// Calculate totals.
+		$elemCount = count($elementObjects) + count($organizationObjects);
+		$viewRelCount = count($viewObjects) + count($relationshipObjects);
+		$modelPropCount = count($modelObjects) + count($propertyObjects);
+		$totalCount = $elemCount + $viewRelCount + $modelPropCount + count($propertyDefinitionObjects);
+
+		return [
+			'success' => true,
+			'status' => 'ready',
+			'model_count' => count($modelObjects),
+			'total_objects' => $totalCount,
+			'element_count' => count($elementObjects),
+			'organization_count' => count($organizationObjects),
+			'view_count' => count($viewObjects),
+			'relationship_count' => count($relationshipObjects),
+			'property_count' => count($propertyObjects),
+			'property_definition_count' => count($propertyDefinitionObjects),
+		];
+	}//end archiMateStatusCounts()
 
 	/**
 	 * Get AMEF register ID from configuration

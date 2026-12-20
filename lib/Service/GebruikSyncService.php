@@ -126,15 +126,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				]
 			);
 
-			// Step 1: Process gebruiktVoorReferentiecomponenten for AMEF elements.
-			$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
-			$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
-			$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
-
-			// Step 2: Auto-update status based on dates.
-			$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
-			$stats['statusUpdated'] = $statusStats['statusUpdated'];
-			$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+			$this->runGebruikSteps(gebruikObject: $gebruikObject, stats: $stats);
 
 			$stats['endTime'] = date('Y-m-d H:i:s');
 			$stats['duration'] = round(microtime(true) - $startTime, 3);
@@ -169,6 +161,28 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return $stats;
 		}//end try
 	}//end processSpecificGebruik()
+
+	/**
+	 * The two steps of processSpecificGebruik: AMEF elements from
+	 * gebruiktVoorReferentiecomponenten, then the status from the dates.
+	 * Their counts and errors are added to the run's statistics.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object to process.
+	 * @param array        $stats         The run's statistics, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function runGebruikSteps(ObjectEntity $gebruikObject, array &$stats): void {
+		$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
+		$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
+		$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
+
+		$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
+		$stats['statusUpdated'] = $statusStats['statusUpdated'];
+		$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+	}//end runGebruikSteps()
 
 	/**
 	 * Process AMEF elements from gebruiktVoorReferentiecomponenten.
