@@ -103,6 +103,9 @@ class McpToolCatalogueTest extends TestCase {
 	public function testTheCatalogueIsTheGrantMatrix(): void {
 		$tools = self::byName();
 		$this->assertCount(count(StackiqToolProvider::TOOL_DESCRIPTORS), $tools, 'ids are unique');
+		foreach (StackiqToolProvider::TOOL_DESCRIPTORS as $tool) {
+			$this->assertStringStartsWith(prefix: 'stackiq.', string: $tool['id']);
+		}
 
 		$expected = array_merge(self::READS, array_keys(self::WRITES));
 		sort($expected);
