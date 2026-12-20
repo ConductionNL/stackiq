@@ -1025,11 +1025,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
 	private function normaliseRow(array $row, bool $date1904): array {
-		$kinds = new CmdbColumnKinds(
-			dateColumns: $this->profile->dateColumns(),
-			idColumns: $this->profile->idColumns(),
-			emptyValues: $this->profile->emptyValues()
-		);
+		$kinds = new CmdbColumnKinds(dateColumns: $this->profile->dateColumns(), idColumns: $this->profile->idColumns());
+		$kinds = $kinds->withEmptyValues(emptyValues: $this->profile->emptyValues());
 		return $this->normaliser->normalise(
 			cells: array_merge($row['cells'], $this->profile->sheetConstants(sheetName: $row['sheet'])),
 			kinds: $kinds->withDate1904(date1904: $date1904)

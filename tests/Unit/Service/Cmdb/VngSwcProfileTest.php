@@ -262,7 +262,7 @@ class VngSwcProfileTest extends TestCase {
 	private function records(CmdbImportProfile $profile, array $row): array {
 		$cells = (new CmdbRowNormaliser())->normalise(
 			cells: $row['cells'],
-			kinds: new CmdbColumnKinds(dateColumns: $profile->dateColumns(), idColumns: $profile->idColumns(), emptyValues: $profile->emptyValues())
+			kinds: (new CmdbColumnKinds(dateColumns: $profile->dateColumns(), idColumns: $profile->idColumns()))->withEmptyValues(emptyValues: $profile->emptyValues())
 		);
 
 		$engine = CmdbTestSupport::newPackClass(class: 'MappingEngine');

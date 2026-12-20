@@ -38,18 +38,51 @@ final class CmdbColumnKinds {
 	private bool $date1904 = false;
 
 	/**
+	 * Values that mean empty, per column.
+	 *
+	 * @var array<string, array<int, string>>
+	 */
+	private array $emptyValues = [];
+
+	/**
 	 * Constructor.
 	 *
-	 * @param array<int, string>                $dateColumns Columns holding Excel serial dates.
-	 * @param array<int, string>                $idColumns   Columns holding identifiers.
-	 * @param array<string, array<int, string>> $emptyValues Values that mean empty, per column.
+	 * @param array<int, string> $dateColumns Columns holding Excel serial dates.
+	 * @param array<int, string> $idColumns   Columns holding identifiers.
 	 */
 	public function __construct(
 		public readonly array $dateColumns,
 		public readonly array $idColumns,
-		public readonly array $emptyValues = [],
 	) {
 	}//end __construct()
+
+	/**
+	 * The same column kinds with the values that mean empty, per column.
+	 *
+	 * @param array<string, array<int, string>> $emptyValues Values that mean empty, per column.
+	 *
+	 * @return self A copy with those empty values.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function withEmptyValues(array $emptyValues): self {
+		$copy = clone $this;
+		$copy->emptyValues = $emptyValues;
+		return $copy;
+	}//end withEmptyValues()
+
+	/**
+	 * The values that mean empty in one column.
+	 *
+	 * @param string $column The column name.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function emptyValuesOf(string $column): array {
+		return ($this->emptyValues[$column] ?? []);
+	}//end emptyValuesOf()
 
 	/**
 	 * The same column kinds for a workbook with the given date system.

@@ -70,7 +70,7 @@ class CmdbRowNormaliserTest extends TestCase {
 	public function testEmptyValuesBecomeEmpty(): void {
 		$row = (new CmdbRowNormaliser())->normalise(
 			cells: ['BNN Classificatie' => 'nb', 'End-of-Life Functioneel' => 49675, 'Roepnaam' => 'NB', 'Datum' => 49675],
-			kinds: new CmdbColumnKinds(dateColumns: ['End-of-Life Functioneel', 'Datum'], idColumns: [], emptyValues: ['BNN Classificatie' => ['NB'], 'End-of-Life Functioneel' => ['49675']])
+			kinds: (new CmdbColumnKinds(dateColumns: ['End-of-Life Functioneel', 'Datum'], idColumns: []))->withEmptyValues(emptyValues: ['BNN Classificatie' => ['NB'], 'End-of-Life Functioneel' => ['49675']])
 		);
 
 		$this->assertSame(['BNN Classificatie' => '', 'End-of-Life Functioneel' => '', 'Roepnaam' => 'NB', 'Datum' => '2036-01-01'], $row);

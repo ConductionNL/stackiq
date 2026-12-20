@@ -63,11 +63,7 @@ final class LegacyCatalogueRowMapper {
 	public function map(array $row): array {
 		$cells = (new CmdbRowNormaliser())->normalise(
 			cells: ($row['cells'] ?? []),
-			kinds: new CmdbColumnKinds(
-				dateColumns: $this->profile->dateColumns(),
-				idColumns: $this->profile->idColumns(),
-				emptyValues: $this->profile->emptyValues()
-			)
+			kinds: $this->columnKinds()
 		);
 
 		$records = [];
@@ -97,4 +93,16 @@ final class LegacyCatalogueRowMapper {
 			'skipped' => $skipped,
 		];
 	}//end map()
+
+	/**
+	 * The date, id and empty-value columns the profile names.
+	 *
+	 * @return CmdbColumnKinds
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private function columnKinds(): CmdbColumnKinds {
+		$kinds = new CmdbColumnKinds(dateColumns: $this->profile->dateColumns(), idColumns: $this->profile->idColumns());
+		return $kinds->withEmptyValues(emptyValues: $this->profile->emptyValues());
+	}//end columnKinds()
 }//end class

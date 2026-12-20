@@ -68,7 +68,7 @@ class CmdbRowNormaliser {
 		$row = [];
 		foreach ($cells as $column => $value) {
 			$column = (string)$column;
-			if (self::meansEmpty(text: $this->toText(value: $value), empty: ($kinds->emptyValues[$column] ?? [])) === true) {
+			if (self::meansEmpty(text: $this->toText(value: $value), empty: $kinds->emptyValuesOf(column: $column)) === true) {
 				$row[$column] = '';
 				continue;
 			}
