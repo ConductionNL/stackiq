@@ -1023,6 +1023,19 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
+		return $this->elementsByIdentifier(elements: $elements);
+	}//end resolveElementsByIdentifier()
+
+	/**
+	 * Keys each element by its uuid (when it has one) and by its ArchiMate identifier.
+	 *
+	 * @param array $elements The element objects.
+	 *
+	 * @return array<string,array> Element uuid or identifier => element object.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
+	 */
+	private function elementsByIdentifier(array $elements): array {
 		$byIdentifier = [];
 		foreach ($elements as $element) {
 			$element = self::asArray(object: $element);
@@ -1036,7 +1049,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		return $byIdentifier;
-	}//end resolveElementsByIdentifier()
+	}//end elementsByIdentifier()
 
 	/**
 	 * Resolve, for each referenceComponent identifier, the distinct display
