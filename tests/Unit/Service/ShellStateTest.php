@@ -150,6 +150,52 @@ class ShellStateTest extends TestCase {
 		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions, config: $this->createMock(IConfig::class)))->forUser(user: null));
 		$this->assertArrayNotHasKey('walkthrough_preferences', (new ShellState(permissions: $permissions))->forUser(user: $this->createMock(IUser::class)));
 	}//end testNoUserCarriesNoWalkthroughPreferences()
+
+	/**
+	 * A signed-in user's page carries every stored preference as `user_preferences`, under the stored key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fe-shell-navigation/spec.md
+	 */
+	public function testASignedInUserCarriesEveryStoredPreference(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('beheerder');
+		$stored = [
+			'pref_cnsavedviewmenu' => '[{"id":"a"}]',
+			'pref_columnsapps'     => '["name"]',
+			'pref_emptyone'        => '',
+			'unrelated'            => 'x',
+		];
+		$config = $this->createMock(originalClassName: IConfig::class);
+		$config->method('getUserKeys')->willReturn(array_keys(array: $stored));
+		$config->method('getUserValue')->willReturnCallback(
+			static fn (string $uid, string $app, string $key, mixed $default=''): string => $stored[$key] ?? ''
+		);
+		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+
+		$state = (new ShellState(permissions: $permissions, config: $config))->forUser(user: $user);
+
+		$expected = ['values' => (object)['cnsavedviewmenu' => '[{"id":"a"}]', 'columnsapps' => '["name"]']];
+		$this->assertEquals(expected: $expected, actual: $state['user_preferences']);
+	}//end testASignedInUserCarriesEveryStoredPreference()
+
+	/**
+	 * Nothing stored still carries a JSON object; signed out carries nothing.
+	 *
+	 * @return void
+	 */
+	public function testUserPreferencesIsAnObjectAndNeedsAUser(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('beheerder');
+		$config = $this->createMock(originalClassName: IConfig::class);
+		$config->method('getUserKeys')->willReturn([]);
+		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+
+		$state = (new ShellState(permissions: $permissions, config: $config))->forUser(user: $user);
+		$this->assertSame(expected: '{}', actual: json_encode(value: $state['user_preferences']['values']));
+		$this->assertArrayNotHasKey(key: 'user_preferences', array: (new ShellState(permissions: $permissions, config: $config))->forUser(user: null));
+	}//end testUserPreferencesIsAnObjectAndNeedsAUser()
 	/**
 	 * Once organisations are the shared organisation the page carries its ids as
 	 * `organisation_source`; while they are local, or the lookup fails, it carries nothing.

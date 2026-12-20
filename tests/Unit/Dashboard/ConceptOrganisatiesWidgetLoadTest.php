@@ -88,7 +88,7 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * Only the webpack runtime and the widget's registrar go in; the shared chunks load
+	 * Only the widget's own webpack runtime and its registrar go in; the shared chunks load
 	 * when the Dashboard draws the widget (dashboard-widgets-on-demand).
 	 *
 	 * @return void
@@ -103,7 +103,7 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 		);
 		self::assertSame(
 			[
-				'stackiq/js/stackiq-runtime',
+				'stackiq/js/stackiq-widget-runtime',
 				'stackiq/js/stackiq-conceptOrganisatiesWidget',
 			],
 			$jsOnly

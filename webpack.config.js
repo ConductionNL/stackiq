@@ -30,6 +30,10 @@ webpackConfig.entry = {
 	conceptOrganisatiesWidget: {
 		import: path.join(__dirname, 'src', 'conceptOrganisatiesWidget.js'),
 		filename: appId + '-conceptOrganisatiesWidget.js',
+		// Its own runtime: Nextcloud loads the widget on every Dashboard, and the shared
+		// runtime carries the chunk map of every entry (main's hundreds of async chunks).
+		// This one maps only the chunks the widget can reach.
+		runtime: 'widget-runtime',
 	},
 }
 
