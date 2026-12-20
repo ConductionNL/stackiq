@@ -22,6 +22,7 @@ A usage SHALL record business value, technical fit and risk, each from 1 to 5, a
 The usage page SHALL show, next to the risk score, the end-of-support state of the version the organisation runs and the number of vulnerabilities linked to the application.
 
 #### Scenario: Signals that back a high risk score
+@e2e exclude A widget read; tests/vitest/usageRiskSignals.spec.js mounts the usage page's risk signals widget for a usage with risk score 5 whose version's end of support passed and whose application has two linked vulnerabilities (a third, of another application, is left out), and asserts 5 / 5, 'Passed on 2025-06-30' and '2 vulnerabilities linked to this application'.
 
 - **GIVEN** a usage whose version passed its end of support and whose application has two linked vulnerabilities
 - **WHEN** the information manager opens the usage page

@@ -113,7 +113,7 @@ remove objects originating from that same peer.
 
 #### Scenario: Local entries survive a sync untouched
 
-@e2e exclude Backend merge invariant; covered by PHPUnit service tests on FederationService merge.
+@e2e exclude Backend merge invariant; covered by FederationMergerTest::testALocalEntryWithTheSameNameSurvivesTheSync (phpunit).
 
 - **WHEN** a scheduled sync pulls a peer catalog containing an entry with the same name as a locally-created entry
 - **THEN** the local entry is not modified
@@ -131,7 +131,7 @@ healthy peer's catalog no longer lists them.
 
 #### Scenario: Scheduled sync refreshes peer entries
 
-@e2e exclude Background TimedJob execution; covered by PHPUnit job tests and verified via occ background-job:list in the deploy checklist.
+@e2e exclude Background TimedJob execution; covered by FederationSyncJobRunTest::testARunAnnouncesThenPullsEverySubscribedPeer (phpunit) and verified via occ background-job:list in the deploy checklist.
 
 - **WHEN** the federation sync job runs for a subscribed, reachable peer
 - **THEN** new peer entries are created, changed entries updated, and entries no longer in the peer catalog removed
@@ -139,7 +139,7 @@ healthy peer's catalog no longer lists them.
 
 #### Scenario: Unreachable peer marks entries stale instead of deleting
 
-@e2e exclude The 3-strikes staleness transition needs a subscribed peer with merged entries plus a controllably-unreachable endpoint over repeated scheduled sync rounds (background TimedJob + two-instance fed-testbed topology); covered by PHPUnit service/job tests on the staleness counter and never-delete invariant.
+@e2e exclude The 3-strikes staleness transition needs a subscribed peer with merged entries plus a controllably-unreachable endpoint over repeated scheduled sync rounds (background TimedJob + two-instance fed-testbed topology); covered by PHPUnit: FederationServiceTest::testFailureAtThresholdMarksMirrorsStale (threshold crossing marks only that peer's mirrors stale) and FederationMergerTest::testMirrorNoLongerPublishedIsWithdrawn (never deleted).
 
 - **WHEN** a peer has failed 3 consecutive sync rounds
 - **THEN** that peer's entries are marked stale and the UI shows a staleness indicator with the last successful sync time
@@ -184,16 +184,22 @@ the web UI.
 Pulling a peer SHALL fetch that peer's public listing of published entries over HTTP at the peer's address, after the SSRF guard allows the host, following pages up to a configured cap. Only those entries SHALL be merged. A fetch that fails SHALL count as a failure for that peer and SHALL NOT change its mirrors.
 
 #### Scenario: Pulling a reachable peer
+
+<!-- @e2e exclude covered by tests/Unit/Service/FederationServiceTest.php::testPullPeerMergesNewEntries and tests/Unit/Service/Federation/FederationServiceTest.php::testSuccessfulPullAppliesThePlan (phpunit) — the pull reads a peer over HTTP and writes mirrors to the object store; the tests assert the created mirrors carry the peer as source and are not local entries, and go red when no mirror is created -->
 - GIVEN the peer catalogus.drechtsteden.nl publishes 1,204 entries
 - WHEN an administrator chooses Pull now
 - THEN 1,204 mirrors exist for that peer, and none of them is a local entry
 
 #### Scenario: An unreachable peer
+
+<!-- @e2e exclude covered by tests/Unit/Service/Federation/FederationServiceTest.php::testFailedFetchCountsAFailure and tests/Unit/Service/FederationServiceTest.php::testPullPeerMarksStaleAfterFailureThreshold (phpunit) — a peer that does not answer cannot be induced from a browser session; the tests assert the failure count rises, the error is recorded and nothing is merged, and go red when the failure is not recorded -->
 - GIVEN the peer apps.wshd.nl does not answer
 - WHEN the scheduled pull runs
 - THEN its mirrors are unchanged, its failure count rises, and the peers table shows "Error: not reachable"
 
 #### Scenario: A blocked host
+
+<!-- @e2e exclude covered by tests/Unit/Service/Federation/FederationServiceTest.php::testPullPeerRefusesABlockedHost and ::testABlockedHostOrAMissingClientRecordsTheError and tests/Unit/Service/FederationServiceTest.php::testPullPeerBlockedBySsrfGuard (phpunit) — the address check runs before any request leaves the server, so nothing is visible in a browser; the tests assert no request is made and the peer's error is recorded as blocked, and go red when the check is removed -->
 - GIVEN a peer address that resolves to a private network
 - WHEN a pull runs
 - THEN no request is made and the peer shows as blocked

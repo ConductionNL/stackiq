@@ -241,7 +241,7 @@ The export file name and ArchiMate model name MUST include the organization name
 
 ### Requirement: API endpoint MUST accept organization UUID and return XML download
 The export MUST be triggered via `GET /api/archimate/export/organization/{organizationUuid}` with the organization UUID as a path parameter and optional boolean query parameters.
-@e2e exclude pure backend/API contract - covered by PHPUnit/Newman
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerOrgExportTest.php::testAMemberExportsTheirOwnOrganisation, tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportFailures and ::testOrgExportRefusesAnAnonymousCaller, and tests/Unit/Controller/SettingsControllerOrgExportTest.php::testAMemberIsRefusedAnotherOrganisationBeforeTheExportRuns (phpunit) — 200 for a permitted caller, 404 for an unknown organisation, 401 anonymous, 403 for another organisation.
 
 #### Scenario: Valid organization UUID provided
 - GIVEN a valid organization UUID "uuid-123"
@@ -369,7 +369,7 @@ Deelname gebruik objects are owned by other organisations. The query MUST bypass
 
 ### Requirement: Export MUST support query parameters for toggling data layers
 The GET endpoint MUST accept boolean query parameters that control which data is included in the export.
-@e2e exclude pure backend/API contract - covered by PHPUnit/Newman
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportPassesTheOptions and ::testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly (phpunit) — the query flags reach the export as options, 1/yes/true/TRUE are truthy, and with no parameter the export is modules only.
 
 #### Scenario: All parameters enabled
 - GIVEN a valid organisation UUID

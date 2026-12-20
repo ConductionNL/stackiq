@@ -310,6 +310,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * explicit `_limit` — never an unbounded `searchObjectsPaginated()` call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-query-sets-an-explicit-limit
 	 */
 	public function testBuildReportGebruikAndContractQueriesCarryLimit(): void {
 		$capturedQueries = [];
@@ -389,6 +391,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * incomplete total.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#truncation-is-disclosed-not-silent
 	 */
 	public function testBuildReportDisclosesTruncation(): void {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
@@ -457,10 +461,11 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return PortfolioReportService
 	 */
-	private function serviceOver(array $usages): PortfolioReportService {
+	private function serviceOver(array $usages, ?array &$captured=null): PortfolioReportService {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
 		$objectService->method('searchObjectsPaginated')->willReturnCallback(
-			static function (array $query) use ($usages): array {
+			static function (array $query) use ($usages, &$captured): array {
+				$captured[] = $query;
 				if (($query['@self']['schema'] ?? null) === 20) {
 					return ['results' => $usages, 'total' => count($usages)];
 				}
@@ -541,6 +546,75 @@ class PortfolioReportServiceTest extends TestCase {
 		$this->assertNull($rows[3]['suggestedTimeClassification']);
 		$this->assertFalse($rows[3]['timeMismatch']);
 	}//end testRowsCarryTheScoresAndTheMismatch()
+
+	/**
+	 * A gebruik whose classification was cleared, or never set, is reported as Unclassified and counts toward no TIME quadrant.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#clearing-the-classification-returns-the-gebruik-to-unclassified
+	 */
+	public function testAClearedClassificationFallsIntoUnclassified(): void {
+		$usages = [
+			['id' => 'g-1', 'consumer' => 'org-a', 'timeClassification' => 'Migrate'],
+			['id' => 'g-2', 'consumer' => 'org-a', 'timeClassification' => null],
+			['id' => 'g-3', 'consumer' => 'org-a', 'timeClassification' => ''],
+			['id' => 'g-4', 'consumer' => 'org-a'],
+		];
+
+		$report = $this->serviceOver($usages)->buildReport('org-a');
+
+		$this->assertSame('Migrate', $report['rows'][0]['quadrant']);
+		foreach ([1, 2, 3] as $index) {
+			$this->assertNull($report['rows'][$index]['timeClassification']);
+			$this->assertSame('Unclassified', $report['rows'][$index]['quadrant']);
+		}
+
+		$this->assertSame(1, $report['quadrants']['Migrate']['count']);
+		$this->assertSame(3, $report['quadrants']['Unclassified']['count']);
+		foreach (['Tolerate', 'Invest', 'Eliminate'] as $quadrant) {
+			$this->assertSame(0, $report['quadrants'][$quadrant]['count']);
+		}
+	}//end testAClearedClassificationFallsIntoUnclassified()
+
+	/**
+	 * The report reads only the requested organisation's usage and names that organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-request-for-an-authorised-organisation-returns-only-that-organisations-data
+	 */
+	public function testTheReportQueryIsScopedToTheRequestedOrganisation(): void {
+		$captured = [];
+		$report   = $this->serviceOver($this->scoredUsages(), $captured)->buildReport('org-a');
+
+		$gebruikQueries = array_values(array_filter($captured, static fn (array $query): bool => ($query['@self']['schema'] ?? null) === 20));
+		$this->assertCount(1, $gebruikQueries);
+		$this->assertSame('org-a', $gebruikQueries[0]['consumer']);
+		$this->assertSame('org-a', $report['organisation']);
+		$this->assertSame(count($this->scoredUsages()), $report['includedGebruiken']);
+	}//end testTheReportQueryIsScopedToTheRequestedOrganisation()
+
+	/**
+	 * The CSV holds one row per report row and reads with the same organisation scope and bound.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#csv-export-matches-the-on-screen-reports-scope
+	 */
+	public function testTheCsvHoldsOneRowPerReportRowWithTheSameScope(): void {
+		$reportQueries = [];
+		$csvQueries    = [];
+		$report        = $this->serviceOver($this->scoredUsages(), $reportQueries)->buildReport('org-a');
+		$csv           = $this->serviceOver($this->scoredUsages(), $csvQueries)->buildCsv('org-a');
+
+		$lines = array_map('str_getcsv', explode("\n", trim($csv)));
+		$this->assertCount(1 + $report['includedGebruiken'], $lines, 'a header and one row per gebruik in the report');
+		$this->assertSame($reportQueries, $csvQueries, 'same queries: organisation scope and page-size bound');
+		foreach (['timeClassification', 'timeRationale', 'timeReviewDate', 'annualisedCost'] as $column) {
+			$this->assertContains($column, $lines[0]);
+		}
+	}//end testTheCsvHoldsOneRowPerReportRowWithTheSameScope()
 
 	/**
 	 * The CSV export writes the score and suggestion columns.

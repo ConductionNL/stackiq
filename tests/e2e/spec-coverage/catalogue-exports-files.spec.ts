@@ -217,3 +217,32 @@ test('the BBN2 quick filter on Applications reaches the Excel file', async ({
 			.every((cell) => cell === 'BBN2'),
 	).toBe(true)
 })
+
+// @e2e catalogue-exports-and-reports::merged-organisations-stay-out-of-the-organisations-export
+// @e2e organisation-merge::tombstoned-organisation-is-excluded-from-the-default-organisation-listing
+test('a merged organisation stays out of the Organisations CSV', async ({
+	page,
+}) => {
+	const active = `${RUN_ID} active organisation`
+	const merged = `${RUN_ID} merged organisation`
+	await seed('organization', { name: active, type: 'Gemeente', status: 'Active' })
+	const mergedId = await seed('organization', {
+		name: merged,
+		type: 'Gemeente',
+		status: 'merged',
+	})
+	const main = await openList(page, '/organisaties', active)
+	await expect(main.getByText(merged)).toHaveCount(0)
+
+	const text = (await bytesOf(await exportAs(page, 'Export as CSV'))).toString(
+		'utf8',
+	)
+	expect(text).toContain(active)
+	expect(text).not.toContain(merged)
+
+	// The tombstone stays readable by its uuid.
+	await page.goto(`${APP_BASE}/organisaties/${mergedId}`)
+	await expect(page.locator('main').first().getByText(merged).first()).toBeVisible(
+		{ timeout: 30_000 },
+	)
+})

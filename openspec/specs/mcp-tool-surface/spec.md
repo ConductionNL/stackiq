@@ -24,8 +24,10 @@ namespaced `stackiq.{toolName}`.
 - WHEN OpenRegister dispatches `RegisterMcpToolProvidersEvent`
 - THEN the listener MUST register `StackiqToolProvider` on it
 - AND its listed tools MUST all carry ids starting with `stackiq.`
-- @e2e exclude DI-resolution assertion; asserted by PHPUnit bootstrapping
-  the container
+- @e2e exclude DI-resolution assertion; covered by
+  McpToolProvidersListenerTest::testTheProviderIsRegisteredOnTheEvent and
+  McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (every id starts
+  with `stackiq.`) (PHPUnit)
 
 ### Requirement: Every tool descriptor MUST declare scope and reach from hermiq's closed vocabularies
 Every descriptor — derived and curated — SHALL declare `scope` (one of
@@ -44,8 +46,8 @@ declare `reach: external` regardless of its verb.
 - WHEN every entry is inspected
 - THEN each MUST carry a `scope` and a `reach` from the closed vocabularies
 - AND no read tool MUST carry `readOnlyHint: false`
-- @e2e exclude Descriptor-shape fixture assertion; PHPUnit over the
-  descriptor constant
+- @e2e exclude Descriptor-shape fixture assertion; PHPUnit
+  McpToolCatalogueTest::testEveryDescriptorIsComplete over the descriptor constant
 
 #### Scenario: Publication tools are classified as external reach
 - GIVEN the descriptors for `stackiq.publishObject` and
@@ -53,7 +55,7 @@ declare `reach: external` regardless of its verb.
 - WHEN their `reach` is read
 - THEN it MUST be `external`
 - AND their `scope` MUST be `update`
-- @e2e exclude Fixture assertion; PHPUnit
+- @e2e exclude Fixture assertion; PHPUnit McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (publishObject and depublishObject are update/external)
 
 ### Requirement: Read tools MUST be side-effect free and separated from write tools
 Curated read tools (`getMyContactProfile`, `listOffers`,
@@ -71,7 +73,7 @@ persist anything. `previewOrganisationMerge` MUST delegate to
 - THEN the response MUST contain the dry-run impact summary
 - AND no object write MUST occur (asserted via a mocked
   `MergeOrganisatieService` expecting `dryRun()` once and `execute()` never)
-- @e2e exclude MCP JSON-RPC path; PHPUnit on the handler
+- @e2e exclude MCP JSON-RPC path; PHPUnit McpCuratedToolsTest::testTheMergePreviewNeverMerges (dryRun once, execute never)
 
 ### Requirement: Every write tool MUST delegate to the existing workflow service behind its existing guard
 Each write tool SHALL delegate to the named workflow method —
@@ -101,7 +103,7 @@ NOT be exposed as MCP tools.
 - AND `ContractApprovalService::submitForApproval()` MUST NOT be invoked
 - AND no `DecisionRequestedEvent` MUST be dispatched
 - @e2e exclude Mirrors the REST 403 cases of
-  `contract-approval-ownership-guard`; PHPUnit with mocked dispatcher
+  `contract-approval-ownership-guard`; PHPUnit McpContractToolsTest::testANonOwningCallerIsRefusedAndNothingIsRaised (forbidden, submitForApproval never called)
 
 #### Scenario: Review submission cannot bypass moderation
 - GIVEN any caller
@@ -118,7 +120,7 @@ NOT be exposed as MCP tools.
 - WHEN the provider dispatches it
 - THEN the tool MUST return a validation error naming the argument
 - AND no service method MUST have been called
-- @e2e exclude Validator-ladder assertion; PHPUnit
+- @e2e exclude Validator-ladder assertion; PHPUnit McpCuratedToolsTest::testABadArgumentReachesNoService (no service call on a bad argument)
 
 ### Requirement: Derived read tools MUST cover the 14 live catalogue schemas under their current English slugs
 `lib/Settings/register.d/mcp-full-action-surface.json` SHALL declare
@@ -150,8 +152,8 @@ MUST NOT be modified.
   schemas — in particular none of the retired Dutch slugs `moduleVersie`,
   `dienst`, `organisatie`, `contactpersoon`, `koppeling`, `gebruik`,
   `kwetsbaarheid`, `beoordeeling`)
-- @e2e exclude Config-merge assertion; PHPUnit on
-  `SettingsService::loadSettings()`
+- @e2e exclude Config-merge assertion; PHPUnit
+  McpFragmentTest::testTheMergeAddsNoSchema (register merged with and without the fragment holds the same schema keys)
 
 ### Requirement: Derived write verbs MUST exist on vulnerability and nowhere else
 The fragment SHALL additionally declare `create` and `update` (with

@@ -69,6 +69,7 @@ The organization-sync section SHALL let the admin configure the external organis
 
 
 #### Scenario: Configure and run organisation sync
+<!-- @e2e exclude covered by tests/vitest/organizationSynchronizationGolden.spec.js::'matches the recorded outcomes' (vitest) — the golden runs performManualSync with a 60-minute window selected and records the POST to /api/settings/sync with timeWindow 60, the success toast and the status reload for that window (and the refusal, HTTP error and network-down replies); mutation-checked (posting another window fails it) -->
 - WHEN the admin sets the sync window and triggers a sync
 - THEN the section MUST dispatch the sync and report its status
 

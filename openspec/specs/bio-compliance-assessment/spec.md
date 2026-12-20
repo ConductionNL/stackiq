@@ -22,7 +22,7 @@ source for `compliancy` records and the BIO coverage report.
 
 #### Scenario: Measure catalog entry is browsable
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); BioMaatregelen/BioMaatregelDetail are declarative manifest pages reusing the proven Standaarden/StandaardDetail index+detail pattern verbatim.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testMeasureCatalogueHasAnIndexAndADetailPage (phpunit) — the manifest declaration is asserted: BioMaatregelen/BioMaatregelDetail are declarative manifest pages reusing the proven Standaarden/StandaardDetail index+detail pattern verbatim.
 
 - **WHEN** a user opens the BIO measures catalog
 - **THEN** each entry shows its code, title, theme, BIO version, and applicable BBN level(s)
@@ -37,7 +37,7 @@ filters and the BIO coverage report.
 
 #### Scenario: Vendor sets the BBN level for an application
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); `bbnLevel` is a manifest-declared field on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleDetailShowsBbnDpiaAndVerwerkingsregisterFields (phpunit) — the manifest declaration is asserted: `bbnLevel` is a manifest-declared field on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
 
 - **WHEN** a vendor edits an application and selects a BBN level
 - **THEN** the module's `bbnLevel` is stored
@@ -56,7 +56,7 @@ fields SHALL be optional and independently settable; `dpiaDate` and
 
 #### Scenario: Vendor records a completed DPIA with document evidence
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); the four DPIA fields are manifest-declared on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleDetailShowsBbnDpiaAndVerwerkingsregisterFields (phpunit) — the manifest declaration is asserted: the four DPIA fields are manifest-declared on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
 
 - **WHEN** a vendor sets `dpiaStatus` to executed, fills in `dpiaDate`, `dpiaVolgendeBeoordeling`, and links a DPIA document via NC Files
 - **THEN** all four fields are stored on the module
@@ -64,7 +64,7 @@ fields SHALL be optional and independently settable; `dpiaDate` and
 
 #### Scenario: Application has a required but not yet executed DPIA
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); same manifest-declared field, no bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleDetailShowsBbnDpiaAndVerwerkingsregisterFields (phpunit) — the manifest declaration is asserted: same manifest-declared field, no bespoke Vue code.
 
 - **WHEN** a vendor sets `dpiaStatus` to required without filling in `dpiaDate`
 - **THEN** the application's detail view and catalog listing show the DPIA as required-but-not-executed
@@ -79,7 +79,7 @@ itself.
 
 #### Scenario: Vendor links the register van verwerkingen entry
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); `verwerkingsregisterRef` is a manifest-declared field on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleDetailShowsBbnDpiaAndVerwerkingsregisterFields (phpunit) — the manifest declaration is asserted: `verwerkingsregisterRef` is a manifest-declared field on the existing ModuleDetail data widget's `include` list, no bespoke Vue code.
 
 - **WHEN** a vendor sets `verwerkingsregisterRef` on an application
 - **THEN** the reference is stored on the module
@@ -94,14 +94,14 @@ a DPIA at BBN2 or higher" (i.e. `bbnLevel` in `[BBN2, BBN3]` AND
 
 #### Scenario: Buyer filters modules lacking DPIA at BBN2 or higher
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); the quick filter is a manifest-declared `config.quickFilters` entry on the Modules index page, verified against OpenRegister's MagicSearchHandler operator dialect by static code review (see docs/features/bio-compliance-assessment.md's filter-shape note), not bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleQuickFiltersCoverBbnLevelAndMissingDpia (phpunit) — the manifest declaration is asserted: the quick filter is a manifest-declared `config.quickFilters` entry on the Modules index page, verified against OpenRegister's MagicSearchHandler operator dialect by static code review (see docs/features/bio-compliance-assessment.md's filter-shape note), not bespoke Vue code.
 
 - **WHEN** a user applies the "without DPIA at BBN2+" filter to the catalog
 - **THEN** only modules with `bbnLevel` of BBN2 or BBN3 and a `dpiaStatus` other than executed are listed
 
 #### Scenario: Buyer filters modules by BBN level alone
 
-@e2e exclude No live Nextcloud instance available in this implementing session to drive Playwright without touching the shared dev environment (see docs/features/bio-compliance-assessment.md); same manifest-declared quick filter, no bespoke Vue code.
+@e2e exclude covered by tests/Unit/Settings/BioManifestDeclarationTest.php::testModuleQuickFiltersCoverBbnLevelAndMissingDpia (phpunit) — the manifest declaration is asserted: same manifest-declared quick filter, no bespoke Vue code.
 
 - **WHEN** a user filters the module catalog on a selected BBN level
 - **THEN** only modules with that `bbnLevel` are listed
@@ -159,11 +159,13 @@ stackiq SHALL ship the BIO 2.0 overheidsmaatregelen as reference data and import
 (Amended 30 Nov 2026 per the coordinator's decision of 2026-11-30T08:38Z in FINISH-ORDER.md DECISIONS, option a': the original text named a BBN level per shipped measure, which BIO2 no longer has.)
 
 #### Scenario: A fresh install
+<!-- @e2e exclude covered by tests/Unit/Settings/BioMeasuresFragmentTest.php::testEveryMeasureHasCodeNameThemeVersionAndSource (phpunit) — the shipped register seeds every BIO 2.0 measure with code, theme and source; the list page is the declarative manifest index over that seed -->
 - GIVEN a new instance with the catalogue register imported
 - WHEN an administrator opens BIO measures
 - THEN the BIO 2.0 measures are listed, each with its code, theme and source
 
 #### Scenario: An upgrade with hand-entered measures
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/SeedNaturalKeysTest.php::testASeedWhoseCodeIsHeldUnderAnotherSlugIsLeftOut (phpunit) — on upgrade a seed whose code is already held is left out of the import, so the hand-entered 5.17.03 stays the only one with its own text -->
 - GIVEN an administrator typed in measure 5.17.03 before
 - WHEN the app upgrades
 - THEN there is still one measure 5.17.03, with the administrator's text
@@ -173,16 +175,19 @@ stackiq SHALL ship the BIO 2.0 overheidsmaatregelen as reference data and import
 A compliance claim on a BIO measure or standard SHALL record a result, meets or does not meet. The compliance matrix and an application's compliance list SHALL show four states: verified (meets, with third-party evidence), claimed (meets, without), does not meet, and unknown (no claim). The summary SHALL count the cells that do not meet.
 
 #### Scenario: Recording a measure that is not met
+<!-- @e2e exclude covered by tests/vitest/complianceMatrixStates.spec.js 'shows verified, claimed, does not meet and unknown apart' and 'counts every state for the summary, does not meet included' (vitest) — the matrix cell state and the summary count are computed by utils/complianceMatrix.js -->
 - GIVEN an application without encryption at rest
 - WHEN its owner adds a claim on measure 10.1.1 with result "does not meet"
 - THEN the matrix cell shows Does not meet, and the summary counts it
 
 #### Scenario: Not assessed stays apart
+<!-- @e2e exclude covered by tests/vitest/complianceMatrixStates.spec.js 'shows verified, claimed, does not meet and unknown apart' (vitest) — a pair without a claim is CELL.NONE, never CELL.NOT_MET -->
 - GIVEN an application with no claim on 9.4.1
 - WHEN the matrix renders
 - THEN the cell shows Unknown, not Does not meet
 
 #### Scenario: Existing claims
+<!-- @e2e exclude covered by tests/Unit/Repair/DefaultComplianceResultToMeetsTest.php::testOnlyClaimsWithoutAResultAreDefaulted (phpunit) and tests/vitest/complianceMatrixStates.spec.js 'reads a claim without a result as meets, so existing claims keep their state' (vitest) — the upgrade step sets result meets and the matrix still shows verified or claimed -->
 - GIVEN claims made before this change
 - WHEN the app upgrades
 - THEN each has result "meets" and shows as verified or claimed as before

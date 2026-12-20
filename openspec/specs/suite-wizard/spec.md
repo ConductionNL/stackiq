@@ -44,6 +44,7 @@ On submit, the wizard MUST save a new `suite` object via the voorzieningen regis
 - AND the wizard MUST show a success result
 
 #### Scenario: A failed save keeps the wizard open with an error
+<!-- @e2e exclude covered by tests/vitest/suiteWizardSubmitAndPicker.spec.js::shows the error on the wizard, keeps it open and keeps the entered data (vitest) — a rejected save sets the wizard error, emits no created event and leaves the step data untouched; the test goes red when the error is not shown -->
 - GIVEN the wizard is on the `confirm` step and the user clicks Submit
 - WHEN the save request fails
 - THEN the wizard MUST show an error message on the current step rather than closing
@@ -53,6 +54,7 @@ On submit, the wizard MUST save a new `suite` object via the voorzieningen regis
 Any object-type registration the wizard or the Suites index page performs for `suite` or `module` MUST use the schema slug as both the registration key and the schema identifier against the voorzieningen register id, and MUST NOT depend on a `voorzieningen_config.<type>_schema` key being populated.
 
 #### Scenario: The applications picker loads modules without a populated module_schema config key
+<!-- @e2e exclude covered by tests/vitest/suiteWizardSubmitAndPicker.spec.js::registers module against the voorzieningen register id and fetches it without a module_schema key (vitest) — the picker registers module on the register id and fetches the collection with no module_schema setting; the test goes red on any other register id -->
 - GIVEN the settings configuration blob does not include a `module_schema` key
 - WHEN the wizard's applications step loads
 - THEN the module collection MUST still be fetched successfully by registering `module` against the voorzieningen register id directly

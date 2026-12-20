@@ -73,11 +73,25 @@ class MergeOrganisatieServiceTest extends TestCase {
 	private array $savedCalls = [];
 
 	/**
+	 * Ordered events of one run: 'save:<schema>:<uuid>', 'progress:<type>' and 'audit:<action>'.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $events = [];
+
+	/**
 	 * The audit context logged per action.
 	 *
 	 * @var array<string, array>
 	 */
 	private array $audits = [];
+
+	/**
+	 * Every call on the progress tracker, in order: 'progress:<type>', 'stats:<type>=<count>', 'complete'.
+	 *
+	 * @var list<string>
+	 */
+	private array $tracker = [];
 
 	/**
 	 * Reset captured saves between tests.
@@ -86,6 +100,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->savedCalls = [];
+		$this->events = [];
 		$this->audits = [];
 	}//end setUp()
 
@@ -507,6 +522,95 @@ class MergeOrganisatieServiceTest extends TestCase {
 	}//end testSourceOrganisationIsTombstonedAfterSuccessfulMerge()
 
 	/**
+	 * A finished execute leaves one summary audit entry: actor, source, target and the final counts.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md#execute-writes-a-summary-audit-entry
+	 */
+	public function testExecuteWritesASummaryAuditEntryWithActorAndCounts(): void {
+		$service = $this->makeService(
+			organisations: [
+				'org-a' => $this->entity(['id' => 'org-a', 'status' => 'Active', 'group' => 'group-a']),
+				'org-b' => $this->entity(['id' => 'org-b', 'status' => 'Active', 'group' => 'group-b']),
+			],
+			typedFixtures: $this->fullFixtureSet(),
+			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
+		);
+
+		$result = $service->execute(sourceUuid: 'org-a', targetUuid: 'org-b', actorUid: 'admin1');
+
+		$entries = $this->audits['OrganisationMerge audit: organisation-merge.execute.omschrijving'] ?? [];
+		$this->assertCount(1, $entries, 'one summary entry');
+		$this->assertSame('admin1', $entries[0]['actor']);
+		$this->assertSame('org-a', $entries[0]['sourceUuid']);
+		$this->assertSame('org-b', $entries[0]['targetUuid']);
+		$this->assertSame($result['counts'], $entries[0]['counts']);
+		$this->assertSame(2, $entries[0]['counts']['usage']);
+	}//end testExecuteWritesASummaryAuditEntryWithActorAndCounts()
+
+	/**
+	 * The tombstone is the last write, after every relation type has been repointed and reported.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md#the-tombstone-is-applied-only-after-every-relation-type-completes
+	 */
+	public function testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted(): void {
+		$service = $this->makeService(
+			organisations: [
+				'org-a' => $this->entity(['id' => 'org-a', 'status' => 'Active', 'group' => 'group-a']),
+				'org-b' => $this->entity(['id' => 'org-b', 'status' => 'Active', 'group' => 'group-b']),
+			],
+			typedFixtures: $this->fullFixtureSet(),
+			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
+		);
+
+		$service->execute(sourceUuid: 'org-a', targetUuid: 'org-b');
+
+		$tombstone = 'save:'.self::SCHEMA_IDS['organization'].':org-a';
+		$position = array_search($tombstone, $this->events, true);
+		$this->assertNotFalse($position, 'the source is tombstoned');
+		$this->assertSame($position, array_key_last($this->events), 'and nothing is written after it');
+		$this->assertContains('progress:contactPerson', array_slice($this->events, 0, (int)$position));
+		$this->assertContains('progress:compliancy', array_slice($this->events, 0, (int)$position));
+		$this->assertCount(1, array_keys($this->events, $tombstone, true), 'written once');
+	}//end testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted()
+
+	/**
+	 * While a merge runs, each relation type that finished is reported to the
+	 * progress operation with its count, and the operation completes only once,
+	 * after every type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md
+	 */
+	public function testEachFinishedRelationTypeIsReportedBeforeTheOperationCompletes(): void {
+		$service = $this->makeService(
+			organisations: [
+				'org-a' => $this->entity(['id' => 'org-a', 'status' => 'Active', 'group' => 'group-a']),
+				'org-b' => $this->entity(['id' => 'org-b', 'status' => 'Active', 'group' => 'group-b']),
+			],
+			typedFixtures: $this->fullFixtureSet(),
+			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
+		);
+
+		$result = $service->execute(sourceUuid: 'org-a', targetUuid: 'org-b');
+
+		$this->assertSame(['complete'], array_values(array_filter($this->tracker, static fn (string $call): bool => $call === 'complete')));
+		$this->assertSame('complete', $this->tracker[array_key_last($this->tracker)], 'the operation completes last');
+		$expected = [];
+		// Group membership moves with the organisation itself; it is no relation-type step.
+		foreach (array_diff_key($result['counts'], ['groupMembers' => true]) as $type => $count) {
+			$expected[] = 'progress:'.$type;
+			$expected[] = 'stats:'.$type.'='.$count;
+		}
+
+		$this->assertSame([...$expected, 'complete'], $this->tracker, 'one progress step and its count per relation type, then complete');
+	}//end testEachFinishedRelationTypeIsReportedBeforeTheOperationCompletes()
+
+	/**
 	 * A dry run leaves one audit entry: actor, source, target and the counts it reported, and no completion status.
 	 *
 	 * @return void
@@ -864,6 +968,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$data = ($object instanceof ObjectEntity) === true ? $object->getObject() : $object;
+				$this->events[] = 'save:'.$schema.':'.$uuid;
 				$this->savedCalls[] = [
 					'object' => $data,
 					'register' => $register,
@@ -928,6 +1033,28 @@ class MergeOrganisatieServiceTest extends TestCase {
 		$organisationService = $this->createMock(OrganisatieService::class);
 		$progressTracker = $this->createMock(ProgressTracker::class);
 		$progressTracker->method('startOperation')->willReturn('op-1');
+		$progressTracker->method('incrementProgress')->willReturnCallback(
+			function (string $currentItem = '', string $itemType = '') {
+				$this->events[]  = 'progress:'.$currentItem;
+				$this->tracker[] = 'progress:'.$currentItem;
+				return null;
+			}
+		);
+		$progressTracker->method('updateStatistics')->willReturnCallback(
+			function (array $statistics) {
+				foreach ($statistics as $type => $count) {
+					$this->tracker[] = 'stats:'.$type.'='.$count;
+				}
+
+				return null;
+			}
+		);
+		$progressTracker->method('completeOperation')->willReturnCallback(
+			function () {
+				$this->tracker[] = 'complete';
+				return null;
+			}
+		);
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('info')->willReturnCallback(
 			function (string $message, array $context = []) {

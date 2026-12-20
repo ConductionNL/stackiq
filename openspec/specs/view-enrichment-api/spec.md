@@ -23,18 +23,26 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - AND the request MUST include enrichment parameters based on active filter toggles
 
 #### Scenario: Direct OpenRegister calls are no longer used for views
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'no source file reads a view from the OpenRegister object endpoint' (vitest) — the test scans every source file for the OpenRegister view object URL and the store test asserts the stackiq endpoint is the one called -->
 - GIVEN the frontend codebase
 - WHEN searching for view data fetch calls
 - THEN no calls to `/openregister/api/objects/vng-gemma/view/{id}` MUST exist for rendering
 - AND all view rendering MUST go through the enrichment API
 
 #### Scenario: Enrichment API returns 404 for non-existent view
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAViewThatDoesNotExistAnswers404WithAnErrorMessage (phpunit) — the 404 and its message are the controller's answer to a service envelope with no view; the unit test asserts both and goes red when the status changes -->
+
 - GIVEN a view ID that does not exist in the system
 - WHEN `GET /stackiq/api/views/{invalidId}` is called
 - THEN the response MUST have status 404
 - AND the response body MUST contain an error message indicating the view was not found
 
 #### Scenario: Enrichment API handles server errors gracefully
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAFailingServiceAnswers500WithAMessageAndLogsTheError (phpunit) — an unavailable ObjectService cannot be induced from a browser session; the unit test throws from the service and asserts the 500, the message and the error log entry -->
+
 - GIVEN the ObjectService is temporarily unavailable
 - WHEN `GET /stackiq/api/views/{viewId}` is called
 - THEN the response MUST have status 503 or 500
@@ -57,11 +65,15 @@ The frontend filter toggle state MUST be translated to the correct backend query
 - AND the request MUST include `include_modules=true`
 
 #### Scenario: Product filter is enabled
+
+<!-- @e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the product toggle alone sends include_products' (vitest) — the store builds the request before it leaves the page; the test turns the Product toggle on and asserts include_products=true on the fetch, and goes red when the toggle no longer maps to the parameter -->
+
 - GIVEN the user enables the "Product" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_products=true`
 
 #### Scenario: No filters are enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'with every toggle off a fetch sends no enrichment parameter' (vitest) and tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit) - the request half is the store's query, the response half is the enricher returning the base view; both go red when a default flips.
 - GIVEN all filter toggles are disabled
 - WHEN the view is fetched
 - THEN the request MUST NOT include any enrichment parameters
@@ -77,6 +89,8 @@ The frontend filter toggle state MUST be translated to the correct backend query
 The enrichment API MUST return module overlay nodes in the same format as base GEMMA viewNodes so the frontend rendering pipeline requires no structural changes.
 
 #### Scenario: Enriched response contains module nodes
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testEveryModuleReferentiecomponentMatchAddsAModuleNodeInViewNodeFormat (phpunit) — the unit test expands a view with module mappings and asserts one node per match, every viewNode field, the parent viewNodeId and _isModuleExpansion -->
 - GIVEN a view is requested with `include_modules=true`
 - WHEN the active organization has modules linked to referentiecomponenten on this view
 - THEN the response `viewNodes` array MUST contain additional entries for each module-referentiecomponent match
@@ -85,6 +99,8 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each module node MUST have `_isModuleExpansion` set to `true`
 
 #### Scenario: No matching modules exist
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testModulesThatMatchNoReferentiecomponentLeaveOnlyTheBaseNodes (phpunit) — modules that match no referentiecomponent on the view leave the view exactly as it was, without an error -->
 - GIVEN a view is requested with `include_modules=true`
 - WHEN the active organization has no modules matching referentiecomponenten on this view
 - THEN the response MUST contain only the base viewNodes
@@ -139,18 +155,24 @@ The enrichment API MUST know which organization to enrich for, either from the a
 The frontend endpoint configuration MUST point to the stackiq enrichment API.
 
 #### Scenario: GEMMA VIEW endpoint is configured
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'one view is read from the stackiq views endpoint by its id' (vitest) — the app has no endpoint constants file; the store builds the two URLs, and the test asserts the list and one view resolve to /apps/stackiq/api/views and /apps/stackiq/api/views/{id} -->
 - GIVEN the frontend endpoints constants file
 - WHEN the GEMMA.VIEW endpoint is resolved
 - THEN it MUST resolve to `/stackiq/api/views/{id}`
 - AND the GEMMA.VIEWS endpoint MUST resolve to `/stackiq/api/views`
 
 #### Scenario: Old OpenRegister view endpoint is removed
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'no source file reads a view from the OpenRegister object endpoint' (vitest) — the test fails when any file under src/ names the OpenRegister view object URL -->
 - GIVEN the frontend endpoint constants
 - WHEN searching for view-related endpoint definitions
 - THEN no endpoint MUST reference `/openregister/api/objects/vng-gemma/view/`
 - AND all view-related fetches MUST use the stackiq enrichment API
 
 #### Scenario: Endpoint supports query string parameters
+
+<!-- @e2e exclude covered by tests/vitest/viewEndpoints.spec.js::'the filters ride along as query parameters, not in the path' (vitest) and tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testBooleanQueryParametersAcceptTrueOneAndYes (phpunit) — the first sends the filters as parameters, the second asserts the controller reads true, 1 and yes as on and anything else as off -->
 - GIVEN the enrichment API endpoint
 - WHEN the frontend appends filter parameters
 - THEN the URL MUST support query parameters like `?include_modules=true&include_gebruik=true&include_deelnames_gebruik=true`
@@ -253,6 +275,9 @@ The API MUST validate all input parameters and return clear error messages for i
 - AND the error message MUST indicate the organization UUID is invalid
 
 #### Scenario: Unknown query parameter is ignored
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnUnknownQueryParameterIsIgnored (phpunit) — the controller reads only the four known enrichment parameters; the unit test sends an unknown one next to include_modules and asserts the service receives only the known option -->
+
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&unknown_param=true`
 - WHEN the request is processed
 - THEN the `unknown_param` MUST be silently ignored
@@ -281,6 +306,9 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - AND `available_products_count` MUST be 0
 
 #### Scenario: Product filter is enabled but no product schema is configured
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerProductsEnrichmentTest.php::testUnconfiguredDienstSchemaAnswersEmptyProducts (phpunit) — an unconfigured dienst schema cannot be set up from a browser session on a seeded install; the test runs the real controller and view service with the schema unset and asserts the 200, empty products on every node and the logged warning -->
+
 - GIVEN the instance has no product-equivalent register/schema configured
 - WHEN the view is fetched with `include_products=true`
 - THEN the response MUST still succeed (200)

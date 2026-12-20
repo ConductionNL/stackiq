@@ -24,6 +24,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND each node id MUST be `<component node id>::usage::<usage id>`, so the ids differ per component
 
 #### Scenario: Module node without valid parent reference is skipped
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'follows the switches, and draws nothing without a component id or usages' (vitest) — a component node without an id yields no application node; the view's own nodes are not built by this function -->
 - GIVEN usage data for a component node without an id
 - WHEN the overlay nodes are built
 - THEN no application node MUST be drawn for it
@@ -75,6 +76,7 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 - AND every shared application node on the view MUST show the same badge
 
 #### Scenario: An application owned and shared on one component is drawn once
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'draws an application both owned and shared once, as owned' (vitest) — usageOverlayNodes builds the nodes the canvas draws; mutation-checked -->
 - GIVEN a component whose `usage` and `deelnamesGebruik` both name the module "Topdesk"
 - WHEN the view renders with both switches on
 - THEN "Topdesk" MUST be drawn once in that component, as an own application
@@ -109,6 +111,7 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 - AND no node MUST overlap another
 
 #### Scenario: More applications than fit end in a "+N more" row
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'ends with "+N more" when the usages do not fit the component' (vitest) — with room for 3 rows the first 2 applications are drawn and the third row reads +N more for the rest; the overlay only adds nodes, the component keeps its size -->
 - GIVEN reference component R1 with room for 3 rows and 10 applications
 - WHEN the overlay nodes are placed
 - THEN the first 2 applications MUST be drawn and the third row MUST read "+8 more"
@@ -155,6 +158,7 @@ Application nodes MUST meet WCAG AA.
 - AND pressing Enter or Space on it MUST open its usage, as a click does
 
 #### Scenario: Module nodes have accessible names
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'marks a shared node by class, badge and accessible name, not by colour' (vitest) — own node ariaLabel/label is the name, shared reads '<name>, shared by <partner>' -->
 - GIVEN an own application node for "Topdesk" and a shared one for "Zaaksysteem" from "Gemeente Utrecht"
 - WHEN a screen reader reaches them
 - THEN the own node's accessible name MUST be "Topdesk"

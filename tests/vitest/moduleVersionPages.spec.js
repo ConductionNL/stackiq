@@ -68,4 +68,18 @@ describe('module versions (REQ-MVR-001)', () => {
 		expect(page('ModuleversieDetail').type).toBe('detail')
 		expect(page('ModuleversieDetail').config._note).toContain('REQ-MVR-001')
 	})
+
+	it('opens a version on a detail page with its data, application and usages, compliance claims and release files', () => {
+		const config = page('ModuleversieDetail').config
+		const byId = Object.fromEntries(config.widgets.map((w) => [w.id, w]))
+		const placed = config.layout.map((l) => l.widgetId)
+
+		expect(byId['mv-data'].type).toBe('data')
+		expect(byId['mv-related'].type).toBe('related')
+		expect(byId['mv-compliance'].content.schema).toBe('compliancy')
+		expect(byId['mv-files'].integrationId).toBe('files')
+		for (const id of ['mv-data', 'mv-related', 'mv-compliance', 'mv-files']) {
+			expect(placed).toContain(id)
+		}
+	})
 })

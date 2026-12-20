@@ -270,3 +270,56 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	})
 	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 })
+
+// @e2e connection-diagram-and-export::an-architect-takes-the-links-to-a-spreadsheet
+test('the connection map downloads its links as a CSV with a header and one line per connection', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, `/modules/${ids.x}`)
+	await dismissSupportDialog(page)
+	const links = page.getByRole('list', { name: 'Connections on the map' })
+	await links.scrollIntoViewIfNeeded()
+	// The map lists both connections of X: the one it sends and the one it receives.
+	await expect(links.getByRole('listitem')).toHaveCount(2, { timeout: 30000 })
+	await expect(links.getByText('api', { exact: false }).first()).toBeVisible()
+	await expect(
+		links.getByText('file transfer', { exact: false }).first(),
+	).toBeVisible()
+
+	await page.getByRole('button', { name: 'Download' }).first().click()
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('menuitem', { name: 'Download links as CSV' }).click(),
+	])
+	expect(download.suggestedFilename()).toBe('connections.csv')
+	const path = await download.path()
+	const { readFileSync } = await import('node:fs')
+	const lines = readFileSync(path, 'utf8')
+		.split(/\r?\n/)
+		.filter((line) => line.trim() !== '')
+	// A header line and one line per connection.
+	expect(lines).toHaveLength(3)
+	expect(lines[0]).toMatch(/application/i)
+	expect(lines.slice(1).some((line) => line.includes('api'))).toBe(true)
+	expect(lines.slice(1).some((line) => line.includes('file transfer'))).toBe(true)
+})
+
+// @e2e connection-diagram-and-export::an-information-manager-draws-only-the-api-connections
+test('the diagram of the api-filtered list draws only the api connection', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, '/koppelingen?type=api')
+	await dismissSupportDialog(page)
+	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	await page
+		.getByRole('button', { name: /diagram/i })
+		.first()
+		.click()
+	const diagram = page.locator('.vue-flow').first()
+	await expect(diagram).toBeVisible({ timeout: 30000 })
+	// Both ends of the api connection are drawn, and only its edge: the file transfer is not.
+	await expect(diagram.locator('.vue-flow__node')).toHaveCount(2)
+	await expect(diagram.locator('.vue-flow__edge')).toHaveCount(1)
+	await expect(diagram.getByText(`${RUN_ID} application X`)).toBeVisible()
+	await expect(diagram.getByText(`${RUN_ID} application Y`)).toBeVisible()
+})

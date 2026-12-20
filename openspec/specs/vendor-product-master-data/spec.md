@@ -13,11 +13,15 @@ The declaration SHALL be schema metadata only — no controller or service chang
 
 #### Scenario: Vendor objects serialize with the semantic type
 
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testTheVendorSchemaAdvertisesItsSemanticTypeAndRole (phpunit) — the serialising is OpenRegister behaviour driven only by the schema declaration, which is all this app ships; the test asserts the jsonld type and the implemented role URIs and goes red when they change -->
+
 - **WHEN** an `organisatie` object is serialized by OpenRegister
 - **THEN** its `@type` is `https://schema.org/Organization`
 - **AND** the schema advertises `https://openregister.app/ns#Vendor` among its implemented capability URIs
 
 #### Scenario: The fleet vendor role resolves to stackiq when installed
+
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testTheVendorSchemaAdvertisesItsSemanticTypeAndRole and ::testTheProviderReferenceNamesTheVendorRoleAndStaysLocal (phpunit) — resolving another app's role reference is OpenRegister behaviour driven only by the `implements` declaration this app ships, which the first test asserts; the second asserts stackiq's own vendor references stay a local $ref, so stackiq works standalone with no consumer of the role -->
 
 - **WHEN** another app declares a property referencing `https://openregister.app/ns#Vendor` and stackiq is installed with `implements` advertising that role
 - **THEN** the reference is resolvable to stackiq's `organisatie` objects
@@ -34,10 +38,14 @@ its standalone resolution.
 
 #### Scenario: Product objects serialize as SoftwareApplication
 
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testProductSchemasSerialiseAsSoftwareApplication (phpunit) — the serialising is OpenRegister behaviour driven only by the schema declaration; the test asserts the jsonld type on module and suite -->
+
 - **WHEN** a `module` or `suite` object is serialized
 - **THEN** its `@type` is `https://schema.org/SoftwareApplication`
 
 #### Scenario: Vendor reference declares the role while resolving locally
+
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testTheProviderReferenceNamesTheVendorRoleAndStaysLocal (phpunit) — the test asserts referenceSemanticType and the local $ref on the supplier field of module, service and connection (the spec still says aanbieder, the field is now provider) -->
 
 - **WHEN** the `aanbieder` field of a `module`, `dienst`, or `koppeling` is inspected
 - **THEN** it declares `referenceSemanticType` = the canonical vendor role
@@ -56,12 +64,16 @@ dedup service, merge controller, or survivorship engine SHALL be introduced;
 
 #### Scenario: The same vendor from two peers becomes one duplicate candidate
 
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testVendorsWithTheSameContactLinkMatchAsDuplicates (phpunit) — the candidate list is OpenRegister behaviour driven by the x-openregister-dedup declaration; the test asserts the exact contact-link rule that makes two mirrors one vendor -->
+
 - **WHEN** federation imports mirrors of the same real vendor from two different peer catalogs
 - **THEN** OpenRegister's duplicate-candidate surface lists them as a merge candidate
 - **AND** a steward can resolve them to a single golden vendor through the OR merge surface
 - **AND** no stackiq-local code performed the reconciliation
 
 #### Scenario: Duplicate products by name and supplier are surfaced
+
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testModulesAreDedupedOnNameAndSupplier (phpunit) — surfacing candidates is OpenRegister behaviour driven by the x-openregister-dedup declaration; the test asserts the name and supplier match rules -->
 
 - **WHEN** two `module` records share a highly similar `naam` and the same `aanbieder`
 - **THEN** OpenRegister surfaces them as duplicate product candidates
@@ -76,6 +88,8 @@ link, type, and status; product quality SHALL reflect completeness of `naam`,
 OpenRegister, not by app code.
 
 #### Scenario: A vendor missing its contact link scores lower
+
+<!-- @e2e exclude covered by tests/Unit/Settings/MasterDataDeclarationTest.php::testTheVendorQualityScoreWeighsTheContactLinkMost (phpunit) — the score is materialised by OpenRegister from the x-openregister-quality declaration; the test asserts the contact link, type and status rules and that the contact link weighs most -->
 
 - **WHEN** an `organisatie` object has no `contactsUid` and another has a complete contact link, type, and status
 - **THEN** OpenRegister materialises a lower `qualityScore` on the incomplete vendor

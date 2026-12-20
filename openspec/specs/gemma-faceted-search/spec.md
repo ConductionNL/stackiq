@@ -74,12 +74,15 @@ Every OpenRegister `searchObjects()` (or equivalent aggregate) call issued by th
 
 #### Scenario: Facet aggregation query sets an explicit limit
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsQueriesCarryExplicitLimit (phpunit) — the limit is a parameter of the query the service sends to the object store, not something a page shows; the test captures every query and asserts a positive _limit, and goes red when it is omitted -->
+
 - GIVEN `FacetService` builds a query to aggregate `referentiecomponent` values across the `module` schema
 - WHEN the query array is constructed
 - THEN it MUST include an explicit `_limit` value
 - AND the value MUST NOT be silently omitted or left to default
 
 #### Scenario: A register too large for one bounded page pages instead of scanning unbounded
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testARegisterLargerThanOnePageIsCountedByPaging (phpunit) — the second page is requested with searchObjectsPaginated, the count spans both pages and searchObjects is never called; the test goes red when paging stops after the first page -->
 
 - GIVEN the `module` register has more objects than fit in one bounded facet aggregation page
 - WHEN facet counts are computed
@@ -91,6 +94,7 @@ Every OpenRegister `searchObjects()` (or equivalent aggregate) call issued by th
 Facet aggregation SHALL count only objects the requesting user is authorized to read. The facet endpoint MUST NOT expose the existence of, or count, objects a restricted user cannot see via the equivalent object list query.
 
 #### Scenario: Restricted user sees only their own scope reflected in counts
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testFacetCountsUseTheScopedQueryAndCountOnlyWhatItReturns (phpunit) — the counts come only from the objects the scoped query returns, so a value that only occurs on invisible modules never appears; the test goes red when the query opts out of RBAC -->
 
 - GIVEN a tenant-restricted user who can see 8 of the register's 40 modules
 - WHEN that user requests facet counts for the module listing
@@ -98,6 +102,7 @@ Facet aggregation SHALL count only objects the requesting user is authorized to 
 - AND no facet value that exists only among the other 32 (invisible) modules MUST appear
 
 #### Scenario: Facet aggregation uses the same authorization path as the object list
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testFacetCountsUseTheScopedQueryAndCountOnlyWhatItReturns (phpunit) — the facet query carries the organisation scope and no _rbac or _multitenancy opt-out, the same convention as the object list; the test goes red on an opt-out -->
 
 - GIVEN the module index page's own object list query is scoped by RBAC/organisation context
 - WHEN the facet aggregation query is built
@@ -178,6 +183,8 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 
 #### Scenario: Repeated identical facet request is served from cache
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsServesFromCacheOnHit (phpunit) — a cache hit is observable only as the object store not being queried; the test asserts the cached payload is returned flagged as cached with no query made, and goes red when the cache is not read -->
+
 - GIVEN a facet request was made 10 seconds ago with a given filter combination
 - AND no relevant module, dienst, or element data has changed
 - WHEN the same request is made again by the same user
@@ -193,6 +200,8 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 - AND the next facet request MUST recompute the aggregation
 
 #### Scenario: Cache key includes RBAC/tenant context
+
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testCacheKeyDiffersPerUser (phpunit) — the cache key is built inside the service; the test asserts two users get different keys for the same filters, and goes red when the user is left out of the key -->
 
 - GIVEN two users with different RBAC scopes request facets for the same filter combination
 - WHEN both requests are served
@@ -210,6 +219,7 @@ All facet dimension labels, facet value display strings sourced from the UI laye
 - THEN the dimension labels (e.g. "Referentiecomponent", "Standaard", "Applicatieservice", "Domein") and the "Save as view" action MUST render in Dutch
 
 #### Scenario: Translation keys are in English
+<!-- @e2e exclude covered by tests/vitest/facetPanelL10nKeys.spec.js (vitest) — the keys live in source and l10n files, not in a page; the test reads every t('stackiq', …) key of the facet panel and asserts it is present in l10n/nl.js with a Dutch value that differs from it and is not itself a Dutch value; it goes red when a panel key is written in Dutch -->
 
 - GIVEN the stackiq `l10n` translation files
 - WHEN the facet panel's translation keys are inspected

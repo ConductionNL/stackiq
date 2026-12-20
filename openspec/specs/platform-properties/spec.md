@@ -16,6 +16,9 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 - THEN the dashboard, the Applications page and an application's detail page load and an application can be created
 
 #### Scenario: The licence is declared
+
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheAppStoreLicenceIsTheShippedLicence (phpunit) — the licence is a property of the repository files; the test reads LICENSE and appinfo/info.xml and asserts both name EUPL-1.2 -->
+
 - GIVEN the repository at any release tag
 - WHEN `LICENSE` and `appinfo/info.xml` are read
 - THEN both name the EUPL-1.2
@@ -44,6 +47,9 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 - THEN buttons, links and active menu items use that colour
 
 #### Scenario: A hard-coded colour is added
+
+<!-- @e2e exclude covered by tests/vitest/stylelintThemeColours.spec.js::'fails on a hex colour outside a var() fallback' (vitest) — the scenario is about the lint run, not a page; the test lints a component with a bare hex colour through the repository's stylelint config and asserts one error on that line -->
+
 - GIVEN a component under `src/` with a hex colour outside a `var()` fallback
 - WHEN stylelint runs
 - THEN it fails on that line
@@ -53,16 +59,22 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 An administrator SHALL be able to choose, per outside system, the lifecycle state from which stackiq sends an application ("Pas versturen vanaf levenscyclusstatus" on board SkSettingsExchange). Applications in an earlier state SHALL stay in stackiq. Provider: OpenRegister flows (an `object.updated` trigger and a filter node on the lifecycle status) and integriq's source call; stackiq ships the outbound flow template and writes the chosen state into its filter.
 
 #### Scenario: An application in planning is not sent
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testByDefaultAPlannedApplicationIsNotSent and ::testTheStatesSentFollowTheLifecycle (phpunit) — a message reaching an outside service desk cannot be observed from a browser; stackiq's part is the filter on the outbound flow, and the tests assert it leaves out planned applications and go red when the default state changes -->
 - GIVEN the service desk exchange is set up with threshold "In gebruik"
 - WHEN a user saves an application in use with lifecycle state "Gepland"
 - THEN no message is sent to the service desk
 
 #### Scenario: The application reaches the threshold
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testByDefaultAPlannedApplicationIsNotSent and ::testTheStatesSentFollowTheLifecycle (phpunit) - sending once is OpenRegister's flow engine; stackiq's part is the outbound filter, and the tests assert the in-production state and every later state are in the filter, from the chosen threshold on -->
 - GIVEN the same exchange
 - WHEN the lifecycle state of that application changes to "In gebruik"
 - THEN the outbound flow sends the application to the service desk once
 
 #### Scenario: The threshold is changed
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testTheSetUpUsesTheChosenStateAndTheStatusReadsIt and ::testAChosenStateGoesIntoTheOutboundFilterOnly (phpunit) — the published flow's filter is stackiq's output to OpenRegister, not a page; the tests assert the chosen state lands in the outbound filter only and in the stored setting -->
 - GIVEN an administrator on the exchange settings
 - WHEN they choose "Concept" and save
 - THEN the filter of the published outbound flow uses "Concept" from the next change on
@@ -72,6 +84,7 @@ An administrator SHALL be able to choose, per outside system, the lifecycle stat
 The exchange settings SHALL show a Webhooks section that lists the webhooks on catalogue schemas with address, events and last delivery, and lets an administrator add, edit and remove one. A webhook SHALL fire on the chosen events (for example "Applicatie gewijzigd", "Contract gewijzigd", "Gebruik aangemaakt"). Provider: OpenRegister webhooks (delivery, retries, signing); stackiq lists and creates them for its own register and schemas only.
 
 #### Scenario: An administrator adds a webhook
+<!-- @e2e exclude covered by tests/vitest/catalogueWebhooks.spec.js 'shows an empty state with Add webhook, and adds one through OpenRegister' (vitest) — the form posts to OpenRegister's webhooks API filtered to the catalogue register and the module schema, then the list is read again and shows it; mutation-checked -->
 - GIVEN an administrator on the exchange settings
 - WHEN they add a webhook with an address and the event "Applicatie gewijzigd"
 - THEN the webhook is stored in OpenRegister for the module schema and appears in the list
@@ -82,6 +95,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 - THEN the address receives a message, and the list shows the status code and time of the last delivery
 
 #### Scenario: A webhook of another app stays out
+<!-- @e2e exclude covered by tests/vitest/catalogueWebhooks.spec.js "lists only the catalogue register's webhooks with address, events and last delivery" (vitest) — a webhook on another register and an unfiltered one are left out; mutation-checked -->
 - GIVEN OpenRegister holds a webhook on another app's register
 - WHEN the Webhooks section loads
 - THEN that webhook is not listed
@@ -96,6 +110,9 @@ Each catalogue detail page SHALL have a History tab that shows who changed the r
 - THEN the change is listed with the colleague's name, the changed fields and the time
 
 #### Scenario: Every detail page has the tab
+
+<!-- @e2e exclude covered by tests/vitest/manifestHistoryTabs.spec.js::'%s has a tab drawn by the audit widget' (vitest) — the scenario reads the merged manifest; the test builds it from src/manifest.json and src/manifest.d and asserts one audit-widget tab on every detail page -->
+
 - GIVEN the merged manifest
 - WHEN its detail pages are read
 - THEN each one declares a History tab with an audit widget

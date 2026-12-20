@@ -36,6 +36,9 @@ class EnvironmentReportControllerTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $environment = [];
 
+	/** Whether saving the environment fails with an unexpected error. */
+	private bool $saveFails = false;
+
 	private function appConfig(): IAppConfig {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (string $a, string $k, string $d = ''): string => (string) ($this->config[$k] ?? $d));
@@ -64,6 +67,10 @@ class EnvironmentReportControllerTest extends TestCase {
 			return $entity;
 		});
 		$objects->method('saveObject')->willReturnCallback(function (array $object) {
+			if ($this->saveFails === true) {
+				throw new \Error('database gone');
+			}
+
 			$this->saved[] = $object;
 			return $this->createMock(ObjectEntityInterface::class);
 		});
@@ -182,6 +189,16 @@ class EnvironmentReportControllerTest extends TestCase {
 		$this->assertSame(409, $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
 		$this->assertSame([], $this->saved);
 	}//end testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport()
+
+	public function testAReportThatCannotBeStoredAnswersAServerErrorWithoutItsCause(): void {
+		$token           = $this->issue();
+		$this->saveFails = true;
+
+		$response = $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report();
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'The report could not be stored'], $response->getData());
+	}//end testAReportThatCannotBeStoredAnswersAServerErrorWithoutItsCause()
 
 	public function testOnlyStaffIssueATokenAndNotForAPlatformEnvironment(): void {
 		$this->environment = ['kind' => 'self-hosted'];

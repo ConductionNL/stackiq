@@ -20,6 +20,8 @@ Stackiq SHALL change an application into a service, or a service into an applica
 
 #### Scenario: A change that would break usages is refused
 
+<!-- @e2e exclude covered by tests/Unit/Service/EntryTypeServiceTest.php::testAnApplicationWithAUsageIsRefusedAndNothingMoves, tests/Unit/Controller/EntryTypeControllerTest.php::testABlockedChangeAnswers409WithTheBlockers and tests/vitest/changeEntryType.spec.js::'names the blockers and keeps Confirm disabled' (phpunit, vitest) — the service lists the usage as a blocker and moves nothing, the controller answers 409 with the blockers, and the dialog keeps Confirm disabled -->
+
 - **GIVEN** an application with one usage by a municipality
 - **WHEN** a functional administrator asks to change it into a service
 - **THEN** the dialog lists the usage as a blocker and Confirm stays disabled

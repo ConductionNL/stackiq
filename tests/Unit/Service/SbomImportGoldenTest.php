@@ -75,6 +75,7 @@ class SbomImportGoldenTest extends TestCase {
 			'cyclonedx empty'               => ['cyclonedx-empty-components.json', 'cyclonedx-json', []],
 			'spdx 2.3'                      => ['spdx-2.3-valid.json', 'spdx-json', []],
 			'unsupported'                   => ['cyclonedx-invalid-format.json', 'cyclonedx-json', []],
+			'unsupported spdx version'      => ['spdx-3.0-unsupported.json', 'spdx-json', []],
 			'module version missing'        => ['cyclonedx-1.5-valid.json', 'cyclonedx-json', ['missing' => true]],
 			'large set, progress tracked'   => ['(generated:60)', 'cyclonedx-json', []],
 			'threshold set, not tracked'    => ['(generated:50)', 'cyclonedx-json', []],

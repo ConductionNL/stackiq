@@ -283,6 +283,7 @@ describe('catalogue webhooks', () => {
 		).toBeDefined()
 		await wrapper.find('[data-event="module"]').setValue(true)
 		await wrapper.find('[data-event="catalogContract"]').setValue(true)
+		answer([OURS])
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
@@ -295,6 +296,11 @@ describe('catalogue webhooks', () => {
 			}),
 		)
 		expect(wrapper.find('form').exists()).toBe(false)
+		// The list is read again from OpenRegister, so the new webhook appears in it.
+		expect(wrapper.findAll('tr.webhook-item')).toHaveLength(1)
+		expect(wrapper.find('[data-testid="webhook-1"] .webhook-url').text()).toBe(
+			'https://cmdb.example.nl/hook',
+		)
 	})
 
 	it('edits and removes a webhook from its actions', async () => {

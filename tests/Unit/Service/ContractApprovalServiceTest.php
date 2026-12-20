@@ -133,6 +133,7 @@ class ContractApprovalServiceTest extends TestCase {
 		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');
 
 		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('delegation is not available');
 		$this->makeService()->submitForApproval('contract-uuid', false);
 	}//end testSubmitFailsClosedWhenDelegationNotConfigured()
 
