@@ -71,6 +71,7 @@ The frontend filter toggle state MUST be translated to the correct backend query
 - THEN the request MUST include `include_products=true`
 
 #### Scenario: No filters are enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'with every toggle off a fetch sends no enrichment parameter' (vitest) and tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit) - the request half is the store's query, the response half is the enricher returning the base view; both go red when a default flips.
 - GIVEN all filter toggles are disabled
 - WHEN the view is fetched
 - THEN the request MUST NOT include any enrichment parameters

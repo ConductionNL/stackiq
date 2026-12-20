@@ -39,6 +39,7 @@ The manifest MUST set:
   silently fall back to bundled on non-200
 
 #### Scenario: Manifest validation fails build
+@e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'the validator script exits non-zero for a manifest with a page that has no type' (vitest) - a build-time check; the test runs the validator on a manifest whose first page lost its type and asserts a non-zero exit.
 
 - GIVEN a developer commits `src/manifest.json` with a missing
   `pages[].type` field
@@ -167,6 +168,7 @@ object's `sourceLanguage` metadata. The badge MUST use the
 canonical nc-vue badge style.
 
 #### Scenario: Badge on translated row
+@e2e exclude covered by tests/vitest/utils-translationBadge.spec.js::'returns a descriptor with source language details for a translated object' and ::'produces a fallback label without a translate function' (vitest) - whether and how the badge reads is a pure function of the object and the served language; the tests assert the descriptor for nl served as en and the label (translated from Dutch).
 
 - GIVEN an application with `sourceLanguage: "nl"` and English
   translation

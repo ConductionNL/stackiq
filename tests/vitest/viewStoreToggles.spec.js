@@ -83,6 +83,16 @@ describe('view store toggles', () => {
 		})
 	})
 
+	// @spec openspec/specs/view-enrichment-api/spec.md#no-filters-are-enabled
+	it('with every toggle off a fetch sends no enrichment parameter', async () => {
+		const store = useViewStore()
+		await store.fetchView('v1')
+		const params = get.mock.calls[0][1]?.params ?? {}
+		expect(
+			Object.keys(params).filter((key) => key.startsWith('include_')),
+		).toEqual([])
+	})
+
 	// @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled
 	it('the product toggle alone sends include_products', async () => {
 		const store = useViewStore()

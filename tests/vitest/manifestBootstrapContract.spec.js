@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -44,6 +45,32 @@ describe('manifest bootstrap contract', () => {
 		)
 		expect(run.status, run.stderr).toBe(0)
 		expect(run.stdout).toContain('Ajv validation: PASS (0 errors)')
+	})
+
+	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#manifest-validation-fails-build
+	it('the validator script exits non-zero for a manifest with a page that has no type', () => {
+		const manifest = JSON.parse(
+			fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'),
+		)
+		delete manifest.pages[0].type
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stackiq-manifest-'))
+		const file = path.join(dir, 'manifest.json')
+		fs.writeFileSync(file, JSON.stringify(manifest))
+		try {
+			const run = spawnSync(
+				process.execPath,
+				[path.join(root, 'tests/validate-manifest.js')],
+				{
+					cwd: root,
+					encoding: 'utf8',
+					env: { ...process.env, APP_MANIFEST_PATH: file },
+				},
+			)
+			expect(run.status).not.toBe(0)
+			expect(run.stdout + run.stderr).not.toContain('PASS (0 errors)')
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true })
+		}
 	})
 
 	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#defaultpagetypes-is-shallow-cloned-at-bootstrap

@@ -30,7 +30,9 @@ const path = require('path')
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 
-const MANIFEST_PATH = path.join(REPO_ROOT, 'src', 'manifest.json')
+// APP_MANIFEST_PATH points the check at another manifest (the test of a failing one).
+const MANIFEST_PATH =
+	process.env.APP_MANIFEST_PATH || path.join(REPO_ROOT, 'src', 'manifest.json')
 
 const SCHEMA_CANDIDATES = [
 	process.env.APP_MANIFEST_SCHEMA,

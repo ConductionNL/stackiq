@@ -51,6 +51,7 @@ Stackiq SHALL offer a GEMMA plate page at `/gemma-plaat` (page `GemmaPlate`, boa
 - **AND** the second component, a gap, SHALL no longer show
 
 #### Scenario: The page explains an instance without GEMMA
+@e2e exclude tests/vitest/gemmaPlateRender.spec.js mounts the plate with no components and asserts the No GEMMA model empty state with the description Import the GEMMA model to see coverage.
 
 - **GIVEN** an instance with no reference component elements
 - **WHEN** a municipal information manager opens the GEMMA plate and picks an organisation

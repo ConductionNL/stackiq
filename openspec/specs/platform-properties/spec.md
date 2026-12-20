@@ -66,6 +66,8 @@ An administrator SHALL be able to choose, per outside system, the lifecycle stat
 - THEN no message is sent to the service desk
 
 #### Scenario: The application reaches the threshold
+
+<!-- @e2e exclude covered by tests/Unit/Service/ItsmExchangeLifecycleThresholdTest.php::testByDefaultAPlannedApplicationIsNotSent and ::testTheStatesSentFollowTheLifecycle (phpunit) - sending once is OpenRegister's flow engine; stackiq's part is the outbound filter, and the tests assert the in-production state and every later state are in the filter, from the chosen threshold on -->
 - GIVEN the same exchange
 - WHEN the lifecycle state of that application changes to "In gebruik"
 - THEN the outbound flow sends the application to the service desk once
