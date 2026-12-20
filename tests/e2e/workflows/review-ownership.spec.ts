@@ -101,6 +101,14 @@ test.describe('review ownership', () => {
 		return (await (await admin.get(path)).json()).longDescription
 	}
 
+	// @e2e openspec/specs/catalog-ratings/spec.md#scenario-the-author-edits-their-own-review
+	test('the author edits their own review', async () => {
+		const text = `Edited by the author ${RUN_ID}`
+		const res = await author.patch(path, { data: { longDescription: text } })
+		expect(res.status(), await res.text()).toBe(200)
+		expect(await longDescription()).toBe(text)
+	})
+
 	// @e2e openspec/specs/catalog-ratings/spec.md#scenario-a-non-author-non-admin-user-cannot-edit-another-users-review
 	test('a colleague cannot edit the review', async () => {
 		const before = await longDescription()

@@ -68,6 +68,62 @@ test.afterAll(async () => {
 	await ctx.dispose()
 })
 
+// @e2e open-data-publishing::a-reader-without-rights
+test('a reader without publication rights is offered neither Publish nor Withdraw', async ({
+	browser,
+}) => {
+	// A plain catalogue user: may read the published entry, may not change it.
+	const userId = `reader-${RUN_ID}`.slice(0, 60)
+	const password = `Reader-${RUN_ID}-Pw!9`
+	const created = await ctx.post('/ocs/v2.php/cloud/users?format=json', {
+		form: { userid: userId, password, 'groups[]': 'software-catalog-users' },
+	})
+	expect(created.ok(), await created.text()).toBe(true)
+	const context = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
+	try {
+		const page = await context.newPage()
+		await page.goto('/index.php/login')
+		await page.fill('#user', userId)
+		await page.fill('#password', password)
+		await page.click('button[type=submit]')
+		await page.waitForURL((url) => !url.pathname.includes('/login'), {
+			timeout: 30_000,
+		})
+
+		await page.goto(`${APP_BASE}/modules/${id}`)
+		await dismissSupportDialog(page)
+		await dismissWalkthrough(page)
+		// The page has loaded the entry: its state badge is there.
+		await expect(page.getByTestId('publication-badge').first()).toHaveText(
+			'Published',
+			{ timeout: 30_000 },
+		)
+		await expect(
+			page.getByRole('heading', { name: new RegExp(RUN_ID) }).first(),
+		).toBeVisible()
+
+		for (const name of ['Publish', 'Withdraw']) {
+			await expect(
+				page.getByRole('button', { name, exact: true }),
+				`${name} is not offered inline`,
+			).toHaveCount(0)
+		}
+		const menu = page.getByRole('button', { name: 'Publication' })
+		if ((await menu.count()) > 0) {
+			await menu.first().click()
+			await expect(
+				page.getByRole('menuitem', { name: /^(Publish|Withdraw)/ }),
+			).toHaveCount(0)
+		}
+	} finally {
+		await context.close()
+		await ctx.delete(`/ocs/v2.php/cloud/users/${userId}?format=json`)
+	}
+})
+
 // @e2e open-data-publishing::withdrawing-a-published-application
 test('Withdraw on the page takes a published application off the public catalogue', async ({
 	page,
