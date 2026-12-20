@@ -8,12 +8,16 @@ TBD - created by archiving change vendor-visibility-rbac. Update Purpose after a
 Any code path that queries OpenRegister with `_rbac: false` and/or `_multitenancy: false` for a `gebruik`, `koppeling`, or `contract` object MUST first resolve the caller's role and the caller's organisation's relationship to the target object(s), and MUST return the deny result (the standard empty-result envelope) without issuing the bypass query when that resolution fails. A custom-scope veto evaluated after a default-open grant path has already executed MUST NOT exist anywhere in this surface.
 
 #### Scenario: Deny check short-circuits before the bypass query is built
+
+<!-- @e2e exclude covered by tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidDeniesNonOwner (phpunit) — whether a query is issued with _rbac false is invisible from a browser; the test denies a non-owner and asserts the single ownership find() runs and searchObjectsPaginated() is never called -->
 - GIVEN a caller whose role/relationship resolution fails the visibility matrix for a given gebruik object
 - WHEN the controller processes the request
 - THEN the deny branch MUST return before `ObjectService::searchObjectsPaginated` (or `searchObjects`/`find`) is invoked with `_rbac: false`
 - AND no cross-organisation query MUST be issued to OpenRegister as a result of this request
 
 #### Scenario: Exception during resolution fails closed, not open
+
+<!-- @e2e exclude covered by tests/Unit/Service/AangebodenGebruikServiceTest.php::testAFailingOrganisationResolutionFailsClosed (phpunit) — an unavailable OrganisationService cannot be induced from a browser session; this test and testAFailingOwnershipLookupFailsClosed throw from the organisation resolution and from the ownership lookup and assert the empty envelope with no search issued; the gebruik reads are covered by testGetGebruiksWhereAfnemerWithNoCurrentOrgNeverSearches, and contract reads have no app-side resolution (OpenRegister schema RBAC, ContractRbacTest) -->
 - GIVEN role/relationship resolution throws an exception (e.g. OpenRegister's `OrganisationService` is unavailable)
 - WHEN a gebruik, koppeling, or contract read is requested
 - THEN the response MUST be the standard empty-result envelope or a 5xx error
