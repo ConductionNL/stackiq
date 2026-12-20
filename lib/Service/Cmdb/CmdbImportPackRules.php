@@ -188,13 +188,14 @@ class CmdbImportPackRules {
 			'system' => $this->fieldsWithReason(target: $target, reason: 'system'),
 		];
 		$allowed = array_values(array_diff($this->targetFields(target: $target), ...array_values($refused)));
+		$fields  = ['target' => $target, 'allowed' => $allowed, 'refused' => $refused];
 
 		return array_values(
 			array_unique(
 				array_merge(
-					$this->requiredViolations(target: $target, pack: $pack, keyColumn: (string)($profile['keyColumn'] ?? 'APPID'), profile: $profile),
-					$this->mappingViolations(target: $target, pack: $pack, allowed: $allowed, refused: $refused),
-					$this->defaultViolations(target: $target, pack: $pack, allowed: $allowed, refused: $refused)
+					$this->requiredViolations(target: $target, pack: $pack, profile: $profile),
+					$this->mappingViolations(pack: $pack, fields: $fields),
+					$this->defaultViolations(pack: $pack, fields: $fields)
 				)
 			)
 		);
@@ -227,15 +228,15 @@ class CmdbImportPackRules {
 	 *
 	 * @param string $target The target.
 	 * @param array<string, mixed> $pack The pack.
-	 * @param string $keyColumn The match key column.
-	 * @param array<string, mixed> $profile The decoded import profile.
+	 * @param array<string, mixed> $profile The decoded import profile (its keyColumn is the match key column).
 	 *
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-1
 	 */
-	private function requiredViolations(string $target, array $pack, string $keyColumn, array $profile): array {
+	private function requiredViolations(string $target, array $pack, array $profile): array {
+		$keyColumn  = (string)($profile['keyColumn'] ?? 'APPID');
 		$violations = [];
 		foreach ($this->requiredFields(target: $target, profile: $profile) as $field) {
 			if ($this->hasRequiredMapping(pack: $pack, field: $field, keyColumn: $keyColumn) === true) {
@@ -281,16 +282,18 @@ class CmdbImportPackRules {
 	/**
 	 * The mapped targets a pack may not write.
 	 *
-	 * @param string $target The target.
 	 * @param array<string, mixed> $pack The pack.
-	 * @param array<int, string> $allowed The fields it may write.
-	 * @param array<string, array<int, string>> $refused The refused fields, per reason.
+	 * @param array{target: string, allowed: array<int, string>, refused: array<string, array<int, string>>} $fields The target,
+	 *        the fields it may write and the refused fields, per reason.
 	 *
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function mappingViolations(string $target, array $pack, array $allowed, array $refused): array {
+	private function mappingViolations(array $pack, array $fields): array {
+		$target  = $fields['target'];
+		$allowed = $fields['allowed'];
+		$refused = $fields['refused'];
 		$violations = [];
 		foreach (($pack['fieldMappings'] ?? []) as $mapping) {
 			$field = (string)($mapping['target'] ?? '');
@@ -305,16 +308,18 @@ class CmdbImportPackRules {
 	/**
 	 * The defaults a pack may not set, and the pinned defaults it changed.
 	 *
-	 * @param string $target The target.
 	 * @param array<string, mixed> $pack The pack.
-	 * @param array<int, string> $allowed The fields it may write.
-	 * @param array<string, array<int, string>> $refused The refused fields, per reason.
+	 * @param array{target: string, allowed: array<int, string>, refused: array<string, array<int, string>>} $fields The target,
+	 *        the fields it may write and the refused fields, per reason.
 	 *
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function defaultViolations(string $target, array $pack, array $allowed, array $refused): array {
+	private function defaultViolations(array $pack, array $fields): array {
+		$target  = $fields['target'];
+		$allowed = $fields['allowed'];
+		$refused = $fields['refused'];
 		$defaults = $pack['defaults'] ?? [];
 		if (is_array($defaults) === false) {
 			$defaults = [];

@@ -42,21 +42,48 @@ class EnvironmentChangeDiff {
 		foreach ($after as $appId => $app) {
 			if (array_key_exists($appId, $before) === false) {
 				$label    = $app['name'].' '.$app['version'].' installed';
-				$events[] = $this->event(type: 'app-installed', label: $label, occurredAt: $occurredAt, appId: $appId, from: null, to: $app['version']);
+				$events[] = $this->event(
+					fields: [
+						'type'        => 'app-installed',
+						'label'       => $label,
+						'occurredAt'  => $occurredAt,
+						'appId'       => $appId,
+						'fromVersion' => null,
+						'toVersion'   => $app['version'],
+					]
+				);
 				continue;
 			}
 
 			if ($before[$appId]['version'] !== $app['version']) {
 				$from     = $before[$appId]['version'];
 				$label    = $app['name'].' updated from '.$from.' to '.$app['version'];
-				$events[] = $this->event(type: 'app-updated', label: $label, occurredAt: $occurredAt, appId: $appId, from: $from, to: $app['version']);
+				$events[] = $this->event(
+					fields: [
+						'type'        => 'app-updated',
+						'label'       => $label,
+						'occurredAt'  => $occurredAt,
+						'appId'       => $appId,
+						'fromVersion' => $from,
+						'toVersion'   => $app['version'],
+					]
+				);
 			}
 		}
 
 		foreach ($before as $appId => $app) {
 			if (array_key_exists($appId, $after) === false) {
 				$label    = $app['name'].' removed';
-				$events[] = $this->event(type: 'app-removed', label: $label, occurredAt: $occurredAt, appId: $appId, from: $app['version'], to: null);
+				$events[] = $this->event(
+					fields: [
+						'type'        => 'app-removed',
+						'label'       => $label,
+						'occurredAt'  => $occurredAt,
+						'appId'       => $appId,
+						'fromVersion' => $app['version'],
+						'toVersion'   => null,
+					]
+				);
 			}
 		}
 
@@ -64,7 +91,16 @@ class EnvironmentChangeDiff {
 		$toVersion   = $this->text(value: ($new['nextcloudVersion'] ?? null));
 		if ($fromVersion !== null && $toVersion !== null && $fromVersion !== $toVersion) {
 			$label    = 'Nextcloud updated from '.$fromVersion.' to '.$toVersion;
-			$events[] = $this->event(type: 'nextcloud-updated', label: $label, occurredAt: $occurredAt, appId: null, from: $fromVersion, to: $toVersion);
+			$events[] = $this->event(
+				fields: [
+					'type'        => 'nextcloud-updated',
+					'label'       => $label,
+					'occurredAt'  => $occurredAt,
+					'appId'       => null,
+					'fromVersion' => $fromVersion,
+					'toVersion'   => $toVersion,
+				]
+			);
 		}
 
 		return $events;
@@ -123,28 +159,17 @@ class EnvironmentChangeDiff {
 	}//end text()
 
 	/**
-	 * One event payload.
+	 * One event payload: the given fields with the change tone, nulls left out.
 	 *
-	 * @param string      $type       The event type.
-	 * @param string      $label      The change in words.
-	 * @param string      $occurredAt When it happened.
-	 * @param string|null $appId      The app, for app events.
-	 * @param string|null $from       The version before.
-	 * @param string|null $to         The version after.
+	 * @param array<string, string|null> $fields The type, label, occurredAt, appId, fromVersion and toVersion.
 	 *
 	 * @return array<string, mixed> The payload.
 	 */
-	private function event(string $type, string $label, string $occurredAt, ?string $appId, ?string $from, ?string $to): array {
+	private function event(array $fields): array {
+		$payload = array_slice($fields, 0, 3, true) + ['tone' => 'change'] + $fields;
+
 		return array_filter(
-			[
-				'type'        => $type,
-				'label'       => $label,
-				'occurredAt'  => $occurredAt,
-				'tone'        => 'change',
-				'appId'       => $appId,
-				'fromVersion' => $from,
-				'toVersion'   => $to,
-			],
+			$payload,
 			static fn ($value): bool => $value !== null
 		);
 	}//end event()

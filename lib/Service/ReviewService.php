@@ -140,8 +140,9 @@ class ReviewService implements ReviewServiceInterface {
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-the-submitting-users-identity-must-be-bound-server-side-and-must-not-be-accepted-from-client-input
 	 */
 	public function submit(array $payload, string $subjectType, string $subjectId): array {
-		$user = $this->userSession->getUser();
-		$reason = $this->guardSubmission(user: $user, subjectType: $subjectType, subjectId: $subjectId, payload: $payload);
+		$user       = $this->userSession->getUser();
+		$submission = ['payload' => $payload, 'subjectType' => $subjectType, 'subjectId' => $subjectId];
+		$reason     = $this->guardSubmission(user: $user, submission: $submission);
 		if ($reason !== null) {
 			return ['ok' => false, 'reason' => $reason, 'uuid' => null, 'status' => null];
 		}
@@ -157,7 +158,7 @@ class ReviewService implements ReviewServiceInterface {
 		}
 
 		// $user is guaranteed non-null past guardSubmission()'s "not authenticated" check.
-		$clean = $this->buildSubmissionObject(payload: $payload, user: $user, subjectType: $subjectType, subjectId: $subjectId);
+		$clean = $this->buildSubmissionObject(submission: $submission, user: $user);
 
 		try {
 			$entity = $objectService->saveObject(
@@ -184,43 +185,41 @@ class ReviewService implements ReviewServiceInterface {
 	 * the cyclomatic-complexity budget.
 	 *
 	 * @param IUser|null $user The authenticated user, or null.
-	 * @param string $subjectType 'module' or 'catalogService'.
-	 * @param string $subjectId The uuid of the module/dienst.
-	 * @param array<string,mixed> $payload The raw review payload.
+	 * @param array{payload: array<string,mixed>, subjectType: string, subjectId: string} $submission The raw review payload,
+	 *        the subject type ('module' or 'catalogService') and the uuid of the module/dienst.
 	 *
 	 * @return string|null The rejection reason, or null when the submission may proceed.
 	 */
-	private function guardSubmission(?IUser $user, string $subjectType, string $subjectId, array $payload): ?string {
+	private function guardSubmission(?IUser $user, array $submission): ?string {
 		if ($user === null) {
 			return 'not authenticated';
 		}
 
-		if (in_array($subjectType, self::SUBJECT_TYPES, true) === false) {
+		if (in_array($submission['subjectType'], self::SUBJECT_TYPES, true) === false) {
 			return 'invalid subject type';
 		}
 
-		if (trim($subjectId) === '') {
+		if (trim($submission['subjectId']) === '') {
 			return 'subject id is required';
 		}
 
-		return $this->validate(payload: $payload);
+		return $this->validate(payload: $submission['payload']);
 	}//end guardSubmission()
 
 	/**
 	 * Build the object to persist: sanitised payload + server-derived
 	 * author, forced pending status, and the subject binding.
 	 *
-	 * @param array<string,mixed> $payload The raw review payload.
+	 * @param array{payload: array<string,mixed>, subjectType: string, subjectId: string} $submission The raw review payload,
+	 *        the subject type ('module' or 'catalogService') and the uuid of the module/dienst.
 	 * @param IUser $user The authenticated user.
-	 * @param string $subjectType 'module' or 'catalogService'.
-	 * @param string $subjectId The uuid of the module/dienst.
 	 *
 	 * @return array<string,mixed> The object ready for ObjectService::saveObject().
 	 *
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-the-submitting-users-identity-must-be-bound-server-side-and-must-not-be-accepted-from-client-input
 	 */
-	private function buildSubmissionObject(array $payload, IUser $user, string $subjectType, string $subjectId): array {
-		$clean = $this->sanitise(payload: $payload);
+	private function buildSubmissionObject(array $submission, IUser $user): array {
+		$clean = $this->sanitise(payload: $submission['payload']);
 
 		// Author identity is ALWAYS re-derived from the session — a
 		// client-supplied `auteur` was already stripped above and is never
@@ -235,11 +234,11 @@ class ReviewService implements ReviewServiceInterface {
 		$clean['status'] = self::STATUS_PENDING;
 
 		$relationField = 'diensten';
-		if ($subjectType === 'module') {
+		if ($submission['subjectType'] === 'module') {
 			$relationField = 'modules';
 		}
 
-		$clean[$relationField] = [$subjectId];
+		$clean[$relationField] = [$submission['subjectId']];
 
 		return $clean;
 	}//end buildSubmissionObject()
