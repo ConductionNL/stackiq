@@ -336,6 +336,12 @@ class PortalContributionProviderTest extends TestCase {
 			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' has no label');
 		}
 
+		// The list shows every projected field: each one needs the client's word.
+		foreach ($environment['fields'] as $field) {
+			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' is projected without a label');
+		}
+
+		$this->assertSame(expected: 'Ook bereikbaar op', actual: $environment['fieldConfigs']['otherHosts']['label']);
 		$this->assertSame(expected: 'Adres', actual: $environment['fieldConfigs']['host']['label']);
 		$this->assertSame(expected: 'Actief', actual: $environment['fieldConfigs']['status']['valueLabels']['active']);
 		$this->assertSame(expected: 'Eigen omgeving', actual: $environment['fieldConfigs']['kind']['valueLabels']['instance']);
