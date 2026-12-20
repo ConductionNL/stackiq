@@ -47,6 +47,7 @@ A usage SHALL carry a business owner and a technical owner, each picked from the
 - **THEN** the owner contact persons do not open for the supplier
 
 #### Scenario: The usage list names an owner only for who can read the contact
+<!-- @e2e exclude covered by tests/Unit/Controller/ContactNamesControllerTest.php::testNamesTheReadableContactPersons (phpunit) and ::testRefusesAnonymousCallers (phpunit), with tests/vitest/contactNames.spec.js::keeps the uuid when the signed-in user has no name for it (vitest) — the endpoint names only the contacts the caller reads and answers 401 without a user, and the cell keeps the id otherwise -->
 
 - **GIVEN** a usage whose business owner is a contact person linked to a contact in the information manager's own address book
 - **WHEN** the information manager opens Applications in use
@@ -70,6 +71,7 @@ The usage schema SHALL declare its lifecycle on the status values its rows hold,
 The contact person page and the Name column of an organisation's contact person list SHALL show the name of the linked Nextcloud contact only to a user who can read that contact in their own or shared address books, and SHALL say why there is no name when there is none.
 
 #### Scenario: A reader of the contact sees the name
+<!-- @e2e exclude covered by tests/vitest/contactPersonName.spec.js::shows the name (vitest) and tests/vitest/contactNames.spec.js::shows the contact name instead of the uuid (vitest) — the contact person page and the list cell show the name the endpoint answers; the cell test goes red when the uuid shows instead -->
 
 - **GIVEN** a contact person linked to a contact in the information manager's own address book
 - **WHEN** the information manager opens the contact person, or the organisation it belongs to

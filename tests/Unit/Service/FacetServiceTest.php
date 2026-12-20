@@ -897,4 +897,80 @@ class FacetServiceTest extends TestCase {
 		$this->assertNotSame($before, $after);
 		$this->assertSame($after, $method->invoke($service, 'module', [], null, null));
 	}//end testTheDimensionSetIsSharedAndKeysTheCache()
+
+	/**
+	 * A register larger than one bounded page is counted by paging, never by one unbounded scan.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-queries-must-be-bounded
+	 *
+	 * @return void
+	 */
+	public function testARegisterLargerThanOnePageIsCountedByPaging(): void {
+		$first = [];
+		for ($i = 0; $i < 1000; $i++) {
+			$first[] = ['id' => 'a' . $i, 'referenceComponents' => ['rc-1']];
+		}
+		$second = [['id' => 'b0', 'referenceComponents' => ['rc-1']]];
+
+		$queries = [];
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjectsPaginated')->willReturnCallback(
+			function (array $query) use ($first, $second, &$queries): array {
+				$queries[] = $query;
+				return [
+					'results' => ($query['_page'] === 1) ? $first : $second,
+					'page' => $query['_page'],
+					'pages' => 2,
+				];
+			}
+		);
+		$objectService->expects($this->never())->method('searchObjects');
+
+		$archiMateService = $this->createMock(ArchiMateService::class);
+		$archiMateService->method('getElementObjects')->willReturn([['identifier' => 'rc-1', 'name' => 'Zaakregistratiecomponent', 'domein' => 'Bedrijfsvoering']]);
+		$archiMateService->method('getRelationshipObjects')->willReturn([]);
+
+		$result = $this->makeService(objectService: $objectService, archiMateService: $archiMateService)->getFacets(schema: 'module');
+
+		$this->assertSame([1, 2], array_column($queries, '_page'));
+		$this->assertSame(1001, array_column($result['referenceComponent'], 'count', 'value')['Zaakregistratiecomponent']);
+		$this->assertSame(1001, $result['_meta']['totalMatched']);
+	}//end testARegisterLargerThanOnePageIsCountedByPaging()
+
+	/**
+	 * Facet counts come from the same scoped object query as the list: no RBAC or tenant opt-out, and only what that query returns is counted.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
+	 *
+	 * @return void
+	 */
+	public function testFacetCountsUseTheScopedQueryAndCountOnlyWhatItReturns(): void {
+		$visible = [
+			['id' => 'v1', 'referenceComponents' => ['rc-1']],
+			['id' => 'v2', 'referenceComponents' => ['rc-1']],
+		];
+		$captured = [];
+		$objectService = $this->makePaginatedObjectService(results: $visible, capturedRef: $captured);
+
+		$archiMateService = $this->createMock(ArchiMateService::class);
+		$archiMateService->method('getElementObjects')->willReturn(
+			[
+				['identifier' => 'rc-1', 'name' => 'Zaakregistratiecomponent', 'domein' => 'Bedrijfsvoering'],
+				['identifier' => 'rc-2', 'name' => 'Klantcontactcomponent', 'domein' => 'Dienstverlening'],
+			]
+		);
+		$archiMateService->method('getRelationshipObjects')->willReturn([]);
+
+		$result = $this->makeService(objectService: $objectService, archiMateService: $archiMateService)->getFacets(schema: 'module', organization: 'org-a');
+
+		$this->assertNotEmpty($captured);
+		foreach ($captured as $query) {
+			$this->assertArrayNotHasKey('_rbac', $query);
+			$this->assertArrayNotHasKey('_multitenancy', $query);
+			$this->assertSame('org-a', $query['@self']['organisation']);
+		}
+
+		$this->assertSame(['Zaakregistratiecomponent' => 2], array_column($result['referenceComponent'], 'count', 'value'));
+		$this->assertSame(2, $result['_meta']['totalMatched']);
+	}//end testFacetCountsUseTheScopedQueryAndCountOnlyWhatItReturns()
 }//end class
