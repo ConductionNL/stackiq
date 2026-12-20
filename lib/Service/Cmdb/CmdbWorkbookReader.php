@@ -323,14 +323,7 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException WORKBOOK_TOO_LARGE, NOT_XLSX, NO_SOURCE_SHEET, MISSING_COLUMN or TOO_MANY_ROWS.
 	 */
 	private function readBounded(string $path, CmdbImportProfile $profile, object $scanner): array {
-		$bounds = new CmdbWorkbookBounds();
-		$bounds->assertSharedStringCount(path: $path, limit: $profile->maxSharedStrings(), scanner: $scanner);
-		$bounds->assertReferencedStringBytes(
-			path: $path,
-			limit: $profile->maxReferencedStringBytes(),
-			sheetCount: count($profile->readSheetNames()),
-			scanner: $scanner
-		);
+		$this->assertStringBounds(path: $path, profile: $profile, scanner: $scanner);
 
 		['present' => $present, 'absent' => $absent, 'available' => $available] = $this->sourceSheets(path: $path, profile: $profile);
 
@@ -344,23 +337,117 @@ class CmdbWorkbookReader {
 		$lastRow = self::lastReadableRow(limit: $limit);
 		$this->assertRowSpan(path: $path, sheetNames: $loaded, lastRow: $lastRow, limit: $limit);
 
+		['resolved' => $resolved, 'archiveColumns' => $archiveColumns] = $this->readHeaders(
+			path: $path,
+			loaded: $loaded,
+			present: $present,
+			profile: $profile
+		);
+
+		$values = $this->readValues(
+			path: $path,
+			present: $present,
+			resolved: $resolved,
+			archiveColumns: $archiveColumns,
+			profile: $profile
+		);
+		// A sheet without the key column is not read; the import reports it as missing its key column.
+		$values['archive']['keyColumnMissing'] = ($loaded !== $present && $archiveColumns === []);
+
+		return [
+			'rows' => $values['rows'],
+			'importWarnings' => $resolved['warnings'],
+			'date1904' => $values['date1904'],
+			'archive' => $values['archive'],
+			'uncachedKeyRows' => $values['uncachedKeyRows'],
+			'absentSheets' => $absent,
+		];
+	}//end readBounded()
+
+	/**
+	 * Refuse a package whose shared strings exceed the profile's limits.
+	 *
+	 * @param string $path The xlsx file.
+	 * @param CmdbImportProfile $profile The import profile.
+	 * @param object $scanner PhpSpreadsheet's XmlScanner.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException WORKBOOK_TOO_LARGE.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function assertStringBounds(string $path, CmdbImportProfile $profile, object $scanner): void {
+		$bounds = new CmdbWorkbookBounds();
+		$bounds->assertSharedStringCount(path: $path, limit: $profile->maxSharedStrings(), scanner: $scanner);
+		$bounds->assertReferencedStringBytes(
+			path: $path,
+			limit: $profile->maxReferencedStringBytes(),
+			sheetCount: count($profile->readSheetNames()),
+			scanner: $scanner
+		);
+	}//end assertStringBounds()
+
+	/**
+	 * Read the header row of every loaded sheet and resolve the columns to read.
+	 *
+	 * @param string $path The xlsx file.
+	 * @param array<int, string> $loaded The source sheets, plus the archive sheet when the workbook has it.
+	 * @param array<int, string> $present The source sheets the workbook has.
+	 * @param CmdbImportProfile $profile The import profile.
+	 *
+	 * @return array{resolved: array<string, mixed>, archiveColumns: array<string, string>}
+	 *
+	 * @throws CmdbImportException NO_SOURCE_SHEET or MISSING_COLUMN.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
 			$resolved = $this->resolveSheets(spreadsheet: $headers, sheetNames: $present, profile: $profile);
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
-				$archiveColumns = $this->resolveColumns(worksheet: $headers->getSheetByName($archiveSheet), referenced: [$profile->keyColumn()]);
+				$archiveColumns = $this->resolveColumns(
+					worksheet: $headers->getSheetByName((string)$profile->archiveSheetName()),
+					referenced: [$profile->keyColumn()]
+				);
 			}
 		} finally {
 			$headers->disconnectWorksheets();
 		}
 
-		// A sheet without the key column is not read; the import reports it as missing its key column.
+		return ['resolved' => $resolved, 'archiveColumns' => $archiveColumns];
+	}//end readHeaders()
+
+	/**
+	 * Read the resolved columns of the source sheets, and the archive sheet's key column.
+	 *
+	 * @param string $path The xlsx file.
+	 * @param array<int, string> $present The source sheets the workbook has.
+	 * @param array<string, mixed> $resolved The resolved columns and warnings, from readHeaders().
+	 * @param array<string, string> $archiveColumns The archive sheet's key column, or [] when it is not read.
+	 * @param CmdbImportProfile $profile The import profile.
+	 *
+	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<int, mixed>, date1904: bool}
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function readValues(
+		string $path,
+		array $present,
+		array $resolved,
+		array $archiveColumns,
+		CmdbImportProfile $profile
+	): array {
+		$archiveSheet = (string)$profile->archiveSheetName();
 		$archive = [
-			'sheet' => (string)$archiveSheet,
+			'sheet' => $archiveSheet,
 			'present' => false,
-			'keyColumnMissing' => ($loaded !== $present && $archiveColumns === []),
+			'keyColumnMissing' => false,
 			'appIds' => [],
 			'uncachedRows' => [],
 		];
@@ -371,6 +458,8 @@ class CmdbWorkbookReader {
 			$loaded[] = $archiveSheet;
 		}
 
+		$limit = $profile->maxRowsPerSheet();
+		$lastRow = self::lastReadableRow(limit: $limit);
 		$spreadsheet = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: $lastRow, columns: $letters));
 		try {
 			$uncachedKeyRows = [];
@@ -387,7 +476,7 @@ class CmdbWorkbookReader {
 				$archiveRows = $this->readRows(
 					worksheet: $spreadsheet->getSheetByName($archiveSheet),
 					columns: $archiveColumns,
-					sheetName: (string)$archiveSheet,
+					sheetName: $archiveSheet,
 					limit: $limit,
 					unseen: $unseen
 				);
@@ -401,15 +490,8 @@ class CmdbWorkbookReader {
 			$spreadsheet->disconnectWorksheets();
 		}
 
-		return [
-			'rows' => $rows,
-			'importWarnings' => $resolved['warnings'],
-			'date1904' => $date1904,
-			'archive' => $archive,
-			'uncachedKeyRows' => $uncachedKeyRows,
-			'absentSheets' => $absent,
-		];
-	}//end readBounded()
+		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => $date1904];
+	}//end readValues()
 
 	/**
 	 * The profile's source sheets that the workbook has, the ones it lacks, and every sheet it has.
