@@ -51,21 +51,21 @@ failures MUST be logged and MUST NOT block the object save.
   to 2027-06-01
 - THEN the SAME linked event MUST now be on 2027-06-01
 - AND no duplicate end-of-support event MUST exist for that version
-- @e2e exclude covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAnEolRestampMovesTheModuleVersionEvent (phpunit) — the module version keeps one event, moved to the re-stamped date
+- @e2e exclude Background-job path with an external-feed dependency; covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAnEolRestampMovesTheModuleVersionEvent (a re-stamped dateEndSupport moves the one linked event, no duplicate) and ::testASecondSaveWithTheSameDateIsIdempotent (phpunit, run green locally, delete-on-move mutation caught)
 
 #### Scenario: Clearing the date removes the event without failing the save
 - GIVEN a contract with a synced end-date event
 - WHEN the contract is saved with `endDate` cleared
 - THEN the save MUST succeed
 - AND the linked end-date event MUST be removed
-- @e2e exclude covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAClearedDateDeletesTheEventAndLeavesOthers (phpunit) — the linked event is removed, other events stay
+- @e2e exclude Deletion side-effect; covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAClearedDateDeletesTheEventAndLeavesOthers and tests/Unit/EventListener/LifecycleCalendarListenerTest.php::testAFailingSyncIsLoggedNotThrown (the save is never failed by the listener; phpunit, run green locally, delete mutation caught)
 
 #### Scenario: Calendar unavailable degrades gracefully
 - GIVEN the Calendar app is disabled on the instance
 - WHEN a contract with an `endDate` is saved
 - THEN the save MUST succeed (HTTP 200 on the object write)
 - AND the condition MUST be logged, not thrown
-- @e2e exclude covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAnUnavailableCalendarFailsSoft (phpunit) — the calendar failure is logged as a warning and not thrown; the test goes red when it is rethrown
+- @e2e exclude Requires disabling a server app mid-suite; covered by tests/Unit/Service/LifecycleCalendarServiceTest.php::testAnUnavailableCalendarFailsSoft (throwing calendar double: warning logged, nothing written, nothing thrown) and tests/Unit/EventListener/LifecycleCalendarListenerTest.php::testAFailingSyncIsLoggedNotThrown (phpunit, run green locally, catch mutation caught)
 
 ### Requirement: Assessments MUST expose the deck leaf for follow-up work
 The `assessment` schema SHALL declare `deck` in
@@ -122,7 +122,7 @@ declared leaf id MUST be one that
 - WHEN the merged settings are read (`GET /api/settings/load`)
 - THEN `contract.configuration.linkedTypes` MUST contain
   `decidesk-decisions` and `calendar`, each exactly once
-- @e2e exclude covered by tests/Unit/Service/IntegrationLeavesFragmentTest.php::testTheContractKeepsItsDecisionLeafAndGainsCalendarOnce (phpunit) — the merged register lists decidesk-decisions and calendar once each
+- @e2e exclude Config-merge assertion; covered by tests/Unit/Service/IntegrationLeavesFragmentTest.php::testTheContractKeepsItsDecisionLeafAndGainsCalendarOnce (merged register: decidesk-decisions and calendar each exactly once on catalogContract; phpunit, run green locally)
 
 #### Scenario: No dangling linked type is introduced
 - GIVEN the fragment applied on an instance at openregister HEAD

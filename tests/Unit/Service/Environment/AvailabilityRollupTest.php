@@ -150,4 +150,21 @@ class AvailabilityRollupTest extends TestCase {
 			(new IncidentTransition())->decide(old: $stored, new: $stored + AvailabilityRollup::EMPTY_COUNTERS, eventId: 'unused')
 		);
 	}//end testAResaveOfAFailedCheckOpensNoIncident()
+
+	public function testOnlyTheWorkplaceCheckHasADayToClose(): void {
+		$backup = ['service' => 'backup', 'state' => 'ok', 'dayDate' => '2026-11-26', 'daySamples' => 288, 'dayFailedSamples' => 0];
+
+		$this->assertNull((new AvailabilityRollup())->stale(check: $backup, today: '2026-11-27'));
+	}//end testOnlyTheWorkplaceCheckHasADayToClose()
+
+	public function testANonTextDayDateCountsAsNoDay(): void {
+		$broken = ['service' => 'workplace', 'state' => 'ok', 'dayDate' => 1, 'daySamples' => 288, 'dayFailedSamples' => 0];
+
+		$this->assertNull((new AvailabilityRollup())->stale(check: $broken, today: '2026-11-27'));
+	}//end testANonTextDayDateCountsAsNoDay()
+
+	public function testAnUnreadableTimeHasNoDate(): void {
+		$this->assertNull((new AvailabilityRollup())->dateOf(time: 'not a time'));
+		$this->assertSame([], (new AvailabilityRollup())->incidentsOn(date: '2026-11-26', events: [['type' => 'incident', 'occurredAt' => 'yesterday-ish']]));
+	}//end testAnUnreadableTimeHasNoDate()
 }//end class

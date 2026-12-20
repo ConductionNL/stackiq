@@ -118,4 +118,13 @@ class EnvironmentProbeImportTest extends TestCase {
 		$this->assertSame(3, $report['created']);
 		$this->assertSame([], $this->saves);
 	}//end testAPreviewSavesNothing()
+
+	public function testAPortAndQueryAreKeptAndSchemeAndHostLowerCased(): void {
+		$report = $this->importer()->import(monitors: [['name' => 'Health', 'url' => ' HTTPS://Status.Zuiddrecht.nl:8443/health/?probe=1 ', 'interval' => 60]]);
+
+		$this->assertSame(1, $report['created']);
+		$this->assertSame('https://status.zuiddrecht.nl:8443/health?probe=1', $this->saves[0]['object']['probe']['url']);
+		$this->assertSame('status.zuiddrecht.nl', $this->saves[0]['object']['host']);
+		$this->assertSame('website', $this->saves[0]['object']['kind']);
+	}//end testAPortAndQueryAreKeptAndSchemeAndHostLowerCased()
 }//end class

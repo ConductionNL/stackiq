@@ -88,7 +88,7 @@ class AangebodenGebruikServiceTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	private function setUpService(?string $activeOrgUuid): void {
+	private function setUpService(?string $activeOrgUuid, ?\Throwable $organisationFailure = null): void {
 		$this->appManager = $this->createMock(IAppManager::class);
 		$this->container = $this->createMock(ContainerInterface::class);
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
@@ -123,7 +123,11 @@ class AangebodenGebruikServiceTest extends TestCase {
 
 			$org = new Organisation();
 			$org->setUuid($activeOrgUuid);
-			$this->organisationService->method('getActiveOrganisation')->willReturn($org);
+			if ($organisationFailure !== null) {
+				$this->organisationService->method('getActiveOrganisation')->willThrowException($organisationFailure);
+			} else {
+				$this->organisationService->method('getActiveOrganisation')->willReturn($org);
+			}
 		}
 
 		$this->service = new AangebodenGebruikService(
@@ -384,5 +388,28 @@ class AangebodenGebruikServiceTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $result['total']);
 
 	}//end testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows()
+
+	/**
+	 * When resolving the caller's active organisation throws (OpenRegister's OrganisationService unavailable),
+	 * no object is read and the answer carries no data of any organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-every-rbac-bypassing-gebruik-koppeling-contract-read-must-evaluate-its-deny-ch
+	 */
+	public function testAFailingOrganisationResolutionFailsClosed(): void {
+		$this->setUpService(activeOrgUuid: 'vendor-v', organisationFailure: new \RuntimeException('OrganisationService unavailable'));
+		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->objectService->expects($this->never())->method('searchObjects');
+		// An object without an owning organisation: an unresolved caller must not match it as "same organisation".
+		$unowned = $this->createMock(ObjectEntity::class);
+		$unowned->method('getObject')->willReturn(['@self' => []]);
+		$this->objectService->method('find')->willReturn($unowned);
+
+		$result = $this->service->getKoppelingenGebruikByUuid(uuid: 'uuid-unowned', isAmbtenaar: false);
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}//end testAFailingOrganisationResolutionFailsClosed()
 
 }//end class

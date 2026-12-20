@@ -42,7 +42,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a contract for approval dispatches a decidesk decision request
 
-- @e2e exclude covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testAHandledApprovalIsRecordedAsPending (phpunit) — the dispatched request carries decisionType contract and the contract provenance, and the returned decision id is stored with approvalState pending
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testAHandledApprovalIsRecordedAsPending (dispatchTyped with decisionType contract and the contract's provenance, decision id and approvalState pending saved, status untouched; phpunit, run green locally)
 - **GIVEN** an `In onderhandeling` contract and the decidesk event contract installed
 - **WHEN** a user clicks "Submit for approval" on the contract
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract` and the provenance fields populated from the contract object
@@ -51,7 +51,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a renewal uses contract-renewal
 
-- @e2e exclude covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testARenewalRaisesTheRenewalType (phpunit) — the request carries decisionType contract-renewal and the contract is recorded as pending
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testARenewalRaisesTheRenewalType (the typed in-process dispatch carries decisionType contract-renewal and the same provenance fields; phpunit, run green locally)
 - **GIVEN** an expiring or `Verlopen` contract
 - **WHEN** a user clicks "Submit renewal"
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract-renewal` and the same provenance fields
@@ -91,7 +91,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Approved decision activates the contract
 
-- @e2e exclude covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected and tests/Unit/Service/ContractOutcomeGoldenTest.php::testNoOpOutcomesWriteNothing (phpunit) — approved is projected as approvalState approved with status Active, and re-receiving it writes nothing
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (approved writes approvalState approved and the active status) and ::testNoOpOutcomesWriteNothing (a re-received approved outcome writes nothing; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending` and a decidesk decision id
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: approved` and `sourceApp: stackiq`
 - **THEN** `contract.approvalState` becomes `approved`
@@ -100,7 +100,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Rejected decision leaves the contract in negotiation
 
-- @e2e exclude covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (phpunit) — rejected and withdrawn become approvalState rejected and leave the status unchanged
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (rejected and withdrawn write approvalState rejected and leave the status as it was; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending`
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: rejected` or `status: withdrawn`
 - **THEN** `contract.approvalState` becomes `rejected`
@@ -108,7 +108,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Outcome for another source app is ignored
 
-- @e2e exclude covered by tests/Unit/EventListener/DecisionConcludedListenerHandleGoldenTest.php::testHandleMatchesGolden (phpunit) — an outcome whose sourceApp is not stackiq triggers no lookup and no write; flipping the filter turns the test red
+- @e2e exclude cross-app filter; covered by tests/Unit/EventListener/DecisionConcludedListenerNamespaceTest.php::testAnotherConsumersDecisionIsStillIgnored (an approved outcome with sourceApp dossiq never reaches the contract projection; phpunit, run green locally, sourceApp-filter mutation caught)
 - **GIVEN** a `DecisionConcludedEvent` whose `sourceApp` is not `stackiq`
 - **WHEN** the listener receives it
 - **THEN** no contract is loaded or projected

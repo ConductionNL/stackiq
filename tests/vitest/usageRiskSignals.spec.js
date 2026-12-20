@@ -26,8 +26,10 @@ const store = vi.hoisted(() => ({
 
 vi.mock('../../src/store/store.js', () => ({ objectStore: store }))
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text) => text,
-	translatePlural: (app, singular) => singular,
+	translate: (app, text, vars = {}) =>
+		text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match),
+	translatePlural: (app, singular, plural, count) =>
+		(count === 1 ? singular : plural).replace('%n', String(count)),
 }))
 vi.mock('@nextcloud/vue', () => ({
 	NcLoadingIcon: { template: '<span />' },
@@ -76,5 +78,35 @@ describe('UsageRiskSignals', () => {
 
 		expect(store.fetchSettings).not.toHaveBeenCalled()
 		expect(store.fetchObject).toHaveBeenCalled()
+	})
+	it('shows end of support passed and two vulnerabilities next to a high risk score', async () => {
+		store.settings = { loaded: true }
+		store.fetchObject = vi.fn(async (type) =>
+			type === 'usage'
+				? { riskScore: 5, module: 'mod-1', moduleVersion: 'ver-1' }
+				: { dateEndSupport: '2025-06-30' },
+		)
+		store.fetchCollectionForOptions = vi.fn(async () => [
+			{ modules: ['mod-1'] },
+			{ object: { modules: [{ id: 'mod-1' }] } },
+			{ modules: ['mod-other'] },
+		])
+		const wrapper = mount(UsageRiskSignals, { props: { objectId: 'u1' } })
+		await flushPromises()
+
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledWith(
+			'vulnerability',
+			{
+				modules: 'mod-1',
+				_limit: 200,
+			},
+		)
+		expect(wrapper.find('[data-testid="usage-risk-score"]').text()).toBe('5 / 5')
+		expect(wrapper.find('[data-testid="usage-risk-eol"]').text()).toContain(
+			'Passed on 2025-06-30',
+		)
+		expect(
+			wrapper.find('[data-testid="usage-risk-vulnerabilities"]').text(),
+		).toBe('2 vulnerabilities linked to this application')
 	})
 })

@@ -15,7 +15,7 @@ Any code path that queries OpenRegister with `_rbac: false` and/or `_multitenanc
 - AND no cross-organisation query MUST be issued to OpenRegister as a result of this request
 
 #### Scenario: Exception during resolution fails closed, not open
-@e2e exclude A service guard; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows asserts a throwing ownership lookup returns the empty envelope and issues no bypass search.
+@e2e exclude A service guard; tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows asserts a throwing ownership lookup returns the empty envelope and issues no bypass search, and ::testAFailingOrganisationResolutionFailsClosed asserts the same when resolving the active organisation throws.
 - GIVEN role/relationship resolution throws an exception (e.g. OpenRegister's `OrganisationService` is unavailable)
 - WHEN a gebruik, koppeling, or contract read is requested
 - THEN the response MUST be the standard empty-result envelope or a 5xx error
@@ -117,12 +117,16 @@ Because contract CRUD runs entirely through the OpenRegister object store (ADR-0
 Every entry in `appinfo/routes.php` whose controller method reads a `gebruik`, `koppeling`, or `contract` OpenRegister object MUST be enumerated with its current authorization guard (auth annotation, role check, relationship check, or "denied by OR schema RBAC") and MUST be covered by at least one automated test exercising both an allowed and a denied case, so future additions to this route surface cannot silently reintroduce a leak.
 
 #### Scenario: Audit table covers every gebruik/koppeling/contract route
+
+<!-- @e2e exclude covered by tests/Unit/Controller/VendorVisibilityRouteAuditTest.php::testEveryTouchingRouteIsInTheAuditTable (phpunit) — the audit is a repository document, not a page; the test enumerates the gebruik/koppeling/contract routes from appinfo/routes.php and fails on any route without a row in docs/security/vendor-visibility-rbac.md -->
 - GIVEN `appinfo/routes.php`
 - WHEN the routes touching the `gebruik`, `koppeling`, and `contract` schemas are enumerated (by controller/method cross-reference)
 - THEN each route MUST appear in the audit with its documented authorization posture
 - AND no such route MUST be left undocumented
 
 #### Scenario: Undocumented or unguarded route fails review
+
+<!-- @e2e exclude covered by tests/Unit/Controller/VendorVisibilityRouteAuditTest.php::testEveryTouchingRouteIsInTheAuditTable (phpunit) — review is CI, not a page; a new gebruik/koppeling/contract route without an audit row turns this unit test red, and testEveryNamedTestExists fails on a row whose covering test does not exist -->
 - GIVEN a route added to `appinfo/routes.php` after this capability lands that reads a gebruik, koppeling, or contract object
 - WHEN it lacks both a documented authorization posture and a covering test
 - THEN it MUST be treated as a spec violation of this requirement and blocked at review
