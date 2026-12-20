@@ -72,6 +72,29 @@ use Psr\Log\LoggerInterface;
 class ContactpersonenController extends Controller implements ContactpersonenControllerInterface {
 
 	/**
+	 * The catalogue groups a contact person can be given, offered only when the group exists.
+	 *
+	 * @var list<array{id: string, name: string, description: string}>
+	 */
+	private const AVAILABLE_GROUPS = [
+		[
+			'id' => 'gebruik-beheerder',
+			'name' => 'Gebruik Beheerder',
+			'description' => 'Manages software usage and procurement',
+		],
+		[
+			'id' => 'aanbod-beheerder',
+			'name' => 'Aanbod Beheerder',
+			'description' => 'Manages software offerings and catalog content',
+		],
+		[
+			'id' => 'gebruik-raadpleger',
+			'name' => 'Gebruik Raadpleger',
+			'description' => 'Views software usage and procurement data',
+		],
+	];
+
+	/**
 	 * Settings service for configuration access.
 	 *
 	 * @var RegisterConfigReaderInterface
@@ -1451,27 +1474,10 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		try {
-			$availableGroups = [
-				[
-					'id' => 'gebruik-beheerder',
-					'name' => 'Gebruik Beheerder',
-					'description' => 'Manages software usage and procurement',
-				],
-				[
-					'id' => 'aanbod-beheerder',
-					'name' => 'Aanbod Beheerder',
-					'description' => 'Manages software offerings and catalog content',
-				],
-				[
-					'id' => 'gebruik-raadpleger',
-					'name' => 'Gebruik Raadpleger',
-					'description' => 'Views software usage and procurement data',
-				],
-			];
 
 			// Check which groups actually exist.
 			$existingGroups = [];
-			foreach ($availableGroups as $groupInfo) {
+			foreach (self::AVAILABLE_GROUPS as $groupInfo) {
 				$group = $this->groupManager->get($groupInfo['id']);
 				if ($group !== null) {
 					$existingGroups[] = $groupInfo;
