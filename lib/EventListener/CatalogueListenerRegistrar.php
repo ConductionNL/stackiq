@@ -72,5 +72,9 @@ final class CatalogueListenerRegistrar {
 		// One calendar event per contract end date and module end of support (adopt-integration-leaves).
 		$context->registerEventListener(ObjectCreatedEvent::class, LifecycleCalendarListener::class);
 		$context->registerEventListener(ObjectUpdatedEvent::class, LifecycleCalendarListener::class);
+		// A change to a module, service or its GEMMA links makes the cached facet counts stale (gemma-faceted-search).
+		$context->registerEventListener(ObjectCreatedEvent::class, FacetCacheInvalidationListener::class);
+		$context->registerEventListener(ObjectUpdatedEvent::class, FacetCacheInvalidationListener::class);
+		$context->registerEventListener(ObjectDeletedEvent::class, FacetCacheInvalidationListener::class);
 	}//end register()
 }//end class

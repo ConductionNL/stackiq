@@ -37,8 +37,8 @@ final class CatalogueListenerRegistrarTest extends TestCase {
 
 		(new CatalogueListenerRegistrar())->register($context);
 
-		self::assertCount(15, $pairs);
-		self::assertCount(15, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
+		self::assertCount(18, $pairs);
+		self::assertCount(18, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
 		foreach ($pairs as [$event, $listener]) {
 			self::assertTrue(class_exists($event) || interface_exists($event), $event);
 			self::assertTrue(class_exists($listener), $listener);

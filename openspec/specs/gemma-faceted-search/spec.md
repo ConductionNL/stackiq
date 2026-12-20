@@ -185,6 +185,7 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 - AND the response time MUST be significantly faster than the first request
 
 #### Scenario: Cache is invalidated when a module's GEMMA links change
+@e2e exclude cache behaviour without a visible surface; tests/Unit/EventListener/FacetCacheInvalidationListenerTest.php asserts a module create, update or delete in the voorzieningen register clears the facet cache and another register's object does not.
 
 - GIVEN a cached facet result exists for the module listing
 - WHEN a module's `referentieComponenten`, `standaarden`, `standaardenGemma`, or related GEMMA link field is created, updated, or removed
