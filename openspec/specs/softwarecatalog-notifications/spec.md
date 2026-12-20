@@ -29,10 +29,15 @@ non-existent property), and provide both `nl` and `en` subject strings.
 - **WHEN** a `beoordeeling` record is created
 - **THEN** the engine dispatches an `nc-notification` to the record's manage-ACL holders and the `stackiq-admins` group
 
-#### Scenario: Disabled-by-default contract expiry does not fire until confirmed
+#### Scenario: Contract expiry fires once its date-window filter is confirmed
+<!-- @e2e exclude covered by tests/Unit/Settings/ContractExpiryRuleTest.php::testTheWarningComes90DaysAheadOncePerEndDate and ::testTheStatusClauseMatchesActiveAndExpiringContracts (phpunit) — the dispatch is OpenRegister's notification engine; the tests assert the rule's confirmed filter and that it is enabled -->
 
-- **WHEN** the `contract` `contract-expiry` rule (`enabled: false`) would match
-- **THEN** no notification is dispatched until the scheduled date-window filter is confirmed and an admin enables the rule
+The rule shipped disabled until its scheduled date-window filter was confirmed. The change
+contracts-expiry-warning-fires (archived 2026-11-25) confirmed it and enabled the rule.
+
+- **GIVEN** the `catalogContract` `contract-expiry` rule with its confirmed filter: a daily scan of contracts in status `Active` or `Expiring` whose `endDate` falls within the next 90 days, deduplicated on `endDate`
+- **WHEN** a contract matches that filter
+- **THEN** the rule is `enabled: true`, so the engine dispatches the warning
 
 ### Requirement: A reported vulnerability alerts the organisations that use the affected software (REQ-CLR-002)
 
