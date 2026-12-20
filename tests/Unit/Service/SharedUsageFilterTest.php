@@ -94,4 +94,16 @@ class SharedUsageFilterTest extends TestCase {
 
 		$this->assertSame(['r1' => ['not-a-row'], 'r2' => [['id' => 'd2']]], $kept);
 	}
+
+	/**
+	 * A module that is not a scalar names no application, so it keys like a row without one.
+	 */
+	public function testANonScalarModuleCountsAsNoApplication(): void {
+		$kept = (new SharedUsageFilter())->withoutOwned(
+			shared: ['r1' => [['id' => 'd1', 'module' => ['id' => 'm-1']]], 'r2' => [['id' => 'd2', 'module' => ['id' => 'm-1']]]],
+			owned: ['r1' => [['id' => 'g1']], 'r2' => [['id' => 'g2', 'module' => 'Topdesk']]]
+		);
+
+		$this->assertSame(['r2' => [['id' => 'd2', 'module' => ['id' => 'm-1']]]], $kept);
+	}
 }
