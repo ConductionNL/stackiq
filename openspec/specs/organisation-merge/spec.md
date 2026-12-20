@@ -141,7 +141,7 @@ Execute MUST call `ProgressTracker::startOperation('org_merge', ...)` at the sta
 - THEN it MUST contain a summary entry with actor `admin1`, `sourceUuid = 'A-uuid'`, `targetUuid = 'B-uuid'`, and the final per-type counts
 
 #### Scenario: Dry-run writes an audit entry without a completion count
-<!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testDryRunWritesAnAuditEntryWithActorAndCounts and tests/Unit/Controller/MergeControllerTest.php::testDryRunAuthorizesAdmin (phpunit) — the audit log is a server-side record, not a page; the controller passes the signed-in admin as actor and the test asserts one dry-run entry with actor admin1, the source, the target and the reported counts and no completion status; mutation-checked (dropping the actor fails it) -->
+<!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testDryRunWritesAnAuditEntryWithActorAndCounts and tests/Unit/Service/MergeActorTest.php (phpunit) — the audit log is a server-side record, not a page; the service reads the signed-in admin from the session as actor and the test asserts one dry-run entry with actor admin1, the source, the target and the reported counts and no completion status; mutation-checked (dropping the actor fails it) -->
 - GIVEN `dryRun('A-uuid', 'B-uuid')` is called as user `admin1`
 - WHEN the audit log is queried
 - THEN it MUST contain an entry recording the dry-run call with actor `admin1` and the reported counts

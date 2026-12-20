@@ -161,7 +161,6 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 *
 	 * @param string $sourceUuid The source organisation UUID.
 	 * @param string $targetUuid The target organisation UUID.
-	 * @param string|null $actorUid The acting admin's UID (for audit attribution).
 	 *
 	 * @return array{sourceUuid: string, targetUuid: string, counts: array<string, int>, blockers: array<int, array{type: string, message: string}>}
 	 *
@@ -169,7 +168,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
 	 */
 	#[Override]
-	public function dryRun(string $sourceUuid, string $targetUuid, ?string $actorUid = null): array {
+	public function dryRun(string $sourceUuid, string $targetUuid): array {
 		$run = $this->mergeRun(sourceUuid: $sourceUuid, targetUuid: $targetUuid);
 		$blockers = (new MergeBlockers())->validate(run: $run);
 
@@ -179,7 +178,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 			'counts' => $this->previewCounts(run: $run, blockers: $blockers),
 			'blockers' => $blockers,
 		];
-		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview + ['actor' => $actorUid]);
+		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview + ['actor' => (new MergeActor(container: $this->container))->uid()]);
 
 		return $preview;
 	}//end dryRun()

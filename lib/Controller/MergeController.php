@@ -85,8 +85,7 @@ class MergeController extends Controller {
 			return $guard;
 		}
 
-		$actorUid = $this->userSession->getUser()?->getUID();
-		$result = $this->mergeService->dryRun(sourceUuid: $uuid, targetUuid: $targetUuid, actorUid: $actorUid);
+		$result = $this->mergeService->dryRun(sourceUuid: $uuid, targetUuid: $targetUuid);
 
 		return new JSONResponse(data: $result);
 	}//end dryRun()

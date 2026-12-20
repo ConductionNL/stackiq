@@ -37,6 +37,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -522,7 +523,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 			groupMembers: ['group-a' => ['alice'], 'group-b' => ['carol']]
 		);
 
-		$result = $service->dryRun(sourceUuid: 'org-a', targetUuid: 'org-b', actorUid: 'admin1');
+		$result = $service->dryRun(sourceUuid: 'org-a', targetUuid: 'org-b');
 
 		$entries = $this->audits['OrganisationMerge audit: organisation-merge.dry-run'] ?? [];
 		$this->assertCount(1, $entries, 'one dry-run entry');
@@ -878,6 +879,14 @@ class MergeOrganisatieServiceTest extends TestCase {
 			function (string $id) use ($objectService) {
 				if ($id === 'OCA\\OpenRegister\\Service\\ObjectService') {
 					return $objectService;
+				}
+
+				if ($id === IUserSession::class) {
+					$user = $this->createMock(IUser::class);
+					$user->method('getUID')->willReturn('admin1');
+					$session = $this->createMock(IUserSession::class);
+					$session->method('getUser')->willReturn($user);
+					return $session;
 				}
 
 				throw new \RuntimeException('not bound: ' . $id);

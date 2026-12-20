@@ -42,13 +42,12 @@ interface MergeOrganisatieServiceInterface {
 	 *
 	 * @param string $sourceUuid The source organisation UUID.
 	 * @param string $targetUuid The target organisation UUID.
-	 * @param string|null $actorUid The acting admin's UID (for audit attribution).
 	 *
 	 * @return array{sourceUuid: string, targetUuid: string, counts: array<string, int>, blockers: array<int, array{type: string, message: string}>}
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
 	 */
-	public function dryRun(string $sourceUuid, string $targetUuid, ?string $actorUid = null): array;
+	public function dryRun(string $sourceUuid, string $targetUuid): array;
 
 	/**
 	 * Execute a merge: re-point every relation type, migrate group
