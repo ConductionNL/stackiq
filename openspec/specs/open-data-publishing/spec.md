@@ -172,6 +172,8 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 
 #### Scenario: The licence is EUPL-1.2
 
+<!-- @e2e exclude covered by tests/Unit/LicenceDeclarationTest.php::testTheAppStoreLicenceIsTheShippedLicence (phpunit) — the licence is a property of the repository files, not of a page; the test reads LICENSE and appinfo/info.xml and goes red unless both name EUPL-1.2 -->
+
 - **GIVEN** the stackiq repository
 - **WHEN** a reader opens `LICENSE` and `appinfo/info.xml`
 - **THEN** both name EUPL-1.2
