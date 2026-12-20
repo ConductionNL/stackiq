@@ -317,6 +317,49 @@ class EolSyncServiceTest extends TestCase {
 	}//end testUnmappedModuleIsNeverProcessed()
 
 	/**
+	 * A version no end-of-life cycle matches is counted as skipped and is not written.
+	 *
+	 * @spec openspec/specs/eol-feed-integration/spec.md#scenario-a-mapped-module-is-eligible-for-matching
+	 * @return void
+	 */
+	public function testAVersionWithoutAMatchingCycleIsCountedAsSkipped(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$eolSettings = $this->createMock(EolSyncSettings::class);
+		$eolSettings->method('getEolSyncConfig')->willReturn(self::DEFAULT_CONFIG);
+		$settingsService->method('isOpenRegisterInstalled')->willReturn(true);
+		$settingsService->method('getRegisterIdForObjectType')->willReturn(10);
+		$settingsService->method('getSchemaIdForObjectType')->willReturnMap([['module', 20], ['moduleVersion', 21]]);
+
+		$module = ['id' => 'module-uuid-1', 'eolProductSlug' => 'postgresql'];
+		$moduleVersion = ['id' => 'mv-uuid-1', 'module' => 'module-uuid-1', 'version' => '99.0'];
+
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturnCallback(
+			static fn (array $query): array => match ($query['@self']['schema'] ?? null) {
+				20 => [$module],
+				21 => [$moduleVersion],
+				default => [],
+			}
+		);
+		$objectService->method('findAll')->willReturn([['product' => 'postgresql', 'cycle' => '16', 'eol' => '2028-11-09']]);
+		$objectService->expects($this->never())->method('saveObject');
+		$settingsService->method('getObjectService')->willReturn($objectService);
+
+		$service = new EolSyncService(
+			settingsService: $settingsService,
+			eolSyncSettings: $eolSettings,
+			matcher: new EolMatcherService(),
+			timeFactory: $this->timeFactory(),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$status = $service->run();
+
+		$this->assertSame(0, $status['matched']);
+		$this->assertSame(1, $status['skipped']);
+	}//end testAVersionWithoutAMatchingCycleIsCountedAsSkipped()
+
+	/**
 	 * getConfig()/updateConfig()/getStatus() are thin delegators onto
 	 * EolSyncSettings — the actual persistence/merge behaviour is covered
 	 * by EolSyncSettingsTest.

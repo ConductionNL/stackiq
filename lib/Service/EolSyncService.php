@@ -161,16 +161,7 @@ class EolSyncService implements EolSyncServiceInterface {
 			return $this->degrade(reason: 'openregister-not-installed');
 		}
 
-		try {
-			$objectService = $this->settingsService->getObjectService();
-		} catch (\Throwable $e) {
-			$this->logger->info(
-				'[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only',
-				['error' => $e->getMessage()]
-			);
-			return $this->degrade(reason: 'object-service-unavailable');
-		}
-
+		$objectService = $this->objectServiceOrNull();
 		if ($objectService === null) {
 			return $this->degrade(reason: 'object-service-unavailable');
 		}
@@ -199,44 +190,14 @@ class EolSyncService implements EolSyncServiceInterface {
 		$totalSkipped = 0;
 
 		foreach ($mappedModules as $module) {
-			$slug = trim((string)($module['eolProductSlug'] ?? ''));
-			$moduleUuid = (string)($module['id'] ?? '');
-			if ($slug === '' || $moduleUuid === '') {
-				continue;
-			}
-
-			$cycles = $this->fetchCycles(
+			$counts = $this->syncModule(
 				objectService: $objectService,
-				config: $config,
-				productSlug: $slug
+				module: $module,
+				context: ['config' => $config, 'moduleRegisterId' => $moduleRegisterId, 'versionSchemaId' => $versionSchemaId, 'fetchedAt' => $fetchedAt]
 			);
-
-			$moduleVersions = $this->fetchModuleVersions(
-				objectService: $objectService,
-				moduleRegisterId: $moduleRegisterId,
-				versionSchemaId: $versionSchemaId,
-				moduleUuid: $moduleUuid
-			);
-
-			$result = $this->matcher->matchModuleVersions(
-				moduleVersions: $moduleVersions,
-				cycles: $cycles,
-				source: self::SOURCE,
-				fetchedAt: $fetchedAt
-			);
-
-			foreach ($result['stamped'] as $stampedVersion) {
-				$this->saveStampedVersion(
-					objectService: $objectService,
-					moduleRegisterId: $moduleRegisterId,
-					versionSchemaId: $versionSchemaId,
-					stampedVersion: $stampedVersion
-				);
-				$totalStamped++;
-			}
-
-			$totalSkipped += count($result['skipped']);
-		}//end foreach
+			$totalStamped += $counts['stamped'];
+			$totalSkipped += $counts['skipped'];
+		}
 
 		$status = [
 			'available' => true,
@@ -249,6 +210,67 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		return $status;
 	}//end run()
+
+	/**
+	 * The OpenRegister object service, or null (logged) when it is not available.
+	 *
+	 * @return ObjectServiceInterface|null The object service.
+	 */
+	private function objectServiceOrNull(): ?ObjectServiceInterface {
+		try {
+			return $this->settingsService->getObjectService();
+		} catch (\Throwable $e) {
+			$this->logger->info(
+				'[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only',
+				['error' => $e->getMessage()]
+			);
+			return null;
+		}
+	}//end objectServiceOrNull()
+
+	/**
+	 * Stamp the versions of one mapped module with the end-of-life dates of its product cycles.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param array $module The module with its `eolProductSlug`.
+	 * @param array{config: array, moduleRegisterId: mixed, versionSchemaId: mixed, fetchedAt: string} $context The run context.
+	 *
+	 * @return array{stamped: int, skipped: int} The versions stamped and skipped; none for a module without slug or id.
+	 */
+	private function syncModule(ObjectServiceInterface $objectService, array $module, array $context): array {
+		$slug = trim((string)($module['eolProductSlug'] ?? ''));
+		$moduleUuid = (string)($module['id'] ?? '');
+		if ($slug === '' || $moduleUuid === '') {
+			return ['stamped' => 0, 'skipped' => 0];
+		}
+
+		$cycles = $this->fetchCycles(objectService: $objectService, config: $context['config'], productSlug: $slug);
+
+		$moduleVersions = $this->fetchModuleVersions(
+			objectService: $objectService,
+			moduleRegisterId: $context['moduleRegisterId'],
+			versionSchemaId: $context['versionSchemaId'],
+			moduleUuid: $moduleUuid
+		);
+
+		$result = $this->matcher->matchModuleVersions(
+			moduleVersions: $moduleVersions,
+			cycles: $cycles,
+			source: self::SOURCE,
+			fetchedAt: $context['fetchedAt']
+		);
+
+		foreach ($result['stamped'] as $stampedVersion) {
+			$this->saveStampedVersion(
+				objectService: $objectService,
+				moduleRegisterId: $context['moduleRegisterId'],
+				versionSchemaId: $context['versionSchemaId'],
+				stampedVersion: $stampedVersion
+			);
+		}
+
+		return ['stamped' => count($result['stamped']), 'skipped' => count($result['skipped'])];
+	}//end syncModule()
 
 	/**
 	 * Resolve the configured EOL register + `eol_product`/`eol_cycle` schemas

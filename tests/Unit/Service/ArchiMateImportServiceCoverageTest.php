@@ -484,4 +484,34 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 
 		$this->assertSame(['id-1' => $item], $lookups['elements']);
 	}//end testItemsFallbackAndLookupsSkipNonArrays()
+
+	/**
+	 * A model that names its sections the way another export does is normalised all the same, and the root metadata is kept.
+	 *
+	 * @return void
+	 */
+	public function testSectionsUnderAlternativeNamesAreNormalised(): void {
+		$service = $this->service();
+
+		$normalized = $this->call(
+			$service,
+			'normalizeArchiMateData',
+			[
+				'data' => [
+					'_attributes' => ['identifier' => 'id-model'],
+					'name' => 'Model',
+					'organisation' => ['item' => ['label' => 'Map']],
+					'diagrams' => ['view' => ['_attributes' => ['identifier' => 'id-view']]],
+					'propertydefinitions' => ['propertyDefinition' => ['_attributes' => ['identifier' => 'propid-1'], 'name' => 'Status']],
+				],
+				'modelIdentifier' => 'id-model',
+			]
+		);
+
+		$this->assertSame('Model', $normalized['model_metadata']['name']);
+		$this->assertSame(['org-model'], array_keys($normalized['organizations']));
+		$this->assertSame(['item' => ['label' => 'Map']], $normalized['organizations']['org-model']['xml']);
+		$this->assertArrayHasKey('id-view', $normalized['views']);
+		$this->assertNotEmpty($normalized['property_definitions']);
+	}//end testSectionsUnderAlternativeNamesAreNormalised()
 }//end class
