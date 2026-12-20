@@ -121,7 +121,9 @@ async function openList(page: Page, route: string, shows: string) {
 }
 
 /**
- * Choose an entry of the page's Export menu and wait for the file.
+ * Choose an entry of the page's Export menu and wait for the file. The library
+ * list pages carry an Export menu; Applications and Services keep both exports
+ * in their header's Actions menu.
  *
  * @param page  The page.
  * @param entry Export as CSV or Export as Excel.
@@ -131,10 +133,10 @@ async function exportAs(
 	page: Page,
 	entry: 'Export as CSV' | 'Export as Excel',
 ): Promise<Download> {
-	await page
-		.locator('main')
-		.first()
-		.getByRole('button', { name: 'Export' })
+	const main = page.locator('main').first()
+	await main
+		.getByRole('button', { name: 'Export', exact: true })
+		.or(main.getByRole('button', { name: 'Actions', exact: true }))
 		.first()
 		.click()
 	const download = page.waitForEvent('download', { timeout: 60_000 })
