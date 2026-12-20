@@ -758,33 +758,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				];
 			}
 
-			// Get object counts using the proper getter methods.
-			$elementObjects = $this->getElementObjects();
-			$organizationObjects = $this->getOrganizationObjects();
-			$viewObjects = $this->getViewObjects();
-			$relationshipObjects = $this->getRelationshipObjects();
-			$modelObjects = $this->getModelObjects();
-			$propertyObjects = $this->getPropertyObjects();
-			$propertyDefinitionObjects = $this->getPropertyDefinitionObjects();
-
-			// Calculate totals.
-			$elemCount = count($elementObjects) + count($organizationObjects);
-			$viewRelCount = count($viewObjects) + count($relationshipObjects);
-			$modelPropCount = count($modelObjects) + count($propertyObjects);
-			$totalCount = $elemCount + $viewRelCount + $modelPropCount + count($propertyDefinitionObjects);
-
-			return [
-				'success' => true,
-				'status' => 'ready',
-				'model_count' => count($modelObjects),
-				'total_objects' => $totalCount,
-				'element_count' => count($elementObjects),
-				'organization_count' => count($organizationObjects),
-				'view_count' => count($viewObjects),
-				'relationship_count' => count($relationshipObjects),
-				'property_count' => count($propertyObjects),
-				'property_definition_count' => count($propertyDefinitionObjects),
-			];
+			return $this->archiMateStatusCounts();
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to get ArchiMate status',
@@ -799,6 +773,43 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			];
 		}//end try
 	}//end getArchiMateStatus()
+
+	/**
+	 * The ready status with the number of AMEF objects per kind.
+	 *
+	 * @return array The status payload.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function archiMateStatusCounts(): array {
+		// Get object counts using the proper getter methods.
+		$elementObjects = $this->getElementObjects();
+		$organizationObjects = $this->getOrganizationObjects();
+		$viewObjects = $this->getViewObjects();
+		$relationshipObjects = $this->getRelationshipObjects();
+		$modelObjects = $this->getModelObjects();
+		$propertyObjects = $this->getPropertyObjects();
+		$propertyDefinitionObjects = $this->getPropertyDefinitionObjects();
+
+		// Calculate totals.
+		$elemCount = count($elementObjects) + count($organizationObjects);
+		$viewRelCount = count($viewObjects) + count($relationshipObjects);
+		$modelPropCount = count($modelObjects) + count($propertyObjects);
+		$totalCount = $elemCount + $viewRelCount + $modelPropCount + count($propertyDefinitionObjects);
+
+		return [
+			'success' => true,
+			'status' => 'ready',
+			'model_count' => count($modelObjects),
+			'total_objects' => $totalCount,
+			'element_count' => count($elementObjects),
+			'organization_count' => count($organizationObjects),
+			'view_count' => count($viewObjects),
+			'relationship_count' => count($relationshipObjects),
+			'property_count' => count($propertyObjects),
+			'property_definition_count' => count($propertyDefinitionObjects),
+		];
+	}//end archiMateStatusCounts()
 
 	/**
 	 * Get AMEF register ID from configuration
