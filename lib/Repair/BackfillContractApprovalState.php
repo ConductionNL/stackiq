@@ -199,6 +199,8 @@ class BackfillContractApprovalState implements IRepairStep {
 	 * @param IOutput $output The output interface for progress reporting.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
 	private function finish(IOutput $output): void {
 		$output->advance(1);
