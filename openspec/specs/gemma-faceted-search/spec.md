@@ -219,6 +219,7 @@ All facet dimension labels, facet value display strings sourced from the UI laye
 - THEN the dimension labels (e.g. "Referentiecomponent", "Standaard", "Applicatieservice", "Domein") and the "Save as view" action MUST render in Dutch
 
 #### Scenario: Translation keys are in English
+<!-- @e2e exclude covered by tests/vitest/facetPanelL10nKeys.spec.js (vitest) — the keys live in source and l10n files, not in a page; the test reads every t('stackiq', …) key of the facet panel and asserts it is present in l10n/nl.js with a Dutch value that differs from it and is not itself a Dutch value; it goes red when a panel key is written in Dutch -->
 
 - GIVEN the stackiq `l10n` translation files
 - WHEN the facet panel's translation keys are inspected

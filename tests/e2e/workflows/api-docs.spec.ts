@@ -26,6 +26,7 @@ test.describe('API documentation', () => {
 		).toBeVisible()
 	})
 
+	// @e2e generated-api-docs::a-suppliers-developer-reads-the-claimed-usage-endpoint
 	test("a supplier's developer reads the claimed usage endpoint", async ({
 		page,
 	}) => {
@@ -33,9 +34,10 @@ test.describe('API documentation', () => {
 		await main.getByRole('tab', { name: 'Stackiq endpoints' }).click()
 		const reference = main.locator('[data-testid="cn-api-reference"]:visible')
 		await expect(reference).toBeVisible()
+		// The filter's test id sits on the input itself in current
+		// nextcloud-vue builds, so the field is found by its label.
 		await reference
-			.getByTestId('cn-api-reference-filter')
-			.locator('input')
+			.getByRole('textbox', { name: 'Filter calls' })
 			.fill('aanbod/claimed')
 		const operation = reference.getByRole('button', {
 			name: /PUT\s+\/aanbod\/claimed\/\{uuid\}\/accept/,
@@ -48,6 +50,7 @@ test.describe('API documentation', () => {
 		await expect(reference.getByText('200').first()).toBeVisible()
 	})
 
+	// @e2e generated-api-docs::downloading-the-catalogue-objects-document
 	test('downloading the catalogue objects document', async ({ page }) => {
 		const main = page.locator(APP_MAIN)
 		await main.getByRole('tab', { name: 'Catalogue objects' }).click()
