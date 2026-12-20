@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * OpenRegisterIntegration's two-way bindings: choosing a register writes it to
  * the store and hands it to the store's change handler, choosing a schema
@@ -20,7 +21,8 @@ const store = vi.hoisted(() => ({}))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 
-const { default: OpenRegisterIntegration } = await import('../../src/views/settings/sections/OpenRegisterIntegration.vue')
+const { default: OpenRegisterIntegration } =
+	await import('../../src/views/settings/sections/OpenRegisterIntegration.vue')
 
 const stubs = {
 	AlwaysVisibleSection: { template: '<section><slot /></section>' },
@@ -29,12 +31,14 @@ const stubs = {
 	NcSelect: {
 		props: ['modelValue', 'options', 'inputLabel'],
 		emits: ['update:modelValue'],
-		template: '<button :data-label="inputLabel" @click="$emit(\'update:modelValue\', options[0])" />',
+		template:
+			'<button :data-label="inputLabel" @click="$emit(\'update:modelValue\', options[0])" />',
 	},
 	StandardTabs: {
 		props: ['tabs', 'activeTab'],
 		emits: ['update:activeTab'],
-		template: '<div><button v-for="t in tabs" :key="t.key" :data-tab="t.key" @click="$emit(\'update:activeTab\', t.key)" /><slot /></div>',
+		template:
+			'<div><button v-for="t in tabs" :key="t.key" :data-tab="t.key" @click="$emit(\'update:activeTab\', t.key)" /><slot /></div>',
 	},
 }
 
@@ -45,7 +49,8 @@ const stubs = {
  * @return {void}
  */
 function seed(extra = {}) {
-	const rows = (items) => Object.fromEntries(items.map((item) => [item.key, { schema: null }]))
+	const rows = (items) =>
+		Object.fromEntries(items.map((item) => [item.key, { schema: null }]))
 	Object.assign(store, {
 		loadingOpenRegisterConfig: false,
 		isLoadingRegisters: false,
@@ -86,10 +91,18 @@ beforeEach(() => {
 describe('OpenRegisterIntegration bindings', () => {
 	it('writes a chosen Voorzieningen register to the store and passes it to the store handler', async () => {
 		const wrapper = await mountSection({ voorzieningenRegister: null })
-		await wrapper.find('[data-label="Select Voorzieningen Register"]').trigger('click')
+		await wrapper
+			.find('[data-label="Select Voorzieningen Register"]')
+			.trigger('click')
 
-		expect(store.voorzieningenRegister).toEqual({ value: 'r1', label: 'Register 1' })
-		expect(store.handleVoorzieningenRegisterChange).toHaveBeenCalledWith({ value: 'r1', label: 'Register 1' })
+		expect(store.voorzieningenRegister).toEqual({
+			value: 'r1',
+			label: 'Register 1',
+		})
+		expect(store.handleVoorzieningenRegisterChange).toHaveBeenCalledWith({
+			value: 'r1',
+			label: 'Register 1',
+		})
 		expect(store.handleAmefRegisterChange).not.toHaveBeenCalled()
 	})
 
@@ -98,26 +111,39 @@ describe('OpenRegisterIntegration bindings', () => {
 		await wrapper.find('[data-label="Select AMEF Register"]').trigger('click')
 
 		expect(store.amefRegister).toEqual({ value: 'r1', label: 'Register 1' })
-		expect(store.handleAmefRegisterChange).toHaveBeenCalledWith({ value: 'r1', label: 'Register 1' })
+		expect(store.handleAmefRegisterChange).toHaveBeenCalledWith({
+			value: 'r1',
+			label: 'Register 1',
+		})
 		expect(store.handleVoorzieningenRegisterChange).not.toHaveBeenCalled()
 	})
 
 	it('writes a chosen schema into its row and revalidates, on both tabs', async () => {
 		const wrapper = await mountSection()
-		const [voorziening] = OpenRegisterIntegration.computed.voorzieningenItems.call({})
+		const [voorziening] =
+			OpenRegisterIntegration.computed.voorzieningenItems.call({})
 		const [amef] = OpenRegisterIntegration.computed.amefItems.call({})
 
 		await wrapper.find(`[data-label="${voorziening.title}"]`).trigger('click')
-		expect(store.configuration[voorziening.key].schema).toEqual({ value: 's1', label: 'Organisatie' })
+		expect(store.configuration[voorziening.key].schema).toEqual({
+			value: 's1',
+			label: 'Organisatie',
+		})
 
 		await wrapper.find(`[data-label="${amef.title}"]`).trigger('click')
-		expect(store.configuration[amef.key].schema).toEqual({ value: 'a1', label: 'Element' })
+		expect(store.configuration[amef.key].schema).toEqual({
+			value: 'a1',
+			label: 'Element',
+		})
 		expect(store.validateConfiguration).toHaveBeenCalledTimes(2)
 	})
 
 	it('shows the panel of the tab chosen', async () => {
 		const wrapper = await mountSection()
-		const panels = () => wrapper.findAll('.tab-panel').map((panel) => panel.element.style.display !== 'none')
+		const panels = () =>
+			wrapper
+				.findAll('.tab-panel')
+				.map((panel) => panel.element.style.display !== 'none')
 		expect(panels()).toEqual([true, false, false])
 
 		await wrapper.find('[data-tab="amef"]').trigger('click')

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -21,7 +21,8 @@ const ButtonStub = {
 	name: 'NcButton',
 	props: ['disabled', 'variant', 'ariaLabel'],
 	emits: ['click'],
-	template: '<button :disabled="disabled" :class="variant" :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	template:
+		'<button :disabled="disabled" :class="variant" :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 }
 
 const stubs = {
@@ -33,8 +34,18 @@ const stubs = {
 	Information: true,
 	ChevronUp: { template: '<i class="up" />' },
 	ChevronDown: { template: '<i class="down" />' },
-	AlwaysVisibleSectionInfoModal: { name: 'AlwaysVisibleSectionInfoModal', props: ['show', 'name'], emits: ['close'], template: '<div class="info-modal" />' },
-	CollapsibleSectionInfoModal: { name: 'CollapsibleSectionInfoModal', props: ['name'], emits: ['close'], template: '<div class="info-modal" />' },
+	AlwaysVisibleSectionInfoModal: {
+		name: 'AlwaysVisibleSectionInfoModal',
+		props: ['show', 'name'],
+		emits: ['close'],
+		template: '<div class="info-modal" />',
+	},
+	CollapsibleSectionInfoModal: {
+		name: 'CollapsibleSectionInfoModal',
+		props: ['name'],
+		emits: ['close'],
+		template: '<div class="info-modal" />',
+	},
 }
 
 /**
@@ -60,11 +71,21 @@ describe.each([
 		const wrapper = mountSection(component, extra)
 		expect(wrapper.find('button.primary').exists()).toBe(false)
 		expect(wrapper.find('button.secondary').exists()).toBe(false)
-		expect(wrapper.find('button[aria-label="Show information about Mail"]').exists()).toBe(false)
+		expect(
+			wrapper
+				.find('button[aria-label="Show information about Mail"]')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('emits save and refresh from their buttons with their labels', async () => {
-		const wrapper = mountSection(component, { ...extra, showSaveButton: true, showRefreshButton: true, saveButtonText: 'Opslaan', refreshButtonText: 'Vernieuw' })
+		const wrapper = mountSection(component, {
+			...extra,
+			showSaveButton: true,
+			showRefreshButton: true,
+			saveButtonText: 'Opslaan',
+			refreshButtonText: 'Vernieuw',
+		})
 
 		await wrapper.find('button.primary').trigger('click')
 		await wrapper.find('button.secondary').trigger('click')
@@ -76,7 +97,13 @@ describe.each([
 	})
 
 	it('shows busy icons and disables the buttons while saving or refreshing', () => {
-		const wrapper = mountSection(component, { ...extra, showSaveButton: true, showRefreshButton: true, saving: true, refreshing: true })
+		const wrapper = mountSection(component, {
+			...extra,
+			showSaveButton: true,
+			showRefreshButton: true,
+			saving: true,
+			refreshing: true,
+		})
 
 		expect(wrapper.find('button.primary .busy').exists()).toBe(true)
 		expect(wrapper.find('button.primary .save').exists()).toBe(false)
@@ -86,7 +113,11 @@ describe.each([
 	})
 
 	it('disables save when it cannot save', () => {
-		const wrapper = mountSection(component, { ...extra, showSaveButton: true, canSave: false })
+		const wrapper = mountSection(component, {
+			...extra,
+			showSaveButton: true,
+			canSave: false,
+		})
 
 		expect(wrapper.find('button.primary .save').exists()).toBe(true)
 		expect(wrapper.find('button.primary').attributes('disabled')).toBeDefined()
@@ -101,7 +132,9 @@ describe.each([
 		}
 
 		expect(isOpen()).toBe(false)
-		await wrapper.find('button[aria-label="Show information about Mail"]').trigger('click')
+		await wrapper
+			.find('button[aria-label="Show information about Mail"]')
+			.trigger('click')
 		expect(isOpen()).toBe(true)
 
 		await wrapper.findComponent({ name: modalName }).vm.$emit('close')
@@ -111,7 +144,10 @@ describe.each([
 
 describe('AlwaysVisibleSection loading', () => {
 	it('replaces the content by the loading text while loading', () => {
-		const loading = mountSection(AlwaysVisibleSection, { loading: true, loadingText: 'Even geduld' })
+		const loading = mountSection(AlwaysVisibleSection, {
+			loading: true,
+			loadingText: 'Even geduld',
+		})
 		expect(loading.find('.body').exists()).toBe(false)
 		expect(loading.find('.loading-text').text()).toBe('Even geduld')
 
@@ -131,14 +167,20 @@ describe('CollapsibleSection collapsing', () => {
 
 		await toggle.trigger('click')
 		expect(wrapper.find('.body').exists()).toBe(true)
-		expect(wrapper.find('button[aria-label="Collapse section"] .up').exists()).toBe(true)
+		expect(
+			wrapper.find('button[aria-label="Collapse section"] .up').exists(),
+		).toBe(true)
 
 		await wrapper.find('button[aria-label="Collapse section"]').trigger('click')
 		expect(wrapper.find('.body').exists()).toBe(false)
 	})
 
 	it('hides save and refresh while loading', () => {
-		const wrapper = mountSection(CollapsibleSection, { showSaveButton: true, showRefreshButton: true, loading: true })
+		const wrapper = mountSection(CollapsibleSection, {
+			showSaveButton: true,
+			showRefreshButton: true,
+			loading: true,
+		})
 
 		expect(wrapper.find('button.primary').exists()).toBe(false)
 		expect(wrapper.find('button.secondary').exists()).toBe(false)
@@ -148,13 +190,22 @@ describe('CollapsibleSection collapsing', () => {
 describe('StandardTabs', () => {
 	it('renders a button per tab, marks the active one and asks for the clicked one', async () => {
 		const wrapper = mount(StandardTabs, {
-			props: { tabs: [{ key: 'a', title: 'Alpha' }, { key: 'b', title: 'Beta' }], activeTab: 'b' },
+			props: {
+				tabs: [
+					{ key: 'a', title: 'Alpha' },
+					{ key: 'b', title: 'Beta' },
+				],
+				activeTab: 'b',
+			},
 			slots: { default: '<p class="panel">Panel</p>' },
 		})
 		const buttons = wrapper.findAll('button.tab-button')
 
 		expect(buttons.map((button) => button.text())).toEqual(['Alpha', 'Beta'])
-		expect(buttons.map((button) => button.classes('active'))).toEqual([false, true])
+		expect(buttons.map((button) => button.classes('active'))).toEqual([
+			false,
+			true,
+		])
 		expect(wrapper.find('.tab-content .panel').exists()).toBe(true)
 
 		await buttons[0].trigger('click')

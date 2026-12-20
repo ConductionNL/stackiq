@@ -38,6 +38,7 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -80,6 +81,20 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private readonly RoleGroupMap $roleGroupMap;
 
 	/**
+	 * Resolves the email address from the linked Nextcloud contact, when wired.
+	 *
+	 * @var ContactPersonEmail|null
+	 */
+	private readonly ?ContactPersonEmail $contactPersonEmail;
+
+	/**
+	 * The portal account and first-password link of a new contact, when wired.
+	 *
+	 * @var PortalSignIn|null
+	 */
+	private readonly ?PortalSignIn $portalSignIn;
+
+	/**
 	 * ContactPersonHandler constructor
 	 *
 	 * @param IUserManager $_userManager User manager interface.
@@ -91,9 +106,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @param LoggerInterface $_logger Logger interface.
 	 * @param SymfonyEmailService $_emailService Email service.
 	 * @param IConfig $config Config interface.
-	 * @param RoleGroupMap|null $roleGroupMap The catalogue role map; null reads it from the same app config.
-	 * @param ContactPersonEmail|null $contactPersonEmail Resolves the email address from the linked Nextcloud contact.
-	 * @param PortalSignIn|null $portalSignIn The portal account and first-password link of a new contact; null gives neither.
+	 * @param ContactPersonCollaborators|null $collaborators The role map, contact email resolver and portal sign-in; null keeps each fallback.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
 	 */
@@ -107,11 +120,11 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		private readonly LoggerInterface $_logger,
 		private readonly SymfonyEmailService $_emailService,
 		private readonly IConfig $config,
-		?RoleGroupMap $roleGroupMap = null,
-		private readonly ?ContactPersonEmail $contactPersonEmail = null,
-		private readonly ?PortalSignIn $portalSignIn = null,
+		?ContactPersonCollaborators $collaborators = null,
 	) {
-		$this->roleGroupMap = $roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
+		$this->roleGroupMap       = $collaborators->roleGroupMap ?? new RoleGroupMap(appConfig: $_config);
+		$this->contactPersonEmail = $collaborators?->contactPersonEmail;
+		$this->portalSignIn       = $collaborators?->portalSignIn;
 	}//end __construct()
 
 	/**
@@ -128,7 +141,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function contactPersonEmail(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -247,7 +260,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		// Remove any remaining characters not allowed in Nextcloud usernames.
 		$lowered = preg_replace(pattern: '/[^a-z0-9._@\-]/', replacement: '', subject: $lowered);
 
-		return $lowered;
+		return $lowered ?? '';
 	}//end sanitizeEmailForUsername()
 
 	/**
@@ -263,6 +276,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return string|null Null if valid, error message if invalid.
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[Override]
 	public function validateEmailForUsername(string $email): ?string {
 		if (empty($email) === true) {
 			return 'No email address found on the contact person.';
@@ -322,6 +336,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
 	 * @spec                                        openspec/specs/sc-handlers/spec.md
 	 */
+	#[Override]
 	public function createUserAccount(object $contactPersonObject, bool $isFirstContact = false): ?\OCP\IUser {
 		$startTime = microtime(true);
 
@@ -599,7 +614,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 						'email' => $email,
 						'displayName' => $displayName,
 						'organizationUuid' => $organizationUuid,
-						'creationTime' => $creationTime . 's',
+						'creationTime' => (string) $creationTime . 's',
 					]
 				);
 
@@ -890,6 +905,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[Override]
 	public function updateUserGroupsFromContactData(\OCP\IUser $user, array $contactData): void {
 		try {
 			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
@@ -1852,7 +1868,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$this->addUserToOrganizationEntity(
 					contactPersonObject: $contactPersonObject,
 					username: $username,
-					organizationUuidOverride: $organizationUuid
+					orgUuidOverride: $organizationUuid
 				);
 
 				$this->_logger->info(
@@ -2321,21 +2337,22 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *
 	 * @param object $contactPersonObject The contactpersoon object
 	 * @param string $username The username to add
-	 * @param string|null $organizationUuidOverride Optional organization UUID to use instead of extracting from object
-	 *                                              (useful when organisatie field was removed from object data)
+	 * @param string|null $orgUuidOverride Optional organization UUID to use instead of extracting from object
+	 *                                     (useful when organisatie field was removed from object data)
 	 *
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
+	#[Override]
 	public function addUserToOrganizationEntity(
 		object $contactPersonObject,
 		string $username,
-		?string $organizationUuidOverride = null,
+		?string $orgUuidOverride = null,
 	): void {
 		try {
 			$objectData = $contactPersonObject->getObject();
 			// Use override if provided (useful when organisatie field was removed from object).
-			$organizationUuid = $organizationUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
+			$organizationUuid = $orgUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
 
 			if (empty($organizationUuid) === true) {
 				$this->_logger->warning(

@@ -221,7 +221,9 @@ async function countWritten(ctx: APIRequestContext): Promise<{
  * @param page The page
  */
 async function gotoCmdbSection(page: Page) {
-	await page.goto('/settings/admin/stackiq#data', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#data', {
+		waitUntil: 'domcontentloaded',
+	})
 	const section = page.locator('[data-testid="cmdb-import"]')
 	await expect(section).toBeVisible({ timeout: 30000 })
 	if (await dismissFirstRunWizard(page)) {

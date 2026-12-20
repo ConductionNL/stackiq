@@ -1,0 +1,34 @@
+<?php
+
+/**
+ * OpenRegister SaveActor
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ *
+ * @category Service
+ * @package  OCA\OpenRegister\Kernel\Contracts\Value
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.OpenRegister.app
+ *
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
+ */
+
+namespace OCA\OpenRegister\Kernel\Contracts\Value;
+
+/**
+ * The published SaveActor, under the name openregister used before it was published.
+ *
+ * @deprecated Use \OCA\OpenRegister\Contract\SaveActor, the published contract (task 7.2).
+ *             This name keeps every construction, instanceof and type hint working.
+ *
+ * @spec exclude A declaration-only mirror of OpenRegister's class; the requirement lives in OpenRegister.
+ */
+final class SaveActor extends \OCA\OpenRegister\Contract\SaveActor {
+}//end class

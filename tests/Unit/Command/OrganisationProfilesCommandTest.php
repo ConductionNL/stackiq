@@ -33,6 +33,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * `occ stackiq:organisations:profiles` over fake OpenRegister services.
  *
  * @covers \OCA\Stackiq\Command\OrganisationProfilesCommand
+ * @covers \OCA\Stackiq\Command\OrganisationProfileSave
  * @uses \OCA\Stackiq\Command\ObjectPages
  * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */

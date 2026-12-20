@@ -25,7 +25,12 @@ import { connectionEnds } from './connectionLayout.js'
  * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-001-the-application-page-draws-the-applications-connections-as-a-map
  */
 export function connectionMap(rootId, rootLabel, connections) {
-	const root = { id: rootId, label: rootLabel || rootId, isRoot: true, kind: 'application' }
+	const root = {
+		id: rootId,
+		label: rootLabel || rootId,
+		isRoot: true,
+		kind: 'application',
+	}
 	const others = new Map()
 	const edges = []
 	const seen = new Set()
@@ -44,22 +49,33 @@ export function connectionMap(rootId, rootLabel, connections) {
 		}
 		const other = a.id === rootId ? b : { ...a, provision: false }
 		if (!others.has(other.id)) {
-			others.set(other.id, { id: other.id, label: other.name, kind: other.provision ? 'provision' : 'application' })
+			others.set(other.id, {
+				id: other.id,
+				label: other.name,
+				kind: other.provision ? 'provision' : 'application',
+			})
 		}
 
-		const direction = String(connection.dataExchangeDirection || 'bi-directional')
+		const direction = String(
+			connection.dataExchangeDirection || 'bi-directional',
+		)
 		const fromA = direction !== 'BtoA'
 		const type = String(connection.type ?? '')
 		edges.push({
 			id,
 			source: fromA ? a.id : b.id,
 			target: fromA ? b.id : a.id,
-			label: direction === 'AtoB' || direction === 'BtoA' ? `${type} →` : `${type} ↔`,
+			label:
+				direction === 'AtoB' || direction === 'BtoA'
+					? `${type} →`
+					: `${type} ↔`,
 			dashed: other.provision === true,
 		})
 	}
 
-	const around = [...others.values()].sort((x, y) => x.label.localeCompare(y.label) || x.id.localeCompare(y.id))
+	const around = [...others.values()].sort(
+		(x, y) => x.label.localeCompare(y.label) || x.id.localeCompare(y.id),
+	)
 	return { nodes: [root, ...around], edges }
 }
 
@@ -73,7 +89,9 @@ export function connectionMap(rootId, rootLabel, connections) {
  * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-001-the-application-page-draws-the-applications-connections-as-a-map
  */
 export function connectionLinks(graph) {
-	const names = new Map((graph?.nodes || []).map((node) => [node.id, node.label || node.id]))
+	const names = new Map(
+		(graph?.nodes || []).map((node) => [node.id, node.label || node.id]),
+	)
 	return (graph?.edges || []).map((edge) => ({
 		id: edge.id,
 		text: `${names.get(edge.source) ?? edge.source} ${edge.label} ${names.get(edge.target) ?? edge.target}`,

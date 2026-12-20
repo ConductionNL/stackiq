@@ -78,8 +78,8 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function bySlug(object $service, string $register, string $schema, string $slugsClass=self::SLUGS_CLASS): array {
-		$takesTarget = self::takesParameter(service: $service, method: 'searchObjectsBySlug', name: 'target');
+	public function bySlug(object $service, string $register, string $schema, string $slugsClass=self::SLUGS_CLASS): array {
+		$takesTarget = $this->takesParameter(service: $service, method: 'searchObjectsBySlug', name: 'target');
 		if (class_exists($slugsClass) === true && $takesTarget === true) {
 			return ['target' => new $slugsClass(register: $register, schema: $schema)];
 		}
@@ -98,7 +98,7 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	private static function takesParameter(object $service, string $method, string $name): bool {
+	private function takesParameter(object $service, string $method, string $name): bool {
 		if (method_exists($service, $method) === false) {
 			return false;
 		}
@@ -123,8 +123,8 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function ids(object $service, string $method, array $ids): array {
-		return self::arguments(takesOptions: self::takesOptions(service: $service, method: $method), selection: ['ids' => $ids]);
+	public function ids(object $service, string $method, array $ids): array {
+		return $this->arguments(takesOptions: $this->takesOptions(service: $service, method: $method), selection: ['ids' => $ids]);
 	}//end ids()
 
 	/**
@@ -144,18 +144,18 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function fromQuery(object $service, string $method, array $query): array {
+	public function fromQuery(object $service, string $method, array $query): array {
 		if (array_key_exists('id', $query) === false) {
 			return ['query' => $query];
 		}
 
 		$ids = array_values(array_filter((array)$query['id'], 'is_string'));
-		if ($ids === [] || self::selectsIds(service: $service, method: $method) === false) {
+		if ($ids === [] || $this->selectsIds(service: $service, method: $method) === false) {
 			return ['query' => $query];
 		}
 
 		unset($query['id']);
-		return array_merge(['query' => $query], self::ids(service: $service, method: $method, ids: $ids));
+		return array_merge(['query' => $query], $this->ids(service: $service, method: $method, ids: $ids));
 	}//end fromQuery()
 
 	/**
@@ -168,10 +168,10 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function paginatedUnscoped(object $service, array $query): array {
+	public function paginatedUnscoped(object $service, array $query): array {
 		return $service->searchObjectsPaginated(
 			...array_merge(
-				self::fromQuery(service: $service, method: 'searchObjectsPaginated', query: $query),
+				$this->fromQuery(service: $service, method: 'searchObjectsPaginated', query: $query),
 				['_rbac' => false, '_multitenancy' => false]
 			)
 		);
@@ -189,9 +189,9 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function uses(object $service, string $method, string $uses, array $older=[]): array {
-		$takesOptions = self::takesOptions(service: $service, method: $method);
-		$arguments    = self::arguments(takesOptions: $takesOptions, selection: ['uses' => $uses]);
+	public function uses(object $service, string $method, string $uses, array $older=[]): array {
+		$takesOptions = $this->takesOptions(service: $service, method: $method);
+		$arguments    = $this->arguments(takesOptions: $takesOptions, selection: ['uses' => $uses]);
 		if (array_key_exists('options', $arguments) === true) {
 			return $arguments;
 		}
@@ -211,8 +211,8 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	public static function arguments(bool $takesOptions, array $selection, array $pairs=self::CLASS_PAIRS): array {
-		$classes = self::installedPair(pairs: $pairs);
+	public function arguments(bool $takesOptions, array $selection, array $pairs=self::CLASS_PAIRS): array {
+		$classes = $this->installedPair(pairs: $pairs);
 		if ($takesOptions === false || $classes === null) {
 			return $selection;
 		}
@@ -231,7 +231,7 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	private static function installedPair(array $pairs): ?array {
+	private function installedPair(array $pairs): ?array {
 		foreach ($pairs as $pair) {
 			if (class_exists($pair[0]) === true && class_exists($pair[1]) === true) {
 				return $pair;
@@ -251,7 +251,7 @@ final class SearchSelection {
 	 *
 	 * @spec exclude Adapter between two OpenRegister search signatures, no functional requirement.
 	 */
-	private static function selectsIds(object $service, string $method): bool {
+	private function selectsIds(object $service, string $method): bool {
 		if (method_exists($service, $method) === false) {
 			return false;
 		}
@@ -273,7 +273,7 @@ final class SearchSelection {
 	 *
 	 * @return bool
 	 */
-	private static function takesOptions(object $service, string $method): bool {
+	private function takesOptions(object $service, string $method): bool {
 		if (method_exists($service, $method) === false) {
 			return false;
 		}

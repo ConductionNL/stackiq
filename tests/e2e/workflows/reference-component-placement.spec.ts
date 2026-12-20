@@ -14,8 +14,21 @@ import type { APIRequestContext } from '@playwright/test'
 import type { VoorzieningenConfig } from './_fixtures.ts'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
-import { clickAction, dismissSupportDialog, gotoAppRoute, indexMain, openRowActions, showTable } from './_ui.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
+import {
+	clickAction,
+	dismissSupportDialog,
+	gotoAppRoute,
+	indexMain,
+	openRowActions,
+	showTable,
+} from './_ui.ts'
 
 const GEMMA_REGISTER = 'vng-gemma'
 const COMPONENT = `${RUN_ID} Zaakregistratiecomponent`
@@ -37,7 +50,9 @@ test.beforeAll(async () => {
 		gemmaType: 'referentiecomponent',
 	})
 	seeded.push([GEMMA_REGISTER, 'element', ids.component])
-	ids.module = await createObject(apiCtx, cfg.register, 'module', { name: APPLICATION })
+	ids.module = await createObject(apiCtx, cfg.register, 'module', {
+		name: APPLICATION,
+	})
 	seeded.push([cfg.register, 'module', ids.module])
 })
 
@@ -50,29 +65,45 @@ test.afterAll(async () => {
 })
 
 // @e2e openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/reference-component-placement/spec.md#scenario-a-supplier-places-an-application-on-a-reference-component
-test('an application is placed on a reference component from its own form', async ({ page }) => {
+test('an application is placed on a reference component from its own form', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/modules?_search=${encodeURIComponent(APPLICATION)}`)
 	await dismissSupportDialog(page)
 	await showTable(page)
-	await expect(indexMain(page).getByText(APPLICATION).first()).toBeVisible({ timeout: 30_000 })
+	await expect(indexMain(page).getByText(APPLICATION).first()).toBeVisible({
+		timeout: 30_000,
+	})
 	await openRowActions(page, APPLICATION)
 	await clickAction(page, 'Edit')
 
 	const dialog = page.locator('[role="dialog"], .modal-container').first()
 	await dialog.waitFor({ state: 'visible', timeout: 15_000 })
 	const picker = dialog.getByRole('combobox', { name: /reference components/i })
-	await expect(picker, 'the application form offers the reference components').toBeVisible()
+	await expect(
+		picker,
+		'the application form offers the reference components',
+	).toBeVisible()
 	await picker.fill(RUN_ID)
-	await page.getByRole('option', { name: new RegExp(COMPONENT) }).first().click()
+	await page
+		.getByRole('option', { name: new RegExp(COMPONENT) })
+		.first()
+		.click()
 	await dialog.getByRole('button', { name: /^(save|opslaan)$/i }).click()
 	await expect(dialog).toBeHidden({ timeout: 15_000 })
 
 	// Stored on the application, as a GEMMA element id.
 	await expect
 		.poll(async () => {
-			const res = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.module}`)
-			const refs = ((await res.json())?.referenceComponents ?? []) as Array<string | { id?: string }>
-			return refs.map((ref) => (typeof ref === 'string' ? ref : String(ref?.id ?? '')))
+			const res = await apiCtx.get(
+				`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.module}`,
+			)
+			const refs = ((await res.json())?.referenceComponents ?? []) as Array<
+				string | { id?: string }
+			>
+			return refs.map((ref) =>
+				typeof ref === 'string' ? ref : String(ref?.id ?? ''),
+			)
 		})
 		.toContain(ids.component)
 

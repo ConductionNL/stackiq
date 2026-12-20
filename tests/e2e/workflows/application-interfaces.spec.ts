@@ -83,13 +83,22 @@ function catalogCard(page: Page, title: string): Locator {
  * @param label The Add label.
  * @return The dialog.
  */
-async function addFromCard(page: Page, card: Locator, label: string): Promise<Locator> {
+async function addFromCard(
+	page: Page,
+	card: Locator,
+	label: string,
+): Promise<Locator> {
 	const button = card.getByTestId('cn-detail-widget-catalog-add')
 	if (await button.count()) {
 		await button.first().click()
 	} else {
 		await card.getByRole('button', { name: 'Actions' }).first().click()
-		await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: label }).first().click()
+		await page
+			.locator('.v-popper__popper--shown')
+			.last()
+			.getByRole('menuitem', { name: label })
+			.first()
+			.click()
 	}
 	const dialog = page.locator('[role="dialog"], .modal-container').first()
 	await dialog.waitFor({ state: 'visible', timeout: 15000 })
@@ -126,8 +135,17 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	if (!apiCtx) return
 	// The API the first test added through the form.
-	for (const row of await findAll(apiCtx, cfg.register, 'applicationInterface', addedApi)) {
-		const id = String((row as { id?: string }).id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	for (const row of await findAll(
+		apiCtx,
+		cfg.register,
+		'applicationInterface',
+		addedApi,
+	)) {
+		const id = String(
+			(row as { id?: string }).id
+				?? (row as { '@self'?: { id?: string } })['@self']?.id
+				?? '',
+		)
 		if (id && JSON.stringify(row).includes(RUN_ID)) {
 			await deleteObject(apiCtx, cfg.register, 'applicationInterface', id)
 		}
@@ -153,8 +171,14 @@ test('an API added from the application page is listed there and on the APIs lis
 	await dialog.getByLabel('Style', { exact: true }).first().click()
 	await page.getByRole('option', { name: 'REST', exact: true }).first().click()
 	await dialog.getByLabel('Version', { exact: true }).first().fill('1.2')
-	await dialog.getByLabel('Specification', { exact: true }).first().fill('https://example.org/openapi.yaml')
-	await dialog.getByRole('button', { name: /save|create/i }).last().click()
+	await dialog
+		.getByLabel('Specification', { exact: true })
+		.first()
+		.fill('https://example.org/openapi.yaml')
+	await dialog
+		.getByRole('button', { name: /save|create/i })
+		.last()
+		.click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
 	const row = apis.getByRole('row').filter({ hasText: addedApi })
@@ -164,7 +188,10 @@ test('an API added from the application page is listed there and on the APIs lis
 
 	await gotoAppRoute(page, '/apis')
 	await dismissSupportDialog(page)
-	const search = page.getByRole('main').getByRole('textbox', { name: /search/i }).first()
+	const search = page
+		.getByRole('main')
+		.getByRole('textbox', { name: /search/i })
+		.first()
 	if (await search.count()) {
 		await search.fill(addedApi)
 	}

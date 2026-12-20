@@ -40,6 +40,7 @@ use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -113,7 +114,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function contactPersonEmailOf(array $contactData): string {
 		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
+			return $this->contactPersonEmail->forContact(contactData: $contactData);
 		}
 
 		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
@@ -157,6 +158,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function processContactpersoon(object $contactPersonObject, bool $isUpdate = false): bool {
 		$startTime = microtime(true);
 		$contactId = $contactPersonObject->getId();
@@ -298,7 +300,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 							$this->contactPersonHandler->addUserToOrganizationEntity(
 								contactPersonObject: $contactPersonObject,
 								username: $username,
-								organizationUuidOverride: $organizationUuid
+								orgUuidOverride: $organizationUuid
 							);
 
 							// Update contactpersoon object owner to user UID.
@@ -382,13 +384,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				);
 			}
 
-			$processingTime = round(((microtime(true) - $startTime) * 1000), 2);
+			$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
 			$this->logger->info(
 				'ContactpersoonService: Successfully processed contactpersoon',
 				[
 					'contactId' => $contactId,
 					'username' => $username,
-					'processingTime' => $processingTime . 'ms',
+					'processingTime' => (string) $processingTime . 'ms',
 				]
 			);
 
@@ -402,7 +404,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 					'line' => $e->getLine(),
 					'trace' => $e->getTraceAsString(),
 					'objectId' => ($contactPersonObject->getId() ?? 'unknown'),
-					'processingTime' => round(((microtime(true) - $startTime) * 1000), 2) . 'ms',
+					'processingTime' => (string) round(((microtime(true) - $startTime) * 1000.0), 2) . 'ms',
 				]
 			);
 			throw $e;
@@ -799,6 +801,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @return void
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function handleContactDeletion(object $contactObject): void {
 		try {
 			$contactData = $contactObject->getObject();
@@ -928,6 +931,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If contact person retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function getContactPersonsWithUserDetailsForOrganization(string $organizationUuid): array {
 		try {
 			return $this->enhanceOrganisationContactPersons(organizationUuid: $organizationUuid);
@@ -1062,6 +1066,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If bulk user info retrieval fails
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function getBulkUserInfo(array $contactPersonIds): array {
 		try {
 			$this->logger->info(
@@ -1364,6 +1369,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If enabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(
@@ -1434,6 +1440,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @throws \Exception If disabling fails.
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
 		try {
 			$this->logger->info(

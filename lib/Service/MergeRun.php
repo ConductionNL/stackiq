@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use OCA\Stackiq\Service\Organisation\OwnershipMap;
+
 /**
  * One merge: the source and target, who runs it, whether it writes, and what it found and did.
  *
@@ -115,4 +117,28 @@ final class MergeRun {
 		$repoint->target     = $this->targetUuid;
 		return $repoint;
 	}//end fieldRepoint()
+
+	/**
+	 * Whether the execution only found a merge that was already complete.
+	 *
+	 * @return string already_completed when the source was tombstoned and nothing was re-pointed, completed otherwise.
+	 *
+	 * @spec openspec/specs/organisation-merge/spec.md
+	 */
+	public function status(): string {
+		$relationSum = 0;
+		$types       = array_merge(
+			array_keys((new CatalogueReferenceMap())->organisationRelationTypes()),
+			array_keys(OwnershipMap::SELF_ORGANISATION_RELATION_TYPES)
+		);
+		foreach ($types as $type) {
+			$relationSum += ($this->counts[$type] ?? 0);
+		}
+
+		if ($this->wasAlreadyTombstoned === true && $relationSum === 0) {
+			return 'already_completed';
+		}
+
+		return 'completed';
+	}//end status()
 }//end class

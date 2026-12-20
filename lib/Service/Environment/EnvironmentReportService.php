@@ -3,11 +3,12 @@
 /**
  * Stackiq self-hosted environment reports.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -80,14 +81,38 @@ class EnvironmentReportService {
 	 * Issue a new token for a self-hosted or instance environment, replacing any earlier one. Read with
 	 * the caller's rights, so only who can read the environment issues its token.
 	 *
-	 * @param string  $environment The environment uuid.
-	 * @param boolean $rbac        Read with the caller's rights (false only for occ, which runs as the administrator).
+	 * @param string $environment The environment uuid.
 	 *
 	 * @return string|null The token, shown once; null when the environment is not readable or takes no reports.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
-	public function issueToken(string $environment, bool $rbac=true): ?string {
+	public function issueToken(string $environment): ?string {
+		return $this->issue(environment: $environment, rbac: true);
+	}//end issueToken()
+
+	/**
+	 * Issue a new token as the administrator (occ), without the caller's rights.
+	 *
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return string|null The token, shown once; null when no environment with this id takes reports.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
+	 */
+	public function issueTokenAsAdmin(string $environment): ?string {
+		return $this->issue(environment: $environment, rbac: false);
+	}//end issueTokenAsAdmin()
+
+	/**
+	 * Issue a new token, replacing any earlier one.
+	 *
+	 * @param string  $environment The environment uuid.
+	 * @param boolean $rbac        Read with the caller's rights.
+	 *
+	 * @return string|null The token, shown once; null when the environment is not readable or takes no reports.
+	 */
+	private function issue(string $environment, bool $rbac): ?string {
 		if (preg_match(self::UUID, $environment) !== 1) {
 			return null;
 		}
@@ -102,7 +127,7 @@ class EnvironmentReportService {
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::TOKEN_KEY.$environment, self::hashOf(token: $token), sensitive: true);
 
 		return $token;
-	}//end issueToken()
+	}//end issue()
 
 	/**
 	 * The environment a token belongs to, or null when it matches none.
@@ -148,6 +173,8 @@ class EnvironmentReportService {
 	 * @param DateTimeImmutable $now         The time of the report.
 	 *
 	 * @return boolean
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public function tooSoon(string $environment, DateTimeImmutable $now): bool {
 		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, 0);
@@ -177,7 +204,7 @@ class EnvironmentReportService {
 			throw new RuntimeException('The environment does not take reports');
 		}
 
-		$fields = EnvironmentFreshness::stamp(
+		$fields = (new EnvironmentFreshness())->stamp(
 			row: [
 				'nextcloudVersion' => $report['nextcloudVersion'],
 				'apps'             => self::mergeApps(stored: (array) ($row['apps'] ?? []), reported: $report['apps']),
@@ -189,7 +216,7 @@ class EnvironmentReportService {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
 			object: array_merge($row, $fields),
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: 'environment'),
+				target: new ObjectFindTarget(register: self::REGISTER, schema: 'clientEnvironment'),
 				uuid: $environment
 			),
 			_rbac: false,
@@ -241,11 +268,7 @@ class EnvironmentReportService {
 
 		$clean = [];
 		foreach ($apps as $app) {
-			if (is_array($app) === false
-				|| is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1
-				|| is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1
-				|| (isset($app['enabled']) === true && is_bool($app['enabled']) === false)
-			) {
+			if (self::isValidApp(app: $app) === false) {
 				throw new InvalidArgumentException('each app needs an id, a version and optionally enabled (true or false)');
 			}
 
@@ -256,6 +279,29 @@ class EnvironmentReportService {
 	}//end clean()
 
 	/**
+	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.
+	 *
+	 * @param mixed $app One entry of the reported apps list.
+	 *
+	 * @return boolean
+	 */
+	private static function isValidApp(mixed $app): bool {
+		if (is_array($app) === false) {
+			return false;
+		}
+
+		if (is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1) {
+			return false;
+		}
+
+		if (is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1) {
+			return false;
+		}
+
+		return (isset($app['enabled']) === false || is_bool($app['enabled']) === true);
+	}//end isValidApp()
+
+	/**
 	 * The reported apps, keeping what stackiq itself set on an app it already knew
 	 * (its name, catalogue link and first-seen time). Pure.
 	 *
@@ -263,6 +309,8 @@ class EnvironmentReportService {
 	 * @param list<array<string, mixed>> $reported The cleaned reported apps.
 	 *
 	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public static function mergeApps(array $stored, array $reported): array {
 		$known = [];
@@ -292,7 +340,7 @@ class EnvironmentReportService {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'environment'),
+				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
 				_rbac: $rbac,
 				_multitenancy: false
 			);

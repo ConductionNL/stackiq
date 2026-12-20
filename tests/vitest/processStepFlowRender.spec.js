@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -21,29 +21,65 @@ const store = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/store/store.js', () => ({ objectStore: store }))
-vi.mock('../../src/utils/objectTypes.js', () => ({ ensureObjectTypeOrSlug: vi.fn(), ensureSettingsLoaded: vi.fn(async () => {}) }))
+vi.mock('../../src/utils/objectTypes.js', () => ({
+	ensureObjectTypeOrSlug: vi.fn(),
+	ensureSettingsLoaded: vi.fn(async () => {}),
+}))
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? '')),
+	translate: (app, text, vars = {}) =>
+		text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? '')),
 }))
 vi.mock('@nextcloud/vue', () => ({
-	NcLoadingIcon: { props: ['name'], template: '<span class="loading">{{ name }}</span>' },
-	NcEmptyContent: { props: ['name', 'description'], template: '<div class="empty">{{ name }} {{ description }}</div>' },
+	NcLoadingIcon: {
+		props: ['name'],
+		template: '<span class="loading">{{ name }}</span>',
+	},
+	NcEmptyContent: {
+		props: ['name', 'description'],
+		template: '<div class="empty">{{ name }} {{ description }}</div>',
+	},
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
 	CnIcon: { template: '<i />' },
 	CnWidgetWrapper: { template: '<div><slot /></div>' },
 	CnGraphCanvas: {
 		props: ['nodes', 'edges', 'readOnly', 'showMiniMap'],
-		template: '<div class="canvas"><div v-for="node in nodes" :key="node.id" class="node"><slot name="node" :node="node" /></div></div>',
+		template:
+			'<div class="canvas"><div v-for="node in nodes" :key="node.id" class="node"><slot name="node" :node="node" /></div></div>',
 	},
 }))
 
-const ProcessStepFlow = (await import('../../src/views/architecture/ProcessStepFlow.vue')).default
+const ProcessStepFlow = (
+	await import('../../src/views/architecture/ProcessStepFlow.vue')
+).default
 
 const STEPS = [
-	{ id: 's2', name: 'Check', position: 2, stepType: 'decision', riskLevel: 'high', complianceCheck: 'compliant', usages: ['u1', 'u2'] },
-	{ id: 's1', name: 'Receive', position: 1, stepType: 'event', riskLevel: 'low', complianceCheck: 'not checked', usages: [] },
-	{ id: 's3', name: 'Archive', position: 3, stepType: 'custom', complianceCheck: 'not compliant', usages: ['u1'] },
+	{
+		id: 's2',
+		name: 'Check',
+		position: 2,
+		stepType: 'decision',
+		riskLevel: 'high',
+		complianceCheck: 'compliant',
+		usages: ['u1', 'u2'],
+	},
+	{
+		id: 's1',
+		name: 'Receive',
+		position: 1,
+		stepType: 'event',
+		riskLevel: 'low',
+		complianceCheck: 'not checked',
+		usages: [],
+	},
+	{
+		id: 's3',
+		name: 'Archive',
+		position: 3,
+		stepType: 'custom',
+		complianceCheck: 'not compliant',
+		usages: ['u1'],
+	},
 ]
 
 /**
@@ -67,14 +103,26 @@ describe('ProcessStepFlow', () => {
 	it('draws the steps in order with their labels, attention marks and applications', async () => {
 		store.fetchCollectionForOptions.mockResolvedValue(STEPS)
 		// u2 is not visible to this reader: its name is left out, not shown as an id.
-		store.fetchObject.mockImplementation(async (type, id) => (id === 'u1' ? { name: 'Zaaksysteem' } : null))
+		store.fetchObject.mockImplementation(async (type, id) =>
+			id === 'u1' ? { name: 'Zaaksysteem' } : null,
+		)
 
 		const wrapper = await mountIt('p1')
 
-		expect(store.fetchCollectionForOptions).toHaveBeenCalledWith('processStep', { process: 'p1', _limit: 500 })
-		expect(store.fetchObject.mock.calls).toEqual([['usage', 'u1'], ['usage', 'u2']])
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledWith('processStep', {
+			process: 'p1',
+			_limit: 500,
+		})
+		expect(store.fetchObject.mock.calls).toEqual([
+			['usage', 'u1'],
+			['usage', 'u2'],
+		])
 		const nodes = wrapper.findAll('.node')
-		expect(nodes.map((node) => node.find('strong').text())).toEqual(['Receive', 'Check', 'Archive'])
+		expect(nodes.map((node) => node.find('strong').text())).toEqual([
+			'Receive',
+			'Check',
+			'Archive',
+		])
 
 		const [receive, check, archive] = nodes
 		expect(receive.text()).toContain('Event')
@@ -86,8 +134,12 @@ describe('ProcessStepFlow', () => {
 		expect(check.text()).toContain('Decision')
 		expect(check.text()).toContain('Risk: High')
 		expect(check.find('.process-step-flow__node--attention').exists()).toBe(true)
-		expect(check.find('.process-step-flow__attention').text()).toBe('Needs attention')
-		expect(check.find('.process-step-flow__applications').text()).toBe('Zaaksysteem')
+		expect(check.find('.process-step-flow__attention').text()).toBe(
+			'Needs attention',
+		)
+		expect(check.find('.process-step-flow__applications').text()).toBe(
+			'Zaaksysteem',
+		)
 
 		// An unknown type is shown as it is; a missing risk reads as not assessed.
 		expect(archive.text()).toContain('custom')
@@ -109,7 +161,11 @@ describe('ProcessStepFlow', () => {
 
 	it('shows the loading state until the steps arrive, and stops loading after a failure', async () => {
 		let arrive
-		store.fetchCollectionForOptions.mockReturnValueOnce(new Promise((resolve) => { arrive = resolve }))
+		store.fetchCollectionForOptions.mockReturnValueOnce(
+			new Promise((resolve) => {
+				arrive = resolve
+			}),
+		)
 		const wrapper = mount(ProcessStepFlow, { props: { objectId: 'p1' } })
 		await flushPromises()
 		expect(wrapper.find('.loading').text()).toBe('Loading the steps')
@@ -132,6 +188,10 @@ describe('ProcessStepFlow', () => {
 		await wrapper.setProps({ objectId: 'p2' })
 		await flushPromises()
 
-		expect(store.fetchCollectionForOptions.mock.calls.map((call) => call[1].process)).toEqual(['p1', 'p2'])
+		expect(
+			store.fetchCollectionForOptions.mock.calls.map(
+				(call) => call[1].process,
+			),
+		).toEqual(['p1', 'p2'])
 	})
 })

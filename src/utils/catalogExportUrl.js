@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -23,7 +23,11 @@ export const FACET_PREFIX = '_gf_'
  */
 export function exportColumns(columns) {
 	return (columns ?? [])
-		.map((column) => (typeof column === 'string' ? { key: column, label: column } : { key: column?.key, label: column?.label ?? column?.key }))
+		.map((column) =>
+			typeof column === 'string'
+				? { key: column, label: column }
+				: { key: column?.key, label: column?.label ?? column?.key },
+		)
 		.filter((column) => typeof column.key === 'string' && column.key !== '')
 }
 
@@ -41,7 +45,17 @@ export function exportColumns(columns) {
  * @return {string}
  * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
  */
-export function catalogExportUrl({ schema, activeFilters = {}, search = '', quickFilter = null, columns = [], format }, generateUrl) {
+export function catalogExportUrl(
+	{
+		schema,
+		activeFilters = {},
+		search = '',
+		quickFilter = null,
+		columns = [],
+		format,
+	},
+	generateUrl,
+) {
 	const params = new URLSearchParams()
 	for (const [dimension, values] of Object.entries(activeFilters ?? {})) {
 		for (const value of [].concat(values ?? [])) {
@@ -53,7 +67,11 @@ export function catalogExportUrl({ schema, activeFilters = {}, search = '', quic
 	if (typeof search === 'string' && search.trim() !== '') {
 		params.set('search', search.trim())
 	}
-	if (quickFilter && typeof quickFilter === 'object' && Object.keys(quickFilter).length > 0) {
+	if (
+		quickFilter
+		&& typeof quickFilter === 'object'
+		&& Object.keys(quickFilter).length > 0
+	) {
 		params.set('quickFilter', JSON.stringify(quickFilter))
 	}
 	const pageColumns = exportColumns(columns)

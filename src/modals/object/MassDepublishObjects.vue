@@ -22,12 +22,12 @@ import { objectStore } from '../../store/store.js'
 		:buttonLabel="t('stackiq', 'Depublish')"
 		:action="massAction">
 		<template #note>
-				{{
-					t(
-						'stackiq',
-						'Objects will be depublished with the current date and time. This will make them unavailable to the public while keeping their published date intact.',
-					)
-				}}
+			{{
+				t(
+					'stackiq',
+					'Objects will be depublished with the current date and time. This will make them unavailable to the public while keeping their published date intact.',
+				)
+			}}
 		</template>
 		<template #icon>
 			<PublishOff :size="20" />
@@ -89,16 +89,20 @@ export default {
 				// Through stackiq's guarded publication endpoint, one call per
 				// entry, so its ownership guard runs for each (REQ-ODP-010).
 				run: () =>
-					runPublication(
-						'withdraw',
-						publicationTarget().objectType,
-						[...this.objectsToDepublish],
-					),
+					runPublication('withdraw', publicationTarget().objectType, [
+						...this.objectsToDepublish,
+					]),
 
 				failedText: (count) =>
-					this.n('stackiq', 'Failed to depublish {count} object', 'Failed to depublish {count} objects', count, {
+					this.n(
+						'stackiq',
+						'Failed to depublish {count} object',
+						'Failed to depublish {count} objects',
 						count,
-					}),
+						{
+							count,
+						},
+					),
 
 				errorText: () =>
 					this.t(

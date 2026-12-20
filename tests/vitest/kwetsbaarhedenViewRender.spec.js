@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -16,25 +16,39 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/composables/useLiveCollections.js', () => ({ useLiveCollections: vi.fn() }))
-vi.mock('../../src/utils/objectTypeCollection.js', () => ({ fetchObjectTypeCollection: vi.fn(async () => {}) }))
+vi.mock('../../src/composables/useLiveCollections.js', () => ({
+	useLiveCollections: vi.fn(),
+}))
+vi.mock('../../src/utils/objectTypeCollection.js', () => ({
+	fetchObjectTypeCollection: vi.fn(async () => {}),
+}))
 const store = vi.hoisted(() => ({
-	objectStore: { collections: {}, getCollection(type) { return this.collections[type] } },
+	objectStore: {
+		collections: {},
+		getCollection(type) {
+			return this.collections[type]
+		},
+	},
 	navigationStore: {},
 }))
 vi.mock('../../src/store/store.js', () => store)
 
-const { default: KwetsbaarhedenView } = await import('../../src/views/KwetsbaarhedenView.vue')
+const { default: KwetsbaarhedenView } =
+	await import('../../src/views/KwetsbaarhedenView.vue')
 const { objectStore, navigationStore } = store
 
 const stubs = {
 	NcButton: {
 		props: ['ariaLabel'],
 		emits: ['click'],
-		template: '<button :aria-label="ariaLabel" v-bind="$attrs" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :aria-label="ariaLabel" v-bind="$attrs" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcLoadingIcon: { template: '<i class="loading" />' },
-	NcEmptyContent: { props: ['name'], template: '<div class="empty">{{ name }}</div>' },
+	NcEmptyContent: {
+		props: ['name'],
+		template: '<div class="empty">{{ name }}</div>',
+	},
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -56,13 +70,32 @@ describe('KwetsbaarhedenView rendering', () => {
 		objectStore.setActiveObject = vi.fn()
 		objectStore.setObjectItem = vi.fn()
 		objectStore.collections = {
-			vulnerability: { results: [
-				{ uuid: 'v1', object: { name: 'Low one', cvssScore: '3,1', modules: ['m1'] } },
-				{ uuid: 'v2', name: 'Big one', cveCode: 'CVE-2026-1', cvssScore: 9.8, modules: ['m1', 'm2'] },
-			] },
+			vulnerability: {
+				results: [
+					{
+						uuid: 'v1',
+						object: {
+							name: 'Low one',
+							cvssScore: '3,1',
+							modules: ['m1'],
+						},
+					},
+					{
+						uuid: 'v2',
+						name: 'Big one',
+						cveCode: 'CVE-2026-1',
+						cvssScore: 9.8,
+						modules: ['m1', 'm2'],
+					},
+				],
+			},
 			usage: { results: [] },
 		}
-		Object.assign(navigationStore, { setTransferData: vi.fn(), setModal: vi.fn(), setDialog: vi.fn() })
+		Object.assign(navigationStore, {
+			setTransferData: vi.fn(),
+			setModal: vi.fn(),
+			setDialog: vi.fn(),
+		})
 	})
 
 	afterEach(() => {
@@ -72,24 +105,43 @@ describe('KwetsbaarhedenView rendering', () => {
 	it('shows the tabs with counts and the rows, most severe first', async () => {
 		const wrapper = await mountView()
 
-		expect(wrapper.findAll('.vv-tab').map((tab) => tab.text().replace(/\s+/g, ' '))).toEqual([
-			'All (2)', 'Critical (1)', 'High (0)', 'Medium (0)', 'Low (1)',
-		])
-		expect(wrapper.find('[data-testid="vuln-tab-All"]').attributes('aria-selected')).toBe('true')
+		expect(
+			wrapper.findAll('.vv-tab').map((tab) => tab.text().replace(/\s+/g, ' ')),
+		).toEqual(['All (2)', 'Critical (1)', 'High (0)', 'Medium (0)', 'Low (1)'])
+		expect(
+			wrapper.find('[data-testid="vuln-tab-All"]').attributes('aria-selected'),
+		).toBe('true')
 		const rows = wrapper.findAll('[data-testid="vuln-row"]')
-		expect(rows.map((row) => row.find('.vv-name').text())).toEqual(['Big one', 'Low one'])
+		expect(rows.map((row) => row.find('.vv-name').text())).toEqual([
+			'Big one',
+			'Low one',
+		])
 		const cells = rows[0].findAll('td').map((td) => td.text())
-		expect(cells.slice(1, 6)).toEqual(['CVE-2026-1', '9.8', 'Critical', '2', '0'])
+		expect(cells.slice(1, 6)).toEqual([
+			'CVE-2026-1',
+			'9.8',
+			'Critical',
+			'2',
+			'0',
+		])
 		expect(rows[1].findAll('td')[1].text()).toBe('—')
-		expect(rows[1].find('[data-testid="vuln-severity-Low"]').classes()).toContain('vv-badge--low')
+		expect(
+			rows[1].find('[data-testid="vuln-severity-Low"]').classes(),
+		).toContain('vv-badge--low')
 	})
 
 	it('narrows the table to a tab, and shows the empty state when nothing matches', async () => {
 		const wrapper = await mountView()
 
 		await wrapper.find('[data-testid="vuln-tab-Low"]').trigger('click')
-		expect(wrapper.find('[data-testid="vuln-tab-Low"]').classes()).toContain('vv-tab--active')
-		expect(wrapper.findAll('[data-testid="vuln-row"]').map((row) => row.find('.vv-name').text())).toEqual(['Low one'])
+		expect(wrapper.find('[data-testid="vuln-tab-Low"]').classes()).toContain(
+			'vv-tab--active',
+		)
+		expect(
+			wrapper
+				.findAll('[data-testid="vuln-row"]')
+				.map((row) => row.find('.vv-name').text()),
+		).toEqual(['Low one'])
 
 		await wrapper.find('[data-testid="vuln-tab-High"]').trigger('click')
 		expect(wrapper.find('[data-testid="vuln-table"]').exists()).toBe(false)
@@ -102,14 +154,19 @@ describe('KwetsbaarhedenView rendering', () => {
 
 		await wrapper.findAll('[data-testid="vuln-row"]')[0].trigger('click')
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('vulnerability', raw)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'vulnerability',
+			raw,
+		)
 		expect(navigationStore.setTransferData).toHaveBeenCalledWith(raw)
 		expect(navigationStore.setModal).toHaveBeenCalledWith('vulnerability')
 	})
 
 	it('opens a row on its own vulnerability page when the app has a router (REQ-CLR-018)', async () => {
 		const push = vi.fn()
-		const wrapper = mount(KwetsbaarhedenView, { global: { stubs, mocks: { $router: { push } } } })
+		const wrapper = mount(KwetsbaarhedenView, {
+			global: { stubs, mocks: { $router: { push } } },
+		})
 		await flush()
 
 		await wrapper.findAll('[data-testid="vuln-row"]')[0].trigger('click')
@@ -132,7 +189,9 @@ describe('KwetsbaarhedenView rendering', () => {
 		expect(objectStore.setActiveObject).not.toHaveBeenCalled()
 		expect(navigationStore.setTransferData.mock.calls).toEqual([[raw], [raw]])
 		expect(navigationStore.setModal).toHaveBeenCalledTimes(1)
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', { objectType: 'vulnerability' })
+		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', {
+			objectType: 'vulnerability',
+		})
 	})
 
 	it('reports a new vulnerability from the header button', async () => {

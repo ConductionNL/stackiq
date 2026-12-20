@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Service;
 use OCA\Stackiq\Kernel\Contracts\AttestationRoundAccessInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -66,6 +67,7 @@ class AttestationRoundAccess implements AttestationRoundAccessInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
+	#[Override]
 	public function mayStart(IUser $user, string $organisationUuid): bool {
 		if ($organisationUuid === '') {
 			return false;

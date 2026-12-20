@@ -60,6 +60,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -2038,6 +2039,7 @@ class SettingsController extends Controller {
 			 *
 			 * @spec exclude framework passthrough — inline DataDownloadResponse subclass returning prebuilt content unchanged
 			 */
+			#[Override]
 			public function render(): string {
 				return $this->content;
 			}//end render()

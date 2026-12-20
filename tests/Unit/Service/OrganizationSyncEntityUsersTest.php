@@ -202,7 +202,7 @@ class OrganizationSyncEntityUsersTest extends TestCase {
 	private function update(OrganizationSyncService $service, Organisation $entity, array $usernames): array {
 		$stats = ['entitiesUpdated' => 0];
 		$method = new \ReflectionMethod(OrganizationSyncService::class, 'updateOrganisationEntityUsers');
-		$method->invokeArgs($service, [$entity, $usernames, &$stats]);
+		$method->invokeArgs($service, [['organisationEntity' => $entity, 'usernames' => $usernames], &$stats]);
 
 		return $stats;
 	}//end update()

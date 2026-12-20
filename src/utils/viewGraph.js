@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,7 +11,10 @@
  * its children.
  */
 
-import { layoutFlowNodes, needsFullLayout } from '@conduction/nextcloud-vue/src/composables/flowGraphLayout.js'
+import {
+	layoutFlowNodes,
+	needsFullLayout,
+} from '@conduction/nextcloud-vue/src/composables/flowGraphLayout.js'
 
 /**
  * A number, or 0.
@@ -59,7 +62,8 @@ export function toCanvas(viewNodes = [], viewRelationships = []) {
 	const nodes = ordered.map((node) => {
 		const id = String(node.viewNodeId)
 		const own = absolute.get(id)
-		const parent = node.parent && byId.has(String(node.parent)) ? String(node.parent) : null
+		const parent =
+			node.parent && byId.has(String(node.parent)) ? String(node.parent) : null
 		const origin = parent ? absolute.get(parent) : { x: 0, y: 0 }
 		const width = num(node.width)
 		const height = num(node.height)
@@ -69,7 +73,13 @@ export function toCanvas(viewNodes = [], viewRelationships = []) {
 			position: { x: own.x - origin.x, y: own.y - origin.y },
 			...(parent && { parentNode: parent }),
 			style: { width: `${width}px`, height: `${height}px` },
-			data: { name: node.name ?? '', type: node.type ?? '', elementRef: node.elementRef ?? null, width, height },
+			data: {
+				name: node.name ?? '',
+				type: node.type ?? '',
+				elementRef: node.elementRef ?? null,
+				width,
+				height,
+			},
 		}
 	})
 
@@ -77,7 +87,11 @@ export function toCanvas(viewNodes = [], viewRelationships = []) {
 		id: String(relation.viewRelationshipId),
 		source: String(relation.sourceId),
 		target: String(relation.targetId),
-		data: { type: relation.type ?? '', modelRelationshipId: relation.modelRelationshipId ?? null, bendpoints: relation.bendpoints ?? [] },
+		data: {
+			type: relation.type ?? '',
+			modelRelationshipId: relation.modelRelationshipId ?? null,
+			bendpoints: relation.bendpoints ?? [],
+		},
 	}))
 
 	return { nodes, edges }
@@ -149,10 +163,19 @@ export function layoutUnplacedNodes(viewNodes = [], viewRelationships = []) {
 	}
 
 	const nodes = viewNodes.map((node) => ({ id: String(node.viewNodeId) }))
-	const lines = viewRelationships.map((relation) => ({ source: String(relation.sourceId), target: String(relation.targetId) }))
+	const lines = viewRelationships.map((relation) => ({
+		source: String(relation.sourceId),
+		target: String(relation.targetId),
+	}))
 	const targets = new Set(lines.map((line) => line.target))
-	const starts = nodes.filter((node) => !targets.has(node.id)).map((node) => node.id)
-	const placed = new Map(layoutFlowNodes(nodes, lines, starts.length ? starts : [nodes[0].id]).map((node) => [node.id, node]))
+	const starts = nodes
+		.filter((node) => !targets.has(node.id))
+		.map((node) => node.id)
+	const placed = new Map(
+		layoutFlowNodes(nodes, lines, starts.length ? starts : [nodes[0].id]).map(
+			(node) => [node.id, node],
+		),
+	)
 
 	return {
 		viewNodes: viewNodes.map((node) => {

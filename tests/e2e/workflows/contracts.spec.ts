@@ -54,8 +54,14 @@ test.beforeAll(async () => {
 	apiCtx = await newApiContext()
 	cfg = await resolveConfig(apiCtx)
 	ids.supplier = await seed('organization', { name: supplier, type: 'Supplier' })
-	ids.municipality = await seed('organization', { name: `${RUN_ID} municipality`, type: 'Municipality' })
-	ids.app = await seed('module', { name: `${RUN_ID} application`, provider: ids.supplier })
+	ids.municipality = await seed('organization', {
+		name: `${RUN_ID} municipality`,
+		type: 'Municipality',
+	})
+	ids.app = await seed('module', {
+		name: `${RUN_ID} application`,
+		provider: ids.supplier,
+	})
 	ids.usage = await seed('usage', {
 		module: ids.app,
 		consumer: ids.municipality,
@@ -96,9 +102,13 @@ test('the contract page shows the supplier of its service, linking to the organi
 	await dismissSupportDialog(page)
 	await expect(page.getByText(service).first()).toBeVisible({ timeout: 30000 })
 
-	const link = page.getByTestId('contract-supplier-name').getByRole('link', { name: supplier })
+	const link = page
+		.getByTestId('contract-supplier-name')
+		.getByRole('link', { name: supplier })
 	await expect(link).toBeVisible({ timeout: 30000 })
 	await link.click()
-	await expect(page).toHaveURL(new RegExp(`/organisaties/${ids.supplier}`), { timeout: 30000 })
+	await expect(page).toHaveURL(new RegExp(`/organisaties/${ids.supplier}`), {
+		timeout: 30000,
+	})
 	await expect(page.getByText(supplier).first()).toBeVisible({ timeout: 30000 })
 })

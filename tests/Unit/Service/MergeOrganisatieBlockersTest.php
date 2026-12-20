@@ -43,11 +43,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Cases for the merge blockers and the field re-pointing.
  *
  * @covers \OCA\Stackiq\Service\MergeOrganisatieService
+ * @covers \OCA\Stackiq\Service\MergeBlockers
  *
  * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
  * @uses \OCA\Stackiq\Service\FieldRepoint
  * @uses \OCA\Stackiq\Service\MergeRun
  * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
+ * @uses   \OCA\Stackiq\Service\MergeGroupMembership
  */
 class MergeOrganisatieBlockersTest extends TestCase {
 

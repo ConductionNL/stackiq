@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -130,13 +130,11 @@ describe('the handlers', () => {
 
 	it('Confirm shows the refusal and does not refetch', async () => {
 		const h = handlers({
-			post: vi
-				.fn()
-				.mockRejectedValue({
-					response: {
-						data: { message: 'This request was already answered' },
-					},
-				}),
+			post: vi.fn().mockRejectedValue({
+				response: {
+					data: { message: 'This request was already answered' },
+				},
+			}),
 		})
 		await h.confirmAttestationRequest({ item: { '@self': { id: 'req-2' } } })
 		expect(h.deps.post).toHaveBeenCalledWith(

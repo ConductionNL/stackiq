@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Follow and cancel a running ArchiMate import from the settings page.
  *
@@ -78,7 +79,13 @@ function objectsSavedText(progress) {
 	if (total <= 0) {
 		return ''
 	}
-	return n('stackiq', '{processed} of {total} object saved', '{processed} of {total} objects saved', total, { processed, total })
+	return n(
+		'stackiq',
+		'{processed} of {total} object saved',
+		'{processed} of {total} objects saved',
+		total,
+		{ processed, total },
+	)
 }
 
 /**

@@ -23,10 +23,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Command;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Organisation\OrganisationProfilePlan;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -86,6 +85,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('stackiq:organisations:profiles')
 			->setDescription('Copy each organisation\'s own catalogue facts onto its organisation profile, before openregister:organisations:adopt.')
@@ -102,6 +102,7 @@ class OrganisationProfilesCommand extends Command {
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-catalogues-own-facts-are-copied-onto-the-profile-before-the-move-req-sso-103
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		if ($this->appManager->isInstalled('openregister') === false) {
 			$output->writeln('<error>OpenRegister is not installed: there are no organisations to copy.</error>');
@@ -130,9 +131,10 @@ class OrganisationProfilesCommand extends Command {
 
 		$apply = ($input->getOption('apply') === true);
 		if ($apply === true) {
+			$save = new OrganisationProfileSave(container: $this->container, logger: $this->logger);
 			foreach ($writes as $write) {
 				$outcome = 'failed';
-				if ($this->write(objectService: $objectService, target: $target, write: $write, profiles: $profiles) === true) {
+				if ($save->write(objectService: $objectService, target: $target, write: $write, profiles: $profiles) === true) {
 					$outcome = 'written';
 				}
 
@@ -209,73 +211,6 @@ class OrganisationProfilesCommand extends Command {
 
 		return 'fill';
 	}//end kind()
-
-	/**
-	 * Save one profile: a new one, or the stored one with the missing facts added.
-	 *
-	 * @param object                                                                     $objectService OpenRegister's object service.
-	 * @param array{register: int, local: int, profile: int}                            $target        The ids.
-	 * @param array{organization: string, profile: ?string, data: array<string, mixed>} $write         The write.
-	 * @param array<int, array<string, mixed>>                                           $profiles      The stored profiles.
-	 *
-	 * @return bool True when saved.
-	 */
-	private function write(object $objectService, array $target, array $write, array $profiles): bool {
-		$record = [];
-		foreach ($profiles as $profile) {
-			if (($profile['@self']['id'] ?? $profile['id'] ?? null) === $write['profile'] && $write['profile'] !== null) {
-				$record = $profile;
-				break;
-			}
-		}
-
-		unset($record['@self']);
-
-		$save = static fn () => $objectService->saveObject(
-			object: array_merge($record, $write['data']),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $target['register'], schema: $target['profile']),
-				uuid: $write['profile'],
-				extend: []
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		try {
-			$this->keepingStates(operation: $save);
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning('Organisation profile write failed', ['organization' => $write['organization'], 'error' => $e->getMessage()]);
-			return false;
-		}
-	}//end write()
-
-	/**
-	 * Run a profile write so that it keeps the status it copies.
-	 *
-	 * The organisation's own status (Active, Inactive) is history, not a new
-	 * object's choice, and the profile's lifecycle refuses anything but its
-	 * initial state on create. OpenRegister's historic-import scope lets the
-	 * create keep it; without that contract the write runs as is. The
-	 * contract lives in OpenRegister's container, which `has()` does not see
-	 * from here, so it is asked for and a missing one is caught.
-	 *
-	 * @param callable $operation The write.
-	 *
-	 * @return void
-	 */
-	private function keepingStates(callable $operation): void {
-		$keeper = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesKeeperInterface';
-		try {
-			$scope = $this->container->get($keeper);
-		} catch (Throwable $e) {
-			$operation();
-			return;
-		}
-
-		$scope->keepingStates($operation);
-	}//end keepingStates()
 
 	/**
 	 * The one-line outcome.

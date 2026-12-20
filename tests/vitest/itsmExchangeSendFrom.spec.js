@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The service desk exchange sends an application only from a chosen lifecycle
  * state on: the select lists the usage lifecycle states, starts at the stored
@@ -31,34 +32,45 @@ vi.mock('../../src/utils/adminApi.js', () => ({
 	},
 }))
 
-const { default: ItsmExchange } = await import('../../src/views/settings/sections/ItsmExchange.vue')
+const { default: ItsmExchange } =
+	await import('../../src/views/settings/sections/ItsmExchange.vue')
 
 const stubs = {
 	AlwaysVisibleSection: {
 		props: ['name', 'loading', 'loadingText'],
-		template: '<section :data-name="name" :data-loading="String(loading)"><slot /></section>',
+		template:
+			'<section :data-name="name" :data-loading="String(loading)"><slot /></section>',
 	},
-	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
+	NcNoteCard: {
+		props: ['type'],
+		template: '<div :data-note="type"><slot /></div>',
+	},
 	NcSelect: {
 		props: ['modelValue', 'options', 'inputLabel', 'loading'],
 		emits: ['update:modelValue'],
-		template: '<select :data-label="inputLabel" :data-options="options.length" :data-loading="String(!!loading)" @change="$emit(\'update:modelValue\', options[Number($event.target.value)])"><option v-for="(o, i) in options" :key="i" :value="i" /></select>',
+		template:
+			'<select :data-label="inputLabel" :data-options="options.length" :data-loading="String(!!loading)" @change="$emit(\'update:modelValue\', options[Number($event.target.value)])"><option v-for="(o, i) in options" :key="i" :value="i" /></select>',
 	},
 	NcTextField: {
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
-		template: '<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+		template:
+			'<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
 	NcButton: {
 		props: ['disabled'],
 		emits: ['click'],
-		template: '<button data-testid="setup" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button data-testid="setup" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcLoadingIcon: { template: '<i data-testid="spinner" />' },
 	SwapHorizontal: { template: '<i data-testid="swap" />' },
 }
 
-const DESKS = [{ id: 'topdesk', label: 'TOPdesk' }, { id: 'servicenow', label: 'ServiceNow' }]
+const DESKS = [
+	{ id: 'topdesk', label: 'TOPdesk' },
+	{ id: 'servicenow', label: 'ServiceNow' },
+]
 
 /**
  * Answer the voorzieningen config and the organisation list.
@@ -67,9 +79,11 @@ const DESKS = [{ id: 'topdesk', label: 'TOPdesk' }, { id: 'servicenow', label: '
  * @return {void}
  */
 function organisations(results) {
-	http.get.mockImplementation(async (url) => (url.endsWith('/voorzieningen/config')
-		? { data: { config: { register: 'vz', organisatie_schema: 'org' } } }
-		: { data: { results } }))
+	http.get.mockImplementation(async (url) =>
+		url.endsWith('/voorzieningen/config')
+			? { data: { config: { register: 'vz', organisatie_schema: 'org' } } }
+			: { data: { results } },
+	)
 }
 
 async function mountSection() {
@@ -78,7 +92,13 @@ async function mountSection() {
 	return wrapper
 }
 
-const STATES = ['Acquisition', 'Planned', 'In production', 'To be phased out', 'Phased out']
+const STATES = [
+	'Acquisition',
+	'Planned',
+	'In production',
+	'To be phased out',
+	'Phased out',
+]
 
 beforeEach(() => {
 	api.calls = []
@@ -89,7 +109,11 @@ beforeEach(() => {
 
 describe('the lifecycle state to send from', () => {
 	it('lists the lifecycle states and posts the chosen one', async () => {
-		api.config = { desks: DESKS, lifecycleStates: STATES, sendFrom: 'In production' }
+		api.config = {
+			desks: DESKS,
+			lifecycleStates: STATES,
+			sendFrom: 'In production',
+		}
 		const wrapper = await mountSection()
 		const select = wrapper.find('[data-label="Send only from lifecycle state"]')
 		expect(select.attributes('data-options')).toBe('5')
@@ -100,16 +124,35 @@ describe('the lifecycle state to send from', () => {
 		await wrapper.find('[data-testid="setup"]').trigger('click')
 		await flushPromises()
 
-		expect(api.calls[1]).toEqual(['itsm/setup', { method: 'POST', body: { desk: 'servicenow', organisation: 'o1', templateId: '', sendFrom: 'Planned' } }])
+		expect(api.calls[1]).toEqual([
+			'itsm/setup',
+			{
+				method: 'POST',
+				body: {
+					desk: 'servicenow',
+					organisation: 'o1',
+					templateId: '',
+					sendFrom: 'Planned',
+				},
+			},
+		])
 	})
 
 	it('starts at the stored choice, and at "In production" without one', async () => {
-		api.config = { desks: DESKS, lifecycleStates: STATES, sendFrom: 'To be phased out' }
+		api.config = {
+			desks: DESKS,
+			lifecycleStates: STATES,
+			sendFrom: 'To be phased out',
+		}
 		expect((await mountSection()).vm.sendFrom).toBe('To be phased out')
 
 		api.config = { desks: DESKS }
 		const fresh = await mountSection()
 		expect(fresh.vm.sendFrom).toBe('In production')
-		expect(fresh.find('[data-label="Send only from lifecycle state"]').attributes('data-options')).toBe('0')
+		expect(
+			fresh
+				.find('[data-label="Send only from lifecycle state"]')
+				.attributes('data-options'),
+		).toBe('0')
 	})
 })

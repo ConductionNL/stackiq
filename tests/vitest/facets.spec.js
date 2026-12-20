@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Unit tests for the facets.js API client (gemma-faceted-search).
  *
@@ -15,15 +16,16 @@ import { generateUrl } from '@nextcloud/router'
 import { readFileSync } from 'fs'
 import path from 'path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildFacetQueryParams, FACET_DIMENSIONS, fetchFacets } from '../../src/services/facets.js'
+import {
+	buildFacetQueryParams,
+	FACET_DIMENSIONS,
+	fetchFacets,
+} from '../../src/services/facets.js'
 
-vi.mock(
-	'@nextcloud/axios',
-	() => {
-		const axios = { get: vi.fn() }
-		return { default: axios, ...axios }
-	},
-)
+vi.mock('@nextcloud/axios', () => {
+	const axios = { get: vi.fn() }
+	return { default: axios, ...axios }
+})
 
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: vi.fn((path) => path),
@@ -43,13 +45,24 @@ describe('facets.FACET_DIMENSIONS', () => {
 	it('holds the same five names as FacetService::DIMENSIONS', () => {
 		// The constant is declared on the service's contract (FacetServiceInterface),
 		// which FacetService implements.
-		const php = readFileSync(path.resolve(import.meta.dirname, '../../lib/Kernel/Contracts/FacetServiceInterface.php'), 'utf8')
-		const declared = php.match(/public const DIMENSIONS = \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((name) => name.slice(1, -1))
+		const php = readFileSync(
+			path.resolve(
+				import.meta.dirname,
+				'../../lib/Kernel/Contracts/FacetServiceInterface.php',
+			),
+			'utf8',
+		)
+		const declared = php
+			.match(/public const DIMENSIONS = \[([^\]]*)\]/)[1]
+			.match(/'([^']+)'/g)
+			.map((name) => name.slice(1, -1))
 		expect(declared).toEqual(FACET_DIMENSIONS)
 	})
 
 	it('sends supplier[] for a chosen supplier', () => {
-		const params = buildFacetQueryParams({ filters: { supplier: ['org-a', 'org-b'] } })
+		const params = buildFacetQueryParams({
+			filters: { supplier: ['org-a', 'org-b'] },
+		})
 		expect(params.getAll('supplier[]')).toEqual(['org-a', 'org-b'])
 	})
 })

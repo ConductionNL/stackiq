@@ -21,15 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\BackgroundJob;
 
-use OCA\Stackiq\Kernel\Contracts\ContractStatusServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\FederationConfigInterface;
 use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
-use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Log\LoggerInterface;
 
@@ -56,34 +50,7 @@ final class JobRegistrar {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function register(IRegistrationContext $context): void {
-		// Register background job for organization contact synchronization.
-		$context->registerService(
-			OrganizationContactSyncJob::class,
-			function ($container) {
-				return new OrganizationContactSyncJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					orgSyncService: $container->get(OrganizationSyncServiceInterface::class),
-					contactSync: $container->get(StackiqContactSyncServiceInterface::class),
-					settingsService: $container->get(SettingsServiceInterface::class),
-					cronjobSettings: $container->get(CronjobSettingsInterface::class),
-					appManager: $container->get(IAppManager::class),
-					logger: $container->get(LoggerInterface::class),
-					profiles: $container->get('OCA\Stackiq\Service\Organisation\OrganisationProfileWriter')
-				);
-			}
-		);
-
-		$context->registerService(
-			ContractStatusJob::class,
-			function ($container) {
-				return new ContractStatusJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					statusService: $container->get(ContractStatusServiceInterface::class),
-					appManager: $container->get(IAppManager::class),
-					logger: $container->get(LoggerInterface::class)
-				);
-			}
-		);
+		(new SyncJobRegistrar())->register(context: $context);
 
 		$context->registerService(
 			FederationSyncJob::class,

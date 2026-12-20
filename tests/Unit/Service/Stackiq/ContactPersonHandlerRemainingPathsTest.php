@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
@@ -40,6 +41,7 @@ use RuntimeException;
 #[CoversClass(ContactPersonHandler::class)]
 #[UsesClass(ContactPersonEmail::class)]
 #[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
+#[UsesClass(ContactPersonCollaborators::class)]
 class ContactPersonHandlerRemainingPathsTest extends TestCase {
 	private IUserManager&MockObject $userManager;
 
@@ -73,7 +75,7 @@ class ContactPersonHandlerRemainingPathsTest extends TestCase {
 			_logger: $this->logger,
 			_emailService: $this->createMock(SymfonyEmailService::class),
 			config: $this->config,
-			contactPersonEmail: $contactPersonEmail,
+			collaborators: new ContactPersonCollaborators(contactPersonEmail: $contactPersonEmail),
 		);
 	}
 

@@ -24,6 +24,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Service\RoleGrantSync;
+use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
@@ -46,6 +48,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
  * @uses \OCA\Stackiq\Service\RoleGrantSync
  * @uses \OCA\Stackiq\Service\RoleGroupMap
+ * @covers \OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup
  */
 class GroupHandlerOrganisationGroupsTest extends TestCase {
 	/**
@@ -150,6 +153,12 @@ class GroupHandlerOrganisationGroupsTest extends TestCase {
 			fn (string $id): object => match ($id) {
 				'OCA\OpenRegister\Service\ObjectService' => $this->objectService,
 				RegisterConfigReaderInterface::class => $this->settings,
+				RoleGrantSync::class => new RoleGrantSync(
+					roleGroupMap: new RoleGroupMap(appConfig: $this->appConfig),
+					groupManager: $this->groupManager,
+					registerConfig: $this->settings,
+					logger: $this->logger
+				),
 			}
 		);
 

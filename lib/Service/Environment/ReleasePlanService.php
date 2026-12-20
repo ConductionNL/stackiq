@@ -3,11 +3,12 @@
 /**
  * Stackiq release plan service.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -60,9 +61,11 @@ class ReleasePlanService {
 	 * @param string $release The release, for example 2026.12.
 	 *
 	 * @return array{release: string, planned: int, total: int} The count.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function plan(string $release): array {
-		$environments = $this->list(schema: 'environment', filters: ['status' => 'active']);
+		$environments = $this->list(schema: 'clientEnvironment', filters: ['status' => 'active']);
 		$windows      = $this->list(schema: 'maintenanceWindow', filters: ['release' => $release]);
 
 		return ['release' => $release] + self::count(environments: $environments, windows: $windows, release: $release);
@@ -78,6 +81,8 @@ class ReleasePlanService {
 	 * @return array{created: list<string>, skipped: list<string>} New window ids, and the environments that already had one.
 	 *
 	 * @throws InvalidArgumentException When the input is incomplete.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function planFor(string $release, mixed $environments, array $window): array {
 		if (trim($release) === '' || is_array($environments) === false || $environments === []) {
@@ -119,6 +124,8 @@ class ReleasePlanService {
 	 * @param string                     $release      The release.
 	 *
 	 * @return array{planned: int, total: int} The count.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public static function count(array $environments, array $windows, string $release): array {
 		$hosted = [];
@@ -141,6 +148,8 @@ class ReleasePlanService {
 	 * @param string                     $release The release.
 	 *
 	 * @return list<string> Environment ids.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public static function environmentsWithWindow(array $windows, string $release): array {
 		$ids = [];
@@ -184,7 +193,7 @@ class ReleasePlanService {
 	private function list(string $schema, array $filters): array {
 		$service = $this->objectService();
 		$found   = $service->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $service, register: self::REGISTER, schema: $schema),
+			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: $schema),
 			filters: $filters + ['_limit' => self::LIMIT],
 			_rbac: true,
 			_multitenancy: false

@@ -36,7 +36,7 @@ class EnvironmentHealthFragmentTest extends TestCase {
 
 	public function testTheThreeSchemasJoinTheStackiqRegisterNextToTheEnvironments(): void {
 		$register = $this->merged()['components']['registers']['stackiq'];
-		foreach (['environment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'] as $slug) {
+		foreach (['clientEnvironment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'] as $slug) {
 			$this->assertContains($slug, $register['schemas'], $slug);
 		}
 	}//end testTheThreeSchemasJoinTheStackiqRegisterNextToTheEnvironments()
@@ -68,7 +68,7 @@ class EnvironmentHealthFragmentTest extends TestCase {
 	}//end testABackupRunHoldsItsKindResultAndSize()
 
 	public function testTheEnvironmentHoldsItsBackupPolicy(): void {
-		$environment = $this->merged()['components']['schemas']['environment'];
+		$environment = $this->merged()['components']['schemas']['clientEnvironment'];
 		$this->assertSame('0.1.4', $environment['version']);
 		foreach (['backupSchedule', 'backupRetention', 'backupLocation', 'backupEncrypted', 'restoreTargetHours'] as $field) {
 			$this->assertArrayHasKey($field, $environment['properties'], $field);

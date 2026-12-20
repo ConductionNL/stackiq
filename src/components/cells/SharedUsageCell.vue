@@ -17,8 +17,21 @@ without participants.
 		v-if="summary"
 		class="shared-usage-cell"
 		data-testid="shared-usage-cell"
-		:title="n('stackiq', 'Shared by {count} organisation', 'Shared by {count} organisations', summary.count, { count: summary.count })">
-		{{ t('stackiq', '{owner}, {count}', { owner: ownerLabel, count: summary.count }) }}
+		:title="
+			n(
+				'stackiq',
+				'Shared by {count} organisation',
+				'Shared by {count} organisations',
+				summary.count,
+				{ count: summary.count },
+			)
+		">
+		{{
+			t('stackiq', '{owner}, {count}', {
+				owner: ownerLabel,
+				count: summary.count,
+			})
+		}}
 	</span>
 </template>
 
@@ -55,7 +68,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 		 */
 		summary() {
-			return sharedSummary({ ...(this.row ?? {}), participants: Array.isArray(this.value) ? this.value : this.row?.participants })
+			return sharedSummary({
+				...(this.row ?? {}),
+				participants: Array.isArray(this.value)
+					? this.value
+					: this.row?.participants,
+			})
 		},
 
 		/**
@@ -63,7 +81,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 		 */
 		ownerLabel() {
-			return this.summary?.ownerName || this.ownerName || this.summary?.owner || t('stackiq', 'a cooperation')
+			return (
+				this.summary?.ownerName
+				|| this.ownerName
+				|| this.summary?.owner
+				|| t('stackiq', 'a cooperation')
+			)
 		},
 	},
 
@@ -84,13 +107,20 @@ export default {
 				}
 				try {
 					// Loaded on demand: the cell registry is imported where the store is not wanted.
-					const [{ objectStore }, { ensureObjectTypeForRead }] = await Promise.all([
-						import('../../store/store.js'),
-						import('../../utils/objectTypes.js'),
-					])
+					const [{ objectStore }, { ensureObjectTypeForRead }] =
+						await Promise.all([
+							import('../../store/store.js'),
+							import('../../utils/objectTypes.js'),
+						])
 					await ensureObjectTypeForRead('organization')
-					const organisation = await objectStore.fetchObject('organization', owner)
-					if (owner === this.summary?.owner && typeof organisation?.name === 'string') {
+					const organisation = await objectStore.fetchObject(
+						'organization',
+						owner,
+					)
+					if (
+						owner === this.summary?.owner
+						&& typeof organisation?.name === 'string'
+					) {
 						this.ownerName = organisation.name
 					}
 				} catch {

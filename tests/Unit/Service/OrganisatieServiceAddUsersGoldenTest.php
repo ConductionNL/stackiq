@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\App\IAppManager;
 use OCP\IUser;
@@ -191,7 +192,7 @@ final class OrganisatieServiceAddUsersGoldenTest extends TestCase {
 			});
 		}
 
-		$service = new OrganisatieService($logger, $container, $this->createMock(IAppManager::class), $users, $email);
+		$service = new OrganisatieService($logger, $container, $this->createMock(IAppManager::class), new OrganisationMemberAdder($logger, $container, $users, $email));
 		try {
 			$outcome = ['result' => $service->addUsersToOrganization(($case['organisation'] ?? 'org-1'), $case['add'])];
 		} catch (\Throwable $e) {

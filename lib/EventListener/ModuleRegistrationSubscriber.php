@@ -26,6 +26,7 @@ use OCA\Stackiq\Kernel\Contracts\ModuleRegistrationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -56,6 +57,7 @@ class ModuleRegistrationSubscriber implements IEventListener {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$object = $this->extractObjectFromEvent(event: $event);
 		if ($object === null || $this->isModuleObject(object: $object) === false) {

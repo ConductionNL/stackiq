@@ -161,6 +161,11 @@
     ],
     [
         "service",
+        "OCA\\Stackiq\\Service\\Environment\\ProbeRunner",
+        true
+    ],
+    [
+        "service",
         "OCA\\Stackiq\\BackgroundJob\\OrganizationContactSyncJob",
         true
     ],

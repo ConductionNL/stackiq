@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ConnectionSuggestionServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use RuntimeException;
 
 /**
@@ -100,6 +101,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-003-only-the-organisation-that-owns-the-usage-accepts-or-dismisses-its-suggestions
 	 */
+	#[Override]
 	public function findUsage(string $usageUuid): ?array {
 		try {
 			$usage = $this->objects()->find(
@@ -130,6 +132,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-003-only-the-organisation-that-owns-the-usage-accepts-or-dismisses-its-suggestions
 	 */
+	#[Override]
 	public function mayChange(array $usage, ?string $organisation): bool {
 		if ($organisation === null || $organisation === '') {
 			return false;
@@ -153,6 +156,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-001-stackiq-suggests-the-known-connections-of-an-application-inside-the-organisations-landscape
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
+	#[Override]
 	public function suggestFor(array $usage): array {
 		$module = RelationRefs::ref(value: ($usage['module'] ?? null));
 		$organisation = RelationRefs::ref(value: ($usage['consumer'] ?? null));
@@ -179,7 +183,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		// provision always does), so the more specific reason wins the dedupe.
 		$suggestions = [];
 		$candidates = array_merge(
-			$this->carryOverSuggestions(usage: $usage, module: $module, others: $others),
+			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
 			$this->landscapeSuggestions(module: $module, others: $others)
 		);
 		foreach ($candidates as $suggestion) {
@@ -202,6 +206,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
+	#[Override]
 	public function accept(array $usage, array $ids): array {
 		$added = [];
 		foreach ($this->chosen(usage: $usage, ids: $ids) as $suggestion) {
@@ -231,6 +236,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-001-stackiq-suggests-the-known-connections-of-an-application-inside-the-organisations-landscape
 	 */
+	#[Override]
 	public function dismiss(array $usage, array $ids): array {
 		$dismissed = array_map(static fn (array $suggestion): string => $suggestion['id'], $this->chosen(usage: $usage, ids: $ids));
 		if ($dismissed !== []) {
@@ -275,27 +281,25 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * application at another version, or an application whose planned
 	 * replacement is this one, offered as drafts from the successor.
 	 *
-	 * @param array<string, mixed>       $usage  The usage.
-	 * @param string                     $module The usage's application.
-	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 * @param array $parts Keyed by usage, module, others: The usage; The usage's application; The organisation's other usages.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
-	private function carryOverSuggestions(array $usage, string $module, array $others): array {
-		$version = RelationRefs::ref(value: ($usage['moduleVersion'] ?? null));
+	private function carryOverSuggestions(array $parts): array {
+		$version = RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
 		$suggestions = [];
-		foreach ($others as $other) {
-			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $module
+		foreach ($parts['others'] as $other) {
+			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $parts['module']
 				&& RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== $version);
-			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $module);
+			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $parts['module']);
 			if ($sameApplication === false && $replaced === false) {
 				continue;
 			}
 
 			$replacedModule = (string)RelationRefs::ref(value: ($other['module'] ?? null));
-			$successor = $module;
+			$successor = $parts['module'];
 			if ($sameApplication === true) {
 				$successor = null;
 			}

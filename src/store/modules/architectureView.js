@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -67,7 +67,12 @@ export const RELATION_TYPES = Object.freeze([
  */
 export function isImported(object) {
 	const origin = object?.origin
-	return origin === undefined || origin === null || origin === '' || origin === 'imported'
+	return (
+		origin === undefined
+		|| origin === null
+		|| origin === ''
+		|| origin === 'imported'
+	)
 }
 
 /**
@@ -98,9 +103,10 @@ function resultsOf(data) {
  * @return {string}
  */
 function defaultIdentifier() {
-	const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-		? crypto.randomUUID()
-		: `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`
+	const random =
+		typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+			? crypto.randomUUID()
+			: `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`
 	return `id-${random}`
 }
 
@@ -129,16 +135,25 @@ export function savedOrigin(view) {
  * @return {object}
  * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-003-every-object-the-draft-tool-writes-shall-carry-the-assistant-mark-in-the-same-write
  */
-export function createArchitectureViewStore({ http, register, user = '', now = () => new Date(), newIdentifier = defaultIdentifier }) {
-	const url = (schema, id = null, suffix = '') => generateUrl(
-		`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`
-		+ (id ? `/${encodeURIComponent(id)}` : '')
-		+ suffix,
-	)
+export function createArchitectureViewStore({
+	http,
+	register,
+	user = '',
+	now = () => new Date(),
+	newIdentifier = defaultIdentifier,
+}) {
+	const url = (schema, id = null, suffix = '') =>
+		generateUrl(
+			`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`
+				+ (id ? `/${encodeURIComponent(id)}` : '')
+				+ suffix,
+		)
 
-	const list = async (schema, params) => resultsOf((await http.get(url(schema), { params })).data)
+	const list = async (schema, params) =>
+		resultsOf((await http.get(url(schema), { params })).data)
 	const create = async (schema, body) => (await http.post(url(schema), body)).data
-	const update = async (schema, id, body) => (await http.put(url(schema, id), body)).data
+	const update = async (schema, id, body) =>
+		(await http.put(url(schema, id), body)).data
 
 	/**
 	 * One view.
@@ -183,7 +198,9 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 	async function copyToEdit(source, name) {
 		const xml = source?.xml ?? {}
 		const viewNodes = JSON.parse(JSON.stringify(xml.viewNodes ?? []))
-		const viewRelationships = JSON.parse(JSON.stringify(xml.viewRelationships ?? []))
+		const viewRelationships = JSON.parse(
+			JSON.stringify(xml.viewRelationships ?? []),
+		)
 		return create(SCHEMAS.view, {
 			identifier: newIdentifier(),
 			name,
@@ -219,7 +236,13 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 	 */
 	async function createElement({ type, name }) {
 		// The element schema requires its ArchiMate property list; a new element has none yet.
-		return create(SCHEMAS.element, { identifier: newIdentifier(), type, name, origin: 'drawn', properties: [] })
+		return create(SCHEMAS.element, {
+			identifier: newIdentifier(),
+			type,
+			name,
+			origin: 'drawn',
+			properties: [],
+		})
 	}
 
 	/**
@@ -232,12 +255,25 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 	 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-003-a-drawn-connection-shall-reference-a-relation-object
 	 */
 	async function ensureRelation({ type, source, target }) {
-		const found = (await list(SCHEMAS.relation, { type, source, target, _limit: 1 }))
-			.find((relation) => relation.type === type && relation.source === source && relation.target === target)
+		const found = (
+			await list(SCHEMAS.relation, { type, source, target, _limit: 1 })
+		).find(
+			(relation) =>
+				relation.type === type
+				&& relation.source === source
+				&& relation.target === target,
+		)
 		if (found) {
 			return found.identifier ?? uuidOf(found)
 		}
-		const created = await create(SCHEMAS.relation, { identifier: newIdentifier(), type, source, target, origin: 'drawn', properties: [] })
+		const created = await create(SCHEMAS.relation, {
+			identifier: newIdentifier(),
+			type,
+			source,
+			target,
+			origin: 'drawn',
+			properties: [],
+		})
 		return created.identifier ?? uuidOf(created)
 	}
 
@@ -264,19 +300,31 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 
 		for (const node of nodes) {
 			if (!node.data?.elementRef && node.data?.type) {
-				const element = await createElement({ type: node.data.type, name: node.data.name ?? '' })
+				const element = await createElement({
+					type: node.data.type,
+					name: node.data.name ?? '',
+				})
 				node.data.elementRef = element.identifier ?? uuidOf(element)
 			}
 		}
 
-		const elementOf = new Map(nodes.map((node) => [String(node.id), node.data?.elementRef ?? null]))
+		const elementOf = new Map(
+			nodes.map((node) => [String(node.id), node.data?.elementRef ?? null]),
+		)
 		for (const edge of edges) {
 			if (edge.data?.modelRelationshipId) continue
 			const source = elementOf.get(String(edge.source))
 			const target = elementOf.get(String(edge.target))
 			if (!source || !target) continue
-			edge.data = { ...(edge.data ?? {}), type: edge.data?.type || 'Association' }
-			edge.data.modelRelationshipId = await ensureRelation({ type: edge.data.type, source, target })
+			edge.data = {
+				...(edge.data ?? {}),
+				type: edge.data?.type || 'Association',
+			}
+			edge.data.modelRelationshipId = await ensureRelation({
+				type: edge.data.type,
+				source,
+				target,
+			})
 		}
 
 		const { viewNodes, viewRelationships } = fromCanvas(nodes, edges)
@@ -317,7 +365,10 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 	async function saveVersion(view, label) {
 		const viewUuid = uuidOf(view)
 		const versions = await listVersions(viewUuid)
-		const last = versions.reduce((max, version) => Math.max(max, Number(version.versionNumber) || 0), 0)
+		const last = versions.reduce(
+			(max, version) => Math.max(max, Number(version.versionNumber) || 0),
+			0,
+		)
 		const xml = view.xml ?? {}
 		return create(SCHEMAS.version, {
 			view: viewUuid,
@@ -326,7 +377,9 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 			savedBy: user,
 			savedAt: now().toISOString(),
 			nodes: JSON.parse(JSON.stringify(xml.viewNodes ?? view.nodes ?? [])),
-			connections: JSON.parse(JSON.stringify(xml.viewRelationships ?? view.connections ?? [])),
+			connections: JSON.parse(
+				JSON.stringify(xml.viewRelationships ?? view.connections ?? []),
+			),
 		})
 	}
 
@@ -338,10 +391,16 @@ export function createArchitectureViewStore({ http, register, user = '', now = (
 	 */
 	function snapshotOf(source) {
 		if (source && source.versionNumber !== undefined) {
-			return { nodes: source.nodes ?? [], connections: source.connections ?? [] }
+			return {
+				nodes: source.nodes ?? [],
+				connections: source.connections ?? [],
+			}
 		}
 		const xml = source?.xml ?? {}
-		return { nodes: xml.viewNodes ?? source?.nodes ?? [], connections: xml.viewRelationships ?? source?.connections ?? [] }
+		return {
+			nodes: xml.viewNodes ?? source?.nodes ?? [],
+			connections: xml.viewRelationships ?? source?.connections ?? [],
+		}
 	}
 
 	return {

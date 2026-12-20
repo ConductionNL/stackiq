@@ -45,6 +45,7 @@ namespace OCA\Stackiq\Service\Cmdb;
 use Closure;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Kernel\Contracts\CmdbImportProfileInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -397,6 +398,7 @@ class CmdbImportProfile implements CmdbImportProfileInterface {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-2
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-1
 	 */
+	#[Override]
 	public function shippedEditablePacks(): array {
 		$validator = $this->resolveValidator();
 		$profile = $this->decodeFile(fileName: $this->profileFile);
@@ -1115,6 +1117,7 @@ class CmdbImportProfile implements CmdbImportProfileInterface {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-3
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-1
 	 */
+	#[Override]
 	public function mappingOverview(): array {
 		$this->profile();
 

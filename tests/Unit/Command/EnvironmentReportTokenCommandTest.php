@@ -16,7 +16,7 @@ class EnvironmentReportTokenCommandTest extends TestCase {
 
 	public function testPrintsTheTokenOnce(): void {
 		$reports = $this->createMock(EnvironmentReportService::class);
-		$reports->expects($this->once())->method('issueToken')->with('env-1', false)->willReturn('env-1.secret');
+		$reports->expects($this->once())->method('issueTokenAsAdmin')->with('env-1')->willReturn('env-1.secret');
 		$tester = new CommandTester(new EnvironmentReportTokenCommand($reports));
 
 		$this->assertSame(0, $tester->execute(['environment' => 'env-1']));
@@ -25,7 +25,7 @@ class EnvironmentReportTokenCommandTest extends TestCase {
 
 	public function testRefusesAnEnvironmentThatIsNotSelfHosted(): void {
 		$reports = $this->createMock(EnvironmentReportService::class);
-		$reports->method('issueToken')->willReturn(null);
+		$reports->method('issueTokenAsAdmin')->willReturn(null);
 		$tester = new CommandTester(new EnvironmentReportTokenCommand($reports));
 
 		$this->assertSame(1, $tester->execute(['environment' => 'env-2']));

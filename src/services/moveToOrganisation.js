@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Move to organisation: the bulk-action handlers that open the dialog, the
  * request body of the plan and execute endpoints, and the dry run split into
@@ -41,7 +42,9 @@ export function createMoveHandlers(setDialog) {
 	const handlers = {}
 	for (const [name, schema] of Object.entries(MOVE_HANDLERS)) {
 		handlers[name] = (scope) => {
-			const ids = Array.isArray(scope?.selectedIds) ? scope.selectedIds.map(String) : []
+			const ids = Array.isArray(scope?.selectedIds)
+				? scope.selectedIds.map(String)
+				: []
 			if (ids.length === 0) {
 				return
 			}

@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
@@ -50,6 +51,15 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
+use OCA\Stackiq\Service\Settings\AmefConfigReader;
+use OCA\Stackiq\Service\Settings\CatalogueConfigs;
+use OCA\Stackiq\Service\Settings\CatalogueRegisterIds;
+use OCA\Stackiq\Service\Settings\CatalogueSchemaIds;
+use OCA\Stackiq\Service\Settings\ConfiguredSchemaIds;
+use OCA\Stackiq\Service\Settings\LegacyConfiguredId;
+use OCA\Stackiq\Service\Settings\OpenRegisterServices;
+use OCA\Stackiq\Service\Settings\VoorzieningenRegisterLookup;
 
 /**
  * Tests for the contactsUid link refresh of OrganizationContactSyncJob.
@@ -61,6 +71,15 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 #[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
+#[UsesClass(OrganizationContactSyncRun::class)]
+#[UsesClass(AmefConfigReader::class)]
+#[UsesClass(CatalogueConfigs::class)]
+#[UsesClass(CatalogueRegisterIds::class)]
+#[UsesClass(CatalogueSchemaIds::class)]
+#[UsesClass(ConfiguredSchemaIds::class)]
+#[UsesClass(LegacyConfiguredId::class)]
+#[UsesClass(OpenRegisterServices::class)]
+#[UsesClass(VoorzieningenRegisterLookup::class)]
 class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 
 	/**
@@ -330,13 +349,16 @@ class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 		$cronjobs->method('isCronjobEnabled')->willReturn(true);
 
 		$job = new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			($sync ?? $this->createMock(OrganizationSyncService::class)),
-			$contacts,
-			$this->settings($store, $appManager),
-			$cronjobs,
-			$appManager,
-			$logger
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: ($sync ?? $this->createMock(OrganizationSyncService::class)),
+				contactSync: $contacts,
+				settingsService: $this->settings($store, $appManager),
+				cronjobSettings: $cronjobs,
+				appManager: $appManager,
+				logger: $logger,
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 
 		$run = new \ReflectionMethod($job, 'run');

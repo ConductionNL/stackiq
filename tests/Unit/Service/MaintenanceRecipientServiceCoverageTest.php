@@ -24,6 +24,7 @@ use RuntimeException;
  * Recording recipients for a window that cannot be read.
  *
  * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
+ * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
  */
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 

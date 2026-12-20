@@ -98,6 +98,9 @@ class ViewController extends Controller {
 	 * @return Response 200 `image/svg+xml` named after the view, 401 without a user, 404 when the view is not there for the caller.
 	 *
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
+	 * @no-admin-idor-exempt ViewService::findStoredView() reads the view through OpenRegister's
+	 *                        ObjectService::find, which applies the caller's RBAC; a view the caller may not
+	 *                        read is a 404.
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -320,6 +323,8 @@ class ViewController extends Controller {
 	 * @return JSONResponse JSON response with view object
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @no-admin-idor-exempt ViewService reads the view through OpenRegister's ObjectService::find, which
+	 *                        applies the caller's RBAC; a view the caller may not read answers as not found.
 	 */
 	public function getView(string $viewId): JSONResponse {
 		if ($this->userSession->getUser() === null) {

@@ -45,7 +45,8 @@ import {
 import { appNav, gotoAppRoute } from './_helpers.ts'
 
 const OBJECTS = '/index.php/apps/openregister/api/objects'
-const PAGE_SEARCH = '/index.php/apps/openregister/api/integrations/collectives/available'
+const PAGE_SEARCH =
+	'/index.php/apps/openregister/api/integrations/collectives/available'
 const COLLECTIVES_OCS = '/ocs/v2.php/apps/collectives/api/v1.0/collectives'
 const COLLECTIVES_API = '/index.php/apps/collectives/_api/collectives'
 
@@ -96,7 +97,10 @@ async function createCollective(name: string): Promise<string> {
 		return String((await ocs.json())?.ocs?.data?.collective?.id ?? '')
 	}
 	const legacy = await api.post(COLLECTIVES_API, { data: { name } })
-	expect(legacy.ok(), `create collective: ${legacy.status()} ${await legacy.text()}`).toBe(true)
+	expect(
+		legacy.ok(),
+		`create collective: ${legacy.status()} ${await legacy.text()}`,
+	).toBe(true)
 	return String((await legacy.json())?.data?.id ?? '')
 }
 
@@ -109,11 +113,15 @@ async function createCollective(name: string): Promise<string> {
 async function deleteCollective(id: string): Promise<void> {
 	const ocs = await api.delete(`${COLLECTIVES_OCS}/${id}?format=json`)
 	if (ocs.ok()) {
-		await api.delete(`${COLLECTIVES_OCS}/trash/${id}?circle=1&format=json`).catch(() => undefined)
+		await api
+			.delete(`${COLLECTIVES_OCS}/trash/${id}?circle=1&format=json`)
+			.catch(() => undefined)
 		return
 	}
 	await api.delete(`${COLLECTIVES_API}/${id}`).catch(() => undefined)
-	await api.delete(`${COLLECTIVES_API}/trash/${id}?circle=1`).catch(() => undefined)
+	await api
+		.delete(`${COLLECTIVES_API}/trash/${id}?circle=1`)
+		.catch(() => undefined)
 }
 
 /**
@@ -122,12 +130,16 @@ async function deleteCollective(id: string): Promise<void> {
  * @return The linked pages.
  */
 async function linkedPages(): Promise<LinkedPage[]> {
-	const res = await api.get(`${OBJECTS}/${config.register}/module/${appId}/integrations/collectives`)
+	const res = await api.get(
+		`${OBJECTS}/${config.register}/module/${appId}/integrations/collectives`,
+	)
 	if (!res.ok()) {
 		return []
 	}
 	const body = await res.json()
-	const rows: Array<Record<string, unknown>> = Array.isArray(body) ? body : (body?.results ?? [])
+	const rows: Array<Record<string, unknown>> = Array.isArray(body)
+		? body
+		: (body?.results ?? [])
 	return rows.map((row) => ({
 		id: String(row.id ?? (row.data as { id?: unknown } | undefined)?.id ?? ''),
 		title: String(row.title ?? ''),
@@ -147,7 +159,11 @@ async function searchPages(term: string): Promise<LinkedPage[]> {
 		return []
 	}
 	const rows: Array<Record<string, unknown>> = (await res.json())?.results ?? []
-	return rows.map((row) => ({ id: String(row.id ?? ''), title: String(row.title ?? ''), url: String(row.url ?? '') }))
+	return rows.map((row) => ({
+		id: String(row.id ?? ''),
+		title: String(row.title ?? ''),
+		url: String(row.url ?? ''),
+	}))
 }
 
 /**
@@ -188,15 +204,20 @@ test.beforeAll(async () => {
 	api = await newApiContext()
 	config = await resolveConfig(api)
 	collectivesEnabled = await appEnabled('collectives')
-	appId = await createObject(api, config.register, 'module', { name: `${RUN_ID} application` })
+	appId = await createObject(api, config.register, 'module', {
+		name: `${RUN_ID} application`,
+	})
 	if (!collectivesEnabled) {
 		return
 	}
 	collectiveId = await createCollective(collectiveName)
 	expect(collectiveId, 'the collective has an id').not.toBe('')
-	const created = await api.post(`${OBJECTS}/${config.register}/module/${appId}/collectives/new`, {
-		data: { collectiveId: Number(collectiveId), title: restoreTitle },
-	})
+	const created = await api.post(
+		`${OBJECTS}/${config.register}/module/${appId}/collectives/new`,
+		{
+			data: { collectiveId: Number(collectiveId), title: restoreTitle },
+		},
+	)
 	expect(created.status(), await created.text()).toBeLessThan(300)
 })
 
@@ -204,7 +225,11 @@ test.afterAll(async () => {
 	if (!api) return
 	if (appId !== '') {
 		for (const linked of await linkedPages()) {
-			await api.delete(`${OBJECTS}/${config.register}/module/${appId}/collectives/${linked.id}`).catch(() => undefined)
+			await api
+				.delete(
+					`${OBJECTS}/${config.register}/module/${appId}/collectives/${linked.id}`,
+				)
+				.catch(() => undefined)
 		}
 		await deleteObject(api, config.register, 'module', appId)
 	}
@@ -215,49 +240,90 @@ test.afterAll(async () => {
 })
 
 // @e2e application-knowledge-base::an-information-manager-reads-the-articles-of-an-application
-test('the application page lists its linked article with its collective, beside Documentation', async ({ page }) => {
-	test.skip(!collectivesEnabled, 'the Collectives app is not installed on this instance')
+test('the application page lists its linked article with its collective, beside Documentation', async ({
+	page,
+}) => {
+	test.skip(
+		!collectivesEnabled,
+		'the Collectives app is not installed on this instance',
+	)
 	await gotoAppRoute(page, `/modules/${appId}`)
 
 	const card = await knowledgeCard(page)
 	await expect(card).toBeVisible({ timeout: 30000 })
-	await expect(card.getByRole('link', { name: restoreTitle })).toBeVisible({ timeout: 30000 })
+	await expect(card.getByRole('link', { name: restoreTitle })).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(card.getByText(collectiveName).first()).toBeVisible()
-	await expect(page.getByText('Documentation', { exact: true }).first()).toBeVisible()
+	await expect(
+		page.getByText('Documentation', { exact: true }).first(),
+	).toBeVisible()
 })
 
 // @e2e application-knowledge-base::an-application-owner-writes-a-new-article-for-an-application
-test('creating an article from the application page makes the page in Collectives and lists it', async ({ page }) => {
-	test.skip(!collectivesEnabled, 'the Collectives app is not installed on this instance')
+test('creating an article from the application page makes the page in Collectives and lists it', async ({
+	page,
+}) => {
+	test.skip(
+		!collectivesEnabled,
+		'the Collectives app is not installed on this instance',
+	)
 	await openCollectivesTab(page)
 
 	await page.getByRole('button', { name: 'Create new page' }).first().click()
 	const dialog = page.getByTestId('cn-collective-page-create')
 	await expect(dialog).toBeVisible({ timeout: 30000 })
 	await dialog.getByLabel('Collective', { exact: true }).click()
-	await page.getByRole('option', { name: new RegExp(collectiveName) }).first().click()
+	await page
+		.getByRole('option', { name: new RegExp(collectiveName) })
+		.first()
+		.click()
 	await dialog.getByLabel('Page title').fill(onboardingTitle)
 	await dialog.getByRole('button', { name: 'Create page' }).click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
-	await expect.poll(async () => (await searchPages(onboardingTitle)).map((found) => found.title), { timeout: 30000 }).toContain(onboardingTitle)
+	await expect
+		.poll(
+			async () =>
+				(await searchPages(onboardingTitle)).map((found) => found.title),
+			{ timeout: 30000 },
+		)
+		.toContain(onboardingTitle)
 
 	await gotoAppRoute(page, `/modules/${appId}`)
-	await expect((await knowledgeCard(page)).getByRole('link', { name: onboardingTitle })).toBeVisible({ timeout: 30000 })
+	await expect(
+		(await knowledgeCard(page)).getByRole('link', { name: onboardingTitle }),
+	).toBeVisible({ timeout: 30000 })
 })
 
 // @e2e application-knowledge-base::unlinking-keeps-the-article
-test('unlinking an article removes it from the panel and the page still opens in Collectives', async ({ page }) => {
-	test.skip(!collectivesEnabled, 'the Collectives app is not installed on this instance')
-	const linked = (await linkedPages()).find((found) => found.title === restoreTitle)
+test('unlinking an article removes it from the panel and the page still opens in Collectives', async ({
+	page,
+}) => {
+	test.skip(
+		!collectivesEnabled,
+		'the Collectives app is not installed on this instance',
+	)
+	const linked = (await linkedPages()).find(
+		(found) => found.title === restoreTitle,
+	)
 	expect(linked, 'the seeded article is linked').toBeTruthy()
 
 	await openCollectivesTab(page)
-	const row = page.locator('.cn-collectives-tab__row').filter({ hasText: restoreTitle }).first()
+	const row = page
+		.locator('.cn-collectives-tab__row')
+		.filter({ hasText: restoreTitle })
+		.first()
 	await expect(row).toBeVisible({ timeout: 30000 })
 	await row.getByRole('button', { name: 'Actions' }).first().click()
-	await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: 'Unlink page' }).click()
-	await expect(page.locator('.cn-collectives-tab__row').filter({ hasText: restoreTitle })).toHaveCount(0, { timeout: 30000 })
+	await page
+		.locator('.v-popper__popper--shown')
+		.last()
+		.getByRole('menuitem', { name: 'Unlink page' })
+		.click()
+	await expect(
+		page.locator('.cn-collectives-tab__row').filter({ hasText: restoreTitle }),
+	).toHaveCount(0, { timeout: 30000 })
 
 	await gotoAppRoute(page, `/modules/${appId}`)
 	const card = await knowledgeCard(page)
@@ -266,18 +332,36 @@ test('unlinking an article removes it from the panel and the page still opens in
 
 	await page.goto(String(linked?.url), { waitUntil: 'domcontentloaded' })
 	await expect(page).toHaveURL(/\/apps\/collectives\//)
-	await expect(page.getByText(restoreTitle).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(restoreTitle).first()).toBeVisible({
+		timeout: 30000,
+	})
 })
 
 // @e2e application-knowledge-base::an-information-manager-finds-an-article-by-title
-test('typing on the Knowledge base page lists the article and the result opens it in Collectives', async ({ page }) => {
-	test.skip(!collectivesEnabled, 'the Collectives app is not installed on this instance')
+test('typing on the Knowledge base page lists the article and the result opens it in Collectives', async ({
+	page,
+}) => {
+	test.skip(
+		!collectivesEnabled,
+		'the Collectives app is not installed on this instance',
+	)
 	await gotoAppRoute(page, '/knowledge')
-	await expect(page.getByText('The search matches the titles of the articles', { exact: false }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page
+			.getByText('The search matches the titles of the articles', {
+				exact: false,
+			})
+			.first(),
+	).toBeVisible({ timeout: 30000 })
 
 	// The run's token keeps the match to this run's page in a shared dataset.
-	await page.getByLabel('Search the knowledge base').first().fill(`${RUN_ID} restore`)
-	const result = page.locator('.cn-kb-search-widget__results').getByRole('link', { name: restoreTitle })
+	await page
+		.getByLabel('Search the knowledge base')
+		.first()
+		.fill(`${RUN_ID} restore`)
+	const result = page
+		.locator('.cn-kb-search-widget__results')
+		.getByRole('link', { name: restoreTitle })
 	await expect(result).toBeVisible({ timeout: 30000 })
 	await expect(result).toHaveAttribute('href', /\/apps\/collectives\//)
 	await expect(result).toHaveAttribute('target', '_blank')
@@ -292,33 +376,60 @@ test('typing on the Knowledge base page lists the article and the result opens i
 })
 
 // @e2e application-knowledge-base::the-entry-sits-under-applications
-test('Knowledge base is a child of Applications in the menu, not a top-level entry', async ({ page }) => {
-	test.skip(!collectivesEnabled, 'the Collectives app is not installed on this instance')
+test('Knowledge base is a child of Applications in the menu, not a top-level entry', async ({
+	page,
+}) => {
+	test.skip(
+		!collectivesEnabled,
+		'the Collectives app is not installed on this instance',
+	)
 	await gotoAppRoute(page, '/')
 	const nav = appNav(page)
 	await nav.waitFor({ state: 'visible', timeout: 30000 })
 
-	const applications = nav.locator('li').filter({ has: page.getByRole('link', { name: 'Applications', exact: true }) }).first()
+	const applications = nav
+		.locator('li')
+		.filter({
+			has: page.getByRole('link', { name: 'Applications', exact: true }),
+		})
+		.first()
 	const knowledge = nav.getByRole('link', { name: 'Knowledge base', exact: true })
 	// The group opens collapsed, and a collapsed group renders no children.
 	if (!(await knowledge.isVisible().catch(() => false))) {
 		await applications.getByRole('button', { name: 'Open menu' }).first().click()
 	}
-	await expect(applications.getByRole('link', { name: 'Knowledge base', exact: true })).toHaveCount(1)
+	await expect(
+		applications.getByRole('link', { name: 'Knowledge base', exact: true }),
+	).toHaveCount(1)
 	// Nested one list deeper than the top-level entries.
-	await expect(nav.locator('li li').filter({ has: page.getByRole('link', { name: 'Knowledge base', exact: true }) })).not.toHaveCount(0)
+	await expect(
+		nav.locator('li li').filter({
+			has: page.getByRole('link', { name: 'Knowledge base', exact: true }),
+		}),
+	).not.toHaveCount(0)
 
 	await knowledge.click()
 	await expect(page).toHaveURL(/\/knowledge$/)
 })
 
 // @e2e application-knowledge-base::a-nextcloud-admin-without-collectives-sees-a-set-up-state
-test('without Collectives the panel shows a set-up state naming it and the menu has no Knowledge base', async ({ page }) => {
-	test.skip(collectivesEnabled, 'the Collectives app is installed on this instance; this scenario needs an instance without it')
+test('without Collectives the panel shows a set-up state naming it and the menu has no Knowledge base', async ({
+	page,
+}) => {
+	test.skip(
+		collectivesEnabled,
+		'the Collectives app is installed on this instance; this scenario needs an instance without it',
+	)
 	await gotoAppRoute(page, `/modules/${appId}`)
 	const card = await knowledgeCard(page)
-	await expect(card.getByText('Collectives is not installed').first()).toBeVisible({ timeout: 30000 })
-	await expect(page.getByText('Documentation', { exact: true }).first()).toBeVisible()
+	await expect(card.getByText('Collectives is not installed').first()).toBeVisible(
+		{ timeout: 30000 },
+	)
+	await expect(
+		page.getByText('Documentation', { exact: true }).first(),
+	).toBeVisible()
 
-	await expect(appNav(page).getByRole('link', { name: 'Knowledge base', exact: true })).toHaveCount(0)
+	await expect(
+		appNav(page).getByRole('link', { name: 'Knowledge base', exact: true }),
+	).toHaveCount(0)
 })

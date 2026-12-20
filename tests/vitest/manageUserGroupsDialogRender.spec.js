@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -51,7 +51,9 @@ async function dialog() {
  * @return {Array<boolean>} The checked state per group.
  */
 function checked(wrapper) {
-	return wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }).map((box) => box.vm.$attrs.modelValue)
+	return wrapper
+		.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		.map((box) => box.vm.$attrs.modelValue)
 }
 
 beforeEach(() => {
@@ -65,7 +67,11 @@ describe('ManageUserGroupsDialog rendered', () => {
 	it('shows one checkbox per available group, checked for the current groups', async () => {
 		const wrapper = await dialog()
 
-		expect(wrapper.findAll('.checkbox-stub').map((box) => box.text())).toEqual(['Admin', 'Editors', 'Readers'])
+		expect(wrapper.findAll('.checkbox-stub').map((box) => box.text())).toEqual([
+			'Admin',
+			'Editors',
+			'Readers',
+		])
 		expect(checked(wrapper)).toEqual([false, true, false])
 		expect(wrapper.emitted('groups-loaded')).toEqual([[['editors']]])
 	})
@@ -83,28 +89,53 @@ describe('ManageUserGroupsDialog rendered', () => {
 
 	it('writes the toggled selection when Save is pressed', async () => {
 		const wrapper = await dialog()
-		wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })[2].vm.$emit('update:modelValue', true)
+		wrapper
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })[2]
+			.vm.$emit('update:modelValue', true)
 
-		const save = wrapper.findAll('button').find((button) => button.text() === 'Save')
+		const save = wrapper
+			.findAll('button')
+			.find((button) => button.text() === 'Save')
 		await save.trigger('click')
 		await flushPromises()
 
-		expect(organisatie.updateUserGroups).toHaveBeenCalledWith('jdoe', ['editors', 'readers'])
+		expect(organisatie.updateUserGroups).toHaveBeenCalledWith('jdoe', [
+			'editors',
+			'readers',
+		])
 		expect(wrapper.emitted('saved')).toEqual([[['editors', 'readers']]])
 	})
 
 	it('disables Save and shows a spinner while saving', async () => {
 		let finish
-		organisatie.updateUserGroups = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+		organisatie.updateUserGroups = vi.fn(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve
+				}),
+		)
 		const wrapper = await dialog()
-		const save = () => wrapper.findAll('button').find((button) => button.text().includes('Save'))
+		const save = () =>
+			wrapper
+				.findAll('button')
+				.find((button) => button.text().includes('Save'))
 
 		expect(save().attributes('disabled')).toBeUndefined()
-		expect(wrapper.find('.dialog-actions').findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(false)
+		expect(
+			wrapper
+				.find('.dialog-actions')
+				.findComponent({ name: 'NcLoadingIcon' })
+				.exists(),
+		).toBe(false)
 
 		await save().trigger('click')
 		expect(save().attributes('disabled')).toBeDefined()
-		expect(wrapper.find('.dialog-actions').findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
+		expect(
+			wrapper
+				.find('.dialog-actions')
+				.findComponent({ name: 'NcLoadingIcon' })
+				.exists(),
+		).toBe(true)
 
 		finish({})
 		await flushPromises()
@@ -114,7 +145,10 @@ describe('ManageUserGroupsDialog rendered', () => {
 	it('closes from Cancel and from the dialog itself without saving', async () => {
 		const wrapper = await dialog()
 
-		await wrapper.findAll('button').find((button) => button.text() === 'Cancel').trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((button) => button.text() === 'Cancel')
+			.trigger('click')
 		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('close')).toEqual([[], []])

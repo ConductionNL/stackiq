@@ -22,6 +22,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Federation;
 
 require_once __DIR__ . '/../../Support/FakePeerCatalogClient.php';
 
+use OCA\Stackiq\Service\ObjectSaver;
+use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCA\Stackiq\Service\Federation\FederationMerger;
@@ -43,12 +45,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @covers \OCA\Stackiq\Service\Federation\FederationService
  * @uses   \OCA\Stackiq\Service\Federation\FederationConfig
- * @uses   \OCA\Stackiq\Service\Federation\FederationMerger
+ * @covers \OCA\Stackiq\Service\Federation\FederationMerger
  * @uses   \OCA\Stackiq\Service\Federation\FederationPlanRun
  * @uses   \OCA\Stackiq\Service\ObjectDataBag
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md
  */
+#[UsesClass(ObjectSaver::class)]
 class FederationServiceTest extends TestCase {
 
 	private const PEER = 'https://peer.example.org';

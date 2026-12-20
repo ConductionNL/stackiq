@@ -38,6 +38,7 @@ use Psr\Log\NullLogger;
  * @covers \OCA\Stackiq\Service\ContractApprovalService
  *
  * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
+ * @covers \OCA\Stackiq\Service\ContractRecordStore
  */
 class ContractSubmitAuthorisationTest extends TestCase {
 

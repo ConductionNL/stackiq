@@ -46,6 +46,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -95,6 +96,7 @@ class MigrateUserPreferences implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-user-preferences-survive-the-rename
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Migrate user preferences from the stackiq app id to stackiq';
 	}//end getName()
@@ -113,6 +115,7 @@ class MigrateUserPreferences implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-id-rename/spec.md#requirement-stored-user-preferences-survive-the-rename
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$this->copied = 0;
 		$this->users = 0;

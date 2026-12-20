@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * The Archived tab of the Applications page says it ignores the facets.
  *
  * The facet sidebar stays on screen on that tab, but its filter carries an

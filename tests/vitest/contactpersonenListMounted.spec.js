@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -60,11 +60,12 @@ function withIcon(tag, className) {
 	return defineComponent({
 		props: { name: { type: String, default: '' } },
 		setup(props, { slots }) {
-			return () => h(tag, { class: className }, [
-				props.name,
-				slots.icon ? slots.icon() : null,
-				slots.default ? slots.default() : null,
-			])
+			return () =>
+				h(tag, { class: className }, [
+					props.name,
+					slots.icon ? slots.icon() : null,
+					slots.default ? slots.default() : null,
+				])
 		},
 	})
 }
@@ -80,7 +81,10 @@ async function mountList(organisationData) {
 		props: { organisationId: 'org-1', organisationData },
 		global: {
 			mocks: {
-				t: (app, text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
+				t: (app, text, vars = {}) =>
+					String(text).replace(/\{(\w+)\}/g, (m, k) =>
+						k in vars ? String(vars[k]) : m,
+					),
 			},
 			stubs: {
 				NcActionButton: withIcon('button', 'action-button-stub'),
@@ -114,9 +118,23 @@ function action(row, label) {
  */
 function contacts() {
 	return [
-		{ id: 'c-none', data: { voornaam: 'Ann', achternaam: 'Smit', 'e-mailadres': 'ann@x.nl' } },
-		{ id: 'c-active', data: { name: 'Bob', email: 'bob@x.nl', username: 'bob' }, user: { groups: ['gebruik-beheerder', 'custom', 'hidden'], disabled: false } },
-		{ id: 'c-off', data: { name: 'Cor', username: 'cor' }, user: { groups: [], disabled: true } },
+		{
+			id: 'c-none',
+			data: { voornaam: 'Ann', achternaam: 'Smit', 'e-mailadres': 'ann@x.nl' },
+		},
+		{
+			id: 'c-active',
+			data: { name: 'Bob', email: 'bob@x.nl', username: 'bob' },
+			user: {
+				groups: ['gebruik-beheerder', 'custom', 'hidden'],
+				disabled: false,
+			},
+		},
+		{
+			id: 'c-off',
+			data: { name: 'Cor', username: 'cor' },
+			user: { groups: [], disabled: true },
+		},
 	]
 }
 
@@ -135,7 +153,9 @@ describe('ContactpersonenList mounted', () => {
 	it('shows the loading state', async () => {
 		store.current = makeStore({ isLoading: true })
 		const wrapper = await mountList({ contactpersonen: [] })
-		expect(wrapper.find('.loading').text()).toContain('Loading contactpersonen...')
+		expect(wrapper.find('.loading').text()).toContain(
+			'Loading contactpersonen...',
+		)
 	})
 
 	it('shows the store error', async () => {
@@ -158,7 +178,11 @@ describe('ContactpersonenList mounted', () => {
 		const wrapper = await mountList({ contactpersonen: contacts() })
 
 		expect(store.current.fetchContactpersonen).not.toHaveBeenCalled()
-		expect(store.current.getBulkUserInfo).toHaveBeenCalledWith(['c-none', 'c-active', 'c-off'])
+		expect(store.current.getBulkUserInfo).toHaveBeenCalledWith([
+			'c-none',
+			'c-active',
+			'c-off',
+		])
 		const rows = wrapper.findAll('tbody tr')
 		expect(rows).toHaveLength(3)
 
@@ -166,14 +190,27 @@ describe('ContactpersonenList mounted', () => {
 		expect(rows[0].find('.email-cell').text()).toBe('ann@x.nl')
 		expect(rows[0].find('.status-cell').text()).toBe('No User')
 		expect(rows[0].find('.groups-cell').text()).toBe('-')
-		expect(rows[0].findAll('button').map((b) => b.text())).toEqual(['Convert to User'])
+		expect(rows[0].findAll('button').map((b) => b.text())).toEqual([
+			'Convert to User',
+		])
 
 		expect(rows[1].find('.status-cell').text()).toBe('User')
-		expect(rows[1].findAll('.group-chip').map((c) => c.text())).toEqual(['Gebruik Beheerder', 'custom'])
-		expect(rows[1].findAll('button').map((b) => b.text())).toEqual(['Change Password', 'Manage Groups', 'Disable User'])
+		expect(rows[1].findAll('.group-chip').map((c) => c.text())).toEqual([
+			'Gebruik Beheerder',
+			'custom',
+		])
+		expect(rows[1].findAll('button').map((b) => b.text())).toEqual([
+			'Change Password',
+			'Manage Groups',
+			'Disable User',
+		])
 
 		expect(rows[2].find('.status-cell').text()).toBe('Disabled')
-		expect(rows[2].findAll('button').map((b) => b.text())).toEqual(['Change Password', 'Manage Groups', 'Enable User'])
+		expect(rows[2].findAll('button').map((b) => b.text())).toEqual([
+			'Change Password',
+			'Manage Groups',
+			'Enable User',
+		])
 	})
 
 	it('disables and enables users through the store and reflects the status', async () => {
@@ -184,7 +221,9 @@ describe('ContactpersonenList mounted', () => {
 		await action(wrapper.findAll('tbody tr')[1], 'Disable User').trigger('click')
 		await flushPromises()
 		expect(store.current.disableUser).toHaveBeenCalledWith('c-active')
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('User disabled successfully')
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'User disabled successfully',
+		)
 		expect(organisationData.contactpersonen[1].user.disabled).toBe(true)
 		expect(organisationData.contactpersonen[1].data.disabled).toBe(true)
 
@@ -196,24 +235,35 @@ describe('ContactpersonenList mounted', () => {
 	})
 
 	it('reports a failing disable', async () => {
-		store.current = makeStore({ disableUser: vi.fn().mockRejectedValue(new Error('denied')) })
+		store.current = makeStore({
+			disableUser: vi.fn().mockRejectedValue(new Error('denied')),
+		})
 		const wrapper = await mountList({ contactpersonen: contacts() })
 
 		await action(wrapper.findAll('tbody tr')[1], 'Disable User').trigger('click')
 		await flushPromises()
-		expect(dialogs.showError).toHaveBeenCalledWith('Failed to disable user: denied')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Failed to disable user: denied',
+		)
 	})
 
 	it('converts a contact person into a user and replaces its row', async () => {
 		store.current = makeStore({
 			convertToUser: vi.fn().mockResolvedValue({
-				contactPerson: { '@self': { id: 'c-none' }, voornaam: 'Ann', achternaam: 'Smit', username: 'ann' },
+				contactPerson: {
+					'@self': { id: 'c-none' },
+					voornaam: 'Ann',
+					achternaam: 'Smit',
+					username: 'ann',
+				},
 			}),
 		})
 		const organisationData = reactive({ contactpersonen: contacts() })
 		const wrapper = await mountList(organisationData)
 
-		await action(wrapper.findAll('tbody tr')[0], 'Convert to User').trigger('click')
+		await action(wrapper.findAll('tbody tr')[0], 'Convert to User').trigger(
+			'click',
+		)
 		await flushPromises()
 		expect(store.current.convertToUser).toHaveBeenCalledWith('c-none')
 		expect(organisationData.contactpersonen[0]).toEqual({
@@ -230,7 +280,9 @@ describe('ContactpersonenList mounted', () => {
 			},
 			loading: false,
 		})
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('User account created successfully')
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'User account created successfully',
+		)
 	})
 
 	it('opens and closes the password and group dialogs', async () => {
@@ -245,7 +297,9 @@ describe('ContactpersonenList mounted', () => {
 		expect(password.props('username')).toBe('bob')
 		password.vm.$emit('saved')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'ChangePasswordDialog' }).exists()).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ChangePasswordDialog' }).exists(),
+		).toBe(false)
 
 		await action(row(), 'Change Password').trigger('click')
 		wrapper.findComponent({ name: 'ChangePasswordDialog' }).vm.$emit('close')
@@ -259,15 +313,23 @@ describe('ContactpersonenList mounted', () => {
 		groups.vm.$emit('groupsLoaded', ['custom'])
 		await flushPromises()
 		expect(organisationData.contactpersonen[1].user.groups).toEqual(['custom'])
-		wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).vm.$emit('saved', ['gebruik-beheerder'])
+		wrapper
+			.findComponent({ name: 'ManageUserGroupsDialog' })
+			.vm.$emit('saved', ['gebruik-beheerder'])
 		await flushPromises()
-		expect(organisationData.contactpersonen[1].user.groups).toEqual(['gebruik-beheerder'])
-		expect(wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).exists()).toBe(false)
+		expect(organisationData.contactpersonen[1].user.groups).toEqual([
+			'gebruik-beheerder',
+		])
+		expect(
+			wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).exists(),
+		).toBe(false)
 
 		await action(row(), 'Manage Groups').trigger('click')
 		wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).vm.$emit('close')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).exists()).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ManageUserGroupsDialog' }).exists(),
+		).toBe(false)
 	})
 
 	it('refreshes user data only once per session and clears its timeout on unmount', async () => {

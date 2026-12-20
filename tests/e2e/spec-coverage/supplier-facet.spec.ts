@@ -74,7 +74,9 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  */
 async function openList(page: Page, route: string): Promise<void> {
 	await gotoAppRoute(page, `${route}?_search=${encodeURIComponent(RUN_ID)}`)
-	await expect(page.locator('.cn-facet-sidebar').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.locator('.cn-facet-sidebar').first()).toBeVisible({
+		timeout: 30000,
+	})
 }
 
 /**
@@ -87,7 +89,10 @@ async function openList(page: Page, route: string): Promise<void> {
 async function chooseSupplier(page: Page, supplier: string): Promise<void> {
 	// NcSelect splits a long label in two spans around a middle ellipsis, which
 	// puts a space in the option's accessible name; its text content stays whole.
-	const group = page.locator('.cn-facet-sidebar__group').filter({ hasText: 'Supplier' }).first()
+	const group = page
+		.locator('.cn-facet-sidebar__group')
+		.filter({ hasText: 'Supplier' })
+		.first()
 	await expect(group).toBeVisible({ timeout: 30000 })
 	await group.getByLabel('Supplier', { exact: true }).click()
 	await page.getByRole('option').filter({ hasText: supplier }).first().click()
@@ -97,22 +102,45 @@ async function chooseSupplier(page: Page, supplier: string): Promise<void> {
 test.beforeAll(async () => {
 	api = await newApiContext()
 	config = await resolveConfig(api)
-	ids.supplierA = await seed('organization', { name: supplierA, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-a` })
-	ids.supplierB = await seed('organization', { name: supplierB, type: 'Supplier', status: 'Active', contactsUid: `${RUN_ID}-b` })
+	ids.supplierA = await seed('organization', {
+		name: supplierA,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-a`,
+	})
+	ids.supplierB = await seed('organization', {
+		name: supplierB,
+		type: 'Supplier',
+		status: 'Active',
+		contactsUid: `${RUN_ID}-b`,
+	})
 	ids.appA1 = await seed('module', { name: appA1, provider: ids.supplierA })
 	ids.appA2 = await seed('module', { name: appA2, provider: ids.supplierA })
 	ids.appB = await seed('module', { name: appB, provider: ids.supplierB })
-	ids.serviceA = await seed('catalogService', { name: serviceA, provider: ids.supplierA, type: ['Application management'], modules: [ids.appA1] })
-	ids.serviceB = await seed('catalogService', { name: serviceB, provider: ids.supplierB, type: ['Application management'], modules: [ids.appB] })
+	ids.serviceA = await seed('catalogService', {
+		name: serviceA,
+		provider: ids.supplierA,
+		type: ['Application management'],
+		modules: [ids.appA1],
+	})
+	ids.serviceB = await seed('catalogService', {
+		name: serviceB,
+		provider: ids.supplierB,
+		type: ['Application management'],
+		modules: [ids.appB],
+	})
 })
 
 test.afterAll(async () => {
 	if (!api) return
 	const views = await api.get(VIEWS)
 	if (views.ok()) {
-		const rows: Array<{ id?: unknown, uuid?: unknown, name?: unknown }> = (await views.json())?.results ?? []
+		const rows: Array<{ id?: unknown; uuid?: unknown; name?: unknown }> =
+			(await views.json())?.results ?? []
 		for (const view of rows.filter((row) => row.name === viewName)) {
-			await api.delete(`${VIEWS}/${String(view.id ?? view.uuid)}`).catch(() => undefined)
+			await api
+				.delete(`${VIEWS}/${String(view.id ?? view.uuid)}`)
+				.catch(() => undefined)
 		}
 	}
 	for (const [schema, id] of seeded.reverse()) {
@@ -122,17 +150,28 @@ test.afterAll(async () => {
 })
 
 // @e2e supplier-facet::an-information-manager-narrows-applications-to-one-supplier
-test('choosing a supplier on Applications leaves only its applications and puts _gf_supplier in the URL', async ({ page }) => {
+test('choosing a supplier on Applications leaves only its applications and puts _gf_supplier in the URL', async ({
+	page,
+}) => {
 	await openList(page, '/modules')
 	const main = page.locator(APP_MAIN).first()
 	await expect(main.getByText(appB).first()).toBeVisible({ timeout: 30000 })
 
 	// The facet lists each supplier by name with its count, not by id.
-	const group = page.locator('.cn-facet-sidebar__group').filter({ hasText: 'Supplier' }).first()
+	const group = page
+		.locator('.cn-facet-sidebar__group')
+		.filter({ hasText: 'Supplier' })
+		.first()
 	await group.getByLabel('Supplier', { exact: true }).click()
-	await expect(page.getByRole('option').filter({ hasText: supplierA }).first()).toContainText('2')
-	await expect(page.getByRole('option').filter({ hasText: supplierB }).first()).toContainText('1')
-	await expect(page.getByRole('option', { name: new RegExp(ids.supplierA) })).toHaveCount(0)
+	await expect(
+		page.getByRole('option').filter({ hasText: supplierA }).first(),
+	).toContainText('2')
+	await expect(
+		page.getByRole('option').filter({ hasText: supplierB }).first(),
+	).toContainText('1')
+	await expect(
+		page.getByRole('option', { name: new RegExp(ids.supplierA) }),
+	).toHaveCount(0)
 	await page.keyboard.press('Escape')
 
 	await chooseSupplier(page, supplierA)
@@ -143,7 +182,9 @@ test('choosing a supplier on Applications leaves only its applications and puts 
 
 	// A reload restores the choice from the URL.
 	await page.reload({ waitUntil: 'domcontentloaded' })
-	await expect(page.locator(APP_MAIN).first().getByText(appA1).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.locator(APP_MAIN).first().getByText(appA1).first(),
+	).toBeVisible({ timeout: 30000 })
 	await expect(page.locator(APP_MAIN).first().getByText(appB)).toHaveCount(0)
 })
 
@@ -157,7 +198,9 @@ test.fixme('with a reference component chosen, the Supplier counts cover only it
 })
 
 // @e2e supplier-facet::a-saved-view-keeps-the-supplier
-test('a saved Services view applied on a fresh page chooses the supplier again and narrows the list', async ({ page }) => {
+test('a saved Services view applied on a fresh page chooses the supplier again and narrows the list', async ({
+	page,
+}) => {
 	await openList(page, '/diensten')
 	const main = page.locator(APP_MAIN).first()
 	await expect(main.getByText(serviceB).first()).toBeVisible({ timeout: 30000 })
@@ -167,12 +210,18 @@ test('a saved Services view applied on a fresh page chooses the supplier again a
 
 	// With no saved view yet NcActions holds one action and shows it inline;
 	// once views exist it is a "Saved views" menu.
-	const saveInline = page.getByRole('button', { name: 'Save current filters as view' }).first()
+	const saveInline = page
+		.getByRole('button', { name: 'Save current filters as view' })
+		.first()
 	if (await saveInline.isVisible().catch(() => false)) {
 		await saveInline.click()
 	} else {
 		await page.getByRole('button', { name: 'Saved views' }).first().click()
-		await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: 'Save current filters as view' }).click()
+		await page
+			.locator('.v-popper__popper--shown')
+			.last()
+			.getByRole('menuitem', { name: 'Save current filters as view' })
+			.click()
 	}
 	const dialog = page.getByRole('dialog').filter({ hasText: 'Save as view' })
 	await expect(dialog).toBeVisible({ timeout: 15000 })
@@ -184,10 +233,17 @@ test('a saved Services view applied on a fresh page chooses the supplier again a
 	await gotoAppRoute(page, '/diensten')
 	await expect(page).not.toHaveURL(/_gf_supplier/)
 	await page.getByRole('button', { name: 'Saved views' }).first().click()
-	await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: viewName }).click()
+	await page
+		.locator('.v-popper__popper--shown')
+		.last()
+		.getByRole('menuitem', { name: viewName })
+		.click()
 
 	await expect(page).toHaveURL(/_gf_supplier/, { timeout: 30000 })
-	const group = page.locator('.cn-facet-sidebar__group').filter({ hasText: 'Supplier' }).first()
+	const group = page
+		.locator('.cn-facet-sidebar__group')
+		.filter({ hasText: 'Supplier' })
+		.first()
 	await expect(group).toContainText(supplierA, { timeout: 30000 })
 	const list = page.locator(APP_MAIN).first()
 	await expect(list.getByText(serviceA).first()).toBeVisible({ timeout: 30000 })

@@ -36,6 +36,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -60,6 +61,13 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	private const USAGE_LIMIT = 1000;
 
 	/**
+	 * Finds the Nextcloud user a contact person stands for.
+	 *
+	 * @var ContactPersonUserResolver
+	 */
+	private readonly ContactPersonUserResolver $people;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectTypeLocatorInterface $settingsService The register and schema lookups.
@@ -71,12 +79,13 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 */
 	public function __construct(
 		private readonly ObjectTypeLocatorInterface $settingsService,
-		private readonly StackiqContactSyncService $contacts,
-		private readonly IUserManager $userManager,
+		StackiqContactSyncService $contacts,
+		IUserManager $userManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 		private readonly MaintenanceAnnouncerCheck $announcers,
 	) {
+		$this->people = new ContactPersonUserResolver(contacts: $contacts, userManager: $userManager);
 	}//end __construct()
 
 	/**
@@ -88,6 +97,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
+	#[Override]
 	public function isMaintenanceWindow(ObjectEntityInterface $object): bool {
 		$schemaId = $this->settingsService->getSchemaIdForObjectType('maintenanceWindow');
 		return $schemaId !== null && (string) $schemaId === (string) $object->getSchema();
@@ -108,6 +118,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
+	#[Override]
 	public function recordRecipientsFor(string $uuid, string|int|null $register, string|int|null $schema): ?array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
@@ -279,7 +290,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 
 		$userIds = [];
 		foreach ((array) $people as $person) {
-			$uid = $this->userIdForContactPerson(person: $person->getObject());
+			$uid = $this->people->userIdFor(person: $person->getObject());
 			if ($uid !== null && in_array($uid, $userIds, true) === false) {
 				$userIds[] = $uid;
 			}
@@ -311,7 +322,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 
 		$userIds = [];
 		foreach ((array) $people as $person) {
-			$uid = $this->userIdForContactPerson(person: $person->getObject());
+			$uid = $this->people->userIdFor(person: $person->getObject());
 			$id  = (string) $person->getUuid();
 			if ($uid !== null && in_array($id, $contactIds, true) === true) {
 				$userIds[$id] = $uid;
@@ -351,7 +362,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 					'_rbac' => false,
 					'_multitenancy' => false,
 				],
-				SearchSelection::ids(service: $objectService, method: 'searchObjects', ids: $contactIds)
+				(new SearchSelection())->ids(service: $objectService, method: 'searchObjects', ids: $contactIds)
 			)
 		);
 	}//end contactPeople()
@@ -415,97 +426,6 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	}//end withOwnerIds()
 
 	/**
-	 * The Nextcloud user a contact person stands for.
-	 *
-	 * A contact in the system address book carries the user id as its UID;
-	 * any other contact is matched to a user by e-mail address.
-	 *
-	 * @param array<string, mixed> $person The contact person object.
-	 *
-	 * @return string|null The user id, or null when no user matches.
-	 */
-	private function userIdForContactPerson(array $person): ?string {
-		$contact = $this->contacts->findContactByUid((string) ($person['contactsUid'] ?? ''));
-		if ($contact === null) {
-			return null;
-		}
-
-		if ($this->isSystemBookUser(contact: $contact) === true) {
-			return (string) $contact['UID'];
-		}
-
-		return $this->userIdForContactEmail(contact: $contact);
-	}//end userIdForContactPerson()
-
-	/**
-	 * Whether a contact is the system address book entry of an existing user.
-	 *
-	 * @param array<string, mixed> $contact The contact.
-	 *
-	 * @return bool True when its UID is the id of an existing user.
-	 */
-	private function isSystemBookUser(array $contact): bool {
-		return ($contact['isLocalSystemBook'] ?? false) === true && $this->userManager->userExists((string) ($contact['UID'] ?? '')) === true;
-	}//end isSystemBookUser()
-
-	/**
-	 * The user of the first e-mail address of a contact that exactly one user has.
-	 *
-	 * @param array<string, mixed> $contact The contact.
-	 *
-	 * @return string|null The user id, or null when no address matches exactly one user.
-	 */
-	private function userIdForContactEmail(array $contact): ?string {
-		foreach ((array) ($contact['EMAIL'] ?? []) as $email) {
-			$uid = $this->userIdForEmail(email: self::emailAddress(email: $email));
-			if ($uid !== null) {
-				return $uid;
-			}
-		}
-
-		return null;
-	}//end userIdForContactEmail()
-
-	/**
-	 * The address of a contact e-mail entry: a plain string, or an entry carrying a value.
-	 *
-	 * @param mixed $email The e-mail entry.
-	 *
-	 * @return string The address, or '' when the entry carries none.
-	 */
-	private static function emailAddress(mixed $email): string {
-		if (is_array($email) === true) {
-			$email = ($email['value'] ?? '');
-		}
-
-		if (is_string($email) === false) {
-			return '';
-		}
-
-		return $email;
-	}//end emailAddress()
-
-	/**
-	 * The user an e-mail address belongs to, when exactly one user has it.
-	 *
-	 * @param string $email The address.
-	 *
-	 * @return string|null The user id, or null for an empty address or none or several users.
-	 */
-	private function userIdForEmail(string $email): ?string {
-		if ($email === '') {
-			return null;
-		}
-
-		$users = $this->userManager->getByEmail($email);
-		if (count($users) === 1) {
-			return $users[0]->getUID();
-		}
-
-		return null;
-	}//end userIdForEmail()
-
-	/**
 	 * The id a relation value points at: a plain id, or an object carrying one.
 	 *
 	 * @param mixed $value The stored relation value.
@@ -515,33 +435,8 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
 	public static function referenceId(mixed $value): ?string {
-		if (is_string($value) === true && $value !== '') {
-			return $value;
-		}
-
-		if (is_array($value) === true) {
-			return self::relationObjectId(relation: $value);
-		}
-
-		return null;
+		return (new RelationReference())->idOf(value: $value);
 	}//end referenceId()
-
-	/**
-	 * The id a relation object carries: its non-empty string `id`, else its non-empty string `uuid`.
-	 *
-	 * @param array<string, mixed> $relation The stored relation object.
-	 *
-	 * @return string|null The id, or null when the object carries none.
-	 */
-	private static function relationObjectId(array $relation): ?string {
-		foreach (['id', 'uuid'] as $key) {
-			if (is_string($relation[$key] ?? null) === true && $relation[$key] !== '') {
-				return $relation[$key];
-			}
-		}
-
-		return null;
-	}//end relationObjectId()
 
 	/**
 	 * Lazily resolve OpenRegister's ObjectService.

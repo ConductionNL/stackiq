@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Client side of the ArchiMate round-trip check: the request to
  * `POST /api/archimate/round-trip-check` and the rows and summary the admin
@@ -25,7 +26,14 @@ export const MODE_AGAINST_IMPORTED = 'against-imported'
  *
  * @type {string[]}
  */
-export const CATEGORIES = ['elements', 'relationships', 'views', 'viewNodes', 'propertyDefinitions', 'organizations']
+export const CATEGORIES = [
+	'elements',
+	'relationships',
+	'views',
+	'viewNodes',
+	'propertyDefinitions',
+	'organizations',
+]
 
 /**
  * The translated name of a report category.
@@ -88,7 +96,9 @@ export function roundTripSummary(report) {
 	if (report?.imported === false) {
 		return t('stackiq', 'This model is not imported.')
 	}
-	const lossy = roundTripRows(report).filter((row) => row.lossy).map((row) => row.label)
+	const lossy = roundTripRows(report)
+		.filter((row) => row.lossy)
+		.map((row) => row.label)
 	if (lossy.length === 0) {
 		return t('stackiq', 'No losses found')
 	}
@@ -110,10 +120,16 @@ export async function checkRoundTrip(file, mode) {
 	formData.append('archiMateFile', file)
 	formData.append('mode', mode)
 	try {
-		const response = await axios.post(generateUrl('/apps/stackiq/api/archimate/round-trip-check'), formData)
+		const response = await axios.post(
+			generateUrl('/apps/stackiq/api/archimate/round-trip-check'),
+			formData,
+		)
 		return response.data
 	} catch (error) {
-		throw new Error(error?.response?.data?.message || t('stackiq', 'The check failed'), { cause: error })
+		throw new Error(
+			error?.response?.data?.message || t('stackiq', 'The check failed'),
+			{ cause: error },
+		)
 	}
 }
 
@@ -127,11 +143,64 @@ export async function checkRoundTrip(file, mode) {
  */
 export async function fetchLastRoundTrip() {
 	try {
-		const response = await axios.get(generateUrl('/apps/stackiq/api/archimate/round-trip-check/last'))
+		const response = await axios.get(
+			generateUrl('/apps/stackiq/api/archimate/round-trip-check/last'),
+		)
 		return response.data?.last ?? null
 	} catch (error) {
-		throw new Error(error?.response?.data?.message || t('stackiq', 'The last check could not be read'), { cause: error })
+		throw new Error(
+			error?.response?.data?.message
+				|| t('stackiq', 'The last check could not be read'),
+			{ cause: error },
+		)
 	}
+}
+
+/**
+ * The source, missing and unchanged counts of one round-trip category.
+ *
+ * @param {object|undefined} category The category's `source`, `missing` and `changed` counts.
+ * @return {{source: number, missing: number, unchanged: number}}
+ */
+function roundTripCounts(category) {
+	const source = Number(category?.source ?? 0)
+	const missing = Number(category?.missing ?? 0)
+	const changed = Number(category?.changed ?? 0)
+	return {
+		source,
+		missing,
+		unchanged: Math.max(0, source - missing - changed),
+	}
+}
+
+/**
+ * The relationships part of the round-trip line: "all N relationships" when
+ * every one came back unchanged, "U of N relationships" otherwise.
+ *
+ * @param {{source: number, unchanged: number}} relationships The relationship counts.
+ * @param {function(number): string} number Formats a count for the locale.
+ * @return {string}
+ */
+function relationshipsPhrase(relationships, number) {
+	if (relationships.unchanged === relationships.source) {
+		return n(
+			'stackiq',
+			'the {total} relationship',
+			'all {total} relationships',
+			relationships.source,
+			{ total: number(relationships.source) },
+		)
+	}
+	return n(
+		'stackiq',
+		'{unchanged} of {total} relationship',
+		'{unchanged} of {total} relationships',
+		relationships.source,
+		{
+			unchanged: number(relationships.unchanged),
+			total: number(relationships.source),
+		},
+	)
 }
 
 /**
@@ -149,30 +218,45 @@ export function roundTripLine(report, locale = getLanguage()) {
 	if (!report?.checkedAt) {
 		return t('stackiq', 'No round-trip check has run yet.')
 	}
-	const date = new Date(report.checkedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+	const date = new Date(report.checkedAt).toLocaleDateString(locale, {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+	})
 	if (report.imported === false) {
-		return t('stackiq', 'Round-trip check of {date}: the model was not imported.', { date })
+		return t(
+			'stackiq',
+			'Round-trip check of {date}: the model was not imported.',
+			{ date },
+		)
 	}
 	const number = (value) => Number(value).toLocaleString(locale)
-	const counts = (category) => {
-		const source = Number(category?.source ?? 0)
-		const missing = Number(category?.missing ?? 0)
-		const changed = Number(category?.changed ?? 0)
-		return { source, missing, unchanged: Math.max(0, source - missing - changed) }
-	}
-	const elements = counts(report.categories?.elements)
-	const relationships = counts(report.categories?.relationships)
-	const relationshipPart = relationships.unchanged === relationships.source
-		? n('stackiq', 'the {total} relationship', 'all {total} relationships', relationships.source, { total: number(relationships.source) })
-		: n('stackiq', '{unchanged} of {total} relationship', '{unchanged} of {total} relationships', relationships.source, { unchanged: number(relationships.unchanged), total: number(relationships.source) })
-	let line = n('stackiq', 'Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.', 'Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.', elements.source, {
-		date,
-		unchanged: number(elements.unchanged),
-		total: number(elements.source),
-		relationships: relationshipPart,
-	})
+	const elements = roundTripCounts(report.categories?.elements)
+	const relationshipPart = relationshipsPhrase(
+		roundTripCounts(report.categories?.relationships),
+		number,
+	)
+	let line = n(
+		'stackiq',
+		'Round-trip check of {date}: {unchanged} of {total} element and {relationships} came back unchanged.',
+		'Round-trip check of {date}: {unchanged} of {total} elements and {relationships} came back unchanged.',
+		elements.source,
+		{
+			date,
+			unchanged: number(elements.unchanged),
+			total: number(elements.source),
+			relationships: relationshipPart,
+		},
+	)
 	if (elements.missing > 0) {
-		line += ' ' + n('stackiq', '%n element was lost.', '%n elements were lost.', elements.missing)
+		line +=
+			' '
+			+ n(
+				'stackiq',
+				'%n element was lost.',
+				'%n elements were lost.',
+				elements.missing,
+			)
 	}
 	return line
 }

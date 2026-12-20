@@ -29,11 +29,18 @@ use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use OCA\Stackiq\EventListener\CatalogueListenerRegistrar;
+use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
+use OCA\Stackiq\EventListener\ObjectGuardRegistrar;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
  */
 #[CoversClass(ListenerRegistrar::class)]
+#[UsesClass(CatalogueListenerRegistrar::class)]
+#[UsesClass(EnvironmentListenerRegistrar::class)]
+#[UsesClass(ObjectGuardRegistrar::class)]
 final class ListenerRegistrarDecisionEventsTest extends TestCase {
 
 	/**

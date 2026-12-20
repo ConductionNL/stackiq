@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -83,6 +83,8 @@ describe('loadObjectTypeCollection', () => {
 
 		await loadObjectTypeCollection('organization')
 
-		expect(calls).toEqual([['fetchCollection', 'organization', { _limit: 1000 }]])
+		expect(calls).toEqual([
+			['fetchCollection', 'organization', { _limit: 1000 }],
+		])
 	})
 })

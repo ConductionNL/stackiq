@@ -3,11 +3,12 @@
 /**
  * Stackiq environment staff groups.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -39,7 +40,7 @@ class EnvironmentStaffGroups {
 
 	public const ADMIN = 'admin';
 
-	public const SCHEMAS = ['environment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'];
+	public const SCHEMAS = ['clientEnvironment', 'environmentEvent', 'environmentCheck', 'availabilityDay', 'backupRun'];
 
 	public const ACTIONS = ['read', 'create', 'update', 'delete'];
 
@@ -63,6 +64,8 @@ class EnvironmentStaffGroups {
 	 * The configured groups; empty means administrators only.
 	 *
 	 * @return list<string> Group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function groups(): array {
 		try {
@@ -110,6 +113,8 @@ class EnvironmentStaffGroups {
 	 * @return array{groups: list<string>, schemas: int} The saved groups and how many schemas were rewritten.
 	 *
 	 * @throws InvalidArgumentException When the value is not a list of existing group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public function save(mixed $groups): array {
 		if (is_array($groups) === false || array_is_list($groups) === false) {
@@ -134,6 +139,8 @@ class EnvironmentStaffGroups {
 	 * @param list<string> $groups Group ids; empty means administrators only.
 	 *
 	 * @return array<string, list<string>> The rule per action.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public static function authorization(array $groups): array {
 		$who = $groups;
@@ -150,6 +157,8 @@ class EnvironmentStaffGroups {
 	 * @param mixed $groups Anything.
 	 *
 	 * @return list<string> The group ids.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-006-staff-see-and-edit-environments-nobody-else-reads-them-directly
 	 */
 	public static function clean(mixed $groups): array {
 		if (is_array($groups) === false) {

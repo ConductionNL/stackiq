@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,7 +26,9 @@ const store = vi.hoisted(() => ({
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn() }))
 vi.mock('../../src/store/store.js', () => store)
-vi.mock('vue-material-design-icons/CheckCircle.vue', () => ({ default: { render: () => null } }))
+vi.mock('vue-material-design-icons/CheckCircle.vue', () => ({
+	default: { render: () => null },
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { h } = await import('vue')
 	return {
@@ -36,19 +38,31 @@ vi.mock('@nextcloud/vue', async () => {
 			emits: ['closing'],
 			render() {
 				return h('section', { class: 'modal', 'data-name': this.name }, [
-					h('button', { class: 'modal-close', onClick: () => this.$emit('closing') }),
+					h('button', {
+						class: 'modal-close',
+						onClick: () => this.$emit('closing'),
+					}),
 					this.$slots.default?.(),
 					this.$slots.actions?.(),
 				])
 			},
 		},
 		NcButton: {
-			props: { variant: { default: '' }, disabled: { default: false }, type: { default: 'button' } },
+			props: {
+				variant: { default: '' },
+				disabled: { default: false },
+				type: { default: 'button' },
+			},
 			emits: ['click'],
 			render() {
 				return h(
 					'button',
-					{ class: this.variant, type: this.type, disabled: this.disabled, onClick: () => this.$emit('click') },
+					{
+						class: this.variant,
+						type: this.type,
+						disabled: this.disabled,
+						onClick: () => this.$emit('click'),
+					},
 					[this.$slots.icon?.(), this.$slots.default?.()],
 				)
 			},
@@ -60,23 +74,33 @@ vi.mock('@nextcloud/vue', async () => {
 				return h('input', {
 					'aria-label': this.label,
 					value: this.modelValue,
-					onInput: (event) => this.$emit('update:modelValue', event.target.value),
+					onInput: (event) =>
+						this.$emit('update:modelValue', event.target.value),
 				})
 			},
 		},
 		NcSelect: {
 			name: 'NcSelect',
-			props: { modelValue: { default: null }, options: { default: () => [] }, inputLabel: { default: '' } },
+			props: {
+				modelValue: { default: null },
+				options: { default: () => [] },
+				inputLabel: { default: '' },
+			},
 			emits: ['update:modelValue'],
 			render() {
-				return h('div', { class: 'select', 'data-label': this.inputLabel }, this.modelValue?.label ?? '')
+				return h(
+					'div',
+					{ class: 'select', 'data-label': this.inputLabel },
+					this.modelValue?.label ?? '',
+				)
 			},
 		},
 		NcLoadingIcon: { render: () => h('i', { class: 'loading' }) },
 	}
 })
 
-const { default: OrganisationModal } = await import('../../src/modals/OrganisationModal.vue')
+const { default: OrganisationModal } =
+	await import('../../src/modals/OrganisationModal.vue')
 
 const ORGANISATION = {
 	id: 'org-1',
@@ -96,7 +120,10 @@ function open(props = {}) {
 		props: { show: true, ...props },
 		global: {
 			mocks: {
-				t: (app, text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
+				t: (app, text, vars = {}) =>
+					String(text).replace(/\{(\w+)\}/g, (m, k) =>
+						k in vars ? String(vars[k]) : m,
+					),
 			},
 		},
 	})
@@ -127,14 +154,21 @@ describe('OrganisationModal mounted', () => {
 		['edit', 'Edit Organisation'],
 		['copy', 'Copy Organisation'],
 	])('titles the %s mode "%s"', (mode, title) => {
-		const wrapper = open({ mode, organisation: mode === 'create' ? null : ORGANISATION })
+		const wrapper = open({
+			mode,
+			organisation: mode === 'create' ? null : ORGANISATION,
+		})
 
 		expect(wrapper.find('section.modal').attributes('data-name')).toBe(title)
-			})
+	})
 
 	it('labels the submit button by mode', () => {
-		expect(submit(open({ mode: 'edit', organisation: ORGANISATION })).text()).toBe('Update Organisation')
-		expect(submit(open({ mode: 'copy', organisation: ORGANISATION })).text()).toBe('Create Organisation')
+		expect(
+			submit(open({ mode: 'edit', organisation: ORGANISATION })).text(),
+		).toBe('Update Organisation')
+		expect(
+			submit(open({ mode: 'copy', organisation: ORGANISATION })).text(),
+		).toBe('Create Organisation')
 	})
 
 	it('fills the form and the type select from the organisation', () => {
@@ -142,16 +176,24 @@ describe('OrganisationModal mounted', () => {
 
 		expect(field(wrapper, 'Name').element.value).toBe('Gemeente Test')
 		expect(wrapper.find('.select').text()).toBe('Supplier')
-		expect(wrapper.vm.selectedType).toEqual({ value: 'Supplier', label: 'Supplier' })
+		expect(wrapper.vm.selectedType).toEqual({
+			value: 'Supplier',
+			label: 'Supplier',
+		})
 	})
 
 	it('reloads the form when the organisation changes', async () => {
 		const wrapper = open({ mode: 'edit', organisation: ORGANISATION })
 
-		await wrapper.setProps({ organisation: { id: 'org-2', name: 'Andere', type: 'Community' } })
+		await wrapper.setProps({
+			organisation: { id: 'org-2', name: 'Andere', type: 'Community' },
+		})
 
 		expect(field(wrapper, 'Name').element.value).toBe('Andere')
-		expect(wrapper.vm.selectedType).toEqual({ value: 'Community', label: 'Community' })
+		expect(wrapper.vm.selectedType).toEqual({
+			value: 'Community',
+			label: 'Community',
+		})
 	})
 
 	it('resets and reloads when it is reopened', async () => {
@@ -181,7 +223,10 @@ describe('OrganisationModal mounted', () => {
 		const wrapper = open()
 		const select = wrapper.findComponent({ name: 'NcSelect' })
 
-		await select.vm.$emit('update:modelValue', { value: 'Municipality', label: 'Municipality' })
+		await select.vm.$emit('update:modelValue', {
+			value: 'Municipality',
+			label: 'Municipality',
+		})
 		expect(wrapper.vm.formData.type).toBe('Municipality')
 
 		await select.vm.$emit('update:modelValue', null)
@@ -230,11 +275,17 @@ describe('OrganisationModal mounted', () => {
 
 		expect(store.objectStore.saveObject).toHaveBeenCalledTimes(1)
 		expect(submit(wrapper).exists()).toBe(false)
-		expect(wrapper.find('.success-message').text()).toContain('Organisation created successfully')
-		expect(wrapper.find('.auto-close-message').text()).toBe('This dialog will close automatically in 3 seconds...')
+		expect(wrapper.find('.success-message').text()).toContain(
+			'Organisation created successfully',
+		)
+		expect(wrapper.find('.auto-close-message').text()).toBe(
+			'This dialog will close automatically in 3 seconds...',
+		)
 
 		await vi.advanceTimersByTimeAsync(1000)
-		expect(wrapper.find('.auto-close-message').text()).toBe('This dialog will close automatically in 2 seconds...')
+		expect(wrapper.find('.auto-close-message').text()).toBe(
+			'This dialog will close automatically in 2 seconds...',
+		)
 		expect(wrapper.emitted('close')).toBeUndefined()
 
 		await vi.advanceTimersByTimeAsync(2000)

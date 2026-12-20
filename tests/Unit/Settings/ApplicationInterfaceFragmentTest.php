@@ -191,7 +191,7 @@ final class ApplicationInterfaceFragmentTest extends TestCase {
 	}//end testAConnectionCanNameTheApiItCalls()
 
 	/**
-	 * The demo data has two APIs whose fields all exist on the schema.
+	 * The demo data has at least three APIs (ADR-111 rule 1) whose fields all exist on the schema.
 	 *
 	 * @return void
 	 */
@@ -202,7 +202,7 @@ final class ApplicationInterfaceFragmentTest extends TestCase {
 			array_filter($demo['components']['objects'], static fn (array $o): bool => ($o['@self']['schema'] ?? '') === 'applicationInterface')
 		);
 
-		self::assertCount(expectedCount: 2, haystack: $apis);
+		self::assertGreaterThanOrEqual(expected: 3, actual: count($apis));
 		foreach ($apis as $object) {
 			unset($object['@self']);
 			self::assertSame(expected: [], actual: array_values(array_diff(array_keys($object), array_keys($api['properties']))));

@@ -177,7 +177,7 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 
 		$result = $ref->invokeArgs(
 			$service,
-			['OrganizationRegistrationEmail', 'organizationRegistrationEnabled', ['organizationName' => 'Acme']]
+			[['logPrefix' => 'OrganizationRegistrationEmail', 'settingsKey' => 'organizationRegistrationEnabled', 'extraLogContext' => ['organizationName' => 'Acme']]]
 		);
 
 		$this->assertNull($result);
@@ -218,7 +218,7 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 
 		$result = $ref->invokeArgs(
 			$service,
-			['OrganizationRegistrationEmail', 'organizationRegistrationEnabled', ['organizationName' => 'Acme']]
+			[['logPrefix' => 'OrganizationRegistrationEmail', 'settingsKey' => 'organizationRegistrationEnabled', 'extraLogContext' => ['organizationName' => 'Acme']]]
 		);
 
 		$this->assertNull($result);
@@ -252,7 +252,7 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 
 		$result = $ref->invokeArgs(
 			$service,
-			['OrganizationRegistrationEmail', 'organizationRegistrationEnabled', []]
+			[['logPrefix' => 'OrganizationRegistrationEmail', 'settingsKey' => 'organizationRegistrationEnabled', 'extraLogContext' => []]]
 		);
 
 		$this->assertIsArray($result);

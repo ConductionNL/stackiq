@@ -3,11 +3,12 @@
 /**
  * Stackiq environment availability listener.
  *
- * @category EventListener
- * @package  OCA\Stackiq\EventListener
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  EventListener
+ * @package   OCA\Stackiq\EventListener
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -21,6 +22,7 @@ use OCA\Stackiq\Service\Environment\AvailabilityRollup;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -64,6 +66,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
 			return;
@@ -75,7 +78,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 		}
 
 		$new      = array_merge((array) ($object->getObject() ?? []), $event->getModifiedData());
-		$decision = AvailabilityRollup::count(old: $old, new: $new);
+		$decision = (new AvailabilityRollup())->count(old: $old, new: $new);
 		if ($decision['patch'] !== []) {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $decision['patch']));
 		}

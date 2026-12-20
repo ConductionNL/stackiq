@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * installed as getters on a plain instance and its methods are called on it,
  * so nothing renders and only the store and `fetch` are doubled.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stubs = vi.hoisted(() => ({
@@ -43,7 +44,8 @@ vi.mock('../../src/utils/objectTypeCollection.js', () => ({
 	fetchObjectTypeCollection: (store, type) => stubs.fetchType(type),
 }))
 
-const Panel = (await import('../../src/components/sbom/SbomComponentsPanel.vue')).default
+const Panel = (await import('../../src/components/sbom/SbomComponentsPanel.vue'))
+	.default
 
 const VERSION = 'mv-1'
 const MODULE = 'mod-1'
@@ -57,7 +59,10 @@ const MODULE = 'mod-1'
 function instance(base = {}) {
 	const vm = { objectId: VERSION, ...Panel.data.call({}), $refs: {}, ...base }
 	for (const [name, getter] of Object.entries(Panel.computed)) {
-		Object.defineProperty(vm, name, { get: () => getter.call(vm), configurable: true })
+		Object.defineProperty(vm, name, {
+			get: () => getter.call(vm),
+			configurable: true,
+		})
 	}
 	for (const [name, method] of Object.entries(Panel.methods)) {
 		vm[name] = method.bind(vm)
@@ -72,17 +77,67 @@ beforeEach(() => {
 		moduleVersion: { results: [{ uuid: VERSION, object: { module: MODULE } }] },
 		sbomComponent: {
 			results: [
-				{ uuid: 'c-2', object: { moduleVersion: VERSION, name: 'zlib', version: '1.3', purl: 'pkg:generic/zlib@1.3', licenses: ['Zlib'] } },
-				{ uuid: 'c-1', object: { moduleVersion: { uuid: VERSION }, name: 'axios', version: '1.7.0', purl: 'pkg:npm/axios@1.7.0', licenses: ['MIT', '', 'MIT'], vexCveIds: ['cve-2024-1'] } },
-				{ uuid: 'c-3', object: { moduleVersion: 'other-version', name: 'left-pad', licenses: ['WTFPL'] } },
-				{ uuid: 'c-4', object: { moduleVersion: VERSION, name: 'lodash', licenses: 'MIT' } },
+				{
+					uuid: 'c-2',
+					object: {
+						moduleVersion: VERSION,
+						name: 'zlib',
+						version: '1.3',
+						purl: 'pkg:generic/zlib@1.3',
+						licenses: ['Zlib'],
+					},
+				},
+				{
+					uuid: 'c-1',
+					object: {
+						moduleVersion: { uuid: VERSION },
+						name: 'axios',
+						version: '1.7.0',
+						purl: 'pkg:npm/axios@1.7.0',
+						licenses: ['MIT', '', 'MIT'],
+						vexCveIds: ['cve-2024-1'],
+					},
+				},
+				{
+					uuid: 'c-3',
+					object: {
+						moduleVersion: 'other-version',
+						name: 'left-pad',
+						licenses: ['WTFPL'],
+					},
+				},
+				{
+					uuid: 'c-4',
+					object: {
+						moduleVersion: VERSION,
+						name: 'lodash',
+						licenses: 'MIT',
+					},
+				},
 			],
 		},
 		vulnerability: {
 			results: [
-				{ uuid: 'v-1', object: { cveCode: 'CVE-2024-1', name: 'axios redirect' } },
-				{ uuid: 'v-2', object: { cveCode: 'CVE-2024-2', name: 'zlib overflow', modules: [MODULE] } },
-				{ uuid: 'v-3', object: { cveCode: 'CVE-2024-3', name: 'lodash prototype', modules: ['other-module'] } },
+				{
+					uuid: 'v-1',
+					object: { cveCode: 'CVE-2024-1', name: 'axios redirect' },
+				},
+				{
+					uuid: 'v-2',
+					object: {
+						cveCode: 'CVE-2024-2',
+						name: 'zlib overflow',
+						modules: [MODULE],
+					},
+				},
+				{
+					uuid: 'v-3',
+					object: {
+						cveCode: 'CVE-2024-3',
+						name: 'lodash prototype',
+						modules: ['other-module'],
+					},
+				},
 			],
 		},
 	}
@@ -97,16 +152,44 @@ afterEach(() => {
 })
 
 describe('SbomComponentsPanel — what it shows', () => {
-	it('lists only this version\'s components, sorted by name', () => {
-		expect(instance().components.map((c) => c.uuid)).toEqual(['c-1', 'c-4', 'c-2'])
+	it("lists only this version's components, sorted by name", () => {
+		expect(instance().components.map((c) => c.uuid)).toEqual([
+			'c-1',
+			'c-4',
+			'c-2',
+		])
 		expect(instance().totalComponents).toBe(3)
 	})
 
 	it('builds table rows with license text and confirmed and possible match counts', () => {
 		expect(instance().rows).toEqual([
-			{ id: 'c-1', name: 'axios', version: '1.7.0', purl: 'pkg:npm/axios@1.7.0', licenses: 'MIT, , MIT', confirmedCount: 1, possibleCount: 0 },
-			{ id: 'c-4', name: 'lodash', version: '', purl: '', licenses: '', confirmedCount: 0, possibleCount: 0 },
-			{ id: 'c-2', name: 'zlib', version: '1.3', purl: 'pkg:generic/zlib@1.3', licenses: 'Zlib', confirmedCount: 0, possibleCount: 1 },
+			{
+				id: 'c-1',
+				name: 'axios',
+				version: '1.7.0',
+				purl: 'pkg:npm/axios@1.7.0',
+				licenses: 'MIT, , MIT',
+				confirmedCount: 1,
+				possibleCount: 0,
+			},
+			{
+				id: 'c-4',
+				name: 'lodash',
+				version: '',
+				purl: '',
+				licenses: '',
+				confirmedCount: 0,
+				possibleCount: 0,
+			},
+			{
+				id: 'c-2',
+				name: 'zlib',
+				version: '1.3',
+				purl: 'pkg:generic/zlib@1.3',
+				licenses: 'Zlib',
+				confirmedCount: 0,
+				possibleCount: 1,
+			},
 		])
 	})
 
@@ -128,9 +211,21 @@ describe('SbomComponentsPanel — what it shows', () => {
 	})
 
 	it('names the provenance format SPDX or CycloneDX and keeps an unreadable date as written', () => {
-		stubs.collections.moduleVersion = { results: [{ uuid: VERSION, object: { sbomLastImportedAt: 'gisteren', sbomFormat: 'spdx-json' } }] }
+		stubs.collections.moduleVersion = {
+			results: [
+				{
+					uuid: VERSION,
+					object: {
+						sbomLastImportedAt: 'gisteren',
+						sbomFormat: 'spdx-json',
+					},
+				},
+			],
+		}
 
-		expect(instance().lastImportedLabel).toBe('Last imported gisteren from ? (SPDX)')
+		expect(instance().lastImportedLabel).toBe(
+			'Last imported gisteren from ? (SPDX)',
+		)
 	})
 
 	it('formats a file size in the nearest unit', () => {
@@ -149,35 +244,69 @@ describe('SbomComponentsPanel — selecting and importing', () => {
 		const file = { name: 'bom.json', size: 10 }
 
 		vm.handleFileSelect({ target: { files: [file] } })
-		expect([vm.selectedFile, vm.uploadError, vm.uploadSuccessMessage]).toEqual([file, null, null])
+		expect([vm.selectedFile, vm.uploadError, vm.uploadSuccessMessage]).toEqual([
+			file,
+			null,
+			null,
+		])
 
 		vm.handleFileSelect({ target: { files: [] } })
 		expect(vm.selectedFile).toBe(file)
 	})
 
 	it('posts the file and format, says how many components came in and refetches', async () => {
-		const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, componentCount: 12 }) })
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ success: true, componentCount: 12 }),
+		})
 		vi.stubGlobal('fetch', fetchMock)
 		const fileInput = { value: 'C:\\fakepath\\bom.json' }
-		const vm = instance({ selectedFile: new Blob(['{}'], { type: 'application/json' }), format: 'spdx-json', $refs: { fileInput } })
+		const vm = instance({
+			selectedFile: new Blob(['{}'], { type: 'application/json' }),
+			format: 'spdx-json',
+			$refs: { fileInput },
+		})
 
 		await vm.importSbom()
 
 		const [url, options] = fetchMock.mock.calls[0]
-		expect(url).toMatch(/^\/index\.php\/apps\/stackiq\/api\/moduleversies\/.+\/sbom$/)
+		expect(url).toMatch(
+			/^\/index\.php\/apps\/stackiq\/api\/moduleversies\/.+\/sbom$/,
+		)
 		expect(options.method).toBe('POST')
-		expect(options.headers).toEqual({ requesttoken: 'tok', 'X-Requested-With': 'XMLHttpRequest' })
+		expect(options.headers).toEqual({
+			requesttoken: 'tok',
+			'X-Requested-With': 'XMLHttpRequest',
+		})
 		expect(options.body.get('format')).toBe('spdx-json')
 		expect(options.body.get('sbomFile')).toBeInstanceOf(Blob)
 		expect(vm.uploadSuccessMessage).toBe('Imported 12 components.')
-		expect([vm.selectedFile, fileInput.value, vm.uploading, vm.uploadError]).toEqual([null, '', false, null])
-		expect(stubs.fetchCollection.mock.calls).toEqual([['sbomComponent', { _limit: 1000 }], ['moduleVersion', { _limit: 1000 }]])
+		expect([
+			vm.selectedFile,
+			fileInput.value,
+			vm.uploading,
+			vm.uploadError,
+		]).toEqual([null, '', false, null])
+		expect(stubs.fetchCollection.mock.calls).toEqual([
+			['sbomComponent', { _limit: 1000 }],
+			['moduleVersion', { _limit: 1000 }],
+		])
 	})
 
 	it('shows the server message when the import is refused, and a default one without', async () => {
-		vi.stubGlobal('fetch', vi.fn()
-			.mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Not a CycloneDX document' }) })
-			.mockResolvedValueOnce({ ok: true, json: async () => ({ success: false }) }))
+		vi.stubGlobal(
+			'fetch',
+			vi
+				.fn()
+				.mockResolvedValueOnce({
+					ok: false,
+					json: async () => ({ message: 'Not a CycloneDX document' }),
+				})
+				.mockResolvedValueOnce({
+					ok: true,
+					json: async () => ({ success: false }),
+				}),
+		)
 		const vm = instance({ selectedFile: new Blob(['x']) })
 
 		await vm.importSbom()
@@ -194,7 +323,10 @@ describe('SbomComponentsPanel — selecting and importing', () => {
 		vi.stubGlobal('fetch', fetchMock)
 
 		await instance().importSbom()
-		await instance({ objectId: null, selectedFile: new Blob(['x']) }).importSbom()
+		await instance({
+			objectId: null,
+			selectedFile: new Blob(['x']),
+		}).importSbom()
 
 		expect(fetchMock).not.toHaveBeenCalled()
 	})
@@ -208,7 +340,11 @@ describe('SbomComponentsPanel — loading', () => {
 		await vm.loadData()
 
 		expect(stubs.fetchSettings).toHaveBeenCalledTimes(1)
-		expect(stubs.fetchType.mock.calls.map(([type]) => type)).toEqual(['sbomComponent', 'vulnerability', 'moduleVersion'])
+		expect(stubs.fetchType.mock.calls.map(([type]) => type)).toEqual([
+			'sbomComponent',
+			'vulnerability',
+			'moduleVersion',
+		])
 		expect(vm.loading).toBe(false)
 	})
 
@@ -221,7 +357,10 @@ describe('SbomComponentsPanel — loading', () => {
 
 		expect(stubs.fetchSettings).not.toHaveBeenCalled()
 		expect(vm.loading).toBe(false)
-		expect(error).toHaveBeenCalledWith('SbomComponentsPanel: failed to load data', expect.any(Error))
+		expect(error).toHaveBeenCalledWith(
+			'SbomComponentsPanel: failed to load data',
+			expect.any(Error),
+		)
 		error.mockRestore()
 	})
 })

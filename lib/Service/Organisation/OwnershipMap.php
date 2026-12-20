@@ -73,7 +73,7 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function movableSchemas(): array {
+	public function movableSchemas(): array {
 		$schemas = [];
 		foreach (self::FIELD_RELATION_TYPES as $type => $mapping) {
 			$schemas[] = ($mapping['schema'] ?? $type);
@@ -92,7 +92,7 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function owningFieldOf(string $schema): ?string {
+	public function owningFieldOf(string $schema): ?string {
 		foreach (self::FIELD_RELATION_TYPES as $type => $mapping) {
 			if (($mapping['schema'] ?? $type) === $schema) {
 				return $mapping['field'];
@@ -111,8 +111,42 @@ final class OwnershipMap {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
-	public static function hasOrganisationAccessor(object $entity): bool {
+	public function hasOrganisationAccessor(object $entity): bool {
 		return property_exists($entity, 'organisation') === true
 			|| method_exists($entity, 'getOrganisation') === true;
 	}//end hasOrganisationAccessor()
+
+	/**
+	 * The id in a reference: a string, or an object's id.
+	 *
+	 * @param mixed $value The reference.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
+	 */
+	public function referenceId(mixed $value): string {
+		if (is_string($value) === true) {
+			return trim($value);
+		}
+
+		if (is_array($value) === true) {
+			return trim((string) ($value['id'] ?? ($value['uuid'] ?? ($value['@self']['id'] ?? ''))));
+		}
+
+		return '';
+	}//end referenceId()
+
+	/**
+	 * An entry's display name.
+	 *
+	 * @param array<string, mixed> $data The entry.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
+	 */
+	public function entryName(array $data): string {
+		return (string) ($data['name'] ?? ($data['title'] ?? ($data['@self']['name'] ?? '')));
+	}//end entryName()
 }//end class

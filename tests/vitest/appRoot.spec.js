@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -18,16 +18,27 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ state: {}, loadBasicSettings: null, sidebarModuleLoaded: false }))
+const mocks = vi.hoisted(() => ({
+	state: {},
+	loadBasicSettings: null,
+	sidebarModuleLoaded: false,
+}))
 
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'stackiq' && key in mocks.state ? mocks.state[key] : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'stackiq' && key in mocks.state ? mocks.state[key] : fallback,
 }))
 vi.mock('../../src/store/store.js', () => ({
-	settingsStore: { loadBasicSettings: (...args) => mocks.loadBasicSettings(...args) },
+	settingsStore: {
+		loadBasicSettings: (...args) => mocks.loadBasicSettings(...args),
+	},
 }))
 vi.mock('@conduction/nextcloud-vue', async () => {
-	const { defineComponent: define, h: render, inject: injected } = await import('vue')
+	const {
+		defineComponent: define,
+		h: render,
+		inject: injected,
+	} = await import('vue')
 	return {
 		CnAppRoot: define({
 			name: 'CnAppRoot',
@@ -43,45 +54,65 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			},
 			setup(props, { slots }) {
 				const sidebarState = injected('objectSidebarState')
-				return () => render('div', { class: 'app-root-stub' }, [
-					render('span', { class: 'probe' }, sidebarState.active ? 'active' : 'idle'),
-					slots.sidebar ? slots.sidebar({ pageSidebarComponent: null }) : null,
-					slots['header-actions'] ? slots['header-actions']() : null,
-				])
+				return () =>
+					render('div', { class: 'app-root-stub' }, [
+						render(
+							'span',
+							{ class: 'probe' },
+							sidebarState.active ? 'active' : 'idle',
+						),
+						slots.sidebar
+							? slots.sidebar({ pageSidebarComponent: null })
+							: null,
+						slots['header-actions'] ? slots['header-actions']() : null,
+					])
 			},
 		}),
 	}
 })
 // The object sidebar is loaded on first use from the module CnAppRoot also
 // lazy-loads; the factory runs only when App asks for that module.
-vi.mock('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js', async () => {
-	mocks.sidebarModuleLoaded = true
-	const { defineComponent: define, h: render } = await import('vue')
-	return {
-		default: define({
-			name: 'CnObjectSidebar',
-			props: { title: { type: String, default: '' } },
-			setup: (props) => () => render('aside', { class: 'sidebar-stub' }, props.title),
-		}),
-	}
-})
+vi.mock(
+	'@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js',
+	async () => {
+		mocks.sidebarModuleLoaded = true
+		const { defineComponent: define, h: render } = await import('vue')
+		return {
+			default: define({
+				name: 'CnObjectSidebar',
+				props: { title: { type: String, default: '' } },
+				setup: (props) => () =>
+					render('aside', { class: 'sidebar-stub' }, props.title),
+			}),
+		}
+	},
+)
 vi.mock('../../src/components/organisations/OrganisationSwitcher.vue', async () => {
 	const { defineComponent: define, h: render } = await import('vue')
 	return {
 		default: define({
 			name: 'OrganisationSwitcher',
-			props: { organisations: { type: Array, default: () => [] }, activeOrganisationUuid: { type: String, default: null }, isBeheerder: { type: Boolean, default: false } },
+			props: {
+				organisations: { type: Array, default: () => [] },
+				activeOrganisationUuid: { type: String, default: null },
+				isBeheerder: { type: Boolean, default: false },
+			},
 			setup: () => () => render('div', { class: 'switcher-stub' }),
 		}),
 	}
 })
-vi.mock('../../src/modals/Modals.vue', () => ({ default: { name: 'Modals', render: () => null } }))
-vi.mock('../../src/dialogs/Dialogs.vue', () => ({ default: { name: 'Dialogs', render: () => null } }))
+vi.mock('../../src/modals/Modals.vue', () => ({
+	default: { name: 'Modals', render: () => null },
+}))
+vi.mock('../../src/dialogs/Dialogs.vue', () => ({
+	default: { name: 'Dialogs', render: () => null },
+}))
 vi.mock('../../src/cellWidgets.js', () => ({ default: { widget: 'cell' } }))
 vi.mock('../../src/formatters.js', () => ({ default: { formatter: 'cell' } }))
 
 const { default: App } = await import('../../src/App.vue')
-const { getActiveOrganisationUuid, setActiveOrganisationUuid } = await import('../../src/composables/orClient.js')
+const { getActiveOrganisationUuid, setActiveOrganisationUuid } =
+	await import('../../src/composables/orClient.js')
 
 /**
  * Answer `/api/me` with the given response.
@@ -113,7 +144,10 @@ describe('App', () => {
 		mocks.state = {}
 		mocks.loadBasicSettings = vi.fn(async () => {})
 		setActiveOrganisationUuid(null)
-		vi.stubGlobal('OC', { requestToken: 'token-1', currentUser: { permissions: ['read', 'write'] } })
+		vi.stubGlobal('OC', {
+			requestToken: 'token-1',
+			currentUser: { permissions: ['read', 'write'] },
+		})
 	})
 
 	afterEach(() => {
@@ -122,7 +156,10 @@ describe('App', () => {
 	})
 
 	it('takes the organisations from the initial state and sends no request at boot', async () => {
-		const orgs = [{ uuid: 'org-1', name: 'One' }, { uuid: 'org-2', name: 'Two' }]
+		const orgs = [
+			{ uuid: 'org-1', name: 'One' },
+			{ uuid: 'org-2', name: 'Two' },
+		]
 		mocks.state.organisations = { all: orgs, active: orgs[1], isBeheerder: true }
 		const fetch = me({ ok: true, json: async () => ({}) })
 
@@ -130,9 +167,17 @@ describe('App', () => {
 
 		expect(fetch).not.toHaveBeenCalled()
 		expect(mocks.loadBasicSettings).not.toHaveBeenCalled()
-		expect(wrapper.findComponent({ name: 'CnAppRoot' }).props('initialOrganisationUuid')).toBe('org-2')
+		expect(
+			wrapper
+				.findComponent({ name: 'CnAppRoot' })
+				.props('initialOrganisationUuid'),
+		).toBe('org-2')
 		const switcher = wrapper.findComponent({ name: 'OrganisationSwitcher' })
-		expect(switcher.props()).toEqual({ organisations: orgs, activeOrganisationUuid: 'org-2', isBeheerder: true })
+		expect(switcher.props()).toEqual({
+			organisations: orgs,
+			activeOrganisationUuid: 'org-2',
+			isBeheerder: true,
+		})
 		expect(getActiveOrganisationUuid()).toBe('org-2')
 	})
 
@@ -143,19 +188,32 @@ describe('App', () => {
 		const wrapper = await mounted()
 
 		expect(fetch).not.toHaveBeenCalled()
-		expect(wrapper.findComponent({ name: 'OrganisationSwitcher' }).exists()).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'OrganisationSwitcher' }).exists(),
+		).toBe(false)
 		expect(wrapper.vm.activeOrganisationUuid).toBe(null)
 		expect(getActiveOrganisationUuid()).toBe(null)
 	})
 
 	it('falls back to /api/me without the initial state and hands the organisations to the shell', async () => {
-		const orgs = [{ uuid: 'org-1', name: 'One' }, { uuid: 'org-2', name: 'Two' }]
-		const fetch = me({ ok: true, json: async () => ({ organisations: { all: orgs, active: orgs[1] }, isBeheerder: true }) })
+		const orgs = [
+			{ uuid: 'org-1', name: 'One' },
+			{ uuid: 'org-2', name: 'Two' },
+		]
+		const fetch = me({
+			ok: true,
+			json: async () => ({
+				organisations: { all: orgs, active: orgs[1] },
+				isBeheerder: true,
+			}),
+		})
 
 		const wrapper = await mounted()
 
 		expect(mocks.loadBasicSettings).not.toHaveBeenCalled()
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/me', { headers: { requesttoken: 'token-1' } })
+		expect(fetch).toHaveBeenCalledWith('/index.php/apps/stackiq/api/me', {
+			headers: { requesttoken: 'token-1' },
+		})
 		const root = wrapper.findComponent({ name: 'CnAppRoot' })
 		expect(root.props('appId')).toBe('stackiq')
 		expect(root.props('initialOrganisationUuid')).toBe('org-2')
@@ -165,14 +223,20 @@ describe('App', () => {
 		expect(root.props('cellWidgets')).toEqual({ widget: 'cell' })
 		expect(root.props('translate')('Save')).toBe('Save')
 		const switcher = wrapper.findComponent({ name: 'OrganisationSwitcher' })
-		expect(switcher.props()).toEqual({ organisations: orgs, activeOrganisationUuid: 'org-2', isBeheerder: true })
+		expect(switcher.props()).toEqual({
+			organisations: orgs,
+			activeOrganisationUuid: 'org-2',
+			isBeheerder: true,
+		})
 		expect(getActiveOrganisationUuid()).toBe('org-2')
 	})
 
 	it('hides the switcher and keeps defaults when the profile request fails', async () => {
 		me({ ok: false, json: async () => ({}) })
 		const wrapper = await mounted()
-		expect(wrapper.findComponent({ name: 'OrganisationSwitcher' }).exists()).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'OrganisationSwitcher' }).exists(),
+		).toBe(false)
 		expect(wrapper.vm.activeOrganisationUuid).toBe(null)
 		expect(wrapper.vm.isBeheerder).toBe(false)
 		expect(getActiveOrganisationUuid()).toBe(null)
@@ -180,9 +244,12 @@ describe('App', () => {
 
 	it('warns and carries on when the organisations cannot be loaded', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		vi.stubGlobal('fetch', vi.fn(async () => {
-			throw new Error('network down')
-		}))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('network down')
+			}),
+		)
 		const wrapper = await mounted()
 		expect(warn.mock.calls.map((call) => call[0])).toEqual([
 			'[stackiq] Failed to load organisations; continuing single-tenant',
@@ -192,7 +259,13 @@ describe('App', () => {
 	})
 
 	it('treats a missing isBeheerder or organisation list as none', async () => {
-		me({ ok: true, json: async () => ({ organisations: { active: { uuid: 'org-9' } }, isBeheerder: 'yes' }) })
+		me({
+			ok: true,
+			json: async () => ({
+				organisations: { active: { uuid: 'org-9' } },
+				isBeheerder: 'yes',
+			}),
+		})
 		const wrapper = await mounted()
 		expect(wrapper.vm.organisations).toEqual([])
 		expect(wrapper.vm.isBeheerder).toBe(false)
@@ -220,6 +293,8 @@ describe('App', () => {
 		vi.stubGlobal('OC', { requestToken: 't' })
 		me({ ok: false, json: async () => ({}) })
 		const wrapper = await mounted()
-		expect(wrapper.findComponent({ name: 'CnAppRoot' }).props('permissions')).toEqual([])
+		expect(
+			wrapper.findComponent({ name: 'CnAppRoot' }).props('permissions'),
+		).toEqual([])
 	})
 })

@@ -3,11 +3,12 @@
 /**
  * Stackiq maintenance environment client listener.
  *
- * @category EventListener
- * @package  OCA\Stackiq\EventListener
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  EventListener
+ * @package   OCA\Stackiq\EventListener
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -22,6 +23,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -59,6 +61,7 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-005-the-operator-plans-a-maintenance-window-on-one-client-environment
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$this->apply(event: $event, object: $event->getObject());
@@ -136,7 +139,7 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 		try {
 			$environment = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $window['environment'],
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'environment'),
+				options: new ObjectFindOptions(register: 'stackiq', schema: 'clientEnvironment'),
 				_rbac: false,
 				_multitenancy: false
 			);

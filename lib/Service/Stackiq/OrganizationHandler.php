@@ -24,8 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Stackiq;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IGroup;
@@ -206,28 +205,22 @@ class OrganizationHandler {
 					// contract does not carry, and supplying no register/schema at
 					// all left the write to whatever the service happened to be
 					// scoped to at that moment.
-					$objectService->saveObject(
+					(new ObjectSaver())->save(
+						objectService: $objectService,
 						object: $objectData,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(
-									register: $organizationObject->getRegister(),
-									schema: $organizationObject->getSchema()
-								),
-							uuid: $organizationObject->getUuid()
-						)
+						register: $organizationObject->getRegister(),
+						schema: $organizationObject->getSchema(),
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
 				if ($registerId !== null && $organizationSchemaId !== null) {
-					$objectService->saveObject(
+					(new ObjectSaver())->save(
+						objectService: $objectService,
 						object: $objectData,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(
-									register: (int)$registerId,
-									schema: (int)$organizationSchemaId
-								),
-							uuid: $organizationObject->getUuid()
-						)
+						register: (int)$registerId,
+						schema: (int)$organizationSchemaId,
+						uuid: $organizationObject->getUuid()
 					);
 				}
 
@@ -371,13 +364,13 @@ class OrganizationHandler {
 					$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
 
 					// Check if contactgegevens object already exists for this email + organization.
-					$existingContactgegevens = $this->findExistingContactgegevens(
-						email: $contactEmail,
-						organizationUuid: $organizationUuid,
-						objectService: $objectService,
-						registerId: $registerId,
-						contactgegevensSchemaId: $contactgegevensSchemaId
-					);
+					$existingContactgegevens = $this->findExistingContactgegevens(parts: [
+						'email'                   => $contactEmail,
+						'organizationUuid'        => $organizationUuid,
+						'objectService'           => $objectService,
+						'registerId'              => $registerId,
+						'contactgegevensSchemaId' => $contactgegevensSchemaId,
+					]);
 
 					$logMessage = 'Creating new contactgegevens object';
 					if ($existingContactgegevens !== null) {
@@ -433,18 +426,20 @@ class OrganizationHandler {
 					// Create or update the contactgegevens object via ObjectService.
 					if ($existingContactgegevens !== null) {
 						// Update existing contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
+						$contactgegevensObject = (new ObjectSaver())->save(
+							objectService: $objectService,
 							object: $contactgegevensData,
-							options: new ObjectSaveOptions(
-								target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId),
-								uuid: $existingContactgegevens->getUuid()
-							)
+							register: $registerId,
+							schema: $contactgegevensSchemaId,
+							uuid: $existingContactgegevens->getUuid()
 						);
 					} else {
 						// Create new contactgegevens object.
-						$contactgegevensObject = $objectService->saveObject(
+						$contactgegevensObject = (new ObjectSaver())->save(
+							objectService: $objectService,
 							object: $contactgegevensData,
-							options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $registerId, schema: $contactgegevensSchemaId))
+							register: $registerId,
+							schema: $contactgegevensSchemaId
 						);
 					}
 
@@ -502,37 +497,28 @@ class OrganizationHandler {
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
 	 *
-	 * @param string $email The email address to search for
-	 * @param string $organizationUuid The organization UUID
-	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService The object service
-	 * @param int $registerId The register ID
-	 * @param int $contactgegevensSchemaId The contactgegevens schema ID
+	 * @param array $parts Keyed by email, organizationUuid, objectService, registerId, contactgegevensSchemaId: The email address to
+	 *                     search for; The organization UUID; The object service; The register ID; The contactgegevens schema ID.
 	 *
 	 * @return object|null The existing contactgegevens object or null if not found
 	 */
-	private function findExistingContactgegevens(
-		string $email,
-		string $organizationUuid,
-		\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService,
-		int $registerId,
-		int $contactgegevensSchemaId,
-	): ?object {
+	private function findExistingContactgegevens(array $parts): ?object {
 		try {
-			if (empty($email) === true || empty($organizationUuid) === true) {
+			if (empty($parts['email']) === true || empty($parts['organizationUuid']) === true) {
 				return null;
 			}
 
 			// Search for existing contactgegevens with this email and organization.
 			$searchFilters = [
-				'email' => $email,
-				'organisation' => $organizationUuid,
+				'email' => $parts['email'],
+				'organisation' => $parts['organizationUuid'],
 			];
 
-			$existingObjects = $objectService->findAll(
+			$existingObjects = $parts['objectService']->findAll(
 				config: [
 					'filters' => $searchFilters,
-					'_register' => $registerId,
-					'_schema' => $contactgegevensSchemaId,
+					'_register' => $parts['registerId'],
+					'_schema' => $parts['contactgegevensSchemaId'],
 				]
 			);
 
@@ -540,8 +526,8 @@ class OrganizationHandler {
 				$this->_logger->info(
 					'Found existing contactgegevens object',
 					[
-						'email' => $email,
-						'organizationUuid' => $organizationUuid,
+						'email' => $parts['email'],
+						'organizationUuid' => $parts['organizationUuid'],
 						'existingId' => $existingObjects[0]->getUuid(),
 						'totalFound' => count($existingObjects),
 					]
@@ -555,8 +541,8 @@ class OrganizationHandler {
 			$this->_logger->error(
 				'Failed to find existing contactgegevens: ' . $e->getMessage(),
 				[
-					'email' => $email,
-					'organizationUuid' => $organizationUuid,
+					'email' => $parts['email'],
+					'organizationUuid' => $parts['organizationUuid'],
 					'exception' => $e,
 				]
 			);

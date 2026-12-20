@@ -30,6 +30,10 @@ webpackConfig.entry = {
 	conceptOrganisatiesWidget: {
 		import: path.join(__dirname, 'src', 'conceptOrganisatiesWidget.js'),
 		filename: appId + '-conceptOrganisatiesWidget.js',
+		// Its own runtime: Nextcloud loads the widget on every Dashboard, and the shared
+		// runtime carries the chunk map of every entry (main's hundreds of async chunks).
+		// This one maps only the chunks the widget can reach.
+		runtime: 'widget-runtime',
 	},
 }
 
@@ -237,7 +241,10 @@ webpackConfig.optimization = {
 
 // nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
 // (LibraryStylesheetCopy) instead of inserted from the bundle as text.
-const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+const {
+	LibraryStylesheetCopy,
+	withLeanBundles,
+} = require('@conduction/nextcloud-vue/webpack')
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
 
 // Shared chunks take only what every page loads (the library's icon packs, charts,

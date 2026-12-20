@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { defineStore } from 'pinia'
 
@@ -31,7 +32,10 @@ const shared = new Map()
  * @spec openspec/specs/fe-stores/spec.md
  */
 function stillShared(kept) {
-	return kept !== undefined && (kept.settledAt === null || Date.now() - kept.settledAt < SHARE_MS)
+	return (
+		kept !== undefined
+		&& (kept.settledAt === null || Date.now() - kept.settledAt < SHARE_MS)
+	)
 }
 
 /**
@@ -71,7 +75,9 @@ export function forgetSharedReads() {
 }
 
 /** The header the general and sync config reads send. */
-const AJAX = Object.freeze({ headers: Object.freeze({ 'X-Requested-With': 'XMLHttpRequest' }) })
+const AJAX = Object.freeze({
+	headers: Object.freeze({ 'X-Requested-With': 'XMLHttpRequest' }),
+})
 
 /**
  * Ask the server and parse the JSON answer.
@@ -148,9 +154,11 @@ function shareJson(reads) {
 		}
 		const kept = { answer: readJson(url, options), settledAt: null }
 		// Shared with its readers; a rejection is handled there, not here.
-		kept.answer.catch(() => {}).finally(() => {
-			kept.settledAt = Date.now()
-		})
+		kept.answer
+			.catch(() => {})
+			.finally(() => {
+				kept.settledAt = Date.now()
+			})
 		shared.set(key, kept)
 	}
 }
@@ -237,6 +245,35 @@ const CONFIGURATION_KEYS = [
 	'voorzieningen_compliancy_schema',
 	'voorzieningen_moduleVersie_schema',
 ]
+
+/**
+ * Start the focused settings reads in parallel and, once they are all in, map
+ * the register and schema selections from their configs. Not awaited by the
+ * caller; a failed read is logged.
+ *
+ * @param {object} store The settings store.
+ * @return {Promise<void>}
+ */
+function loadFocusedSettings(store) {
+	return Promise.all([
+		store.loadVersionInfo(),
+		store.loadArchiMateStatus(),
+		store.loadObjectCounts(),
+		store.loadEmailConfig(),
+		store.loadUserGroupsConfig(),
+		store.loadAmefConfig(),
+		store.loadVoorzieningenConfig(),
+		store.loadGeneralConfig(),
+		store.loadSyncConfig(),
+	])
+		.then(() => {
+			store.populateRegisterSelectionsFromFocused()
+			store.populateSchemaSelectionsFromFocused()
+		})
+		.catch((error) => {
+			console.error('Some focused endpoints failed to load:', error)
+		})
+}
 
 /**
  * A fresh configuration with no schema chosen for any object type.
@@ -674,7 +711,13 @@ async function clearArchiMateStatus(store, kind) {
 	try {
 		const response = await sendWrite(
 			`/index.php/apps/stackiq/api/archimate/status/${kind}/clear`,
-			{ method: 'POST', headers: { requesttoken: OC.requestToken, 'Content-Type': 'application/json' } },
+			{
+				method: 'POST',
+				headers: {
+					requesttoken: OC.requestToken,
+					'Content-Type': 'application/json',
+				},
+			},
 		)
 		if (!response.ok) {
 			throw new Error(`HTTP ${response.status}: ${response.statusText}`)
@@ -1330,28 +1373,7 @@ export const useSettingsStore = defineStore('settings', {
 					// Initialize base configuration containers
 					this.initializeConfiguration()
 					// Load focused data from separate endpoints in parallel (don't wait for them)
-					Promise.all([
-						this.loadVersionInfo(),
-						this.loadArchiMateStatus(),
-						this.loadObjectCounts(),
-						this.loadEmailConfig(),
-						this.loadUserGroupsConfig(),
-						this.loadAmefConfig(),
-						this.loadVoorzieningenConfig(),
-						this.loadGeneralConfig(),
-						this.loadSyncConfig(),
-					])
-						.then(() => {
-							// After focused loads, map register selections and schema choices from their configs
-							this.populateRegisterSelectionsFromFocused()
-							this.populateSchemaSelectionsFromFocused()
-						})
-						.catch((error) => {
-							console.error(
-								'Some focused endpoints failed to load:',
-								error,
-							)
-						})
+					loadFocusedSettings(this)
 				} else {
 					shared.clear()
 					this.setError(data.error || 'Failed to load settings')
@@ -1794,7 +1816,10 @@ export const useSettingsStore = defineStore('settings', {
 				formData.append('processingMode', processingMode)
 				sendWrite('/index.php/apps/stackiq/api/archimate/import', {
 					method: 'POST',
-					headers: { requesttoken: OC.requestToken, 'X-Requested-With': 'XMLHttpRequest' },
+					headers: {
+						requesttoken: OC.requestToken,
+						'X-Requested-With': 'XMLHttpRequest',
+					},
 					body: formData,
 				})
 					.then((response) => {

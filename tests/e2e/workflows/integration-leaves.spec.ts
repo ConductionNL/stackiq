@@ -120,8 +120,13 @@ test.afterAll(async () => {
 })
 
 // @e2e catalog-integration-leaves::contact-role-detail-shows-the-linked-nextcloud-contact
-test('a contact person shows the linked contact by its display name', async ({ page }) => {
-	test.skip(!(await appEnabled('contacts')), 'the Contacts app is not installed on this instance')
+test('a contact person shows the linked contact by its display name', async ({
+	page,
+}) => {
+	test.skip(
+		!(await appEnabled('contacts')),
+		'the Contacts app is not installed on this instance',
+	)
 	ids.person = await seed('contactPerson', {
 		firstName: 'Jan',
 		lastName: `${RUN_ID} de Vries`,
@@ -134,7 +139,11 @@ test('a contact person shows the linked contact by its display name', async ({ p
 	expect(linked.status(), await linked.text()).toBeLessThan(300)
 	const contactUid = String((await linked.json())?.contactUid ?? '')
 	if (contactUid !== '') {
-		cleanups.push(() => apiCtx.delete(`${OBJECTS}/${cfg.register}/contactPerson/${ids.person}/contacts/${contactUid}`))
+		cleanups.push(() =>
+			apiCtx.delete(
+				`${OBJECTS}/${cfg.register}/contactPerson/${ids.person}/contacts/${contactUid}`,
+			),
+		)
 	}
 
 	await openTab(page, `/contactpersonen/${ids.person}`, 'Contacts')
@@ -145,8 +154,13 @@ test('a contact person shows the linked contact by its display name', async ({ p
 })
 
 // @e2e catalog-integration-leaves::setting-a-contract-end-date-creates-the-leaf-event
-test('a contract with an end date lists its end-date event in the Calendar tab', async ({ page }) => {
-	test.skip(!(await appEnabled('calendar')), 'the Calendar app is not installed on this instance')
+test('a contract with an end date lists its end-date event in the Calendar tab', async ({
+	page,
+}) => {
+	test.skip(
+		!(await appEnabled('calendar')),
+		'the Calendar app is not installed on this instance',
+	)
 	ids.contract = await seed('catalogContract', {
 		contractNumber,
 		contractType: 'Licence',
@@ -160,7 +174,9 @@ test('a contract with an end date lists its end-date event in the Calendar tab',
 	await expect
 		.poll(
 			async () => {
-				const res = await apiCtx.get(`${OBJECTS}/${cfg.register}/catalogContract/${ids.contract}/integrations/calendar`)
+				const res = await apiCtx.get(
+					`${OBJECTS}/${cfg.register}/catalogContract/${ids.contract}/integrations/calendar`,
+				)
 				return res.ok() ? JSON.stringify(await res.json()) : ''
 			},
 			{ timeout: 30000 },
@@ -168,12 +184,19 @@ test('a contract with an end date lists its end-date event in the Calendar tab',
 		.toContain(`Contract ends: ${contractNumber}`)
 
 	await openTab(page, `/contracten/${ids.contract}`, 'Calendar')
-	await expect(page.getByText(`Contract ends: ${contractNumber}`).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByText(`Contract ends: ${contractNumber}`).first(),
+	).toBeVisible({ timeout: 30000 })
 })
 
 // @e2e catalog-integration-leaves::a-pending-review-gets-a-follow-up-card
-test('a pending review lists its follow-up card in the Deck tab', async ({ page }) => {
-	test.skip(!(await appEnabled('deck')), 'the Deck app is not installed on this instance')
+test('a pending review lists its follow-up card in the Deck tab', async ({
+	page,
+}) => {
+	test.skip(
+		!(await appEnabled('deck')),
+		'the Deck app is not installed on this instance',
+	)
 	ids.review = await seed('software-review', {
 		name: `${RUN_ID} review`,
 		rating: 3,
@@ -182,11 +205,15 @@ test('a pending review lists its follow-up card in the Deck tab', async ({ page 
 	})
 
 	const deck = '/index.php/apps/deck/api/v1.0/boards'
-	const board = await apiCtx.post(deck, { data: { title: `${RUN_ID} reviews`, color: '0082c9' } })
+	const board = await apiCtx.post(deck, {
+		data: { title: `${RUN_ID} reviews`, color: '0082c9' },
+	})
 	expect(board.status(), await board.text()).toBeLessThan(300)
 	const boardId = Number((await board.json()).id)
 	cleanups.push(() => apiCtx.delete(`${deck}/${boardId}`))
-	const stack = await apiCtx.post(`${deck}/${boardId}/stacks`, { data: { title: 'To do', order: 0 } })
+	const stack = await apiCtx.post(`${deck}/${boardId}/stacks`, {
+		data: { title: 'To do', order: 0 },
+	})
 	expect(stack.status(), await stack.text()).toBeLessThan(300)
 	const stackId = Number((await stack.json()).id)
 
@@ -202,19 +229,37 @@ test('a pending review lists its follow-up card in the Deck tab', async ({ page 
 })
 
 // @e2e catalog-integration-leaves::an-application-accumulates-documentation-links
-test('an application lists a linked bookmark with its title and URL', async ({ page }) => {
-	test.skip(!(await appEnabled('bookmarks')), 'the Bookmarks app is not installed on this instance')
-	const created = await apiCtx.post('/index.php/apps/bookmarks/public/rest/v2/bookmark', {
-		data: { url: bookmarkUrl, title: bookmarkTitle, tags: [`or:${ids.app}`] },
-	})
+test('an application lists a linked bookmark with its title and URL', async ({
+	page,
+}) => {
+	test.skip(
+		!(await appEnabled('bookmarks')),
+		'the Bookmarks app is not installed on this instance',
+	)
+	const created = await apiCtx.post(
+		'/index.php/apps/bookmarks/public/rest/v2/bookmark',
+		{
+			data: {
+				url: bookmarkUrl,
+				title: bookmarkTitle,
+				tags: [`or:${ids.app}`],
+			},
+		},
+	)
 	expect(created.status(), await created.text()).toBeLessThan(300)
 	const bookmarkId = Number((await created.json())?.item?.id ?? 0)
 	if (bookmarkId > 0) {
-		cleanups.push(() => apiCtx.delete(`/index.php/apps/bookmarks/public/rest/v2/bookmark/${bookmarkId}`))
+		cleanups.push(() =>
+			apiCtx.delete(
+				`/index.php/apps/bookmarks/public/rest/v2/bookmark/${bookmarkId}`,
+			),
+		)
 	}
 
 	await openTab(page, `/modules/${ids.app}`, 'Bookmarks')
-	await expect(page.getByText(bookmarkTitle).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(bookmarkTitle).first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByText(bookmarkUrl).first()).toBeVisible()
 
 	const module = await apiCtx.get(`${OBJECTS}/${cfg.register}/module/${ids.app}`)

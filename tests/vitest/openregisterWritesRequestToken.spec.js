@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -29,7 +29,10 @@ function sourceFiles(dir) {
 		if (entry.isDirectory()) {
 			return entry.name === '__snapshots__' ? [] : sourceFiles(full)
 		}
-		return /\.(js|vue|ts)$/.test(entry.name) && !/\.(spec|test)\./.test(entry.name) ? [full] : []
+		return /\.(js|vue|ts)$/.test(entry.name)
+			&& !/\.(spec|test)\./.test(entry.name)
+			? [full]
+			: []
 	})
 }
 
@@ -84,7 +87,8 @@ describe('fetch() writes to OpenRegister send the request token', () => {
 		for (const file of sourceFiles(SRC)) {
 			const text = fs.readFileSync(file, 'utf8')
 			for (const { line, call, before } of fetchCalls(text)) {
-				const targetsOpenRegister = call.includes('openregister')
+				const targetsOpenRegister =
+					call.includes('openregister')
 					|| before.includes('openregister/api')
 					|| urlHelpers(text).some((name) => call.includes(`${name}(`))
 				const writes = WRITE.test(call) || DYNAMIC_METHOD.test(call)

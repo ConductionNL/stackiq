@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -107,6 +108,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
+	#[Override]
 	public function handleModuleComplianceUpdate(object $moduleObject): void {
 		$startTime = microtime(true);
 		$moduleId = $moduleObject->getId();
@@ -149,15 +151,15 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			);
 
 			// Compute desired standaarden and apply if changed.
-			$this->syncStandards(
-				moduleObject: $moduleObject,
-				moduleId: (string)$moduleId,
-				moduleUuid: $moduleUuid,
-				currentStandards: $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? [])
-			);
+			$this->syncStandards(parts: [
+				'moduleObject'     => $moduleObject,
+				'moduleId'         => (string)$moduleId,
+				'moduleUuid'       => $moduleUuid,
+				'currentStandards' => $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []),
+			]);
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed module compliance update handling',
@@ -210,41 +212,34 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * `openspec/changes/method-decomposition/tasks.md` task 8.2: composes
 	 * the fetch / extract / diff / persist pipeline into one named step.
 	 *
-	 * @param object $moduleObject The module entity.
-	 * @param string $moduleId The internal id, for logging.
-	 * @param string $moduleUuid The module UUID, drives the query.
-	 * @param array<string> $currentStandards The standards currently stored
-	 *                                        on the module.
+	 * @param array $parts Keyed by moduleObject, moduleId, moduleUuid, currentStandards: The module entity; The internal id, for
+	 *                     logging; The module UUID, drives the query; The standards currently stored
+	 *                     on the module.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-8-2
 	 */
-	private function syncStandards(
-		object $moduleObject,
-		string $moduleId,
-		string $moduleUuid,
-		array $currentStandards,
-	): void {
-		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $moduleUuid);
+	private function syncStandards(array $parts): void {
+		$complianceObjects = $this->getComplianceObjectsForModule(moduleUuid: $parts['moduleUuid']);
 
 		$this->logger->debug(
 			'ModuleComplianceService: Found compliance objects',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
 				'complianceCount' => count($complianceObjects),
 			]
 		);
 
 		$standaardversieUuids = $this->extractStandaardversieUuids(complianceObjects: $complianceObjects);
 
-		if ($this->arraysAreDifferent(array1: $currentStandards, array2: $standaardversieUuids) === false) {
+		if ($this->arraysAreDifferent(array1: $parts['currentStandards'], array2: $standaardversieUuids) === false) {
 			$this->logger->debug(
 				'ModuleComplianceService: Standaarden are already up to date',
 				[
-					'moduleId' => $moduleId,
-					'moduleUuid' => $moduleUuid,
+					'moduleId' => $parts['moduleId'],
+					'moduleUuid' => $parts['moduleUuid'],
 				]
 			);
 			return;
@@ -253,23 +248,23 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		$this->logger->info(
 			'ModuleComplianceService: Standaarden differ, updating module',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
-				'oldStandaarden' => $currentStandards,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
+				'oldStandaarden' => $parts['currentStandards'],
 				'newStandaarden' => $standaardversieUuids,
 			]
 		);
 
 		$this->updateModuleStandards(
-			moduleObject: $moduleObject,
+			moduleObject: $parts['moduleObject'],
 			standaardversieUuids: $standaardversieUuids
 		);
 
 		$this->logger->info(
 			'ModuleComplianceService: Successfully updated module standaarden',
 			[
-				'moduleId' => $moduleId,
-				'moduleUuid' => $moduleUuid,
+				'moduleId' => $parts['moduleId'],
+				'moduleUuid' => $parts['moduleUuid'],
 				'standards' => $standaardversieUuids,
 			]
 		);
@@ -624,6 +619,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function bulkSyncModuleStandards(): array {
 		$startTime = microtime(true);
 
@@ -669,7 +665,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			}
 
 			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000, 2);
+			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
 
 			$this->logger->info(
 				'ModuleComplianceService: Completed bulk sync of module standards',

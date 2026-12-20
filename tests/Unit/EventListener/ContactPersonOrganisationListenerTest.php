@@ -423,7 +423,7 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 	}//end testAnotherSchemaIsLeftAlone()
 
 	public function testTheListenerIsRegisteredForCreatesAndUpdates(): void {
-		$source = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php');
+		$source = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/ObjectGuardRegistrar.php');
 
 		foreach (['ObjectCreatingEvent', 'ObjectUpdatingEvent'] as $event) {
 			self::assertMatchesRegularExpression(

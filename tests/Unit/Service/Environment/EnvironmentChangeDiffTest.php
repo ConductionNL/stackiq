@@ -94,11 +94,11 @@ class EnvironmentChangeDiffTest extends TestCase {
 			'junk',
 		];
 
-		$linked = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: ['dossiq' => 'uuid-dossiq']);
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: ['dossiq' => 'uuid-dossiq']);
 
 		$this->assertSame('uuid-dossiq', $linked[0]['module']);
 		$this->assertSame('kept', $linked[1]['module']);
 		$this->assertSame('junk', $linked[2]);
-		$this->assertSame($linked, EnvironmentModuleLinker::link(apps: $linked, modulesByAppId: ['dossiq' => 'uuid-dossiq']));
+		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, modulesByAppId: ['dossiq' => 'uuid-dossiq']));
 	}//end testAppsLinkToTheCatalogueByNextcloudAppId()
 }//end class

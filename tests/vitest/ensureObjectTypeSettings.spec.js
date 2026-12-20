@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,10 +20,18 @@ const store = vi.hoisted(() => ({ objectStore: {}, catalogue: null }))
 
 vi.mock('../../src/store/store.js', () => store)
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'catalogue' && store.catalogue !== null ? store.catalogue : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'stackiq' && key === 'catalogue' && store.catalogue !== null
+			? store.catalogue
+			: fallback,
 }))
 
-const { ensureObjectType, ensureObjectTypeForRead, ensureObjectTypeOrSlug, ensureSettingsLoaded } = await import('../../src/utils/objectTypes.js')
+const {
+	ensureObjectType,
+	ensureObjectTypeForRead,
+	ensureObjectTypeOrSlug,
+	ensureSettingsLoaded,
+} = await import('../../src/utils/objectTypes.js')
 
 /**
  * A store like the real one: getSchemaConfig throws until the settings are loaded.
@@ -83,7 +91,9 @@ describe('ensureObjectType without loaded settings', () => {
 
 	it('does nothing for a type the store already knows', async () => {
 		store.objectStore = storeWithoutSettings(trace)
-		store.objectStore.objectTypeRegistry = { connection: { schema: '49', register: '26' } }
+		store.objectStore.objectTypeRegistry = {
+			connection: { schema: '49', register: '26' },
+		}
 
 		await ensureObjectType('connection')
 
@@ -125,7 +135,10 @@ describe('ensureObjectType with the page-provided catalogue', () => {
 
 	beforeEach(() => {
 		trace = []
-		store.catalogue = { id: 27, schemas: [{ id: 49, slug: 'usage', title: 'Usage' }] }
+		store.catalogue = {
+			id: 27,
+			schemas: [{ id: 49, slug: 'usage', title: 'Usage' }],
+		}
 	})
 
 	afterEach(() => {

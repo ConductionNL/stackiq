@@ -67,7 +67,11 @@ function daysAgo(days: number): string {
  * @param days The period in days.
  * @return The answer.
  */
-async function readHealth(page: Page, env: string, days = 30): Promise<Record<string, any>> {
+async function readHealth(
+	page: Page,
+	env: string,
+	days = 30,
+): Promise<Record<string, any>> {
 	const res = await page.request.get(`${HEALTH}/${env}/health?days=${days}`, {
 		headers: { requesttoken: await requestToken(page) },
 	})
@@ -102,7 +106,11 @@ test.describe('environment health and back-ups', () => {
 	 * @param fields The object.
 	 * @return Its id.
 	 */
-	async function create(page: Page, schema: string, fields: Record<string, unknown>): Promise<string> {
+	async function create(
+		page: Page,
+		schema: string,
+		fields: Record<string, unknown>,
+	): Promise<string> {
 		const res = await page.request.post(`${OBJECTS}/${schema}`, {
 			headers: { requesttoken: await requestToken(page) },
 			data: fields,
@@ -122,7 +130,11 @@ test.describe('environment health and back-ups', () => {
 	 * @param fields Fields over the defaults.
 	 * @return Its id.
 	 */
-	async function environment(page: Page, name: string, fields: Record<string, unknown> = {}): Promise<string> {
+	async function environment(
+		page: Page,
+		name: string,
+		fields: Record<string, unknown> = {},
+	): Promise<string> {
 		return create(page, 'environment', {
 			name: `${name} ${RUN}`,
 			host: `${name.toLowerCase()}-${RUN}.commonground.nu`,
@@ -138,13 +150,17 @@ test.describe('environment health and back-ups', () => {
 		const token = await requestToken(page).catch(() => '')
 		for (const [schema, id] of created.splice(0).reverse()) {
 			await page.request
-				.delete(`${OBJECTS}/${schema}/${id}`, { headers: { requesttoken: token } })
+				.delete(`${OBJECTS}/${schema}/${id}`, {
+					headers: { requesttoken: token },
+				})
 				.catch(() => {})
 		}
 	})
 
 	// @e2e environment-health-and-backups::a-passing-workplace-check-is-stored
-	test('a passing workplace check is stored with its client and shown on the page', async ({ page }) => {
+	test('a passing workplace check is stored with its client and shown on the page', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await environment(page, 'Noorderwaard')
 		const id = await create(page, 'environmentCheck', {
@@ -158,8 +174,14 @@ test.describe('environment health and back-ups', () => {
 			expectedIntervalMinutes: 5,
 		})
 
-		const stored = await (await page.request.get(`${OBJECTS}/environmentCheck/${id}`)).json()
-		expect([stored.state, stored.latencyMs, stored.client]).toEqual(['ok', 212, CLIENT])
+		const stored = await (
+			await page.request.get(`${OBJECTS}/environmentCheck/${id}`)
+		).json()
+		expect([stored.state, stored.latencyMs, stored.client]).toEqual([
+			'ok',
+			212,
+			CLIENT,
+		])
 
 		const widget = await widgetOn(page, env, 'env-health')
 		const row = widget.getByRole('row').filter({ hasText: `212 ms ${RUN}` })
@@ -169,7 +191,9 @@ test.describe('environment health and back-ups', () => {
 	})
 
 	// @e2e environment-health-and-backups::one-outage-in-thirty-days
-	test('thirty days with one outage of 50 minutes read as 99.88%', async ({ page }) => {
+	test('thirty days with one outage of 50 minutes read as 99.88%', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await environment(page, 'Zuiddrecht')
 		for (let back = 1; back <= 30; back++) {
@@ -179,7 +203,15 @@ test.describe('environment health and back-ups', () => {
 				date: daysAgo(back),
 				uptimePercent: outage ? 96.53 : 100,
 				downMinutes: outage ? 50 : 0,
-				incidents: outage ? [{ startedAt: `${daysAgo(back)}T14:10:00+01:00`, minutes: 50, text: `Storing zoekserver ${RUN}` }] : [],
+				incidents: outage
+					? [
+							{
+								startedAt: `${daysAgo(back)}T14:10:00+01:00`,
+								minutes: 50,
+								text: `Storing zoekserver ${RUN}`,
+							},
+						]
+					: [],
 				basis: 'probe',
 			})
 		}
@@ -188,10 +220,15 @@ test.describe('environment health and back-ups', () => {
 		expect(health.availability.knownDays).toBe(30)
 		expect(health.availability.uptimePercent).toBe(99.88)
 		expect(health.availability.incidents).toHaveLength(1)
-		expect(health.availability.incidents[0]).toMatchObject({ minutes: 50, date: daysAgo(17) })
+		expect(health.availability.incidents[0]).toMatchObject({
+			minutes: 50,
+			date: daysAgo(17),
+		})
 
 		const widget = await widgetOn(page, env, 'env-availability')
-		await expect(widget.getByRole('row').filter({ hasText: '96.53' })).toContainText('50')
+		await expect(
+			widget.getByRole('row').filter({ hasText: '96.53' }),
+		).toContainText('50')
 	})
 
 	// @e2e environment-health-and-backups::the-policy-is-shown-as-recorded
@@ -210,33 +247,66 @@ test.describe('environment health and back-ups', () => {
 		expect(health.backups.policy).toEqual(policy)
 
 		const widget = await widgetOn(page, env, 'env-backup-policy')
-		await expect(widget.getByText(`second data centre in NL ${RUN}`)).toBeVisible()
+		await expect(
+			widget.getByText(`second data centre in NL ${RUN}`),
+		).toBeVisible()
 	})
 
 	// @e2e environment-health-and-backups::the-last-restore-test-is-shown-with-its-result
-	test('the last restore test is the newest, with its result', async ({ page }) => {
+	test('the last restore test is the newest, with its result', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
 		const env = await environment(page, 'Zuiddrecht')
-		await create(page, 'backupRun', { environment: env, kind: 'restore-test', startedAt: '2026-10-03T02:00:00+02:00', result: 'failed', text: `October ${RUN}` })
-		await create(page, 'backupRun', { environment: env, kind: 'restore-test', startedAt: '2026-11-03T02:00:00+01:00', result: 'succeeded', text: `November ${RUN}` })
+		await create(page, 'backupRun', {
+			environment: env,
+			kind: 'restore-test',
+			startedAt: '2026-10-03T02:00:00+02:00',
+			result: 'failed',
+			text: `October ${RUN}`,
+		})
+		await create(page, 'backupRun', {
+			environment: env,
+			kind: 'restore-test',
+			startedAt: '2026-11-03T02:00:00+01:00',
+			result: 'succeeded',
+			text: `November ${RUN}`,
+		})
 
 		const health = await readHealth(page, env)
-		expect(health.backups.lastRestoreTest).toMatchObject({ result: 'succeeded', text: `November ${RUN}` })
+		expect(health.backups.lastRestoreTest).toMatchObject({
+			result: 'succeeded',
+			text: `November ${RUN}`,
+		})
 
 		const widget = await widgetOn(page, env, 'env-backups')
-		await expect(widget.getByRole('row').filter({ hasText: 'succeeded' })).toContainText('restore-test')
+		await expect(
+			widget.getByRole('row').filter({ hasText: 'succeeded' }),
+		).toContainText('restore-test')
 	})
 
 	// @e2e environment-health-and-backups::a-back-up-run-for-a-self-hosted-environment-is-refused
-	test('a back-up run for a self-hosted environment is refused', async ({ page }) => {
+	test('a back-up run for a self-hosted environment is refused', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/omgevingen')
-		const env = await environment(page, 'Veldhuis', { kind: 'self-hosted', source: 'self-report' })
+		const env = await environment(page, 'Veldhuis', {
+			kind: 'self-hosted',
+			source: 'self-report',
+		})
 		const res = await page.request.post(`${OBJECTS}/backupRun`, {
 			headers: { requesttoken: await requestToken(page) },
-			data: { environment: env, kind: 'daily', startedAt: '2026-12-12T02:00:00+01:00', result: 'succeeded' },
+			data: {
+				environment: env,
+				kind: 'daily',
+				startedAt: '2026-12-12T02:00:00+01:00',
+				result: 'succeeded',
+			},
 		})
 		expect(res.ok()).toBe(false)
-		const runs = await (await page.request.get(`${OBJECTS}/backupRun?environment=${env}`)).json()
+		const runs = await (
+			await page.request.get(`${OBJECTS}/backupRun?environment=${env}`)
+		).json()
 		expect(runs.total).toBe(0)
 	})
 })

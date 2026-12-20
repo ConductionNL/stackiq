@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -34,13 +34,26 @@ vi.mock('../../src/store/store.js', () => ({ navigationStore: nav }))
 vi.mock('@nextcloud/vue', async (importOriginal) => {
 	const actual = await importOriginal()
 	const { defineComponent, h } = await import('vue')
-	const slotted = (name, tag) => defineComponent({
-		name,
-		props: { name: { type: String, default: '' }, subname: { type: String, default: '' } },
-		setup(props, { slots }) {
-			return () => h(tag, { class: name, 'data-name': props.name, 'data-subname': props.subname }, slots.default ? slots.default() : [])
-		},
-	})
+	const slotted = (name, tag) =>
+		defineComponent({
+			name,
+			props: {
+				name: { type: String, default: '' },
+				subname: { type: String, default: '' },
+			},
+			setup(props, { slots }) {
+				return () =>
+					h(
+						tag,
+						{
+							class: name,
+							'data-name': props.name,
+							'data-subname': props.subname,
+						},
+						slots.default ? slots.default() : [],
+					)
+			},
+		})
 	return {
 		...actual,
 		NcAppSidebar: slotted('NcAppSidebar', 'aside'),
@@ -49,12 +62,15 @@ vi.mock('@nextcloud/vue', async (importOriginal) => {
 			name: 'NcEmptyContent',
 			props: { name: { type: String, default: '' } },
 			setup(props, { slots }) {
-				return () => h('div', { class: 'NcEmptyContent' }, [props.name, slots.action ? slots.action() : null])
+				return () =>
+					h('div', { class: 'NcEmptyContent' }, [
+						props.name,
+						slots.action ? slots.action() : null,
+					])
 			},
 		}),
 	}
 })
-
 
 captured.on = true
 const { default: DirectorySideBar } =
@@ -85,7 +101,10 @@ function context() {
 	}
 	Object.assign(ctx, DirectorySideBar.data.call(ctx))
 	for (const [name, def] of Object.entries(DirectorySideBar.computed)) {
-		Object.defineProperty(ctx, name, { get: () => def.call(ctx), configurable: true })
+		Object.defineProperty(ctx, name, {
+			get: () => def.call(ctx),
+			configurable: true,
+		})
 	}
 	return ctx
 }
@@ -120,7 +139,10 @@ describe('DirectorySideBar', () => {
 	})
 
 	it('refreshes the metadata list and sets the switches when created', () => {
-		directoryStore.listingItem.metadata = ['https://a.test/m/2', 'https://b.test/x']
+		directoryStore.listingItem.metadata = [
+			'https://a.test/m/2',
+			'https://b.test/x',
+		]
 		const ctx = context()
 
 		DirectorySideBar.created.call(ctx)
@@ -163,7 +185,12 @@ describe('DirectorySideBar', () => {
 
 	it('copies metadata that is not present yet', async () => {
 		globalThis.fetch.mockResolvedValueOnce({
-			json: () => Promise.resolve({ source: 'https://new.test', title: 'T', properties: {} }),
+			json: () =>
+				Promise.resolve({
+					source: 'https://new.test',
+					title: 'T',
+					properties: {},
+				}),
 		})
 		const ctx = context()
 		ctx.createMetadata = vi.fn()
@@ -172,7 +199,9 @@ describe('DirectorySideBar', () => {
 		expect(ctx.loading).toBe(true)
 		await flush()
 
-		expect(globalThis.fetch).toHaveBeenCalledWith('https://new.test', { method: 'GET' })
+		expect(globalThis.fetch).toHaveBeenCalledWith('https://new.test', {
+			method: 'GET',
+		})
 		expect(metadataStore.refreshMetaDataList).toHaveBeenCalled()
 		expect(ctx.createMetadata).toHaveBeenCalledWith({
 			source: 'https://new.test',
@@ -211,14 +240,23 @@ describe('DirectorySideBar', () => {
 		globalThis.fetch.mockResolvedValueOnce({})
 		const ctx = context()
 
-		ctx.createMetadata({ id: 3, _id: 'x', title: 'Base', properties: {}, source: 's' })
+		ctx.createMetadata({
+			id: 3,
+			_id: 'x',
+			title: 'Base',
+			properties: {},
+			source: 's',
+		})
 		expect(ctx.loading).toBe(true)
 		await flush()
 
 		const [url, init] = globalThis.fetch.mock.calls[0]
 		expect(url).toBe('/index.php/apps/opencatalogi/api/metadata')
 		expect(init.method).toBe('POST')
-		expect(init.headers).toEqual({ requesttoken: 'tok', 'Content-Type': 'application/json' })
+		expect(init.headers).toEqual({
+			requesttoken: 'tok',
+			'Content-Type': 'application/json',
+		})
 		expect(JSON.parse(init.body)).toEqual({ title: 'KOPIE: Base', source: 's' })
 		expect(ctx.loading).toBe(false)
 	})
@@ -231,8 +269,10 @@ describe('DirectorySideBar', () => {
 		ctx.createMetadata({ title: 'Base', properties: { a: 1 } })
 		await flush()
 
-		expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body))
-			.toEqual({ title: 'KOPIE: Base', properties: { a: 1 } })
+		expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body)).toEqual({
+			title: 'KOPIE: Base',
+			properties: { a: 1 },
+		})
 		expect(ctx.error).toBe(err)
 		expect(ctx.loading).toBe(false)
 	})
@@ -245,10 +285,13 @@ describe('DirectorySideBar', () => {
 		expect(ctx.loading).toBe(true)
 		await flush()
 
-		expect(globalThis.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/metadata/2', {
-			method: 'DELETE',
-			headers: { requesttoken: 'tok', 'Content-Type': 'application/json' },
-		})
+		expect(globalThis.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/metadata/2',
+			{
+				method: 'DELETE',
+				headers: { requesttoken: 'tok', 'Content-Type': 'application/json' },
+			},
+		)
 		expect(ctx.loading).toBe(false)
 	})
 
@@ -328,7 +371,9 @@ describe('DirectorySideBar', () => {
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null)
 		const wrapper = mount(DirectorySideBar)
 
-		expect(wrapper.find('.NcAppSidebar').attributes('data-name')).toBe('Geen listing')
+		expect(wrapper.find('.NcAppSidebar').attributes('data-name')).toBe(
+			'Geen listing',
+		)
 		expect(wrapper.find('.NcAppSidebarTab').exists()).toBe(false)
 		expect(wrapper.find('.NcEmptyContent').text()).toContain('Geen listing')
 		const buttons = wrapper.findAll('button')
@@ -360,8 +405,11 @@ describe('DirectorySideBar', () => {
 		const sidebar = wrapper.find('.NcAppSidebar')
 		expect(sidebar.attributes('data-name')).toBe('Listing A')
 		expect(sidebar.attributes('data-subname')).toBe('Org')
-		expect(wrapper.findAll('.NcAppSidebarTab').map((tab) => tab.attributes('data-name')))
-			.toEqual(['Details', 'Configuratie', 'Publicatie typen'])
+		expect(
+			wrapper
+				.findAll('.NcAppSidebarTab')
+				.map((tab) => tab.attributes('data-name')),
+		).toEqual(['Details', 'Configuratie', 'Publicatie typen'])
 		expect(wrapper.text()).toContain('https://a.test/m/1')
 		expect(wrapper.find('.NcEmptyContent').exists()).toBe(false)
 

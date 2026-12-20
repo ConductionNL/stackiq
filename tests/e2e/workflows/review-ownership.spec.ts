@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,7 +13,13 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { BASE_URL, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	BASE_URL,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 const REVIEW = 'software-review'
 const GROUP = 'software-catalog-users'
@@ -51,14 +57,19 @@ test.describe('review ownership', () => {
 			const created = await admin.post('/ocs/v2.php/cloud/users?format=json', {
 				form: { userid: userId, password: PASSWORD, 'groups[]': GROUP },
 			})
-			expect(created.ok(), `creating ${userId}: ${await created.text()}`).toBe(true)
+			expect(created.ok(), `creating ${userId}: ${await created.text()}`).toBe(
+				true,
+			)
 		}
 		author = await userApi(AUTHOR)
 		colleague = await userApi(COLLEAGUE)
 
-		const created = await author.post(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}`, {
-			data: { name: `Owned review ${RUN_ID}`, rating: 5 },
-		})
+		const created = await author.post(
+			`/index.php/apps/openregister/api/objects/${register}/${REVIEW}`,
+			{
+				data: { name: `Owned review ${RUN_ID}`, rating: 5 },
+			},
+		)
 		expect(created.ok(), await created.text()).toBe(true)
 		const body = await created.json()
 		reviewId = String(body?.id ?? body?.['@self']?.id ?? '')
@@ -93,7 +104,9 @@ test.describe('review ownership', () => {
 	// @e2e openspec/specs/catalog-ratings/spec.md#scenario-a-non-author-non-admin-user-cannot-edit-another-users-review
 	test('a colleague cannot edit the review', async () => {
 		const before = await longDescription()
-		const res = await colleague.patch(path, { data: { longDescription: `Hijacked ${RUN_ID}` } })
+		const res = await colleague.patch(path, {
+			data: { longDescription: `Hijacked ${RUN_ID}` },
+		})
 		expect(res.status()).toBe(403)
 		expect(await longDescription()).toEqual(before)
 	})

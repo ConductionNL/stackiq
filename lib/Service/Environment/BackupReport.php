@@ -3,11 +3,12 @@
 /**
  * Stackiq: the back-up result an instance reports.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
@@ -129,7 +130,7 @@ class BackupReport {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
 				id: $environment,
-				options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'environment'),
+				options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'clientEnvironment'),
 				_rbac: false,
 				_multitenancy: false
 			);

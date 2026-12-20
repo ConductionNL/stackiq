@@ -19,13 +19,23 @@
 	<div class="landscape-comparison" data-testid="landscape-comparison">
 		<header class="landscape-comparison__header">
 			<h2 class="landscape-comparison__title">
-				{{ scenarioId ? t('stackiq', 'Today and this scenario') : t('stackiq', 'Compare with the plan') }}
+				{{
+					scenarioId
+						? t('stackiq', 'Today and this scenario')
+						: t('stackiq', 'Compare with the plan')
+				}}
 			</h2>
 			<p class="landscape-comparison__intro">
 				{{
 					scenarioId
-						? t('stackiq', 'The landscape of today next to the plan on the target date with this scenario applied.')
-						: t('stackiq', 'The landscape of today next to the plan on a date, read from the lifecycle dates of the applications in use.')
+						? t(
+								'stackiq',
+								'The landscape of today next to the plan on the target date with this scenario applied.',
+							)
+						: t(
+								'stackiq',
+								'The landscape of today next to the plan on a date, read from the lifecycle dates of the applications in use.',
+							)
 				}}
 			</p>
 		</header>
@@ -74,7 +84,12 @@
 		<NcEmptyContent
 			v-else-if="!report"
 			:name="t('stackiq', 'Select an organisation')"
-			:description="t('stackiq', 'Pick an organisation and a date above to compare its landscape.')" />
+			:description="
+				t(
+					'stackiq',
+					'Pick an organisation and a date above to compare its landscape.',
+				)
+			" />
 
 		<template v-else>
 			<div class="landscape-comparison__columns">
@@ -85,7 +100,9 @@
 					:data-testid="'landscape-' + column.side">
 					<h3>{{ column.title }}</h3>
 					<ul v-if="column.names.length > 0">
-						<li v-for="(name, index) in column.names" :key="column.side + index">
+						<li
+							v-for="(name, index) in column.names"
+							:key="column.side + index">
 							{{ name }}
 						</li>
 					</ul>
@@ -95,17 +112,25 @@
 				</section>
 			</div>
 
-			<section class="landscape-comparison__section" data-testid="landscape-applications">
+			<section
+				class="landscape-comparison__section"
+				data-testid="landscape-applications">
 				<h3>{{ t('stackiq', 'Applications that change') }}</h3>
 				<CnDataTable
 					:rows="applications"
 					:columns="applicationColumns"
 					rowKey="id"
-					:emptyText="t('stackiq', 'No application changes by this date')" />
+					:emptyText="
+						t('stackiq', 'No application changes by this date')
+					" />
 			</section>
 
-			<section class="landscape-comparison__section" data-testid="landscape-coverage">
-				<h3>{{ t('stackiq', 'Reference components whose coverage changes') }}</h3>
+			<section
+				class="landscape-comparison__section"
+				data-testid="landscape-coverage">
+				<h3>
+					{{ t('stackiq', 'Reference components whose coverage changes') }}
+				</h3>
 				<CnDataTable
 					:rows="coverage"
 					:columns="coverageColumns"
@@ -115,7 +140,12 @@
 
 			<p class="landscape-comparison__hint" data-testid="landscape-not-dated">
 				{{
-					n('stackiq', '%n application in use has no lifecycle date or status and is in neither landscape.', '%n applications in use have no lifecycle date or status and are in neither landscape.', report.notDated || 0)
+					n(
+						'stackiq',
+						'%n application in use has no lifecycle date or status and is in neither landscape.',
+						'%n applications in use have no lifecycle date or status and are in neither landscape.',
+						report.notDated || 0,
+					)
 				}}
 			</p>
 		</template>
@@ -127,9 +157,21 @@ import { CnDataTable } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import { useLiveCollections } from '../../composables/useLiveCollections.js'
-import { applyScenario, canApply, relationId, storeObjects } from '../../store/modules/scenarioApply.js'
+import {
+	applyScenario,
+	canApply,
+	relationId,
+	storeObjects,
+} from '../../store/modules/scenarioApply.js'
 import { objectStore } from '../../store/store.js'
 import {
 	applicationRows,
@@ -140,7 +182,11 @@ import {
 	landscapeNames,
 	organisationPickerOptions,
 } from '../../utils/landscapeComparison.js'
-import { ensureObjectTypeOrSlug, ensureSettingsLoaded, loadObjectTypeCollection } from '../../utils/objectTypes.js'
+import {
+	ensureObjectTypeOrSlug,
+	ensureSettingsLoaded,
+	loadObjectTypeCollection,
+} from '../../utils/objectTypes.js'
 
 /** The types the comparison reads and an apply writes. */
 const SCENARIO_TYPES = ['scenario', 'scenarioChange', 'usage']
@@ -214,7 +260,9 @@ export default {
 		 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
 		 */
 		organisationOptions() {
-			return organisationPickerOptions(objectStore.getCollection('organization')?.results)
+			return organisationPickerOptions(
+				objectStore.getCollection('organization')?.results,
+			)
 		},
 
 		/**
@@ -251,8 +299,19 @@ export default {
 		 */
 		columns() {
 			return [
-				{ side: 'today', title: t('stackiq', 'Today ({date})', { date: this.report?.today }), names: landscapeNames(this.report, 'today') },
-				{ side: 'future', title: t('stackiq', 'On {date}', { date: this.report?.date }), names: landscapeNames(this.report, 'future') },
+				{
+					side: 'today',
+					title: t('stackiq', 'Today ({date})', {
+						date: this.report?.today,
+					}),
+
+					names: landscapeNames(this.report, 'today'),
+				},
+				{
+					side: 'future',
+					title: t('stackiq', 'On {date}', { date: this.report?.date }),
+					names: landscapeNames(this.report, 'future'),
+				},
 			]
 		},
 
@@ -298,7 +357,8 @@ export default {
 					return
 				}
 				const wanted = this.$route?.query?.organisation
-				const match = (wanted && options.find((option) => option.uuid === wanted))
+				const match =
+					(wanted && options.find((option) => option.uuid === wanted))
 					|| (options.length === 1 ? options[0] : null)
 				if (match) {
 					this.selectedOrg = match
@@ -337,7 +397,10 @@ export default {
 		 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-003-an-information-manager-shall-write-a-scenario-of-additions-phase-outs-and-replacements
 		 */
 		async loadScenario() {
-			this.scenario = await objectStore.fetchObject('scenario', this.scenarioId)
+			this.scenario = await objectStore.fetchObject(
+				'scenario',
+				this.scenarioId,
+			)
 			await this.loadComparison()
 		},
 
@@ -394,7 +457,8 @@ export default {
 					return
 				}
 				this.report = null
-				this.error = error?.response?.data?.message
+				this.error =
+					error?.response?.data?.message
 					|| error?.response?.data?.error
 					|| t('stackiq', 'The comparison could not be loaded.')
 			} finally {
@@ -414,10 +478,13 @@ export default {
 			this.applying = true
 			this.applyNotice = null
 			try {
-				const changes = await objectStore.fetchCollectionForOptions('scenarioChange', {
-					scenario: this.scenarioId,
-					_limit: 500,
-				})
+				const changes = await objectStore.fetchCollectionForOptions(
+					'scenarioChange',
+					{
+						scenario: this.scenarioId,
+						_limit: 500,
+					},
+				)
 				const result = await applyScenario({
 					scenario: this.scenario,
 					changes: changes?.results ?? changes ?? [],
@@ -426,12 +493,22 @@ export default {
 				this.applyNotice = result.failed
 					? { type: 'error', text: applyFailureNotice(result.failed) }
 					: {
-						type: 'success',
-						text: n('stackiq', 'Applied %n change to the landscape.', 'Applied %n changes to the landscape.', result.applied.length),
-					}
+							type: 'success',
+							text: n(
+								'stackiq',
+								'Applied %n change to the landscape.',
+								'Applied %n changes to the landscape.',
+								result.applied.length,
+							),
+						}
 				await this.loadScenario()
 			} catch (error) {
-				this.applyNotice = { type: 'error', text: error?.message || t('stackiq', 'The scenario could not be applied.') }
+				this.applyNotice = {
+					type: 'error',
+					text:
+						error?.message
+						|| t('stackiq', 'The scenario could not be applied.'),
+				}
 			} finally {
 				this.applying = false
 			}

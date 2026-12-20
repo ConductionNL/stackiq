@@ -16,7 +16,13 @@
 				{{ title || t('stackiq', 'Custom reports') }}
 			</h2>
 			<p class="custom-reports__intro">
-				{{ description || t('stackiq', 'Your own reports over the catalogue: pick the fields, run them as a file.') }}
+				{{
+					description
+					|| t(
+						'stackiq',
+						'Your own reports over the catalogue: pick the fields, run them as a file.',
+					)
+				}}
 			</p>
 		</header>
 
@@ -48,21 +54,34 @@
 		<NcEmptyContent
 			v-else-if="reports.length === 0"
 			:name="t('stackiq', 'No reports yet')"
-			:description="t('stackiq', 'Pick a catalogue list above and define your first report.')" />
+			:description="
+				t(
+					'stackiq',
+					'Pick a catalogue list above and define your first report.',
+				)
+			" />
 
-		<table v-else class="custom-reports__table" data-testid="custom-reports-list">
+		<table
+			v-else
+			class="custom-reports__table"
+			data-testid="custom-reports-list">
 			<thead>
 				<tr>
 					<th scope="col">{{ t('stackiq', 'Name') }}</th>
 					<th scope="col">{{ t('stackiq', 'Report over') }}</th>
 					<th scope="col">{{ t('stackiq', 'Format') }}</th>
 					<th scope="col">
-						<span class="hidden-visually">{{ t('stackiq', 'Actions') }}</span>
+						<span class="hidden-visually">{{
+							t('stackiq', 'Actions')
+						}}</span>
 					</th>
 				</tr>
 			</thead>
 			<tbody>
-				<tr v-for="report in reports" :key="report.id" data-testid="custom-report-row">
+				<tr
+					v-for="report in reports"
+					:key="report.id"
+					data-testid="custom-report-row">
 					<td>{{ report.name }}</td>
 					<td>{{ schemaLabelOf(report.schemaId) }}</td>
 					<td>{{ String(report.format || 'csv').toUpperCase() }}</td>
@@ -77,7 +96,9 @@
 						<NcButton
 							variant="tertiary"
 							data-testid="custom-report-delete"
-							:aria-label="t('stackiq', 'Delete {name}', { name: report.name })"
+							:aria-label="
+								t('stackiq', 'Delete {name}', { name: report.name })
+							"
 							@click="remove(report)">
 							{{ t('stackiq', 'Delete') }}
 						</NcButton>
@@ -101,14 +122,33 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import CustomReportDialog from '../../modals/reports/CustomReportDialog.vue'
-import { ownReports, profilesUrl, profileUrl, rowsOf, runUrl } from './customReports.js'
+import {
+	ownReports,
+	profilesUrl,
+	profileUrl,
+	rowsOf,
+	runUrl,
+} from './customReports.js'
 
 export default {
 	name: 'CustomReportsView',
 
-	components: { CustomReportDialog, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect },
+	components: {
+		CustomReportDialog,
+		NcButton,
+		NcEmptyContent,
+		NcLoadingIcon,
+		NcNoteCard,
+		NcSelect,
+	},
 
 	props: {
 		/** The catalogue register's id (manifest `@resolve:voorzieningen_register`). */
@@ -138,7 +178,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-004-a-user-shall-define-run-and-delete-their-own-reports-over-one-catalogue-schema
 		 */
 		reports() {
-			return ownReports(this.profiles, { userId: getCurrentUser()?.uid ?? '', registerId: this.register })
+			return ownReports(this.profiles, {
+				userId: getCurrentUser()?.uid ?? '',
+				registerId: this.register,
+			})
 		},
 
 		/**
@@ -149,7 +192,10 @@ export default {
 			const known = new Set(this.schemaObjects.map((schema) => schema.slug))
 			return this.schemas
 				.filter((schema) => known.has(schema.slug))
-				.map((schema) => ({ slug: schema.slug, label: t('stackiq', schema.label) }))
+				.map((schema) => ({
+					slug: schema.slug,
+					label: t('stackiq', schema.label),
+				}))
 		},
 
 		/**
@@ -157,7 +203,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-004-a-user-shall-define-run-and-delete-their-own-reports-over-one-catalogue-schema
 		 */
 		newSchemaObject() {
-			return this.schemaObjects.find((schema) => schema.slug === this.newSchema?.slug) ?? null
+			return (
+				this.schemaObjects.find(
+					(schema) => schema.slug === this.newSchema?.slug,
+				) ?? null
+			)
 		},
 	},
 
@@ -180,7 +230,9 @@ export default {
 			try {
 				const [profiles, schemas] = await Promise.all([
 					axios.get(profilesUrl(generateUrl)),
-					axios.get(generateUrl('/apps/openregister/api/schemas'), { params: { register: this.register, _limit: 200 } }),
+					axios.get(generateUrl('/apps/openregister/api/schemas'), {
+						params: { register: this.register, _limit: 200 },
+					}),
 				])
 				this.profiles = rowsOf(profiles.data)
 				this.schemaObjects = rowsOf(schemas.data)
@@ -199,8 +251,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-004-a-user-shall-define-run-and-delete-their-own-reports-over-one-catalogue-schema
 		 */
 		schemaLabelOf(schemaId) {
-			const schema = this.schemaObjects.find((candidate) => String(candidate.id) === String(schemaId))
-			const option = this.schemas.find((candidate) => candidate.slug === schema?.slug)
+			const schema = this.schemaObjects.find(
+				(candidate) => String(candidate.id) === String(schemaId),
+			)
+			const option = this.schemas.find(
+				(candidate) => candidate.slug === schema?.slug,
+			)
 			return option ? t('stackiq', option.label) : (schema?.title ?? '')
 		},
 
@@ -222,7 +278,12 @@ export default {
 		 */
 		onCreated(profile) {
 			if (profile && profile.id !== undefined) {
-				this.profiles = [...this.profiles.filter((existing) => existing.id !== profile.id), profile]
+				this.profiles = [
+					...this.profiles.filter(
+						(existing) => existing.id !== profile.id,
+					),
+					profile,
+				]
 			}
 		},
 
@@ -237,7 +298,9 @@ export default {
 			this.error = ''
 			try {
 				await axios.delete(profileUrl(generateUrl, report.id))
-				this.profiles = this.profiles.filter((profile) => profile.id !== report.id)
+				this.profiles = this.profiles.filter(
+					(profile) => profile.id !== report.id,
+				)
 			} catch {
 				this.error = t('stackiq', 'The report could not be deleted.')
 			}

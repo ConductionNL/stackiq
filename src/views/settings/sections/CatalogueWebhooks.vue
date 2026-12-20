@@ -13,7 +13,12 @@
 	<AlwaysVisibleSection
 		id="section-webhooks"
 		:name="t('stackiq', 'Webhooks')"
-		:description="t('stackiq', 'Notify another system when an application or a contract in the catalogue changes.')"
+		:description="
+			t(
+				'stackiq',
+				'Notify another system when an application or a contract in the catalogue changes.',
+			)
+		"
 		:loading="loading"
 		:loadingText="t('stackiq', 'Loading webhooks…')">
 		<NcNoteCard v-if="error" type="error">
@@ -23,7 +28,12 @@
 		<NcEmptyContent
 			v-if="!error && webhooks.length === 0"
 			:name="t('stackiq', 'No webhooks')"
-			:description="t('stackiq', 'Add a webhook to tell another system when the catalogue changes.')">
+			:description="
+				t(
+					'stackiq',
+					'Add a webhook to tell another system when the catalogue changes.',
+				)
+			">
 			<template #icon>
 				<Webhook :size="40" />
 			</template>
@@ -71,17 +81,30 @@
 							{{ eventLabels(webhook) }}
 						</td>
 						<td>
-							<span class="webhook-delivery" :class="deliveryClass(webhook)">{{ deliveryText(webhook) }}</span>
+							<span
+								class="webhook-delivery"
+								:class="deliveryClass(webhook)"
+								>{{ deliveryText(webhook) }}</span
+							>
 						</td>
 						<td class="webhook-actions-cell">
-							<NcActions :aria-label="t('stackiq', 'Actions for {address}', { address: webhook.url })">
-								<NcActionButton :data-testid="'webhook-edit-' + webhook.id" @click="openEditor(webhook)">
+							<NcActions
+								:aria-label="
+									t('stackiq', 'Actions for {address}', {
+										address: webhook.url,
+									})
+								">
+								<NcActionButton
+									:data-testid="'webhook-edit-' + webhook.id"
+									@click="openEditor(webhook)">
 									<template #icon>
 										<Pencil :size="20" />
 									</template>
 									{{ t('stackiq', 'Edit') }}
 								</NcActionButton>
-								<NcActionButton :data-testid="'webhook-remove-' + webhook.id" @click="remove(webhook)">
+								<NcActionButton
+									:data-testid="'webhook-remove-' + webhook.id"
+									@click="remove(webhook)">
 									<template #icon>
 										<Delete :size="20" />
 									</template>
@@ -122,7 +145,13 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActions, NcButton, NcEmptyContent, NcNoteCard } from '@nextcloud/vue'
+import {
+	NcActionButton,
+	NcActions,
+	NcButton,
+	NcEmptyContent,
+	NcNoteCard,
+} from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
@@ -185,15 +214,22 @@ export default {
 			this.loading = true
 			this.error = ''
 			try {
-				const { data } = await axios.get(generateUrl('/apps/stackiq/api/voorzieningen/config'))
+				const { data } = await axios.get(
+					generateUrl('/apps/stackiq/api/voorzieningen/config'),
+				)
 				this.target = catalogueTarget(data?.config)
 				if (!this.target) {
-					this.error = t('stackiq', 'The catalogue register is not configured, so there are no webhooks to show.')
+					this.error = t(
+						'stackiq',
+						'The catalogue register is not configured, so there are no webhooks to show.',
+					)
 					return
 				}
 				this.webhooks = await listCatalogueWebhooks(this.target)
 			} catch (error) {
-				this.error = t('stackiq', 'Could not load the webhooks: {message}', { message: error.message })
+				this.error = t('stackiq', 'Could not load the webhooks: {message}', {
+					message: error.message,
+				})
 			} finally {
 				this.loading = false
 			}
@@ -206,7 +242,10 @@ export default {
 		 */
 		eventLabels(webhook) {
 			const ids = webhookEvents(webhook, this.target)
-			return this.events.filter((event) => ids.includes(event.id)).map((event) => event.label).join(', ')
+			return this.events
+				.filter((event) => ids.includes(event.id))
+				.map((event) => event.label)
+				.join(', ')
 		},
 
 		/**
@@ -250,7 +289,9 @@ export default {
 		openEditor(webhook) {
 			this.editing = {
 				id: webhook ? webhook.id : null,
-				webhook: webhook ? { ...webhook, eventIds: webhookEvents(webhook, this.target) } : null,
+				webhook: webhook
+					? { ...webhook, eventIds: webhookEvents(webhook, this.target) }
+					: null,
 			}
 		},
 
@@ -269,7 +310,11 @@ export default {
 				this.editing = null
 				await this.load()
 			} catch (error) {
-				showError(t('stackiq', 'Could not save the webhook: {message}', { message: error.message }))
+				showError(
+					t('stackiq', 'Could not save the webhook: {message}', {
+						message: error.message,
+					}),
+				)
 			} finally {
 				this.saving = false
 			}
@@ -288,7 +333,11 @@ export default {
 				showSuccess(t('stackiq', 'Webhook removed'))
 				await this.load()
 			} catch (error) {
-				showError(t('stackiq', 'Could not remove the webhook: {message}', { message: error.message }))
+				showError(
+					t('stackiq', 'Could not remove the webhook: {message}', {
+						message: error.message,
+					}),
+				)
 			}
 		},
 	},

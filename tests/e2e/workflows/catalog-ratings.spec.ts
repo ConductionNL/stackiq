@@ -17,7 +17,14 @@ import type { APIRequestContext } from '@playwright/test'
 import type { VoorzieningenConfig } from './_fixtures.ts'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, findAll, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	findAll,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 import { dismissSupportDialog, gotoAppRoute } from './_ui.ts'
 
 const REVIEW_SCHEMA = 'software-review'
@@ -41,16 +48,28 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
 	if (!apiCtx) return
-	for (const review of await findAll(apiCtx, cfg.register, REVIEW_SCHEMA, RUN_ID)) {
-		const id = String((review as { id?: string }).id ?? (review as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	for (const review of await findAll(
+		apiCtx,
+		cfg.register,
+		REVIEW_SCHEMA,
+		RUN_ID,
+	)) {
+		const id = String(
+			(review as { id?: string }).id
+				?? (review as { '@self'?: { id?: string } })['@self']?.id
+				?? '',
+		)
 		if (id) await deleteObject(apiCtx, cfg.register, REVIEW_SCHEMA, id)
 	}
-	if (moduleId) await deleteObject(apiCtx, cfg.register, cfg.module_schema, moduleId)
+	if (moduleId)
+		await deleteObject(apiCtx, cfg.register, cfg.module_schema, moduleId)
 	await apiCtx.dispose()
 })
 
 // @e2e catalog-ratings::a-user-rates-an-application-they-use
-test('a user rates an application on its page and the review is saved with rating 8, pending', async ({ page }) => {
+test('a user rates an application on its page and the review is saved with rating 8, pending', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/modules/${moduleId}`)
 	await dismissSupportDialog(page)
 	await expect(page.getByText(appName).first()).toBeVisible({ timeout: 30000 })
@@ -65,7 +84,9 @@ test('a user rates an application on its page and the review is saved with ratin
 	await dialog.getByRole('button', { name: 'Submit review' }).click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
-	const saved = (await findAll(apiCtx, cfg.register, REVIEW_SCHEMA, RUN_ID)).find((review) => review.name === reviewTitle)
+	const saved = (await findAll(apiCtx, cfg.register, REVIEW_SCHEMA, RUN_ID)).find(
+		(review) => review.name === reviewTitle,
+	)
 	expect(saved, 'the review is saved').toBeTruthy()
 	expect(saved?.rating).toBe(8)
 	expect(saved?.status).toBe('pending')

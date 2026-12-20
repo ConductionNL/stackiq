@@ -29,6 +29,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\EmailSettingsInterface;
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCP\IAppConfig;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -94,6 +95,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function redactEmailSecrets(array $settings): array {
 		foreach (self::SECRET_EMAIL_FIELDS as $field) {
 			if (array_key_exists($field, $settings) === false) {
@@ -121,11 +123,49 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Email settings configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailSettings(): array {
 		$this->logger->debug('Stackiq: Loading email settings from configuration');
 
+		$settings = array_merge(
+			$this->generalEmailSettings(),
+			$this->transportEmailSettings(),
+			$this->apiEmailSettings(),
+			[
+				// Templates.
+				'templates' => [
+					'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
+					'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
+					'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
+				],
+			]
+		);
+
+		$this->logger->info(
+			'Stackiq: Email settings loaded from configuration',
+			[
+				'enabled' => $settings['enabled'],
+				'transport_type' => $settings['transportType'],
+				'sender_email' => $settings['senderEmail'],
+				'has_mailjet_api_key' => empty($settings['mailjetApiKey']) === false,
+				'mailjet_api_key_length' => strlen($settings['mailjetApiKey']),
+				'has_mailjet_secret_key' => empty($settings['mailjetSecretKey']) === false,
+				'mailjet_secret_key_length' => strlen($settings['mailjetSecretKey']),
+				'test_receiver_override' => $settings['testReceiverOverride'],
+			]
+		);
+
+		return $settings;
+	}//end getEmailSettings()
+
+	/**
+	 * The sender, override, per-mail switches and portal of the email settings.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function generalEmailSettings(): array {
 		$app = AppIdentity::APP_ID;
-		$settings = [
+		return [
 			'enabled' => $this->config->getValueString(
 				$app,
 				'email_enabled',
@@ -173,7 +213,17 @@ class EmailSettings implements EmailSettingsInterface {
 				PortalSignIn::CONFIG_KEY,
 				''
 			),
+		];
+	}//end generalEmailSettings()
 
+	/**
+	 * The transport choice and the SMTP settings of the email settings.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function transportEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
 			// Symfony Mailer transport configuration.
 			'transportType' => $this->config->getValueString(
 				$app,
@@ -207,7 +257,17 @@ class EmailSettings implements EmailSettingsInterface {
 				'email_smtp_password',
 				''
 			),
+		];
+	}//end transportEmailSettings()
 
+	/**
+	 * The credentials of the API transports (SendGrid, Mailgun, Postmark, SES, Mailjet).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function apiEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
 			// SendGrid configuration.
 			'sendgridApiKey' => $this->config->getValueString(
 				$app,
@@ -262,31 +322,8 @@ class EmailSettings implements EmailSettingsInterface {
 				'email_mailjet_secret_key',
 				''
 			),
-
-			// Templates.
-			'templates' => [
-				'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
-				'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
-				'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
-			],
 		];
-
-		$this->logger->info(
-			'Stackiq: Email settings loaded from configuration',
-			[
-				'enabled' => $settings['enabled'],
-				'transport_type' => $settings['transportType'],
-				'sender_email' => $settings['senderEmail'],
-				'has_mailjet_api_key' => empty($settings['mailjetApiKey']) === false,
-				'mailjet_api_key_length' => strlen($settings['mailjetApiKey']),
-				'has_mailjet_secret_key' => empty($settings['mailjetSecretKey']) === false,
-				'mailjet_secret_key_length' => strlen($settings['mailjetSecretKey']),
-				'test_receiver_override' => $settings['testReceiverOverride'],
-			]
-		);
-
-		return $settings;
-	}//end getEmailSettings()
+	}//end apiEmailSettings()
 
 	/**
 	 * Updates email configuration settings
@@ -296,6 +333,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Updated email settings
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function updateEmailSettings(array $emailSettings): array {
 		$allowedSettings = [
 			'enabled' => 'email_enabled',
@@ -361,11 +399,7 @@ class EmailSettings implements EmailSettingsInterface {
 
 				// Convert boolean values to strings.
 				if (is_bool($value) === true) {
-					if ($value === true) {
-						$value = 'true';
-					} else {
-						$value = 'false';
-					}
+					$value = var_export($value, true);
 				}
 
 				$this->config->setValueString(AppIdentity::APP_ID, $configKey, (string)$value);
@@ -391,6 +425,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string The template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailTemplate(string $templateName): string {
 		$configKey = "email_template_{$templateName}";
 		$defaultTemplate = $this->getDefaultEmailTemplate(templateName: $templateName);
@@ -407,6 +442,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return bool True if update was successful
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function updateEmailTemplate(string $templateName, string $templateContent): bool {
 		try {
 			$configKey = "email_template_{$templateName}";
@@ -439,6 +475,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string Default template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getDefaultEmailTemplate(string $templateName): string {
 		return (new EmailTemplateDefaults())->template(templateName: $templateName);
 	}//end getDefaultEmailTemplate()
@@ -451,6 +488,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Available template variables
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailTemplateVariables(string $templateName): array {
 		return (new EmailTemplateDefaults())->variables(templateName: $templateName);
 	}//end getEmailTemplateVariables()
@@ -462,6 +500,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array All email templates
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getAllEmailTemplates(): array {
 		$templateTypes = [
 			'organization_registration',

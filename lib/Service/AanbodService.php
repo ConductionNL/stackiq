@@ -28,16 +28,13 @@ namespace OCA\Stackiq\Service;
 use Exception;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AanbodServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
-use OCA\Stackiq\Service\Support\RegisteredByFromOrganisation;
+use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -70,6 +67,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.CamelCaseParameterName)
  */
 class AanbodService implements AanbodServiceInterface {
+
+	use OfferObjectAccess;
 	/**
 	 * Constructor for AanbodService.
 	 *
@@ -106,6 +105,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function getAanbod(array $options = []): array {
 		$this->logger->info(
 			'Getting aanbod objects for active organisation',
@@ -122,7 +122,7 @@ class AanbodService implements AanbodServiceInterface {
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
 				$this->logger->warning('No current organization available for aanbod filtering');
-				return (new EmptyListing())->page() + ['message' => 'No current organization available'];
+				return $this->emptyPage() + ['message' => 'No current organization available'];
 			}
 
 			// Get voorzieningen configuration.
@@ -269,7 +269,7 @@ class AanbodService implements AanbodServiceInterface {
 				]
 			);
 
-			return (new EmptyListing())->page() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
+			return $this->emptyPage() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
 		}//end try
 	}//end getAanbod()
 
@@ -289,6 +289,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function acceptAanbod(string $aanbodId, array $options = []): array {
 		$this->logger->info(
 			'Accepting aanbod object',
@@ -314,12 +315,12 @@ class AanbodService implements AanbodServiceInterface {
 				return $this->notAllowed(roles: $roles, currentOrg: $currentOrg, failure: $failure);
 			}
 
-			$updatedAanbod = $this->claimAanbod(
-				objectService: $context['objectService'],
-				existingAanbod: $context['aanbod'],
-				aanbodId: $aanbodId,
-				roles: $roles + ['currentOrg' => $currentOrg]
-			);
+			$updatedAanbod = $this->claimAanbod(parts: [
+				'objectService'  => $context['objectService'],
+				'existingAanbod' => $context['aanbod'],
+				'aanbodId'       => $aanbodId,
+				'roles'          => $roles + ['currentOrg' => $currentOrg],
+			]);
 
 			return [
 				'success' => true,
@@ -354,6 +355,7 @@ class AanbodService implements AanbodServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function denyAanbod(string $aanbodId, array $options = []): array {
 		$this->logger->info(
 			'Denying aanbod object',
@@ -522,21 +524,14 @@ class AanbodService implements AanbodServiceInterface {
 	 * Both @self.organisation and @self.owner are set so the accepting user
 	 * may read and update the object; registeredBy follows the organisation's type.
 	 *
-	 * @param ObjectServiceInterface $objectService  The OpenRegister object service
-	 * @param ObjectEntityInterface  $existingAanbod The found aanbod entity
-	 * @param string                 $aanbodId       The UUID of the aanbod object
-	 * @param array<string, mixed>   $roles          The party roles plus `currentOrg`, the active organisation UUID
+	 * @param array $parts Keyed by objectService, existingAanbod, aanbodId, roles: The OpenRegister object service; The found aanbod
+	 *                     entity; The UUID of the aanbod object; The party roles plus `currentOrg`, the active organisation UUID.
 	 *
 	 * @return ObjectEntityInterface The saved entity
 	 */
-	private function claimAanbod(
-		ObjectServiceInterface $objectService,
-		ObjectEntityInterface $existingAanbod,
-		string $aanbodId,
-		array $roles
-	): ObjectEntityInterface {
-		$currentOrg = $roles['currentOrg'];
-		$aanbodData = $existingAanbod->getObject();
+	private function claimAanbod(array $parts): ObjectEntityInterface {
+		$currentOrg = $parts['roles']['currentOrg'];
+		$aanbodData = $parts['existingAanbod']->getObject();
 
 		$currentUser = $this->userSession->getUser();
 		$selfData = ['organisation' => $currentOrg];
@@ -547,38 +542,25 @@ class AanbodService implements AanbodServiceInterface {
 		$aanbodData['@self'] = $selfData;
 
 		// Update registeredBy based on the accepting organisation's type.
-		$aanbodData = (new RegisteredByFromOrganisation(settingsService: $this->settingsService, logger: $this->logger))->apply(
-			objectService: $objectService,
-			objectData: $aanbodData,
-			organisationUuid: $currentOrg
-		);
+		$aanbodData = $this->withRegisteredBy(objectService: $parts['objectService'], objectData: $aanbodData, organisationUuid: $currentOrg);
 
 		// Save the updated object with RBAC and multitenancy disabled.
 		// The PAYLOAD is what is sent — `setObject()` on the entity is not on
 		// the published ObjectEntityInterface (ADR-084) and the mutated copy
 		// was never read back anyway; `saveObject()` is PUT-semantic, so
 		// $aanbodData already carries every unchanged field forward.
-		$updatedAanbod = $objectService->saveObject(
-			object: $aanbodData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: $existingAanbod->getRegister(),
-						schema: $existingAanbod->getSchema()
-					),
-				uuid: $aanbodId
-			),
-			_rbac: false,
-			_multitenancy: false
+		$updatedAanbod = $this->saveOverAsSystem(
+			objectService: $parts['objectService'], existing: $parts['existingAanbod'], object: $aanbodData, uuid: $parts['aanbodId']
 		);
 
 		$this->logger->info(
 			'Successfully accepted aanbod object',
 			[
-				'aanbod_id' => $aanbodId,
+				'aanbod_id' => $parts['aanbodId'],
 				'organisation' => $currentOrg,
 				'owner' => $currentUser?->getUID(),
-				'is_afnemer' => $roles['isConsumer'],
-				'is_aanbieder' => $roles['isProvider'],
+				'is_afnemer' => $parts['roles']['isConsumer'],
+				'is_aanbieder' => $parts['roles']['isProvider'],
 			]
 		);
 
@@ -627,11 +609,7 @@ class AanbodService implements AanbodServiceInterface {
 		$objectService->setRegister(register: $existingAanbod->getRegister());
 		$objectService->setSchema(schema: $existingAanbod->getSchema());
 
-		$objectService->deleteObject(
-			new ObjectDeletion(uuid: $aanbodId),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->deleteAsSystem(objectService: $objectService, uuid: $aanbodId);
 
 		$this->logger->info(
 			'Successfully denied aanbod object',
@@ -703,12 +681,7 @@ class AanbodService implements AanbodServiceInterface {
 
 		foreach ($schemasToTry as $schemaId) {
 			try {
-				$object = $objectService->find(
-					id: $aanbodId,
-					options: new ObjectFindOptions(register: $registerId, schema: $schemaId),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$object = $this->findAsSystem(objectService: $objectService, id: $aanbodId, register: $registerId, schema: $schemaId);
 				if ($object !== null) {
 					return $object;
 				}
@@ -748,20 +721,6 @@ class AanbodService implements AanbodServiceInterface {
 	private function getObjectService(): ObjectServiceInterface {
 		return $this->openRegisterLookup()->objectService();
 	}//end getObjectService()
-
-	/**
-	 * The OpenRegister lookups, built from this service's app manager, container, session and logger.
-	 *
-	 * @return OpenRegisterLookup
-	 */
-	private function openRegisterLookup(): OpenRegisterLookup {
-		return new OpenRegisterLookup(
-			appManager: $this->appManager,
-			container: $this->container,
-			userSession: $this->userSession,
-			logger: $this->logger
-		);
-	}//end openRegisterLookup()
 
 	/**
 	 * Add query filters from options to the base query.

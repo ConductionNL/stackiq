@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -21,12 +21,12 @@ import base from '../../src/manifest.json'
 import menuLayout from '../../src/menu-layout.json'
 
 const dir = path.resolve(__dirname, '../../src/manifest.d')
-function load (skip = null) {
-  return fs
-	.readdirSync(dir)
-	.filter((f) => f.endsWith('.json') && ![].concat(skip).includes(f))
-	.sort()
-	.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+function load(skip = null) {
+	return fs
+		.readdirSync(dir)
+		.filter((f) => f.endsWith('.json') && ![].concat(skip).includes(f))
+		.sort()
+		.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
 }
 const merged = buildManifest(base, load(), menuLayout)
 const page = (id) => merged.pages.find((p) => p.id === id)
@@ -45,7 +45,13 @@ describe('the Views page and the Architecture group', () => {
 		expect(views).toMatchObject({ type: 'index', route: '/views' })
 		expect(views.config.register).toBe('@resolve:amef_register')
 		expect(views.config.schema).toBe('view')
-		expect(views.config.columns).toEqual(['name', 'viewpoint', 'status', 'tags', 'origin'])
+		expect(views.config.columns).toEqual([
+			'name',
+			'viewpoint',
+			'status',
+			'tags',
+			'origin',
+		])
 		expect(views.config.quickFilters.map((q) => [q.label, q.filter])).toEqual([
 			['All', {}],
 			['Mine', { _owner: '@me' }],
@@ -58,15 +64,34 @@ describe('the Views page and the Architecture group', () => {
 	it('puts Standards and Views under an Architecture group, keeping the top-level count', () => {
 		const group = merged.menu.find((entry) => entry.id === 'Architecture')
 		expect(group.route).toBeUndefined()
-		expect(group.children.map((child) => child.id)).toEqual(expect.arrayContaining(['Standaarden', 'Views']))
-		expect(merged.menu.find((entry) => entry.id === 'Standaarden')).toBeUndefined()
+		expect(group.children.map((child) => child.id)).toEqual(
+			expect.arrayContaining(['Standaarden', 'Views']),
+		)
+		expect(
+			merged.menu.find((entry) => entry.id === 'Standaarden'),
+		).toBeUndefined()
 
 		// The data model, decision register and future-state fragments add their own
 		// entries to the group; leave them out too, so only this change's effect is counted.
 		const without = buildManifest(
 			base,
-			load(['architecture-views.json', 'architecture-data-model.json', 'architecture-decision-register.json', 'architecture-future-state-scenarios.json']),
-			{ ...menuLayout, relocations: { ...menuLayout.relocations, Standaarden: undefined, Views: undefined, Gegevensmodel: undefined, Architectuurbesluiten: undefined, Scenarios: undefined } },
+			load([
+				'architecture-views.json',
+				'architecture-data-model.json',
+				'architecture-decision-register.json',
+				'architecture-future-state-scenarios.json',
+			]),
+			{
+				...menuLayout,
+				relocations: {
+					...menuLayout.relocations,
+					Standaarden: undefined,
+					Views: undefined,
+					Gegevensmodel: undefined,
+					Architectuurbesluiten: undefined,
+					Scenarios: undefined,
+				},
+			},
 		)
 		expect(merged.menu.length).toBe(without.menu.length)
 	})
@@ -76,7 +101,14 @@ describe('the Views page and the Architecture group', () => {
 		expect(views.config.rowRoute).toBe('ViewEditor')
 		expect(views.config.showAdd).toBe(false)
 		expect(views.config.headerActions).toEqual([
-			{ id: 'new-view', label: 'New view', icon: 'Plus', handler: 'navigate', route: 'ViewEditor', params: { id: 'new' } },
+			{
+				id: 'new-view',
+				label: 'New view',
+				icon: 'Plus',
+				handler: 'navigate',
+				route: 'ViewEditor',
+				params: { id: 'new' },
+			},
 		])
 	})
 
@@ -95,10 +127,17 @@ describe('the Views page and the Architecture group', () => {
 		})
 	})
 
-	it('registers both pages\' components in customComponents.js', () => {
-		const source = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+	it("registers both pages' components in customComponents.js", () => {
+		const source = fs.readFileSync(
+			path.resolve(__dirname, '../../src/customComponents.js'),
+			'utf8',
+		)
 		for (const name of ['ArchitectureViewEditor', 'ViewVersionCompare']) {
-			expect(source).toMatch(new RegExp(`import ${name} from './views/architecture/${name}\\.vue'`))
+			expect(source).toMatch(
+				new RegExp(
+					`import ${name} from './views/architecture/${name}\\.vue'`,
+				),
+			)
 			expect(source).toMatch(new RegExp(`^\\t${name},$`, 'm'))
 		}
 	})

@@ -178,10 +178,7 @@ import {
 import { recordUuid, resolveUuid } from '../../utils/lifecyclePhase.js'
 import { fetchObjectTypeCollection } from '../../utils/objectTypeCollection.js'
 import { matchComponents } from '../../utils/sbomVulnerabilityMatch.js'
-import {
-	distinctLicenseCount,
-	moduleVersionComponents,
-} from './sbomComponents.js'
+import { distinctLicenseCount, moduleVersionComponents } from './sbomComponents.js'
 
 /**
  * @class SbomComponentsPanel
@@ -566,7 +563,10 @@ export default {
 			// the correct boundary (mirrors ArchiMate import's upload path).
 			const response = await fetch(this.sbomUploadUrl(), {
 				method: 'POST',
-				headers: { requesttoken: OC.requestToken, 'X-Requested-With': 'XMLHttpRequest' },
+				headers: {
+					requesttoken: OC.requestToken,
+					'X-Requested-With': 'XMLHttpRequest',
+				},
 				body,
 			})
 			const result = await response.json()

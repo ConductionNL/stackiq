@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -33,18 +33,30 @@ describe('module versions (REQ-MVR-001)', () => {
 
 		expect(versions.type).toBe('index')
 		expect(versions.config.schema).toBe('moduleVersion')
-		expect(versions.config.columns.map((c) => c.key)).toEqual(['version', 'module', 'dateInDevelopment', 'dateInUse', 'status'])
+		expect(versions.config.columns.map((c) => c.key)).toEqual([
+			'version',
+			'module',
+			'dateInDevelopment',
+			'dateInUse',
+			'status',
+		])
 	})
 
 	it('offers planned releases as a quick filter on a status the schema knows', () => {
-		const planned = page('Moduleversies').config.quickFilters.find((f) => f.label === 'Planned releases')
+		const planned = page('Moduleversies').config.quickFilters.find(
+			(f) => f.label === 'Planned releases',
+		)
 
 		expect(planned.filter).toEqual({ status: 'in development' })
-		expect(register.components.schemas.moduleVersion.properties.status.enum).toContain('in development')
+		expect(
+			register.components.schemas.moduleVersion.properties.status.enum,
+		).toContain('in development')
 	})
 
 	it('records every column the page shows on the schema', () => {
-		const properties = Object.keys(register.components.schemas.moduleVersion.properties)
+		const properties = Object.keys(
+			register.components.schemas.moduleVersion.properties,
+		)
 
 		for (const key of page('Moduleversies').config.columns.map((c) => c.key)) {
 			expect(properties).toContain(key)

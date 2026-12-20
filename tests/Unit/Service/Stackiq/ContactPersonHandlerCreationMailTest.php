@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\App\IAppManager;
@@ -46,6 +47,7 @@ use OCA\Stackiq\Portal\PortalSignIn;
  *
  * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  * @uses \OCA\Stackiq\Service\RoleGroupMap
+ * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators
  */
 class ContactPersonHandlerCreationMailTest extends TestCase {
 
@@ -148,7 +150,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 			_logger: $this->logger,
 			_emailService: $this->mail,
 			config: $this->createMock(IConfig::class),
-			portalSignIn: $portalSignIn,
+			collaborators: new ContactPersonCollaborators(portalSignIn: $portalSignIn),
 		);
 	}//end handler()
 

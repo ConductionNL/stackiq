@@ -309,14 +309,16 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 			'copyAndEnrichViews',
 			[
 				[
-					self::entity(['section' => 'element']),
-					['section' => 'view', 'xml' => []],
-					['section' => 'view', 'xml' => ['name' => 'no id']],
+					'baseObjects'     => [
+						self::entity(['section' => 'element']),
+						['section' => 'view', 'xml' => []],
+						['section' => 'view', 'xml' => ['name' => 'no id']],
+					],
+					'orgName'         => 'Gemeente Test',
+					'appElements'     => [],
+					'relationships'   => [],
+					'sourcePropDefId' => 'propid-bron',
 				],
-				'Gemeente Test',
-				[],
-				[],
-				'propid-bron',
 			]
 		);
 		$this->assertSame([], $copies);
@@ -370,15 +372,17 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 			$service,
 			[
 				[
-					self::entity(['section' => 'model', 'identifier' => 'model-1']),
-					self::entity(['section' => 'organization', 'xml' => ['item' => ['label' => ['_value' => 'Enige map']]]]),
+					'baseObjects'     => [
+						self::entity(['section' => 'model', 'identifier' => 'model-1']),
+						self::entity(['section' => 'organization', 'xml' => ['item' => ['label' => ['_value' => 'Enige map']]]]),
+					],
+					'orgName'         => 'Gemeente Test',
+					'appElements'     => [],
+					'relationships'   => [],
+					'viewCopies'      => [],
+					'swcFolders'      => [],
+					'sourcePropDefId' => 'propid-bron',
 				],
-				'Gemeente Test',
-				[],
-				[],
-				[],
-				[],
-				'propid-bron',
 			]
 		);
 
