@@ -150,6 +150,17 @@ class PortalContributionProvider {
 				'lastReportedAt',
 				'reportSource',
 			],
+			// The list names each environment in five columns, not one per
+			// projected field (board commonground/PtEnvironment drew a
+			// 27-column table); the row opens the card below. Headings and
+			// value words come from fieldConfigs.
+			'columns' => [
+				['field' => 'host'],
+				['field' => 'packageName'],
+				['field' => 'nextcloudVersion'],
+				['field' => 'usersTotal'],
+				['field' => 'status', 'render' => 'badge'],
+			],
 			// The environment as a card of facts in the client's words (board
 			// conduction/PtOverview 'Je omgeving'), never the raw table of every
 			// projected field. A portal words the labels in another language
