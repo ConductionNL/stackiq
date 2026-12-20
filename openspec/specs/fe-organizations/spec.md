@@ -15,6 +15,7 @@ The add-contact-person modal SHALL let the user enter a new contact person for a
 
 
 #### Scenario: Add a valid contact person
+<!-- @e2e exclude covered by tests/vitest/objectDialogsReviewsAndContactPerson.spec.js::'saves the contact person under the organisation and closes' and tests/vitest/organisationModalsMounted.spec.js::'submitting a valid form saves the contact person linked to the organisation' (vitest) — the tests submit a valid form and assert the saveObject dispatch under the organisation, the success toast, the contactpersoon-added and close emits; mutation-checked (dropping the close after save fails it) -->
 - WHEN the user submits a valid contact-person form
 - THEN the modal MUST dispatch the create action and close
 

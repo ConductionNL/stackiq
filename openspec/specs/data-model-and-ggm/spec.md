@@ -63,6 +63,7 @@ The `usage` schema SHALL have a facetable list `dataEntities` of related `elemen
 - **AND** the page of Melding openbare ruimte SHALL list the usage under "Applications that hold this data"
 
 #### Scenario: The picker offers data entities only
+<!-- @e2e exclude covered by tests/Unit/Settings/DataModelRegisterShapeTest.php::testUsageDataEntitiesRelatesToBusinessObjectElements (phpunit) — the scenario is about the merged register's shape, which the shape test reads: usage.dataEntities is a facetable array of related element objects with queryParams type=BusinessObject; mutation-checked (another type in the fragment fails it) -->
 
 - **GIVEN** the merged register
 - **WHEN** the shape test reads `usage.dataEntities`
