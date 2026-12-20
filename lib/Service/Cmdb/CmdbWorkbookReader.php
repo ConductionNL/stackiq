@@ -200,10 +200,12 @@ class CmdbWorkbookReader {
 
 		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();
 		$blank = (new CmdbPartReferences())->assertPartSizes(
-			path: $path,
-			oversized: $oversized,
-			sourceSheets: $profile->readSheetNames(),
-			limit: $profile->maxPartBytes(),
+			workbook: [
+				'path'         => $path,
+				'oversized'    => $oversized,
+				'sourceSheets' => $profile->readSheetNames(),
+				'limit'        => $profile->maxPartBytes(),
+			],
 			scanner: $scanner
 		);
 		if ($blank === []) {
