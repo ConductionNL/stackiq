@@ -98,6 +98,13 @@ class FacetService implements FacetServiceInterface {
 	private const ELEMENT_LOOKUP_LIMIT = 1000;
 
 	/**
+	 * Prefix of the distributed cache holding facet responses; FacetCacheInvalidationListener clears it.
+	 *
+	 * @var string
+	 */
+	public const CACHE_PREFIX = 'stackiq_facets';
+
+	/**
 	 * Facet schemas this service supports.
 	 *
 	 * @var string[]
@@ -135,7 +142,7 @@ class FacetService implements FacetServiceInterface {
 		private readonly LoggerInterface $logger,
 		ICacheFactory $cacheFactory,
 	) {
-		$this->facetsCache = $cacheFactory->createDistributed(prefix: 'stackiq_facets');
+		$this->facetsCache = $cacheFactory->createDistributed(prefix: self::CACHE_PREFIX);
 
 	}//end __construct()
 
