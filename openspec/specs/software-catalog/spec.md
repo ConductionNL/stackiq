@@ -76,6 +76,7 @@ The rename SHALL NOT touch `service` where it is a property name, including the
 - **THEN** the row is renamed to `catalogService`.
 
 #### Scenario: The via property is still a property
+<!-- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testTheViaPropertyIsStillAProperty (phpunit) — a portal manifest and register property, not a page -->
 
 - **WHEN** the vendor contract collection is read
 - **THEN** its `via` is `service`, the property on `catalogContract`, and that
