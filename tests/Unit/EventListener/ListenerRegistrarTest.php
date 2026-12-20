@@ -34,6 +34,7 @@ use OCA\Stackiq\EventListener\ContactPersonOrganisationListener;
 use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
 use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
+use OCA\Stackiq\EventListener\FacetCacheInvalidationListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
@@ -148,6 +149,9 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectDeletedEvent::class, ModuleVersionPublicationListener::class],
 				[ObjectCreatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, LifecycleCalendarListener::class],
+				[ObjectCreatedEvent::class, FacetCacheInvalidationListener::class],
+				[ObjectUpdatedEvent::class, FacetCacheInvalidationListener::class],
+				[ObjectDeletedEvent::class, FacetCacheInvalidationListener::class],
 				[ObjectUpdatedEvent::class, AttestationCorrectionListener::class],
 				[UserChangedEvent::class, UserChangedContactSyncListener::class],
 			]),

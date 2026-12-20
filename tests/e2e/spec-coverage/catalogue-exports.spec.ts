@@ -96,7 +96,8 @@ test('the Applications page exports the rows the search leaves, as CSV', async (
 		timeout: 30_000,
 	})
 
-	await main.getByRole('button', { name: 'Export' }).first().click()
+	// The header carries Download (Excel) and an Actions menu holding both exports.
+	await main.getByRole('button', { name: 'Actions' }).first().click()
 	const request = page.waitForRequest((r) =>
 		r.url().includes('/api/catalog/module/export'),
 	)

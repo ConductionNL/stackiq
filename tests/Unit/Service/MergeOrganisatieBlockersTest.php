@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Stackiq\Service\MergeRun
  * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
  * @uses   \OCA\Stackiq\Service\MergeGroupMembership
+ * @uses   \OCA\Stackiq\Service\MergeActor
  */
 class MergeOrganisatieBlockersTest extends TestCase {
 
@@ -293,7 +294,7 @@ class MergeOrganisatieBlockersTest extends TestCase {
 		$this->assertSame(['find', 'org-a'], $this->trace[0]);
 		$this->assertSame(['find', 'org-b'], $this->trace[2]);
 		$this->assertSame(
-			['log', 'info', 'OrganisationMerge audit: organisation-merge.dry-run', $preview + ['audit' => true]],
+			['log', 'info', 'OrganisationMerge audit: organisation-merge.dry-run', $preview + ['actor' => null, 'audit' => true]],
 			$this->trace[4]
 		);
 		$this->assertSame(['audit', 'OCP\Log\Audit\CriticalActionPerformedEvent'], $this->trace[5]);
