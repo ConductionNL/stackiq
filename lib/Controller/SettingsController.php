@@ -1863,6 +1863,25 @@ class SettingsController extends Controller {
 	}//end exportArchiMate()
 
 	/**
+	 * Read a boolean export query flag; `1`, `true`, `yes` and `on` (any case) are truthy.
+	 *
+	 * @param string $name    The query parameter.
+	 * @param bool   $default The value when the parameter is absent.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/org-archimate-export/spec.md
+	 */
+	private function exportFlag(string $name, bool $default): bool {
+		$raw = $this->request->getParam($name);
+		if ($raw === null) {
+			return $default;
+		}
+
+		return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+	}//end exportFlag()
+
+	/**
 	 * Export organization-specific ArchiMate file with enriched views.
 	 *
 	 * @param string $organizationUuid The organization UUID to export for.
@@ -1888,10 +1907,10 @@ class SettingsController extends Controller {
 
 		try {
 			$options = [
-				'modules' => $this->request->getParam('modules', 'true') === 'true',
-				'deelnames' => $this->request->getParam('deelnames', 'false') === 'true',
-				'usage' => $this->request->getParam('usage', 'false') === 'true',
-				'connections' => $this->request->getParam('connections', 'false') === 'true',
+				'modules' => $this->exportFlag(name: 'modules', default: true),
+				'deelnames' => $this->exportFlag(name: 'deelnames', default: false),
+				'usage' => $this->exportFlag(name: 'usage', default: false),
+				'connections' => $this->exportFlag(name: 'connections', default: false),
 			];
 
 			$result = $this->archiMateService->exportOrgArchiMate(organizationUuid: $organizationUuid, options: $options);
