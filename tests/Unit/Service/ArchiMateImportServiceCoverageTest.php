@@ -409,6 +409,30 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 	}//end testUnknownPatternTypeYieldsNull()
 
 	/**
+	 * A pattern whose path is missing, ends on a non-string, or holds no identifierRef yields no identifier; a found one is returned.
+	 *
+	 * @return void
+	 */
+	public function testPatternsFollowTheirPathAndYieldNullWhenItIsMissing(): void {
+		$service = $this->service();
+		$item    = [
+			'a' => ['b' => 'id-direct'],
+			'w' => ['_value' => 'id-wrapped'],
+			'r' => [['_attributes' => ['other' => 'x']], ['_attributes' => ['identifierRef' => 'id-ref']]],
+			'n' => 5,
+		];
+
+		$this->assertSame('id-direct', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['a', 'b'], 'type' => 'direct']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['a', 'missing'], 'type' => 'direct']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['n'], 'type' => 'direct']]));
+		$this->assertSame('id-wrapped', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['w'], 'type' => 'value']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['x', 'w'], 'type' => 'value']]));
+		$this->assertSame('id-ref', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['r'], 'type' => 'array_search']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['n'], 'type' => 'array_search']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['q'], 'type' => 'array_search']]));
+	}//end testPatternsFollowTheirPathAndYieldNullWhenItIsMissing()
+
+	/**
 	 * Element properties keep the property mapping and drop nested arrays.
 	 *
 	 * @return void

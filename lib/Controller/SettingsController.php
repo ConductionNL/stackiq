@@ -3185,41 +3185,34 @@ class SettingsController extends Controller {
 	}//end getHttpStatusForException()
 
 	/**
+	 * The phrases that give an error message its HTTP status, tried in order.
+	 *
+	 * Configuration errors are 400, not found 404, validation errors 422.
+	 *
+	 * @var array<int, array<int, string>>
+	 */
+	private const ERROR_STATUS_PHRASES = [
+		400 => ['not configured', 'missing configuration', 'invalid configuration'],
+		404 => ['file not found', 'not found', 'missing file'],
+		422 => ['validation', 'invalid xml', 'parsing error', 'malformed', 'could not be parsed'],
+	];
+
+	/**
 	 * Determine appropriate HTTP status code for an error message.
 	 *
 	 * @param string $message The error message to classify.
 	 *
 	 * @return int HTTP status code (400, 404, 422, or 500).
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
 	 */
 	private function getHttpStatusForErrorMessage(string $message): int {
 		$message = strtolower($message);
 
-		// Configuration errors — 400 Bad Request.
-		if (str_contains(haystack: $message, needle: 'not configured') === true
-			|| str_contains(haystack: $message, needle: 'missing configuration') === true
-			|| str_contains(haystack: $message, needle: 'invalid configuration') === true
-		) {
-			return 400;
-		}
-
-		// File not found errors — 404 Not Found.
-		if (str_contains(haystack: $message, needle: 'file not found') === true
-			|| str_contains(haystack: $message, needle: 'not found') === true
-			|| str_contains(haystack: $message, needle: 'missing file') === true
-		) {
-			return 404;
-		}
-
-		// Validation errors — 422 Unprocessable Entity.
-		if (str_contains(haystack: $message, needle: 'validation') === true
-			|| str_contains(haystack: $message, needle: 'invalid xml') === true
-			|| str_contains(haystack: $message, needle: 'parsing error') === true
-			|| str_contains(haystack: $message, needle: 'malformed') === true
-			|| str_contains(haystack: $message, needle: 'could not be parsed') === true
-		) {
-			return 422;
+		foreach (self::ERROR_STATUS_PHRASES as $status => $phrases) {
+			foreach ($phrases as $phrase) {
+				if (str_contains(haystack: $message, needle: $phrase) === true) {
+					return $status;
+				}
+			}
 		}
 
 		// Default to 500 Internal Server Error for unknown issues.

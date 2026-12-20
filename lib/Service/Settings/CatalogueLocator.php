@@ -745,66 +745,12 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			]
 		);
 
-		// Try voorzieningen-specific configuration first.
-		$this->logger->debug(
-			'SettingsService: Checking voorzieningen organisatie register',
-			[
-				'configKey' => 'voorzieningen_organisatie_register',
-			]
-		);
-
-		$registerId = $this->config->getValueString(AppIdentity::APP_ID, 'voorzieningen_organisatie_register', '');
-
-		$this->logger->debug(
-			'SettingsService: Voorzieningen organisatie register result',
-			[
-				'configKey' => 'voorzieningen_organisatie_register',
-				'rawValue' => $registerId,
-				'isEmpty' => empty($registerId) === true,
-			]
-		);
-
-		if (empty($registerId) === false) {
-			$result = (int)$registerId;
-			$this->logger->info(
-				'SettingsService: Found voorzieningen organisatie register',
-				[
-					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
-				]
-			);
-			return $result;
-		}
-
-		// Also try contactpersoon as fallback.
-		$this->logger->debug(
-			'SettingsService: Checking voorzieningen contactpersoon register',
-			[
-				'configKey' => 'voorzieningen_contactpersoon_register',
-			]
-		);
-
-		$registerId = $this->config->getValueString(AppIdentity::APP_ID, 'voorzieningen_contactpersoon_register', '');
-
-		$this->logger->debug(
-			'SettingsService: Voorzieningen contactpersoon register result',
-			[
-				'configKey' => 'voorzieningen_contactpersoon_register',
-				'rawValue' => $registerId,
-				'isEmpty' => empty($registerId) === true,
-			]
-		);
-
-		if (empty($registerId) === false) {
-			$result = (int)$registerId;
-			$this->logger->info(
-				'SettingsService: Found voorzieningen contactpersoon register',
-				[
-					'registerId' => $result,
-					'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
-				]
-			);
-			return $result;
+		// Try voorzieningen-specific configuration first, then contactpersoon as fallback.
+		foreach (['organisatie', 'contactpersoon'] as $kind) {
+			$result = $this->configuredRegisterId(kind: $kind, startTime: $startTime);
+			if ($result !== null) {
+				return $result;
+			}
 		}
 
 		// Fall back to organization register for backward compatibility.
@@ -843,6 +789,50 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 
 		return null;
 	}//end getVoorzieningenRegisterId()
+
+	/**
+	 * The voorzieningen register id stored under one config key, with the lookup logged.
+	 *
+	 * @param string $kind      Which register: organisatie or contactpersoon.
+	 * @param float  $startTime When the lookup started, for the timing in the log.
+	 *
+	 * @return int|null The register id, or null when that key holds none.
+	 */
+	private function configuredRegisterId(string $kind, float $startTime): ?int {
+		$configKey = 'voorzieningen_' . $kind . '_register';
+
+		$this->logger->debug(
+			'SettingsService: Checking voorzieningen ' . $kind . ' register',
+			[
+				'configKey' => $configKey,
+			]
+		);
+
+		$registerId = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
+
+		$this->logger->debug(
+			'SettingsService: Voorzieningen ' . $kind . ' register result',
+			[
+				'configKey' => $configKey,
+				'rawValue' => $registerId,
+				'isEmpty' => empty($registerId) === true,
+			]
+		);
+
+		if (empty($registerId) === true) {
+			return null;
+		}
+
+		$result = (int)$registerId;
+		$this->logger->info(
+			'SettingsService: Found voorzieningen ' . $kind . ' register',
+			[
+				'registerId' => $result,
+				'lookupTime' => round((microtime(true) - $startTime) * 1000, 2) . 'ms',
+			]
+		);
+		return $result;
+	}//end configuredRegisterId()
 
 	/**
 	 * Get Voorzieningen configuration as JSON object
@@ -929,48 +919,39 @@ class CatalogueLocator implements ObjectTypeLocatorInterface {
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
-			$config = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
-			$decoded = json_decode($config, true);
-
-			if (is_array($decoded) === false) {
-				// Fallback to individual config values for backward compatibility.
-				$decoded = [
-					'register_id' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_register_id',
-						''
-					),
-					'organizations_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_organizations_schema',
-						''
-					),
-					'elements_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_elements_schema',
-						''
-					),
-					'relationships_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_relationships_schema',
-						''
-					),
-					'views_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_views_schema',
-						''
-					),
-					'models_schema' => $this->config->getValueString(
-						AppIdentity::APP_ID,
-						'amef_models_schema',
-						''
-					),
-				];
-			}//end if
-
-			return $decoded;
+			return $this->storedAmefConfig();
 		}//end try
 	}//end getAmefConfig()
+
+	/**
+	 * The stored AMEF configuration, from the JSON value or else from the legacy single keys.
+	 *
+	 * @return array The AMEF configuration.
+	 */
+	private function storedAmefConfig(): array {
+		$config = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
+		$decoded = json_decode($config, true);
+
+		if (is_array($decoded) === true) {
+			return $decoded;
+		}
+
+		// Fallback to individual config values for backward compatibility.
+		$legacyKeys = [
+			'register_id' => 'amef_register_id',
+			'organizations_schema' => 'amef_organizations_schema',
+			'elements_schema' => 'amef_elements_schema',
+			'relationships_schema' => 'amef_relationships_schema',
+			'views_schema' => 'amef_views_schema',
+			'models_schema' => 'amef_models_schema',
+		];
+		$decoded = [];
+		foreach ($legacyKeys as $name => $configKey) {
+			$decoded[$name] = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
+		}
+
+		return $decoded;
+	}//end storedAmefConfig()
 
 	/**
 	 * Set AMEF configuration as JSON object

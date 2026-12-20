@@ -1635,19 +1635,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				]
 			);
 
-			// Get voorzieningen config for register and schema.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			// Find by UUID - use find() with register and schema.
-			$organizationObject = $objectService->find(
-				id: $organizationId,
-				options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$organizationObject = $this->findOrganizationObject(objectService: $objectService, organizationId: $organizationId);
 
 			if (empty($organizationObject) === false) {
 				$organizationData = $organizationObject->getObject();
@@ -1686,6 +1674,30 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			return '';
 		}//end try
 	}//end getOrganizationType()
+
+	/**
+	 * The organisatie object of an organisation, looked up in the configured voorzieningen register.
+	 *
+	 * @param object $objectService  The OpenRegister object service.
+	 * @param string $organizationId The organization ID.
+	 *
+	 * @return object|null The object, or null when there is none.
+	 */
+	private function findOrganizationObject(object $objectService, string $organizationId): ?object {
+		// Get voorzieningen config for register and schema.
+		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
+		$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
+		$register = $voorzieningenConfig['register'] ?? '';
+		$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
+
+		// Find by UUID - use find() with register and schema.
+		return $objectService->find(
+			id: $organizationId,
+			options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findOrganizationObject()
 
 	/**
 	 * Maps organization type to role group based on business rules

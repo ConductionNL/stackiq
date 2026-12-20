@@ -145,6 +145,17 @@ final class ServiceFactories {
 			}
 		);
 
+		$this->registerGroupAndHierarchyHandlers(context: $context);
+	}//end registerHandlerServices()
+
+	/**
+	 * Register the group and hierarchy handlers.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 */
+	private function registerGroupAndHierarchyHandlers(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\Stackiq\Service\Stackiq\GroupHandler',
 			function (ContainerInterface $c) {
@@ -172,7 +183,7 @@ final class ServiceFactories {
 				);
 			}
 		);
-	}//end registerHandlerServices()
+	}//end registerGroupAndHierarchyHandlers()
 
 	/**
 	 * Register the domain services, one domain after the other.
@@ -404,6 +415,18 @@ final class ServiceFactories {
 
 		// Register open-data publication service (sets/clears publicatiedatum — the
 		// live OR RBAC publish gate; no @self.published, no app-local flag).
+
+		$this->registerModuleServicesContinued(context: $context);
+	}//end registerModuleServices()
+
+	/**
+	 * Register the second half of the module services.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 */
+	private function registerModuleServicesContinued(IRegistrationContext $context): void {
 		$context->registerService(
 			PublicationService::class,
 			function ($container) {
@@ -441,7 +464,7 @@ final class ServiceFactories {
 				);
 			}
 		);
-	}//end registerModuleServices()
+	}//end registerModuleServicesContinued()
 
 	/**
 	 * Register the review, module version and SBOM services.
@@ -483,6 +506,18 @@ final class ServiceFactories {
 		);
 
 		// Register module version service (creates default 1.0.0 version for new modules).
+
+		$this->registerReviewAndSbomServicesContinued(context: $context);
+	}//end registerReviewAndSbomServices()
+
+	/**
+	 * Register the second half of the review and SBOM services.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 */
+	private function registerReviewAndSbomServicesContinued(IRegistrationContext $context): void {
 		$context->registerService(
 			ModuleVersionService::class,
 			function ($container) {
@@ -516,7 +551,7 @@ final class ServiceFactories {
 				);
 			}
 		);
-	}//end registerReviewAndSbomServices()
+	}//end registerReviewAndSbomServicesContinued()
 
 	/**
 	 * Register the ArchiMate import and export services.

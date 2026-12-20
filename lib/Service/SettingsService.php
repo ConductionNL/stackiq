@@ -707,15 +707,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
 			$registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
 
-			// Find the publication register.
-			$publicationRegister = null;
-			$registers = $registerMapper->findAll();
-			foreach ($registers as $register) {
-				if ($register->getSlug() === 'publication') {
-					$publicationRegister = $register;
-					break;
-				}
-			}
+			$publicationRegister = $this->findPublicationRegister(registerMapper: $registerMapper);
 
 			if ($publicationRegister === null) {
 				$result['message'] = 'Publication register not found';
@@ -724,30 +716,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$registerId = (string)$publicationRegister->getId();
 
-			// Find the theme schema that has data in magic mapper tables.
-			//
-			// `page` and `menu` were here too, until opencatalogi retired its CMS
-			// and those moved to Portaliq. Writing `page_schema` / `menu_schema`
-			// into opencatalogi's app config now points it at schemas that no
-			// longer exist there, which reads as a configured integration and
-			// resolves to nothing.
-			$schemas = $schemaMapper->findAll();
-			$themeSchemaId = null;
-
-			foreach ($schemas as $schema) {
-				$slug = $schema->getSlug();
-				$schemaId = $schema->getId();
-
-				// Check if this schema has a magic mapper table with data for register 1.
-				$tableName = 'oc_openregister_table_' . $registerId . '_' . $schemaId;
-
-				// Try to find schemas that have actual data.
-				if ($slug === 'theme' && $themeSchemaId === null) {
-					if ($this->tableHasData(tableName: $tableName) === true) {
-						$themeSchemaId = (string)$schemaId;
-					}
-				}
-			}//end foreach
+			$themeSchemaId = $this->findThemeSchemaId(schemaMapper: $schemaMapper, registerId: $registerId);
 
 			// Set the opencatalogi app configuration.
 			$configured = [];
@@ -779,6 +748,63 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $result;
 	}//end configureOpenCatalogi()
+
+	/**
+	 * Finds the register OpenCatalogi publishes into, by its slug.
+	 *
+	 * @param object $registerMapper OpenRegister's register mapper.
+	 *
+	 * @return object|null The register, or null when there is none.
+	 */
+	private function findPublicationRegister(object $registerMapper): ?object {
+		$publicationRegister = null;
+		$registers = $registerMapper->findAll();
+		foreach ($registers as $register) {
+			if ($register->getSlug() === 'publication') {
+				$publicationRegister = $register;
+				break;
+			}
+		}
+
+		return $publicationRegister;
+	}//end findPublicationRegister()
+
+	/**
+	 * Finds the theme schema that holds data in the magic mapper tables of a register.
+	 *
+	 * @param object $schemaMapper OpenRegister's schema mapper.
+	 * @param string $registerId   The publication register id.
+	 *
+	 * @return string|null The schema id, or null when no theme schema has data.
+	 */
+	private function findThemeSchemaId(object $schemaMapper, string $registerId): ?string {
+		// Find the theme schema that has data in magic mapper tables.
+		//
+		// `page` and `menu` were here too, until opencatalogi retired its CMS
+		// and those moved to Portaliq. Writing `page_schema` / `menu_schema`
+		// into opencatalogi's app config now points it at schemas that no
+		// longer exist there, which reads as a configured integration and
+		// resolves to nothing.
+		$schemas = $schemaMapper->findAll();
+		$themeSchemaId = null;
+
+		foreach ($schemas as $schema) {
+			$slug = $schema->getSlug();
+			$schemaId = $schema->getId();
+
+			// Check if this schema has a magic mapper table with data for register 1.
+			$tableName = 'oc_openregister_table_' . $registerId . '_' . $schemaId;
+
+			// Try to find schemas that have actual data.
+			if ($slug === 'theme' && $themeSchemaId === null) {
+				if ($this->tableHasData(tableName: $tableName) === true) {
+					$themeSchemaId = (string)$schemaId;
+				}
+			}
+		}//end foreach
+
+		return $themeSchemaId;
+	}//end findThemeSchemaId()
 
 	/**
 	 * Check if a database table exists and has data
@@ -975,119 +1001,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$this->logger->info('SettingsService: OpenRegister is available');
 
-			// Load settings from file if needed (do this first).
-			$loadStart = microtime(true);
-			try {
-				if ($this->shouldLoadSettings() === true) {
-					$this->logger->info('SettingsService: Loading settings from file');
-					$loadResult = $this->loadSettings();
-					$results['settingsLoaded'] = true;
-					$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
-					$this->logger->info(
-						'SettingsService: Settings loaded successfully',
-						[
-							'imported' => $results['configurationImported'],
-						]
-					);
-				} else {
-					$results['settingsLoaded'] = true;
-					// Already up to date.
-					$this->logger->info('SettingsService: Settings already up to date');
-				}
-			} catch (\Exception $e) {
-				$error = 'Settings loading failed: ' . $e->getMessage();
-				$results['errors'][] = $error;
-				$this->logger->error(
-					'SettingsService: ' . $error,
-					[
-						'exception' => $e,
-					]
-				);
-			}//end try
-
-			$results['timing']['settings_load'] = round((microtime(true) - $loadStart) * 1000, 2) . 'ms';
-
-			// Try auto-configuration after import if not already configured.
-			$autoConfigStart = microtime(true);
-			if ($this->isFullyConfigured() === false) {
-				$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
-
-				try {
-					// First try the post-import auto-configuration (more specific).
-					$configuration = $this->autoConfigureAfterImport();
-					if (empty($configuration) === false) {
-						$this->updateSettings(data: $configuration);
-						$results['autoConfigAfterImport'] = true;
-						$results['autoConfigured'] = true;
-						$this->logger->info(
-							'SettingsService: Auto-configuration after import successful',
-							[
-								'configuration' => array_keys($configuration),
-							]
-						);
-					} else {
-						// Fallback to general auto-configuration.
-						$this->logger->info(
-							'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
-						);
-						$configuration = $this->autoConfigure();
-						if (empty($configuration) === false) {
-							$this->updateSettings(data: $configuration);
-							$results['autoConfigured'] = true;
-							$this->logger->info(
-								'SettingsService: General auto-configuration successful',
-								[
-									'configuration' => array_keys($configuration),
-								]
-							);
-						}
-					}//end if
-				} catch (\Exception $e) {
-					$error = 'Auto-configuration failed: ' . $e->getMessage();
-					$results['errors'][] = $error;
-					$this->logger->error(
-						'SettingsService: ' . $error,
-						[
-							'exception' => $e,
-						]
-					);
-				}//end try
-			} else {
-				$this->logger->info('SettingsService: App is already fully configured');
-			}//end if
-
-			$results['timing']['auto_config'] = round((microtime(true) - $autoConfigStart) * 1000, 2) . 'ms';
-
-			// Final configuration status check.
-			$results['fullyConfigured'] = $this->isFullyConfigured();
-
-			if ($results['fullyConfigured'] === false) {
-				$warning = 'App is not fully configured after initialization. Manual configuration may be required.';
-				$results['warnings'][] = $warning;
-				$this->logger->warning(
-					'SettingsService: ' . $warning,
-					[
-						'configStatus' => $this->getConfigurationStatus(),
-					]
-				);
-			}
-
-			$results['timing']['total'] = round((microtime(true) - $startTime) * 1000, 2) . 'ms';
-
-			$this->logger->info(
-				'SettingsService: Initialization completed',
-				[
-					'results' => [
-						'openRegister' => $results['openRegister'],
-						'autoConfigured' => $results['autoConfigured'],
-						'fullyConfigured' => $results['fullyConfigured'],
-						'settingsLoaded' => $results['settingsLoaded'],
-						'errors' => count($results['errors']),
-						'warnings' => count($results['warnings']),
-					],
-					'timing' => $results['timing'],
-				]
-			);
+			$this->initializeLoadSettings(results: $results);
+			$this->initializeAutoConfigure(results: $results);
+			$this->initializeFinish(results: $results, startTime: $startTime);
 		} catch (\Exception $e) {
 			$error = 'Initialization failed: ' . $e->getMessage();
 			$results['errors'][] = $error;
@@ -1102,6 +1018,148 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $results;
 	}//end initialize()
+
+	/**
+	 * Loads the settings from file when they are out of date and records the outcome.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 */
+	private function initializeLoadSettings(array &$results): void {
+		// Load settings from file if needed (do this first).
+		$loadStart = microtime(true);
+		try {
+			if ($this->shouldLoadSettings() === true) {
+				$this->logger->info('SettingsService: Loading settings from file');
+				$loadResult = $this->loadSettings();
+				$results['settingsLoaded'] = true;
+				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
+				$this->logger->info(
+					'SettingsService: Settings loaded successfully',
+					[
+						'imported' => $results['configurationImported'],
+					]
+				);
+			} else {
+				$results['settingsLoaded'] = true;
+				// Already up to date.
+				$this->logger->info('SettingsService: Settings already up to date');
+			}
+		} catch (\Exception $e) {
+			$error = 'Settings loading failed: ' . $e->getMessage();
+			$results['errors'][] = $error;
+			$this->logger->error(
+				'SettingsService: ' . $error,
+				[
+					'exception' => $e,
+				]
+			);
+		}//end try
+
+		$results['timing']['settings_load'] = round((microtime(true) - $loadStart) * 1000, 2) . 'ms';
+	}//end initializeLoadSettings()
+
+	/**
+	 * Auto-configures the app after import when it is not fully configured, and records the outcome.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 */
+	private function initializeAutoConfigure(array &$results): void {
+		// Try auto-configuration after import if not already configured.
+		$autoConfigStart = microtime(true);
+		if ($this->isFullyConfigured() === false) {
+			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
+
+			try {
+				// First try the post-import auto-configuration (more specific).
+				$configuration = $this->autoConfigureAfterImport();
+				if (empty($configuration) === false) {
+					$this->updateSettings(data: $configuration);
+					$results['autoConfigAfterImport'] = true;
+					$results['autoConfigured'] = true;
+					$this->logger->info(
+						'SettingsService: Auto-configuration after import successful',
+						[
+							'configuration' => array_keys($configuration),
+						]
+					);
+				} else {
+					// Fallback to general auto-configuration.
+					$this->logger->info(
+						'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
+					);
+					$configuration = $this->autoConfigure();
+					if (empty($configuration) === false) {
+						$this->updateSettings(data: $configuration);
+						$results['autoConfigured'] = true;
+						$this->logger->info(
+							'SettingsService: General auto-configuration successful',
+							[
+								'configuration' => array_keys($configuration),
+							]
+						);
+					}
+				}//end if
+			} catch (\Exception $e) {
+				$error = 'Auto-configuration failed: ' . $e->getMessage();
+				$results['errors'][] = $error;
+				$this->logger->error(
+					'SettingsService: ' . $error,
+					[
+						'exception' => $e,
+					]
+				);
+			}//end try
+		} else {
+			$this->logger->info('SettingsService: App is already fully configured');
+		}//end if
+
+		$results['timing']['auto_config'] = round((microtime(true) - $autoConfigStart) * 1000, 2) . 'ms';
+	}//end initializeAutoConfigure()
+
+	/**
+	 * Records the final configuration status, a warning when it is incomplete, and the timing.
+	 *
+	 * @param array $results   The initialization results, updated in place.
+	 * @param float $startTime When initialization started.
+	 *
+	 * @return void
+	 */
+	private function initializeFinish(array &$results, float $startTime): void {
+		// Final configuration status check.
+		$results['fullyConfigured'] = $this->isFullyConfigured();
+
+		if ($results['fullyConfigured'] === false) {
+			$warning = 'App is not fully configured after initialization. Manual configuration may be required.';
+			$results['warnings'][] = $warning;
+			$this->logger->warning(
+				'SettingsService: ' . $warning,
+				[
+					'configStatus' => $this->getConfigurationStatus(),
+				]
+			);
+		}
+
+		$results['timing']['total'] = round((microtime(true) - $startTime) * 1000, 2) . 'ms';
+
+		$this->logger->info(
+			'SettingsService: Initialization completed',
+			[
+				'results' => [
+					'openRegister' => $results['openRegister'],
+					'autoConfigured' => $results['autoConfigured'],
+					'fullyConfigured' => $results['fullyConfigured'],
+					'settingsLoaded' => $results['settingsLoaded'],
+					'errors' => count($results['errors']),
+					'warnings' => count($results['warnings']),
+				],
+				'timing' => $results['timing'],
+			]
+		);
+	}//end initializeFinish()
 
 	/**
 	 * The register configuration with every ADR-037 fragment merged in, and the fragments' signature.
@@ -1976,18 +2034,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->logger->info('Stackiq: Using provided email settings');
 			}
 
-			// Log the email configuration (without sensitive data).
-			$this->logger->info(
-				'Stackiq: Email configuration',
-				[
-					'enabled' => $emailSettings['enabled'] ?? false,
-					'transport_type' => $emailSettings['transportType'] ?? 'unknown',
-					'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
-					'sender_name' => $emailSettings['senderName'] ?? 'not set',
-					'has_mailjet_api_key' => empty($emailSettings['mailjetApiKey']) === false,
-					'has_mailjet_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
-				]
-			);
+			$this->logTestEmailConfiguration(emailSettings: $emailSettings);
 
 			// Check if email is enabled.
 			if (($emailSettings['enabled'] ?? false) === false) {
@@ -2032,20 +2079,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			$email = (new Email())
-				->from(new Address($senderEmail, $senderName))
-				->to($recipient)
-				->subject('Software Catalogus - Test Email')
-				->html(
-					'
-                    <h1>Test Email - Software Catalogus</h1>
-                    <p>Dit is een test email van de Software Catalogus.</p>
-                    <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
-                    <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
-                    <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
-                    <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
-                '
-				);
+			$email = $this->buildTestEmail(
+				senderEmail: $senderEmail,
+				senderName: $senderName,
+				recipient: $recipient,
+				transportType: $transportType
+			);
 
 			$this->logger->info('Stackiq: Email message created, attempting to send');
 
@@ -2082,6 +2121,54 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end sendTestEmail()
+
+	/**
+	 * Logs the email configuration of a test email, without the secrets.
+	 *
+	 * @param array $emailSettings The email settings in use.
+	 *
+	 * @return void
+	 */
+	private function logTestEmailConfiguration(array $emailSettings): void {
+		$this->logger->info(
+			'Stackiq: Email configuration',
+			[
+				'enabled' => $emailSettings['enabled'] ?? false,
+				'transport_type' => $emailSettings['transportType'] ?? 'unknown',
+				'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
+				'sender_name' => $emailSettings['senderName'] ?? 'not set',
+				'has_mailjet_api_key' => empty($emailSettings['mailjetApiKey']) === false,
+				'has_mailjet_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
+			]
+		);
+	}//end logTestEmailConfiguration()
+
+	/**
+	 * The test email message.
+	 *
+	 * @param string $senderEmail   The sender address.
+	 * @param string $senderName    The sender name.
+	 * @param string $recipient     The recipient address.
+	 * @param string $transportType The transport, shown in the message.
+	 *
+	 * @return Email The message.
+	 */
+	private function buildTestEmail(string $senderEmail, string $senderName, string $recipient, string $transportType): Email {
+		return (new Email())
+			->from(new Address($senderEmail, $senderName))
+			->to($recipient)
+			->subject('Software Catalogus - Test Email')
+			->html(
+				'
+                    <h1>Test Email - Software Catalogus</h1>
+                    <p>Dit is een test email van de Software Catalogus.</p>
+                    <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
+                    <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
+                    <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
+                    <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
+                '
+			);
+	}//end buildTestEmail()
 
 	/**
 	 * Test email connection without sending an actual email
@@ -2767,22 +2854,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				];
 			}
 
-			// If force import is requested or auto-config not completed, reset auto-configuration flag.
-			if ($forceImport === true || $versionInfo['autoConfigCompleted'] === false) {
-				$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
-				if ($forceImport === true) {
-					$reasonValue = 'force_import_requested';
-				} else {
-					$reasonValue = 'auto_config_not_completed';
-				}
-
-				$this->logger->info(
-					'SettingsService: Reset auto-configuration flag',
-					[
-						'reason' => $reasonValue,
-					]
-				);
-			}
+			$this->resetAutoConfigFlag(forceImport: $forceImport, versionInfo: $versionInfo);
 
 			// Perform the import.
 			$this->logger->info('SettingsService: Starting settings import');
@@ -2794,33 +2866,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// Auto-configure after successful import.
-			$autoConfigResult = null;
-			try {
-				$this->logger->info('SettingsService: Starting auto-configuration after import');
-				$autoConfigResult = $this->autoConfigureAfterImport();
-				if (empty($autoConfigResult) === false) {
-					$this->logger->info('SettingsService: Updating settings with auto-configuration result');
-					$this->updateSettings(data: $autoConfigResult);
-					$this->logger->info(
-						'SettingsService: Auto-configuration completed after import',
-						[
-							'configuration' => array_keys($autoConfigResult),
-						]
-					);
-				} else {
-					$this->logger->info('SettingsService: Auto-configuration yielded no results');
-				}
-			} catch (\Exception $e) {
-				$this->logger->warning(
-					'SettingsService: Auto-configuration failed after import',
-					[
-						'exception_message' => $e->getMessage(),
-						'exception' => $e,
-					]
-				);
-				// Don't fail the entire import if auto-configuration fails.
-			}//end try
+			$autoConfigResult = $this->autoConfigureAfterManualImport();
 
 			// Wait a moment for any async operations to complete.
 			usleep(100000);
@@ -2863,6 +2909,69 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end manualImport()
+
+	/**
+	 * Resets the auto-configuration flag when the import is forced or auto-configuration never completed.
+	 *
+	 * @param bool  $forceImport Whether the import is forced.
+	 * @param array $versionInfo The version info read before the import.
+	 *
+	 * @return void
+	 */
+	private function resetAutoConfigFlag(bool $forceImport, array $versionInfo): void {
+		// If force import is requested or auto-config not completed, reset auto-configuration flag.
+		if ($forceImport === true || $versionInfo['autoConfigCompleted'] === false) {
+			$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
+			if ($forceImport === true) {
+				$reasonValue = 'force_import_requested';
+			} else {
+				$reasonValue = 'auto_config_not_completed';
+			}
+
+			$this->logger->info(
+				'SettingsService: Reset auto-configuration flag',
+				[
+					'reason' => $reasonValue,
+				]
+			);
+		}
+	}//end resetAutoConfigFlag()
+
+	/**
+	 * Auto-configures after a manual import; a failure is logged and never fails the import.
+	 *
+	 * @return array|null The configuration that was stored, or null when there was none.
+	 */
+	private function autoConfigureAfterManualImport(): ?array {
+		$autoConfigResult = null;
+		try {
+			$this->logger->info('SettingsService: Starting auto-configuration after import');
+			$autoConfigResult = $this->autoConfigureAfterImport();
+			if (empty($autoConfigResult) === false) {
+				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
+				$this->updateSettings(data: $autoConfigResult);
+				$this->logger->info(
+					'SettingsService: Auto-configuration completed after import',
+					[
+						'configuration' => array_keys($autoConfigResult),
+					]
+				);
+			} else {
+				$this->logger->info('SettingsService: Auto-configuration yielded no results');
+			}
+		} catch (\Exception $e) {
+			$this->logger->warning(
+				'SettingsService: Auto-configuration failed after import',
+				[
+					'exception_message' => $e->getMessage(),
+					'exception' => $e,
+				]
+			);
+			// Don't fail the entire import if auto-configuration fails.
+		}//end try
+
+		return $autoConfigResult;
+	}//end autoConfigureAfterManualImport()
 
 	/**
 	 * Perform consolidated auto-configuration with clean separation of concerns
@@ -4309,102 +4418,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// 3. BULK FETCH: Get existing organisaties in one query.
-			$existingOrganisaties = $objectService->searchObjectsPaginated(
-				query: [
-					'@self' => [
-						'register' => $voorzieningenConfig['register'],
-						'schema' => $voorzieningenConfig['organisatie_schema'],
-					],
-					'_limit' => 10000,
-					// Get all existing.
-				],
-				_rbac: false,
-				_multitenancy: false
+			$existingUuids = $this->existingOrganisationUuids(
+				objectService: $objectService,
+				voorzieningenConfig: $voorzieningenConfig,
+				totalOrganisations: count($allOrganisations)
 			);
 
-			$this->logger->info(
-				'Retrieved existing organisaties from voorzieningen register',
-				[
-					'existing_count' => count($existingOrganisaties['results'] ?? []),
-				]
-			);
-
-			// 4. MEMORY-EFFICIENT: Build lookup set for existing UUIDs.
-			// Now we can compare by UUID since we force UUIDs to match OpenRegister organisation UUIDs.
-			$existingUuids = array_flip(
-				array_map(
-					function ($org) {
-						if ($org instanceof \OCA\OpenRegister\Db\ObjectEntity) {
-							return $org->getUuid() ?? '';
-						}
-
-						return $org['@self']['id'] ?? '';
-					},
-					$existingOrganisaties['results'] ?? []
-				)
-			);
-
-			$this->logger->debug(
-				'Deduplication analysis',
-				[
-					'existing_uuids_count' => count($existingUuids),
-					'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-					'total_openregister_orgs' => count($allOrganisations),
-				]
-			);
-
-			// 5. BATCH PREPARATION: Filter and prepare objects for bulk creation.
-			$organisationsToCreate = [];
-			$skippedCount = 0;
-			foreach ($allOrganisations as $organisation) {
-				$orgUuid = $organisation->getUuid();
-
-				// DEBUG: Log first few comparisons.
-				if (count($organisationsToCreate) < 3) {
-					$this->logger->debug(
-						'UUID comparison debug',
-						[
-							'openregister_uuid' => $orgUuid,
-							'exists_in_voorzieningen' => isset($existingUuids[$orgUuid]) === true,
-							'organisation_name' => $organisation->getName(),
-						]
-					);
-				}
-
-				// Skip if already exists (compare by UUID now that we force UUIDs).
-				if (isset($existingUuids[$orgUuid]) === true) {
-					$skippedCount++;
-					continue;
-				}
-
-				// Prepare organisatie data with forced UUID.
-				$statusValue = 'Inactief';
-				if ($organisation->getActive() === true) {
-					$statusValue = 'Active';
-				}
-
-				$organisationsToCreate[] = [
-					'id' => $orgUuid,
-					// Force the UUID to match OpenRegister organisation UUID.
-					'@self' => [
-						'id' => $orgUuid,
-						// Also set in @self section for consistency.
-						'uuid' => $orgUuid,
-					],
-					'name' => $organisation->getName(),
-					'description' => $organisation->getDescription() ?? '',
-					'type' => $this->determineOrganisationType(organisation: $organisation),
-					'status' => $statusValue,
-					'website' => '',
-					'e-mailadres' => null,
-					'telefoonnummer' => null,
-					'oin' => '',
-					'cbs' => '',
-					'participants' => [],
-					'contactpersonen' => [],
-				];
-			}//end foreach
+			$prepared = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
+			$organisationsToCreate = $prepared['create'];
+			$skippedCount = $prepared['skipped'];
 
 			$results = [
 				'total_organisations' => count($allOrganisations),
@@ -4437,100 +4459,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				return ['success' => true, 'results' => $results];
 			}
 
-			// 6. ULTRA-FAST BULK PROCESSING: Process in optimized batches.
-			$objectService->setRegister($voorzieningenConfig['register']);
-			$objectService->setSchema($voorzieningenConfig['organisatie_schema']);
+			$results = $this->saveOrganisationBatches(
+				objectService: $objectService,
+				voorzieningenConfig: $voorzieningenConfig,
+				organisations: $organisationsToCreate,
+				batchSize: $batchSize,
+				results: $results
+			);
 
-			$batches = array_chunk($organisationsToCreate, $batchSize);
-
-			foreach ($batches as $batchIndex => $batch) {
-				$batchStartTime = microtime(true);
-
-				try {
-					$this->logger->debug(
-						'Processing batch',
-						[
-							'batch' => $batchIndex + 1,
-							'total_batches' => count($batches),
-							'objects_in_batch' => count($batch),
-						]
-					);
-
-					// BULK OPERATION: Create entire batch in single operation.
-					$bulkResult = $objectService->saveObjects(
-						objects: $batch,
-						options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
-								register: $voorzieningenConfig['register'],
-								schema: $voorzieningenConfig['organisatie_schema']
-							)),
-						_rbac: false,
-						_multitenancy: false
-					);
-
-					$batchTime = microtime(true) - $batchStartTime;
-					$objectsPerSecond = count($batch) / $batchTime;
-
-					$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
-					$results['failed_count'] += $bulkResult['statistics']['errors'] ?? 0;
-					$results['batches_processed']++;
-
-					$results['performance'][] = [
-						'batch' => $batchIndex + 1,
-						'objects' => count($batch),
-						'time_seconds' => round($batchTime, 3),
-						'objects_per_second' => round($objectsPerSecond, 0),
-					];
-
-					$this->logger->info(
-						'Bulk organisation sync batch completed',
-						[
-							'batch' => $batchIndex + 1,
-							'total_batches' => count($batches),
-							'objects_in_batch' => count($batch),
-							'objects_per_second' => round($objectsPerSecond, 0),
-						]
-					);
-				} catch (\Exception $e) {
-					$results['failed_count'] += count($batch);
-					$this->logger->error(
-						'Bulk organisation sync batch failed',
-						[
-							'batch' => $batchIndex + 1,
-							'error' => $e->getMessage(),
-							'objects_in_batch' => count($batch),
-						]
-					);
-				}//end try
-			}//end foreach
-
-			$totalTime = microtime(true) - $startTime;
-			$overallPerformance = 0;
-			if ($results['created_count'] > 0) {
-				$overallPerformance = (int)round($results['created_count'] / max($totalTime, 0.001));
-			}
-
-			$estimatedImprovementValue = 'baseline';
-			if ($overallPerformance > 10) {
-				$estimatedImprovementValue = 'high';
-			}
-
-			$createdCount = $results['created_count'];
-			$existingCount = $results['existing_count'];
-			$failedCount = $results['failed_count'];
-			$syncMessage = "Sync completed: {$createdCount} created, {$existingCount} existing, {$failedCount} failed";
-
-			return [
-				'success' => true,
-				'message' => $syncMessage,
-				'results' => array_merge(
-					$results,
-					[
-						'total_time_seconds' => round($totalTime, 3),
-						'overall_objects_per_second' => round($overallPerformance, 0),
-						'estimated_improvement' => $estimatedImprovementValue,
-					]
-				),
-			];
+			return $this->syncCompletedResponse(results: $results, startTime: $startTime);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Organisation sync failed',
@@ -4546,6 +4483,256 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end syncOrganisationsToVoorzieningenOptimized()
+
+	/**
+	 * The UUIDs of the organisaties already in the voorzieningen register, as a lookup set.
+	 *
+	 * @param object $objectService       The OpenRegister object service.
+	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
+	 * @param int    $totalOrganisations  The number of OpenRegister organisations, for the log.
+	 *
+	 * @return array<string, int> The UUIDs as keys.
+	 */
+	private function existingOrganisationUuids(
+		object $objectService,
+		array $voorzieningenConfig,
+		int $totalOrganisations
+	): array {
+		// 3. BULK FETCH: Get existing organisaties in one query.
+		$existingOrganisaties = $objectService->searchObjectsPaginated(
+			query: [
+				'@self' => [
+					'register' => $voorzieningenConfig['register'],
+					'schema' => $voorzieningenConfig['organisatie_schema'],
+				],
+				'_limit' => 10000,
+				// Get all existing.
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$this->logger->info(
+			'Retrieved existing organisaties from voorzieningen register',
+			[
+				'existing_count' => count($existingOrganisaties['results'] ?? []),
+			]
+		);
+
+		// 4. MEMORY-EFFICIENT: Build lookup set for existing UUIDs.
+		// Now we can compare by UUID since we force UUIDs to match OpenRegister organisation UUIDs.
+		$existingUuids = array_flip(
+			array_map(
+				function ($org) {
+					if ($org instanceof \OCA\OpenRegister\Db\ObjectEntity) {
+						return $org->getUuid() ?? '';
+					}
+
+					return $org['@self']['id'] ?? '';
+				},
+				$existingOrganisaties['results'] ?? []
+			)
+		);
+
+		$this->logger->debug(
+			'Deduplication analysis',
+			[
+				'existing_uuids_count' => count($existingUuids),
+				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
+				'total_openregister_orgs' => $totalOrganisations,
+			]
+		);
+
+		return $existingUuids;
+	}//end existingOrganisationUuids()
+
+	/**
+	 * The organisation objects still to create, and how many were skipped because they already exist.
+	 *
+	 * @param array $allOrganisations The OpenRegister organisations.
+	 * @param array $existingUuids    The UUIDs already in the voorzieningen register, as keys.
+	 *
+	 * @return array{create: array, skipped: int} The objects to create and the skipped count.
+	 */
+	private function organisationsToCreate(array $allOrganisations, array $existingUuids): array {
+		$organisationsToCreate = [];
+		$skippedCount = 0;
+		foreach ($allOrganisations as $organisation) {
+			$orgUuid = $organisation->getUuid();
+
+			// DEBUG: Log first few comparisons.
+			if (count($organisationsToCreate) < 3) {
+				$this->logger->debug(
+					'UUID comparison debug',
+					[
+						'openregister_uuid' => $orgUuid,
+						'exists_in_voorzieningen' => isset($existingUuids[$orgUuid]) === true,
+						'organisation_name' => $organisation->getName(),
+					]
+				);
+			}
+
+			// Skip if already exists (compare by UUID now that we force UUIDs).
+			if (isset($existingUuids[$orgUuid]) === true) {
+				$skippedCount++;
+				continue;
+			}
+
+			// Prepare organisatie data with forced UUID.
+			$statusValue = 'Inactief';
+			if ($organisation->getActive() === true) {
+				$statusValue = 'Active';
+			}
+
+			$organisationsToCreate[] = [
+				'id' => $orgUuid,
+				// Force the UUID to match OpenRegister organisation UUID.
+				'@self' => [
+					'id' => $orgUuid,
+					// Also set in @self section for consistency.
+					'uuid' => $orgUuid,
+				],
+				'name' => $organisation->getName(),
+				'description' => $organisation->getDescription() ?? '',
+				'type' => $this->determineOrganisationType(organisation: $organisation),
+				'status' => $statusValue,
+				'website' => '',
+				'e-mailadres' => null,
+				'telefoonnummer' => null,
+				'oin' => '',
+				'cbs' => '',
+				'participants' => [],
+				'contactpersonen' => [],
+			];
+		}//end foreach
+
+		return ['create' => $organisationsToCreate, 'skipped' => $skippedCount];
+	}//end organisationsToCreate()
+
+	/**
+	 * Saves the organisation objects in batches and adds the counts and the timing per batch to the results.
+	 *
+	 * @param object $objectService       The OpenRegister object service.
+	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
+	 * @param array  $organisations       The objects to create.
+	 * @param int    $batchSize           The objects per batch.
+	 * @param array  $results             The results so far.
+	 *
+	 * @return array The results with the batch figures added.
+	 */
+	private function saveOrganisationBatches(
+		object $objectService,
+		array $voorzieningenConfig,
+		array $organisations,
+		int $batchSize,
+		array $results
+	): array {
+		$objectService->setRegister($voorzieningenConfig['register']);
+		$objectService->setSchema($voorzieningenConfig['organisatie_schema']);
+
+		$batches = array_chunk($organisations, $batchSize);
+
+		foreach ($batches as $batchIndex => $batch) {
+			$batchStartTime = microtime(true);
+
+			try {
+				$this->logger->debug(
+					'Processing batch',
+					[
+						'batch' => $batchIndex + 1,
+						'total_batches' => count($batches),
+						'objects_in_batch' => count($batch),
+					]
+				);
+
+				// BULK OPERATION: Create entire batch in single operation.
+				$bulkResult = $objectService->saveObjects(
+					objects: $batch,
+					options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
+							register: $voorzieningenConfig['register'],
+							schema: $voorzieningenConfig['organisatie_schema']
+						)),
+					_rbac: false,
+					_multitenancy: false
+				);
+
+				$batchTime = microtime(true) - $batchStartTime;
+				$objectsPerSecond = count($batch) / $batchTime;
+
+				$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
+				$results['failed_count'] += $bulkResult['statistics']['errors'] ?? 0;
+				$results['batches_processed']++;
+
+				$results['performance'][] = [
+					'batch' => $batchIndex + 1,
+					'objects' => count($batch),
+					'time_seconds' => round($batchTime, 3),
+					'objects_per_second' => round($objectsPerSecond, 0),
+				];
+
+				$this->logger->info(
+					'Bulk organisation sync batch completed',
+					[
+						'batch' => $batchIndex + 1,
+						'total_batches' => count($batches),
+						'objects_in_batch' => count($batch),
+						'objects_per_second' => round($objectsPerSecond, 0),
+					]
+				);
+			} catch (\Exception $e) {
+				$results['failed_count'] += count($batch);
+				$this->logger->error(
+					'Bulk organisation sync batch failed',
+					[
+						'batch' => $batchIndex + 1,
+						'error' => $e->getMessage(),
+						'objects_in_batch' => count($batch),
+					]
+				);
+			}//end try
+		}//end foreach
+
+		return $results;
+	}//end saveOrganisationBatches()
+
+	/**
+	 * The response of a finished organisation sync: the message, the totals and the speed.
+	 *
+	 * @param array $results   The results with the batch figures.
+	 * @param float $startTime When the sync started.
+	 *
+	 * @return array The response.
+	 */
+	private function syncCompletedResponse(array $results, float $startTime): array {
+		$totalTime = microtime(true) - $startTime;
+		$overallPerformance = 0;
+		if ($results['created_count'] > 0) {
+			$overallPerformance = (int)round($results['created_count'] / max($totalTime, 0.001));
+		}
+
+		$estimatedImprovementValue = 'baseline';
+		if ($overallPerformance > 10) {
+			$estimatedImprovementValue = 'high';
+		}
+
+		$createdCount = $results['created_count'];
+		$existingCount = $results['existing_count'];
+		$failedCount = $results['failed_count'];
+		$syncMessage = "Sync completed: {$createdCount} created, {$existingCount} existing, {$failedCount} failed";
+
+		return [
+			'success' => true,
+			'message' => $syncMessage,
+			'results' => array_merge(
+				$results,
+				[
+					'total_time_seconds' => round($totalTime, 3),
+					'overall_objects_per_second' => round($overallPerformance, 0),
+					'estimated_improvement' => $estimatedImprovementValue,
+				]
+			),
+		];
+	}//end syncCompletedResponse()
 
 	/**
 	 * Determine organisation type based on organisation properties

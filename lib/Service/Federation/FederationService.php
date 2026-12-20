@@ -497,24 +497,7 @@ class FederationService implements FederationServiceInterface {
 		];
 		$plan = $this->merger->plan(peer: $peer, peerEntries: $fetch['entries'], localMirrors: $localMirrors);
 
-		$created = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['create'],
-			uuidKey: null
-		);
-		$updated = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['update'],
-			uuidKey: 'id'
-		);
-		$withdrawn = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['withdraw'],
-			uuidKey: 'id'
-		);
+		$applied = $this->applyPlan(objectService: $objectService, target: $target, plan: $plan);
 
 		// Successful pull clears the failure streak and un-stales surviving mirrors.
 		$this->config->setPeerFailures($peerUrl, 0);
@@ -524,12 +507,29 @@ class FederationService implements FederationServiceInterface {
 		return [
 			'ok' => true,
 			'reason' => 'pulled',
-			'created' => $created,
-			'updated' => $updated,
-			'withdrawn' => $withdrawn,
+			'created' => $applied['created'],
+			'updated' => $applied['updated'],
+			'withdrawn' => $applied['withdrawn'],
 			'stale' => false,
 		];
 	}//end pullPeer()
+
+	/**
+	 * Applies the creates, updates and withdrawals of a merge plan and counts each.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array  $target        The mirror register and schema.
+	 * @param array  $plan          The merge plan: create, update and withdraw lists.
+	 *
+	 * @return array{created: int, updated: int, withdrawn: int} The counts.
+	 */
+	private function applyPlan(object $objectService, array $target, array $plan): array {
+		return [
+			'created' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['create'], uuidKey: null),
+			'updated' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['update'], uuidKey: 'id'),
+			'withdrawn' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['withdraw'], uuidKey: 'id'),
+		];
+	}//end applyPlan()
 
 	/**
 	 * Fetch a peer's published catalog entries from its own public listing.
