@@ -76,7 +76,7 @@ class EnvironmentProbeImportTest extends TestCase {
 
 		$created = array_column($this->saves, 'object');
 		$this->assertSame(
-			['source' => 'probe', 'status' => 'planned', 'name' => 'Zuiddrecht', 'host' => 'zuiddrecht.commonground.nu', 'kind' => 'instance', 'probe' => ['url' => 'https://zuiddrecht.commonground.nu/status.php', 'intervalSeconds' => 60, 'paused' => false]],
+			['source' => 'probe', 'status' => 'active', 'name' => 'Zuiddrecht', 'host' => 'zuiddrecht.commonground.nu', 'kind' => 'instance', 'probe' => ['url' => 'https://zuiddrecht.commonground.nu/status.php', 'intervalSeconds' => 60, 'paused' => false]],
 			$created[0]
 		);
 		$this->assertSame('website', $created[1]['kind']);
@@ -97,6 +97,21 @@ class EnvironmentProbeImportTest extends TestCase {
 		$this->assertSame('active', $this->saves[0]['object']['status']);
 		$this->assertSame(120, $this->saves[0]['object']['probe']['intervalSeconds']);
 	}//end testAChangedIntervalUpdatesTheFoundEnvironmentAndKeepsItsFields()
+
+	public function testARunningProbeIsActiveAndAPausedOneIsPlanned(): void {
+		$this->importer()->import(monitors: $this->list());
+		$created = array_column($this->saves, 'object');
+		$this->assertSame('active', $created[0]['status'], 'not paused');
+		$this->assertSame('active', $created[1]['status'], 'not paused');
+		$this->assertSame('planned', $created[2]['status'], 'paused');
+	}//end testARunningProbeIsActiveAndAPausedOneIsPlanned()
+
+	public function testAnUpdateKeepsTheStatusAPersonSet(): void {
+		$this->store = ['env-a' => ['name' => 'Zuiddrecht', 'host' => 'zuiddrecht.commonground.nu', 'kind' => 'instance', 'status' => 'planned']];
+		$this->importer()->import(monitors: [['name' => 'Zuiddrecht', 'url' => 'https://zuiddrecht.commonground.nu/status.php', 'interval' => 60, 'paused' => false]]);
+		$this->assertSame('env-a', $this->saves[0]['uuid']);
+		$this->assertSame('planned', $this->saves[0]['object']['status']);
+	}//end testAnUpdateKeepsTheStatusAPersonSet()
 
 	public function testAPreviewSavesNothing(): void {
 		$report = $this->importer()->preview(monitors: $this->list());

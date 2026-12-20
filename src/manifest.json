@@ -547,6 +547,7 @@
 			"actionsComponent": "PublicationAction",
 			"title": "Application",
 			"config": {
+				"permissions": true,
 				"headerActions": [
 					{
 						"id": "move-to-organisation",
