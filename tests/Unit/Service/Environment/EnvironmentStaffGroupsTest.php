@@ -91,4 +91,60 @@ class EnvironmentStaffGroupsTest extends TestCase {
 		);
 		$this->assertSame(7, $writes[0][1]);
 	}//end testSavingRewritesEveryEnvironmentSchemaAndKeepsOtherActions()
+
+	/**
+	 * Staff are administrators and members of a configured group; an empty uid never is, whatever the group manager says.
+	 *
+	 * @return void
+	 */
+	public function testStaffAreAdministratorsAndConfiguredGroupMembers(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('["beheer","support"]');
+
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('groupExists')->willReturn(true);
+		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => in_array($uid, ['root', ''], true));
+		$groups->method('isInGroup')->willReturnCallback(
+			static fn (string $uid, string $group): bool => [$uid, $group] === ['noor', 'support']
+		);
+
+		$staff = new EnvironmentStaffGroups(
+			appConfig: $config,
+			groupManager: $groups,
+			db: $this->createMock(IDBConnection::class),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertTrue($staff->isStaff(uid: 'root'));
+		$this->assertTrue($staff->isStaff(uid: 'noor'));
+		$this->assertFalse($staff->isStaff(uid: 'jan'));
+		$this->assertFalse($staff->isStaff(uid: ''));
+	}//end testStaffAreAdministratorsAndConfiguredGroupMembers()
+
+	/**
+	 * A schema without a readable authorization gets the staff rule on its own.
+	 *
+	 * @return void
+	 */
+	public function testSavingOverAnUnreadableAuthorizationWritesOnlyTheStaffRule(): void {
+		$config = $this->createMock(IAppConfig::class);
+
+		$result = $this->createMock(IResult::class);
+		$result->method('fetchAll')->willReturn([['id' => 3, 'authorization' => null]]);
+
+		$writes = [];
+		$db     = $this->createMock(IDBConnection::class);
+		$db->method('executeQuery')->willReturn($result);
+		$db->method('executeStatement')->willReturnCallback(static function (string $sql, array $params) use (&$writes): int {
+			$writes[] = $params;
+			return 1;
+		});
+
+		$this->service(config: $config, db: $db)->save(groups: []);
+
+		$this->assertSame(
+			['read' => ['admin'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
+			json_decode($writes[0][0], true)
+		);
+	}//end testSavingOverAnUnreadableAuthorizationWritesOnlyTheStaffRule()
 }//end class

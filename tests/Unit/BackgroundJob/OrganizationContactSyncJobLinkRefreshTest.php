@@ -65,13 +65,13 @@ use OCA\Stackiq\Service\Settings\VoorzieningenRegisterLookup;
  * Tests for the contactsUid link refresh of OrganizationContactSyncJob.
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
+#[CoversClass(OrganizationContactSyncRun::class)]
 #[UsesClass(SettingsService::class)]
 #[UsesClass(CatalogueLocator::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(VoorzieningenConfigNormalizer::class)]
 #[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 #[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
-#[UsesClass(OrganizationContactSyncRun::class)]
 #[UsesClass(AmefConfigReader::class)]
 #[UsesClass(CatalogueConfigs::class)]
 #[UsesClass(CatalogueRegisterIds::class)]

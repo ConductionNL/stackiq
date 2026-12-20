@@ -48,8 +48,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
  * Entity rows in the contact link refresh.
  */
 #[CoversClass(OrganizationContactSyncJob::class)]
+#[CoversClass(OrganizationContactSyncRun::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
-#[UsesClass(OrganizationContactSyncRun::class)]
 final class OrganizationContactSyncJobEntityRowTest extends TestCase {
 
 	/**
