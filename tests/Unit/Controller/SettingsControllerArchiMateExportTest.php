@@ -257,6 +257,50 @@ final class SettingsControllerArchiMateExportTest extends TestCase {
 	}//end testOrgExportPassesTheOptions()
 
 	/**
+	 * The organisation export treats 1, yes, true and TRUE as truthy, and without
+	 * any query parameter behaves as modules only.
+	 *
+	 * @return void
+	 */
+	public function testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly(): void {
+		$seen = [];
+		$this->archiMate->method('exportOrgArchiMate')->willReturnCallback(
+			function (string $uuid, array $options) use (&$seen) {
+				$seen[] = $options;
+				return ['success' => true, 'xml' => '<model/>'];
+			}
+		);
+		$controller = $this->controller();
+
+		$this->params = [];
+		$controller->exportOrgArchiMate('org-1');
+		$this->params = ['modules' => '1', 'deelnames' => 'yes', 'usage' => 'TRUE', 'connections' => 'true'];
+		$controller->exportOrgArchiMate('org-1');
+		$this->params = ['modules' => 'no', 'deelnames' => '0', 'usage' => 'FALSE', 'connections' => 'nonsense'];
+		$controller->exportOrgArchiMate('org-1');
+
+		$this->assertSame(['modules' => true, 'deelnames' => false, 'usage' => false, 'connections' => false], $seen[0]);
+		$this->assertSame(['modules' => true, 'deelnames' => true, 'usage' => true, 'connections' => true], $seen[1]);
+		$this->assertSame(['modules' => false, 'deelnames' => false, 'usage' => false, 'connections' => false], $seen[2]);
+
+	}//end testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly()
+
+	/**
+	 * An anonymous caller gets 401 on the organisation export and nothing is exported.
+	 *
+	 * @return void
+	 */
+	public function testOrgExportRefusesAnAnonymousCaller(): void {
+		$this->archiMate->expects($this->never())->method('exportOrgArchiMate');
+
+		$anonymous = $this->controller(uid: null)->exportOrgArchiMate('org-1');
+
+		$this->assertSame(401, $anonymous->getStatus());
+		$this->assertSame(['message' => 'Not authenticated'], $anonymous->getData());
+
+	}//end testOrgExportRefusesAnAnonymousCaller()
+
+	/**
 	 * A failed organisation export is 404 when the organisation is not found, else 500; an exception maps by its message.
 	 *
 	 * @return void
