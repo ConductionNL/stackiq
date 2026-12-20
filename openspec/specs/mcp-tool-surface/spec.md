@@ -53,7 +53,7 @@ declare `reach: external` regardless of its verb.
 - WHEN their `reach` is read
 - THEN it MUST be `external`
 - AND their `scope` MUST be `update`
-- @e2e exclude Fixture assertion; PHPUnit
+- @e2e exclude Fixture assertion; PHPUnit McpToolCatalogueTest::testTheCatalogueIsTheGrantMatrix (publishObject and depublishObject are update/external)
 
 ### Requirement: Read tools MUST be side-effect free and separated from write tools
 Curated read tools (`getMyContactProfile`, `listOffers`,
@@ -101,7 +101,7 @@ NOT be exposed as MCP tools.
 - AND `ContractApprovalService::submitForApproval()` MUST NOT be invoked
 - AND no `DecisionRequestedEvent` MUST be dispatched
 - @e2e exclude Mirrors the REST 403 cases of
-  `contract-approval-ownership-guard`; PHPUnit with mocked dispatcher
+  `contract-approval-ownership-guard`; PHPUnit McpContractToolsTest::testANonOwningCallerIsRefusedAndNothingIsRaised (forbidden, submitForApproval never called)
 
 #### Scenario: Review submission cannot bypass moderation
 - GIVEN any caller
@@ -150,8 +150,8 @@ MUST NOT be modified.
   schemas — in particular none of the retired Dutch slugs `moduleVersie`,
   `dienst`, `organisatie`, `contactpersoon`, `koppeling`, `gebruik`,
   `kwetsbaarheid`, `beoordeeling`)
-- @e2e exclude Config-merge assertion; PHPUnit on
-  `SettingsService::loadSettings()`
+- @e2e exclude Config-merge assertion; PHPUnit
+  McpFragmentTest::testTheMergeAddsNoSchema (register merged with and without the fragment holds the same schema keys)
 
 ### Requirement: Derived write verbs MUST exist on vulnerability and nowhere else
 The fragment SHALL additionally declare `create` and `update` (with
