@@ -39,6 +39,7 @@ An authenticated user whose group membership includes `gebruik-beheerder` but no
 - THEN the read MUST be refused and no gebruik data of B MUST be returned
 
 #### Scenario: ambtenaar retains the unrestricted read
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisationReportAccessTest.php::testMayRead (phpunit) — which organisations a report may be read for is the shared access check behind the report endpoints, not a screen; the cases give an ambtenaar, with and without gebruik-beheerder and with another active organisation, read access to zuiddrecht; mutation-checked (dropping the ambtenaar branch fails them) -->
 - GIVEN a user in the `ambtenaar` group (with or without `gebruik-beheerder`)
 - WHEN the user asks for any organisation's report
 - THEN the read MUST NOT be organisation-restricted
