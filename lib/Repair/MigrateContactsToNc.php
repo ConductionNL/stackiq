@@ -269,16 +269,7 @@ class MigrateContactsToNc implements IRepairStep {
 		}
 
 		try {
-			// Repair steps run user-less; without elevation OpenRegister RBAC
-			// denies the read as 'Anonymous'. The guard keeps compatibility
-			// with released OR versions that do not ship runAsSystem() yet.
-			$readObjects = function () use ($objectService, $registerId, $schemaId) {
-				return $objectService->setRegister($registerId)
-					->setSchema($schemaId)
-					->findAll(config: [], _rbac: false, _multitenancy: false);
-			};
-
-			$objects = $this->runElevated(objectService: $objectService, work: $readObjects);
+			$objects = $this->readAllElevated(objectService: $objectService, registerId: $registerId, schemaId: $schemaId);
 		} catch (\Throwable $e) {
 			$output->warning(sprintf('Could not read "%s" objects: %s', $objectType, $e->getMessage()));
 			$this->logger->error(
@@ -301,6 +292,30 @@ class MigrateContactsToNc implements IRepairStep {
 
 		return $stats;
 	}//end migrateType()
+
+	/**
+	 * Every object of one register and schema, read elevated: repair steps
+	 * run user-less, and without elevation OpenRegister RBAC denies the read
+	 * as 'Anonymous'. The guard in runElevated() keeps compatibility with
+	 * released OR versions that do not ship runAsSystem() yet.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param int    $registerId    The register id.
+	 * @param mixed  $schemaId      The schema id.
+	 *
+	 * @return mixed The objects.
+	 *
+	 * @spec exclude system-context adoption
+	 */
+	private function readAllElevated(object $objectService, int $registerId, mixed $schemaId): mixed {
+		$readObjects = function () use ($objectService, $registerId, $schemaId) {
+			return $objectService->setRegister($registerId)
+				->setSchema($schemaId)
+				->findAll(config: [], _rbac: false, _multitenancy: false);
+		};
+
+		return $this->runElevated(objectService: $objectService, work: $readObjects);
+	}//end readAllElevated()
 
 	/**
 	 * Migrate a single object: resolve/create its NC Contact and persist the
