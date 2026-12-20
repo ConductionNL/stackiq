@@ -95,15 +95,30 @@ final class ShellState {
 		}
 
 		if ($this->config !== null && $user !== null) {
-			$state['walkthrough_preferences'] = [
-				'seen'     => $this->preference(user: $user, key: self::WALKTHROUGH_KEY),
-				'progress' => $this->preference(user: $user, key: self::WALKTHROUGH_KEY.'-progress'),
-			];
-			$state['user_preferences']        = $this->userPreferences(user: $user);
+			$state += $this->preferenceState(user: $user);
 		}
 
 		return $state;
 	}//end forUser()
+
+	/**
+	 * The preferences the page carries for a signed-in user: the walkthrough's two and every stored one.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return array<string, mixed> `walkthrough_preferences` and `user_preferences`.
+	 *
+	 * @spec openspec/specs/fe-shell-navigation/spec.md#requirement-the-page-carries-the-reader-s-stored-preferences
+	 */
+	private function preferenceState(IUser $user): array {
+		return [
+			'walkthrough_preferences' => [
+				'seen'     => $this->preference(user: $user, key: self::WALKTHROUGH_KEY),
+				'progress' => $this->preference(user: $user, key: self::WALKTHROUGH_KEY.'-progress'),
+			],
+			'user_preferences'        => $this->userPreferences(user: $user),
+		];
+	}//end preferenceState()
 
 	/**
 	 * The shared organisation's register and schema ids, or null while organisations are local.
