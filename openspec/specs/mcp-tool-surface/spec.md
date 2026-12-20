@@ -44,8 +44,8 @@ declare `reach: external` regardless of its verb.
 - WHEN every entry is inspected
 - THEN each MUST carry a `scope` and a `reach` from the closed vocabularies
 - AND no read tool MUST carry `readOnlyHint: false`
-- @e2e exclude Descriptor-shape fixture assertion; PHPUnit over the
-  descriptor constant
+- @e2e exclude Descriptor-shape fixture assertion; PHPUnit
+  McpToolCatalogueTest::testEveryDescriptorIsComplete over the descriptor constant
 
 #### Scenario: Publication tools are classified as external reach
 - GIVEN the descriptors for `stackiq.publishObject` and
@@ -71,7 +71,7 @@ persist anything. `previewOrganisationMerge` MUST delegate to
 - THEN the response MUST contain the dry-run impact summary
 - AND no object write MUST occur (asserted via a mocked
   `MergeOrganisatieService` expecting `dryRun()` once and `execute()` never)
-- @e2e exclude MCP JSON-RPC path; PHPUnit on the handler
+- @e2e exclude MCP JSON-RPC path; PHPUnit McpCuratedToolsTest::testTheMergePreviewNeverMerges (dryRun once, execute never)
 
 ### Requirement: Every write tool MUST delegate to the existing workflow service behind its existing guard
 Each write tool SHALL delegate to the named workflow method —
@@ -118,7 +118,7 @@ NOT be exposed as MCP tools.
 - WHEN the provider dispatches it
 - THEN the tool MUST return a validation error naming the argument
 - AND no service method MUST have been called
-- @e2e exclude Validator-ladder assertion; PHPUnit
+- @e2e exclude Validator-ladder assertion; PHPUnit McpCuratedToolsTest::testABadArgumentReachesNoService (no service call on a bad argument)
 
 ### Requirement: Derived read tools MUST cover the 14 live catalogue schemas under their current English slugs
 `lib/Settings/register.d/mcp-full-action-surface.json` SHALL declare
