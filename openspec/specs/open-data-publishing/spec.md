@@ -120,7 +120,7 @@ provisioned for nested contact persons SHALL be created **disabled**.
 
 #### Scenario: Caller-controlled privileged fields are stripped
 
-@e2e exclude Intake hardening contract; covered by Newman negative payloads and PHPUnit.
+@e2e exclude covered by tests/Unit/Service/IntakeModerationTest.php::testEveryForbiddenKeyIsDiscardedAndPendingDefaultsHold (phpunit) — ownership, identity, moderation and publication keys from the caller are dropped and the registration is stored with the pending defaults.
 
 - **WHEN** an anonymous registration payload includes ownership, RBAC, status, or published fields
 - **THEN** those fields are discarded server-side and the registration is created with the server-assigned pending defaults
