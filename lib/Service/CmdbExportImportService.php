@@ -1413,15 +1413,13 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		}
 
 		$key = self::normaliseName(name: $name);
-		$suppliers = $this->suppliers();
-		if (isset($suppliers[$key]) === true) {
-			return $suppliers[$key];
+		$known = $this->suppliers()[$key] ?? null;
+		if ($known !== null) {
+			return $known;
 		}
 
-		$data = $mapped['data'];
-		$data['name'] = (string)preg_replace('/\s+/u', ' ', $name);
-		$uuid = $this->save(schemaKey: 'organization', data: $data, uuid: null);
-		$this->suppliers[$key] = $uuid;
+		$data = array_merge($mapped['data'], ['name' => (string)preg_replace('/\s+/u', ' ', $name)]);
+		$uuid = $this->suppliers[$key] = $this->save(schemaKey: 'organization', data: $data, uuid: null);
 
 		return $uuid;
 	}//end resolveManufacturer()

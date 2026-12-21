@@ -321,11 +321,9 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return null;
 		}
 
+		$principal = 'principals/users/' . $uid;
 		$addressBookId = $this->filters->namedAddressBookId(
-			backend: $backend,
-			principal: 'principals/users/' . $uid,
-			uri: $sync->addressBookUri,
-			displayName: $sync->displayName
+			backend: $backend, principal: $principal, uri: $sync->addressBookUri, displayName: $sync->displayName
 		);
 		$contactUid    = ($sync->fixedUid ?? $this->vcards->newUid());
 		$backend->createCard($addressBookId, $contactUid . '.vcf', self::serialiseVCard(uid: $contactUid, properties: $properties));
