@@ -79,8 +79,22 @@ class SharedOrganisationSchema {
 			return null;
 		}
 
+		$schema = $this->findSchema();
+		if ($schema === null) {
+			return null;
+		}
+
+		return (int)$schema->getId();
+	}//end schemaId()
+
+	/**
+	 * Read the shared organisation schema, or null when OpenRegister cannot give it.
+	 *
+	 * @return object|null The schema.
+	 */
+	private function findSchema(): ?object {
 		try {
-			$schema = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find(self::SLUG);
+			return $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find(self::SLUG);
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'SettingsService: the shared organisation projection is unavailable',
@@ -88,13 +102,7 @@ class SharedOrganisationSchema {
 			);
 			return null;
 		}
-
-		if ($schema === null) {
-			return null;
-		}
-
-		return (int)$schema->getId();
-	}//end schemaId()
+	}//end findSchema()
 
 	/**
 	 * The organisation schema id from the local configuration, else the shared projection.

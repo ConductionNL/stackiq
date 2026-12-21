@@ -75,21 +75,36 @@ class ProbeRunner {
 	public function run(array $environments, DateTimeImmutable $now): array {
 		$written = [];
 		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
-			$pending = array_map(fn (array $environment): array => $this->start(environment: $environment), $batch);
-			foreach ($pending as $call) {
-				$row = $this->parts->check->row(
-					environment: $call['environment'],
-					verdict: $this->finish(call: $call),
-					latencyMs: $call['latency']->millis,
-					now: $now
-				);
-				$this->save(row: $row);
-				$written[] = $row;
-			}
+			$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
 		}
 
 		return $written;
 	}//end run()
+
+	/**
+	 * Probe one batch of environments together and save each row.
+	 *
+	 * @param array<int, array<string, mixed>> $batch The environments of the batch.
+	 * @param DateTimeImmutable                $now   The run time.
+	 *
+	 * @return array<int, array<string, mixed>> The rows written.
+	 */
+	private function runBatch(array $batch, DateTimeImmutable $now): array {
+		$written = [];
+		$pending = array_map(fn (array $environment): array => $this->start(environment: $environment), $batch);
+		foreach ($pending as $call) {
+			$row = $this->parts->check->row(
+				environment: $call['environment'],
+				verdict: $this->finish(call: $call),
+				latencyMs: $call['latency']->millis,
+				now: $now
+			);
+			$this->save(row: $row);
+			$written[] = $row;
+		}
+
+		return $written;
+	}//end runBatch()
 
 	/**
 	 * Start one probe call, or record why it may not be made.
@@ -169,10 +184,7 @@ class ProbeRunner {
 		try {
 			$this->container->get(ObjectServiceInterface::class)->saveObject(
 				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
-					uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
-				),
+				options: $this->saveOptions(row: $row),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -183,6 +195,20 @@ class ProbeRunner {
 			);
 		}
 	}//end save()
+
+	/**
+	 * Where a probe row is saved: the check register, under the environment's check id.
+	 *
+	 * @param array<string, mixed> $row The probe row.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function saveOptions(array $row): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
+			uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
+		);
+	}//end saveOptions()
 
 	/**
 	 * A short reason for a call that got no answer.

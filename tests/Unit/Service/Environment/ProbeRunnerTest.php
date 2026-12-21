@@ -61,7 +61,7 @@ class ProbeRunnerTest extends TestCase {
 
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(function (array $object, ObjectSaveOptions $options) {
-			$this->saved[] = ['object' => $object, 'uuid' => $options->uuid];
+			$this->saved[] = ['object' => $object, 'uuid' => $options->uuid, 'schema' => $options->target->schema, 'register' => $options->target->register];
 			return $this->createMock(\OCA\OpenRegister\Contract\ObjectEntityInterface::class);
 		});
 		$container = $this->createMock(ContainerInterface::class);
@@ -98,6 +98,8 @@ class ProbeRunnerTest extends TestCase {
 			array_column($this->saved, 'uuid')
 		);
 		$this->assertSame('workplace', $this->saved[0]['object']['service']);
+		$this->assertSame('environmentCheck', $this->saved[0]['schema']);
+		$this->assertSame(\OCA\Stackiq\Service\Environment\EnvironmentReportService::REGISTER, $this->saved[0]['register']);
 		$this->assertSame('client-1', $this->saved[0]['object']['client']);
 	}//end testEachResultIsSavedAsTheWorkplaceCheck()
 

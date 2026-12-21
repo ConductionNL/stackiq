@@ -47,11 +47,7 @@ class ProbeExpectation {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-001-an-environment-can-carry-one-http-probe
 	 */
 	public function resolve(string $url, array $expect): array {
-		$json = null;
-		if (is_array($expect['json'] ?? null) === true && is_string($expect['json']['path'] ?? null) === true) {
-			$json = ['path' => $expect['json']['path'], 'equals' => ($expect['json']['equals'] ?? null)];
-		}
-
+		$json    = $this->jsonExpectation(expect: $expect);
 		$keyword = null;
 		if (is_string($expect['keyword'] ?? null) === true && $expect['keyword'] !== '') {
 			$keyword = $expect['keyword'];
@@ -66,6 +62,21 @@ class ProbeExpectation {
 			'nextcloud' => (str_ends_with($path, '/status.php') === true && $json === null),
 		];
 	}//end resolve()
+
+	/**
+	 * The JSON path expectation of a probe, or null when it names no path.
+	 *
+	 * @param array<string, mixed> $expect The probe's expectation.
+	 *
+	 * @return array{path: string, equals: mixed}|null The JSON expectation.
+	 */
+	private function jsonExpectation(array $expect): ?array {
+		if (is_array($expect['json'] ?? null) === true && is_string($expect['json']['path'] ?? null) === true) {
+			return ['path' => $expect['json']['path'], 'equals' => ($expect['json']['equals'] ?? null)];
+		}
+
+		return null;
+	}//end jsonExpectation()
 
 	/**
 	 * Judge one answer against the resolved expectation.

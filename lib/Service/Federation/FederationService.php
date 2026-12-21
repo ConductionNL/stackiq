@@ -175,23 +175,32 @@ class FederationService implements FederationServiceInterface {
 	#[Override]
 	public function setEnabled(bool $enabled): array {
 		$this->config->setEnabled(enabled: $enabled);
-		$state  = 'off';
-		$reason = '';
+		$registration = ['state' => 'off', 'reason' => ''];
 		if ($enabled === true) {
-			$announced = $this->announce();
-			$state     = $this->registrationState(announced: $announced);
-			$reason    = $announced['reason'];
-			if ($state === 'registered') {
-				$reason = '';
-			}
+			$registration = $this->announceRegistration();
 		}
 
-		$this->config->setRegistration(state: $state, reason: $reason, at: $this->now());
+		$this->config->setRegistration(state: $registration['state'], reason: $registration['reason'], at: $this->now());
 		$status = $this->getStatus();
 		$this->connectionReports?->federationPeersChanged(status: $status);
 
 		return $status;
 	}//end setEnabled()
+
+	/**
+	 * Announce this instance and read the registration state it ends in.
+	 *
+	 * @return array{state: string, reason: string} The state, and the reason unless it registered.
+	 */
+	private function announceRegistration(): array {
+		$announced = $this->announce();
+		$state     = $this->registrationState(announced: $announced);
+		if ($state === 'registered') {
+			return ['state' => $state, 'reason' => ''];
+		}
+
+		return ['state' => $state, 'reason' => $announced['reason']];
+	}//end announceRegistration()
 
 	/**
 	 * The registration state an announce result stands for.
@@ -233,12 +242,9 @@ class FederationService implements FederationServiceInterface {
 	#[Override]
 	public function addPeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
-		if ($peerUrl === '') {
-			return ['ok' => false, 'reason' => 'peer url is required'];
-		}
-
-		if ($this->isPeerHostAllowed(url: $peerUrl) === false) {
-			return ['ok' => false, 'reason' => 'peer host blocked by SSRF guard'];
+		$refusal = $this->peerRefusal(peerUrl: $peerUrl);
+		if ($refusal !== null) {
+			return ['ok' => false, 'reason' => $refusal];
 		}
 
 		$peers = $this->config->getPeers();
@@ -251,6 +257,25 @@ class FederationService implements FederationServiceInterface {
 		$this->connectionReports?->federationPeersChanged(status: $this->getStatus());
 		return ['ok' => true, 'reason' => 'peer added'];
 	}//end addPeer()
+
+	/**
+	 * Why a peer URL may not be added, or null when it may.
+	 *
+	 * @param string $peerUrl The trimmed peer URL.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function peerRefusal(string $peerUrl): ?string {
+		if ($peerUrl === '') {
+			return 'peer url is required';
+		}
+
+		if ($this->isPeerHostAllowed(url: $peerUrl) === false) {
+			return 'peer host blocked by SSRF guard';
+		}
+
+		return null;
+	}//end peerRefusal()
 
 	/**
 	 * Remove a peer from the federation allowlist and clear its failure streak.
@@ -302,6 +327,15 @@ class FederationService implements FederationServiceInterface {
 			return ['ok' => false, 'reason' => 'OpenCatalogi unavailable'];
 		}
 
+		return $this->broadcastDirectory();
+	}//end announce()
+
+	/**
+	 * Broadcast the directory URL through OpenCatalogi.
+	 *
+	 * @return array{ok: bool, reason: string} The outcome.
+	 */
+	private function broadcastDirectory(): array {
 		try {
 			$broadcast = $this->container->get('OCA\\OpenCatalogi\\Service\\BroadcastService');
 			$broadcast->broadcast($this->config->getDirectoryUrl());
@@ -310,7 +344,7 @@ class FederationService implements FederationServiceInterface {
 			$this->logger->error('[Federation] announce failed', ['error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage()];
 		}
-	}//end announce()
+	}//end broadcastDirectory()
 
 	/*
 	 * NO federation-specific publish entry point lives here, deliberately.

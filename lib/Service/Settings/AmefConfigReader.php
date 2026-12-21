@@ -82,18 +82,29 @@ class AmefConfigReader {
 
 			return $method->invoke($archiMateService);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to get AMEF config from ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logFailure(error: $e);
 
 			// Fallback to direct config access if ArchiMateService is not available.
 			return $this->fromAppConfig();
 		}
 	}//end read()
+
+	/**
+	 * Log that the config could not be read from ArchiMateService.
+	 *
+	 * @param \Exception $error What was thrown.
+	 *
+	 * @return void
+	 */
+	private function logFailure(\Exception $error): void {
+		$this->logger->error(
+			'SettingsService: Failed to get AMEF config from ArchiMateService',
+			[
+				'error' => $error->getMessage(),
+				'trace' => $error->getTraceAsString(),
+			]
+		);
+	}//end logFailure()
 
 	/**
 	 * The stored AMEF configuration, or one built from the legacy scalar keys.

@@ -189,8 +189,25 @@ class UsageProviderSync {
 	 * @return string|null
 	 */
 	private function readSupplier(string $moduleId, array $target): ?string {
+		$module = $this->findModule(moduleId: $moduleId, target: $target);
+		if ($module === null) {
+			return null;
+		}
+
+		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
+	}//end readSupplier()
+
+	/**
+	 * Read one module object, or null when it is missing or cannot be read.
+	 *
+	 * @param string               $moduleId The module id.
+	 * @param array<string, mixed> $target   The module register and schema.
+	 *
+	 * @return object|null The module object.
+	 */
+	private function findModule(string $moduleId, array $target): ?object {
 		try {
-			$module = $this->lookup->objectService()->find(
+			return $this->lookup->objectService()->find(
 				id: $moduleId,
 				options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
 				_rbac: false,
@@ -200,11 +217,5 @@ class UsageProviderSync {
 			$this->logger->warning('UsageProviderSync: could not read the module', ['module' => $moduleId, 'exception' => $exception->getMessage()]);
 			return null;
 		}
-
-		if ($module === null) {
-			return null;
-		}
-
-		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
-	}//end readSupplier()
+	}//end findModule()
 }//end class

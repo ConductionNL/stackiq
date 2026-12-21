@@ -214,9 +214,23 @@ class CatalogueRegisterIds {
 			return null;
 		}
 
+		$register = $this->findSharedRegister();
+		if ($register === null) {
+			return null;
+		}
+
+		return (int)$register->getId();
+	}//end sharedOrganisationRegisterId()
+
+	/**
+	 * The shared organisation register, or null when OpenRegister cannot give it.
+	 *
+	 * @return object|null The register.
+	 */
+	private function findSharedRegister(): ?object {
 		try {
 			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
-			$register = $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
+			return $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'SettingsService: the shared organisation register is unavailable',
@@ -224,9 +238,7 @@ class CatalogueRegisterIds {
 			);
 			return null;
 		}
-
-		return (int)$register->getId();
-	}//end sharedOrganisationRegisterId()
+	}//end findSharedRegister()
 
 	/**
 	 * The voorzieningen register id for a catalog object type, or null.

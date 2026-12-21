@@ -217,6 +217,10 @@ class ItsmExchangeLifecycleThresholdTest extends TestCase {
 		$service = $this->service();
 		$this->assertSame(expected: 'In production', actual: $service->status()['sendFrom']);
 		$this->assertSame(expected: ItsmSendFrom::STATES, actual: $service->status()['lifecycleStates']);
+		$this->assertSame(
+			expected: array_map(static fn (array $desk): string => $desk['label'], \OCA\Stackiq\Service\ItsmExchangeService::DESKS),
+			actual: array_column($service->status()['desks'], 'label', 'id')
+		);
 
 		$this->assertNull(actual: $service->chooseSendFrom(state: 'To be phased out'));
 		$result = $service->setUp(desk: 'topdesk', organisation: self::ORG, runAs: 'admin');
