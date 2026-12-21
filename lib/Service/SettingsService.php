@@ -4498,12 +4498,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$results = $this->saveOrganisationBatches(
 				objectService: $objectService,
-				parts: [
-					'voorzieningenConfig' => $voorzieningenConfig,
-					'organisations'       => $organisationsToCreate,
-					'batchSize'           => $batchSize,
-					'results'             => $results,
-				]
+				parts: ['voorzieningenConfig' => $voorzieningenConfig, 'organisations' => $organisationsToCreate,
+					'batchSize' => $batchSize, 'results' => $results]
 			);
 
 			return $this->syncCompletedResponse(results: $results, startTime: $startTime);
