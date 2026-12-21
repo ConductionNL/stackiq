@@ -213,15 +213,26 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			return false;
 		}
 
-		$allowed = (array) $table['allowed'][$controlling];
-		foreach ((array) $value as $one) {
+		return self::hasDisallowed(values: (array) $value, allowed: (array) $table['allowed'][$controlling]);
+	}//end refuses()
+
+	/**
+	 * Whether any of the values is outside the allowed list.
+	 *
+	 * @param array<int|string, mixed> $values  The values to check.
+	 * @param array<int|string, mixed> $allowed The allowed values.
+	 *
+	 * @return bool
+	 */
+	private static function hasDisallowed(array $values, array $allowed): bool {
+		foreach ($values as $one) {
 			if (in_array($one, $allowed, true) === false) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end refuses()
+	}//end hasDisallowed()
 
 	/**
 	 * The fragment holding the tables.

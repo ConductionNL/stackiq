@@ -156,7 +156,20 @@ class BackfillRecordStatus implements IRepairStep {
 			return $result;
 		}
 
-		$walk   = ['objects' => $objects, 'register' => $register, 'schema' => $schemaId];
+		$walk = ['objects' => $objects, 'register' => $register, 'schema' => $schemaId];
+
+		return $this->walkPages(walk: $walk, result: $result);
+	}//end backfillSchema()
+
+	/**
+	 * Mark every page of a schema's rows, one page at a time.
+	 *
+	 * @param array{objects: ObjectServiceInterface, register: int, schema: int} $walk   The object service, register and schema.
+	 * @param array{written: int, failed: int}                                   $result The counts so far.
+	 *
+	 * @return array{written: int, failed: int} The counts after the last page.
+	 */
+	private function walkPages(array $walk, array $result): array {
 		$offset = 0;
 		do {
 			$page = $this->page(walk: $walk, offset: $offset);
@@ -166,7 +179,7 @@ class BackfillRecordStatus implements IRepairStep {
 		} while ($pageCount === self::PAGE_SIZE);
 
 		return $result;
-	}//end backfillSchema()
+	}//end walkPages()
 
 	/**
 	 * One page of a schema's rows; none when the read fails.
