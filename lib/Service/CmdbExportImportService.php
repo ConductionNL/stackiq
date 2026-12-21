@@ -2879,9 +2879,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		// Cached only once the listing was read: a listing that fails fails its row, and the
 		// next row reads it again instead of matching against an empty trash and duplicating.
-		$coordinates = $this->coordinates();
 		$deleted = $services['mapper']->findDeletedAcrossAllMagicTables(limit: null, offset: null, _rbac: false, _multitenancy: false);
-		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $coordinates);
+		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $this->coordinates());
 
 		return $this->trash;
 	}//end trash()

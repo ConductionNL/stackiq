@@ -49,8 +49,6 @@ final class ObjectDataBag {
 			if (is_array($data) === true) {
 				return $data;
 			}
-
-			return [];
 		}
 
 		return [];
