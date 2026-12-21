@@ -72,29 +72,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	#[Override]
 	public function getCronjobConfig(): array {
 		try {
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
-
-			if (is_array($config) === false) {
-				$config = [];
-			}
-
-			// Define available cronjobs with their metadata.
-			$availableCronjobs = $this->getAvailableCronjobs();
-
-			// Merge stored config with defaults for each cronjob.
-			$result = [];
-			foreach ($availableCronjobs as $jobId => $jobMeta) {
-				$result[$jobId] = [
-					'id' => $jobId,
-					'name' => $jobMeta['name'],
-					'description' => $jobMeta['description'],
-					'interval' => $jobMeta['interval'],
-					'userId' => $config[$jobId]['userId'] ?? null,
-					'organisationUuid' => $config[$jobId]['organisationUuid'] ?? null,
-					'enabled' => $config[$jobId]['enabled'] ?? true,
-				];
-			}
+			$result = $this->cronjobsWithStoredConfig();
 
 			return [
 				'success' => true,
@@ -115,6 +93,36 @@ class CronjobSettings implements CronjobSettingsInterface {
 			];
 		}//end try
 	}//end getCronjobConfig()
+
+	/**
+	 * The available cronjobs, each merged with its stored user, organisation and enabled switch.
+	 *
+	 * @return array<string, array<string, mixed>> The cronjob configurations indexed by job name
+	 */
+	private function cronjobsWithStoredConfig(): array {
+		$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
+		$config = json_decode($configJson, true);
+
+		if (is_array($config) === false) {
+			$config = [];
+		}
+
+		// Merge stored config with defaults for each cronjob.
+		$result = [];
+		foreach ($this->getAvailableCronjobs() as $jobId => $jobMeta) {
+			$result[$jobId] = [
+				'id' => $jobId,
+				'name' => $jobMeta['name'],
+				'description' => $jobMeta['description'],
+				'interval' => $jobMeta['interval'],
+				'userId' => $config[$jobId]['userId'] ?? null,
+				'organisationUuid' => $config[$jobId]['organisationUuid'] ?? null,
+				'enabled' => $config[$jobId]['enabled'] ?? true,
+			];
+		}
+
+		return $result;
+	}//end cronjobsWithStoredConfig()
 
 	/**
 	 * Whether an admin left a cronjob switched on in the cronjob settings.

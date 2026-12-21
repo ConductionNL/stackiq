@@ -66,11 +66,36 @@ final class LegacyCatalogueRowMapper {
 			kinds: $this->columnKinds()
 		);
 
+		['records' => $records, 'errors' => $errors, 'skipped' => $skipped] = $this->mapTargets(
+			cells: $cells,
+			rowNumber: (int)($row['row'] ?? 0)
+		);
+
+		return [
+			'sheet' => (string)($row['sheet'] ?? ''),
+			'row' => (int)($row['row'] ?? 0),
+			'legacyId' => trim((string)($cells[$this->profile->keyColumn()] ?? '')),
+			'records' => $records,
+			'match' => $this->matchValues(records: $records),
+			'errors' => $errors,
+			'skipped' => $skipped,
+		];
+	}//end map()
+
+	/**
+	 * Maps the normalised cells onto every target of the profile.
+	 *
+	 * @param array<string, mixed> $cells     The normalised cells of the row.
+	 * @param int                  $rowNumber The sheet row number.
+	 *
+	 * @return array{records: array<string, mixed>, errors: array<int, string>, skipped: bool}
+	 */
+	private function mapTargets(array $cells, int $rowNumber): array {
 		$records = [];
 		$errors = [];
 		$skipped = false;
 		foreach ($this->profile->targets() as $target) {
-			$result = $this->engine->mapRow($this->profile->pack(target: $target), $cells, (int)($row['row'] ?? 0));
+			$result = $this->engine->mapRow($this->profile->pack(target: $target), $cells, $rowNumber);
 			$records[$target] = ($result['data'] ?? []);
 			foreach (($result['errors'] ?? []) as $error) {
 				$errors[] = (string)($error['message'] ?? '');
@@ -78,21 +103,24 @@ final class LegacyCatalogueRowMapper {
 			}
 		}
 
+		return ['records' => $records, 'errors' => $errors, 'skipped' => $skipped];
+	}//end mapTargets()
+
+	/**
+	 * The supplier, product and version values the matcher compares against the catalogue.
+	 *
+	 * @param array<string, mixed> $records The mapped records per target.
+	 *
+	 * @return array<string, string>
+	 */
+	private function matchValues(array $records): array {
 		return [
-			'sheet' => (string)($row['sheet'] ?? ''),
-			'row' => (int)($row['row'] ?? 0),
-			'legacyId' => trim((string)($cells[$this->profile->keyColumn()] ?? '')),
-			'records' => $records,
-			'match' => [
-				'supplierKvk' => (string)($records['manufacturer']['registrationNumber'] ?? ''),
-				'supplierName' => (string)($records['manufacturer']['name'] ?? ''),
-				'product' => (string)($records['module']['name'] ?? ''),
-				'version' => (string)($records['version']['version'] ?? ''),
-			],
-			'errors' => $errors,
-			'skipped' => $skipped,
+			'supplierKvk' => (string)($records['manufacturer']['registrationNumber'] ?? ''),
+			'supplierName' => (string)($records['manufacturer']['name'] ?? ''),
+			'product' => (string)($records['module']['name'] ?? ''),
+			'version' => (string)($records['version']['version'] ?? ''),
 		];
-	}//end map()
+	}//end matchValues()
 
 	/**
 	 * The date, id and empty-value columns the profile names.
