@@ -2390,13 +2390,7 @@ class SettingsController extends Controller {
 		try {
 			$template = $this->emailSettings->getEmailTemplate($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'template' => $template,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'template' => $template, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get email template {$templateName}", exception: $e);
 		}//end try
@@ -2478,13 +2472,7 @@ class SettingsController extends Controller {
 		try {
 			$defaultTemplate = $this->emailSettings->getDefaultEmailTemplate($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'template' => $defaultTemplate,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'template' => $defaultTemplate, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get default email template {$templateName}", exception: $e);
 		}//end try
@@ -2513,13 +2501,7 @@ class SettingsController extends Controller {
 		try {
 			$variables = $this->emailSettings->getEmailTemplateVariables($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'variables' => $variables,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'variables' => $variables, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get email template variables for {$templateName}", exception: $e);
 		}//end try
@@ -2550,12 +2532,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getGenericUserGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get generic user groups', exception: $e);
 		}
@@ -2617,12 +2594,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getOrganizationAdminGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get organization admin groups', exception: $e);
 		}
@@ -2684,12 +2656,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getSuperUserGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get super user groups', exception: $e);
 		}
@@ -2751,12 +2718,7 @@ class SettingsController extends Controller {
 		try {
 			$allGroups = $this->roleGroupSettings->getAllGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $allGroups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $allGroups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get all groups', exception: $e);
 		}//end try
@@ -2788,13 +2750,7 @@ class SettingsController extends Controller {
 		try {
 			$result = $this->archiMateImportControl->clearArchiMateImportStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate import status cleared successfully',
-					'details' => $result,
-				]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate import status cleared successfully', 'details' => $result]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'clear ArchiMate import status', exception: $e);
 		}//end try
@@ -2898,12 +2854,7 @@ class SettingsController extends Controller {
 		try {
 			$this->archiMateImportControl->clearArchiMateExportStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate export status cleared successfully',
-				]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate export status cleared successfully']);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'clear ArchiMate export status', exception: $e);
 		}//end try
@@ -2926,13 +2877,7 @@ class SettingsController extends Controller {
 		try {
 			$archimateStatus = $this->settingsService->getArchiMateStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'archimate' => $archimateStatus,
-					'timestamp' => time(),
-				]
-			);
+			return new JSONResponse(['success' => true, 'archimate' => $archimateStatus, 'timestamp' => time()]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get ArchiMate settings', exception: $e);
 		}//end try
