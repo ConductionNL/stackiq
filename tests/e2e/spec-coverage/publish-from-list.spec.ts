@@ -191,16 +191,6 @@ test('removing one application from the Depublish dialog leaves it out of the op
 	).toBe('')
 })
 
-// @e2e open-data-publishing::one-entry-belongs-to-someone-else
-test.fixme('two own applications are published and the third, of another supplier, is listed as refused', async () => {
-	// Needs a non-admin aanbod-beheerder whose Nextcloud user value
-	// core/organisation is the owning supplier: PublicationController reads
-	// that value for its ownership guard, and no API this suite can call sets
-	// it. The refusal list itself is `data-testid="mass-action-refused"` in
-	// MassObjectDialog; tests/vitest/publicationActions.spec.js covers the
-	// split into succeeded and refused.
-})
-
 // @e2e open-data-publishing::locking-for-editing
 test('locking three selected applications for an hour locks each of them', async ({
 	page,
