@@ -562,6 +562,91 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	}//end testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct()
 
 	/**
+	 * Export two modules, one mapped to two components, with a name that needs XML escaping.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function twoModuleExport(): SimpleXMLElement {
+		return $this->exportWith(
+			gebruik: [
+				['module' => 'm-1', 'moduleName' => 'Zaak & <Pro> "x"', 'usedForReferenceComponents' => ['el-1', 'el-2']],
+				['module' => 'm-2', 'moduleName' => 'Losse module', 'usedForReferenceComponents' => ['el-4']],
+			],
+			modules: [],
+			deelnames: [],
+			options: ['modules' => true]
+		);
+	}//end twoModuleExport()
+
+	/**
+	 * Each application is an ApplicationComponent with its own identifier, and a name with markup characters survives.
+	 *
+	 * @return void
+	 */
+	public function testApplicationElementsAreUniqueComponentsWithEscapedNames(): void {
+		$doc = $this->twoModuleExport();
+
+		$apps = $doc->xpath('//a:element[starts-with(@identifier, "id-swc-app-")]');
+		$this->assertSame(expected: ['id-swc-app-m-1', 'id-swc-app-m-2'], actual: array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $apps));
+		$this->assertSame(expected: ['ApplicationComponent', 'ApplicationComponent'], actual: array_map(static fn (SimpleXMLElement $node): string => (string) $node->attributes(self::XSI_NS)['type'], $apps));
+		$this->assertSame(expected: 'Zaak & <Pro> "x"', actual: (string) $apps[0]->name);
+
+		$all = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier]'));
+		$this->assertSame(expected: $all, actual: array_values(array_unique($all)));
+	}//end testApplicationElementsAreUniqueComponentsWithEscapedNames()
+
+	/**
+	 * The same input gives the same application and relationship identifiers on every export.
+	 *
+	 * @return void
+	 */
+	public function testIdentifiersDoNotChangeBetweenExports(): void {
+		$ids = static fn (SimpleXMLElement $doc): array => array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier] | //a:relationship[@identifier]'));
+
+		$this->assertSame(expected: $ids($this->twoModuleExport()), actual: $ids($this->twoModuleExport()));
+	}//end testIdentifiersDoNotChangeBetweenExports()
+
+	/**
+	 * An application specialises one relation per component it is mapped to, from the application to the component.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationSpecialisesEachComponentItIsMappedTo(): void {
+		$doc = $this->twoModuleExport();
+
+		$pairs = [];
+		foreach ($doc->xpath('//a:relationship[starts-with(@identifier, "id-swc-rel-")]') as $relationship) {
+			$pairs[(string) $relationship['identifier']] = [(string) $relationship['source'], (string) $relationship['target']];
+		}
+
+		$this->assertSame(
+			expected: [
+				'id-swc-rel-m-1-el-1' => ['id-swc-app-m-1', 'id-el-1'],
+				'id-swc-rel-m-1-el-2' => ['id-swc-app-m-1', 'id-el-2'],
+				'id-swc-rel-m-2-el-4' => ['id-swc-app-m-2', 'id-el-4'],
+			],
+			actual: $pairs
+		);
+	}//end testAnApplicationSpecialisesEachComponentItIsMappedTo()
+
+	/**
+	 * Both ends of every relationship the export adds are elements the model holds.
+	 *
+	 * @return void
+	 */
+	public function testRelationshipEndsAreElementsOfTheModel(): void {
+		$doc = $this->twoModuleExport();
+
+		$elements = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier]'));
+		$added    = $doc->xpath('//a:relationship[starts-with(@identifier, "id-swc-rel-")]');
+		$this->assertNotSame(expected: [], actual: $added);
+		foreach ($added as $relationship) {
+			$this->assertContains(needle: (string) $relationship['source'], haystack: $elements);
+			$this->assertContains(needle: (string) $relationship['target'], haystack: $elements);
+		}
+	}//end testRelationshipEndsAreElementsOfTheModel()
+
+	/**
 	 * Without the module option and without participations the export adds no applications.
 	 *
 	 * @return void

@@ -77,18 +77,21 @@ Each organization application MUST be exported as an ArchiMate `<element>` with 
 - AND the element MUST have a `<properties>` section with `Bron` property set to "Softwarecatalogus"
 
 #### Scenario: Application element has unique SWC identifier
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testApplicationElementsAreUniqueComponentsWithEscapedNames (phpunit) -->
 - GIVEN two modules "Topdesk" and "Key2Financien"
 - WHEN the organization export is generated
 - THEN each application element MUST have a unique `identifier` attribute prefixed with `id-swc-app-`
 - AND the identifiers MUST NOT collide with any existing GEMMA element identifiers
 
 #### Scenario: Application element identifier is deterministic
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testIdentifiersDoNotChangeBetweenExports (phpunit) -->
 - GIVEN a module "Topdesk" with UUID "abc-123"
 - WHEN the export is generated twice
 - THEN the element identifier MUST be the same both times (e.g., `id-swc-app-abc-123`)
 - AND importing the same export twice into Archi MUST not create duplicate elements
 
 #### Scenario: Application element name handles special XML characters
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testApplicationElementsAreUniqueComponentsWithEscapedNames (phpunit) -->
 - GIVEN a module named "R&D Tool <v2>"
 - WHEN the organization export is generated
 - THEN the `<name>` element MUST properly escape XML special characters
@@ -99,6 +102,7 @@ Each application-to-referentiecomponent mapping MUST produce a `<relationship>` 
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Application mapped to one referentiecomponent
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationSpecialisesEachComponentItIsMappedTo (phpunit) -->
 - GIVEN module "Topdesk" is mapped to referentiecomponent "Zaakregistratiecomponent"
 - WHEN the organization export is generated
 - THEN the XML MUST contain a `<relationship xsi:type="SpecializationRelationship">` with `source` pointing to the Topdesk application element and `target` pointing to the Zaakregistratiecomponent element
@@ -106,18 +110,21 @@ Each application-to-referentiecomponent mapping MUST produce a `<relationship>` 
 - AND the relationship MUST have the `Bron=Softwarecatalogus` property
 
 #### Scenario: Application mapped to multiple referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationSpecialisesEachComponentItIsMappedTo (phpunit) -->
 - GIVEN module "SAP" is mapped to 3 referentiecomponenten
 - WHEN the organization export is generated
 - THEN the XML MUST contain 3 separate SpecializationRelationship elements, one per mapping
 - AND each relationship MUST have a unique identifier
 
 #### Scenario: Relationship identifiers are deterministic
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testIdentifiersDoNotChangeBetweenExports (phpunit) -->
 - GIVEN module "Topdesk" mapped to "Zaakregistratiecomponent"
 - WHEN the export is generated twice
 - THEN the relationship identifier MUST be identical both times
 - AND the relationship MUST NOT create duplicates on re-import
 
 #### Scenario: Relationship source and target reference valid elements
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testRelationshipEndsAreElementsOfTheModel (phpunit) -->
 - GIVEN a module-to-referentiecomponent relationship
 - WHEN the XML is validated
 - THEN the `source` attribute MUST reference an existing `<element>` identifier in the same file
