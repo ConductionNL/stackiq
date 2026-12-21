@@ -1631,12 +1631,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 */
 	private function cancelledResult(): array {
 		$stats  = $this->lastSaveResult ?? [];
-		$counts = [
-			'saved'     => count($stats['saved'] ?? []),
-			'updated'   => count($stats['updated'] ?? []),
-			'unchanged' => count($stats['unchanged'] ?? []),
-			'invalid'   => count($stats['invalid'] ?? []),
-		];
+		$keys   = ['saved', 'updated', 'unchanged', 'invalid'];
+		$counts = array_combine($keys, array_map(static fn (string $key): int => count($stats[$key] ?? []), $keys));
 
 		return [
 			'success'       => false,
