@@ -199,10 +199,7 @@ class ModuleEventProcessor {
 		);
 
 		try {
-			$orgWithContacts = (new OrganisationWithContacts(container: $this->container, settings: $this->settings))->find(objectId: $objectId);
-
-			$orgSyncService = $this->container->get('OCA\Stackiq\Service\OrganizationSyncService');
-			$orgSyncService->processSpecificOrganization($orgWithContacts);
+			$this->syncOrganisation(objectId: $objectId);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Stackiq: Failed to process organization update',
@@ -211,4 +208,19 @@ class ModuleEventProcessor {
 		}//end try
 
 	}//end processActiveOrganisatieUpdate()
+
+	/**
+	 * Read the organisation with its contactpersonen and hand it to the organisation sync.
+	 *
+	 * @param string $objectId The organisation uuid.
+	 *
+	 * @return void
+	 *
+	 * @throws \Exception When the organisation cannot be read or synced.
+	 */
+	private function syncOrganisation(string $objectId): void {
+		$orgWithContacts = (new OrganisationWithContacts(container: $this->container, settings: $this->settings))->find(objectId: $objectId);
+
+		$this->container->get('OCA\Stackiq\Service\OrganizationSyncService')->processSpecificOrganization($orgWithContacts);
+	}//end syncOrganisation()
 }//end class
