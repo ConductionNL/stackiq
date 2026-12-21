@@ -116,17 +116,31 @@ class EntryReferences {
 
 		$fields = [];
 		foreach ((array)$register->getSchemas() as $candidateId) {
-			$candidate = $schemas->find($candidateId);
-			foreach ((array)$candidate->getProperties() as $property => $definition) {
-				if (self::refersTo(definition: $definition, names: $names) === true) {
-					$fields[] = ['schemaId' => (int)$candidate->getId(), 'slug' => (string)$candidate->getSlug(), 'property' => (string)$property];
-				}
-			}
+			$fields = array_merge($fields, self::fieldsReferring(candidate: $schemas->find($candidateId), names: $names));
 		}
 
 		return $fields;
 
 	}//end referencingFields()
+
+	/**
+	 * The properties of one schema whose `$ref` names the entry's schema.
+	 *
+	 * @param object $candidate The schema to look through.
+	 * @param array  $names     The ways the entry's schema can be named in a `$ref`.
+	 *
+	 * @return array<int, array{schemaId: int, slug: string, property: string}> The referencing fields.
+	 */
+	private static function fieldsReferring(object $candidate, array $names): array {
+		$fields = [];
+		foreach ((array)$candidate->getProperties() as $property => $definition) {
+			if (self::refersTo(definition: $definition, names: $names) === true) {
+				$fields[] = ['schemaId' => (int)$candidate->getId(), 'slug' => (string)$candidate->getSlug(), 'property' => (string)$property];
+			}
+		}
+
+		return $fields;
+	}//end fieldsReferring()
 
 	/**
 	 * The ways a `$ref` can name a schema: its slug, its id, its uuid.
