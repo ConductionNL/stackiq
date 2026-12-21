@@ -420,13 +420,24 @@ class DemoDataService implements DemoDataServiceInterface {
 			return [];
 		}
 
+		return $this->idsBySlug(schemas: $schemas);
+	}//end schemaIdsOfRegister()
+
+	/**
+	 * Map each schema's slug to its numeric id.
+	 *
+	 * @param iterable<object> $schemas The register's schemas.
+	 *
+	 * @return array<string,int> The ids keyed by slug.
+	 */
+	private function idsBySlug(iterable $schemas): array {
 		$ids = [];
 		foreach ($schemas as $schema) {
 			$ids[(string) $schema->getSlug()] = (int) $schema->getId();
 		}
 
 		return $ids;
-	}//end schemaIdsOfRegister()
+	}//end idsBySlug()
 
 	/**
 	 * Absolute path to the shipped descriptor.

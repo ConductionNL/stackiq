@@ -302,6 +302,15 @@ class FederationService implements FederationServiceInterface {
 			return ['ok' => false, 'reason' => 'OpenCatalogi unavailable'];
 		}
 
+		return $this->broadcastDirectory();
+	}//end announce()
+
+	/**
+	 * Broadcast the directory URL through OpenCatalogi.
+	 *
+	 * @return array{ok: bool, reason: string} The outcome.
+	 */
+	private function broadcastDirectory(): array {
 		try {
 			$broadcast = $this->container->get('OCA\\OpenCatalogi\\Service\\BroadcastService');
 			$broadcast->broadcast($this->config->getDirectoryUrl());
@@ -310,7 +319,7 @@ class FederationService implements FederationServiceInterface {
 			$this->logger->error('[Federation] announce failed', ['error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage()];
 		}
-	}//end announce()
+	}//end broadcastDirectory()
 
 	/*
 	 * NO federation-specific publish entry point lives here, deliberately.

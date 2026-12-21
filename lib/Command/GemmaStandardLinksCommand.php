@@ -213,10 +213,7 @@ class GemmaStandardLinksCommand extends Command {
 				new ObjectPatch(
 					objectId: $change['id'],
 					data: $change['data'],
-					target: new ObjectFindTarget(
-							register: (string) $change['input']->getOption('register'),
-							schema: (string) $change['input']->getOption('element-schema')
-						)
+					target: $this->elementTarget(input: $change['input'])
 				),
 				_rbac: false,
 				_multitenancy: false
@@ -227,4 +224,18 @@ class GemmaStandardLinksCommand extends Command {
 			return false;
 		}
 	}//end write()
+
+	/**
+	 * The register and element schema the links are patched in.
+	 *
+	 * @param InputInterface $input The command input.
+	 *
+	 * @return ObjectFindTarget The target.
+	 */
+	private function elementTarget(InputInterface $input): ObjectFindTarget {
+		return new ObjectFindTarget(
+			register: (string) $input->getOption('register'),
+			schema: (string) $input->getOption('element-schema')
+		);
+	}//end elementTarget()
 }//end class
