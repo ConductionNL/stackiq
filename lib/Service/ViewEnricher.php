@@ -392,15 +392,7 @@ class ViewEnricher {
 		// Direct lookup by elementRef.
 		if (isset($modulesData[$modelNodeId]) === true) {
 			$module = $modulesData[$modelNodeId];
-
-			$this->logger->debug(
-				'Found module for node',
-				[
-					'model_node_id' => $modelNodeId,
-					'module_id' => $module['id'] ?? $module['identifier'] ?? 'unknown',
-					'module_name' => $module['name'] ?? 'unnamed',
-				]
-			);
+			$this->logFoundModule(modelNodeId: $modelNodeId, module: $module);
 
 			// Return as array for consistency.
 			return [$module];
@@ -409,6 +401,25 @@ class ViewEnricher {
 		// No module found for this node.
 		return [];
 	}//end getNodeModules()
+
+	/**
+	 * Log the module found for a node.
+	 *
+	 * @param string $modelNodeId The node's elementRef.
+	 * @param array  $module      The module found.
+	 *
+	 * @return void
+	 */
+	private function logFoundModule(string $modelNodeId, array $module): void {
+		$this->logger->debug(
+			'Found module for node',
+			[
+				'model_node_id' => $modelNodeId,
+				'module_id' => $module['id'] ?? $module['identifier'] ?? 'unknown',
+				'module_name' => $module['name'] ?? 'unnamed',
+			]
+		);
+	}//end logFoundModule()
 
 	/**
 	 * Get gebruik for a specific node based on elementRef linkage.

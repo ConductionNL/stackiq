@@ -2943,17 +2943,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// If force import is requested or auto-config not completed, reset auto-configuration flag.
 		if ($forceImport === true || $versionInfo['autoConfigCompleted'] === false) {
 			$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
-			if ($forceImport === true) {
-				$reasonValue = 'force_import_requested';
-			} else {
-				$reasonValue = 'auto_config_not_completed';
-			}
-
 			$this->logger->info(
 				'SettingsService: Reset auto-configuration flag',
-				[
-					'reason' => $reasonValue,
-				]
+				['reason' => ['auto_config_not_completed', 'force_import_requested'][(int)$forceImport]]
 			);
 		}
 	}//end resetAutoConfigFlag()

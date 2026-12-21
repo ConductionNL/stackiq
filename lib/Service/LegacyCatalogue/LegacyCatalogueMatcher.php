@@ -123,15 +123,8 @@ final class LegacyCatalogueMatcher {
 	public function decide(array $row): array {
 		$supplierId = $this->matchSupplier(kvk: self::kvk(value: $row['supplierKvk'] ?? null), name: self::text(value: $row['supplierName'] ?? null));
 
-		$productId = null;
-		if ($supplierId !== null) {
-			$productId = ($this->modules[$supplierId][self::text(value: $row['product'] ?? null)] ?? null);
-		}
-
-		$versionId = null;
-		if ($productId !== null) {
-			$versionId = ($this->versions[$productId][self::text(value: $row['version'] ?? null)] ?? null);
-		}
+		$productId = self::known(ids: ($this->modules[(string)$supplierId] ?? []), name: ($row['product'] ?? null));
+		$versionId = self::known(ids: ($this->versions[(string)$productId] ?? []), name: ($row['version'] ?? null));
 
 		return [
 			'supplier' => self::decision(id: $supplierId),
@@ -139,6 +132,18 @@ final class LegacyCatalogueMatcher {
 			'version'  => self::decision(id: $versionId),
 		];
 	}//end decide()
+
+	/**
+	 * The id the product or version name stands for among those of its supplier or product, or null when it is unknown.
+	 *
+	 * @param array<string, string> $ids  The ids by name under the supplier or product; empty when that is unknown.
+	 * @param mixed                 $name The product or version name of the row.
+	 *
+	 * @return string|null The id, or null.
+	 */
+	private static function known(array $ids, mixed $name): ?string {
+		return ($ids[self::text(value: $name)] ?? null);
+	}//end known()
 
 	/**
 	 * Adds one organisation to the KvK and name indexes.

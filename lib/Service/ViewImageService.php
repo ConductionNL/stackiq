@@ -425,25 +425,34 @@ class ViewImageService {
 	}//end bendpointsOf()
 
 	/**
+	 * The arrowhead markers.
+	 */
+	private const END_MARKERS =
+		'<marker id="end-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10" fill="none" stroke="#333333"/></marker>'
+		. '<marker id="end-filled" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10 Z" fill="#333333"/></marker>'
+		. '<marker id="end-hollow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10 Z" fill="#ffffff" stroke="#333333"/></marker>';
+
+	/**
+	 * The tail markers.
+	 */
+	private const START_MARKERS =
+		'<marker id="start-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+		. '<circle cx="5" cy="5" r="4" fill="#333333"/></marker>'
+		. '<marker id="start-diamond-hollow" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
+		. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#ffffff" stroke="#333333"/></marker>'
+		. '<marker id="start-diamond-filled" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
+		. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#333333"/></marker>';
+
+	/**
 	 * The arrowhead and tail markers, drawn inline.
 	 *
 	 * @return string The defs block.
 	 */
 	private function markerDefinitions(): string {
-		return '<defs>'
-			. '<marker id="end-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10" fill="none" stroke="#333333"/></marker>'
-			. '<marker id="end-filled" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10 Z" fill="#333333"/></marker>'
-			. '<marker id="end-hollow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10 Z" fill="#ffffff" stroke="#333333"/></marker>'
-			. '<marker id="start-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
-			. '<circle cx="5" cy="5" r="4" fill="#333333"/></marker>'
-			. '<marker id="start-diamond-hollow" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
-			. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#ffffff" stroke="#333333"/></marker>'
-			. '<marker id="start-diamond-filled" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
-			. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#333333"/></marker>'
-			. '</defs>' . "\n";
+		return '<defs>' . self::END_MARKERS . self::START_MARKERS . '</defs>' . "\n";
 	}//end markerDefinitions()
 
 	/**

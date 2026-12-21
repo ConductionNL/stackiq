@@ -55,6 +55,28 @@ use Psr\Log\LoggerInterface;
  */
 class ProgressTracker implements ProgressTrackerInterface {
 	/**
+	 * The fields of an operation that has just started, in the order the snapshot lists them; the
+	 * placeholders are replaced by freshProgress().
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const FRESH_PROGRESS = [
+		'status'               => 'running',
+		'phase'                => 'initializing',
+		'phase_description'    => null,
+		'total_items'          => 0,
+		'processed_items'      => 0,
+		'current_item_type'    => null,
+		'current_item_name'    => null,
+		'percentage'           => 0,
+		'start_time'           => 0,
+		'estimated_completion' => null,
+		'errors'               => [],
+		'warnings'             => [],
+		'statistics'           => [],
+	];
+
+	/**
 	 * Operation phases and their relative weights for progress calculation
 	 */
 	private const PHASES = [
@@ -199,22 +221,32 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return array<string, mixed> The progress fields.
 	 */
 	private function freshProgress(array $options): array {
-		return [
-			'status' => 'running',
-			'phase' => 'initializing',
-			'phase_description' => self::PHASES['initializing']['description'],
-			'total_items' => $options['total_items'] ?? 0,
-			'processed_items' => 0,
-			'current_item_type' => null,
-			'current_item_name' => null,
-			'percentage' => 0,
-			'start_time' => time(),
-			'estimated_completion' => null,
-			'errors' => [],
-			'warnings' => [],
-			'statistics' => $options['statistics'] ?? [],
-		];
+		return array_replace(
+			self::FRESH_PROGRESS,
+			[
+				'phase_description' => self::PHASES['initializing']['description'],
+				'total_items'       => $options['total_items'] ?? 0,
+				'start_time'        => time(),
+				'statistics'        => $options['statistics'] ?? [],
+			]
+		);
 	}//end freshProgress()
+
+	/**
+	 * One entry of the error list.
+	 *
+	 * @param string $message The error message.
+	 * @param array  $context The error context.
+	 *
+	 * @return array<string, mixed> The message, its context and the time it was recorded.
+	 */
+	private function errorEntry(string $message, array $context): array {
+		return [
+			'message'   => $message,
+			'context'   => $context,
+			'timestamp' => time(),
+		];
+	}//end errorEntry()
 
 	/**
 	 * Log that the current operation started.
@@ -335,11 +367,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function addError(string $message, array $context = []): void {
-		$this->progress['errors'][] = [
-			'message' => $message,
-			'context' => $context,
-			'timestamp' => time(),
-		];
+		$this->progress['errors'][] = $this->errorEntry(message: $message, context: $context);
 
 		$this->saveProgress();
 
@@ -436,11 +464,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function failOperation(string $message): void {
-		$this->progress['errors'][] = [
-			'message' => $message,
-			'context' => [],
-			'timestamp' => time(),
-		];
+		$this->progress['errors'][] = $this->errorEntry(message: $message, context: []);
 		$this->progress['phase_description'] = 'Failed';
 		$this->progress['status'] = 'failed';
 		$this->endOperation();
@@ -605,8 +629,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return int Overall percentage (0-100)
 	 */
 	private function calculateOverallPercentage(): int {
-		$phases = array_keys(self::PHASES);
-		$currentPhaseIndex = array_search($this->progress['phase'], $phases, true);
+		$currentPhaseIndex = array_search($this->progress['phase'], array_keys(self::PHASES), true);
 		if ($currentPhaseIndex === false) {
 			return 0;
 		}
@@ -617,15 +640,14 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
 
 		// If no items to process, consider phase as complete.
-		$currentPhaseProgress = $currentPhaseWeight;
+		$itemRatio = 1;
 		if ($this->progress['total_items'] > 0) {
 			$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
-			$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
 		}
 
-		$percentage = (($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100;
+		$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
 
-		return min(100, max(0, (int)$percentage));
+		return min(100, max(0, (int)((($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100)));
 	}//end calculateOverallPercentage()
 
 	/**
