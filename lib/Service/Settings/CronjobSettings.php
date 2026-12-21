@@ -72,29 +72,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	#[Override]
 	public function getCronjobConfig(): array {
 		try {
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
-
-			if (is_array($config) === false) {
-				$config = [];
-			}
-
-			// Define available cronjobs with their metadata.
-			$availableCronjobs = $this->getAvailableCronjobs();
-
-			// Merge stored config with defaults for each cronjob.
-			$result = [];
-			foreach ($availableCronjobs as $jobId => $jobMeta) {
-				$result[$jobId] = [
-					'id' => $jobId,
-					'name' => $jobMeta['name'],
-					'description' => $jobMeta['description'],
-					'interval' => $jobMeta['interval'],
-					'userId' => $config[$jobId]['userId'] ?? null,
-					'organisationUuid' => $config[$jobId]['organisationUuid'] ?? null,
-					'enabled' => $config[$jobId]['enabled'] ?? true,
-				];
-			}
+			$result = $this->cronjobsWithStoredConfig();
 
 			return [
 				'success' => true,
@@ -115,6 +93,53 @@ class CronjobSettings implements CronjobSettingsInterface {
 			];
 		}//end try
 	}//end getCronjobConfig()
+
+	/**
+	 * The available cronjobs, each merged with its stored user, organisation and enabled switch.
+	 *
+	 * @return array<string, array<string, mixed>> The cronjob configurations indexed by job name
+	 */
+	private function cronjobsWithStoredConfig(): array {
+		$config = $this->storedCronjobConfig();
+
+		// Merge stored config with defaults for each cronjob.
+		$result = [];
+		foreach ($this->getAvailableCronjobs() as $jobId => $jobMeta) {
+			$result[$jobId] = ['id' => $jobId] + $this->cronjobMeta(jobMeta: $jobMeta) + $this->cronjobStored(stored: ($config[$jobId] ?? []));
+		}
+
+		return $result;
+	}//end cronjobsWithStoredConfig()
+
+	/**
+	 * The name, description and interval of a cronjob.
+	 *
+	 * @param array $jobMeta The metadata of the cronjob.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cronjobMeta(array $jobMeta): array {
+		return [
+			'name' => $jobMeta['name'],
+			'description' => $jobMeta['description'],
+			'interval' => $jobMeta['interval'],
+		];
+	}//end cronjobMeta()
+
+	/**
+	 * The user, organisation and enabled switch an admin stored for a cronjob.
+	 *
+	 * @param array $stored The stored configuration of the cronjob.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cronjobStored(array $stored): array {
+		return [
+			'userId' => $stored['userId'] ?? null,
+			'organisationUuid' => $stored['organisationUuid'] ?? null,
+			'enabled' => $stored['enabled'] ?? true,
+		];
+	}//end cronjobStored()
 
 	/**
 	 * Whether an admin left a cronjob switched on in the cronjob settings.
@@ -325,23 +350,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 				];
 			}
 
-			$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
-
-			// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
-			// asks for every row (findAll() is paged and takes int limit/offset).
-			// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
-			$organisations = $organisationMapper->findList(
-				query: new ListQuery(limit: ListQuery::UNBOUNDED)
-			);
-
-			$result = [];
-			foreach ($organisations as $org) {
-				$result[] = [
-					'uuid' => $org->getUuid(),
-					'name' => $org->getName(),
-					'description' => $org->getDescription(),
-				];
-			}
+			$result = $this->organisationSummaries();
 
 			return [
 				'success' => true,
@@ -361,4 +370,31 @@ class CronjobSettings implements CronjobSettingsInterface {
 			];
 		}//end try
 	}//end getAvailableOrganisationsForCronjobs()
+
+	/**
+	 * Every organisation as uuid, name and description.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function organisationSummaries(): array {
+		$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
+
+		// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
+		// asks for every row (findAll() is paged and takes int limit/offset).
+		// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
+		$organisations = $organisationMapper->findList(
+			query: new ListQuery(limit: ListQuery::UNBOUNDED)
+		);
+
+		$result = [];
+		foreach ($organisations as $org) {
+			$result[] = [
+				'uuid' => $org->getUuid(),
+				'name' => $org->getName(),
+				'description' => $org->getDescription(),
+			];
+		}
+
+		return $result;
+	}//end organisationSummaries()
 }//end class
