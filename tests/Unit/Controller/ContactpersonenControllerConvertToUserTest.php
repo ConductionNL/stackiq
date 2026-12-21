@@ -47,6 +47,7 @@ use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -59,6 +60,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @spec openspec/specs/contactpersonen-api/spec.md
  */
 #[CoversClass(ContactpersonenController::class)]
+#[UsesClass(ContactPersonEmail::class)]
 class ContactpersonenControllerConvertToUserTest extends TestCase {
 
 	/**
