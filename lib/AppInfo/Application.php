@@ -139,14 +139,14 @@ class Application extends App implements IBootstrap {
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\HealthController',
 			static function (ContainerInterface $container) {
-				return self::healthController(container: $container);
+				return self::healthController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController');
 			}
 		);
 
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\MetricsController',
 			static function (ContainerInterface $container) {
-				return self::metricsController(container: $container);
+				return self::metricsController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController');
 			}
 		);
 	}//end registerObservabilityControllers()
@@ -155,6 +155,7 @@ class Application extends App implements IBootstrap {
 	 * Build the health controller, preferring OpenRegister's generic one.
 	 *
 	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
 	 *
 	 * @return object The health controller.
 	 *
@@ -162,8 +163,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
 	 */
-	private static function healthController(ContainerInterface $container): object {
-		$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController';
+	private static function healthController(ContainerInterface $container, string $class): object {
 		if (class_exists($class) === false) {
 			return self::ownHealthController(container: $container);
 		}
@@ -198,6 +198,7 @@ class Application extends App implements IBootstrap {
 	 * Build the metrics controller from OpenRegister's generic one.
 	 *
 	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
 	 *
 	 * @return object The metrics controller.
 	 *
@@ -205,8 +206,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
 	 */
-	private static function metricsController(ContainerInterface $container): object {
-		$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController';
+	private static function metricsController(ContainerInterface $container, string $class): object {
 		return new $class(
 			appName: self::APP_ID,
 			request: $container->get('OCP\\IRequest'),
