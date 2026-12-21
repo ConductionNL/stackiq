@@ -26,6 +26,7 @@ use PHPUnit\Framework\TestCase;
  * `{{today±N[d|m|y]}}` becomes a Y-m-d date; everything else is left alone.
  *
  * @covers \OCA\Stackiq\Service\RelativeDemoDates
+ * @uses   \OCA\Stackiq\Service\DemoObjectFields
  */
 class RelativeDemoDatesTest extends TestCase {
 

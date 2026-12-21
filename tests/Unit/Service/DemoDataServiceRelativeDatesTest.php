@@ -33,6 +33,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\DemoDataService
  * @uses   \OCA\Stackiq\Service\RelativeDemoDates
  * @uses \OCA\Stackiq\Service\EmptyDemoPlaceholders
+ * @uses   \OCA\Stackiq\Service\DemoObjectFields
  * @uses \OCA\Stackiq\Service\DemoDescriptorPreparation
  * @uses \OCA\Stackiq\Service\OpenRegisterAppImport
  */

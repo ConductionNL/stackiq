@@ -433,7 +433,7 @@ class CmdbWorkbookReader {
 	 * @param array<string, string> $archiveColumns The archive sheet's key column, or [] when it is not read.
 	 * @param CmdbImportProfile $profile The import profile.
 	 *
-	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<int, mixed>, date1904: bool}
+	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<string, array<int, int>>, date1904: bool}
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 *
