@@ -200,20 +200,23 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 - AND a subfolder with label `Views (Softwarecatalogus)` referencing all SWC view copies
 
 #### Scenario: Empty folders are omitted
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testAFolderWithoutContentIsLeftOut (phpunit) -->
 - GIVEN organisation "Zeist" has modules but no deelnames and no aangeboden
 - WHEN the export is generated with all parameters enabled
-- THEN the `Gebruikt (Softwarecatalogus)` folder MUST be present with application references
-- AND the `Deelnames (Softwarecatalogus)` folder MUST NOT appear
+- THEN the `Gebruikt (Stackiq)` folder MUST be present with application references
+- AND the `Deelnames (Stackiq)` folder MUST NOT appear
 - AND the `Aangeboden (Softwarecatalogus)` folder MUST NOT appear
 
 #### Scenario: Only deelnames enabled produces only deelnames folder
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testOnlyDeelnamesGivesOnlyTheDeelnamesFolder (phpunit) -->
 - GIVEN organisation "Zeist" has deelname gebruik
 - WHEN the export is generated with only `?deelnames=true`
-- THEN only the `Deelnames (Softwarecatalogus)` folder MUST appear under the org
-- AND the `Gebruikt (Softwarecatalogus)` folder MUST NOT appear
+- THEN only the `Deelnames (Stackiq)` folder MUST appear under the org
+- AND the `Gebruikt (Stackiq)` folder MUST NOT appear
 
 #### Scenario: Folder item references are valid
-- GIVEN the `Gebruikt (Softwarecatalogus)` folder contains 10 application references
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEveryItemReferencesTheElementItsFolderHolds (phpunit) -->
+- GIVEN the `Gebruikt (Stackiq)` folder contains 10 application references
 - WHEN the XML is validated
 - THEN each `<item>` in the folder MUST have an `identifierRef` pointing to a valid `<element>` identifier
 - AND no orphaned references MUST exist
