@@ -190,6 +190,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 - THEN all three get a publication date of now and show the Published badge
 
 #### Scenario: One entry belongs to someone else
+<!-- @e2e exclude covered by tests/vitest/publicationActions.spec.js::runPublication calls the endpoint once per entry and splits succeeded from refused with the reason (vitest) — the ownership refusal is the endpoint's 403; the split into published and refused is the unit under test, and no API this suite can call sets the organisation of a non-admin user -->
 - GIVEN a selection of two own applications and one of another supplier
 - WHEN the user chooses Publish
 - THEN two are published, and the bar says one was refused because the user may not publish it
