@@ -352,6 +352,80 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	}//end testTheOrganisationGetsItsOwnFolder()
 
 	/**
+	 * Export an organisation with one used module and one deelname.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function organisationExport(): SimpleXMLElement {
+		$doc = new SimpleXMLElement(
+			$this->service()->exportOrganizationArchiMateXml(
+				objectService: $this->objects(),
+				registerId: 7,
+				schemaIdMap: $this->schemaIdMap,
+				orgName: 'Gemeente Test',
+				orgUuid: 'org-uuid',
+				gebruikData: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+				modulesData: [],
+				deelnamesData: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-2']]],
+				options: ['modules' => true, 'deelnames' => true]
+			)
+		);
+		$doc->registerXPathNamespace('a', self::ARCHIMATE_NS);
+
+		return $doc;
+	}//end organisationExport()
+
+	/**
+	 * A model without a "Bron" definition gets one, named Bron, under the fixed identifier.
+	 *
+	 * @return void
+	 */
+	public function testAModelWithoutABronDefinitionGetsOne(): void {
+		$doc = $this->organisationExport();
+
+		$added = $doc->xpath('//a:propertyDefinition[@identifier="id-swc-propdef-bron"]');
+		$this->assertCount(expectedCount: 1, haystack: $added);
+		$this->assertSame(expected: 'Bron', actual: (string) $added[0]->name);
+	}//end testAModelWithoutABronDefinitionGetsOne()
+
+	/**
+	 * A model that has a "Bron" definition keeps it: it is referenced and no second one is added.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingBronDefinitionIsReusedNotDuplicated(): void {
+		$schema = array_search(needle: 'property_definition', haystack: $this->schemaIdMap, strict: true);
+		$this->stored[$schema][] = [
+			'@self'      => ['schema' => $schema, 'id' => 'pd-bron-own'],
+			'identifier' => 'pd-bron-own',
+			'section'    => 'property_definition',
+			'xml'        => ['_attributes' => ['identifier' => 'pd-bron-own', 'type' => 'string'], '_identifier' => 'pd-bron-own', 'name' => ['_value' => 'Bron']],
+		];
+
+		$doc = $this->organisationExport();
+
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:propertyDefinition[@identifier="id-swc-propdef-bron"]'));
+		$this->assertCount(expectedCount: 1, haystack: $doc->xpath('//a:propertyDefinition[a:name="Bron"]'));
+		$copy = $doc->views->diagrams->view[2];
+		$this->assertSame(expected: 'pd-bron-own', actual: (string) $copy->properties->property[1]['propertyDefinitionRef']);
+	}//end testAnExistingBronDefinitionIsReusedNotDuplicated()
+
+	/**
+	 * Every Bron property the export adds points at a property definition the model holds.
+	 *
+	 * @return void
+	 */
+	public function testEveryPropertyReferenceHasItsDefinition(): void {
+		$doc = $this->organisationExport();
+
+		$definitions = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:propertyDefinition'));
+		$references  = array_map(static fn (SimpleXMLElement $node): string => (string) $node['propertyDefinitionRef'], $doc->xpath('//a:property[a:value="Stackiq"]'));
+
+		$this->assertNotSame(expected: [], actual: $references);
+		$this->assertSame(expected: [], actual: array_values(array_diff($references, $definitions)));
+	}//end testEveryPropertyReferenceHasItsDefinition()
+
+	/**
 	 * Without the module option and without participations the export adds no applications.
 	 *
 	 * @return void

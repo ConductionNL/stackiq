@@ -286,17 +286,20 @@ The export MUST include a `<propertyDefinition>` for "Bron" so that the `Bron=So
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Bron property definition does not already exist
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAModelWithoutABronDefinitionGetsOne (phpunit) -->
 - GIVEN the base GEMMA model does not have a "Bron" property definition
 - WHEN the organization export is generated
 - THEN the XML MUST contain a `<propertyDefinition identifier="id-swc-propdef-bron">` with name "Bron" in the `<propertyDefinitions>` section
 
 #### Scenario: Bron property definition already exists
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnExistingBronDefinitionIsReusedNotDuplicated (phpunit) -->
 - GIVEN the base GEMMA model already has a "Bron" property definition
 - WHEN the organization export is generated
 - THEN the existing property definition MUST be reused
 - AND a duplicate MUST NOT be created
 
 #### Scenario: Bron property references are valid
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testEveryPropertyReferenceHasItsDefinition (phpunit) -->
 - GIVEN SWC elements and relationships with `Bron=Softwarecatalogus` properties
 - WHEN the XML is validated
 - THEN each `<property>` element's `propertyDefinitionRef` MUST point to a valid `<propertyDefinition>` identifier
