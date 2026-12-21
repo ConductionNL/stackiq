@@ -52,7 +52,7 @@ The enumeration SHALL be exhaustive (`IAppConfig::getKeys()` over the old app id
 - **GIVEN** `InitializeSettings` also writes app config
 - **WHEN** the repair steps are ordered in `appinfo/info.xml`
 - **THEN** the migration step MUST be declared FIRST in both `<install>` and `<post-migration>`, because a step that writes first makes the key look "already present" and strands the operator's real value in the old namespace forever
-- @e2e exclude Declaration ordering in `appinfo/info.xml`; verified by reading the manifest, not by a browser.
+- @e2e exclude Declaration ordering in `appinfo/info.xml`; covered by `tests/Unit/AppInfo/RepairStepOrderTest.php` (phpunit).
 
 ### Requirement: Stored user preferences survive the rename
 
