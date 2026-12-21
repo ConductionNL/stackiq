@@ -105,34 +105,41 @@ class CronjobSettings implements CronjobSettingsInterface {
 		// Merge stored config with defaults for each cronjob.
 		$result = [];
 		foreach ($this->getAvailableCronjobs() as $jobId => $jobMeta) {
-			$result[$jobId] = [
-				'id' => $jobId,
-				'name' => $jobMeta['name'],
-				'description' => $jobMeta['description'],
-				'interval' => $jobMeta['interval'],
-				'userId' => $config[$jobId]['userId'] ?? null,
-				'organisationUuid' => $config[$jobId]['organisationUuid'] ?? null,
-				'enabled' => $config[$jobId]['enabled'] ?? true,
-			];
+			$result[$jobId] = ['id' => $jobId] + $this->cronjobMeta(jobMeta: $jobMeta) + $this->cronjobStored(stored: ($config[$jobId] ?? []));
 		}
 
 		return $result;
 	}//end cronjobsWithStoredConfig()
 
 	/**
-	 * The stored cronjob configuration, empty when nothing valid is stored.
+	 * The name, description and interval of a cronjob.
+	 *
+	 * @param array $jobMeta The metadata of the cronjob.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function storedCronjobConfig(): array {
-		$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
+	private function cronjobMeta(array $jobMeta): array {
+		return [
+			'name' => $jobMeta['name'],
+			'description' => $jobMeta['description'],
+			'interval' => $jobMeta['interval'],
+		];
+	}//end cronjobMeta()
 
-		if (is_array($config) === false) {
-			return [];
-		}
-
-		return $config;
-	}//end storedCronjobConfig()
+	/**
+	 * The user, organisation and enabled switch an admin stored for a cronjob.
+	 *
+	 * @param array $stored The stored configuration of the cronjob.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cronjobStored(array $stored): array {
+		return [
+			'userId' => $stored['userId'] ?? null,
+			'organisationUuid' => $stored['organisationUuid'] ?? null,
+			'enabled' => $stored['enabled'] ?? true,
+		];
+	}//end cronjobStored()
 
 	/**
 	 * Whether an admin left a cronjob switched on in the cronjob settings.
