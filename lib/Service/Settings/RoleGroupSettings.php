@@ -253,16 +253,10 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		];
 
 		foreach ($groups as $groupName) {
-			if (empty($groupName) === true || is_string($groupName) === false) {
+			$error = $this->groupNameError(groupName: $groupName);
+			if ($error !== null) {
 				$results['invalid'][] = $groupName;
-				$results['errors'][] = 'Group name cannot be empty';
-				continue;
-			}
-
-			// Check for invalid characters.
-			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
-				$results['invalid'][] = $groupName;
-				$results['errors'][] = "Group name '{$groupName}' contains invalid characters";
+				$results['errors'][] = $error;
 				continue;
 			}
 
@@ -271,6 +265,26 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 
 		return $results;
 	}//end validateGroups()
+
+	/**
+	 * Why a group name is not acceptable, or null when it is.
+	 *
+	 * @param mixed $groupName The group name to check.
+	 *
+	 * @return string|null The error message
+	 */
+	private function groupNameError(mixed $groupName): ?string {
+		if (empty($groupName) === true || is_string($groupName) === false) {
+			return 'Group name cannot be empty';
+		}
+
+		// Check for invalid characters.
+		if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
+			return "Group name '{$groupName}' contains invalid characters";
+		}
+
+		return null;
+	}//end groupNameError()
 
 	/**
 	 * Gets all available groups with their information
@@ -400,15 +414,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	#[Override]
 	public function getUserGroupsConfig(): array {
 		try {
-			$config = array_merge(
-				[
-					'generic' => $this->getGenericUserGroups(),
-					'organizationAdmin' => $this->getOrganizationAdminGroups(),
-					'superUser' => $this->getSuperUserGroups(),
-					'allGroups' => $this->getAllGroups(),
-				],
-				$this->roleGroupMap->toArray()
-			);
+			$config = $this->userGroupLists();
 
 			return [
 				'success' => true,
@@ -428,6 +434,23 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 			];
 		}//end try
 	}//end getUserGroupsConfig()
+
+	/**
+	 * The three group lists, all groups and the catalogue role mapping.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function userGroupLists(): array {
+		return array_merge(
+			[
+				'generic' => $this->getGenericUserGroups(),
+				'organizationAdmin' => $this->getOrganizationAdminGroups(),
+				'superUser' => $this->getSuperUserGroups(),
+				'allGroups' => $this->getAllGroups(),
+			],
+			$this->roleGroupMap->toArray()
+		);
+	}//end userGroupLists()
 
 	/**
 	 * Sync the members of every group whose mapped roles changed.

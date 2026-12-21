@@ -350,23 +350,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 				];
 			}
 
-			$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
-
-			// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
-			// asks for every row (findAll() is paged and takes int limit/offset).
-			// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
-			$organisations = $organisationMapper->findList(
-				query: new ListQuery(limit: ListQuery::UNBOUNDED)
-			);
-
-			$result = [];
-			foreach ($organisations as $org) {
-				$result[] = [
-					'uuid' => $org->getUuid(),
-					'name' => $org->getName(),
-					'description' => $org->getDescription(),
-				];
-			}
+			$result = $this->organisationSummaries();
 
 			return [
 				'success' => true,
@@ -386,4 +370,31 @@ class CronjobSettings implements CronjobSettingsInterface {
 			];
 		}//end try
 	}//end getAvailableOrganisationsForCronjobs()
+
+	/**
+	 * Every organisation as uuid, name and description.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function organisationSummaries(): array {
+		$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
+
+		// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
+		// asks for every row (findAll() is paged and takes int limit/offset).
+		// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
+		$organisations = $organisationMapper->findList(
+			query: new ListQuery(limit: ListQuery::UNBOUNDED)
+		);
+
+		$result = [];
+		foreach ($organisations as $org) {
+			$result[] = [
+				'uuid' => $org->getUuid(),
+				'name' => $org->getName(),
+				'description' => $org->getDescription(),
+			];
+		}
+
+		return $result;
+	}//end organisationSummaries()
 }//end class
