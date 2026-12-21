@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Runs the organisation and contact synchronisation pipeline as a scheduled Nextcloud background job, operating with a system-level (non-RBAC) context on its timed interval.
 
-@e2e exclude PHP background-job context backend (system-user/session context setup for scheduled jobs) — runtime plumbing with no UI surface; covered by PHPUnit tests.
+@e2e exclude covered by tests/Unit/BackgroundJob/OrganizationContactSyncJobTest.php::testAnEnabledOrUnsavedJobSyncs and ::testTheSyncRunsAsASystemWrite (phpunit) — PHP background-job context backend, runtime plumbing with no UI surface.
 
 ## Requirements
 ### Requirement: The system SHALL run the scheduled organisation-contact synchronisation as a background job (REQ-002)
