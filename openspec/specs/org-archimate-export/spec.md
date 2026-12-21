@@ -196,9 +196,9 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 - AND Zeist has own modules, deelname modules, and relationships/views
 - WHEN the XML is generated
 - THEN the `<organizations>` section MUST contain a top-level item with label "Zeist"
-- AND under it, a subfolder with label `Gebruikt (Softwarecatalogus)` referencing the org's own application elements
+- AND under it, a subfolder with label `Gebruikt (Stackiq)` referencing the org's own application elements
 - AND a subfolder with label `Aangeboden (Softwarecatalogus)` referencing applications the org provides
-- AND a subfolder with label `Deelnames (Softwarecatalogus)` referencing deelname application elements
+- AND a subfolder with label `Deelnames (Stackiq)` referencing deelname application elements
 - AND a subfolder with label `Relaties (Softwarecatalogus)` referencing all SWC relationship elements
 - AND a subfolder with label `Views (Softwarecatalogus)` referencing all SWC view copies
 
@@ -333,26 +333,30 @@ When the `deelnames` query parameter is `true`, the export MUST query gebruik ob
 @e2e exclude pure backend contract - covered by PHPUnit/Newman
 
 #### Scenario: Organisation has deelname gebruik
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testParticipationsBecomeApplicationsInTheDeelnamesFolder (phpunit) -->
 - GIVEN organisation "Zeist" appears in the `deelnemers` field of 5 gebruik objects owned by other organisations
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST contain application elements for the 5 deelname modules
 - AND specialization relationships MUST link each deelname application to its referentiecomponent
-- AND the deelname applications MUST be placed in the `Deelnames (Softwarecatalogus)` folder
+- AND the deelname applications MUST be placed in the `Deelnames (Stackiq)` folder
 
 #### Scenario: Organisation has no deelname gebruik
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testWithoutParticipationsThereIsNoDeelnamesFolder (phpunit) -->
 - GIVEN organisation "EmptyDeelnames" does not appear in any other organisation's `deelnemers` field
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST still be valid
-- AND the `Deelnames (Softwarecatalogus)` folder MUST NOT appear in the output
+- AND the `Deelnames (Stackiq)` folder MUST NOT appear in the output
 - AND no error MUST be returned
 
 #### Scenario: Deelnames parameter is not set
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testParticipationsAreLeftOutWithoutTheOption (phpunit) -->
 - GIVEN organisation "Zeist" has deelname gebruik
 - WHEN the export is requested without the `deelnames` parameter (or `deelnames=false`)
 - THEN the XML MUST NOT contain any deelname application elements
 - AND no deelname query MUST be executed
 
 #### Scenario: Deelname applications have distinct identifiers
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct (phpunit) -->
 - GIVEN organisation "Zeist" has both owned and deelname modules with the same name "Topdesk"
 - WHEN the export is generated with `?modules=true&deelnames=true`
 - THEN the owned "Topdesk" element MUST have identifier `id-swc-app-{owned-uuid}`
@@ -383,8 +387,8 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 #### Scenario: All parameters enabled
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?modules=true&deelnames=true&gebruik=true`
-- THEN the XML MUST contain module application elements in `Gebruikt (Softwarecatalogus)` folder
-- AND deelname application elements in `Deelnames (Softwarecatalogus)` folder
+- THEN the XML MUST contain module application elements in `Gebruikt (Stackiq)` folder
+- AND deelname application elements in `Deelnames (Stackiq)` folder
 - AND gebruik data MUST be included
 - AND all corresponding relationships and view enrichments MUST be present
 
@@ -395,6 +399,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 - AND deelnames and gebruik data MUST NOT be included
 
 #### Scenario: Only deelnames enabled
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testOnlyDeelnamesLeavesTheOwnModulesOut (phpunit) -->
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST contain only deelname application elements

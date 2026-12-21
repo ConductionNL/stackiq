@@ -426,6 +426,142 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	}//end testEveryPropertyReferenceHasItsDefinition()
 
 	/**
+	 * Export an organisation with the given usage and options.
+	 *
+	 * @param array $gebruik   The organisation's own usage.
+	 * @param array $modules   The modules it uses.
+	 * @param array $deelnames The usage it takes part in.
+	 * @param array $options   The data layers asked for.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function exportWith(array $gebruik, array $modules, array $deelnames, array $options): SimpleXMLElement {
+		$doc = new SimpleXMLElement(
+			$this->service()->exportOrganizationArchiMateXml(
+				objectService: $this->objects(),
+				registerId: 7,
+				schemaIdMap: $this->schemaIdMap,
+				orgName: 'Zeist',
+				orgUuid: 'org-uuid',
+				gebruikData: $gebruik,
+				modulesData: $modules,
+				deelnamesData: $deelnames,
+				options: $options
+			)
+		);
+		$doc->registerXPathNamespace('a', self::ARCHIMATE_NS);
+
+		return $doc;
+	}//end exportWith()
+
+	/**
+	 * The identifiers of the elements and relationships the export added for the participations.
+	 *
+	 * @param SimpleXMLElement $doc The exported model.
+	 * @param string           $tag The element or relationship tag.
+	 *
+	 * @return list<string> The identifiers that start with "deelname-".
+	 */
+	private static function deelnameIds(SimpleXMLElement $doc, string $tag): array {
+		$ids = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:'.$tag.'[@identifier]'));
+
+		return array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'deelname-')));
+	}//end deelnameIds()
+
+	/**
+	 * Each participation becomes an application that specialises its component, in the Deelnames folder.
+	 *
+	 * @return void
+	 */
+	public function testParticipationsBecomeApplicationsInTheDeelnamesFolder(): void {
+		$doc = $this->exportWith(
+			gebruik: [],
+			modules: [],
+			deelnames: [
+				['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']],
+				['module' => 'm-4', 'usedForReferenceComponents' => ['el-2']],
+			],
+			options: ['deelnames' => true]
+		);
+
+		$this->assertSame(expected: ['deelname-app-m-3', 'deelname-app-m-4'], actual: self::deelnameIds($doc, 'element'));
+		$specialisation = $doc->xpath('//a:relationship[@identifier="deelname-rel-m-3-el-1"]')[0];
+		$this->assertSame(expected: ['deelname-app-m-3', 'id-el-1'], actual: [(string) $specialisation['source'], (string) $specialisation['target']]);
+
+		$folder = $doc->xpath('//a:organizations//a:item[a:label="Deelnames (Stackiq)"]')[0];
+		$refs   = array_map(static fn (SimpleXMLElement $item): string => (string) $item['identifierRef'], iterator_to_array($folder->item, false));
+		$this->assertSame(expected: ['deelname-app-m-3', 'deelname-app-m-4'], actual: $refs);
+	}//end testParticipationsBecomeApplicationsInTheDeelnamesFolder()
+
+	/**
+	 * An organisation that takes part in nothing still gets a valid export, without a Deelnames folder.
+	 *
+	 * @return void
+	 */
+	public function testWithoutParticipationsThereIsNoDeelnamesFolder(): void {
+		$doc = $this->exportWith(gebruik: [], modules: [], deelnames: [], options: ['deelnames' => true]);
+
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'element'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:item[a:label="Deelnames (Stackiq)"]'));
+	}//end testWithoutParticipationsThereIsNoDeelnamesFolder()
+
+	/**
+	 * Participations the export was not asked for are left out.
+	 *
+	 * @return void
+	 */
+	public function testParticipationsAreLeftOutWithoutTheOption(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => true, 'deelnames' => false]
+		);
+
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'element'));
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'relationship'));
+		$this->assertCount(expectedCount: 1, haystack: $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]'));
+	}//end testParticipationsAreLeftOutWithoutTheOption()
+
+	/**
+	 * Only the participations: the organisation's own modules are not in the export.
+	 *
+	 * @return void
+	 */
+	public function testOnlyDeelnamesLeavesTheOwnModulesOut(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => false, 'deelnames' => true]
+		);
+
+		$this->assertSame(expected: ['deelname-app-m-3'], actual: self::deelnameIds($doc, 'element'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:item[a:label="Gebruikt (Stackiq)"]'));
+	}//end testOnlyDeelnamesLeavesTheOwnModulesOut()
+
+	/**
+	 * An own module and a participation with the same name are two elements with two identifiers.
+	 *
+	 * @return void
+	 */
+	public function testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'moduleName' => 'Topdesk', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'moduleName' => 'Topdesk', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => true, 'deelnames' => true]
+		);
+
+		$own  = $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]');
+		$part = $doc->xpath('//a:element[@identifier="deelname-app-m-3"]');
+		$this->assertCount(expectedCount: 1, haystack: $own);
+		$this->assertCount(expectedCount: 1, haystack: $part);
+		$this->assertSame(expected: ['Topdesk', 'Topdesk'], actual: [(string) $own[0]->name, (string) $part[0]->name]);
+	}//end testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct()
+
+	/**
 	 * Without the module option and without participations the export adds no applications.
 	 *
 	 * @return void
