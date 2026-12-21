@@ -13,6 +13,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use DateTimeImmutable;
 use OCA\Stackiq\Service\DemoDescriptorPreparation;
+use OCA\Stackiq\Service\DemoObjectFields;
 use OCA\Stackiq\Service\EmptyDemoPlaceholders;
 use OCA\Stackiq\Service\RelativeDemoDates;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -27,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DemoDescriptorPreparation::class)]
 #[UsesClass(RelativeDemoDates::class)]
 #[UsesClass(EmptyDemoPlaceholders::class)]
+#[UsesClass(DemoObjectFields::class)]
 final class DemoDescriptorPreparationTest extends TestCase {
 
 	/**
