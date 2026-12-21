@@ -370,6 +370,11 @@ class PortalContributionProviderTest extends TestCase {
 		// The list declares five columns (board commonground/PtEnvironment), each projected and labelled.
 		$columns = array_column($environment['columns'], 'field');
 		$this->assertSame(expected: ['host', 'packageName', 'nextcloudVersion', 'usersTotal', 'status'], actual: $columns);
+
+		// The portal marks each installed app against the app store for the environment's Nextcloud (board conduction/PtHome state pills).
+		$this->assertSame(expected: ['field' => 'apps', 'platformField' => 'nextcloudVersion'], actual: $environment['appStore']);
+		$this->assertContains(needle: 'apps', haystack: $environment['fields']);
+		$this->assertContains(needle: 'nextcloudVersion', haystack: $environment['fields']);
 		foreach ($columns as $field) {
 			$this->assertContains(needle: $field, haystack: $environment['fields'], message: $field.' is a column but not projected');
 			$this->assertNotSame(expected: '', actual: ($environment['fieldConfigs'][$field]['label'] ?? ''), message: $field.' column has no label');

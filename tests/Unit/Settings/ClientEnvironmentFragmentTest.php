@@ -82,9 +82,13 @@ class ClientEnvironmentFragmentTest extends TestCase {
 		$this->assertGreaterThan(2147483647, $props['storageUsedBytes']['maximum']);
 
 		$this->assertSame(
-			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt'],
+			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt', 'usage', 'state', 'plannedFor'],
 			array_keys($props['apps']['items']['properties'])
 		);
+
+		// REQ-CEI-010: a planned or trial app says so; an app in normal use leaves the state out.
+		$this->assertSame(['planned', 'trial'], $props['apps']['items']['properties']['state']['enum']);
+		$this->assertSame(['appId'], $props['apps']['items']['required']);
 	}//end testInUseNumbersOnlyNoContractedOnes()
 
 	/**

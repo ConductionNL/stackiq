@@ -36,44 +36,51 @@
 						"appId": "dossiq",
 						"name": "Dossiq",
 						"installedVersion": "2.4.1",
-						"enabled": true
+						"enabled": true,
+						"usage": "Zaken en dossiers, 148 gebruikers"
 					},
 					{
 						"appId": "openregister",
 						"name": "OpenRegister",
 						"installedVersion": "3.1.0",
-						"enabled": true
+						"enabled": true,
+						"usage": "Registers onder zaken, producten en publicaties"
 					},
 					{
 						"appId": "opencatalogi",
 						"name": "OpenCatalogi",
 						"installedVersion": "2.4.0",
-						"enabled": true
+						"enabled": true,
+						"usage": "Woo-publicaties op zuiddrecht.nl"
 					},
 					{
 						"appId": "filinq",
 						"name": "Filinq",
 						"installedVersion": "1.8.2",
 						"enabled": true,
+						"usage": "Archief en bestanden, nieuw sinds vorige week",
 						"firstSeenAt": "{{datetime:-7 10:00}}"
 					},
 					{
 						"appId": "integriq",
 						"name": "Integriq",
 						"installedVersion": "1.2.3",
-						"enabled": true
+						"enabled": true,
+						"usage": "Koppeling met het zaaksysteem"
 					},
 					{
 						"appId": "thematiq",
 						"name": "Thematiq",
 						"installedVersion": "1.1.0",
-						"enabled": true
+						"enabled": true,
+						"usage": "Huisstijl van Zuiddrecht in elke app"
 					},
 					{
 						"appId": "portaliq",
 						"name": "Portaliq",
 						"installedVersion": "1.3.0",
 						"enabled": true,
+						"usage": "Inwonersportaal Mijn Zuiddrecht",
 						"firstSeenAt": "{{datetime:-28 10:00}}"
 					}
 				],
