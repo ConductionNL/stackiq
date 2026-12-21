@@ -103,8 +103,24 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 */
 	#[Override]
 	public function findUsage(string $usageUuid): ?array {
+		$usage = $this->readUsage(usageUuid: $usageUuid);
+		if ($usage === null) {
+			return null;
+		}
+
+		return ['id' => (string)$usage->getUuid()] + $usage->getObject();
+	}//end findUsage()
+
+	/**
+	 * Read one usage object, or null when it cannot be read.
+	 *
+	 * @param string $usageUuid The usage uuid.
+	 *
+	 * @return object|null The usage object.
+	 */
+	private function readUsage(string $usageUuid): ?object {
 		try {
-			$usage = $this->objects()->find(
+			return $this->objects()->find(
 				id: $usageUuid,
 				options: new ObjectFindOptions(
 					register: $this->config->getRegisterIdForObjectType('usage'),
@@ -114,13 +130,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		} catch (\Throwable) {
 			return null;
 		}
-
-		if ($usage === null) {
-			return null;
-		}
-
-		return ['id' => (string)$usage->getUuid()] + $usage->getObject();
-	}//end findUsage()
+	}//end readUsage()
 
 	/**
 	 * Whether an organisation may change a usage: it is the usage's consumer or one of its participants.

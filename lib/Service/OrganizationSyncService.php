@@ -1480,10 +1480,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			return $outcome;
 		}
 
-		$this->config->setValueString('stackiq', self::LINK_KEY_PREFIX . $organisatieUuid, date(DATE_ATOM), lazy: true);
-		$entity = $this->organisationMapper->findByUuid($entityUuid);
-		$entity->setUuid($organisatieUuid);
-		$this->organisationMapper->save($entity);
+		$entity = $this->adoptEntity(organisatieUuid: $organisatieUuid, entityUuid: $entityUuid);
 		$this->makeEntityOwner(organisationEntity: $entity, run: $run);
 		$this->logger->info(
 			'OrganizationSyncService: an administrator linked an organisatie to an OpenRegister organisation',
@@ -1492,6 +1489,23 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return 'linked';
 	}//end linkOrganisationEntity()
+
+	/**
+	 * Stamp the link and give the organisation entity the organisatie uuid.
+	 *
+	 * @param string $organisatieUuid The organisatie uuid.
+	 * @param string $entityUuid      The OpenRegister organisation entity uuid.
+	 *
+	 * @return object The saved entity.
+	 */
+	private function adoptEntity(string $organisatieUuid, string $entityUuid): object {
+		$this->config->setValueString('stackiq', self::LINK_KEY_PREFIX . $organisatieUuid, date(DATE_ATOM), lazy: true);
+		$entity = $this->organisationMapper->findByUuid($entityUuid);
+		$entity->setUuid($organisatieUuid);
+		$this->organisationMapper->save($entity);
+
+		return $entity;
+	}//end adoptEntity()
 
 	/**
 	 * Why an organisatie may not be linked to an OpenRegister organisation, or null when it may.
