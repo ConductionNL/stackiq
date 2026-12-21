@@ -35,6 +35,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * The statements, counts and logs of the column migration.
@@ -110,6 +111,22 @@ class RenameDutchCatalogColumnsMigrationTest extends TestCase {
 		$method->setAccessible(true);
 		return $method->invokeArgs(new RenameDutchCatalogColumns($this->db, $this->logger), $args);
 	}//end call()
+
+	/**
+	 * Call a method of the step's shard-table finder, built by the step itself.
+	 *
+	 * @param string       $name The method.
+	 * @param array<mixed> $args The arguments.
+	 *
+	 * @return mixed
+	 */
+	private function callShards(string $name, array $args): mixed {
+		$step   = new RenameDutchCatalogColumns(db: $this->db, logger: $this->logger);
+		$shards = (new ReflectionProperty(RenameDutchCatalogColumns::class, 'shards'))->getValue($step);
+		$method = new ReflectionMethod($shards, $name);
+		$method->setAccessible(true);
+		return $method->invokeArgs($shards, $args);
+	}//end callShards()
 
 	/**
 	 * A prepared statement that yields these rows.
@@ -246,7 +263,7 @@ class RenameDutchCatalogColumnsMigrationTest extends TestCase {
 		];
 		$this->db->method('prepare')->willReturn($this->statement($rows));
 
-		$this->assertSame(['oc_openregister_table_13_7' => 7, 'oc_openregister_table_13_12' => 12], $this->call('inScopeShardTables', []));
+		$this->assertSame(['oc_openregister_table_13_7' => 7, 'oc_openregister_table_13_12' => 12], $this->callShards('inScope', []));
 		$this->assertSame([], $this->logger->records);
 	}//end testInScopeShardTables()
 
@@ -266,8 +283,8 @@ class RenameDutchCatalogColumnsMigrationTest extends TestCase {
 		);
 		$this->db->expects($this->never())->method('prepare');
 
-		$this->assertSame([], $this->call('inScopeShardTables', []));
-		$this->assertSame([], $this->call('inScopeShardTables', []));
+		$this->assertSame([], $this->callShards('inScope', []));
+		$this->assertSame([], $this->callShards('inScope', []));
 		$this->assertSame([], $this->logger->records);
 	}//end testInScopeShardTablesFailClosed()
 
@@ -293,8 +310,8 @@ class RenameDutchCatalogColumnsMigrationTest extends TestCase {
 		);
 		$this->db->method('prepare')->willThrowException(new \RuntimeException('no information_schema'));
 
-		$this->assertSame([], $this->call('inScopeShardTables', []));
-		$this->assertSame([], $this->call('inScopeShardTables', []));
+		$this->assertSame([], $this->callShards('inScope', []));
+		$this->assertSame([], $this->callShards('inScope', []));
 		$this->assertSame(
 			[
 				['warning', 'RenameDutchCatalogColumns: could not resolve the register; skipping.', ['exception' => 'no registers table']],

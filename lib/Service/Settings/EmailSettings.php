@@ -29,6 +29,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\EmailSettingsInterface;
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCP\IAppConfig;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -94,6 +95,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function redactEmailSecrets(array $settings): array {
 		foreach (self::SECRET_EMAIL_FIELDS as $field) {
 			if (array_key_exists($field, $settings) === false) {
@@ -112,41 +114,6 @@ class EmailSettings implements EmailSettingsInterface {
 	}//end redactEmailSecrets()
 
 	/**
-	 * The stored email settings: the key in the result, then the config key, its default and how to read it.
-	 *
-	 * Covers the sender, which notices are on, the portal new contacts sign in to, and the SMTP, SendGrid, Mailgun,
-	 * Postmark, Amazon SES and Mailjet transports. The templates are read apart.
-	 *
-	 * @var array<string, array{0: string, 1: string, 2: string}>
-	 */
-	private const SETTINGS = [
-		'enabled' => ['email_enabled', 'false', 'flag'],
-		'senderEmail' => ['sender_email', 'noreply@softwarecatalogus.nl', 'string'],
-		'senderName' => ['sender_name', 'Software Catalogus', 'string'],
-		'testReceiverOverride' => ['test_receiver_override', '', 'string'],
-		'organizationRegistrationEnabled' => ['email_org_registration_enabled', 'true', 'flag'],
-		'organizationActivationEnabled' => ['email_org_activation_enabled', 'true', 'flag'],
-		'userCreationEnabled' => ['email_user_creation_enabled', 'true', 'flag'],
-		'userOrganisationEnabled' => ['email_user_organisation_enabled', 'true', 'flag'],
-		'portalSignInPortal' => [PortalSignIn::CONFIG_KEY, '', 'string'],
-		'transportType' => ['email_transport_type', 'smtp', 'string'],
-		'smtpHost' => ['email_smtp_host', 'localhost', 'string'],
-		'smtpPort' => ['email_smtp_port', '587', 'int'],
-		'smtpEncryption' => ['email_smtp_encryption', 'tls', 'string'],
-		'smtpUsername' => ['email_smtp_username', '', 'string'],
-		'smtpPassword' => ['email_smtp_password', '', 'string'],
-		'sendgridApiKey' => ['email_sendgrid_api_key', '', 'string'],
-		'mailgunApiKey' => ['email_mailgun_api_key', '', 'string'],
-		'mailgunDomain' => ['email_mailgun_domain', '', 'string'],
-		'postmarkApiKey' => ['email_postmark_api_key', '', 'string'],
-		'sesAccessKey' => ['email_ses_access_key', '', 'string'],
-		'sesSecretKey' => ['email_ses_secret_key', '', 'string'],
-		'sesRegion' => ['email_ses_region', 'us-east-1', 'string'],
-		'mailjetApiKey' => ['email_mailjet_api_key', '', 'string'],
-		'mailjetSecretKey' => ['email_mailjet_secret_key', '', 'string'],
-	];
-
-	/**
 	 * Gets email configuration settings
 	 *
 	 * WARNING: returns REAL secret values — it is what SymfonyEmailService uses to send
@@ -156,25 +123,23 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Email settings configuration
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailSettings(): array {
 		$this->logger->debug('Stackiq: Loading email settings from configuration');
 
-		$app = AppIdentity::APP_ID;
-		$settings = [];
-		foreach (self::SETTINGS as $name => [$configKey, $default, $type]) {
-			$value = $this->config->getValueString($app, $configKey, $default);
-			$settings[$name] = match ($type) {
-				'flag' => $value === 'true',
-				'int' => (int)$value,
-				default => $value,
-			};
-		}
-
-		$settings['templates'] = [
-			'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
-			'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
-			'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
-		];
+		$settings = array_merge(
+			$this->generalEmailSettings(),
+			$this->transportEmailSettings(),
+			$this->apiEmailSettings(),
+			[
+				// Templates.
+				'templates' => [
+					'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
+					'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
+					'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
+				],
+			]
+		);
 
 		$this->logger->info(
 			'Stackiq: Email settings loaded from configuration',
@@ -194,6 +159,173 @@ class EmailSettings implements EmailSettingsInterface {
 	}//end getEmailSettings()
 
 	/**
+	 * The sender, override, per-mail switches and portal of the email settings.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function generalEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
+			'enabled' => $this->config->getValueString(
+				$app,
+				'email_enabled',
+				'false'
+			) === 'true',
+			'senderEmail' => $this->config->getValueString(
+				$app,
+				'sender_email',
+				'noreply@softwarecatalogus.nl'
+			),
+			'senderName' => $this->config->getValueString(
+				$app,
+				'sender_name',
+				'Software Catalogus'
+			),
+			'testReceiverOverride' => $this->config->getValueString(
+				$app,
+				'test_receiver_override',
+				''
+			),
+			'organizationRegistrationEnabled' => $this->config->getValueString(
+				$app,
+				'email_org_registration_enabled',
+				'true'
+			) === 'true',
+			'organizationActivationEnabled' => $this->config->getValueString(
+				$app,
+				'email_org_activation_enabled',
+				'true'
+			) === 'true',
+			'userCreationEnabled' => $this->config->getValueString(
+				$app,
+				'email_user_creation_enabled',
+				'true'
+			) === 'true',
+			'userOrganisationEnabled' => $this->config->getValueString(
+				$app,
+				'email_user_organisation_enabled',
+				'true'
+			) === 'true',
+
+			// The Portaliq portal new contacts sign in to (PortalSignIn::CONFIG_KEY).
+			'portalSignInPortal' => $this->config->getValueString(
+				$app,
+				PortalSignIn::CONFIG_KEY,
+				''
+			),
+		];
+	}//end generalEmailSettings()
+
+	/**
+	 * The transport choice and the SMTP settings of the email settings.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function transportEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
+			// Symfony Mailer transport configuration.
+			'transportType' => $this->config->getValueString(
+				$app,
+				'email_transport_type',
+				'smtp'
+			),
+
+			// SMTP configuration.
+			'smtpHost' => $this->config->getValueString(
+				$app,
+				'email_smtp_host',
+				'localhost'
+			),
+			'smtpPort' => (int)$this->config->getValueString(
+				$app,
+				'email_smtp_port',
+				'587'
+			),
+			'smtpEncryption' => $this->config->getValueString(
+				$app,
+				'email_smtp_encryption',
+				'tls'
+			),
+			'smtpUsername' => $this->config->getValueString(
+				$app,
+				'email_smtp_username',
+				''
+			),
+			'smtpPassword' => $this->config->getValueString(
+				$app,
+				'email_smtp_password',
+				''
+			),
+		];
+	}//end transportEmailSettings()
+
+	/**
+	 * The credentials of the API transports (SendGrid, Mailgun, Postmark, SES, Mailjet).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function apiEmailSettings(): array {
+		$app = AppIdentity::APP_ID;
+		return [
+			// SendGrid configuration.
+			'sendgridApiKey' => $this->config->getValueString(
+				$app,
+				'email_sendgrid_api_key',
+				''
+			),
+
+			// Mailgun configuration.
+			'mailgunApiKey' => $this->config->getValueString(
+				$app,
+				'email_mailgun_api_key',
+				''
+			),
+			'mailgunDomain' => $this->config->getValueString(
+				$app,
+				'email_mailgun_domain',
+				''
+			),
+
+			// Postmark configuration.
+			'postmarkApiKey' => $this->config->getValueString(
+				$app,
+				'email_postmark_api_key',
+				''
+			),
+
+			// Amazon SES configuration.
+			'sesAccessKey' => $this->config->getValueString(
+				$app,
+				'email_ses_access_key',
+				''
+			),
+			'sesSecretKey' => $this->config->getValueString(
+				$app,
+				'email_ses_secret_key',
+				''
+			),
+			'sesRegion' => $this->config->getValueString(
+				$app,
+				'email_ses_region',
+				'us-east-1'
+			),
+
+			// Mailjet configuration.
+			'mailjetApiKey' => $this->config->getValueString(
+				$app,
+				'email_mailjet_api_key',
+				''
+			),
+			'mailjetSecretKey' => $this->config->getValueString(
+				$app,
+				'email_mailjet_secret_key',
+				''
+			),
+		];
+	}//end apiEmailSettings()
+
+	/**
 	 * Updates email configuration settings
 	 *
 	 * @param array $emailSettings Email settings to update
@@ -201,21 +333,78 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Updated email settings
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function updateEmailSettings(array $emailSettings): array {
+		$allowedSettings = [
+			'enabled' => 'email_enabled',
+			'senderEmail' => 'sender_email',
+			'senderName' => 'sender_name',
+			'testReceiverOverride' => 'test_receiver_override',
+			'organizationRegistrationEnabled' => 'email_org_registration_enabled',
+			'organizationActivationEnabled' => 'email_org_activation_enabled',
+			'userCreationEnabled' => 'email_user_creation_enabled',
+			'userOrganisationEnabled' => 'email_user_organisation_enabled',
+			'portalSignInPortal' => PortalSignIn::CONFIG_KEY,
+
+			// Symfony Mailer transport configuration.
+			'transportType' => 'email_transport_type',
+
+			// SMTP configuration.
+			'smtpHost' => 'email_smtp_host',
+			'smtpPort' => 'email_smtp_port',
+			'smtpEncryption' => 'email_smtp_encryption',
+			'smtpUsername' => 'email_smtp_username',
+			'smtpPassword' => 'email_smtp_password',
+
+			// SendGrid configuration.
+			'sendgridApiKey' => 'email_sendgrid_api_key',
+
+			// Mailgun configuration.
+			'mailgunApiKey' => 'email_mailgun_api_key',
+			'mailgunDomain' => 'email_mailgun_domain',
+
+			// Postmark configuration.
+			'postmarkApiKey' => 'email_postmark_api_key',
+
+			// Amazon SES configuration.
+			'sesAccessKey' => 'email_ses_access_key',
+			'sesSecretKey' => 'email_ses_secret_key',
+			'sesRegion' => 'email_ses_region',
+
+			// Mailjet configuration.
+			'mailjetApiKey' => 'email_mailjet_api_key',
+			'mailjetSecretKey' => 'email_mailjet_secret_key',
+		];
 		$updatedSettings = [];
 
-		foreach (self::SETTINGS as $settingKey => [$configKey]) {
-			if (array_key_exists($settingKey, $emailSettings) === false) {
-				continue;
-			}
+		foreach ($allowedSettings as $settingKey => $configKey) {
+			if (array_key_exists($settingKey, $emailSettings) === true) {
+				$value = $emailSettings[$settingKey];
 
-			$value = $this->valueToStore(settingKey: $settingKey, value: $emailSettings[$settingKey]);
-			if ($value === null) {
-				continue;
-			}
+				// Skip the masked placeholder — the client is echoing back the redacted value;
+				// preserve the real stored secret. Keyed off the same constant the GET responses
+				// redact with, so a new provider cannot be masked on read but clobbered on write.
+				if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
+					continue;
+				}
 
-			$this->config->setValueString(AppIdentity::APP_ID, $configKey, $value);
-			$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
+				// A portal slug is stored trimmed; anything that is not a slug clears it,
+				// so the mails fall back to Nextcloud's own login page.
+				if ($settingKey === 'portalSignInPortal') {
+					$value = trim((string)$value);
+					if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
+						$value = '';
+					}
+				}
+
+				// Convert boolean values to strings.
+				if (is_bool($value) === true) {
+					$value = var_export($value, true);
+				}
+
+				$this->config->setValueString(AppIdentity::APP_ID, $configKey, (string)$value);
+				$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
+			}//end if
 		}//end foreach
 
 		$this->logger->info(
@@ -229,43 +418,6 @@ class EmailSettings implements EmailSettingsInterface {
 	}//end updateEmailSettings()
 
 	/**
-	 * The string to store for one email setting, or null when the setting is left as it is.
-	 *
-	 * @param string $settingKey The setting's key in the request.
-	 * @param mixed  $value      The value the client sent.
-	 *
-	 * @return string|null The value to store, or null to skip the masked placeholder of a secret.
-	 */
-	private function valueToStore(string $settingKey, mixed $value): ?string {
-		// Skip the masked placeholder — the client is echoing back the redacted value;
-		// preserve the real stored secret. Keyed off the same constant the GET responses
-		// redact with, so a new provider cannot be masked on read but clobbered on write.
-		if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
-			return null;
-		}
-
-		// A portal slug is stored trimmed; anything that is not a slug clears it,
-		// so the mails fall back to Nextcloud's own login page.
-		if ($settingKey === 'portalSignInPortal') {
-			$value = trim((string)$value);
-			if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
-				$value = '';
-			}
-		}
-
-		// Convert boolean values to strings.
-		if (is_bool($value) === true) {
-			if ($value === true) {
-				return 'true';
-			}
-
-			return 'false';
-		}
-
-		return (string)$value;
-	}//end valueToStore()
-
-	/**
 	 * Gets email template content for a specific template
 	 *
 	 * @param string $templateName The template name (organization_registration, organization_activation, user_creation)
@@ -273,6 +425,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string The template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailTemplate(string $templateName): string {
 		$configKey = "email_template_{$templateName}";
 		$defaultTemplate = $this->getDefaultEmailTemplate(templateName: $templateName);
@@ -289,6 +442,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return bool True if update was successful
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function updateEmailTemplate(string $templateName, string $templateContent): bool {
 		try {
 			$configKey = "email_template_{$templateName}";
@@ -321,6 +475,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return string Default template content
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getDefaultEmailTemplate(string $templateName): string {
 		return (new EmailTemplateDefaults())->template(templateName: $templateName);
 	}//end getDefaultEmailTemplate()
@@ -333,6 +488,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array Available template variables
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getEmailTemplateVariables(string $templateName): array {
 		return (new EmailTemplateDefaults())->variables(templateName: $templateName);
 	}//end getEmailTemplateVariables()
@@ -344,6 +500,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 * @return array All email templates
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getAllEmailTemplates(): array {
 		$templateTypes = [
 			'organization_registration',

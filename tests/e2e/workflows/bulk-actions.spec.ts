@@ -101,13 +101,19 @@ test('three selected applications are deleted together after a confirmation that
 	await page.getByTestId('cn-mass-delete-dialog-confirm').click()
 
 	for (const name of apps) {
-		await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0, { timeout: 30000 })
+		await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(
+			0,
+			{ timeout: 30000 },
+		)
 	}
 
 	// The rows stay gone after a fresh load, so the delete reached the server.
 	await gotoAppRoute(page, `/modules?_search=${encodeURIComponent(RUN_ID)}`)
 	await dismissSupportDialog(page)
 	for (const name of apps) {
-		await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0, { timeout: 30000 })
+		await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(
+			0,
+			{ timeout: 30000 },
+		)
 	}
 })

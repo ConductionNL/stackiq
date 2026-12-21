@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -19,11 +19,15 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/dialogs', () => dialogs)
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))
 vi.mock('../../src/modals/SaveFacetViewModal.vue', () => ({
@@ -41,10 +45,12 @@ let calls = []
  * @return {object} The store.
  */
 function facetStore(state = { search: '' }) {
-	const record = (name, answer) => (...args) => {
-		calls.push([name, ...args])
-		return typeof answer === 'function' ? answer(...args) : answer
-	}
+	const record =
+		(name, answer) =>
+		(...args) => {
+			calls.push([name, ...args])
+			return typeof answer === 'function' ? answer(...args) : answer
+		}
 	return {
 		module: state,
 		setFiltersFromQuery: record('setFiltersFromQuery'),
@@ -53,7 +59,10 @@ function facetStore(state = { search: '' }) {
 		clearFilters: record('clearFilters'),
 		fetchFacets: record('fetchFacets', Promise.resolve()),
 		fetchSavedViews: record('fetchSavedViews'),
-		filtersToQuery: record('filtersToQuery', () => ({ _gf_type: 'saas', _gf_search: 'drop me' })),
+		filtersToQuery: record('filtersToQuery', () => ({
+			_gf_type: 'saas',
+			_gf_search: 'drop me',
+		})),
 		applyView: record('applyView'),
 		saveCurrentAsView: record('saveCurrentAsView', Promise.resolve()),
 	}
@@ -108,9 +117,16 @@ describe('restoring the route', () => {
 		await vi.runAllTimersAsync()
 
 		expect(calls.slice(0, 3)).toEqual([
-			['setFiltersFromQuery', 'module', { _gf_search: 'crm', _gf_type: 'saas', page: '2' }],
+			[
+				'setFiltersFromQuery',
+				'module',
+				{ _gf_search: 'crm', _gf_type: 'saas', page: '2' },
+			],
 			['setSearch', 'module', 'crm'],
-			['router.replace', { query: { _gf_type: 'saas', page: '2', _search: 'crm' } }],
+			[
+				'router.replace',
+				{ query: { _gf_type: 'saas', page: '2', _search: 'crm' } },
+			],
 		])
 		expect(vm.listRemount).toBe(1)
 	})
@@ -132,7 +148,10 @@ describe('restoring the route', () => {
 
 		View.mounted.call(vm)
 
-		expect(calls).toEqual([['fetchFacets', 'module'], ['fetchSavedViews', 'module']])
+		expect(calls).toEqual([
+			['fetchFacets', 'module'],
+			['fetchSavedViews', 'module'],
+		])
 	})
 })
 
@@ -144,13 +163,18 @@ describe('keeping the URL in step', () => {
 
 		expect(calls).toEqual([
 			['filtersToQuery', 'module'],
-			['router.replace', { query: { _search: 'crm', page: '3', _gf_type: 'saas' } }],
+			[
+				'router.replace',
+				{ query: { _search: 'crm', page: '3', _gf_type: 'saas' } },
+			],
 		])
 	})
 
 	it('swallows a duplicate navigation', async () => {
 		const vm = instance()
-		vm.$router.replace = vi.fn(() => Promise.reject(new Error('NavigationDuplicated')))
+		vm.$router.replace = vi.fn(() =>
+			Promise.reject(new Error('NavigationDuplicated')),
+		)
 
 		await expect(vm.syncUrl()).resolves.toBeUndefined()
 	})
@@ -162,8 +186,14 @@ describe('keeping the URL in step', () => {
 		vm.onClearAllFacets()
 
 		expect(calls.map((call) => call[0])).toEqual([
-			'setFilter', 'filtersToQuery', 'router.replace', 'fetchFacets',
-			'clearFilters', 'filtersToQuery', 'router.replace', 'fetchFacets',
+			'setFilter',
+			'filtersToQuery',
+			'router.replace',
+			'fetchFacets',
+			'clearFilters',
+			'filtersToQuery',
+			'router.replace',
+			'fetchFacets',
 		])
 		expect(calls[0]).toEqual(['setFilter', 'module', 'type', ['saas']])
 	})
@@ -209,7 +239,10 @@ describe('saved views', () => {
 		await vm.applySavedView({ id: 'v1', name: 'SaaS' })
 
 		expect(calls[0]).toEqual(['applyView', 'module', { id: 'v1', name: 'SaaS' }])
-		expect(calls[1]).toEqual(['router.replace', { query: { page: '2', _search: 'crm' } }])
+		expect(calls[1]).toEqual([
+			'router.replace',
+			{ query: { page: '2', _search: 'crm' } },
+		])
 		expect(vm.listRemount).toBe(1)
 		expect(calls.at(-1)).toEqual(['fetchFacets', 'module'])
 	})
@@ -235,12 +268,15 @@ describe('saved views', () => {
 
 	it('keeps the modal open and reports a failed save', async () => {
 		const vm = instance({}, { data: { showSaveViewModal: true } })
-		vm.facetStore.saveCurrentAsView = () => Promise.reject(new Error('Name taken'))
+		vm.facetStore.saveCurrentAsView = () =>
+			Promise.reject(new Error('Name taken'))
 
 		await vm.onSaveView('Dup')
 		expect(vm.showSaveViewModal).toBe(true)
 		expect(vm.savingView).toBe(false)
-		expect(dialogs.showError).toHaveBeenCalledWith('Failed to save view: Name taken')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Failed to save view: Name taken',
+		)
 
 		vm.facetStore.saveCurrentAsView = () => Promise.reject({})
 		await vm.onSaveView('Dup')
@@ -256,7 +292,10 @@ describe('rows and quick filters', () => {
 		vm.openDetail({})
 
 		expect(vm.$router.push).toHaveBeenCalledTimes(1)
-		expect(vm.$router.push).toHaveBeenCalledWith({ name: 'applicationDetail', params: { id: '42' } })
+		expect(vm.$router.push).toHaveBeenCalledWith({
+			name: 'applicationDetail',
+			params: { id: '42' },
+		})
 	})
 
 	it('remembers an integer tab index and forgets anything else', () => {
@@ -270,8 +309,21 @@ describe('rows and quick filters', () => {
 	})
 
 	it('starts on the default quick filter, the first one, or none', () => {
-		expect(instance({}, { quickFilters: [{ label: 'All' }, { label: 'Mine', default: true }] }).activeQuickFilterIndex).toBe(1)
-		expect(instance({}, { quickFilters: [{ label: 'All' }] }).activeQuickFilterIndex).toBe(0)
+		expect(
+			instance(
+				{},
+				{
+					quickFilters: [
+						{ label: 'All' },
+						{ label: 'Mine', default: true },
+					],
+				},
+			).activeQuickFilterIndex,
+		).toBe(1)
+		expect(
+			instance({}, { quickFilters: [{ label: 'All' }] })
+				.activeQuickFilterIndex,
+		).toBe(0)
 		expect(instance({}, { quickFilters: [] }).activeQuickFilterIndex).toBeNull()
 	})
 })

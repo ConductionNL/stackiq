@@ -27,6 +27,7 @@ use OCA\Stackiq\Kernel\Contracts\ModuleVersionServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -69,6 +70,7 @@ class ModuleComplianceSubscriber implements IEventListener {
 	 *
 	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$logger = $this->container->get(LoggerInterface::class);
 		$logger->info(

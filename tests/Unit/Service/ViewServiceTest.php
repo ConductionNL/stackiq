@@ -27,6 +27,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -133,13 +135,19 @@ class ViewServiceTest extends TestCase {
 			->willReturn($this->cache);
 
 		$this->viewService = new ViewService(
-			config: $this->config,
-			appManager: $this->appManager,
-			container: $this->container,
 			logger: $this->logger,
 			settingsService: $this->settingsService,
-			userSession: $this->userSession,
-			cacheFactory: $this->cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $this->appManager,
+					container: $this->container,
+					userSession: $this->userSession,
+					logger: $this->logger
+				),
+				logger: $this->logger,
+				settingsService: $this->settingsService,
+				viewsCache: $this->cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end setUp()
 
@@ -152,11 +160,35 @@ class ViewServiceTest extends TestCase {
 	 * @return mixed The method return value.
 	 */
 	private function callPrivateMethod(string $methodName, array $args = []): mixed {
-		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
-		$method = $reflection->getMethod(name: $methodName);
-		$method->setAccessible(accessible: true);
-		return $method->invokeArgs(object: $this->viewService, args: $args);
+		$object = $this->viewService;
+		$renamed = ['getProductsData' => 'productsData', 'getModulesData' => 'modulesData'];
+		if (method_exists($object, $methodName) === false) {
+			// The method moved to the view enricher, or to a helper the enricher builds.
+			$object = $this->privateCall(object: $object, method: 'enricher');
+			if (method_exists($object, $methodName) === false) {
+				$helper = isset($renamed[$methodName]) ? 'elementSources' : 'gebruikLoader';
+				$object = $this->privateCall(object: $object, method: $helper);
+				$methodName = $renamed[$methodName] ?? $methodName;
+			}
+		}
+
+		return $this->privateCall(object: $object, method: $methodName, args: $args);
 	}//end callPrivateMethod()
+
+	/**
+	 * Helper: call a private method on an object.
+	 *
+	 * @param object $object The object.
+	 * @param string $method The method name.
+	 * @param array $args The arguments.
+	 *
+	 * @return mixed The method return value.
+	 */
+	private function privateCall(object $object, string $method, array $args = []): mixed {
+		$target = (new ReflectionClass(objectOrClass: $object))->getMethod(name: $method);
+		$target->setAccessible(accessible: true);
+		return $target->invokeArgs(object: $object, args: $args);
+	}//end privateCall()
 
 	// ----------------------------------------------------------------
 	// shouldIncludeGebruik tests

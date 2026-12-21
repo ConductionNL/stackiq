@@ -152,7 +152,7 @@ final class UsageClassificationSubscriberTest extends TestCase {
 	}
 
 	public function testItIsRegisteredForCreateAndUpdate(): void {
-		$registrar = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php');
+		$registrar = (string)file_get_contents(__DIR__ . '/../../../lib/EventListener/CatalogueListenerRegistrar.php');
 
 		$this->assertStringContainsString('registerEventListener(ObjectCreatedEvent::class, UsageClassificationSubscriber::class)', $registrar);
 		$this->assertStringContainsString('registerEventListener(ObjectUpdatedEvent::class, UsageClassificationSubscriber::class)', $registrar);

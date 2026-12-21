@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -38,9 +38,21 @@ const LAYER_OF = {
 export function layerOf(type) {
 	if (LAYER_OF[type]) return LAYER_OF[type]
 	const name = String(type ?? '')
-	if (name.startsWith('Business') || name === 'Contract' || name === 'Product') return 'business'
+	if (name.startsWith('Business') || name === 'Contract' || name === 'Product')
+		return 'business'
 	if (name.startsWith('Application') || name === 'DataObject') return 'application'
-	if (name.startsWith('Technology') || ['Node', 'Device', 'SystemSoftware', 'Artifact', 'CommunicationNetwork', 'Path'].includes(name)) return 'technology'
+	if (
+		name.startsWith('Technology')
+		|| [
+			'Node',
+			'Device',
+			'SystemSoftware',
+			'Artifact',
+			'CommunicationNetwork',
+			'Path',
+		].includes(name)
+	)
+		return 'technology'
 	return 'other'
 }
 
@@ -71,14 +83,30 @@ export function freshId(prefix, taken) {
  */
 export function placeElement(nodes, element, position = null) {
 	const last = nodes.filter((node) => !node.parentNode).at(-1)
-	const at = position ?? (last ? { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y } : { x: 40, y: 40 })
-	return [...nodes, {
-		id: freshId('n', nodes),
-		type: 'default',
-		position: { x: at.x, y: at.y },
-		style: { width: `${NODE_SIZE.width}px`, height: `${NODE_SIZE.height}px` },
-		data: { name: element.name, type: element.type, elementRef: element.elementRef ?? null, width: NODE_SIZE.width, height: NODE_SIZE.height },
-	}]
+	const at =
+		position
+		?? (last
+			? { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y }
+			: { x: 40, y: 40 })
+	return [
+		...nodes,
+		{
+			id: freshId('n', nodes),
+			type: 'default',
+			position: { x: at.x, y: at.y },
+			style: {
+				width: `${NODE_SIZE.width}px`,
+				height: `${NODE_SIZE.height}px`,
+			},
+			data: {
+				name: element.name,
+				type: element.type,
+				elementRef: element.elementRef ?? null,
+				width: NODE_SIZE.width,
+				height: NODE_SIZE.height,
+			},
+		},
+	]
 }
 
 /**
@@ -95,8 +123,25 @@ export function connect(edges, connection, type) {
 	const source = String(connection?.source ?? '')
 	const target = String(connection?.target ?? '')
 	if (!source || !target || source === target) return edges
-	if (edges.some((edge) => edge.source === source && edge.target === target && edge.data?.type === type)) return edges
-	return [...edges, { id: freshId('c', edges), source, target, label: type, data: { type, modelRelationshipId: null, bendpoints: [] } }]
+	if (
+		edges.some(
+			(edge) =>
+				edge.source === source
+				&& edge.target === target
+				&& edge.data?.type === type,
+		)
+	)
+		return edges
+	return [
+		...edges,
+		{
+			id: freshId('c', edges),
+			source,
+			target,
+			label: type,
+			data: { type, modelRelationshipId: null, bendpoints: [] },
+		},
+	]
 }
 
 /**
@@ -112,7 +157,11 @@ export function removeNode({ nodes, edges }, id) {
 	while (grew) {
 		grew = false
 		for (const node of nodes) {
-			if (node.parentNode && gone.has(String(node.parentNode)) && !gone.has(String(node.id))) {
+			if (
+				node.parentNode
+				&& gone.has(String(node.parentNode))
+				&& !gone.has(String(node.id))
+			) {
 				gone.add(String(node.id))
 				grew = true
 			}
@@ -120,7 +169,10 @@ export function removeNode({ nodes, edges }, id) {
 	}
 	return {
 		nodes: nodes.filter((node) => !gone.has(String(node.id))),
-		edges: edges.filter((edge) => !gone.has(String(edge.source)) && !gone.has(String(edge.target))),
+		edges: edges.filter(
+			(edge) =>
+				!gone.has(String(edge.source)) && !gone.has(String(edge.target)),
+		),
 	}
 }
 
@@ -144,9 +196,17 @@ export function applyNodeChanges(canvas, changes = []) {
 		if (change.type === 'position' && change.position) {
 			next = {
 				...next,
-				nodes: next.nodes.map((node) => (String(node.id) === String(change.id)
-					? { ...node, position: { x: Math.round(change.position.x), y: Math.round(change.position.y) } }
-					: node)),
+				nodes: next.nodes.map((node) =>
+					String(node.id) === String(change.id)
+						? {
+								...node,
+								position: {
+									x: Math.round(change.position.x),
+									y: Math.round(change.position.y),
+								},
+							}
+						: node,
+				),
 			}
 			changed = true
 			continue
@@ -156,9 +216,19 @@ export function applyNodeChanges(canvas, changes = []) {
 			const height = Math.round(change.dimensions.height)
 			next = {
 				...next,
-				nodes: next.nodes.map((node) => (String(node.id) === String(change.id)
-					? { ...node, style: { ...(node.style ?? {}), width: `${width}px`, height: `${height}px` }, data: { ...node.data, width, height } }
-					: node)),
+				nodes: next.nodes.map((node) =>
+					String(node.id) === String(change.id)
+						? {
+								...node,
+								style: {
+									...(node.style ?? {}),
+									width: `${width}px`,
+									height: `${height}px`,
+								},
+								data: { ...node.data, width, height },
+							}
+						: node,
+				),
 			}
 			changed = true
 		}
@@ -174,6 +244,12 @@ export function applyNodeChanges(canvas, changes = []) {
  * @return {Array<object>}
  */
 export function applyEdgeChanges(edges, changes = []) {
-	const removed = new Set(changes.filter((change) => change.type === 'remove').map((change) => String(change.id)))
-	return removed.size ? edges.filter((edge) => !removed.has(String(edge.id))) : edges
+	const removed = new Set(
+		changes
+			.filter((change) => change.type === 'remove')
+			.map((change) => String(change.id)),
+	)
+	return removed.size
+		? edges.filter((edge) => !removed.has(String(edge.id)))
+		: edges
 }

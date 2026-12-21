@@ -42,6 +42,7 @@ use RuntimeException;
  * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 class ClaimedUsagePortalAnswerTest extends TestCase {
 
@@ -199,4 +200,36 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 		self::assertSame(expected: 'not_found', actual: $this->service->answerAsMember(uuid: 'usage-9', answer: 'accepted', userId: 'carla')['status']);
 
 	}//end testInvalidAndMissingRequests()
+
+	/**
+	 * Without a configured usage register or without OpenRegister the answer is
+	 * unavailable and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredOrMissingRegisterIsUnavailable(): void {
+		$cases = [
+			'no usage schema configured' => [['register' => 2, 'gebruik_schema' => ''], ['openregister']],
+			'OpenRegister not installed' => [['register' => 2, 'gebruik_schema' => 10], ['files']],
+		];
+		foreach ($cases as $name => [$config, $apps]) {
+			$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+			$settings->method('getVoorzieningenConfig')->willReturn($config);
+			$appManager = $this->createMock(originalClassName: IAppManager::class);
+			$appManager->method('getInstalledApps')->willReturn($apps);
+			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container->expects($this->never())->method('get');
+
+			$service = new ClaimedUsageService(
+				appManager: $appManager,
+				container: $container,
+				userSession: $this->createMock(originalClassName: IUserSession::class),
+				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				settings: $settings
+			);
+
+			self::assertSame(expected: ['status' => 'unavailable'], actual: $service->answerAsMember(uuid: 'usage-1', answer: 'accepted', userId: 'carla'), message: $name);
+		}
+
+	}//end testAnUnconfiguredOrMissingRegisterIsUnavailable()
 }//end class

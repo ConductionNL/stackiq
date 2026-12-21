@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\LandscapeAtDateDerivation;
 use OCA\Stackiq\Service\LandscapeComparisonService;
+use OCA\Stackiq\Service\LandscapeScenarioReader;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\ReferenceComponentCoverageDerivation;
 use OCA\Stackiq\Service\ReferenceComponentCoverageService;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Stackiq\Service\LandscapeComparisonService
  * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
  * @uses   \OCA\Stackiq\Service\SearchSelection
+ * @covers \OCA\Stackiq\Service\LandscapeScenarioReader
  */
 final class LandscapeComparisonServiceEdgesTest extends TestCase {
 
@@ -62,6 +64,20 @@ final class LandscapeComparisonServiceEdgesTest extends TestCase {
 	}//end service()
 
 	/**
+	 * Build the scenario reader the service reads scenarios with.
+	 *
+	 * @param ObjectServiceInterface|null $objectService The object service, or null without OpenRegister.
+	 *
+	 * @return LandscapeScenarioReader
+	 */
+	private function scenarioReader(?ObjectServiceInterface $objectService = null): LandscapeScenarioReader {
+		$registers = $this->createMock(RegisterConfigReaderInterface::class);
+		$registers->method('getObjectService')->willReturn($objectService);
+
+		return new LandscapeScenarioReader(registers: $registers, relations: new PortfolioReportDerivation());
+	}//end scenarioReader()
+
+	/**
 	 * Call a private method.
 	 *
 	 * @param LandscapeComparisonService $service The service.
@@ -84,7 +100,9 @@ final class LandscapeComparisonServiceEdgesTest extends TestCase {
 	public function testWithoutOpenRegisterTheComparisonRefuses(): void {
 		$this->expectExceptionMessage('OpenRegister app is not installed');
 
-		self::call($this->service(), 'objectService', []);
+		$reflection = new \ReflectionMethod(LandscapeScenarioReader::class, 'objectService');
+		$reflection->setAccessible(true);
+		$reflection->invoke($this->scenarioReader());
 	}//end testWithoutOpenRegisterTheComparisonRefuses()
 
 	/**
@@ -96,7 +114,7 @@ final class LandscapeComparisonServiceEdgesTest extends TestCase {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willReturn(3);
 
-		$this->assertSame([], self::call($this->service(objectService: $objects), 'openChanges', ['scenarioId' => 's-1']));
+		$this->assertSame([], $this->scenarioReader(objectService: $objects)->openChanges(scenarioId: 's-1'));
 	}//end testACountShapedChangeSearchHasNoChanges()
 
 	/**

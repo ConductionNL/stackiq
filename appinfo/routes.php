@@ -95,6 +95,12 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // uptime probe needs no session), metrics are administrators only.
         // `settings#status` above is the settings configuration status, not health.
         ['name' => 'health#index', 'url' => '/api/health', 'verb' => 'GET'],
+        // Store plane (ADR-080): CnStorePage on the Extensions tab reads
+        // /api/store/items. The controller is OpenRegister's GenericStoreController,
+        // aliased in Application::registerStoreController(); this app writes none.
+        ['name' => 'store#search',  'url' => '/api/store/items', 'verb' => 'GET'],
+        ['name' => 'store#install', 'url' => '/api/store/items/{slug}/install', 'verb' => 'POST',
+            'requirements' => ['slug' => '[a-z0-9][a-z0-9-]*[a-z0-9]']],
         ['name' => 'metrics#index', 'url' => '/api/metrics', 'verb' => 'GET'],
 
         // Configuration cache management
@@ -360,6 +366,7 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // Environment feed set-up per integriq source (environment-status-feed REQ-ESF-001).
         ['name' => 'environmentFeed#config', 'url' => '/api/environments/feed', 'verb' => 'GET'],
         ['name' => 'environmentFeed#setUp', 'url' => '/api/environments/feed', 'verb' => 'POST'],
+        ['name' => 'environmentProbeImport#import', 'url' => '/api/environments/probes/import', 'verb' => 'POST'],
         // Staff summary for launchpad (environment-status-feed REQ-ESF-007).
         ['name' => 'environmentSummary#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
         ['name' => 'environment#health', 'url' => '/api/environments/{id}/health', 'verb' => 'GET'],

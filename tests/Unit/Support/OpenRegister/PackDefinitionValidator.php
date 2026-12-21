@@ -205,7 +205,8 @@ class PackDefinitionValidator {
 
 		$errors = [];
 		foreach ($mappings as $index => $mapping) {
-			$path = 'fieldMappings[' . $index . ']';
+			// OpenRegister names a mapping by its position counted from 1 ("Mapping row 4").
+			$path = 'Mapping row ' . ((int) $index + 1);
 			if (is_array($mapping) === false) {
 				$errors[] = $path . ' must be an object';
 				continue;
@@ -213,20 +214,20 @@ class PackDefinitionValidator {
 
 			$source = $mapping['source'] ?? null;
 			if (is_string($source) === false || $source === '') {
-				$errors[] = $path . '.source is required and must be a non-empty string';
+				$errors[] = $path . ': source is required and must be a non-empty string';
 			}
 
 			$target = $mapping['target'] ?? null;
 			if (is_string($target) === false || $target === '') {
-				$errors[] = $path . '.target is required and must be a non-empty string';
+				$errors[] = $path . ': target is required and must be a non-empty string';
 			}
 
 			if (isset($mapping['required']) === true && is_bool($mapping['required']) === false) {
-				$errors[] = $path . '.required must be a boolean when present';
+				$errors[] = $path . ': required must be a boolean when present';
 			}
 
 			if (isset($mapping['transform']) === true) {
-				$errors = array_merge($errors, $this->validateTransform(transform: $mapping['transform'], path: $path . '.transform'));
+				$errors = array_merge($errors, $this->validateTransform(transform: $mapping['transform'], path: $path . ': transform'));
 			}
 		}//end foreach
 

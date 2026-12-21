@@ -31,7 +31,12 @@ import {
 	resolveConfig,
 	RUN_ID,
 } from './_fixtures.ts'
-import { dismissSupportDialog, gotoAppRoute, navClickTo, openCreateDialog } from './_ui.ts'
+import {
+	dismissSupportDialog,
+	gotoAppRoute,
+	navClickTo,
+	openCreateDialog,
+} from './_ui.ts'
 
 interface AmefConfig {
 	register: string
@@ -57,7 +62,11 @@ const application = `${RUN_ID} meldingen application`
  * @param data The object.
  * @return The new id.
  */
-async function seed(register: string, schema: string, data: Record<string, unknown>): Promise<string> {
+async function seed(
+	register: string,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
 	const id = await createObject(apiCtx, register, schema, data)
 	seeded.push([register, schema, id])
 	return id
@@ -93,7 +102,8 @@ test.beforeAll(async () => {
 		identifier: `id-${RUN_ID}-melding`,
 		type: 'BusinessObject',
 		name: melding,
-		documentation: 'Een melding over de openbare ruimte, zoals een losliggende stoeptegel.',
+		documentation:
+			'Een melding over de openbare ruimte, zoals een losliggende stoeptegel.',
 		origin: 'drawn',
 		// The element schema requires its ArchiMate property list, empty here.
 		properties: [],
@@ -123,7 +133,10 @@ test.beforeAll(async () => {
 		properties: [],
 	})
 
-	ids.org = await seed(cfg.register, 'organization', { name: `${RUN_ID} municipality`, type: 'Municipality' })
+	ids.org = await seed(cfg.register, 'organization', {
+		name: `${RUN_ID} municipality`,
+		type: 'Municipality',
+	})
 	ids.module = await seed(cfg.register, 'module', { name: application })
 	// A usage starts in Acquisition (its lifecycle refuses another status on
 	// create) and is then taken into production.
@@ -131,15 +144,27 @@ test.beforeAll(async () => {
 		consumer: ids.org,
 		module: ids.module,
 	})
-	const live = await apiCtx.patch(`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.usage}`, { data: { status: 'In production' } })
+	const live = await apiCtx.patch(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.usage}`,
+		{ data: { status: 'In production' } },
+	)
 	expect(live.ok(), await live.text()).toBe(true)
 })
 
 test.afterAll(async () => {
 	if (!apiCtx) return
 	// The entity the "new entity" test made through the dialog.
-	for (const row of await findAll(apiCtx, amef.register, amef.element_schema, vergunning)) {
-		const id = String((row as { id?: string }).id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	for (const row of await findAll(
+		apiCtx,
+		amef.register,
+		amef.element_schema,
+		vergunning,
+	)) {
+		const id = String(
+			(row as { id?: string }).id
+				?? (row as { '@self'?: { id?: string } })['@self']?.id
+				?? '',
+		)
 		if (id && JSON.stringify(row).includes(RUN_ID)) {
 			await deleteObject(apiCtx, amef.register, amef.element_schema, id)
 		}
@@ -151,11 +176,16 @@ test.afterAll(async () => {
 })
 
 // @e2e data-model-and-ggm::an-information-manager-finds-a-data-entity
-test('the Data model page lists an own entity under Own and opens its page', async ({ page }) => {
+test('the Data model page lists an own entity under Own and opens its page', async ({
+	page,
+}) => {
 	await navClickTo(page, 'Data model')
 	await dismissSupportDialog(page)
 	await page.getByRole('tab', { name: 'Own', exact: true }).click()
-	const search = page.getByRole('main').getByRole('textbox', { name: /search/i }).first()
+	const search = page
+		.getByRole('main')
+		.getByRole('textbox', { name: /search/i })
+		.first()
 	if (await search.count()) {
 		await search.fill(melding)
 	}
@@ -165,13 +195,19 @@ test('the Data model page lists an own entity under Own and opens its page', asy
 
 	// A row opens through its overlay link, which covers the cells.
 	await row.getByTestId('cn-row-link').first().click()
-	await expect(page).toHaveURL(new RegExp(`/gegevensmodel/${ids.melding}`), { timeout: 30000 })
+	await expect(page).toHaveURL(new RegExp(`/gegevensmodel/${ids.melding}`), {
+		timeout: 30000,
+	})
 	await expect(page.getByText(melding).first()).toBeVisible({ timeout: 30000 })
-	await expect(page.getByText('Een melding over de openbare ruimte').first()).toBeVisible()
+	await expect(
+		page.getByText('Een melding over de openbare ruimte').first(),
+	).toBeVisible()
 })
 
 // @e2e data-model-and-ggm::an-information-manager-sees-what-a-melding-relates-to
-test('the entity page draws the relation to Melder and lists it as text', async ({ page }) => {
+test('the entity page draws the relation to Melder and lists it as text', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gegevensmodel/${ids.melding}`)
 	await dismissSupportDialog(page)
 	const relations = page.getByTestId('data-entity-relations')
@@ -181,14 +217,19 @@ test('the entity page draws the relation to Melder and lists it as text', async 
 	await expect(graph.getByText(melder).first()).toBeAttached()
 	await expect(graph.getByText('gedaan door, 0..* to 1').first()).toBeAttached()
 
-	const row = page.getByTestId('data-entity-relations-table').getByRole('row').filter({ hasText: 'gedaan door' })
+	const row = page
+		.getByTestId('data-entity-relations-table')
+		.getByRole('row')
+		.filter({ hasText: 'gedaan door' })
 	await expect(row).toContainText(melder)
 	await expect(row).toContainText('0..*')
 	await expect(row).toContainText('1')
 })
 
 // @e2e data-model-and-ggm::an-application-owner-links-their-application-to-a-data-entity
-test('a usage linked to the entity shows it, and the entity lists the usage', async ({ page }) => {
+test('a usage linked to the entity shows it, and the entity lists the usage', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gebruik/${ids.usage}`)
 	await dismissSupportDialog(page)
 	await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
@@ -197,30 +238,42 @@ test('a usage linked to the entity shows it, and the entity lists the usage', as
 	const picker = dialog.getByLabel('Data entities').first()
 	await picker.click()
 	await picker.fill(melding)
-	await page.getByRole('option', { name: new RegExp(melding) }).first().click()
+	await page
+		.getByRole('option', { name: new RegExp(melding) })
+		.first()
+		.click()
 	await dialog.getByRole('button', { name: /save/i }).last().click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
 	// The data section shows its first fields; Data entities is further down the list.
 	const showAll = page.getByRole('button', { name: /^Show all/ }).first()
-	if (await showAll.count() > 0) {
+	if ((await showAll.count()) > 0) {
 		await showAll.click()
 	}
-	await expect(page.getByText('Data entities').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Data entities').first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByText(melding).first()).toBeVisible({ timeout: 30000 })
 
 	await gotoAppRoute(page, `/gegevensmodel/${ids.melding}`)
-	await expect(page.getByText('Applications that hold this data').first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByText('Applications that hold this data').first(),
+	).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(application).first()).toBeVisible({ timeout: 30000 })
 })
 
 // @e2e data-model-and-ggm::an-information-manager-adds-an-entity-with-a-key
-test('a new data entity with a text key is listed under Own with the key first', async ({ page }) => {
+test('a new data entity with a text key is listed under Own with the key first', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/gegevensmodel')
 	await dismissSupportDialog(page)
 	const dialog = await openCreateDialog(page, 'New data entity')
 	await dialog.getByLabel('Name').first().fill(vergunning)
-	await dialog.getByRole('button', { name: /save|create/i }).last().click()
+	await dialog
+		.getByRole('button', { name: /save|create/i })
+		.last()
+		.click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
 	await page.getByRole('tab', { name: 'Own', exact: true }).click()
@@ -233,14 +286,28 @@ test('a new data entity with a text key is listed under Own with the key first',
 	await attributes.getByTestId('data-entity-attributes-edit').click()
 	// The non-key attribute is entered first, so "key first" is the page's ordering, not the entry order.
 	await attributes.getByRole('button', { name: 'Add attribute' }).click()
-	await attributes.getByTestId('data-entity-attribute-row').last().getByLabel('Name').fill('omschrijving')
+	await attributes
+		.getByTestId('data-entity-attribute-row')
+		.last()
+		.getByLabel('Name')
+		.fill('omschrijving')
 	await attributes.getByRole('button', { name: 'Add attribute' }).click()
-	await attributes.getByTestId('data-entity-attribute-row').last().getByLabel('Name').fill('zaaknummer')
-	await attributes.getByTestId('data-entity-attribute-row').last().getByText('Part of the key').click()
+	await attributes
+		.getByTestId('data-entity-attribute-row')
+		.last()
+		.getByLabel('Name')
+		.fill('zaaknummer')
+	await attributes
+		.getByTestId('data-entity-attribute-row')
+		.last()
+		.getByText('Part of the key')
+		.click()
 	await attributes.getByRole('button', { name: 'Save attributes' }).click()
 
 	const first = attributes.getByTestId('data-entity-attribute').first()
 	await expect(first).toContainText('zaaknummer', { timeout: 30000 })
 	await expect(first).toContainText('key')
-	await expect(attributes.getByTestId('data-entity-attribute').nth(1)).not.toContainText('key')
+	await expect(
+		attributes.getByTestId('data-entity-attribute').nth(1),
+	).not.toContainText('key')
 })

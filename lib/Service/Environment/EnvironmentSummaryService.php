@@ -3,11 +3,15 @@
 /**
  * Stackiq environment summary service.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -72,7 +76,7 @@ class EnvironmentSummaryService {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public function summary(DateTimeImmutable $now): array {
-		$environments = $this->list(schema: 'environment', filters: []);
+		$environments = $this->list(schema: 'clientEnvironment', filters: []);
 		$days         = [];
 		foreach ($environments as $environment) {
 			if (self::isActiveHosted(environment: $environment) === true) {
@@ -84,12 +88,16 @@ class EnvironmentSummaryService {
 			}
 		}
 
-		return self::compose(
+		return self::withOutages(
+			summary: self::compose(
+				environments: $environments,
+				days: $days,
+				windows: $this->list(schema: 'maintenanceWindow', filters: []),
+				events: $this->list(schema: 'environmentEvent', filters: ['type' => 'app-installed', '_order' => ['occurredAt' => 'DESC']]),
+				now: $now
+			),
 			environments: $environments,
-			days: $days,
-			windows: $this->list(schema: 'maintenanceWindow', filters: []),
-			events: $this->list(schema: 'environmentEvent', filters: ['type' => 'app-installed', '_order' => ['occurredAt' => 'DESC']]),
-			now: $now
+			checks: $this->list(schema: 'environmentCheck', filters: ['state' => 'failed'])
 		);
 	}//end summary()
 
@@ -127,6 +135,66 @@ class EnvironmentSummaryService {
 			'upcomingWindows' => self::upcoming(windows: $windows, environments: $byId, now: $now),
 		];
 	}//end compose()
+
+	/**
+	 * The summary with its `outages` block.
+	 *
+	 * @param array<string, mixed>       $summary      What compose() answered.
+	 * @param list<array<string, mixed>> $environments All environments.
+	 * @param list<array<string, mixed>> $checks       Current checks (failed ones at least).
+	 *
+	 * @return array<string, mixed> The summary plus outages.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	public static function withOutages(array $summary, array $environments, array $checks): array {
+		$active = array_filter(
+			$environments,
+			static fn (array $environment): bool => ($environment['status'] ?? 'active') === 'active'
+		);
+
+		return $summary + ['outages' => self::outages(environments: array_values($active), checks: $checks)];
+	}//end withOutages()
+
+	/**
+	 * The active environments with a failing check ("Omgevingen met storing",
+	 * board conduction/LpToday) and those whose probe is paused. A paused
+	 * probe is neither up nor down, so its environment never counts as
+	 * failing, even while an older failed check still stands.
+	 *
+	 * @param list<array<string, mixed>> $environments The active environments.
+	 * @param list<array<string, mixed>> $checks       Current checks.
+	 *
+	 * @return array{failing: int, paused: int}
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	private static function outages(array $environments, array $checks): array {
+		$failingIds = [];
+		foreach ($checks as $check) {
+			if (($check['state'] ?? '') === 'failed') {
+				$failingIds[(string) ($check['environment'] ?? '')] = true;
+			}
+		}
+
+		$failing = 0;
+		$paused  = 0;
+		foreach ($environments as $environment) {
+			$probe = ($environment['probe'] ?? null);
+			if (is_array($probe) === true && ($probe['paused'] ?? false) === true) {
+				$paused++;
+				continue;
+			}
+
+			$id   = (string) ($environment['id'] ?? '');
+			$uuid = (string) ($environment['uuid'] ?? $id);
+			if (isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true) {
+				$failing++;
+			}
+		}
+
+		return ['failing' => $failing, 'paused' => $paused];
+	}//end outages()
 
 	/**
 	 * Whether an environment is active and hosted by Conduction (not self-hosted).
@@ -184,7 +252,7 @@ class EnvironmentSummaryService {
 			}
 
 			$hosted++;
-			if (EnvironmentFreshness::ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
+			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
 				$stale++;
 			}
 
@@ -323,17 +391,15 @@ class EnvironmentSummaryService {
 			}
 
 			$ofEnv[(string) ($environment['id'] ?? '')] = $client;
-			$clients[$client] = self::withEnvironment(
-				row: ($clients[$client] ?? [
-					'client'       => $client,
-					'clientName'   => null,
-					'environments' => [],
-					'apps'         => [],
-					'usersTotal'   => 0,
-					'nextWindow'   => null,
-				]),
-				environment: $environment
-			);
+			$row = ($clients[$client] ?? [
+				'client'       => $client,
+				'clientName'   => null,
+				'environments' => [],
+				'apps'         => [],
+				'usersTotal'   => 0,
+				'nextWindow'   => null,
+			]);
+			$clients[$client] = self::withEnvironment(row: $row, environment: $environment);
 		}
 
 		foreach (self::openWindows(windows: $windows, from: $now, until: null) as $window) {
@@ -343,30 +409,16 @@ class EnvironmentSummaryService {
 			}
 		}
 
-		$rows = [];
-		foreach ($clients as $row) {
-			$apps = array_keys($row['apps']);
-			sort($apps);
-			$row['apps']         = array_map('strval', $apps);
-			$row['environments'] = array_values(array_unique($row['environments']));
-			$rows[]              = $row;
-		}
-
-		usort(
-			$rows,
-			static fn (array $a, array $b): int => strcmp((string) ($a['clientName'] ?? $a['client']), (string) ($b['clientName'] ?? $b['client']))
-		);
-
-		return $rows;
+		return self::clientRows(clients: $clients);
 	}//end clients()
 
 	/**
-	 * Add one environment's name, host, enabled apps and users to a client row.
+	 * A client row with one more of its environments folded in: name, host, enabled apps and users.
 	 *
-	 * @param array<string, mixed> $row         The client row.
+	 * @param array<string, mixed> $row         The client row so far.
 	 * @param array<string, mixed> $environment The environment.
 	 *
-	 * @return array<string, mixed> The client row with the environment added.
+	 * @return array<string, mixed>
 	 */
 	private static function withEnvironment(array $row, array $environment): array {
 		if (is_string($environment['clientName'] ?? null) === true && $environment['clientName'] !== '') {
@@ -386,6 +438,31 @@ class EnvironmentSummaryService {
 
 		return $row;
 	}//end withEnvironment()
+
+	/**
+	 * The client rows as listed: apps sorted, environments once each, rows by client name.
+	 *
+	 * @param array<string, array<string, mixed>> $clients The client rows by client id.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function clientRows(array $clients): array {
+		$rows = [];
+		foreach ($clients as $row) {
+			$apps = array_keys($row['apps']);
+			sort($apps);
+			$row['apps']         = array_map('strval', $apps);
+			$row['environments'] = array_values(array_unique($row['environments']));
+			$rows[]              = $row;
+		}
+
+		usort(
+			$rows,
+			static fn (array $a, array $b): int => strcmp((string) ($a['clientName'] ?? $a['client']), (string) ($b['clientName'] ?? $b['client']))
+		);
+
+		return $rows;
+	}//end clientRows()
 
 	/**
 	 * The environment windows starting in the next 7 days, soonest first.
@@ -489,7 +566,7 @@ class EnvironmentSummaryService {
 	private function list(string $schema, array $filters): array {
 		$service = $this->container->get(ObjectServiceInterface::class);
 		$found   = $service->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $service, register: self::REGISTER, schema: $schema),
+			...(new SearchSelection())->bySlug(service: $service, register: self::REGISTER, schema: $schema),
 			filters: $filters + ['_limit' => self::LIMIT],
 			_rbac: true,
 			_multitenancy: false

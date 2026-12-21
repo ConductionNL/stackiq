@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -24,7 +24,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = vi.hoisted(() => ({ settingsStore: null }))
 vi.mock('../../src/store/store.js', () => store)
 
-const { default: VersionInformation } = await import('../../src/views/settings/sections/VersionInformation.vue')
+const { default: VersionInformation } =
+	await import('../../src/views/settings/sections/VersionInformation.vue')
 
 /**
  * Mount the section over this version info.
@@ -46,9 +47,22 @@ function mountSection(versionInfo, actions = {}) {
 	return mount(VersionInformation)
 }
 
-const lines = (wrapper) => wrapper.findAll('.version-item').map((i) => i.text().replace(/\s+/g, ' ').replace(/:\s*/, ': '))
-const actionLabels = (wrapper) => wrapper.findAll('.header-buttons button, .section-header-actions button').map((b) => b.text()).filter((t) => ['Auto Configure', 'Force Update', 'Reset Auto-Config'].includes(t))
-const action = (wrapper, label) => wrapper.findAll('button').find((b) => b.text() === label)
+function lines(wrapper) {
+	return wrapper
+		.findAll('.version-item')
+		.map((i) => i.text().replace(/\s+/g, ' ').replace(/:\s*/, ': '))
+}
+function actionLabels(wrapper) {
+	return wrapper
+		.findAll('.header-buttons button, .section-header-actions button')
+		.map((b) => b.text())
+		.filter((t) =>
+			['Auto Configure', 'Force Update', 'Reset Auto-Config'].includes(t),
+		)
+}
+function action(wrapper, label) {
+	return wrapper.findAll('button').find((b) => b.text() === label)
+}
 
 beforeEach(() => {
 	toasts.length = 0
@@ -58,8 +72,12 @@ beforeEach(() => {
 describe('VersionInformation rendering', () => {
 	it('shows an up-to-date, auto-configured instance with OpenRegister active', () => {
 		const wrapper = mountSection({
-			appName: 'stackiq', appVersion: '2.1.0', configuredVersion: '2.1.0',
-			versionsMatch: true, openRegisterEnabled: true, autoConfigCompleted: true,
+			appName: 'stackiq',
+			appVersion: '2.1.0',
+			configuredVersion: '2.1.0',
+			versionsMatch: true,
+			openRegisterEnabled: true,
+			autoConfigCompleted: true,
 		})
 
 		expect(lines(wrapper)).toEqual([
@@ -73,8 +91,13 @@ describe('VersionInformation rendering', () => {
 
 	it('shows an unconfigured instance needing an update with OpenRegister disabled', () => {
 		const wrapper = mountSection({
-			appName: 'stackiq', appVersion: '2.2.0', configuredVersion: '',
-			versionsMatch: false, needsUpdate: true, openRegisterInstalled: true, autoConfigCompleted: false,
+			appName: 'stackiq',
+			appVersion: '2.2.0',
+			configuredVersion: '',
+			versionsMatch: false,
+			needsUpdate: true,
+			openRegisterInstalled: true,
+			autoConfigCompleted: false,
 		})
 
 		expect(lines(wrapper).slice(1)).toEqual([
@@ -86,9 +109,18 @@ describe('VersionInformation rendering', () => {
 	})
 
 	it('shows a version mismatch and a missing OpenRegister', () => {
-		const wrapper = mountSection({ appName: 'stackiq', appVersion: '1.0.0', configuredVersion: '0.9.0', versionsMatch: false, needsUpdate: false })
+		const wrapper = mountSection({
+			appName: 'stackiq',
+			appVersion: '1.0.0',
+			configuredVersion: '0.9.0',
+			versionsMatch: false,
+			needsUpdate: false,
+		})
 
-		expect(lines(wrapper).slice(2)).toEqual(['Status: ✗ Version mismatch', 'Open Register: ✗ Not installed'])
+		expect(lines(wrapper).slice(2)).toEqual([
+			'Status: ✗ Version mismatch',
+			'Open Register: ✗ Not installed',
+		])
 		expect(actionLabels(wrapper)).toEqual(['Force Update'])
 	})
 
@@ -98,18 +130,38 @@ describe('VersionInformation rendering', () => {
 			message: 'Configured',
 			steps: {
 				configurationLoad: { success: true, message: 'loaded' },
-				voorzieningenConfiguration: { success: true, message: 'ok', configured: { register: 'voorz', organisatieSchema: 'org' } },
-				amefConfiguration: { success: true, message: 'amef ok', configured: { registerId: 7 } },
-				groupsConfiguration: { success: true, message: 'groups ok', created: ['a', 'b'], existing: ['c'] },
+				voorzieningenConfiguration: {
+					success: true,
+					message: 'ok',
+					configured: { register: 'voorz', organisatieSchema: 'org' },
+				},
+				amefConfiguration: {
+					success: true,
+					message: 'amef ok',
+					configured: { registerId: 7 },
+				},
+				groupsConfiguration: {
+					success: true,
+					message: 'groups ok',
+					created: ['a', 'b'],
+					existing: ['c'],
+				},
 			},
 		})
-		const wrapper = mountSection({ autoConfigCompleted: false }, { consolidatedAutoConfigure })
+		const wrapper = mountSection(
+			{ autoConfigCompleted: false },
+			{ consolidatedAutoConfigure },
+		)
 
 		await action(wrapper, 'Auto Configure').trigger('click')
 		await flushPromises()
 
 		expect(consolidatedAutoConfigure).toHaveBeenCalledTimes(1)
-		expect(wrapper.findAll('.config-steps li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
+		expect(
+			wrapper
+				.findAll('.config-steps li')
+				.map((li) => li.text().replace(/\s+/g, ' ')),
+		).toEqual([
 			'✅ Configuration Loading: loaded',
 			'🇳🇱 Voorzieningen: ok',
 			'📋 Voorzieningen Register: voorz',
@@ -126,42 +178,83 @@ describe('VersionInformation rendering', () => {
 		const consolidatedAutoConfigure = vi.fn().mockResolvedValue({
 			success: true,
 			message: 'Partly configured',
-			steps: { configurationLoad: { success: false }, groupsConfiguration: { success: true, message: 'groups ok', created: [], existing: [] } },
+			steps: {
+				configurationLoad: { success: false },
+				groupsConfiguration: {
+					success: true,
+					message: 'groups ok',
+					created: [],
+					existing: [],
+				},
+			},
 		})
-		const wrapper = mountSection({ autoConfigCompleted: false }, { consolidatedAutoConfigure })
+		const wrapper = mountSection(
+			{ autoConfigCompleted: false },
+			{ consolidatedAutoConfigure },
+		)
 
 		await action(wrapper, 'Auto Configure').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.findAll('.config-steps li').map((li) => li.text())).toEqual(['👥 User Groups: groups ok'])
+		expect(wrapper.findAll('.config-steps li').map((li) => li.text())).toEqual([
+			'👥 User Groups: groups ok',
+		])
 	})
 
 	it('shows a failed auto-configure with its errors', async () => {
-		const consolidatedAutoConfigure = vi.fn().mockResolvedValue({ success: false, message: 'Could not configure', errors: ['No register', 'No schema'] })
-		const wrapper = mountSection({ autoConfigCompleted: false }, { consolidatedAutoConfigure })
+		const consolidatedAutoConfigure = vi.fn().mockResolvedValue({
+			success: false,
+			message: 'Could not configure',
+			errors: ['No register', 'No schema'],
+		})
+		const wrapper = mountSection(
+			{ autoConfigCompleted: false },
+			{ consolidatedAutoConfigure },
+		)
 
 		await action(wrapper, 'Auto Configure').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('.config-result').text()).toContain('Could not configure')
-		expect(wrapper.findAll('.config-errors li').map((li) => li.text())).toEqual(['No register', 'No schema'])
+		expect(wrapper.find('.config-result').text()).toContain(
+			'Could not configure',
+		)
+		expect(wrapper.findAll('.config-errors li').map((li) => li.text())).toEqual([
+			'No register',
+			'No schema',
+		])
 	})
 
 	it('shows a thrown auto-configure as a failure without an error list', async () => {
-		const consolidatedAutoConfigure = vi.fn().mockRejectedValue(new Error('timeout'))
-		const wrapper = mountSection({ autoConfigCompleted: false }, { consolidatedAutoConfigure })
+		const consolidatedAutoConfigure = vi
+			.fn()
+			.mockRejectedValue(new Error('timeout'))
+		const wrapper = mountSection(
+			{ autoConfigCompleted: false },
+			{ consolidatedAutoConfigure },
+		)
 
 		await action(wrapper, 'Auto Configure').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('.config-result').text()).toBe('Failed to perform auto-configuration: timeout')
+		expect(wrapper.find('.config-result').text()).toBe(
+			'Failed to perform auto-configuration: timeout',
+		)
 		expect(wrapper.find('.config-errors').exists()).toBe(false)
-		expect(toasts).toContainEqual(['error', 'Failed to perform auto-configuration: timeout'])
+		expect(toasts).toContainEqual([
+			'error',
+			'Failed to perform auto-configuration: timeout',
+		])
 	})
 
 	it('shows the reset outcome and reloads the version info', async () => {
-		const resetAutoConfig = vi.fn().mockResolvedValueOnce({ success: true, message: 'Reset done' }).mockResolvedValueOnce({ success: false, message: 'Reset refused' })
-		const wrapper = mountSection({ autoConfigCompleted: true }, { resetAutoConfig })
+		const resetAutoConfig = vi
+			.fn()
+			.mockResolvedValueOnce({ success: true, message: 'Reset done' })
+			.mockResolvedValueOnce({ success: false, message: 'Reset refused' })
+		const wrapper = mountSection(
+			{ autoConfigCompleted: true },
+			{ resetAutoConfig },
+		)
 
 		await action(wrapper, 'Reset Auto-Config').trigger('click')
 		await flushPromises()
@@ -174,7 +267,9 @@ describe('VersionInformation rendering', () => {
 	})
 
 	it('shows the force update result in the configuration result', async () => {
-		const forceUpdate = vi.fn().mockResolvedValue({ success: false, message: 'Update failed' })
+		const forceUpdate = vi
+			.fn()
+			.mockResolvedValue({ success: false, message: 'Update failed' })
 		const wrapper = mountSection({ autoConfigCompleted: true }, { forceUpdate })
 
 		await action(wrapper, 'Force Update').trigger('click')

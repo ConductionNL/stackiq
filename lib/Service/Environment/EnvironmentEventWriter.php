@@ -3,11 +3,15 @@
 /**
  * Stackiq environment event writer.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -35,7 +39,7 @@ class EnvironmentEventWriter {
 
 	public const REGISTER = 'stackiq';
 
-	public const ENVIRONMENT = 'environment';
+	public const ENVIRONMENT = 'clientEnvironment';
 
 	public const EVENT = 'environmentEvent';
 
@@ -81,6 +85,8 @@ class EnvironmentEventWriter {
 	 * @return integer The number of events written.
 	 *
 	 * @throws \Throwable When OpenRegister refuses or fails a write; the job decides whether to retry.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function write(string $environment, ?string $client, array $events): int {
 		$objectService = $this->objectService();
@@ -124,6 +130,8 @@ class EnvironmentEventWriter {
 	 * @return boolean True when the environment was written.
 	 *
 	 * @throws \Throwable When OpenRegister refuses or fails the write.
+	 *
+	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function linkModules(ObjectEntityInterface $environment): bool {
 		$data = $environment->getObject();
@@ -133,7 +141,7 @@ class EnvironmentEventWriter {
 		}
 
 		$modules = $this->modulesByAppId();
-		$linked  = EnvironmentModuleLinker::link(apps: $apps, modulesByAppId: $modules);
+		$linked  = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules);
 		if ($linked === $apps) {
 			return false;
 		}

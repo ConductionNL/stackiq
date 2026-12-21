@@ -30,7 +30,9 @@ const path = require('path')
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 
-const MANIFEST_PATH = path.join(REPO_ROOT, 'src', 'manifest.json')
+// APP_MANIFEST_PATH points the check at another manifest (the test of a failing one).
+const MANIFEST_PATH =
+	process.env.APP_MANIFEST_PATH || path.join(REPO_ROOT, 'src', 'manifest.json')
 
 const SCHEMA_CANDIDATES = [
 	process.env.APP_MANIFEST_SCHEMA,
@@ -176,17 +178,35 @@ function appRules(manifest) {
 	const pages = new Map((manifest.pages || []).map((page) => [page.id, page]))
 	const roadmap = pages.get('FeaturesRoadmap')
 	const store = pages.get('Store')
-	if (!roadmap || roadmap.type !== 'custom' || roadmap.component !== 'FeaturesRoadmapTabs') {
-		errors.push('FeaturesRoadmap: must be type=custom with component FeaturesRoadmapTabs (REQ-FRM-002)')
+	if (
+		!roadmap
+		|| roadmap.type !== 'custom'
+		|| roadmap.component !== 'FeaturesRoadmapTabs'
+	) {
+		errors.push(
+			'FeaturesRoadmap: must be type=custom with component FeaturesRoadmapTabs (REQ-FRM-002)',
+		)
 	} else if (!/REQ-FRM-001/.test(roadmap._note || '')) {
 		errors.push('FeaturesRoadmap: _note must cite REQ-FRM-001')
 	}
-	if (!store || store.component !== 'FeaturesRoadmapTabs' || store.config?.redirectToTab !== 'extensions') {
-		errors.push('Store: must redirect to the FeaturesRoadmap extensions tab (config.redirectToTab = "extensions")')
+	if (
+		!store
+		|| store.component !== 'FeaturesRoadmapTabs'
+		|| store.config?.redirectToTab !== 'extensions'
+	) {
+		errors.push(
+			'Store: must redirect to the FeaturesRoadmap extensions tab (config.redirectToTab = "extensions")',
+		)
 	}
 	const storeMenu = (manifest.menu || []).find((item) => item.id === 'StoreMenu')
-	if (storeMenu && storeMenu.route !== 'Store' && storeMenu.route !== 'FeaturesRoadmap') {
-		errors.push('StoreMenu: must route to Store (which redirects) or FeaturesRoadmap')
+	if (
+		storeMenu
+		&& storeMenu.route !== 'Store'
+		&& storeMenu.route !== 'FeaturesRoadmap'
+	) {
+		errors.push(
+			'StoreMenu: must route to Store (which redirects) or FeaturesRoadmap',
+		)
 	}
 	return errors
 }

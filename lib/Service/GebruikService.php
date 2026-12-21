@@ -24,6 +24,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikServiceInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -139,6 +140,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
+	#[Override]
 	public function getGebruiken(array $options): array {
 		$objectService = $this->getObjectService();
 		$gebruiksConfig = $this->getGebruiksConfiguration();
@@ -189,6 +191,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
+	#[Override]
 	public function getApplicationIds(array $options): array {
 		$objectService = $this->getObjectService();
 		$gebruiksConfig = $this->getGebruiksConfiguration();
@@ -237,6 +240,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 	 */
+	#[Override]
 	public function getSharedGebruiken(array $options, string $orgUuid): array {
 		if ($orgUuid === '') {
 			return [];
@@ -263,6 +267,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
+	#[Override]
 	public function getSharedConnections(string $orgUuid): array {
 		if ($orgUuid === '') {
 			return [];

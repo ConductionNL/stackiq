@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,12 +24,19 @@
  *
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md
  */
+
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import { APP_PATH, BASE_URL } from '../base-url.ts'
-import { createObject, deleteObject, findAll, newApiContext, RUN_ID } from './_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	findAll,
+	newApiContext,
+	RUN_ID,
+} from './_fixtures.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -46,7 +53,9 @@ const ids: Record<string, string> = {}
  * @return The objects.
  */
 async function ofThisRun(schema: string): Promise<Array<Record<string, any>>> {
-	return (await findAll(api, register, schema, RUN_ID)) as Array<Record<string, any>>
+	return (await findAll(api, register, schema, RUN_ID)) as Array<
+		Record<string, any>
+	>
 }
 
 /**
@@ -83,7 +92,11 @@ async function openEditor(page: Page, id: string) {
  * @param option The option text.
  * @return Resolves once picked.
  */
-async function pick(page: Page, label: string, option: string | RegExp): Promise<void> {
+async function pick(
+	page: Page,
+	label: string,
+	option: string | RegExp,
+): Promise<void> {
 	await page.getByLabel(label).first().click()
 	await page.getByRole('option', { name: option }).first().click()
 }
@@ -117,7 +130,12 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	for (const schema of ['view-version', 'view', 'relation', 'element']) {
 		for (const obj of await ofThisRun(schema)) {
-			await deleteObject(api, register, schema, String(obj.id ?? obj['@self']?.id))
+			await deleteObject(
+				api,
+				register,
+				schema,
+				String(obj.id ?? obj['@self']?.id),
+			)
 		}
 	}
 	// Relations carry no name; remove the ones between this run's elements.
@@ -127,10 +145,14 @@ test.afterAll(async () => {
 	await api.dispose()
 })
 
-test('the views list filters on drawn, imported and mine, and on tag and status', async ({ page }) => {
+test('the views list filters on drawn, imported and mine, and on tag and status', async ({
+	page,
+}) => {
 	await page.goto(`${APP_PATH}/views?_search=${encodeURIComponent(RUN_ID)}`)
 	const main = page.locator('main, .app-content').first()
-	await expect(main.getByText(`${RUN_ID} imported view`).first()).toBeVisible({ timeout: 30_000 })
+	await expect(main.getByText(`${RUN_ID} imported view`).first()).toBeVisible({
+		timeout: 30_000,
+	})
 	await expect(main.getByText(`${RUN_ID} tagged view`).first()).toBeVisible()
 
 	for (const [filter, shown, hidden] of [
@@ -140,21 +162,35 @@ test('the views list filters on drawn, imported and mine, and on tag and status'
 	] as Array<[string, string, string | null]>) {
 		// The quick filters are tabs.
 		await main.getByRole('tab', { name: filter, exact: true }).first().click()
-		await expect(main.getByText(`${RUN_ID} ${shown} view`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(main.getByText(`${RUN_ID} ${shown} view`).first()).toBeVisible({
+			timeout: 30_000,
+		})
 		if (hidden !== null) {
 			await expect(main.getByText(`${RUN_ID} ${hidden} view`)).toHaveCount(0)
 		}
 	}
 
-	const byTag = await api.get(`${OR}/${register}/view`, { params: { _limit: 50, tags: `tag-${RUN_ID}` } })
-	const tagged = ((await byTag.json()).results ?? []).map((v: any) => v.id ?? v['@self']?.id)
+	const byTag = await api.get(`${OR}/${register}/view`, {
+		params: { _limit: 50, tags: `tag-${RUN_ID}` },
+	})
+	const tagged = ((await byTag.json()).results ?? []).map(
+		(v: any) => v.id ?? v['@self']?.id,
+	)
 	expect(tagged).toEqual([ids.tagged])
-	const byStatus = await api.get(`${OR}/${register}/view`, { params: { _limit: 50, _search: RUN_ID, status: 'published' } })
-	expect(((await byStatus.json()).results ?? []).map((v: any) => v.id ?? v['@self']?.id)).toEqual([ids.tagged])
+	const byStatus = await api.get(`${OR}/${register}/view`, {
+		params: { _limit: 50, _search: RUN_ID, status: 'published' },
+	})
+	expect(
+		((await byStatus.json()).results ?? []).map(
+			(v: any) => v.id ?? v['@self']?.id,
+		),
+	).toEqual([ids.tagged])
 })
 
 // @e2e architecture-views-editor::an-application-owner-draws-a-view-and-opens-it-again
-test('an owner draws two elements, connects them, saves, and finds them again', async ({ page }) => {
+test('an owner draws two elements, connects them, saves, and finds them again', async ({
+	page,
+}) => {
 	const editor = await openEditor(page, 'new')
 	await editor.getByLabel('Name').fill(`${RUN_ID} drawn view`)
 	await editor.getByRole('button', { name: 'Create view' }).click()
@@ -164,17 +200,37 @@ test('an owner draws two elements, connects them, saves, and finds them again', 
 	for (const name of ['portal', 'zaaksysteem']) {
 		await editor.getByLabel('New element name').fill(`${RUN_ID} ${name}`)
 		await editor.getByRole('button', { name: 'Add element' }).click()
-		await expect(editor.locator('.vue-flow__node').filter({ hasText: `${RUN_ID} ${name}` })).toBeVisible()
+		await expect(
+			editor
+				.locator('.vue-flow__node')
+				.filter({ hasText: `${RUN_ID} ${name}` }),
+		).toBeVisible()
 	}
 
-	const from = editor.locator('.vue-flow__node').filter({ hasText: `${RUN_ID} portal` })
-	const to = editor.locator('.vue-flow__node').filter({ hasText: `${RUN_ID} zaaksysteem` })
-	await from.locator('.vue-flow__handle.source, .vue-flow__handle-right, .vue-flow__handle-bottom').first()
-		.dragTo(to.locator('.vue-flow__handle.target, .vue-flow__handle-left, .vue-flow__handle-top').first())
+	const from = editor
+		.locator('.vue-flow__node')
+		.filter({ hasText: `${RUN_ID} portal` })
+	const to = editor
+		.locator('.vue-flow__node')
+		.filter({ hasText: `${RUN_ID} zaaksysteem` })
+	await from
+		.locator(
+			'.vue-flow__handle.source, .vue-flow__handle-right, .vue-flow__handle-bottom',
+		)
+		.first()
+		.dragTo(
+			to
+				.locator(
+					'.vue-flow__handle.target, .vue-flow__handle-left, .vue-flow__handle-top',
+				)
+				.first(),
+		)
 	await expect(editor.locator('.vue-flow__edge')).toHaveCount(1)
 
 	await editor.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(page.getByText('The view is saved.')).toBeVisible({ timeout: 30_000 })
+	await expect(page.getByText('The view is saved.')).toBeVisible({
+		timeout: 30_000,
+	})
 
 	const stored = await view(ids.drawn)
 	expect(stored.origin).toBe('drawn')
@@ -182,30 +238,51 @@ test('an owner draws two elements, connects them, saves, and finds them again', 
 	expect(stored.connections).toHaveLength(1)
 
 	const elements = await ofThisRun('element')
-	expect(elements.map((e) => e.name).sort()).toEqual([`${RUN_ID} portal`, `${RUN_ID} zaaksysteem`])
+	expect(elements.map((e) => e.name).sort()).toEqual([
+		`${RUN_ID} portal`,
+		`${RUN_ID} zaaksysteem`,
+	])
 	expect(elements.every((e) => e.origin === 'drawn')).toBe(true)
 	const relationId = String(stored.connections[0].modelRelationshipId ?? '')
-	const relations = await api.get(`${OR}/${register}/relation`, { params: { _limit: 50, identifier: relationId } })
+	const relations = await api.get(`${OR}/${register}/relation`, {
+		params: { _limit: 50, identifier: relationId },
+	})
 	const relation = ((await relations.json()).results ?? [])[0]
 	expect(relation?.origin).toBe('drawn')
 	ids.relation = String(relation?.id ?? relation?.['@self']?.id ?? '')
 
 	await page.reload()
-	await expect(page.getByTestId('architecture-view-editor').locator('.vue-flow__node')).toHaveCount(2, { timeout: 30_000 })
-	await expect(page.getByTestId('architecture-view-editor').locator('.vue-flow__edge')).toHaveCount(1)
+	await expect(
+		page.getByTestId('architecture-view-editor').locator('.vue-flow__node'),
+	).toHaveCount(2, { timeout: 30_000 })
+	await expect(
+		page.getByTestId('architecture-view-editor').locator('.vue-flow__edge'),
+	).toHaveCount(1)
 })
 
 // @e2e architecture-views-editor::a-municipal-information-manager-copies-a-gemma-view-to-adapt-it
-test('an imported view is read-only and Copy to edit opens a drawn copy', async ({ page }) => {
+test('an imported view is read-only and Copy to edit opens a drawn copy', async ({
+	page,
+}) => {
 	const editor = await openEditor(page, ids.imported)
-	await expect(editor.getByText(/comes from the GEMMA import and is read-only/)).toBeVisible()
-	await expect(editor.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
+	await expect(
+		editor.getByText(/comes from the GEMMA import and is read-only/),
+	).toBeVisible()
+	await expect(
+		editor.getByRole('button', { name: 'Save', exact: true }),
+	).toHaveCount(0)
 	await expect(editor.getByRole('button', { name: 'Add element' })).toHaveCount(0)
 
 	await editor.getByRole('button', { name: 'Copy to edit' }).click()
-	await expect(page).not.toHaveURL(new RegExp(`/views/${ids.imported}$`), { timeout: 30_000 })
+	await expect(page).not.toHaveURL(new RegExp(`/views/${ids.imported}$`), {
+		timeout: 30_000,
+	})
 	const copyId = page.url().split('/views/')[1].split(/[/?#]/)[0]
-	await expect(page.getByTestId('architecture-view-editor').getByRole('button', { name: 'Add element' })).toBeVisible()
+	await expect(
+		page
+			.getByTestId('architecture-view-editor')
+			.getByRole('button', { name: 'Add element' }),
+	).toBeVisible()
 
 	const copy = await view(copyId)
 	expect(copy.origin).toBe('drawn')
@@ -218,15 +295,21 @@ test('an owner saves two versions and compares them', async ({ page }) => {
 	const editor = await openEditor(page, ids.drawn)
 	await editor.getByLabel('Version label').fill(`${RUN_ID} v1`)
 	await editor.getByRole('button', { name: 'Save version' }).click()
-	await expect(page.getByText(/Version 1 is saved\./)).toBeVisible({ timeout: 30_000 })
+	await expect(page.getByText(/Version 1 is saved\./)).toBeVisible({
+		timeout: 30_000,
+	})
 
 	await editor.getByLabel('New element name').fill(`${RUN_ID} archive`)
 	await editor.getByRole('button', { name: 'Add element' }).click()
 	await editor.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(page.getByText('The view is saved.')).toBeVisible({ timeout: 30_000 })
+	await expect(page.getByText('The view is saved.')).toBeVisible({
+		timeout: 30_000,
+	})
 	await editor.getByLabel('Version label').fill(`${RUN_ID} v2`)
 	await editor.getByRole('button', { name: 'Save version' }).click()
-	await expect(page.getByText(/Version 2 is saved\./)).toBeVisible({ timeout: 30_000 })
+	await expect(page.getByText(/Version 2 is saved\./)).toBeVisible({
+		timeout: 30_000,
+	})
 
 	await page.goto(`${APP_PATH}/views/${ids.drawn}/compare`)
 	const compare = page.getByTestId('view-version-compare')
@@ -239,7 +322,10 @@ test('an owner saves two versions and compares them', async ({ page }) => {
 })
 
 // @e2e architecture-views-editor::a-second-editor-sees-the-lock
-test('a view a colleague is editing opens read-only and names them', async ({ page, playwright }) => {
+test('a view a colleague is editing opens read-only and names them', async ({
+	page,
+	playwright,
+}) => {
 	const uid = `ave-${RUN_ID}`.slice(0, 60)
 	const password = `St-${randomBytes(18).toString('hex')}-Pw1!`
 	const made = await api.post('/ocs/v2.php/cloud/users?format=json', {
@@ -255,17 +341,29 @@ test('a view a colleague is editing opens read-only and names them', async ({ pa
 		storageState: { cookies: [], origins: [] },
 	})
 	try {
-		const locked = await colleague.post(`${OR}/${register}/view/${ids.tagged}/lock`, { data: {} })
-		expect(locked.ok(), `lock: HTTP ${locked.status()} ${await locked.text()}`).toBe(true)
+		const locked = await colleague.post(
+			`${OR}/${register}/view/${ids.tagged}/lock`,
+			{ data: {} },
+		)
+		expect(
+			locked.ok(),
+			`lock: HTTP ${locked.status()} ${await locked.text()}`,
+		).toBe(true)
 
 		const editor = await openEditor(page, ids.tagged)
 		const notice = page.getByTestId('view-editor-lock-notice')
 		await expect(notice).toBeVisible()
 		await expect(notice).toContainText(uid)
-		await expect(editor.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
+		await expect(
+			editor.getByRole('button', { name: 'Save', exact: true }),
+		).toHaveCount(0)
 	} finally {
-		await colleague.delete(`${OR}/${register}/view/${ids.tagged}/lock`).catch(() => undefined)
+		await colleague
+			.delete(`${OR}/${register}/view/${ids.tagged}/lock`)
+			.catch(() => undefined)
 		await colleague.dispose()
-		await api.delete(`/ocs/v2.php/cloud/users/${encodeURIComponent(uid)}?format=json`).catch(() => undefined)
+		await api
+			.delete(`/ocs/v2.php/cloud/users/${encodeURIComponent(uid)}?format=json`)
+			.catch(() => undefined)
 	}
 })

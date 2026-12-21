@@ -29,7 +29,10 @@ test.beforeAll(async () => {
 		form: { userid: USER, password: PASSWORD },
 	})
 	expect(created.ok(), `creating ${USER}: ${await created.text()}`).toBe(true)
-	for (const [key, value] of [['language', 'nl'], ['locale', 'nl_NL']]) {
+	for (const [key, value] of [
+		['language', 'nl'],
+		['locale', 'nl_NL'],
+	]) {
 		const set = await admin.put(`/ocs/v2.php/cloud/users/${USER}?format=json`, {
 			form: { key, value },
 		})
@@ -43,23 +46,34 @@ test.afterAll(async () => {
 })
 
 // @e2e gemma-faceted-search::facet-panel-renders-in-the-users-selected-language
-test('the facet panel renders its dimensions and Save as view in Dutch for a Dutch user', async ({ page }) => {
+test('the facet panel renders its dimensions and Save as view in Dutch for a Dutch user', async ({
+	page,
+}) => {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' })
 	await page.locator('#user').fill(USER)
 	await page.locator('#password').fill(PASSWORD)
 	await page.locator('button[type="submit"]').click()
-	await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 })
+	await page.waitForURL((url) => !url.pathname.includes('/login'), {
+		timeout: 30000,
+	})
 
 	await gotoAppRoute(page, '/modules')
 	const sidebar = page.locator('.cn-facet-sidebar')
 	await expect(sidebar).toBeVisible({ timeout: 30000 })
 
-	for (const label of ['Referentiecomponent', 'Standaard', 'Applicatieservice', 'Domein']) {
+	for (const label of [
+		'Referentiecomponent',
+		'Standaard',
+		'Applicatieservice',
+		'Domein',
+	]) {
 		await expect(sidebar.getByRole('combobox', { name: label })).toBeVisible()
 	}
 	for (const english of ['Reference component', 'Application service', 'Domain']) {
 		await expect(sidebar.getByRole('combobox', { name: english })).toHaveCount(0)
 	}
-	await expect(page.getByRole('button', { name: 'Opslaan als weergave' })).toBeVisible()
+	await expect(
+		page.getByRole('button', { name: 'Opslaan als weergave' }),
+	).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Save as view' })).toHaveCount(0)
 })

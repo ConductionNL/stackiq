@@ -34,6 +34,7 @@ use OCA\Stackiq\EventListener\ContactPersonOrganisationListener;
 use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
 use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\EventListener\DecisionConcludedListener;
+use OCA\Stackiq\EventListener\FacetCacheInvalidationListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
@@ -63,6 +64,9 @@ use PHPUnit\Framework\TestCase;
  * The event-to-listener wiring the AppInfo bootstrap delegates to.
  *
  * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
+ * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
 final class ListenerRegistrarTest extends TestCase {
 
@@ -87,7 +91,7 @@ final class ListenerRegistrarTest extends TestCase {
 	}//end registered()
 
 	/**
-	 * Every OpenRegister and Nextcloud event is bound to exactly its listeners, in order.
+	 * Every OpenRegister and Nextcloud event is bound to exactly its listeners (the groups register independently, so the order across them is not part of the contract).
 	 *
 	 * @return void
 	 */
@@ -99,8 +103,14 @@ final class ListenerRegistrarTest extends TestCase {
 			)
 		);
 
+		$sort = static function (array $list): array {
+			usort($list, static fn (array $a, array $b): int => strcmp($a[0] . $a[1], $b[0] . $b[1]));
+
+			return $list;
+		};
+
 		self::assertSame(
-			[
+			$sort([
 				[UserLoggedInEvent::class, TestEventListener::class],
 				[UserLoggedInEvent::class, RoleGrantLoginListener::class],
 				[ObjectCreatedEvent::class, ModuleComplianceSubscriber::class],
@@ -139,10 +149,13 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectDeletedEvent::class, ModuleVersionPublicationListener::class],
 				[ObjectCreatedEvent::class, LifecycleCalendarListener::class],
 				[ObjectUpdatedEvent::class, LifecycleCalendarListener::class],
+				[ObjectCreatedEvent::class, FacetCacheInvalidationListener::class],
+				[ObjectUpdatedEvent::class, FacetCacheInvalidationListener::class],
+				[ObjectDeletedEvent::class, FacetCacheInvalidationListener::class],
 				[ObjectUpdatedEvent::class, AttestationCorrectionListener::class],
 				[UserChangedEvent::class, UserChangedContactSyncListener::class],
-			],
-			$pairs
+			]),
+			$sort($pairs)
 		);
 	}//end testEveryEventIsBoundToItsListeners()
 

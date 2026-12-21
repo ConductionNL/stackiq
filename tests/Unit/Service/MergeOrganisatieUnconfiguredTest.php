@@ -43,6 +43,7 @@ use Psr\Log\AbstractLogger;
  * Pins the degraded paths of the organisation merge.
  *
  * @covers \OCA\Stackiq\Service\MergeOrganisatieService
+ * @covers \OCA\Stackiq\Service\MergeGroupMembership
  */
 final class MergeOrganisatieUnconfiguredTest extends TestCase {
 
@@ -222,7 +223,7 @@ final class MergeOrganisatieUnconfiguredTest extends TestCase {
 
 		$this->assertSame(
 			0,
-			$this->call($this->service(groups: $groups), 'migrateGroupMembership', ['sourceUuid' => 'gone', 'targetUuid' => 'org-2'])
+			$this->call($this->service(groups: $groups), 'groupMembership')->migrate(sourceUuid: 'gone', targetUuid: 'org-2')
 		);
 	}//end testAMissingSourceMigratesNoMembers()
 
@@ -239,9 +240,8 @@ final class MergeOrganisatieUnconfiguredTest extends TestCase {
 
 		$migrated = $this->call(
 			$this->service(organisations: ['org-1' => ['group' => 'g-src']], groups: $groups),
-			'migrateGroupMembership',
-			['sourceUuid' => 'org-1', 'targetUuid' => 'gone']
-		);
+			'groupMembership'
+		)->migrate(sourceUuid: 'org-1', targetUuid: 'gone');
 
 		$this->assertSame(0, $migrated);
 		$this->assertContains(

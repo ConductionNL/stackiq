@@ -3,11 +3,15 @@
 /**
  * Stackiq incident transition.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -43,65 +47,74 @@ class IncidentTransition {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
 	 */
-	public static function decide(array $old, array $new, string $eventId): array {
+	public function decide(array $old, array $new, string $eventId): array {
 		$none = ['patch' => [], 'event' => null];
 		if (($new['service'] ?? null) !== self::SERVICE) {
 			return $none;
 		}
 
 		// A save without a new result (stackiq resetting the day counters, an edit) is no result.
-		$checkedAt = self::text(value: $new['checkedAt'] ?? null);
-		if ($checkedAt !== null && $checkedAt === self::text(value: $old['checkedAt'] ?? null)) {
+		$checkedAt = $this->text(value: $new['checkedAt'] ?? null);
+		if ($checkedAt !== null && $checkedAt === $this->text(value: $old['checkedAt'] ?? null)) {
 			return $none;
 		}
-
-		$since = self::text(value: $old['failingSince'] ?? null);
-		$open  = self::text(value: $old['incidentEvent'] ?? null);
 
 		if (($new['state'] ?? null) === 'failed') {
-			return self::decideFailing(old: $old, new: $new, eventId: $eventId, wasFailing: (($old['state'] ?? null) === 'failed'));
+			return $this->whileFailing(old: $old, new: $new, eventId: $eventId);
 		}
 
+		return $this->onRecovery(old: $old, new: $new);
+	}//end decide()
+
+	/**
+	 * The step for a failed result: start counting, open the incident, or keep it open.
+	 *
+	 * @param array<string, mixed> $old     The check as it is stored now.
+	 * @param array<string, mixed> $new     The check as it will be stored.
+	 * @param string               $eventId A fresh uuid for an incident that opens now.
+	 *
+	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
+	 */
+	private function whileFailing(array $old, array $new, string $eventId): array {
+		$since = $this->text(value: $old['failingSince'] ?? null);
+		$open  = $this->text(value: $old['incidentEvent'] ?? null);
+		if (($old['state'] ?? null) !== 'failed') {
+			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
+		}
+
+		if ($open === null) {
+			$start = ($since ?? $this->text(value: $old['checkedAt'] ?? null));
+			return [
+				'patch' => ['failingSince' => (string) $start, 'incidentEvent' => $eventId],
+				'event' => $this->event(id: $eventId, start: $start, minutes: null),
+			];
+		}
+
+		return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
+	}//end whileFailing()
+
+	/**
+	 * The step for a non-failed result: an ok or warning result closes any open incident.
+	 *
+	 * @param array<string, mixed> $old The check as it is stored now.
+	 * @param array<string, mixed> $new The check as it will be stored.
+	 *
+	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
+	 */
+	private function onRecovery(array $old, array $new): array {
 		if (in_array(($new['state'] ?? null), ['ok', 'warning'], true) === false) {
-			return $none;
+			return ['patch' => [], 'event' => null];
 		}
 
+		$since = $this->text(value: $old['failingSince'] ?? null);
+		$open  = $this->text(value: $old['incidentEvent'] ?? null);
 		$patch = ['failingSince' => '', 'incidentEvent' => ''];
 		if ($open === null || $since === null) {
 			return ['patch' => $patch, 'event' => null];
 		}
 
-		return ['patch' => $patch, 'event' => self::event(id: $open, start: $since, minutes: self::minutes(from: $since, to: $new['checkedAt'] ?? null))];
-	}//end decide()
-
-	/**
-	 * The patch and event for a check that is failing now: start tracking, open the incident, or keep it open.
-	 *
-	 * @param array<string, mixed> $old        The stored check.
-	 * @param array<string, mixed> $new        The check as it will be stored.
-	 * @param string               $eventId    A fresh uuid for an incident that opens now.
-	 * @param boolean              $wasFailing Whether the stored check was failing already.
-	 *
-	 * @return array{patch: array<string, mixed>, event: array<string, mixed>|null}
-	 */
-	private static function decideFailing(array $old, array $new, string $eventId, bool $wasFailing): array {
-		$since = self::text(value: $old['failingSince'] ?? null);
-		$open  = self::text(value: $old['incidentEvent'] ?? null);
-
-		if ($wasFailing === false) {
-			return ['patch' => ['failingSince' => (string) ($new['checkedAt'] ?? ''), 'incidentEvent' => ''], 'event' => null];
-		}
-
-		if ($open === null) {
-			$start = ($since ?? self::text(value: $old['checkedAt'] ?? null));
-			return [
-				'patch' => ['failingSince' => (string) $start, 'incidentEvent' => $eventId],
-				'event' => self::event(id: $eventId, start: $start, minutes: null),
-			];
-		}
-
-		return ['patch' => ['failingSince' => (string) $since, 'incidentEvent' => (string) $open], 'event' => null];
-	}//end decideFailing()
+		return ['patch' => $patch, 'event' => $this->event(id: $open, start: $since, minutes: $this->minutes(from: $since, to: $new['checkedAt'] ?? null))];
+	}//end onRecovery()
 
 	/**
 	 * The incident event: open without a duration, closed with one.
@@ -111,8 +124,10 @@ class IncidentTransition {
 	 * @param integer|null $minutes How long it lasted, null while open.
 	 *
 	 * @return array<string, mixed> The event; durationMinutes only once it is closed.
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
 	 */
-	public static function event(string $id, ?string $start, ?int $minutes): array {
+	public function event(string $id, ?string $start, ?int $minutes): array {
 		$label = 'Workplace outage';
 		if ($minutes !== null) {
 			$label .= ', '.$minutes.' minutes';
@@ -140,7 +155,7 @@ class IncidentTransition {
 	 *
 	 * @return integer|null
 	 */
-	private static function minutes(string $from, mixed $to): ?int {
+	private function minutes(string $from, mixed $to): ?int {
 		if (is_string($to) === false || $to === '') {
 			return null;
 		}
@@ -161,7 +176,7 @@ class IncidentTransition {
 	 *
 	 * @return string|null
 	 */
-	private static function text(mixed $value): ?string {
+	private function text(mixed $value): ?string {
 		if (is_string($value) === true && $value !== '') {
 			return $value;
 		}

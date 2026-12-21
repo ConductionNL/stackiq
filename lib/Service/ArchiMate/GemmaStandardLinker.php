@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service\ArchiMate;
 
 use OCA\Stackiq\Kernel\Contracts\GemmaStandardLinkerInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -87,6 +88,7 @@ class GemmaStandardLinker implements GemmaStandardLinkerInterface {
 	 *
 	 * @spec openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	public function link(array $objects): array {
 		$state = $this->index(objects: $objects);
 		foreach ($objects as $object) {

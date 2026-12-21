@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -97,6 +98,13 @@ class FacetService implements FacetServiceInterface {
 	private const ELEMENT_LOOKUP_LIMIT = 1000;
 
 	/**
+	 * Prefix of the distributed cache holding facet responses; FacetCacheInvalidationListener clears it.
+	 *
+	 * @var string
+	 */
+	public const CACHE_PREFIX = 'stackiq_facets';
+
+	/**
 	 * Facet schemas this service supports.
 	 *
 	 * @var string[]
@@ -134,7 +142,7 @@ class FacetService implements FacetServiceInterface {
 		private readonly LoggerInterface $logger,
 		ICacheFactory $cacheFactory,
 	) {
-		$this->facetsCache = $cacheFactory->createDistributed(prefix: 'stackiq_facets');
+		$this->facetsCache = $cacheFactory->createDistributed(prefix: self::CACHE_PREFIX);
 
 	}//end __construct()
 
@@ -162,6 +170,7 @@ class FacetService implements FacetServiceInterface {
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-results-are-cached
 	 */
+	#[Override]
 	public function getFacets(string $schema, array $filters = [], ?string $search = null, ?string $organization = null): array {
 		$this->assertSupportedSchema(schema: $schema);
 
@@ -250,9 +259,7 @@ class FacetService implements FacetServiceInterface {
 		$baseObjects = $fetched['objects'];
 
 		$modulesByObjectId = $this->resolveModulesPerObject(
-			objectService: $objectService,
-			schema: $schema,
-			baseObjects: $baseObjects
+			parts: ['objectService' => $objectService, 'schema' => $schema, 'baseObjects' => $baseObjects]
 		);
 
 		[$dimValsByObjId, $definitions] = $this->dimensionValuesAndDefinitions(modulesByObjectId: $modulesByObjectId);
@@ -272,7 +279,7 @@ class FacetService implements FacetServiceInterface {
 			excludeDimension: null
 		);
 
-		$processingTimeMs = round((microtime(true) - $startTime) * 1000, 2);
+		$processingTimeMs = round((microtime(true) - $startTime) * 1000.0, 2);
 
 		$result          = $facets;
 		$result['_meta'] = $this->facetMeta(
@@ -659,17 +666,16 @@ class FacetService implements FacetServiceInterface {
 	 * links are only transitive via `dienst.modules` — the linked module objects
 	 * are resolved with a single bounded batch lookup.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service.
-	 * @param string $schema `module` or `dienst`.
-	 * @param array $baseObjects The candidate objects from `fetchBaseObjects()`.
+	 * @param array $parts Keyed by objectService, schema, baseObjects: OpenRegister object service; `module` or `dienst`; The candidate
+	 *                     objects from `fetchBaseObjects()`.
 	 *
 	 * @return array<string,array<int,array>> Object id => list of module objects.
 	 */
-	private function resolveModulesPerObject(ObjectServiceInterface $objectService, string $schema, array $baseObjects): array {
+	private function resolveModulesPerObject(array $parts): array {
 		$modulesByObjectId = [];
 
-		if ($schema === 'module') {
-			foreach ($baseObjects as $module) {
+		if ($parts['schema'] === 'module') {
+			foreach ($parts['baseObjects'] as $module) {
 				$objectId = $this->objectIdentifier(object: $module);
 				$modulesByObjectId[$objectId] = [$module];
 			}
@@ -677,12 +683,12 @@ class FacetService implements FacetServiceInterface {
 			return $modulesByObjectId;
 		}
 
-		// $schema === 'catalogService': collect every referenced module identifier across
+		// $parts['schema'] === 'catalogService': collect every referenced module identifier across
 		// the bounded candidate set, then resolve them with one batch lookup.
 		$moduleIdsByDienstId = [];
 		$allModuleIds = [];
 
-		foreach ($baseObjects as $service) {
+		foreach ($parts['baseObjects'] as $service) {
 			$dienstId = $this->objectIdentifier(object: $service);
 			$moduleIds = $this->extractRelatedIdentifiers(object: $service, field: 'modules');
 
@@ -691,7 +697,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		$modulesById = $this->fetchModulesByIdentifiers(
-			objectService: $objectService,
+			objectService: $parts['objectService'],
 			identifiers: array_values(array_unique($allModuleIds))
 		);
 
@@ -744,7 +750,7 @@ class FacetService implements FacetServiceInterface {
 		];
 
 		try {
-			$results = $objectService->searchObjects(...SearchSelection::fromQuery(service: $objectService, method: 'searchObjects', query: $query));
+			$results = $objectService->searchObjects(...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjects', query: $query));
 		} catch (\Exception $e) {
 			$this->logger->warning(
 				message: 'FacetService: failed to batch-resolve linked modules',
@@ -1329,7 +1335,7 @@ class FacetService implements FacetServiceInterface {
 							'_limit' => self::ELEMENT_LOOKUP_LIMIT,
 						],
 					],
-					SearchSelection::ids(service: $objectService, method: 'searchObjects', ids: $identifiers)
+					(new SearchSelection())->ids(service: $objectService, method: 'searchObjects', ids: $identifiers)
 				)
 			);
 		} catch (\Exception $e) {

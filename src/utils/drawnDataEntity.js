@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -22,9 +22,10 @@ import { generateUrl } from '@nextcloud/router'
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
  */
 export function newArchimateIdentifier() {
-	const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-		? crypto.randomUUID()
-		: `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`
+	const random =
+		typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+			? crypto.randomUUID()
+			: `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`
 	return `id-${random}`
 }
 
@@ -38,9 +39,13 @@ export function newArchimateIdentifier() {
  * @return {object}
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
  */
-export function drawnDataEntityBody(formData, newIdentifier = newArchimateIdentifier) {
+export function drawnDataEntityBody(
+	formData,
+	newIdentifier = newArchimateIdentifier,
+) {
 	const data = { ...(formData || {}) }
-	const identifier = typeof data.identifier === 'string' ? data.identifier.trim() : ''
+	const identifier =
+		typeof data.identifier === 'string' ? data.identifier.trim() : ''
 	return {
 		...data,
 		identifier: identifier !== '' ? identifier : newIdentifier(),
@@ -70,19 +75,32 @@ function segmentOf(value) {
  * @return {function(object, {register: (string|number|object), schema: (string|number|object)}): Promise<object>}
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-004-a-municipality-shall-add-its-own-data-entities-with-attributes-keys-and-cardinalities
  */
-export function createDrawnDataEntityHandler({ http = axios, newIdentifier = newArchimateIdentifier } = {}) {
+export function createDrawnDataEntityHandler({
+	http = axios,
+	newIdentifier = newArchimateIdentifier,
+} = {}) {
 	return async function createDrawnDataEntity(formData, ctx = {}) {
 		const register = segmentOf(ctx.register)
 		const schema = segmentOf(ctx.schema)
 		if (register === '' || schema === '') {
 			throw new Error('The data model has no register or schema configured.')
 		}
-		const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
+		const url = generateUrl(
+			`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`,
+		)
 		try {
-			return (await http.post(url, drawnDataEntityBody(formData, newIdentifier))).data
+			return (
+				await http.post(url, drawnDataEntityBody(formData, newIdentifier))
+			).data
 		} catch (error) {
-			const message = error?.response?.data?.message ?? error?.response?.data?.error
-			throw new Error(typeof message === 'string' && message !== '' ? message : (error?.message || 'Save failed'), { cause: error })
+			const message =
+				error?.response?.data?.message ?? error?.response?.data?.error
+			throw new Error(
+				typeof message === 'string' && message !== ''
+					? message
+					: error?.message || 'Save failed',
+				{ cause: error },
+			)
 		}
 	}
 }

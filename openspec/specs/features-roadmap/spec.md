@@ -29,11 +29,13 @@ The page SHALL have a second tab, Uitbreidingen, with a count, that lists the st
 - THEN the item shows as installed and the flow appears on the Flows page
 
 #### Scenario: A user without admin rights
+<!-- @e2e exclude covered by tests/vitest/featuresRoadmapTabs.spec.js 'hides Install from a user who is not an administrator' (vitest) — the store list is rendered with canInstall false for a non-admin -->
 - GIVEN a signed-in user who is not an administrator
 - WHEN they open Uitbreidingen
 - THEN the items are listed and no install action is offered
 
 #### Scenario: The footer Store entry
+<!-- @e2e exclude covered by tests/vitest/featuresRoadmapTabs.spec.js 'reaches the Extensions tab from the footer Store entry' (vitest) — the footer menu item routes to the Store page, which redirects to Features and roadmap on the extensions tab; mutation-checked -->
 - GIVEN the footer menu
 - WHEN a user chooses Store
 - THEN Features and roadmap opens on the Uitbreidingen tab

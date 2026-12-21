@@ -104,6 +104,7 @@ class Application extends App implements IBootstrap {
 		(new MiddlewareRegistrar())->register(context: $context);
 
 		$this->registerObservabilityControllers(context: $context);
+		$this->registerStoreController(context: $context);
 	}//end register()
 
 	/**
@@ -175,6 +176,39 @@ class Application extends App implements IBootstrap {
 			}
 		);
 	}//end registerObservabilityControllers()
+
+	/**
+	 * Point the store routes at OpenRegister's generic store controller.
+	 *
+	 * The Extensions tab (CnStorePage) reads `/api/store/items`. Without this
+	 * binding the route did not exist, the SPA catch-all answered HTML and the
+	 * tab said the registry did not answer, with no built-in items. ADR-080
+	 * keeps the store plane in OpenRegister: the leaf app aliases its route at
+	 * the engine's controller and writes no store controller of its own.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private function registerStoreController(IRegistrationContext $context): void {
+		$appId = self::APP_ID;
+
+		$context->registerService(
+			'OCA\\Stackiq\\Controller\\StoreController',
+			static function (ContainerInterface $container) use ($appId) {
+				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericStoreController';
+				return new $class(
+					appName: $appId,
+					request: $container->get('OCP\\IRequest'),
+					services: $container->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
+				);
+			}
+		);
+	}//end registerStoreController()
 
 	/**
 	 * Wire all domain-level services, the hand-built jobs and controllers, and the widget.

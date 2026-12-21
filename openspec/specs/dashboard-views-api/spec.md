@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Serves the app shell page and the dashboard's aggregate data feed, exposes saved views (list and single) over the API, and stores and retrieves generic per-user preferences by key. Provides the backend data behind the catalog dashboard and saved-view features.
 
-@e2e exclude PHP dashboard-views REST endpoints (aggregate counts/recent-items data feed) — HTTP contract; covered by Newman REST collections and PHPUnit controller tests. The dashboard render that consumes this feed is covered by the manifest dashboard-page test.
+<!-- @e2e exclude covered by tests/Unit/Controller/DashboardControllerContractTest.php::testIndexReturnsTheResultsEnvelopeForAnAuthenticatedCaller, tests/Unit/Controller/ViewControllerContractTest.php::testGetAllViewsReturns200AndTheServiceEnvelopeOnSuccess, ::testGetViewMapsAMissingViewTo404 and tests/Unit/Controller/PreferencesControllerContractTest.php::testSetPreferenceWritesToTheNamespacedKeyAndEchoesTheValue, ::testGetPreferenceRejectsAnonymousWith401 (phpunit) — the endpoints are an HTTP contract feeding the dashboard; the tests assert the results envelope, the view list and single view, the 404 for a missing view and the per-user preference read and write, and go red when the envelope key, the 404 or the 401 is changed -->
 
 ## Requirements
 ### Requirement: The system SHALL render the app page and expose dashboard data (REQ-001)

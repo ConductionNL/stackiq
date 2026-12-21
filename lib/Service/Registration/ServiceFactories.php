@@ -47,6 +47,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
@@ -62,6 +63,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
@@ -71,6 +73,8 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -84,6 +88,7 @@ use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\Environment\ProbeRunner;
 
 /**
  * The services whose constructor arguments are wired by hand, one method per
@@ -138,9 +143,11 @@ final class ServiceFactories {
 					_logger: $c->get(LoggerInterface::class),
 					_emailService: $c->get(SymfonyEmailService::class),
 					config: $c->get(IConfig::class),
-					roleGroupMap: $c->get(RoleGroupMap::class),
-					contactPersonEmail: $c->get(ContactPersonEmail::class),
-					portalSignIn: $c->get(PortalSignIn::class)
+					collaborators: new ContactPersonCollaborators(
+						roleGroupMap: $c->get(RoleGroupMap::class),
+						contactPersonEmail: $c->get(ContactPersonEmail::class),
+						portalSignIn: $c->get(PortalSignIn::class)
+					)
 				);
 			}
 		);
@@ -205,7 +212,34 @@ final class ServiceFactories {
 		$this->registerContractServices(context: $context);
 		$this->registerFederationServices(context: $context);
 		$this->registerEolServices(context: $context);
+		$this->registerProbeServices(context: $context);
 	}//end registerDomainServices()
+
+	/**
+	 * Register the uptime probe runner with a user agent that names the app
+	 * version, `Stackiq-Probe/<version>`, so a monitored site can tell the
+	 * probe from a visitor.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	private function registerProbeServices(IRegistrationContext $context): void {
+		$context->registerService(
+			ProbeRunner::class,
+			static function ($container) {
+				$version = (string) $container->get('OCP\App\IAppManager')->getAppVersion('stackiq');
+				return new ProbeRunner(
+					clientService: $container->get('OCP\Http\Client\IClientService'),
+					container: $container,
+					parts: $container->get('OCA\Stackiq\Service\Environment\ProbeCollaborators'),
+					userAgent: rtrim('Stackiq-Probe/'.$version, '/'),
+				);
+			}
+		);
+	}//end registerProbeServices()
 
 	/**
 	 * Register the organisation, merge and contact person services.
@@ -227,8 +261,12 @@ final class ServiceFactories {
 					logger: $container->get('Psr\Log\LoggerInterface'),
 					container: $container,
 					appManager: $container->get('OCP\App\IAppManager'),
-					userManager: $container->get(IUserManager::class),
-					emailService: $container->get(SymfonyEmailService::class),
+					memberAdder: new OrganisationMemberAdder(
+						logger: $container->get('Psr\Log\LoggerInterface'),
+						container: $container,
+						userManager: $container->get(IUserManager::class),
+						emailService: $container->get(SymfonyEmailService::class),
+					),
 				);
 			}
 		);
@@ -624,15 +662,7 @@ final class ServiceFactories {
 		$context->registerService(
 			ViewService::class,
 			function ($container) {
-				return new ViewService(
-					config: $container->get(IAppConfig::class),
-					appManager: $container->get('OCP\App\IAppManager'),
-					container: $container,
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					userSession: $container->get('OCP\IUserSession'),
-					cacheFactory: $container->get(ICacheFactory::class)
-				);
+				return self::viewService(container: $container);
 			}
 		);
 
@@ -667,6 +697,29 @@ final class ServiceFactories {
 			}
 		);
 	}//end registerViewServices()
+
+	/**
+	 * Build the view service with its OpenRegister reader.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ViewService The view service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function viewService(ContainerInterface $container): ViewService {
+		$logger   = $container->get('Psr\Log\LoggerInterface');
+		$settings = $container->get(SettingsService::class);
+		$access   = new ViewOpenRegisterAccess(
+			appManager: $container->get('OCP\App\IAppManager'),
+			container: $container,
+			userSession: $container->get('OCP\IUserSession'),
+			logger: $logger
+		);
+		$cache    = $container->get(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views');
+		$reader   = new ViewRegisterReader(access: $access, logger: $logger, settingsService: $settings, viewsCache: $cache);
+		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader);
+	}//end viewService()
 
 	/**
 	 * Register the contract status and approval services.

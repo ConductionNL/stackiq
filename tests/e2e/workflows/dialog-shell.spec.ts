@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -70,27 +70,39 @@ async function footerEnd(dialog: Locator): Promise<string[]> {
 }
 
 test.describe('dialog shell: a form dialog and a confirm dialog in stackiq', () => {
-	test('the create form and the delete confirm on BIO measures are drawn by the shell', async ({ page }) => {
+	test('the create form and the delete confirm on BIO measures are drawn by the shell', async ({
+		page,
+	}) => {
 		test.setTimeout(120_000)
 		await gotoAppRoute(page, '/bio-maatregelen')
 		await dismissSupportDialog(page)
 
 		// Form dialog: a new BIO measure, with a code that sorts first.
-		await page.getByRole('button', { name: 'Add BIO measure' }).click({ timeout: 30_000 })
+		await page
+			.getByRole('button', { name: 'Add BIO measure' })
+			.click({ timeout: 30_000 })
 		let dialog = await openDialog(page)
 		await expectShell(dialog, 'Create BIO measure')
 		expect(await footerEnd(dialog)).toEqual(['Cancel', 'Create'])
 		await dialog.getByLabel('Code').first().fill(`0.00.${RUN}`)
 		await dialog.getByLabel('Name').first().fill(TITLE)
-		await dialog.locator('.dialog__actions button').filter({ hasText: 'Create' }).click()
+		await dialog
+			.locator('.dialog__actions button')
+			.filter({ hasText: 'Create' })
+			.click()
 		await expect(dialog).toBeHidden({ timeout: 20_000 })
 		// The index holds the seeded BIO catalogue over several pages: sort on
 		// Code (ascending, then descending if needed) so the new row is on page 1.
 		const row = page.locator('tbody tr').filter({ hasText: TITLE })
-		const codeSort = page.getByRole('columnheader', { name: /^Code/ }).getByRole('button', { name: 'Code', exact: true })
-		for (let attempt = 0; attempt < 2 && await row.count() === 0; attempt++) {
+		const codeSort = page
+			.getByRole('columnheader', { name: /^Code/ })
+			.getByRole('button', { name: 'Code', exact: true })
+		for (let attempt = 0; attempt < 2 && (await row.count()) === 0; attempt++) {
 			await codeSort.click()
-			await row.first().waitFor({ timeout: 10_000 }).catch(() => undefined)
+			await row
+				.first()
+				.waitFor({ timeout: 10_000 })
+				.catch(() => undefined)
 		}
 		await expect(row).toHaveCount(1, { timeout: 20_000 })
 
@@ -101,8 +113,12 @@ test.describe('dialog shell: a form dialog and a confirm dialog in stackiq', () 
 		await expectShell(dialog, 'Delete item')
 		await expect(dialog).toContainText(TITLE)
 		expect(await footerEnd(dialog)).toEqual(['Cancel', 'Delete'])
-		await expect(dialog.locator('.dialog__actions button').filter({ hasText: 'Cancel' })).toBeFocused()
-		const confirm = dialog.locator('.dialog__actions button').filter({ hasText: 'Delete' })
+		await expect(
+			dialog.locator('.dialog__actions button').filter({ hasText: 'Cancel' }),
+		).toBeFocused()
+		const confirm = dialog
+			.locator('.dialog__actions button')
+			.filter({ hasText: 'Delete' })
 		await expect(confirm).toHaveClass(/button-vue--(error|danger)/)
 		await confirm.click()
 		await expect(row).toHaveCount(0, { timeout: 20_000 })

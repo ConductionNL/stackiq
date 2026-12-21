@@ -37,6 +37,7 @@ An application owner records how a licence contract is measured and how many lic
 - **AND** the bar SHALL use the error variant
 
 #### Scenario: A site licence is not counted
+@e2e exclude A pure mapping; tests/vitest/licenceSeats.spec.js asserts Per organisation and Other read Not counted, and tests/vitest/licenceSeatsLabels.spec.js asserts the Not counted label.
 
 - **GIVEN** a contract with Per organisation and 1 bought
 - **WHEN** the seats panel renders
@@ -55,6 +56,7 @@ The `LicensePosture` page at `/license-posture` SHALL have a Seats section with 
 - **AND** it SHALL list the other contract as Within licence
 
 #### Scenario: Contracts without counts stay out of the section
+@e2e exclude A pure mapping; tests/vitest/licenceSeats.spec.js asserts seatRows leaves out a contract without licence fields, one without a bought count and a site licence.
 
 - **GIVEN** an SLA contract without any licence fields
 - **WHEN** the Seats section renders

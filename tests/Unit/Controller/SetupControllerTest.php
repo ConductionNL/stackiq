@@ -209,6 +209,13 @@ class SetupControllerTest extends TestCase {
 		$this->assertStringContainsString('No example data', $data['message']);
 	}
 
+	/**
+	 * Loading with no posted or stored dataset answers 400 with "Pick a dataset first." and imports nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#loading-without-any-choice-is-refused
+	 */
 	public function testLoadingWithoutAChoiceRefusesRatherThanGuessing(): void {
 		// 🔴 NO SILENT DEFAULT. Importing because the operator clicked Run one
 		// step early would plant example objects nobody asked for.
@@ -219,6 +226,7 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertSame(400, $response->getStatus());
 		$this->assertFalse($response->getData()['success']);
+		$this->assertSame('Pick a dataset first.', $response->getData()['message']);
 	}
 
 	public function testTheLegacyActionStillImportsTheShippedDataset(): void {
@@ -257,6 +265,92 @@ class SetupControllerTest extends TestCase {
 		$this->assertTrue($response->getData()['success']);
 		$this->assertSame('skipped', $written['demo_data_decided'] ?? null);
 		$this->assertSame('none', $written['demo_dataset'] ?? null, 'skipping IS choosing none');
+	}
+
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#load-by-the-shared-id
+	 */
+	public function testLoadByTheSharedIdImportsAndRecordsTheChoice(): void {
+		// The admin picked the example dataset a step earlier.
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->expects($this->once())->method('install')
+			->willReturn(['objects' => 12, 'registers' => 1, 'schemas' => 3]);
+
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$data = $this->controller->runAction('load-example-set')->getData();
+
+		$this->assertTrue($data['success']);
+		$this->assertStringContainsString('12', $data['message']);
+		$this->assertSame(['demo_dataset' => 'demo', 'demo_data_decided' => 'installed'], $written);
+	}
+
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#skip-by-the-shared-id
+	 */
+	public function testSkipByTheSharedIdImportsNothingAndAnswersBothSteps(): void {
+		$this->demoData->expects($this->never())->method('install');
+
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$response = $this->controller->runAction('skip-example-set');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertTrue($response->getData()['success']);
+		$this->assertSame(['demo_dataset' => 'none', 'demo_data_decided' => 'skipped'], $written);
+	}
+
+	public function testTheAdr042ActionIdsAreAnswered(): void {
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->method('install')
+			->willReturn(['objects' => 7, 'registers' => 1, 'schemas' => 2]);
+
+		$load = $this->controller->runAction('load-example-set')->getData();
+		$this->assertTrue($load['success']);
+		$this->assertStringContainsString('7', $load['message']);
+
+		$this->assertTrue($this->controller->runAction('skip-example-set')->getData()['success']);
+	}
+
+	/**
+	 * A load while another one runs answers 409 and imports nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#second-load-while-one-runs
+	 */
+	public function testALoadAlreadyRunningIsRefusedAndImportsNothing(): void {
+		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
+		$lock->method('acquireLock')->willThrowException(new \OCP\Lock\LockedException('x'));
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->expects($this->never())->method('install');
+		$controller = new SetupController($this->createMock(IRequest::class), $this->appConfig, $this->logger, $this->demoData, $lock);
+
+		$response = $controller->runAction('load-example-set');
+
+		$this->assertSame(409, $response->getStatus());
+	}
+
+	public function testTheLockIsReleasedWhenTheImportFails(): void {
+		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
+		$lock->expects($this->once())->method('releaseLock');
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->method('install')->willThrowException(new RuntimeException('boom'));
+		$controller = new SetupController($this->createMock(IRequest::class), $this->appConfig, $this->logger, $this->demoData, $lock);
+
+		$this->assertSame(500, $controller->runAction('load-example-set')->getStatus());
 	}
 
 	public function testUnknownActionIs404(): void {
@@ -364,6 +458,9 @@ class SetupControllerTest extends TestCase {
 		$this->assertStringContainsString('atlantis', $response->getData()['message']);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#a-failed-load-leaves-the-step-open
+	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		// The pick is recorded only after a successful load, so a failed card
 		// leaves the step open for an operator who asked for data.
@@ -377,5 +474,6 @@ class SetupControllerTest extends TestCase {
 		$response = $this->controllerPosting(['dataset' => 'demo'])->runAction('load-demo-data');
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
 	}
 }

@@ -39,12 +39,25 @@ import {
 } from '../../src/utils/cmdbImport.js'
 
 vi.mock('@nextcloud/l10n', () => {
-	const fill = (app, text, vars = {}) => String(text).replace(/{(\w+)}/g, (match, key) => (key in vars ? String(vars[key]) : match))
-	return { t: fill, translate: fill, n: (app, one, many, count, vars) => fill(app, count === 1 ? one : many, { count, ...vars }), getLanguage: () => 'en' }
+	const fill = (app, text, vars = {}) =>
+		String(text).replace(/{(\w+)}/g, (match, key) =>
+			key in vars ? String(vars[key]) : match,
+		)
+	return {
+		t: fill,
+		translate: fill,
+		n: (app, one, many, count, vars) =>
+			fill(app, count === 1 ? one : many, { count, ...vars }),
+		getLanguage: () => 'en',
+	}
 })
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (url, params = {}) => '/index.php' + url.replace(/{(\w+)}/g, (match, key) => (key in params ? encodeURIComponent(String(params[key])) : match)),
+	generateUrl: (url, params = {}) =>
+		'/index.php'
+		+ url.replace(/{(\w+)}/g, (match, key) =>
+			key in params ? encodeURIComponent(String(params[key])) : match,
+		),
 	generateOcsUrl: (url) => '/ocs/v2.php' + url,
 }))
 

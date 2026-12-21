@@ -20,7 +20,12 @@ rows always land in the same places. A line opens its connection.
 		<NcEmptyContent
 			v-else-if="flow.nodes.length === 0"
 			:name="t('stackiq', 'No connections to draw')"
-			:description="t('stackiq', 'Change the filters to show connections in the diagram.')" />
+			:description="
+				t(
+					'stackiq',
+					'Change the filters to show connections in the diagram.',
+				)
+			" />
 		<CnGraphCanvas
 			v-else
 			class="connections-diagram__canvas"
@@ -32,7 +37,9 @@ rows always land in the same places. A line opens its connection.
 			<template #node="{ node }">
 				<span
 					class="connections-diagram__node"
-					:class="{ 'connections-diagram__node--provision': node.data.provision }">
+					:class="{
+						'connections-diagram__node--provision': node.data.provision,
+					}">
 					{{ node.data.label }}
 				</span>
 			</template>
@@ -45,7 +52,11 @@ import { CnGraphCanvas } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
-import { diagramFlow, moduleNames, unnamedModuleIds } from '../../utils/connectionLayout.js'
+import {
+	diagramFlow,
+	moduleNames,
+	unnamedModuleIds,
+} from '../../utils/connectionLayout.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
 
 export default {
@@ -121,13 +132,15 @@ export default {
 			}
 			try {
 				await ensureObjectType('module')
-				const modules = await objectStore.fetchCollectionForOptions('module', { _ids: missing, _limit: missing.length })
+				const modules = await objectStore.fetchCollectionForOptions(
+					'module',
+					{ _ids: missing, _limit: missing.length },
+				)
 				this.names = { ...this.names, ...moduleNames(modules) }
 			} catch {
 				// The diagram still draws, with the ids as names.
 			}
 		},
-
 
 		/**
 		 * Open the connection a line stands for.
@@ -137,7 +150,10 @@ export default {
 		 */
 		onEdgeSelect(event) {
 			const id = String(event?.edge?.id ?? event?.id ?? '')
-			const row = this.rows.find((candidate) => String(candidate?.[this.rowKey] ?? candidate?.id ?? '') === id)
+			const row = this.rows.find(
+				(candidate) =>
+					String(candidate?.[this.rowKey] ?? candidate?.id ?? '') === id,
+			)
 			if (row) {
 				this.$emit('rowClick', row)
 			}

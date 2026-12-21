@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -47,13 +47,31 @@ export function documentExportAvailable(load = loadState) {
  * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-003-the-document-actions-shall-say-why-they-are-unavailable-when-filinq-cannot-take-the-request
  */
 export function viewExportActions(documentExport) {
-	const reason = documentExport === true ? '' : t('stackiq', 'Word and PowerPoint need the document app filinq')
+	const reason =
+		documentExport === true
+			? ''
+			: t('stackiq', 'Word and PowerPoint need the document app filinq')
 	const unavailable = documentExport !== true
 
 	return [
-		{ id: 'svg', label: t('stackiq', 'Download SVG'), disabled: false, reason: '' },
-		{ id: 'word', label: t('stackiq', 'Create Word document'), disabled: unavailable, reason },
-		{ id: 'powerpoint', label: t('stackiq', 'Create PowerPoint slide'), disabled: unavailable, reason },
+		{
+			id: 'svg',
+			label: t('stackiq', 'Download SVG'),
+			disabled: false,
+			reason: '',
+		},
+		{
+			id: 'word',
+			label: t('stackiq', 'Create Word document'),
+			disabled: unavailable,
+			reason,
+		},
+		{
+			id: 'powerpoint',
+			label: t('stackiq', 'Create PowerPoint slide'),
+			disabled: unavailable,
+			reason,
+		},
 	]
 }
 
@@ -81,7 +99,11 @@ export function viewImageUrl(viewId) {
 export async function createViewDocument(viewId, action) {
 	const format = DOCUMENT_FORMATS[action]
 	if (format === undefined) {
-		return { ok: false, error: t('stackiq', 'The document could not be made.'), unavailable: false }
+		return {
+			ok: false,
+			error: t('stackiq', 'The document could not be made.'),
+			unavailable: false,
+		}
 	}
 
 	try {
@@ -95,7 +117,10 @@ export async function createViewDocument(viewId, action) {
 		const error = e?.response?.data?.error
 		return {
 			ok: false,
-			error: typeof error === 'string' && error !== '' ? error : t('stackiq', 'The document could not be made.'),
+			error:
+				typeof error === 'string' && error !== ''
+					? error
+					: t('stackiq', 'The document could not be made.'),
 			unavailable: status === 503,
 		}
 	}

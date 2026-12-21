@@ -5,7 +5,7 @@
 		{
 			"key": "cd-env-zuiddrecht",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",
@@ -92,7 +92,7 @@
 		{
 			"key": "cd-env-veldhuis",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",
@@ -148,7 +148,7 @@
 		{
 			"key": "cd-env-noorderwaard",
 			"register": "stackiq",
-			"schema": "environment",
+			"schema": "clientEnvironment",
 			"lookups": {
 				"client": {
 					"register": "pipelinq",
@@ -172,7 +172,7 @@
 				"clientName": "{{cast:noorderwaard.name}}",
 				"hostingLocation": "NL",
 				"nextcloudVersion": "33.0.1",
-				"packageName": "pakket Gemeente",
+				"packageName": "Gemeente",
 				"supportTier": "commonground.nu",
 				"clientSince": "{{date:-284}}",
 				"status": "active",

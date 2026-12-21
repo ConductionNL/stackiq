@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -47,7 +47,12 @@ describe('the Data model pages', () => {
 		expect(index.config.register).toBe('@resolve:amef_register')
 		expect(index.config.schema).toBe('element')
 		expect(index.config.filter).toEqual({ type: 'BusinessObject' })
-		expect(index.config.columns).toEqual(['name', 'ggm-uml-type', 'gemmaType', 'origin'])
+		expect(index.config.columns).toEqual([
+			'name',
+			'ggm-uml-type',
+			'gemmaType',
+			'origin',
+		])
 		expect(index.config.quickFilters.map((q) => [q.label, q.filter])).toEqual([
 			['All', {}],
 			['GGM', { origin: 'imported' }],
@@ -59,23 +64,39 @@ describe('the Data model pages', () => {
 	it('creates an own BusinessObject asking only for name, documentation and attributes', () => {
 		const config = page('Gegevensmodel').config
 		expect(config.addLabel).toBe('New data entity')
-		expect(config.createDefaults).toEqual({ type: 'BusinessObject', origin: 'drawn' })
+		expect(config.createDefaults).toEqual({
+			type: 'BusinessObject',
+			origin: 'drawn',
+		})
 		expect(config.includeFields).toEqual(['name', 'documentation', 'attributes'])
 	})
 
 	it('creates through the handler that fills the identifier and properties the element schema requires', () => {
-		expect(page('Gegevensmodel').config.createOverride).toBe('createDrawnDataEntity')
-		const registered = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+		expect(page('Gegevensmodel').config.createOverride).toBe(
+			'createDrawnDataEntity',
+		)
+		const registered = fs.readFileSync(
+			path.resolve(__dirname, '../../src/customComponents.js'),
+			'utf8',
+		)
 		expect(registered).toMatch(/^\tcreateDrawnDataEntity,$/m)
-		expect(registered).toContain("import { createDrawnDataEntity } from './utils/drawnDataEntity.js'")
+		expect(registered).toContain(
+			"import { createDrawnDataEntity } from './utils/drawnDataEntity.js'",
+		)
 	})
 
 	it('puts Data model under the Architecture group without growing the top level', () => {
 		const group = merged.menu.find((entry) => entry.id === 'Architecture')
 		expect(group.children.map((child) => child.id)).toContain('Gegevensmodel')
-		expect(merged.menu.find((entry) => entry.id === 'Gegevensmodel')).toBeUndefined()
+		expect(
+			merged.menu.find((entry) => entry.id === 'Gegevensmodel'),
+		).toBeUndefined()
 
-		const without = buildManifest(base, load(['architecture-data-model.json']), menuLayout)
+		const without = buildManifest(
+			base,
+			load(['architecture-data-model.json']),
+			menuLayout,
+		)
 		expect(merged.menu.length).toBe(without.menu.length)
 	})
 
@@ -86,10 +107,19 @@ describe('the Data model pages', () => {
 		expect(detail.config.schema).toBe('element')
 
 		const data = detail.config.widgets.find((w) => w.type === 'data')
-		expect(data.content.include).toEqual(['name', 'documentation', 'ggm-guid', 'ggm-uml-type', 'origin'])
+		expect(data.content.include).toEqual([
+			'name',
+			'documentation',
+			'ggm-guid',
+			'ggm-uml-type',
+			'origin',
+		])
 
 		const usages = detail.config.widgets.find((w) => w.id === 'entity-usages')
-		expect(usages).toMatchObject({ type: 'object-list', title: 'Applications that hold this data' })
+		expect(usages).toMatchObject({
+			type: 'object-list',
+			title: 'Applications that hold this data',
+		})
 		expect(usages.content).toMatchObject({
 			register: '@resolve:voorzieningen_register',
 			schema: 'usage',
@@ -103,21 +133,38 @@ describe('the Data model pages', () => {
 			expect(placed).toContain(widget.id)
 		}
 
-		expect(detail.config.bodyWidgets.map((w) => [w.component, w.props])).toEqual([
-			['DataEntityRelations', { objectId: '@objectId', register: '@resolve:amef_register' }],
-			['DataEntityAttributes', { objectId: '@objectId', register: '@resolve:amef_register' }],
-		])
+		expect(detail.config.bodyWidgets.map((w) => [w.component, w.props])).toEqual(
+			[
+				[
+					'DataEntityRelations',
+					{ objectId: '@objectId', register: '@resolve:amef_register' },
+				],
+				[
+					'DataEntityAttributes',
+					{ objectId: '@objectId', register: '@resolve:amef_register' },
+				],
+			],
+		)
 	})
 
 	it('shows and edits the data entities on the usage page', () => {
-		const data = page('GebruikDetail').config.widgets.find((w) => w.id === 'gb-data')
+		const data = page('GebruikDetail').config.widgets.find(
+			(w) => w.id === 'gb-data',
+		)
 		expect(data.content.include).toContain('dataEntities')
 	})
 
 	it('registers both body widgets in customComponents.js', () => {
-		const source = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+		const source = fs.readFileSync(
+			path.resolve(__dirname, '../../src/customComponents.js'),
+			'utf8',
+		)
 		for (const name of ['DataEntityRelations', 'DataEntityAttributes']) {
-			expect(source).toMatch(new RegExp(`import ${name} from './views/architecture/${name}\\.vue'`))
+			expect(source).toMatch(
+				new RegExp(
+					`import ${name} from './views/architecture/${name}\\.vue'`,
+				),
+			)
 			expect(source).toMatch(new RegExp(`^\\t${name},$`, 'm'))
 		}
 	})

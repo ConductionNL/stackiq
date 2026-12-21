@@ -25,6 +25,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Service\PortfolioOverlapRows;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\PortfolioReportService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
@@ -161,7 +162,7 @@ class PortfolioReportServiceOverlapTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSameModuleTwiceIsNoOverlap(): void {
-		$rows = (new PortfolioReportDerivation())->withOverlap(
+		$rows = (new PortfolioOverlapRows(relations: new PortfolioReportDerivation()))->rows(
 			rows: [
 				['uuid' => 'a', 'moduleId' => 'm-1', 'moduleName' => 'Een'],
 				['uuid' => 'b', 'moduleId' => 'm-1', 'moduleName' => 'Een'],

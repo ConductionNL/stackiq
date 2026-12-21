@@ -57,7 +57,7 @@ class ContactPersonEmailTest extends TestCase {
 		$this->contacts->expects($this->once())->method('findContactByUid')->with('uid-anna')
 			->willReturn(['UID' => 'uid-anna', 'EMAIL' => ['anna@leverancier.nl']]);
 
-		$email = (new ContactPersonEmail($this->contacts))->of(['contactsUid' => 'uid-anna', 'organisation' => 'org-1']);
+		$email = (new ContactPersonEmail($this->contacts))->forContact(['contactsUid' => 'uid-anna', 'organisation' => 'org-1']);
 
 		$this->assertSame('anna@leverancier.nl', $email);
 	}//end testTheAddressComesFromTheLinkedContact()
@@ -70,7 +70,7 @@ class ContactPersonEmailTest extends TestCase {
 	public function testTheLinkedContactWinsOverTheRecord(): void {
 		$this->contacts->method('findContactByUid')->willReturn(['EMAIL' => [['type' => 'WORK', 'value' => ' anna@leverancier.nl ']]]);
 
-		$email = (new ContactPersonEmail($this->contacts))->of(['contactsUid' => 'uid-anna', 'e-mailadres' => 'oud@leverancier.nl']);
+		$email = (new ContactPersonEmail($this->contacts))->forContact(['contactsUid' => 'uid-anna', 'e-mailadres' => 'oud@leverancier.nl']);
 
 		$this->assertSame('anna@leverancier.nl', $email);
 	}//end testTheLinkedContactWinsOverTheRecord()
@@ -87,8 +87,8 @@ class ContactPersonEmailTest extends TestCase {
 		);
 		$resolver = new ContactPersonEmail($this->contacts);
 
-		$this->assertSame('piet@leverancier.nl', $resolver->of(['contactsUid' => 'uid-piet']));
-		$this->assertSame('kees@leverancier.nl', $resolver->of(['contactsUid' => 'uid-kees']));
+		$this->assertSame('piet@leverancier.nl', $resolver->forContact(['contactsUid' => 'uid-piet']));
+		$this->assertSame('kees@leverancier.nl', $resolver->forContact(['contactsUid' => 'uid-kees']));
 	}//end testAPlainAddressAndEmptyEntries()
 
 	/**
@@ -100,8 +100,8 @@ class ContactPersonEmailTest extends TestCase {
 		$this->contacts->method('findContactByUid')->willReturn(null);
 		$resolver = new ContactPersonEmail($this->contacts);
 
-		$this->assertSame('a@b.nl', $resolver->of(['contactsUid' => 'gone', 'email' => ' a@b.nl ', 'e-mailadres' => 'c@d.nl']));
-		$this->assertSame('c@d.nl', $resolver->of(['contactsUid' => 'gone', 'email' => '  ', 'e-mailadres' => 'c@d.nl']));
+		$this->assertSame('a@b.nl', $resolver->forContact(['contactsUid' => 'gone', 'email' => ' a@b.nl ', 'e-mailadres' => 'c@d.nl']));
+		$this->assertSame('c@d.nl', $resolver->forContact(['contactsUid' => 'gone', 'email' => '  ', 'e-mailadres' => 'c@d.nl']));
 	}//end testTheRecordsAddressIsTheFallback()
 
 	/**
@@ -113,9 +113,9 @@ class ContactPersonEmailTest extends TestCase {
 		$this->contacts->expects($this->never())->method('findContactByUid');
 		$resolver = new ContactPersonEmail($this->contacts);
 
-		$this->assertSame('a@b.nl', $resolver->of(['email' => 'a@b.nl']));
-		$this->assertSame('', $resolver->of(['contactsUid' => '  ']));
-		$this->assertSame('', $resolver->of(['contactsUid' => ['not', 'a', 'string']]));
+		$this->assertSame('a@b.nl', $resolver->forContact(['email' => 'a@b.nl']));
+		$this->assertSame('', $resolver->forContact(['contactsUid' => '  ']));
+		$this->assertSame('', $resolver->forContact(['contactsUid' => ['not', 'a', 'string']]));
 	}//end testNoUidNoLookup()
 
 	/**
@@ -126,6 +126,6 @@ class ContactPersonEmailTest extends TestCase {
 	public function testNoAddressAnywhereIsEmpty(): void {
 		$this->contacts->method('findContactByUid')->willReturn(['UID' => 'uid-x', 'FN' => 'X']);
 
-		$this->assertSame('', (new ContactPersonEmail($this->contacts))->of(['contactsUid' => 'uid-x']));
+		$this->assertSame('', (new ContactPersonEmail($this->contacts))->forContact(['contactsUid' => 'uid-x']));
 	}//end testNoAddressAnywhereIsEmpty()
 }//end class

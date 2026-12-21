@@ -83,6 +83,7 @@ SHALL NOT be re-processed or double-counted. A failed import SHALL leave the
 version with no component set rather than a mixed old/new set.
 
 #### Scenario: A second import replaces the first
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'cyclonedx 1.6, previous set' (phpunit) — the recording shows the previous sbomComponent objects deleted before the new set is saved against the same moduleVersion, so the Components tab (a related-objects list on moduleVersion) holds only the new set -->
 
 - **WHEN** a `moduleVersie` already has an imported component set and a user
   imports a new SBOM for the same version
@@ -229,12 +230,14 @@ unset.
 Stackiq SHALL accept an SBOM in SPDX 2.x JSON next to CycloneDX JSON. The SPDX parser SHALL produce the same component fields, name, version, purl and licences, and SHALL reject an `spdxVersion` outside `SPDX-2.*`. XML and tag-value files SHALL be refused.
 
 #### Scenario: A supplier uploads an SPDX file
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'spdx 2.3' (phpunit) — each package of an SPDX 2.3 document is saved as one sbomComponent object carrying name, version and purl on the module version the Components tab lists -->
 
 - **GIVEN** a module version and an SPDX 2.3 JSON document with three packages
 - **WHEN** the supplier uploads it on the version's Components tab
 - **THEN** the tab lists three components with name, version and purl
 
 #### Scenario: An unsupported SPDX version is refused
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'unsupported spdx version' (phpunit) and tests/Unit/Controller/SbomControllerGoldenTest.php 'import, unsupported format' (phpunit) — SPDX-3.0 escapes as UnsupportedSbomFormatException naming the version, with no object call recorded -->
 
 - **GIVEN** a JSON document with `spdxVersion` `SPDX-3.0`
 - **WHEN** it is uploaded

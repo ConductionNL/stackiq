@@ -9,6 +9,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Controller\EnvironmentReportController;
 use OCA\Stackiq\Service\Environment\BackupReport;
+use OCA\Stackiq\Service\Environment\EnvironmentReportIntake;
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
 use OCA\Stackiq\Service\Environment\EnvironmentStaffGroups;
 use OCP\IAppConfig;
@@ -34,6 +35,9 @@ class EnvironmentReportControllerTest extends TestCase {
 
 	/** @var array<string, mixed> */
 	private array $environment = [];
+
+	/** Whether saving the environment fails with an unexpected error. */
+	private bool $saveFails = false;
 
 	private function appConfig(): IAppConfig {
 		$config = $this->createMock(IAppConfig::class);
@@ -63,6 +67,10 @@ class EnvironmentReportControllerTest extends TestCase {
 			return $entity;
 		});
 		$objects->method('saveObject')->willReturnCallback(function (array $object) {
+			if ($this->saveFails === true) {
+				throw new \Error('database gone');
+			}
+
 			$this->saved[] = $object;
 			return $this->createMock(ObjectEntityInterface::class);
 		});
@@ -93,8 +101,12 @@ class EnvironmentReportControllerTest extends TestCase {
 
 		$service = ($service ?? $this->service());
 
-		return new EnvironmentReportController($request, $service, new BackupReport($this->container, $this->appConfig()), $groups, $session, $this->createMock(LoggerInterface::class));
+		return new EnvironmentReportController($request, new EnvironmentReportIntake($service, new BackupReport($this->container, $this->appConfig()), $this->createMock(LoggerInterface::class)), $groups, $session);
 	}//end controller()
+
+	private function intake(EnvironmentReportService $service): EnvironmentReportIntake {
+		return new EnvironmentReportIntake($service, $this->createMock(BackupReport::class), $this->createMock(LoggerInterface::class));
+	}//end intake()
 
 	private function issue(): string {
 		$this->environment = ['host' => 'cloud.veldhuis.nl', 'kind' => 'self-hosted', 'status' => 'active', 'client' => 'c-vh', 'apps' => [['appId' => 'pipelinq', 'name' => 'Pipelinq', 'installedVersion' => '1.5.1', 'enabled' => true, 'firstSeenAt' => '2026-01-02T10:00:00+00:00']]];
@@ -140,7 +152,7 @@ class EnvironmentReportControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('Bearer nope');
 		$request->expects($this->never())->method('getParam');
-		$controller = new EnvironmentReportController($request, $this->service(), $this->createMock(BackupReport::class), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class), $this->createMock(LoggerInterface::class));
+		$controller = new EnvironmentReportController($request, $this->intake($this->service()), $this->createMock(EnvironmentStaffGroups::class), $this->createMock(IUserSession::class));
 
 		$this->assertSame(401, $controller->report()->getStatus());
 	}//end testTheBodyIsNotReadBeforeTheToken()
@@ -177,6 +189,16 @@ class EnvironmentReportControllerTest extends TestCase {
 		$this->assertSame(409, $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report()->getStatus());
 		$this->assertSame([], $this->saved);
 	}//end testAnEnvironmentThatIsNoLongerSelfHostedTakesNoReport()
+
+	public function testAReportThatCannotBeStoredAnswersAServerErrorWithoutItsCause(): void {
+		$token           = $this->issue();
+		$this->saveFails = true;
+
+		$response = $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => []])->report();
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'The report could not be stored'], $response->getData());
+	}//end testAReportThatCannotBeStoredAnswersAServerErrorWithoutItsCause()
 
 	public function testOnlyStaffIssueATokenAndNotForAPlatformEnvironment(): void {
 		$this->environment = ['kind' => 'self-hosted'];

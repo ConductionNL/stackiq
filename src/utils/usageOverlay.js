@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The applications that fill a reference component, as Vue Flow nodes nested
  * inside it (architecture-shared-usage-on-views). Own usage comes from the
@@ -50,7 +51,9 @@ function applicationName(usage) {
  * @return {string} The id.
  */
 function usageId(usage) {
-	return String(usage?.['@self']?.id ?? usage?.id ?? usage?.uuid ?? applicationKey(usage))
+	return String(
+		usage?.['@self']?.id ?? usage?.id ?? usage?.uuid ?? applicationKey(usage),
+	)
 }
 
 /**
@@ -67,7 +70,9 @@ export function overlayRows(componentNode, show) {
 	const own = show?.own ? (componentNode?.usage ?? []) : []
 	const owned = new Set((componentNode?.usage ?? []).map(applicationKey))
 	const shared = show?.shared
-		? (componentNode?.deelnamesGebruik ?? []).filter((usage) => !owned.has(applicationKey(usage)))
+		? (componentNode?.deelnamesGebruik ?? []).filter(
+				(usage) => !owned.has(applicationKey(usage)),
+			)
 		: []
 	return [
 		...own.map((usage) => ({ usage, shared: false })),
@@ -95,19 +100,26 @@ export function usageOverlayNodes(componentNode, show, { width, height, t }) {
 		return []
 	}
 
-	const capacity = Math.max(1, Math.floor((height - USAGE_HEADER_HEIGHT - USAGE_PADDING) / USAGE_ROW_HEIGHT))
+	const capacity = Math.max(
+		1,
+		Math.floor(
+			(height - USAGE_HEADER_HEIGHT - USAGE_PADDING) / USAGE_ROW_HEIGHT,
+		),
+	)
 	const shown = rows.length > capacity ? rows.slice(0, capacity - 1) : rows
-	const nodeWidth = Math.max(0, width - (2 * USAGE_PADDING))
+	const nodeWidth = Math.max(0, width - 2 * USAGE_PADDING)
 	const place = (index, count) => ({
 		x: USAGE_PADDING,
-		y: height - USAGE_PADDING - ((count - index) * USAGE_ROW_HEIGHT),
+		y: height - USAGE_PADDING - (count - index) * USAGE_ROW_HEIGHT,
 	})
 	const count = shown.length + (shown.length < rows.length ? 1 : 0)
 
 	const nodes = shown.map(({ usage, shared }, index) => {
 		const name = applicationName(usage)
 		const partner = String(usage?._sourceOrganization ?? '')
-		const ariaLabel = shared ? t('stackiq', '{name}, shared by {partner}', { name, partner }) : name
+		const ariaLabel = shared
+			? t('stackiq', '{name}, shared by {partner}', { name, partner })
+			: name
 		return {
 			id: parentId + '::usage::' + usageId(usage),
 			type: 'default',
@@ -115,8 +127,10 @@ export function usageOverlayNodes(componentNode, show, { width, height, t }) {
 			extent: 'parent',
 			draggable: false,
 			position: place(index, count),
-			style: { width: nodeWidth + 'px', height: (USAGE_ROW_HEIGHT - 4) + 'px' },
-			class: shared ? 'usage-node usage-node--shared' : 'usage-node usage-node--own',
+			style: { width: nodeWidth + 'px', height: USAGE_ROW_HEIGHT - 4 + 'px' },
+			class: shared
+				? 'usage-node usage-node--shared'
+				: 'usage-node usage-node--own',
 			data: {
 				// The canvas node announces `label` to a screen reader (CnFlowNode,
 				// the focusable element), so it carries who shares the application;
@@ -141,9 +155,13 @@ export function usageOverlayNodes(componentNode, show, { width, height, t }) {
 			extent: 'parent',
 			draggable: false,
 			position: place(shown.length, count),
-			style: { width: nodeWidth + 'px', height: (USAGE_ROW_HEIGHT - 4) + 'px' },
+			style: { width: nodeWidth + 'px', height: USAGE_ROW_HEIGHT - 4 + 'px' },
 			class: 'usage-node usage-node--more',
-			data: { label: t('stackiq', '+{count} more', { count: more }), more, ariaLabel: t('stackiq', '+{count} more', { count: more }) },
+			data: {
+				label: t('stackiq', '+{count} more', { count: more }),
+				more,
+				ariaLabel: t('stackiq', '+{count} more', { count: more }),
+			},
 		})
 	}
 

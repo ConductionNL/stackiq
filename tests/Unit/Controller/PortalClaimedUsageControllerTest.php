@@ -194,4 +194,21 @@ class PortalClaimedUsageControllerTest extends TestCase {
 			self::assertSame(expected: $status, actual: $this->controller(assertion: self::assertion())->accept()->getStatus());
 		}
 	}//end testServiceRefusalsMapToStatuses()
+
+	/**
+	 * A usageId that is not text is passed on as empty, so the service answers
+	 * it as invalid; a throttler that fails to register a refusal is logged,
+	 * not raised.
+	 *
+	 * @return void
+	 */
+	public function testANonTextUsageIdIsEmptyAndAThrottlerFailureIsSwallowed(): void {
+		$this->claims->expects($this->once())->method('answerAsMember')
+			->with('', 'accepted', 'carla')
+			->willReturn(['status' => 'invalid']);
+		self::assertSame(expected: 400, actual: $this->controller(assertion: self::assertion(), body: ['usageId' => ['usage-1']])->accept()->getStatus());
+
+		$this->throttler->method('registerAttempt')->willThrowException(new \RuntimeException('cache down'));
+		self::assertSame(expected: 401, actual: $this->controller(assertion: '')->decline()->getStatus());
+	}//end testANonTextUsageIdIsEmptyAndAThrottlerFailureIsSwallowed()
 }//end class

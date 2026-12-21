@@ -78,6 +78,8 @@ class ClaimedUsageController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
+	 * @no-admin-idor-exempt The list is read for the caller's active organisation only (ClaimedUsageService::where()),
+	 *      never for an id taken from the request.
 	 * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
 	 */
 	#[NoAdminRequired]
@@ -97,6 +99,8 @@ class ClaimedUsageController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
+	 * @no-admin-idor-exempt ClaimedUsageService::answer() resolves the caller's active organisation first and refuses unless that
+	 *      organisation is the usage's provider (and never on its own record) before anything is written.
 	 * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
 	 */
 	#[NoAdminRequired]
@@ -111,6 +115,8 @@ class ClaimedUsageController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
+	 * @no-admin-idor-exempt ClaimedUsageService::answer() resolves the caller's active organisation first and refuses unless that
+	 *      organisation is the usage's provider (and never on its own record) before anything is written.
 	 * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
 	 */
 	#[NoAdminRequired]

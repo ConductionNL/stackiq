@@ -12,17 +12,32 @@
 		<template #title-icon>
 			<CnIcon name="AccountGroup" :size="20" />
 		</template>
-		<div class="organisation-participants" data-testid="organisation-participants">
+		<div
+			class="organisation-participants"
+			data-testid="organisation-participants">
 			<NcNoteCard v-if="error" type="error">
 				{{ t('stackiq', 'The participants could not be loaded.') }}
 			</NcNoteCard>
-			<p v-else-if="participants.length === 0" class="organisation-participants__empty">
+			<p
+				v-else-if="participants.length === 0"
+				class="organisation-participants__empty">
 				{{ t('stackiq', 'This cooperation lists no participants yet') }}
 			</p>
 			<ul v-else class="organisation-participants__list">
-				<li v-for="participant in participants" :key="participant.id" data-testid="organisation-participant">
-					<router-link :to="{ name: 'OrganisatieDetail', params: { id: participant.id } }">
-						{{ participant.name || names[participant.id] || participant.id }}
+				<li
+					v-for="participant in participants"
+					:key="participant.id"
+					data-testid="organisation-participant">
+					<router-link
+						:to="{
+							name: 'OrganisatieDetail',
+							params: { id: participant.id },
+						}">
+						{{
+							participant.name
+							|| names[participant.id]
+							|| participant.id
+						}}
 					</router-link>
 				</li>
 			</ul>
@@ -76,7 +91,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-cooperation-shows-its-participants-req-dlg-012
 		 */
 		shown() {
-			return this.error || ['Collaboration', 'Samenwerking'].includes(this.organisation?.type)
+			return (
+				this.error
+				|| ['Collaboration', 'Samenwerking'].includes(
+					this.organisation?.type,
+				)
+			)
 		},
 
 		/**
@@ -118,23 +138,33 @@ export default {
 			this.names = {}
 			ensureObjectTypeOrSlug('organization')
 			try {
-				this.organisation = await objectStore.fetchObject('organization', this.objectId)
+				this.organisation = await objectStore.fetchObject(
+					'organization',
+					this.objectId,
+				)
 			} catch {
 				this.organisation = null
 				this.error = true
 				return
 			}
 			const names = {}
-			await Promise.all(this.participants.filter((p) => p.name === '').map(async ({ id }) => {
-				try {
-					const participant = await objectStore.fetchObject('organization', id)
-					if (typeof participant?.name === 'string') {
-						names[id] = participant.name
-					}
-				} catch {
-					// Not readable: the uuid stays.
-				}
-			}))
+			await Promise.all(
+				this.participants
+					.filter((p) => p.name === '')
+					.map(async ({ id }) => {
+						try {
+							const participant = await objectStore.fetchObject(
+								'organization',
+								id,
+							)
+							if (typeof participant?.name === 'string') {
+								names[id] = participant.name
+							}
+						} catch {
+							// Not readable: the uuid stays.
+						}
+					}),
+			)
 			this.names = names
 		},
 	},

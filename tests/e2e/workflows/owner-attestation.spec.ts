@@ -83,7 +83,11 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  * @return The id, or an empty string.
  */
 function idOf(row: Record<string, unknown>): string {
-	return String((row as { id?: string }).id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+	return String(
+		(row as { id?: string }).id
+			?? (row as { '@self'?: { id?: string } })['@self']?.id
+			?? '',
+	)
 }
 
 /**
@@ -93,7 +97,9 @@ function idOf(row: Record<string, unknown>): string {
  * @return The date.
  */
 function isoDay(days: number): string {
-	return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+	return new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+		.toISOString()
+		.slice(0, 10)
 }
 
 /**
@@ -144,13 +150,16 @@ async function revealCard(page: Page, title: string): Promise<Locator> {
 	const card = catalogCard(page, title)
 	await page.mouse.move(800, 450)
 	await expect
-		.poll(async () => {
-			if ((await card.getByRole('table').count()) > 0) {
-				return 1
-			}
-			await page.mouse.wheel(0, 600)
-			return 0
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				if ((await card.getByRole('table').count()) > 0) {
+					return 1
+				}
+				await page.mouse.wheel(0, 600)
+				return 0
+			},
+			{ timeout: 30000 },
+		)
 		.toBe(1)
 	await card.scrollIntoViewIfNeeded()
 	return card
@@ -168,7 +177,9 @@ async function awaitOrganisation(uuid: string): Promise<void> {
 		if (res.ok()) return
 		// The sync is cron-only (every five minutes); the administrator's manual sync runs the same pass now.
 		if (attempt % 5 === 0) {
-			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', { data: { minutesBack: 5 } })
+			await apiCtx.post('/index.php/apps/stackiq/api/settings/sync', {
+				data: { minutesBack: 5 },
+			})
 		}
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 	}
@@ -205,7 +216,9 @@ async function openRound(page: Page, name: string): Promise<void> {
 	await expect(row).toBeVisible({ timeout: 30000 })
 	// The whole row is a link laid over its cells.
 	await row.getByTestId('cn-row-link').first().click()
-	await expect(page).toHaveURL(/\/confirmation-rounds\/[^/?]+(\?|$)/, { timeout: 30000 })
+	await expect(page).toHaveURL(/\/confirmation-rounds\/[^/?]+(\?|$)/, {
+		timeout: 30000,
+	})
 	await dismissSupportDialog(page)
 }
 
@@ -231,11 +244,16 @@ test.beforeAll(async () => {
 		contactsUid: `${RUN_ID}-late-municipality`,
 	})
 	await awaitOrganisation(ids.org)
-	const join = await apiCtx.post(`${OR_API}/organisations/${ids.org}/join`, { data: {} })
+	const join = await apiCtx.post(`${OR_API}/organisations/${ids.org}/join`, {
+		data: {},
+	})
 	if (!join.ok() && join.status() !== 409) {
 		console.warn(`join ${ids.org} returned ${join.status()}`)
 	}
-	const active = await apiCtx.post(`${OR_API}/organisations/${ids.org}/set-active`, { data: {} })
+	const active = await apiCtx.post(
+		`${OR_API}/organisations/${ids.org}/set-active`,
+		{ data: {} },
+	)
 	expect(active.ok(), `set-active returned ${active.status()}`).toBe(true)
 
 	// The owner: a contact person whose contactsUid is the administrator's
@@ -248,15 +266,21 @@ test.beforeAll(async () => {
 
 	for (const name of ownedApps) {
 		const module = await seed('module', { name })
-		usageIds.push(await seed('usage', {
-			consumer: ids.org,
-			module,
-			status: 'In production',
-			businessOwner: ids.owner,
-		}))
+		usageIds.push(
+			await seed('usage', {
+				consumer: ids.org,
+				module,
+				status: 'In production',
+				businessOwner: ids.owner,
+			}),
+		)
 	}
 	const ownerlessModule = await seed('module', { name: ownerlessApp })
-	ids.ownerlessUsage = await seed('usage', { consumer: ids.org, module: ownerlessModule, status: 'In production' })
+	ids.ownerlessUsage = await seed('usage', {
+		consumer: ids.org,
+		module: ownerlessModule,
+		status: 'In production',
+	})
 
 	const lateModule = await seed('module', { name: lateApp })
 	ids.lateUsage = await seed('usage', {
@@ -269,7 +293,12 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
 	if (!apiCtx) return
-	for (const row of await findAll(apiCtx, cfg.register, 'attestationRound', RUN_ID)) {
+	for (const row of await findAll(
+		apiCtx,
+		cfg.register,
+		'attestationRound',
+		RUN_ID,
+	)) {
 		const id = idOf(row)
 		if (id && JSON.stringify(row).includes(RUN_ID) && !rounds.includes(id)) {
 			rounds.push(id)
@@ -288,7 +317,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, cfg.register, schema, id)
 	}
 	if (previousActive !== '') {
-		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, { data: {} })
+		await apiCtx.post(`${OR_API}/organisations/${previousActive}/set-active`, {
+			data: {},
+		})
 	}
 	await apiCtx.dispose()
 })
@@ -300,7 +331,9 @@ test('a round over the applications in use sends four requests and names the usa
 	await gotoAppRoute(page, '/confirmation-rounds')
 	await dismissSupportDialog(page)
 	// Start round is a header action: a button, or an item of the list's Actions menu.
-	await expect(page.getByRole('button', { name: /^(Start round|Actions)$/ }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByRole('button', { name: /^(Start round|Actions)$/ }).first(),
+	).toBeVisible({ timeout: 30000 })
 	const startButton = page.getByRole('button', { name: 'Start round' }).first()
 	if (await startButton.isVisible().catch(() => false)) {
 		await startButton.click()
@@ -308,20 +341,32 @@ test('a round over the applications in use sends four requests and names the usa
 		await page.getByRole('button', { name: 'Actions' }).first().click()
 		await page.getByRole('menuitem', { name: 'Start round' }).first().click()
 	}
-	const dialog = page.getByRole('dialog').filter({ hasText: 'Start confirmation round' })
+	const dialog = page
+		.getByRole('dialog')
+		.filter({ hasText: 'Start confirmation round' })
 	await expect(dialog).toBeVisible({ timeout: 30000 })
 
 	await dialog.getByLabel('Name', { exact: true }).first().fill(roundName)
 	await dialog.getByRole('combobox', { name: 'Organisation' }).fill(municipality)
-	await page.locator('.vs__dropdown-option', { hasText: municipality }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: municipality })
+		.first()
+		.click()
 	await dialog.getByRole('combobox', { name: 'Entries to confirm' }).click()
-	await page.locator('.vs__dropdown-option', { hasText: /^\s*Applications in use\s*$/ }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: /^\s*Applications in use\s*$/ })
+		.first()
+		.click()
 	await dialog.getByLabel('Deadline', { exact: true }).first().fill(isoDay(14))
 	await dialog.getByRole('button', { name: 'Start round', exact: true }).click()
 
 	await expect(dialog).toContainText('Requests sent: 4', { timeout: 30000 })
-	const ownerless = dialog.locator('section').filter({ has: page.getByRole('heading', { name: 'Entries without an owner' }) })
-	await expect(ownerless).toContainText(entryLabel(ownerlessApp, ids.ownerlessUsage))
+	const ownerless = dialog.locator('section').filter({
+		has: page.getByRole('heading', { name: 'Entries without an owner' }),
+	})
+	await expect(ownerless).toContainText(
+		entryLabel(ownerlessApp, ids.ownerlessUsage),
+	)
 	for (const [index, name] of ownedApps.entries()) {
 		await expect(ownerless).not.toContainText(entryLabel(name, usageIds[index]))
 	}
@@ -331,11 +376,19 @@ test('a round over the applications in use sends four requests and names the usa
 	await openRound(page, roundName)
 	const pending = catalogCard(page, 'Pending')
 	await expect(pending).toBeVisible({ timeout: 30000 })
-	await expect(pending.getByText(NC_ADMIN_USER, { exact: true }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		pending.getByText(NC_ADMIN_USER, { exact: true }).first(),
+	).toBeVisible({ timeout: 30000 })
 	// The card's list fills progressively, so the four requests are counted on the round itself.
 	const roundId = new URL(page.url()).pathname.split('/').pop() ?? ''
 	await expect
-		.poll(async () => (await requestsOf(roundId)).filter((request) => request.status === 'pending').length, { timeout: 30000 })
+		.poll(
+			async () =>
+				(await requestsOf(roundId)).filter(
+					(request) => request.status === 'pending',
+				).length,
+			{ timeout: 30000 },
+		)
 		.toBe(4)
 	// The entries without an owner are reported by the start dialog (asserted above); the round page lists requests only.
 })
@@ -350,9 +403,16 @@ test('confirming a request from My confirmation requests marks it confirmed and 
 	const row = page.getByRole('row').filter({ hasText: label }).first()
 	await expect(row).toBeVisible({ timeout: 30000 })
 	await row.getByRole('button', { name: 'Actions' }).first().click()
-	await page.locator('.v-popper__popper--shown').last().getByRole('menuitem', { name: 'Confirm', exact: true }).first().click()
+	await page
+		.locator('.v-popper__popper--shown')
+		.last()
+		.getByRole('menuitem', { name: 'Confirm', exact: true })
+		.first()
+		.click()
 	// The list shows pending requests only, so the confirmed one leaves it.
-	await expect(page.getByRole('row').filter({ hasText: label })).toHaveCount(0, { timeout: 30000 })
+	await expect(page.getByRole('row').filter({ hasText: label })).toHaveCount(0, {
+		timeout: 30000,
+	})
 
 	await openRound(page, roundName)
 	const confirmed = await revealCard(page, 'Confirmed')
@@ -375,29 +435,53 @@ test('confirming a request from My confirmation requests marks it confirmed and 
 		`${month}/${day}/${year}`,
 		`${pad(day)}/${pad(month)}/${year}`,
 		`${day}/${month}/${year}`,
-		today.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
-		today.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' }),
-		today.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }),
-		today.toLocaleDateString('nl-NL', { year: 'numeric', month: 'long', day: 'numeric' }),
+		today.toLocaleDateString('en-US', {
+			year: 'numeric',
+			month: 'short',
+			day: 'numeric',
+		}),
+		today.toLocaleDateString('en-GB', {
+			year: 'numeric',
+			month: 'short',
+			day: 'numeric',
+		}),
+		today.toLocaleDateString('en-GB', {
+			year: 'numeric',
+			month: 'long',
+			day: 'numeric',
+		}),
+		today.toLocaleDateString('nl-NL', {
+			year: 'numeric',
+			month: 'long',
+			day: 'numeric',
+		}),
 	]
 	const lastConfirmed = page.getByText('Last confirmed', { exact: true }).first()
 	await expect(lastConfirmed).toBeVisible({ timeout: 30000 })
-	await expect(lastConfirmed.locator('xpath=..')).toContainText(new RegExp(formats.map(escapeRegExp).join('|')), { timeout: 30000 })
+	await expect(lastConfirmed.locator('xpath=..')).toContainText(
+		new RegExp(formats.map(escapeRegExp).join('|')),
+		{ timeout: 30000 },
+	)
 })
 
 // @e2e owner-attestation::following-up-overdue-owners
 test('a round past its deadline shows its one overdue request with the owner', async ({
 	page,
 }) => {
-	const started = await apiCtx.post('/index.php/apps/stackiq/api/attestation-rounds', {
-		data: {
-			organisation: ids.lateOrg,
-			scopeSchema: 'usage',
-			deadline: isoDay(-1),
-			name: lateRoundName,
+	const started = await apiCtx.post(
+		'/index.php/apps/stackiq/api/attestation-rounds',
+		{
+			data: {
+				organisation: ids.lateOrg,
+				scopeSchema: 'usage',
+				deadline: isoDay(-1),
+				name: lateRoundName,
+			},
 		},
-	})
-	expect(started.ok(), `starting the round returned ${started.status()}`).toBe(true)
+	)
+	expect(started.ok(), `starting the round returned ${started.status()}`).toBe(
+		true,
+	)
 	const roundId = String((await started.json())?.round?.id ?? '')
 	expect(roundId, 'the round endpoint returned no round id').not.toBe('')
 	rounds.push(roundId)
@@ -409,11 +493,18 @@ test('a round past its deadline shows its one overdue request with the owner', a
 		`${OR_API}/objects/${cfg.register}/attestationRequest/${idOf(requests[0])}`,
 		{ data: { status: 'overdue' } },
 	)
-	expect(moved.ok(), `marking the request overdue returned ${moved.status()}`).toBe(true)
+	expect(
+		moved.ok(),
+		`marking the request overdue returned ${moved.status()}`,
+	).toBe(true)
 
 	await openRound(page, lateRoundName)
 	const overdue = await revealCard(page, 'Overdue')
-	await expect(overdue.getByText(NC_ADMIN_USER, { exact: true })).toHaveCount(1, { timeout: 30000 })
+	await expect(overdue.getByText(NC_ADMIN_USER, { exact: true })).toHaveCount(1, {
+		timeout: 30000,
+	})
 	await expect(overdue).toContainText(entryLabel(lateApp, ids.lateUsage))
-	await expect(catalogCard(page, 'Pending').getByText(NC_ADMIN_USER, { exact: true })).toHaveCount(0)
+	await expect(
+		catalogCard(page, 'Pending').getByText(NC_ADMIN_USER, { exact: true }),
+	).toHaveCount(0)
 })

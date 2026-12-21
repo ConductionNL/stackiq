@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -91,11 +91,21 @@ beforeEach(() => {
 })
 
 describe('ContractSupplierPanel', () => {
-	it('shows the provider of the contract\'s service, linking to its organisation page', async () => {
+	it("shows the provider of the contract's service, linking to its organisation page", async () => {
 		answer({
-			[`${BASE}/catalogContract/contract-1`]: { '@self': { id: 'contract-1' }, service: 'service-1' },
-			[`${BASE}/catalogService/service-1`]: { '@self': { id: 'service-1' }, name: 'Hosting Zaaksysteem X', provider: 'org-1' },
-			[`${BASE}/organization/org-1`]: { '@self': { id: 'org-1' }, name: 'Leverancier B.V.' },
+			[`${BASE}/catalogContract/contract-1`]: {
+				'@self': { id: 'contract-1' },
+				service: 'service-1',
+			},
+			[`${BASE}/catalogService/service-1`]: {
+				'@self': { id: 'service-1' },
+				name: 'Hosting Zaaksysteem X',
+				provider: 'org-1',
+			},
+			[`${BASE}/organization/org-1`]: {
+				'@self': { id: 'org-1' },
+				name: 'Leverancier B.V.',
+			},
 		})
 
 		const wrapper = mountPanel()
@@ -103,16 +113,25 @@ describe('ContractSupplierPanel', () => {
 
 		const link = wrapper.findComponent(RouterLink)
 		expect(link.exists()).toBe(true)
-		expect(link.props('to')).toEqual({ name: 'OrganisatieDetail', params: { id: 'org-1' } })
-		expect(wrapper.get('[data-testid="contract-supplier-name"]').text()).toBe('Leverancier B.V.')
+		expect(link.props('to')).toEqual({
+			name: 'OrganisatieDetail',
+			params: { id: 'org-1' },
+		})
+		expect(wrapper.get('[data-testid="contract-supplier-name"]').text()).toBe(
+			'Leverancier B.V.',
+		)
 		expect(wrapper.text()).toContain('Hosting Zaaksysteem X')
 		expect(mockGet).toHaveBeenCalledTimes(3)
 	})
 
 	it('follows a service and provider that come back expanded', async () => {
 		answer({
-			[`${BASE}/catalogContract/contract-1`]: { object: { service: { id: 'service-2' } } },
-			[`${BASE}/catalogService/service-2`]: { object: { name: 'Hosting', provider: { '@self': { id: 'org-2' } } } },
+			[`${BASE}/catalogContract/contract-1`]: {
+				object: { service: { id: 'service-2' } },
+			},
+			[`${BASE}/catalogService/service-2`]: {
+				object: { name: 'Hosting', provider: { '@self': { id: 'org-2' } } },
+			},
 			[`${BASE}/organization/org-2`]: { object: { name: 'Supplier Two' } },
 		})
 
@@ -124,13 +143,18 @@ describe('ContractSupplierPanel', () => {
 	})
 
 	it('says the contract names no service when it has none, without reading further', async () => {
-		answer({ [`${BASE}/catalogContract/contract-1`]: { '@self': { id: 'contract-1' } } })
+		answer({
+			[`${BASE}/catalogContract/contract-1`]: {
+				'@self': { id: 'contract-1' },
+			},
+		})
 
 		const wrapper = mountPanel()
 		await flushPromises()
 
-		expect(wrapper.get('[data-testid="contract-supplier-empty"]').text())
-			.toBe('This contract names no service, so its supplier is not known.')
+		expect(wrapper.get('[data-testid="contract-supplier-empty"]').text()).toBe(
+			'This contract names no service, so its supplier is not known.',
+		)
 		expect(wrapper.findComponent(RouterLink).exists()).toBe(false)
 		expect(mockGet).toHaveBeenCalledTimes(1)
 	})
@@ -138,14 +162,18 @@ describe('ContractSupplierPanel', () => {
 	it('says the service names no supplier when its provider is empty', async () => {
 		answer({
 			[`${BASE}/catalogContract/contract-1`]: { service: 'service-1' },
-			[`${BASE}/catalogService/service-1`]: { name: 'Hosting', provider: null },
+			[`${BASE}/catalogService/service-1`]: {
+				name: 'Hosting',
+				provider: null,
+			},
 		})
 
 		const wrapper = mountPanel()
 		await flushPromises()
 
-		expect(wrapper.get('[data-testid="contract-supplier-empty"]').text())
-			.toBe('The service of this contract names no supplier.')
+		expect(wrapper.get('[data-testid="contract-supplier-empty"]').text()).toBe(
+			'The service of this contract names no supplier.',
+		)
 	})
 
 	it('shows an error line when a read fails', async () => {
@@ -154,7 +182,9 @@ describe('ContractSupplierPanel', () => {
 		const wrapper = mountPanel()
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'NcNoteCard' }).text()).toBe('The supplier could not be loaded.')
+		expect(wrapper.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'The supplier could not be loaded.',
+		)
 	})
 
 	it('reads nothing without an object id', async () => {
@@ -162,7 +192,9 @@ describe('ContractSupplierPanel', () => {
 		await flushPromises()
 
 		expect(mockGet).not.toHaveBeenCalled()
-		expect(wrapper.find('[data-testid="contract-supplier-empty"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="contract-supplier-empty"]').exists(),
+		).toBe(true)
 	})
 })
 
@@ -180,9 +212,14 @@ describe('referenceId', () => {
 
 describe('ContractDetail manifest', () => {
 	it('places the supplier panel on the contract page', () => {
-		const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'))
+		const manifest = JSON.parse(
+			readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'),
+		)
 		const page = manifest.pages.find((p) => p.id === 'ContractDetail')
 		const widget = page.config.bodyWidgets.find((w) => w.id === 'ct-supplier')
-		expect(widget).toMatchObject({ component: 'ContractSupplierPanel', props: { objectId: '@objectId' } })
+		expect(widget).toMatchObject({
+			component: 'ContractSupplierPanel',
+			props: { objectId: '@objectId' },
+		})
 	})
 })

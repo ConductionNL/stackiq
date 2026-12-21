@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleRegistrationServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -75,6 +76,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function handleModuleRegistration(object $moduleObject): void {
 		$moduleId = $moduleObject->getId();
 		$organisationUuid = $moduleObject->getOrganisation();
@@ -108,7 +110,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 				return;
 			}
 
-			$this->updateModuleRegisteredBy(moduleObject: $moduleObject, registeredBy: $registeredBy, orgType: $orgType);
+			$this->updateModuleRegisteredBy(parts: ['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ModuleRegistrationService: Failed to set registeredBy',
@@ -242,23 +244,22 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	/**
 	 * Persist registeredBy on the module object if not already correct.
 	 *
-	 * @param object $moduleObject The module entity to update
-	 * @param string $registeredBy The resolved registeredBy value
-	 * @param string $orgType The originating organisation type
+	 * @param array $parts Keyed by moduleObject, registeredBy, orgType: The module entity to update; The resolved registeredBy value;
+	 *                     The originating organisation type.
 	 *
 	 * @return void
 	 */
-	private function updateModuleRegisteredBy(object $moduleObject, string $registeredBy, string $orgType): void {
-		$moduleId = $moduleObject->getId();
-		$moduleData = $moduleObject->getObject();
+	private function updateModuleRegisteredBy(array $parts): void {
+		$moduleId = $parts['moduleObject']->getId();
+		$moduleData = $parts['moduleObject']->getObject();
 		$currentValue = $moduleData['registeredBy'] ?? null;
 
-		if ($currentValue === $registeredBy) {
+		if ($currentValue === $parts['registeredBy']) {
 			$this->logger->debug(
 				'ModuleRegistrationService: registeredBy already correct',
 				[
 					'moduleId' => $moduleId,
-					'registeredBy' => $registeredBy,
+					'registeredBy' => $parts['registeredBy'],
 				]
 			);
 			return;
@@ -269,16 +270,16 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			return;
 		}
 
-		$moduleData['registeredBy'] = $registeredBy;
+		$moduleData['registeredBy'] = $parts['registeredBy'];
 
 		$objectService->saveObject(
 			object: $moduleData,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(
-						register: $moduleObject->getRegister(),
-						schema: $moduleObject->getSchema()
+						register: $parts['moduleObject']->getRegister(),
+						schema: $parts['moduleObject']->getSchema()
 					),
-				uuid: $moduleObject->getUuid()
+				uuid: $parts['moduleObject']->getUuid()
 			),
 			_rbac: false,
 			_multitenancy: false
@@ -288,8 +289,8 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			'ModuleRegistrationService: Set registeredBy on module',
 			[
 				'moduleId' => $moduleId,
-				'orgType' => $orgType,
-				'registeredBy' => $registeredBy,
+				'orgType' => $parts['orgType'],
+				'registeredBy' => $parts['registeredBy'],
 			]
 		);
 	}//end updateModuleRegisteredBy()

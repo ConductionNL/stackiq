@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,7 +13,14 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { BASE_URL, createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from './_fixtures.ts'
+import {
+	BASE_URL,
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from './_fixtures.ts'
 
 const REVIEW = 'software-review'
 const MODULE = 'module'
@@ -24,9 +31,16 @@ const MODULE = 'module'
  * @param moduleId The module uuid.
  * @return The answered average and count.
  */
-async function aggregateOf(moduleId: string): Promise<{ average: number | null, count: number }> {
-	const anon = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
-	const res = await anon.get(`/index.php/apps/stackiq/api/reviews/aggregate?subjectType=module&subjectId=${moduleId}`)
+async function aggregateOf(
+	moduleId: string,
+): Promise<{ average: number | null; count: number }> {
+	const anon = await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
+	const res = await anon.get(
+		`/index.php/apps/stackiq/api/reviews/aggregate?subjectType=module&subjectId=${moduleId}`,
+	)
 	expect(res.status(), await res.text()).toBe(200)
 	const body = await res.json()
 	await anon.dispose()
@@ -48,11 +62,22 @@ test.describe('review aggregate', () => {
 	 * @param rating   The rating.
 	 * @param status   The moderation status to leave it in.
 	 */
-	async function review(moduleId: string, rating: number, status: 'pending' | 'approved' | 'rejected'): Promise<void> {
-		const id = await createObject(admin, register, REVIEW, { name: `Review ${RUN_ID} ${rating}`, rating, modules: [moduleId] })
+	async function review(
+		moduleId: string,
+		rating: number,
+		status: 'pending' | 'approved' | 'rejected',
+	): Promise<void> {
+		const id = await createObject(admin, register, REVIEW, {
+			name: `Review ${RUN_ID} ${rating}`,
+			rating,
+			modules: [moduleId],
+		})
 		reviews.push(id)
 		if (status !== 'pending') {
-			const moderated = await admin.patch(`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`, { data: { status } })
+			const moderated = await admin.patch(
+				`/index.php/apps/openregister/api/objects/${register}/${REVIEW}/${id}`,
+				{ data: { status } },
+			)
 			expect(moderated.ok(), await moderated.text()).toBe(true)
 			expect((await moderated.json()).status).toBe(status)
 		}
@@ -61,8 +86,12 @@ test.describe('review aggregate', () => {
 	test.beforeAll(async () => {
 		admin = await newApiContext()
 		register = (await resolveConfig(admin)).register
-		rated = await createObject(admin, register, MODULE, { name: `Rated module ${RUN_ID}` })
-		unrated = await createObject(admin, register, MODULE, { name: `Unrated module ${RUN_ID}` })
+		rated = await createObject(admin, register, MODULE, {
+			name: `Rated module ${RUN_ID}`,
+		})
+		unrated = await createObject(admin, register, MODULE, {
+			name: `Unrated module ${RUN_ID}`,
+		})
 		await review(rated, 8, 'approved')
 		await review(rated, 2, 'pending')
 		await review(unrated, 3, 'pending')

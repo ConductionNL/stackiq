@@ -22,17 +22,23 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\EntryType\EntryMove;
 use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\EntryType\EntryTypeRefusal;
 use OCA\Stackiq\Service\EntryTypeService;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use OCA\Stackiq\Tests\Unit\Support\OpenRegisterEntityDouble;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
+
+require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
@@ -50,6 +56,105 @@ class EntryTypeFakeEntity {
 		return $this->owner;
 	}//end getOwner()
 }//end class
+
+if (is_subclass_of('OCA\\OpenRegister\\Db\\ObjectEntity', 'OCP\\AppFramework\\Db\\Entity') === true) {
+	/**
+	 * The real ObjectEntity (OpenRegister loaded, as in CI), answering getObject()
+	 * with the stored data as EntryTypeFakeEntity does: the real getter also adds
+	 * the uuid as `id`, which would change what the tests see saved.
+	 */
+	class EntryTypeRealEntity extends \OCA\OpenRegister\Db\ObjectEntity {
+
+		/**
+		 * The stored data.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public function getObject(): array {
+			return ($this->object ?? []);
+		}//end getObject()
+	}//end class
+} else if (class_exists('OCA\\OpenRegister\\Db\\ObjectEntity') === true) {
+	/**
+	 * The tests/Stubs ObjectEntity, which tests/bootstrap.php loads before OpenRegister in the booted run.
+	 * OpenRegister's real PermissionAsk then types its object against that stub, so the double must be one.
+	 */
+	class EntryTypeRealEntity extends \OCA\OpenRegister\Db\ObjectEntity {
+
+		/**
+		 * The stored data.
+		 *
+		 * @var array<string, mixed>
+		 */
+		protected array $object = [];
+
+		/**
+		 * The id.
+		 *
+		 * @return null
+		 */
+		public function getId() {
+			return null;
+		}//end getId()
+
+		/**
+		 * The uuid.
+		 *
+		 * @return string|null
+		 */
+		public function getUuid(): ?string {
+			return null;
+		}//end getUuid()
+
+		/**
+		 * The stored data.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public function getObject(): array {
+			return $this->object;
+		}//end getObject()
+
+		/**
+		 * The register.
+		 *
+		 * @return string|null
+		 */
+		public function getRegister(): ?string {
+			return null;
+		}//end getRegister()
+
+		/**
+		 * The schema.
+		 *
+		 * @return string|null
+		 */
+		public function getSchema(): ?string {
+			return null;
+		}//end getSchema()
+
+		/**
+		 * Set the stored data.
+		 *
+		 * @param mixed $object The data.
+		 *
+		 * @return static
+		 */
+		public function setObject($object = null) {
+			$this->object = (array) $object;
+			return $this;
+		}//end setObject()
+
+		/**
+		 * The stored data.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public function jsonSerialize(): array {
+			return $this->object;
+		}//end jsonSerialize()
+	}//end class
+}//end if
 
 /**
  * OpenRegister's ObjectService: find, save, search.
@@ -82,7 +187,17 @@ class EntryTypeFakeObjects {
 			throw new RuntimeException('Object not found');
 		}
 
-		return new EntryTypeFakeEntity($this->stored[(int)$schema][(string)$id]);
+		$data = $this->stored[(int)$schema][(string)$id];
+
+		// A real ObjectEntity where OpenRegister is loaded: its PermissionAsk types the object.
+		if (class_exists(EntryTypeRealEntity::class) === false) {
+			return new EntryTypeFakeEntity(data: $data);
+		}
+
+		$entity = new EntryTypeRealEntity();
+		$entity->setObject($data);
+		$entity->setOwner('supplier');
+		return $entity;
 	}//end find()
 
 	public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
@@ -158,6 +273,45 @@ class EntryTypeFakeRegister {
 		return $this->schemas;
 	}//end getSchemas()
 }//end class
+
+if (class_exists('OCA\\OpenRegister\\Db\\Register') === true
+	&& is_subclass_of('OCA\\OpenRegister\\Db\\Register', 'OCP\\AppFramework\\Db\\Entity') === false
+) {
+	/**
+	 * The tests/Stubs Register, which tests/bootstrap.php loads before OpenRegister in the booted run.
+	 * OpenRegister's real MoveAddress then types its register against that stub, so the double must be one.
+	 */
+	class EntryTypeStubRegister extends \OCA\OpenRegister\Db\Register {
+
+		/**
+		 * Constructor.
+		 *
+		 * @param int             $id      The id.
+		 * @param array<int, int> $schemas The schema ids.
+		 */
+		public function __construct(private int $id, private array $schemas) {
+			parent::__construct(data: ['id' => $id, 'schemas' => $schemas]);
+		}//end __construct()
+
+		/**
+		 * The id.
+		 *
+		 * @return integer
+		 */
+		public function getId(): int {
+			return $this->id;
+		}//end getId()
+
+		/**
+		 * The schema ids.
+		 *
+		 * @return array<int, int>
+		 */
+		public function getSchemas(): array {
+			return $this->schemas;
+		}//end getSchemas()
+	}//end class
+}//end if
 
 /**
  * OpenRegister's PermissionHandlerInterface.
@@ -237,7 +391,11 @@ class EntryTypeFakeMove {
  * @covers \OCA\Stackiq\Service\EntryType\EntryReferences
  * @covers \OCA\Stackiq\Service\EntryType\EntryTypeRefusal
  * @covers \OCA\Stackiq\Service\EntryType\EntryShape
+ * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
+ * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[UsesClass(EntryMove::class)]
+#[UsesClass(ObjectSaver::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -269,21 +427,71 @@ class EntryTypeServiceTest extends TestCase {
 	private array $installed = ['openregister'];
 
 	/**
+	 * A schema: the real OpenRegister Schema where it loads (its PermissionAsk types the schema), else the fake.
+	 *
+	 * @param int                  $id         The id.
+	 * @param string               $slug       The slug.
+	 * @param array<string, mixed> $properties The properties.
+	 *
+	 * @return object The schema.
+	 */
+	private static function schema(int $id, string $slug, array $properties): object {
+		return OpenRegisterEntityDouble::real(
+			class: 'OCA\\OpenRegister\\Db\\Schema',
+			values: ['id' => $id, 'slug' => $slug, 'uuid' => 'uuid-of-' . $slug, 'properties' => $properties],
+			fallback: new EntryTypeFakeSchema(id: $id, slug: $slug, properties: $properties)
+		);
+	}//end schema()
+
+	/**
 	 * Whether the container resolves OpenRegister's ObjectService.
 	 *
 	 * @var boolean
 	 */
 	private bool $objectsResolvable = true;
 
+	/**
+	 * The register double where OpenRegister's real Register is not a Nextcloud entity:
+	 * a subclass of the tests/Stubs Register when that stub is the loaded class, else a plain fake.
+	 *
+	 * @param int             $id      The id.
+	 * @param array<int, int> $schemas The schema ids.
+	 *
+	 * @return object The register.
+	 */
+	private function fallbackRegister(int $id, array $schemas): object {
+		if (class_exists(EntryTypeStubRegister::class) === true) {
+			return new EntryTypeStubRegister(id: $id, schemas: $schemas);
+		}
+
+		return new EntryTypeFakeRegister(schemas: $schemas);
+	}//end fallbackRegister()
+
 	protected function setUp(): void {
 		$moduleRef = ['type' => 'object', '$ref' => '#/components/schemas/module'];
 		$this->schemas = new EntryTypeFakeMapper(
 			[
-				1 => new EntryTypeFakeSchema(1, 'module', ['name' => [], 'shortDescription' => [], 'provider' => [], 'licence' => [], 'type' => ['type' => 'string'], 'diensten' => []]),
-				2 => new EntryTypeFakeSchema(2, 'catalogService', ['name' => [], 'shortDescription' => [], 'provider' => [], 'modules' => [], 'type' => ['type' => 'array', 'items' => ['enum' => ['Training', 'Licence reseller']]]]),
-				3 => new EntryTypeFakeSchema(3, 'usage', ['module' => $moduleRef, 'applications' => ['type' => 'array', 'items' => $moduleRef], 'diensten' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/catalogService']]]),
-				4 => new EntryTypeFakeSchema(4, 'connection', ['moduleA' => $moduleRef, 'moduleB' => $moduleRef]),
-				5 => new EntryTypeFakeSchema(5, 'catalogContract', ['service' => ['type' => 'object', '$ref' => '#/components/schemas/catalogService']]),
+				1 => self::schema(
+					id: 1,
+					slug: 'module',
+					properties: ['name' => [], 'shortDescription' => [], 'provider' => [], 'licence' => [], 'type' => ['type' => 'string'], 'diensten' => []]
+				),
+				2 => self::schema(
+					id: 2,
+					slug: 'catalogService',
+					properties: ['name' => [], 'shortDescription' => [], 'provider' => [], 'modules' => [], 'type' => ['type' => 'array', 'items' => ['enum' => ['Training', 'Licence reseller']]]]
+				),
+				3 => self::schema(
+					id: 3,
+					slug: 'usage',
+					properties: ['module' => $moduleRef, 'applications' => ['type' => 'array', 'items' => $moduleRef], 'diensten' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/catalogService']]]
+				),
+				4 => self::schema(id: 4, slug: 'connection', properties: ['moduleA' => $moduleRef, 'moduleB' => $moduleRef]),
+				5 => self::schema(
+					id: 5,
+					slug: 'catalogContract',
+					properties: ['service' => ['type' => 'object', '$ref' => '#/components/schemas/catalogService']]
+				),
 			]
 		);
 		$this->objects = new EntryTypeFakeObjects();
@@ -306,7 +514,15 @@ class EntryTypeServiceTest extends TestCase {
 			fn (string $objectType): ?int => $this->schemaIds[$objectType] ?? null
 		);
 
-		$registers = new EntryTypeFakeMapper([10 => new EntryTypeFakeRegister([1, 2, 3, 4, 5])]);
+		$registers = new EntryTypeFakeMapper(
+			rows: [
+				10 => OpenRegisterEntityDouble::real(
+					class: 'OCA\\OpenRegister\\Db\\Register',
+					values: ['id' => 10, 'schemas' => [1, 2, 3, 4, 5]],
+					fallback: $this->fallbackRegister(id: 10, schemas: [1, 2, 3, 4, 5])
+				),
+			]
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {

@@ -19,16 +19,29 @@
 			<template v-else>
 				<ul v-if="visible.length" class="process-step-usages__list">
 					<li v-for="usage in visible" :key="usage.id">
-						<router-link :to="{ name: 'GebruikDetail', params: { id: usage.id } }">
+						<router-link
+							:to="{
+								name: 'GebruikDetail',
+								params: { id: usage.id },
+							}">
 							{{ usage.name }}
 						</router-link>
 					</li>
 				</ul>
 				<p v-else-if="hidden === 0" class="process-step-usages__empty">
-					{{ t('stackiq', 'No application in use supports this step yet.') }}
+					{{
+						t('stackiq', 'No application in use supports this step yet.')
+					}}
 				</p>
 				<NcNoteCard v-if="hidden > 0" type="info">
-					{{ n('stackiq', '%n linked application is not visible to you', '%n linked applications are not visible to you', hidden) }}
+					{{
+						n(
+							'stackiq',
+							'%n linked application is not visible to you',
+							'%n linked applications are not visible to you',
+							hidden,
+						)
+					}}
 				</NcNoteCard>
 			</template>
 		</div>
@@ -40,7 +53,10 @@ import { CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vue'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
-import { ensureObjectTypeOrSlug, ensureSettingsLoaded } from '../../utils/objectTypes.js'
+import {
+	ensureObjectTypeOrSlug,
+	ensureSettingsLoaded,
+} from '../../utils/objectTypes.js'
 import { loadStepUsages } from '../../utils/processStepUsages.js'
 
 /**
@@ -103,7 +119,10 @@ export default {
 				await ensureSettingsLoaded()
 				ensureObjectTypeOrSlug('processStep')
 				ensureObjectTypeOrSlug('usage')
-				const { visible, hidden } = await loadStepUsages(this.objectId, (type, id) => objectStore.fetchObject(type, id))
+				const { visible, hidden } = await loadStepUsages(
+					this.objectId,
+					(type, id) => objectStore.fetchObject(type, id),
+				)
 				this.visible = visible
 				this.hidden = hidden
 			} finally {

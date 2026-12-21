@@ -126,7 +126,7 @@ class ConductionExampleSetTest extends TestCase {
 	}//end testReferencesPointBackAndClientsComeFromPipelinq()
 
 	public function testTheBoardsThreeEnvironments(): void {
-		$environments = $this->objectsOf('environment');
+		$environments = $this->objectsOf('clientEnvironment');
 		$this->assertSame(['cd-env-zuiddrecht', 'cd-env-veldhuis', 'cd-env-noorderwaard'], array_keys($environments));
 
 		$zuiddrecht = $environments['cd-env-zuiddrecht'];

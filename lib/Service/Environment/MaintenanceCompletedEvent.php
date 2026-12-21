@@ -3,11 +3,15 @@
 /**
  * Stackiq maintenance completed event.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -31,8 +35,10 @@ class MaintenanceCompletedEvent {
 	 * @param string               $now The current time (ISO 8601), used when the window has no end.
 	 *
 	 * @return array<string, mixed>|null The payload, without environment and client.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
-	public static function for(array $old, array $new, string $now): ?array {
+	public function for(array $old, array $new, string $now): ?array {
 		$environment = ($new['environment'] ?? null);
 		if (is_string($environment) === false || $environment === '') {
 			return null;
@@ -49,7 +55,7 @@ class MaintenanceCompletedEvent {
 
 		return [
 			'type'       => 'maintenance-completed',
-			'label'      => self::label(window: $new),
+			'label'      => $this->label(window: $new),
 			'occurredAt' => $occurredAt,
 			'tone'       => 'change',
 			'source'     => 'maintenance',
@@ -63,7 +69,7 @@ class MaintenanceCompletedEvent {
 	 *
 	 * @return string The label.
 	 */
-	private static function label(array $window): string {
+	private function label(array $window): string {
 		$label = 'Maintenance completed';
 		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
 			$label = 'Release '.$window['release'].' completed';

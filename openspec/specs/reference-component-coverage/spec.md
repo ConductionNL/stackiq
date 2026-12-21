@@ -51,6 +51,7 @@ Stackiq SHALL offer a GEMMA plate page at `/gemma-plaat` (page `GemmaPlate`, boa
 - **AND** the second component, a gap, SHALL no longer show
 
 #### Scenario: The page explains an instance without GEMMA
+@e2e exclude tests/vitest/gemmaPlateRender.spec.js mounts the plate with no components and asserts the No GEMMA model empty state with the description Import the GEMMA model to see coverage.
 
 - **GIVEN** an instance with no reference component elements
 - **WHEN** a municipal information manager opens the GEMMA plate and picks an organisation
@@ -69,6 +70,8 @@ The coverage page SHALL let the user pick an imported GEMMA view and SHALL draw 
 - **AND** the node of the second SHALL read gap
 
 #### Scenario: Colour is never the only signal
+
+<!-- @e2e exclude covered by tests/vitest/coverageViewMap.spec.js::'draws the picked view read-only with every component state in text' (vitest) — the test mounts the map with a gap, a covered and an overlap node and asserts each carries its state as badge text (Gap, Covered, Overlap) -->
 
 - **GIVEN** a view with a gap, a covered and an overlap node
 - **WHEN** the map renders

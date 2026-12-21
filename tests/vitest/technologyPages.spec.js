@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -46,7 +46,14 @@ describe('the Technology pages', () => {
 	})
 
 	it('is a child of Applications and adds no top-level entry', () => {
-		const baseTop = buildManifest(base, fragments.filter((f) => !String(f._note).startsWith('operations-technology-components')), menuLayout).menu.length
+		const baseTop = buildManifest(
+			base,
+			fragments.filter(
+				(f) =>
+					!String(f._note).startsWith('operations-technology-components'),
+			),
+			menuLayout,
+		).menu.length
 		expect(merged.menu.length).toBe(baseTop)
 		const applications = merged.menu.find((m) => m.id === 'Modules')
 		expect(applications.children.map((c) => c.route)).toContain('Technologie')
@@ -58,18 +65,34 @@ describe('the Technology pages', () => {
 		expect(index.route).toBe('/technologie')
 		expect(index.type).toBe('index')
 		expect(index.config.schema).toBe('technologyComponent')
-		expect(index.config.columns.map((c) => (typeof c === 'string' ? c : c.key))).toEqual(
-			['name', 'class', 'organization', 'status', 'endOfSupport'],
-		)
-		expect(index.config.defaultSort).toEqual({ field: 'endOfSupport', direction: 'asc' })
+		expect(
+			index.config.columns.map((c) => (typeof c === 'string' ? c : c.key)),
+		).toEqual(['name', 'class', 'organization', 'status', 'endOfSupport'])
+		expect(index.config.defaultSort).toEqual({
+			field: 'endOfSupport',
+			direction: 'asc',
+		})
 	})
 
 	it('quick filters split the classes into hardware and platform software, on values the schema holds', () => {
 		const quick = page('Technologie').config.quickFilters
 		const hardware = quick.find((q) => q.label === 'Hardware').filter.class
-		const platform = quick.find((q) => q.label === 'Platform software').filter.class
-		expect(hardware).toEqual(['Physical server', 'Virtual machine', 'Network device', 'Storage', 'End-user device'])
-		expect(platform).toEqual(['Container platform', 'Database', 'Middleware', 'Runtime or framework', 'Operating system'])
+		const platform = quick.find((q) => q.label === 'Platform software').filter
+			.class
+		expect(hardware).toEqual([
+			'Physical server',
+			'Virtual machine',
+			'Network device',
+			'Storage',
+			'End-user device',
+		])
+		expect(platform).toEqual([
+			'Container platform',
+			'Database',
+			'Middleware',
+			'Runtime or framework',
+			'Operating system',
+		])
 		expect(hardware.filter((value) => platform.includes(value))).toEqual([])
 		for (const value of [...hardware, ...platform]) {
 			expect(schema.properties.class.enum).toContain(value)
@@ -94,21 +117,37 @@ describe('the Technology pages', () => {
 		expect(usages.content.filter).toEqual({ runsOn: '@objectId' })
 		expect(usages.content.rowRoute).toBe('GebruikDetail')
 		const data = widgets.find((w) => w.id === 'tc-data').content.include
-		expect(data).toEqual(expect.arrayContaining(['class', 'organization', 'runsOn', 'endOfSupport', 'eolSource']))
-		for (const key of [...data, ...widgets.find((w) => w.id === 'tc-hardware').content.include]) {
+		expect(data).toEqual(
+			expect.arrayContaining([
+				'class',
+				'organization',
+				'runsOn',
+				'endOfSupport',
+				'eolSource',
+			]),
+		)
+		for (const key of [
+			...data,
+			...widgets.find((w) => w.id === 'tc-hardware').content.include,
+		]) {
 			expect(schema.properties[key], key).toBeDefined()
 		}
-		expect(detail.config.layout.map((l) => l.widgetId).sort()).toEqual(widgets.map((w) => w.id).sort())
+		expect(detail.config.layout.map((l) => l.widgetId).sort()).toEqual(
+			widgets.map((w) => w.id).sort(),
+		)
 	})
 
 	it('phase out moves a component that is in use to be phased out', () => {
-		const transition = schema.configuration['x-openregister-lifecycle'].transitions['phase-out']
+		const transition =
+			schema.configuration['x-openregister-lifecycle'].transitions['phase-out']
 		expect(transition.from).toEqual(['In use'])
 		expect(transition.to).toBe('To be phased out')
 	})
 
 	it('the usage page carries the Runs on panel for the usage it shows', () => {
-		const panel = page('GebruikDetail').config.bodyWidgets.find((w) => w.component === 'UsageRunsOnPanel')
+		const panel = page('GebruikDetail').config.bodyWidgets.find(
+			(w) => w.component === 'UsageRunsOnPanel',
+		)
 		expect(panel.props).toEqual({ objectId: '@objectId' })
 	})
 
@@ -124,7 +163,13 @@ describe('the Technology pages', () => {
 				Object.values(value).forEach(walk)
 			}
 		}
-		walk([page('Technologie'), page('TechnologieDetail'), merged.menu.find((m) => m.id === 'Modules').children.find((c) => c.id === 'Technologie')])
+		walk([
+			page('Technologie'),
+			page('TechnologieDetail'),
+			merged.menu
+				.find((m) => m.id === 'Modules')
+				.children.find((c) => c.id === 'Technologie'),
+		])
 		for (const name of names) {
 			expect(icons[name], name).toBeDefined()
 		}
@@ -133,7 +178,9 @@ describe('the Technology pages', () => {
 
 describe('the seeded technology components', () => {
 	const seeded = mock.components.objects.filter(
-		(o) => o['@self'].register === 'stackiq' && o['@self'].schema === 'technologyComponent',
+		(o) =>
+			o['@self'].register === 'stackiq'
+			&& o['@self'].schema === 'technologyComponent',
 	)
 	const bySlug = Object.fromEntries(seeded.map((o) => [o['@self'].slug, o]))
 
@@ -148,11 +195,23 @@ describe('the seeded technology components', () => {
 					: { type: prop.type, enum: prop.enum, format: prop.format },
 			]),
 		)
-		const validate = ajv.compile({ type: 'object', required: schema.required, properties, additionalProperties: false })
-		expect(seeded.map((o) => o.name)).toEqual(['Host 01', 'App server 01', 'Database 01'])
+		const validate = ajv.compile({
+			type: 'object',
+			required: schema.required,
+			properties,
+			additionalProperties: false,
+		})
+		expect(seeded.map((o) => o.name)).toEqual([
+			'Host 01',
+			'App server 01',
+			'Database 01',
+		])
 		for (const o of seeded) {
 			const { '@self': self, ...fields } = o
-			expect(validate(fields), `${self.slug}: ${JSON.stringify(validate.errors)}`).toBe(true)
+			expect(
+				validate(fields),
+				`${self.slug}: ${JSON.stringify(validate.errors)}`,
+			).toBe(true)
 		}
 	})
 
@@ -161,23 +220,38 @@ describe('the seeded technology components', () => {
 		expect(bySlug['technology-db-1'].runsOn).toEqual(['@ref:technology-vm-1'])
 		const slugs = new Set(mock.components.objects.map((o) => o['@self'].slug))
 		for (const o of seeded) {
-			for (const value of [o.organization, o.software, ...(o.runsOn ?? [])].filter(Boolean)) {
+			for (const value of [
+				o.organization,
+				o.software,
+				...(o.runsOn ?? []),
+			].filter(Boolean)) {
 				expect(slugs.has(value.replace('@ref:', '')), value).toBe(true)
 			}
 		}
 	})
 
 	it('make the demo usage show Database 01 past its end of support', () => {
-		const usages = mock.components.objects.filter((o) => o['@self'].slug === 'usage-usage-3-3')
+		const usages = mock.components.objects.filter(
+			(o) => o['@self'].slug === 'usage-usage-3-3',
+		)
 		expect(usages.length).toBeGreaterThan(0)
 		const byRef = Object.fromEntries(
-			seeded.map((o) => ['@ref:' + o['@self'].slug, { ...o, runsOn: o.runsOn }]),
+			seeded.map((o) => [
+				'@ref:' + o['@self'].slug,
+				{ ...o, runsOn: o.runsOn },
+			]),
 		)
 		for (const usage of usages) {
-			expect(usage.runsOn).toEqual(['@ref:technology-db-1', '@ref:technology-vm-1'])
+			expect(usage.runsOn).toEqual([
+				'@ref:technology-db-1',
+				'@ref:technology-vm-1',
+			])
 			const result = exposure(usage.runsOn, byRef, '2026-11-14')
 			expect(result.state).toBe('ended')
-			expect(result.components[0]).toMatchObject({ name: 'Database 01', state: 'ended' })
+			expect(result.components[0]).toMatchObject({
+				name: 'Database 01',
+				state: 'ended',
+			})
 		}
 	})
 })

@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Stackiq plugin for the @conduction/nextcloud-vue object store.
  *
@@ -830,7 +831,9 @@ export function stackiqPlugin() {
 			async loadSettingsOnce() {
 				try {
 					const [settingsResponse, voorzieningen] = await Promise.all([
-						fetch('/index.php/apps/stackiq/api/settings', { headers: buildHeaders() }),
+						fetch('/index.php/apps/stackiq/api/settings', {
+							headers: buildHeaders(),
+						}),
 						fetchVoorzieningenConfig(),
 					])
 					if (!settingsResponse.ok)

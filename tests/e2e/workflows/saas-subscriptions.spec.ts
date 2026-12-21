@@ -52,9 +52,18 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
 test.beforeAll(async () => {
 	apiCtx = await newApiContext()
 	cfg = await resolveConfig(apiCtx)
-	ids.org = await seed('organization', { name: `${RUN_ID} municipality`, type: 'Municipality' })
-	ids.supplier = await seed('organization', { name: `${RUN_ID} supplier`, type: 'Supplier' })
-	ids.saasModule = await seed('module', { name: subscription, provider: ids.supplier })
+	ids.org = await seed('organization', {
+		name: `${RUN_ID} municipality`,
+		type: 'Municipality',
+	})
+	ids.supplier = await seed('organization', {
+		name: `${RUN_ID} supplier`,
+		type: 'Supplier',
+	})
+	ids.saasModule = await seed('module', {
+		name: subscription,
+		provider: ids.supplier,
+	})
 	ids.onPremModule = await seed('module', { name: onPremises })
 	ids.saasUsage = await seed('usage', {
 		consumer: ids.org,
@@ -91,12 +100,16 @@ test.afterAll(async () => {
 })
 
 // @e2e saas-subscriptions::a-departments-own-subscription-shows-on-the-list
-test('a subscription bought outside IT shows with its yearly cost and department', async ({ page }) => {
+test('a subscription bought outside IT shows with its yearly cost and department', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/license-posture')
 	await dismissSupportDialog(page)
 	await page.getByTestId('posture-saas-outside-it').click()
 
-	const row = page.getByTestId('posture-saas-row').filter({ hasText: subscription })
+	const row = page
+		.getByTestId('posture-saas-row')
+		.filter({ hasText: subscription })
 	await expect(row).toBeVisible({ timeout: 30000 })
 	await expect(row).toContainText(department)
 	await expect(row).toContainText('1.200')
@@ -104,11 +117,17 @@ test('a subscription bought outside IT shows with its yearly cost and department
 })
 
 // @e2e saas-subscriptions::an-on-premises-application-is-not-a-subscription
-test('an on-premises application is not listed as a subscription', async ({ page }) => {
+test('an on-premises application is not listed as a subscription', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/license-posture')
 	await dismissSupportDialog(page)
 
 	const section = page.getByTestId('posture-saas')
-	await expect(section.getByTestId('posture-saas-row').filter({ hasText: subscription })).toBeVisible({ timeout: 30000 })
-	await expect(section.getByTestId('posture-saas-row').filter({ hasText: onPremises })).toHaveCount(0)
+	await expect(
+		section.getByTestId('posture-saas-row').filter({ hasText: subscription }),
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		section.getByTestId('posture-saas-row').filter({ hasText: onPremises }),
+	).toHaveCount(0)
 })

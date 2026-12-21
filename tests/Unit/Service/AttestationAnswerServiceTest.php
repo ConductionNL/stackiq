@@ -29,6 +29,7 @@ use UnexpectedValueException;
  *
  * @covers \OCA\Stackiq\Service\AttestationAnswerService
  * @uses   \OCA\Stackiq\Service\AttestationService
+ * @covers \OCA\Stackiq\Service\AttestationObjects
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  */

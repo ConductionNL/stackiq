@@ -81,4 +81,4 @@ Stackiq SHALL register only the two observability controllers from the AppHost, 
 - **GIVEN** a fresh install or upgrade of the app
 - **WHEN** the repair steps run
 - **THEN** `InitializeSettings` MUST seed its defaults and import the stackiq register, and the admin settings section MUST appear in Nextcloud admin settings as before
-- @e2e exclude install-time repair-step plumbing — verified via the occ install flow and PHPUnit, no UI surface
+- @e2e exclude covered by tests/Unit/Repair/InitializeSettingsGoldenTest.php::testRunPerScenario (phpunit)

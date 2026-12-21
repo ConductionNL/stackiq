@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
+use OCA\Stackiq\Service\PortfolioReportFigures;
 use OCA\Stackiq\Service\PortfolioReportService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
@@ -36,7 +37,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
-use ReflectionMethod;
 
 /**
  * Tests for PortfolioReportService.
@@ -44,32 +44,6 @@ use ReflectionMethod;
  * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md
  */
 class PortfolioReportServiceTest extends TestCase {
-	/**
-	 * Build a service instance without invoking the constructor — sufficient
-	 * for the pure private derivation methods under test.
-	 *
-	 * @return PortfolioReportService
-	 */
-	private function makeService(): PortfolioReportService {
-		$reflection = new ReflectionClass(PortfolioReportService::class);
-		return $reflection->newInstanceWithoutConstructor();
-	}//end makeService()
-
-	/**
-	 * Invoke a private method via reflection.
-	 *
-	 * @param object $object The instance.
-	 * @param string $method The method name.
-	 * @param array $args Positional arguments.
-	 *
-	 * @return mixed
-	 */
-	private function invokePrivate(object $object, string $method, array $args) {
-		$reflection = new ReflectionMethod($object, $method);
-		$reflection->setAccessible(true);
-		return $reflection->invokeArgs($object, $args);
-	}//end invokePrivate()
-
 	/**
 	 * Build a fresh derivation helper — every method under it is pure
 	 * (no I/O), so a plain `new` is sufficient (no reflection needed).
@@ -285,7 +259,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAggregateQuadrantsCountsAndSums(): void {
-		$service = $this->makeService();
+		$figures = new PortfolioReportFigures($this->makeDerivation());
 		$rows = [
 			[
 				'quadrant' => 'Migrate',
@@ -313,7 +287,7 @@ class PortfolioReportServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->invokePrivate($service, 'aggregateQuadrants', [$rows]);
+		$result = $figures->aggregateQuadrants($rows);
 
 		$this->assertSame(2, $result['Migrate']['count']);
 		$this->assertSame(1, $result['Migrate']['eolExposedCount']);
@@ -336,6 +310,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * explicit `_limit` — never an unbounded `searchObjectsPaginated()` call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-query-sets-an-explicit-limit
 	 */
 	public function testBuildReportGebruikAndContractQueriesCarryLimit(): void {
 		$capturedQueries = [];
@@ -415,6 +391,8 @@ class PortfolioReportServiceTest extends TestCase {
 	 * incomplete total.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#truncation-is-disclosed-not-silent
 	 */
 	public function testBuildReportDisclosesTruncation(): void {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
@@ -483,10 +461,11 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return PortfolioReportService
 	 */
-	private function serviceOver(array $usages): PortfolioReportService {
+	private function serviceOver(array $usages, ?array &$captured=null): PortfolioReportService {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
 		$objectService->method('searchObjectsPaginated')->willReturnCallback(
-			static function (array $query) use ($usages): array {
+			static function (array $query) use ($usages, &$captured): array {
+				$captured[] = $query;
 				if (($query['@self']['schema'] ?? null) === 20) {
 					return ['results' => $usages, 'total' => count($usages)];
 				}
@@ -569,6 +548,75 @@ class PortfolioReportServiceTest extends TestCase {
 	}//end testRowsCarryTheScoresAndTheMismatch()
 
 	/**
+	 * A gebruik whose classification was cleared, or never set, is reported as Unclassified and counts toward no TIME quadrant.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#clearing-the-classification-returns-the-gebruik-to-unclassified
+	 */
+	public function testAClearedClassificationFallsIntoUnclassified(): void {
+		$usages = [
+			['id' => 'g-1', 'consumer' => 'org-a', 'timeClassification' => 'Migrate'],
+			['id' => 'g-2', 'consumer' => 'org-a', 'timeClassification' => null],
+			['id' => 'g-3', 'consumer' => 'org-a', 'timeClassification' => ''],
+			['id' => 'g-4', 'consumer' => 'org-a'],
+		];
+
+		$report = $this->serviceOver($usages)->buildReport('org-a');
+
+		$this->assertSame('Migrate', $report['rows'][0]['quadrant']);
+		foreach ([1, 2, 3] as $index) {
+			$this->assertNull($report['rows'][$index]['timeClassification']);
+			$this->assertSame('Unclassified', $report['rows'][$index]['quadrant']);
+		}
+
+		$this->assertSame(1, $report['quadrants']['Migrate']['count']);
+		$this->assertSame(3, $report['quadrants']['Unclassified']['count']);
+		foreach (['Tolerate', 'Invest', 'Eliminate'] as $quadrant) {
+			$this->assertSame(0, $report['quadrants'][$quadrant]['count']);
+		}
+	}//end testAClearedClassificationFallsIntoUnclassified()
+
+	/**
+	 * The report reads only the requested organisation's usage and names that organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-request-for-an-authorised-organisation-returns-only-that-organisations-data
+	 */
+	public function testTheReportQueryIsScopedToTheRequestedOrganisation(): void {
+		$captured = [];
+		$report   = $this->serviceOver($this->scoredUsages(), $captured)->buildReport('org-a');
+
+		$gebruikQueries = array_values(array_filter($captured, static fn (array $query): bool => ($query['@self']['schema'] ?? null) === 20));
+		$this->assertCount(1, $gebruikQueries);
+		$this->assertSame('org-a', $gebruikQueries[0]['consumer']);
+		$this->assertSame('org-a', $report['organisation']);
+		$this->assertSame(count($this->scoredUsages()), $report['includedGebruiken']);
+	}//end testTheReportQueryIsScopedToTheRequestedOrganisation()
+
+	/**
+	 * The CSV holds one row per report row and reads with the same organisation scope and bound.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#csv-export-matches-the-on-screen-reports-scope
+	 */
+	public function testTheCsvHoldsOneRowPerReportRowWithTheSameScope(): void {
+		$reportQueries = [];
+		$csvQueries    = [];
+		$report        = $this->serviceOver($this->scoredUsages(), $reportQueries)->buildReport('org-a');
+		$csv           = $this->serviceOver($this->scoredUsages(), $csvQueries)->buildCsv('org-a');
+
+		$lines = array_map('str_getcsv', explode("\n", trim($csv)));
+		$this->assertCount(1 + $report['includedGebruiken'], $lines, 'a header and one row per gebruik in the report');
+		$this->assertSame($reportQueries, $csvQueries, 'same queries: organisation scope and page-size bound');
+		foreach (['timeClassification', 'timeRationale', 'timeReviewDate', 'annualisedCost'] as $column) {
+			$this->assertContains($column, $lines[0]);
+		}
+	}//end testTheCsvHoldsOneRowPerReportRowWithTheSameScope()
+
+	/**
 	 * The CSV export writes the score and suggestion columns.
 	 *
 	 * @return void
@@ -611,10 +659,10 @@ class PortfolioReportServiceTest extends TestCase {
 		$this->assertSame("'@SUM(A1)", $second['module']);
 		$this->assertSame("'\tcmd", $second['timeRationale']);
 
-		$this->assertSame('-12.5', PortfolioReportService::csvSafeCell(value: '-12.5'));
-		$this->assertSame("'-1+2", PortfolioReportService::csvSafeCell(value: '-1+2'));
-		$this->assertSame("'+31 6", PortfolioReportService::csvSafeCell(value: '+31 6'));
-		$this->assertSame('Gewone naam', PortfolioReportService::csvSafeCell(value: 'Gewone naam'));
-		$this->assertSame('', PortfolioReportService::csvSafeCell(value: ''));
+		$this->assertSame('-12.5', $this->makeDerivation()->csvSafeCell(value: '-12.5'));
+		$this->assertSame("'-1+2", $this->makeDerivation()->csvSafeCell(value: '-1+2'));
+		$this->assertSame("'+31 6", $this->makeDerivation()->csvSafeCell(value: '+31 6'));
+		$this->assertSame('Gewone naam', $this->makeDerivation()->csvSafeCell(value: 'Gewone naam'));
+		$this->assertSame('', $this->makeDerivation()->csvSafeCell(value: ''));
 	}//end testTheCsvNeutralisesFormulaCells()
 }//end class

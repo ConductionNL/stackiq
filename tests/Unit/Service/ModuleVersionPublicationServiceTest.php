@@ -782,7 +782,7 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 
 		$this->assertStringContainsString(
 			needle: 'registerEventListener(ObjectDeletedEvent::class, ModuleVersionPublicationListener::class)',
-			haystack: (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php')
+			haystack: (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/CatalogueListenerRegistrar.php')
 		);
 	}//end testTheListenerPassesUpdatesAndDeletes()
 
@@ -804,7 +804,7 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		))->handle(new ObjectCreatedEvent($object));
 
-		$app = (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/ListenerRegistrar.php');
+		$app = (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/CatalogueListenerRegistrar.php');
 		$this->assertStringContainsString(
 			needle: 'registerEventListener(ObjectCreatedEvent::class, ModuleVersionPublicationListener::class)',
 			haystack: $app

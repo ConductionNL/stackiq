@@ -3,11 +3,15 @@
 /**
  * Stackiq availability roll-up.
  *
- * @category Service
- * @package  OCA\Stackiq\Service\Environment
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -58,15 +62,15 @@ class AvailabilityRollup {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
-	public static function count(array $old, array $new): array {
+	public function count(array $old, array $new): array {
 		$none = ['patch' => [], 'closed' => null];
-		$date = self::newResultDate(old: $old, new: $new);
+		$date = $this->newResultDate(old: $old, new: $new);
 		if ($date === null) {
 			return $none;
 		}
 
 		$failed  = (int) (($new['state'] ?? null) === 'failed');
-		$counted = self::counters(check: $old);
+		$counted = $this->counters(check: $old);
 		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0) {
 			return ['patch' => ['dayDate' => $date, 'daySamples' => 1, 'dayFailedSamples' => $failed], 'closed' => null];
 		}
@@ -88,7 +92,7 @@ class AvailabilityRollup {
 
 		return [
 			'patch'  => ['dayDate' => $date, 'daySamples' => 1, 'dayFailedSamples' => $failed],
-			'closed' => self::closed(check: $old + $new, counters: $counted),
+			'closed' => $this->closed(check: $old + $new, counters: $counted),
 		];
 	}//end count()
 
@@ -100,7 +104,7 @@ class AvailabilityRollup {
 	 *
 	 * @return string|null Y-m-d.
 	 */
-	private static function newResultDate(array $old, array $new): ?string {
+	private function newResultDate(array $old, array $new): ?string {
 		if (($new['service'] ?? null) !== IncidentTransition::SERVICE
 			|| in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === false
 		) {
@@ -112,7 +116,7 @@ class AvailabilityRollup {
 			return null;
 		}
 
-		return self::dateOf(time: $checkedAt);
+		return $this->dateOf(time: $checkedAt);
 	}//end newResultDate()
 
 	/**
@@ -125,17 +129,17 @@ class AvailabilityRollup {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
-	public static function stale(array $check, string $today): ?array {
+	public function stale(array $check, string $today): ?array {
 		if (($check['service'] ?? null) !== IncidentTransition::SERVICE) {
 			return null;
 		}
 
-		$counted = self::counters(check: $check);
+		$counted = $this->counters(check: $check);
 		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0 || $counted['dayDate'] >= $today) {
 			return null;
 		}
 
-		return self::closed(check: $check, counters: $counted);
+		return $this->closed(check: $check, counters: $counted);
 	}//end stale()
 
 	/**
@@ -152,15 +156,15 @@ class AvailabilityRollup {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
-	public static function day(array $closed, array $incidents): array {
+	public function day(array $closed, array $incidents): array {
 		$interval = max(1, (int) ($closed['interval'] ?? self::DEFAULT_INTERVAL));
 		$down     = min(self::DAY_MINUTES, ((int) ($closed['failed'] ?? 0) * $interval));
 
 		return [
 			'date'          => (string) ($closed['date'] ?? ''),
-			'uptimePercent' => round(100 * (1 - ($down / self::DAY_MINUTES)), 2),
+			'uptimePercent' => round(100.0 * (1.0 - ((float) $down / (float) self::DAY_MINUTES)), 2),
 			'downMinutes'   => $down,
-			'incidents'     => self::incidentsOn(date: (string) ($closed['date'] ?? ''), events: $incidents),
+			'incidents'     => $this->incidentsOn(date: (string) ($closed['date'] ?? ''), events: $incidents),
 			'basis'         => 'probe',
 		];
 	}//end day()
@@ -175,11 +179,11 @@ class AvailabilityRollup {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
-	public static function incidentsOn(string $date, array $events): array {
+	public function incidentsOn(string $date, array $events): array {
 		$incidents = [];
 		foreach ($events as $event) {
 			$start = ($event['occurredAt'] ?? null);
-			if (($event['type'] ?? null) !== 'incident' || is_string($start) === false || self::dateOf(time: $start) !== $date) {
+			if (($event['type'] ?? null) !== 'incident' || is_string($start) === false || $this->dateOf(time: $start) !== $date) {
 				continue;
 			}
 
@@ -204,7 +208,7 @@ class AvailabilityRollup {
 	 *
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
-	public static function dateOf(string $time): ?string {
+	public function dateOf(string $time): ?string {
 		try {
 			return (new DateTimeImmutable($time))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d');
 		} catch (Throwable) {
@@ -219,7 +223,7 @@ class AvailabilityRollup {
 	 *
 	 * @return array{dayDate: string, daySamples: int, dayFailedSamples: int}
 	 */
-	private static function counters(array $check): array {
+	private function counters(array $check): array {
 		$date = ($check['dayDate'] ?? '');
 		if (is_string($date) === false) {
 			$date = '';
@@ -240,7 +244,7 @@ class AvailabilityRollup {
 	 *
 	 * @return array<string, mixed> {date, samples, failed, interval}
 	 */
-	private static function closed(array $check, array $counters): array {
+	private function closed(array $check, array $counters): array {
 		$interval = (int) ($check['expectedIntervalMinutes'] ?? 0);
 		if ($interval <= 0) {
 			$interval = self::DEFAULT_INTERVAL;

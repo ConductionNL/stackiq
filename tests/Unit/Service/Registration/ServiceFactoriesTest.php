@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
+use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
@@ -29,6 +30,7 @@ use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ContractStatusService;
+use OCA\Stackiq\Service\Environment\ProbeRunner;
 use OCA\Stackiq\Service\EolMatcherService;
 use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\FacetService;
@@ -44,6 +46,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
+use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressStore;
 use OCA\Stackiq\Service\ProgressTracker;
@@ -68,6 +71,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionProperty;
 use RuntimeException;
+use OCA\Stackiq\Service\CardDavAddressBookReader;
+use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 
 /**
  * Tests for ServiceFactories.
@@ -86,6 +93,7 @@ use RuntimeException;
 #[UsesClass(EolMatcherService::class)]
 #[UsesClass(EolSyncService::class)]
 #[UsesClass(FacetService::class)]
+#[UsesClass(ProbeRunner::class)]
 #[UsesClass(FederationConfig::class)]
 #[UsesClass(FederationMerger::class)]
 #[UsesClass(FederationService::class)]
@@ -98,6 +106,7 @@ use RuntimeException;
 #[UsesClass(ModuleRegistrationService::class)]
 #[UsesClass(ModuleVersionService::class)]
 #[UsesClass(OrganisatieService::class)]
+#[UsesClass(OrganisationMemberAdder::class)]
 #[UsesClass(OrganizationSyncService::class)]
 #[UsesClass(ProgressStore::class)]
 #[UsesClass(ProgressTracker::class)]
@@ -114,6 +123,11 @@ use RuntimeException;
 #[UsesClass(StackiqContactSyncService::class)]
 #[UsesClass(SymfonyEmailService::class)]
 #[UsesClass(ViewService::class)]
+#[UsesClass(EolVersionWriter::class)]
+#[UsesClass(CardDavAddressBookReader::class)]
+#[UsesClass(ContactPersonCollaborators::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
 class ServiceFactoriesTest extends TestCase {
 
 	/**
@@ -152,6 +166,7 @@ class ServiceFactoriesTest extends TestCase {
 		FederationService::class,
 		EolMatcherService::class,
 		EolSyncService::class,
+		ProbeRunner::class,
 	];
 
 	/**

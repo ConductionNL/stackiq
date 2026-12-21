@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -59,6 +59,11 @@ describe('catalog store', () => {
 
 		store.reset()
 
-		expect(store.$state).toEqual({ catalogs: [], currentCatalog: null, loading: false, error: null })
+		expect(store.$state).toEqual({
+			catalogs: [],
+			currentCatalog: null,
+			loading: false,
+			error: null,
+		})
 	})
 })

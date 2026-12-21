@@ -23,6 +23,7 @@ use RuntimeException;
  * Projecting an outcome when OpenRegister disappears between the read and the write.
  *
  * @covers \OCA\Stackiq\Service\ContractApprovalService
+ * @covers \OCA\Stackiq\Service\ContractRecordStore
  */
 final class ContractApprovalServiceCoverageTest extends TestCase {
 

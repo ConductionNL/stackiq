@@ -15,6 +15,7 @@ The add-contact-person modal SHALL let the user enter a new contact person for a
 
 
 #### Scenario: Add a valid contact person
+<!-- @e2e exclude covered by tests/vitest/objectDialogsReviewsAndContactPerson.spec.js::'saves the contact person under the organisation and closes' and tests/vitest/organisationModalsMounted.spec.js::'submitting a valid form saves the contact person linked to the organisation' (vitest) — the tests submit a valid form and assert the saveObject dispatch under the organisation, the success toast, the contactpersoon-added and close emits; mutation-checked (dropping the close after save fails it) -->
 - WHEN the user submits a valid contact-person form
 - THEN the modal MUST dispatch the create action and close
 
@@ -26,10 +27,16 @@ The contact-persons list SHALL display an organisation's contact persons with th
 
 
 #### Scenario: List contact persons with user details
+
+<!-- @e2e exclude covered by tests/vitest/contactpersonenListMounted.spec.js::'renders a row per contact person with status, filtered groups and actions' (vitest) — the test mounts the list for an organisation and asserts a row per contact person with its linked-user status, groups and actions -->
+
 - WHEN the list is opened for an organisation
 - THEN it MUST display each contact person with their linked-user status
 
 #### Scenario: Run a user-management action
+
+<!-- @e2e exclude covered by tests/vitest/contactpersonenListMounted.spec.js::'disables and enables users through the store and reflects the status' (vitest) — the test clicks Disable User and Enable User and asserts the store call, the success message and the reflected status -->
+
 - WHEN the user triggers a per-person action (e.g. enable/disable, change password)
 - THEN the list MUST dispatch the action and reflect the updated state
 
@@ -61,6 +68,9 @@ The change-status dialog SHALL let the user move an organisation between lifecyc
 `ChangeOrganisatieStatusDialog.vue` confirms the target status and dispatches the status change.
 
 #### Scenario: Change organisation status
+
+<!-- @e2e exclude covered by tests/vitest/changeOrganisatieStatus.spec.js::'activate, name only on @self' (vitest) — the golden case confirms a new status and asserts the patchObject dispatch, the success state and the dialog closing -->
+
 - WHEN the user confirms a new status
 - THEN the dialog MUST dispatch the status change and report the result
 

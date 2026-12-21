@@ -142,7 +142,7 @@ class EnvironmentFeedService {
 
 		$flows = [];
 		foreach (self::KINDS[$kind] as $key => $flow) {
-			$flows[$key] = ItsmExchangeService::fill(
+			$flows[$key] = (new PlaceholderTemplate())->fill(
 				value: $this->template(file: $flow['template']),
 				values: [
 					'REGISTER'   => self::REGISTER,

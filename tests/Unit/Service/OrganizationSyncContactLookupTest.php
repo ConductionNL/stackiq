@@ -115,7 +115,7 @@ final class OrganizationSyncContactLookupTest extends TestCase {
 			false
 		)->willReturn($contacts);
 
-		$result = $this->call($service, 'getContactPersonsForOrganisation', ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '9']);
+		$result = $this->call($service, 'getContactPersonsForOrganisation', ['parts' => ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '9']]);
 
 		$this->assertSame($contacts, $result);
 	}
@@ -129,7 +129,7 @@ final class OrganizationSyncContactLookupTest extends TestCase {
 		$service = $this->service();
 		$this->objects->expects($this->never())->method('searchObjects');
 
-		$this->assertSame([], $this->call($service, 'getContactPersonsForOrganisation', ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '']));
+		$this->assertSame([], $this->call($service, 'getContactPersonsForOrganisation', ['parts' => ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '']]));
 	}
 
 	/**
@@ -141,7 +141,7 @@ final class OrganizationSyncContactLookupTest extends TestCase {
 		$service = $this->service();
 		$this->objects->method('searchObjects')->willThrowException(new \RuntimeException('index offline'));
 
-		$this->assertSame([], $this->call($service, 'getContactPersonsForOrganisation', ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '9']));
+		$this->assertSame([], $this->call($service, 'getContactPersonsForOrganisation', ['parts' => ['organisationId' => 'org-1', 'register' => '4', 'contactSchema' => '9']]));
 
 		$errors = array_values(array_filter($this->logs, static fn (array $log): bool => $log[0] === 'error'));
 		$this->assertCount(1, $errors);

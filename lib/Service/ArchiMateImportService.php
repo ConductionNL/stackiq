@@ -394,7 +394,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$saveBreakdown = $this->lastSaveTiming;
 
 			$totalTime = microtime(true) - $startTime;
-			$itemsPerSecond = count($allObjects) / max($totalTime, 0.001);
+			$itemsPerSecond = (float) count($allObjects) / max($totalTime, 0.001);
 
 			// Use statistics directly from saveObjects result (stored in lastSaveResult).
 			// No need for custom calculation since ObjectService already provides accurate stats.
@@ -426,14 +426,14 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 					],
 					'save_operation_breakdown' => $saveBreakdown,
 					'memory_usage' => [
-						'start_memory_mb' => round($startMemory / 1024 / 1024, 2),
-						'current_memory_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
-						'peak_memory_mb' => round(memory_get_peak_usage(true) / 1024 / 1024, 2),
+						'start_memory_mb' => round((float) $startMemory / 1024.0 / 1024.0, 2),
+						'current_memory_mb' => round((float) memory_get_usage(true) / 1024.0 / 1024.0, 2),
+						'peak_memory_mb' => round((float) memory_get_peak_usage(true) / 1024.0 / 1024.0, 2),
 					],
 					'processing_rates' => [
-						'xml_parse_objects_per_second' => round(count($allObjects) / max($parseTime, 0.001), 1),
-						'transform_objects_per_second' => round(count($allObjects) / max($transformTime, 0.001), 1),
-						'save_objects_per_second' => round(count($allObjects) / max($saveTime, 0.001), 1),
+						'xml_parse_objects_per_second' => round((float) count($allObjects) / max($parseTime, 0.001), 1),
+						'transform_objects_per_second' => round((float) count($allObjects) / max($transformTime, 0.001), 1),
+						'save_objects_per_second' => round((float) count($allObjects) / max($saveTime, 0.001), 1),
 					],
 				],
 				'statistics' => $statistics,
@@ -627,16 +627,16 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 					'parse_time_seconds' => round($parseTime, 3),
 					'convert_time_seconds' => round($convertTime, 3),
 					'performance_breakdown' => [
-						'validation_percent' => round(($validationTime / $totalTime) * 100, 1),
-						'parse_percent' => round(($parseTime / $totalTime) * 100, 1),
-						'convert_percent' => round(($convertTime / $totalTime) * 100, 1),
+						'validation_percent' => round(($validationTime / $totalTime) * 100.0, 1),
+						'parse_percent' => round(($parseTime / $totalTime) * 100.0, 1),
+						'convert_percent' => round(($convertTime / $totalTime) * 100.0, 1),
 					],
 				],
 				'memory_usage' => [
-					'start_mb' => round($startMemory / 1024 / 1024, 1),
-					'end_mb' => round($endMemory / 1024 / 1024, 1),
-					'peak_mb' => round($peakMemory / 1024 / 1024, 2),
-					'total_used_mb' => round(($endMemory - $startMemory) / 1024 / 1024, 1),
+					'start_mb' => round((float) $startMemory / 1024.0 / 1024.0, 1),
+					'end_mb' => round((float) $endMemory / 1024.0 / 1024.0, 1),
+					'peak_mb' => round((float) $peakMemory / 1024.0 / 1024.0, 2),
+					'total_used_mb' => round((float) ($endMemory - $startMemory) / 1024.0 / 1024.0, 1),
 				],
 				'statistics' => $statistics,
 				'omschrijving' => [
@@ -1436,7 +1436,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			'gemma_processing_seconds' => round($gemmaProcessingTime, 3),
 			'batch_processing_seconds' => round($batchProcessingTime, 3),
 			'objects_saved' => $objectsSavedValue,
-			'save_rate_objects_per_second' => round(count($objects) / max($totalSaveTime, 0.001), 1),
+			'save_rate_objects_per_second' => round((float) count($objects) / max($totalSaveTime, 0.001), 1),
 		];
 
 		return $result;
@@ -2906,7 +2906,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$a = (int)($lineColor['a'] ?? 100);
 
 			if ($a < 100) {
-				$viewNode['borderColor'] = "rgba($r, $g, $b, " . round($a / 100, 2) . ')';
+				$viewNode['borderColor'] = "rgba($r, $g, $b, " . (string) round($a / 100, 2) . ')';
 			} else {
 				$viewNode['borderColor'] = "rgb($r, $g, $b)";
 			}
@@ -3246,7 +3246,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				'elements_count' => count($allLookups['elements']),
 				'relationships_count' => count($allLookups['relationships']),
 				'organizations_count' => count($allLookups['organizations']),
-				'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 1),
+				'memory_usage_mb' => round((float) memory_get_usage(true) / 1024.0 / 1024.0, 1),
 			]
 		);
 
@@ -3291,10 +3291,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$this->logger->info(
 				'Memory cleanup before database operations',
 				[
-					'memory_freed_mb' => round($memoryFreed / 1024 / 1024, 1),
+					'memory_freed_mb' => round((float) $memoryFreed / 1024.0 / 1024.0, 1),
 					'gc_cycles_collected' => $cycles,
-					'memory_before_mb' => round($memoryBeforeCleanup / 1024 / 1024, 1),
-					'memory_after_mb' => round($memoryAfterCleanup / 1024 / 1024, 1),
+					'memory_before_mb' => round((float) $memoryBeforeCleanup / 1024.0 / 1024.0, 1),
+					'memory_after_mb' => round((float) $memoryAfterCleanup / 1024.0 / 1024.0, 1),
 				]
 			);
 		}
@@ -4053,7 +4053,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				'total_elements' => count($elementsLookup),
 				'referenced_elements' => count($filteredLookup),
 				'memory_savings_percent' => round(
-					(1 - count($filteredLookup) / max(count($elementsLookup), 1)) * 100,
+					(1.0 - (float) count($filteredLookup) / (float) max(count($elementsLookup), 1)) * 100.0,
 					1
 				),
 			]

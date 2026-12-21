@@ -26,6 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AttestationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -70,7 +71,7 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Start a round and create its requests.
@@ -86,6 +87,7 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
+	#[Override]
 	public function start(array $request): array {
 		$round = [
 			'name'              => $request['name'],
@@ -242,8 +244,8 @@ class AttestationService implements AttestationServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -257,7 +259,7 @@ class AttestationService implements AttestationServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 
@@ -306,7 +308,7 @@ class AttestationService implements AttestationServiceInterface {
 		foreach ($entries as $entryId => $entry) {
 			$ids = [];
 			foreach ($fields as $field) {
-				$id = MaintenanceRecipientService::referenceId(value: ($entry[$field] ?? null));
+				$id = (new RelationReference())->idOf(value: ($entry[$field] ?? null));
 				if ($id !== null && in_array($id, $ids, true) === false) {
 					$ids[] = $id;
 				}

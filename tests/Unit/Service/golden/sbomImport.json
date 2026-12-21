@@ -620,5 +620,12 @@
                 }
             ]
         ]
+    },
+    "unsupported spdx version": {
+        "result": {
+            "escaped": "OCA\\Stackiq\\Exception\\UnsupportedSbomFormatException",
+            "message": "Unsupported SPDX document version: SPDX-3.0 (expected an SPDX-2.x document)"
+        },
+        "calls": []
     }
 }

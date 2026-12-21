@@ -22,18 +22,16 @@
 		:provider="provider"
 		:active="true"
 		:mountProps="mountProps" />
-	<component
-		:is="tabComponent"
-		v-else-if="tabComponent"
-		v-bind="tabProps" />
-	<CnIntegrationTab
-		v-else
-		:integrationId="integrationId"
-		v-bind="tabProps" />
+	<component :is="tabComponent" v-else-if="tabComponent" v-bind="tabProps" />
+	<CnIntegrationTab v-else :integrationId="integrationId" v-bind="tabProps" />
 </template>
 
 <script>
-import { CnIntegrationTab, CnLeafMountHost, useIntegrationRegistry } from '@conduction/nextcloud-vue'
+import {
+	CnIntegrationTab,
+	CnLeafMountHost,
+	useIntegrationRegistry,
+} from '@conduction/nextcloud-vue'
 
 export default {
 	name: 'IntegrationLeafTab',
@@ -97,7 +95,10 @@ export default {
 		 */
 		provider() {
 			const list = this.leaves.integrations.value || []
-			return list.find((entry) => entry && entry.id === this.integrationId) || null
+			return (
+				list.find((entry) => entry && entry.id === this.integrationId)
+				|| null
+			)
 		},
 
 		/**
@@ -129,7 +130,11 @@ export default {
 				objectId: this.objectId,
 				objectType: this.objectType,
 				register: this.register,
-				schema: typeof this.schema === 'string' ? this.schema : (this.schema?.slug || ''),
+				schema:
+					typeof this.schema === 'string'
+						? this.schema
+						: this.schema?.slug || '',
+
 				apiBase: this.apiBase,
 			}
 		},

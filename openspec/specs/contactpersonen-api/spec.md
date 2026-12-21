@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Provides a REST API for an organisation's contact persons, listing them with their linked Nextcloud user account details and exposing the current user's own profile. Lets administrators convert a contact into a Nextcloud user and manage that account's lifecycle — password reset, group membership, and enabling or disabling.
 
-@e2e exclude PHP contactpersonen (contact-persons) REST endpoints incl. linked-user management — HTTP contract; covered by Newman REST collections and PHPUnit controller tests. The contacts list UI is covered by the manifest contactpersonen-page test.
+<!-- @e2e exclude covered by tests/Unit/Controller/ContactpersonenControllerOrganisationScopeTest.php::testOwnOrganisationIsAllowedForNonAdmin, tests/Unit/Controller/ContactpersonenControllerGetMeTest.php::testDutchContactFieldsFillProfile, tests/Unit/Controller/ContactpersonenControllerConvertToUserTest.php::testASuccessfulConvertLinksSavesAndAnswersWithTheCatalogueGroups, tests/Unit/Controller/ContactpersonenControllerAccountPathsTest.php::testGroupUpdateAddsAndRemovesOnlyCatalogueGroups and tests/Unit/Service/ContactpersoonServiceUserAccountTest.php::testEnableAndDisableSwitchTheUser (phpunit) — the endpoints are an HTTP contract with no screen of their own; the tests assert the list, profile, convert, group update and enable/disable results, and go red when a group is not added or the account is not enabled -->
 
 ## Requirements
 ### Requirement: The system SHALL list an organisation's contact persons with their linked user details (REQ-001)

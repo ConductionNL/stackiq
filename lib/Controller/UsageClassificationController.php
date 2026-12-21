@@ -75,6 +75,9 @@ class UsageClassificationController extends Controller {
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-003-stackiq-shall-suggest-the-levels-from-gemmas-reference-components
+	 * @no-admin-idor-exempt UsageClassificationService::find() reads the usage, module and elements through
+	 *                        OpenRegister's ObjectService::find with the caller's RBAC; an unreadable usage
+	 *                        is a 404.
 	 */
 	#[NoAdminRequired]
 	public function suggestion(string $usageId): JSONResponse {

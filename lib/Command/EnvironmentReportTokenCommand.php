@@ -3,11 +3,15 @@
 /**
  * Stackiq: issue a report token for a self-hosted or instance environment.
  *
- * @category Command
- * @package  OCA\Stackiq\Command
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Command
+ * @package   OCA\Stackiq\Command
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -15,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Command;
 
 use OCA\Stackiq\Service\Environment\EnvironmentReportService;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -44,7 +49,10 @@ class EnvironmentReportTokenCommand extends Command {
 	 * Name, argument and help.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName(name: 'stackiq:environment:report-token')
 			->setDescription(description: 'Issue a new report token for a self-hosted or instance environment (shown once; replaces the earlier one).')
@@ -58,9 +66,12 @@ class EnvironmentReportTokenCommand extends Command {
 	 * @param OutputInterface $output The output.
 	 *
 	 * @return integer 0 when issued, 1 when no environment with this id takes reports.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$token = $this->reports->issueToken(environment: (string) $input->getArgument('environment'), rbac: false);
+		$token = $this->reports->issueTokenAsAdmin(environment: (string) $input->getArgument('environment'));
 		if ($token === null) {
 			$output->writeln('<error>No environment with this id takes reports.</error>');
 			return 1;

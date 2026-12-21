@@ -23,7 +23,12 @@
 <template>
 	<AlwaysVisibleSection
 		:name="t('stackiq', 'Organisation synchronisation')"
-		:description="t('stackiq', 'Organisations, contact persons and users from the national catalogue')"
+		:description="
+			t(
+				'stackiq',
+				'Organisations, contact persons and users from the national catalogue',
+			)
+		"
 		:loading="loading"
 		:showSaveButton="true"
 		:saveInFooter="true"
@@ -56,158 +61,70 @@
 			<OrganizationSyncFacts ref="facts" />
 			<details class="sync-advanced" data-testid="org-sync-advanced">
 				<summary>{{ t('stackiq', 'Sync details and tools') }}</summary>
-			<div class="sync-section">
-				<p>
-					Monitor the status of organization and contact person
-					synchronization
-				</p>
-
-				<!-- Time Window Configuration -->
-				<div class="time-window-configuration">
-					<h4>Incremental Sync Time Window</h4>
+				<div class="sync-section">
 					<p>
-						Configure how far back to look for updated organizations
-						during incremental synchronization
+						Monitor the status of organization and contact person
+						synchronization
 					</p>
 
-					<div class="time-window-row">
-						<div class="time-window-selector">
-							<NcSelect
-								v-model="selectedTimeWindow"
-								:options="timeWindowOptions"
-								inputLabel="Time Window"
-								:disabled="loading || loadingSyncStatus"
-								@update:modelValue="handleTimeWindowChange" />
-						</div>
+					<!-- Time Window Configuration -->
+					<div class="time-window-configuration">
+						<h4>Incremental Sync Time Window</h4>
+						<p>
+							Configure how far back to look for updated organizations
+							during incremental synchronization
+						</p>
 
-						<!-- Sync Actions in same row -->
-						<div class="sync-actions">
-							<NcButton
-								variant="secondary"
-								:disabled="loading || loadingSyncStatus"
-								@click="refreshConfiguration">
-								<template #icon>
-									<NcLoadingIcon v-if="loading" :size="20" />
-									<Refresh v-else :size="20" />
-								</template>
-								Refresh Configuration
-							</NcButton>
-
-							<NcButton
-								variant="secondary"
-								:disabled="loading || loadingSyncStatus"
-								@click="loadSyncStatus">
-								<template #icon>
-									<NcLoadingIcon
-										v-if="loadingSyncStatus"
-										:size="20" />
-									<Refresh v-else :size="20" />
-								</template>
-								Refresh Status
-							</NcButton>
-						</div>
-					</div>
-
-					<div class="time-window-description">
-						{{ getTimeWindowDescription() }}
-					</div>
-				</div>
-
-				<div class="sync-status">
-					<div v-if="syncStatus" class="status-info">
-						<div class="configuration-overview">
-							<div class="config-item">
-								<span class="config-label">Configuration:</span>
-								<span
-									v-if="syncStatus.configured"
-									class="status-configured"
-									>✓ Configured</span
-								>
-								<span v-else class="status-missing"
-									>⚠ Not configured</span
-								>
+						<div class="time-window-row">
+							<div class="time-window-selector">
+								<NcSelect
+									v-model="selectedTimeWindow"
+									:options="timeWindowOptions"
+									inputLabel="Time Window"
+									:disabled="loading || loadingSyncStatus"
+									@update:modelValue="handleTimeWindowChange" />
 							</div>
 
-							<div v-if="syncStatus.configured" class="config-details">
+							<!-- Sync Actions in same row -->
+							<div class="sync-actions">
+								<NcButton
+									variant="secondary"
+									:disabled="loading || loadingSyncStatus"
+									@click="refreshConfiguration">
+									<template #icon>
+										<NcLoadingIcon v-if="loading" :size="20" />
+										<Refresh v-else :size="20" />
+									</template>
+									Refresh Configuration
+								</NcButton>
+
+								<NcButton
+									variant="secondary"
+									:disabled="loading || loadingSyncStatus"
+									@click="loadSyncStatus">
+									<template #icon>
+										<NcLoadingIcon
+											v-if="loadingSyncStatus"
+											:size="20" />
+										<Refresh v-else :size="20" />
+									</template>
+									Refresh Status
+								</NcButton>
+							</div>
+						</div>
+
+						<div class="time-window-description">
+							{{ getTimeWindowDescription() }}
+						</div>
+					</div>
+
+					<div class="sync-status">
+						<div v-if="syncStatus" class="status-info">
+							<div class="configuration-overview">
 								<div class="config-item">
-									<span class="config-label">Sync Mode:</span>
-									<span class="config-value">{{
-										syncStatus.syncMode || 'Unknown'
-									}}</span>
-								</div>
-								<div class="config-item">
-									<span class="config-label">Time Window:</span>
-									<span class="config-value">{{
-										formatTimeWindow(syncStatus.timeWindow)
-									}}</span>
-								</div>
-								<div class="config-item">
-									<span class="config-label"
-										>Total Organizations:</span
-									>
-									<span class="config-value">{{
-										formatNumber(
-											syncStatus.totalOrganizationObjects,
-										) || 0
-									}}</span>
-								</div>
-								<div class="config-item">
-									<span class="config-label"
-										>Organizations to Process:</span
-									>
+									<span class="config-label">Configuration:</span>
 									<span
-										class="config-value"
-										:class="
-											getProcessingClass(
-												syncStatus.organizationsToProcess,
-											)
-										"
-										>{{
-											syncStatus.organizationsToProcess || 0
-										}}</span
-									>
-								</div>
-								<div class="config-item">
-									<span class="config-label"
-										>Contact Persons to Process:</span
-									>
-									<span
-										class="config-value"
-										:class="
-											getProcessingClass(
-												syncStatus.contactPersonsToProcess,
-											)
-										"
-										>{{
-											syncStatus.contactPersonsToProcess || 0
-										}}</span
-									>
-								</div>
-								<div
-									v-if="syncStatus.efficiencyImprovement"
-									class="config-item">
-									<span class="config-label"
-										>Efficiency Improvement:</span
-									>
-									<span
-										class="config-value efficiency-highlight"
-										>{{ syncStatus.efficiencyImprovement }}</span
-									>
-								</div>
-								<div class="config-item">
-									<span class="config-label"
-										>Organization Entities:</span
-									>
-									<span class="config-value">{{
-										formatNumber(
-											syncStatus.totalOrganizationEntities,
-										) || 0
-									}}</span>
-								</div>
-								<div class="config-item">
-									<span class="config-label">Contact Schema:</span>
-									<span
-										v-if="syncStatus.contactSchemaConfigured"
+										v-if="syncStatus.configured"
 										class="status-configured"
 										>✓ Configured</span
 									>
@@ -215,232 +132,185 @@
 										>⚠ Not configured</span
 									>
 								</div>
-								<div class="config-item">
-									<span class="config-label">Last Sync:</span>
-									<span class="config-value">{{
-										formatLastSyncTime(syncStatus.lastSyncTime)
-									}}</span>
-								</div>
-							</div>
-						</div>
-						<div v-if="syncStatus.message" class="status-message">
-							{{ syncStatus.message }}
-						</div>
-					</div>
-					<div v-else class="status-loading">
-						<NcLoadingIcon :size="20" />
-						Loading sync status...
-					</div>
-				</div>
 
-				<div v-if="syncResult" class="sync-result">
-					<NcNoteCard :type="syncResult.success ? 'success' : 'error'">
-						<template #icon>
-							<CheckCircle v-if="syncResult.success" :size="20" />
-							<Alert v-else :size="20" />
-						</template>
-						<div class="sync-result-content">
-							<strong>{{ syncResult.message }}</strong>
-							<div
-								v-if="syncResult.success && syncResult.results"
-								class="sync-statistics">
-								<h5>Synchronization Results:</h5>
-								<ul>
-									<li>
-										Organizations processed:
-										{{
-											syncResult.results.organizationsProcessed
-										}}
-									</li>
-									<li>
-										Entities created:
-										{{ syncResult.results.entitiesCreated }}
-									</li>
-									<li>
-										Entities updated:
-										{{ syncResult.results.entitiesUpdated }}
-									</li>
-									<li>
-										Contact persons processed:
-										{{
-											syncResult.results
-												.contactPersonsProcessed
-										}}
-									</li>
-									<li>
-										Users created:
-										{{ syncResult.results.usersCreated }}
-									</li>
-									<li>
-										Users updated:
-										{{ syncResult.results.usersUpdated }}
-									</li>
-									<li>
-										Duration: {{ syncResult.results.duration }}
-									</li>
-								</ul>
 								<div
-									v-if="
-										syncResult.results.errors
-										&& syncResult.results.errors.length > 0
-									"
-									class="sync-errors">
-									<h5>Errors encountered:</h5>
-									<ul>
-										<li
-											v-for="error in syncResult.results
-												.errors"
-											:key="error">
-											{{ error }}
-										</li>
-									</ul>
+									v-if="syncStatus.configured"
+									class="config-details">
+									<div class="config-item">
+										<span class="config-label">Sync Mode:</span>
+										<span class="config-value">{{
+											syncStatus.syncMode || 'Unknown'
+										}}</span>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Time Window:</span
+										>
+										<span class="config-value">{{
+											formatTimeWindow(syncStatus.timeWindow)
+										}}</span>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Total Organizations:</span
+										>
+										<span class="config-value">{{
+											formatNumber(
+												syncStatus.totalOrganizationObjects,
+											) || 0
+										}}</span>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Organizations to Process:</span
+										>
+										<span
+											class="config-value"
+											:class="
+												getProcessingClass(
+													syncStatus.organizationsToProcess,
+												)
+											"
+											>{{
+												syncStatus.organizationsToProcess
+												|| 0
+											}}</span
+										>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Contact Persons to Process:</span
+										>
+										<span
+											class="config-value"
+											:class="
+												getProcessingClass(
+													syncStatus.contactPersonsToProcess,
+												)
+											"
+											>{{
+												syncStatus.contactPersonsToProcess
+												|| 0
+											}}</span
+										>
+									</div>
+									<div
+										v-if="syncStatus.efficiencyImprovement"
+										class="config-item">
+										<span class="config-label"
+											>Efficiency Improvement:</span
+										>
+										<span
+											class="config-value efficiency-highlight"
+											>{{
+												syncStatus.efficiencyImprovement
+											}}</span
+										>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Organization Entities:</span
+										>
+										<span class="config-value">{{
+											formatNumber(
+												syncStatus.totalOrganizationEntities,
+											) || 0
+										}}</span>
+									</div>
+									<div class="config-item">
+										<span class="config-label"
+											>Contact Schema:</span
+										>
+										<span
+											v-if="syncStatus.contactSchemaConfigured"
+											class="status-configured"
+											>✓ Configured</span
+										>
+										<span v-else class="status-missing"
+											>⚠ Not configured</span
+										>
+									</div>
+									<div class="config-item">
+										<span class="config-label">Last Sync:</span>
+										<span class="config-value">{{
+											formatLastSyncTime(
+												syncStatus.lastSyncTime,
+											)
+										}}</span>
+									</div>
 								</div>
 							</div>
-						</div>
-					</NcNoteCard>
-				</div>
-
-				<!-- Organisation Sync to Voorzieningen Section -->
-				<div class="organisation-voorzieningen-sync">
-					<h4>Sync Organisations to Voorzieningen Register</h4>
-					<p>
-						Synchronize OpenRegister organisations to the voorzieningen
-						register as organisatie objects.
-					</p>
-
-					<div class="voorzieningen-sync-controls">
-						<div class="sync-options">
-							<div class="option-group">
-								<label>
-									<input
-										v-model="orgSyncOptions.dryRun"
-										type="checkbox"
-										:disabled="performingOrgSync" />
-									Dry Run (preview only)
-								</label>
-							</div>
-							<div class="option-group">
-								<label for="batch-size">Batch Size:</label>
-								<input
-									id="batch-size"
-									v-model.number="orgSyncOptions.batchSize"
-									type="number"
-									min="1"
-									max="1000"
-									:disabled="performingOrgSync" />
+							<div v-if="syncStatus.message" class="status-message">
+								{{ syncStatus.message }}
 							</div>
 						</div>
-
-						<div class="sync-actions">
-							<NcButton
-								variant="primary"
-								:disabled="loading || performingOrgSync"
-								@click="performOrganisationSync">
-								<template #icon>
-									<NcLoadingIcon
-										v-if="performingOrgSync"
-										:size="20" />
-									<Sync v-else :size="20" />
-								</template>
-								{{
-									orgSyncOptions.dryRun
-										? 'Preview Sync'
-										: 'Sync Organisations'
-								}}
-							</NcButton>
+						<div v-else class="status-loading">
+							<NcLoadingIcon :size="20" />
+							Loading sync status...
 						</div>
 					</div>
 
-					<div v-if="orgSyncResult" class="sync-result">
-						<NcNoteCard
-							:type="orgSyncResult.success ? 'success' : 'error'">
+					<div v-if="syncResult" class="sync-result">
+						<NcNoteCard :type="syncResult.success ? 'success' : 'error'">
 							<template #icon>
-								<CheckCircle
-									v-if="orgSyncResult.success"
-									:size="20" />
+								<CheckCircle v-if="syncResult.success" :size="20" />
 								<Alert v-else :size="20" />
 							</template>
 							<div class="sync-result-content">
-								<strong>{{ orgSyncResult.message }}</strong>
+								<strong>{{ syncResult.message }}</strong>
 								<div
-									v-if="orgSyncResult.results"
+									v-if="syncResult.success && syncResult.results"
 									class="sync-statistics">
-									<h5>Organisation Sync Results:</h5>
+									<h5>Synchronization Results:</h5>
 									<ul>
 										<li>
-											Total organisations:
+											Organizations processed:
 											{{
-												orgSyncResult.results
-													.total_organisations
+												syncResult.results
+													.organizationsProcessed
 											}}
 										</li>
 										<li>
-											Already existing:
+											Entities created:
+											{{ syncResult.results.entitiesCreated }}
+										</li>
+										<li>
+											Entities updated:
+											{{ syncResult.results.entitiesUpdated }}
+										</li>
+										<li>
+											Contact persons processed:
 											{{
-												orgSyncResult.results.existing_count
+												syncResult.results
+													.contactPersonsProcessed
 											}}
 										</li>
-										<li v-if="!orgSyncOptions.dryRun">
-											Created:
-											{{ orgSyncResult.results.created_count }}
+										<li>
+											Users created:
+											{{ syncResult.results.usersCreated }}
 										</li>
-										<li v-if="orgSyncOptions.dryRun">
-											Would create:
-											{{
-												orgSyncResult.results.to_create_count
-											}}
+										<li>
+											Users updated:
+											{{ syncResult.results.usersUpdated }}
 										</li>
-										<li
-											v-if="
-												orgSyncResult.results.failed_count
-												> 0
-											">
-											Failed:
-											{{ orgSyncResult.results.failed_count }}
-										</li>
-										<li
-											v-if="
-												orgSyncResult.results
-													.total_time_seconds
-											">
+										<li>
 											Duration:
-											{{
-												orgSyncResult.results
-													.total_time_seconds
-											}}s
-										</li>
-										<li
-											v-if="
-												orgSyncResult.results
-													.overall_objects_per_second
-											">
-											Performance:
-											{{
-												orgSyncResult.results
-													.overall_objects_per_second
-											}}
-											orgs/sec
+											{{ syncResult.results.duration }}
 										</li>
 									</ul>
 									<div
 										v-if="
-											orgSyncResult.results.performance
-											&& orgSyncResult.results.performance
-												.length > 0
+											syncResult.results.errors
+											&& syncResult.results.errors.length > 0
 										"
-										class="batch-performance">
-										<h5>Batch Performance:</h5>
+										class="sync-errors">
+										<h5>Errors encountered:</h5>
 										<ul>
 											<li
-												v-for="batch in orgSyncResult.results
-													.performance"
-												:key="batch.batch">
-												Batch {{ batch.batch }}:
-												{{ batch.objects }} objects in
-												{{ batch.time_seconds }}s ({{
-													batch.objects_per_second
-												}}
-												orgs/sec)
+												v-for="error in syncResult.results
+													.errors"
+												:key="error">
+												{{ error }}
 											</li>
 										</ul>
 									</div>
@@ -449,65 +319,222 @@
 						</NcNoteCard>
 					</div>
 
-					<div class="voorzieningen-sync-info">
+					<!-- Organisation Sync to Voorzieningen Section -->
+					<div class="organisation-voorzieningen-sync">
+						<h4>Sync Organisations to Voorzieningen Register</h4>
 						<p>
-							<strong>What this does:</strong> This sync ensures that
-							all organisations from OpenRegister exist as organisatie
-							objects in the voorzieningen register. This is needed for
-							cross-organisation workflows like leverancier-gemeente
-							gebruik suggestions.
+							Synchronize OpenRegister organisations to the
+							voorzieningen register as organisatie objects.
+						</p>
+
+						<div class="voorzieningen-sync-controls">
+							<div class="sync-options">
+								<div class="option-group">
+									<label>
+										<input
+											v-model="orgSyncOptions.dryRun"
+											type="checkbox"
+											:disabled="performingOrgSync" />
+										Dry Run (preview only)
+									</label>
+								</div>
+								<div class="option-group">
+									<label for="batch-size">Batch Size:</label>
+									<input
+										id="batch-size"
+										v-model.number="orgSyncOptions.batchSize"
+										type="number"
+										min="1"
+										max="1000"
+										:disabled="performingOrgSync" />
+								</div>
+							</div>
+
+							<div class="sync-actions">
+								<NcButton
+									variant="primary"
+									:disabled="loading || performingOrgSync"
+									@click="performOrganisationSync">
+									<template #icon>
+										<NcLoadingIcon
+											v-if="performingOrgSync"
+											:size="20" />
+										<Sync v-else :size="20" />
+									</template>
+									{{
+										orgSyncOptions.dryRun
+											? 'Preview Sync'
+											: 'Sync Organisations'
+									}}
+								</NcButton>
+							</div>
+						</div>
+
+						<div v-if="orgSyncResult" class="sync-result">
+							<NcNoteCard
+								:type="orgSyncResult.success ? 'success' : 'error'">
+								<template #icon>
+									<CheckCircle
+										v-if="orgSyncResult.success"
+										:size="20" />
+									<Alert v-else :size="20" />
+								</template>
+								<div class="sync-result-content">
+									<strong>{{ orgSyncResult.message }}</strong>
+									<div
+										v-if="orgSyncResult.results"
+										class="sync-statistics">
+										<h5>Organisation Sync Results:</h5>
+										<ul>
+											<li>
+												Total organisations:
+												{{
+													orgSyncResult.results
+														.total_organisations
+												}}
+											</li>
+											<li>
+												Already existing:
+												{{
+													orgSyncResult.results
+														.existing_count
+												}}
+											</li>
+											<li v-if="!orgSyncOptions.dryRun">
+												Created:
+												{{
+													orgSyncResult.results
+														.created_count
+												}}
+											</li>
+											<li v-if="orgSyncOptions.dryRun">
+												Would create:
+												{{
+													orgSyncResult.results
+														.to_create_count
+												}}
+											</li>
+											<li
+												v-if="
+													orgSyncResult.results
+														.failed_count > 0
+												">
+												Failed:
+												{{
+													orgSyncResult.results
+														.failed_count
+												}}
+											</li>
+											<li
+												v-if="
+													orgSyncResult.results
+														.total_time_seconds
+												">
+												Duration:
+												{{
+													orgSyncResult.results
+														.total_time_seconds
+												}}s
+											</li>
+											<li
+												v-if="
+													orgSyncResult.results
+														.overall_objects_per_second
+												">
+												Performance:
+												{{
+													orgSyncResult.results
+														.overall_objects_per_second
+												}}
+												orgs/sec
+											</li>
+										</ul>
+										<div
+											v-if="
+												orgSyncResult.results.performance
+												&& orgSyncResult.results.performance
+													.length > 0
+											"
+											class="batch-performance">
+											<h5>Batch Performance:</h5>
+											<ul>
+												<li
+													v-for="batch in orgSyncResult
+														.results.performance"
+													:key="batch.batch">
+													Batch {{ batch.batch }}:
+													{{ batch.objects }} objects in
+													{{ batch.time_seconds }}s ({{
+														batch.objects_per_second
+													}}
+													orgs/sec)
+												</li>
+											</ul>
+										</div>
+									</div>
+								</div>
+							</NcNoteCard>
+						</div>
+
+						<div class="voorzieningen-sync-info">
+							<p>
+								<strong>What this does:</strong> This sync ensures
+								that all organisations from OpenRegister exist as
+								organisatie objects in the voorzieningen register.
+								This is needed for cross-organisation workflows like
+								leverancier-gemeente gebruik suggestions.
+							</p>
+							<p>
+								<strong>Performance:</strong> Uses bulk operations
+								for optimal performance with large numbers of
+								organisations (1000+).
+							</p>
+							<p>
+								<strong>Safety:</strong> Only creates missing
+								organisations - existing ones are skipped. Use dry
+								run to preview changes.
+							</p>
+						</div>
+					</div>
+
+					<div class="sync-info">
+						<h4>About Synchronization</h4>
+						<p>The synchronization process ensures that:</p>
+						<ul>
+							<li>
+								<strong>Organization entities:</strong> Every
+								organization object has a corresponding organization
+								entity
+							</li>
+							<li>
+								<strong>User accounts:</strong> Contact persons have
+								Nextcloud user accounts
+							</li>
+							<li>
+								<strong>Relationships:</strong> Organization entities
+								maintain correct user lists
+							</li>
+							<li>
+								<strong>Status consistency:</strong> Organization
+								active status reflects the 'beoordeling' field
+							</li>
+						</ul>
+						<p>
+							<strong>Time-based filtering:</strong> Organizations
+							remain in the sync queue based on their last update time
+							in OpenRegister, not when they were last processed. An
+							organization will naturally "age out" of the time window
+							once it hasn't been updated for longer than the selected
+							time period.
 						</p>
 						<p>
-							<strong>Performance:</strong> Uses bulk operations for
-							optimal performance with large numbers of organisations
-							(1000+).
-						</p>
-						<p>
-							<strong>Safety:</strong> Only creates missing
-							organisations - existing ones are skipped. Use dry run to
-							preview changes.
+							<strong>Automatic synchronization:</strong> This process
+							runs every 5 minutes in the background using incremental
+							sync (10-minute window by default). Use manual sync for
+							immediate updates or troubleshooting.
 						</p>
 					</div>
 				</div>
-
-				<div class="sync-info">
-					<h4>About Synchronization</h4>
-					<p>The synchronization process ensures that:</p>
-					<ul>
-						<li>
-							<strong>Organization entities:</strong> Every
-							organization object has a corresponding organization
-							entity
-						</li>
-						<li>
-							<strong>User accounts:</strong> Contact persons have
-							Nextcloud user accounts
-						</li>
-						<li>
-							<strong>Relationships:</strong> Organization entities
-							maintain correct user lists
-						</li>
-						<li>
-							<strong>Status consistency:</strong> Organization active
-							status reflects the 'beoordeling' field
-						</li>
-					</ul>
-					<p>
-						<strong>Time-based filtering:</strong> Organizations remain
-						in the sync queue based on their last update time in
-						OpenRegister, not when they were last processed. An
-						organization will naturally "age out" of the time window once
-						it hasn't been updated for longer than the selected time
-						period.
-					</p>
-					<p>
-						<strong>Automatic synchronization:</strong> This process runs
-						every 5 minutes in the background using incremental sync
-						(10-minute window by default). Use manual sync for immediate
-						updates or troubleshooting.
-					</p>
-				</div>
-			</div>
 			</details>
 		</div>
 

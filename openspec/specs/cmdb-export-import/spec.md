@@ -202,6 +202,7 @@ The request SHALL carry either `municipalityUuid`, the uuid of an existing stack
 - **AND** the section SHALL ask the admin to pick the municipality from the list
 
 #### Scenario: The section sends a typed name to the server and lists only live municipalities
+<!-- @e2e exclude covered by tests/vitest/CmdbImport.spec.js::posts a typed name that two municipalities share as municipalityName and shows MUNICIPALITY_AMBIGUOUS (vitest) — the chooser lists only the live municipalities with distinct labels, and a typed name posts municipalityName with no municipalityUuid; the test goes red on any other field -->
 
 - **GIVEN** two live municipalities named `Gemeente Bergen`, a merged one and an inactive one
 - **WHEN** the admin opens the section and types `gemeente bergen`
@@ -372,6 +373,8 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 
 #### Scenario: Rows with the same manufacturer share one organisation
 
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorIsOneSupplier (phpunit) — the import is a service run over an export file with a faked object store; the test imports Fabfrikant in three spellings and asserts one Supplier and the same provider on all three modules, and goes red when names are not normalised -->
+
 - **GIVEN** three rows whose "Vendor" is `Fabfrikant`, `Fabfrikant ` and `FABFRIKANT`
 - **WHEN** they are imported
 - **THEN** exactly one organisation `Fabfrikant` of type `Supplier` SHALL exist
@@ -394,6 +397,8 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 - **AND** the module with APPID `1234` SHALL have `provider` = the existing organisation's uuid
 
 #### Scenario: A municipality that builds its own applications stays one organisation
+
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorNamedAsTheMunicipalityIsTheMunicipality (phpunit) — the import is a service run over an export file with a faked object store; the test asserts the modules point at the municipality and no organisation is created, and goes red when names are not normalised -->
 
 - **GIVEN** the municipality `Gemeente Voorbeeldstad` and rows whose "Vendor" is `Gemeente Voorbeeldstad`
 - **WHEN** they are imported
@@ -671,6 +676,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** the block SHALL hold no input field
 
 #### Scenario: An edited pack whose newer shipped version was not applied says so
+<!-- @e2e exclude covered by tests/vitest/cmdbImportMapping.spec.js::marks an edited pack and says a newer shipped version was not applied (vitest) — the edited usage pack says version 1.1.0 was not applied, and the unedited row shows no hint; the test goes red when the hint shows on every row -->
 
 - **GIVEN** the mapping endpoint answers an edited usage pack with `newerShipped` `true` and `shippedVersion` `1.1.0`
 - **WHEN** the mapping block renders

@@ -34,6 +34,7 @@ use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCP\Constants;
 use OCP\Contacts\IManager as IContactsManager;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -64,6 +65,27 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	public const CARDDAV_BACKEND_CLASS = 'OCA\DAV\CardDAV\CardDavBackend';
 
 	/**
+	 * Writes vCards and mints their UIDs.
+	 *
+	 * @var ContactVCardWriter
+	 */
+	private ContactVCardWriter $vcards;
+
+	/**
+	 * Picks and shapes the contacts the address-book search returns.
+	 *
+	 * @var ContactResultFilters
+	 */
+	private ContactResultFilters $filters;
+
+	/**
+	 * Reads the signed-in user's address books from the CardDAV backend.
+	 *
+	 * @var CardDavAddressBookReader
+	 */
+	private CardDavAddressBookReader $books;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IContactsManager $contactsManager The Nextcloud contacts manager.
@@ -79,6 +101,9 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		private readonly ?ContainerInterface $container = null,
 		private readonly ?IUserSession $userSession = null,
 	) {
+		$this->vcards = new ContactVCardWriter();
+		$this->filters = new ContactResultFilters();
+		$this->books = new CardDavAddressBookReader(container: $this->container, userSession: $this->userSession, logger: $this->logger);
 	}//end __construct()
 
 	/**
@@ -86,6 +111,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @return boolean True when Contacts is enabled.
 	 */
+	#[Override]
 	public function isAvailable(): bool {
 		return $this->contactsManager->isEnabled() === true;
 	}//end isAvailable()
@@ -160,6 +186,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function syncToContacts(string $objectType, array $record): ?string {
 		if ($this->isAvailable() === false) {
 			$this->logger->info('[StackiqContactSync] Contacts disabled, cannot resolve UID', ['objectType' => $objectType]);
@@ -294,13 +321,13 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return null;
 		}
 
-		$addressBookId = $this->namedAddressBookId(
+		$addressBookId = $this->filters->namedAddressBookId(
 			backend: $backend,
 			principal: 'principals/users/' . $uid,
 			uri: $sync->addressBookUri,
 			displayName: $sync->displayName
 		);
-		$contactUid    = ($sync->fixedUid ?? self::newUid());
+		$contactUid    = ($sync->fixedUid ?? $this->vcards->newUid());
 		$backend->createCard($addressBookId, $contactUid . '.vcf', self::serialiseVCard(uid: $contactUid, properties: $properties));
 		return $contactUid;
 	}//end createCardInNamedAddressBook()
@@ -336,32 +363,11 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		$vCard    = new RecordVCard();
 		$contacts = [];
 		foreach ($this->namedAddressBookResults(search: $search) as $result) {
-			$contacts[] = $this->contactSummary(vCard: $vCard, result: $result);
+			$contacts[] = $this->filters->contactSummary(vCard: $vCard, result: $result);
 		}
 
 		return $contacts;
 	}//end namedAddressBookContacts()
-
-	/**
-	 * One search result as a contact: uid, name, first and every e-mail address, address book key.
-	 *
-	 * @param RecordVCard          $vCard  The vCard value reader.
-	 * @param array<string, mixed> $result The search result.
-	 *
-	 * @return array<string, mixed> The contact.
-	 */
-	private function contactSummary(RecordVCard $vCard, array $result): array {
-		return [
-			'uid' => (string)$result['UID'],
-			'name' => $vCard->firstValue(value: ($result['FN'] ?? '')),
-			'email' => $vCard->firstValue(value: ($result['EMAIL'] ?? '')),
-			'emails' => array_map(
-				fn (mixed $email): string => $vCard->firstValue(value: [$email]),
-				array_values((array)($result['EMAIL'] ?? []))
-			),
-			'addressBookKey' => (string)($result['addressbook-key'] ?? ''),
-		];
-	}//end contactSummary()
 
 	/**
 	 * The contact in the named address book with the record's e-mail address, or null.
@@ -407,7 +413,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 * @return string|null The fixed UID, or null when there is no such card.
 	 */
 	private function namedAddressBookCardUid(string $addressBookUri, string $fixedUid): ?string {
-		$key = $this->existingNamedAddressBookKey(addressBookUri: $addressBookUri);
+		$key = $this->books->existingNamedAddressBookKey(addressBookUri: $addressBookUri);
 		$backend = null;
 		if ($key !== null) {
 			$backend = $this->container?->get(static::CARDDAV_BACKEND_CLASS);
@@ -436,90 +442,14 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return [];
 		}
 
-		$key = $this->existingNamedAddressBookKey(addressBookUri: $search->addressBookUri);
+		$key = $this->books->existingNamedAddressBookKey(addressBookUri: $search->addressBookUri);
 		if ($key === null) {
 			return [];
 		}
 
 		$results = $this->contactsManager->search($search->query, $search->properties, ['limit' => 50]);
-		return $this->resultsInAddressBook(results: $results, key: $key);
+		return $this->filters->resultsInAddressBook(results: $results, key: $key);
 	}//end namedAddressBookResults()
-
-	/**
-	 * The results with a UID that come from the address book with this key.
-	 *
-	 * @param iterable $results The contacts search results.
-	 * @param string   $key     The CardDAV address book id.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function resultsInAddressBook(iterable $results, string $key): array {
-		$found = [];
-		foreach ($results as $result) {
-			if (isset($result['UID']) === true && (string)($result['addressbook-key'] ?? '') === $key) {
-				$found[] = $result;
-			}
-		}
-
-		return $found;
-	}//end resultsInAddressBook()
-
-	/**
-	 * The key of the signed-in user's address book with this URI, without creating it.
-	 *
-	 * @param string $addressBookUri The address book's URI.
-	 *
-	 * @return string|null The CardDAV address book id as a string, or null when there is none.
-	 */
-	private function existingNamedAddressBookKey(string $addressBookUri): ?string {
-		$book = $this->readNamedAddressBook(addressBookUri: $addressBookUri);
-		if (is_array($book) === false || isset($book['id']) === false) {
-			return null;
-		}
-
-		return (string)$book['id'];
-	}//end existingNamedAddressBookKey()
-
-	/**
-	 * Read the signed-in user's address book with this URI from the CardDAV backend.
-	 *
-	 * @param string $addressBookUri The address book's URI.
-	 *
-	 * @return mixed What the backend returns, or null without a backend, a user or on failure.
-	 */
-	private function readNamedAddressBook(string $addressBookUri): mixed {
-		try {
-			$backend = $this->container?->get(static::CARDDAV_BACKEND_CLASS);
-			$uid = $this->userSession?->getUser()?->getUID();
-			if (is_object($backend) === false || $uid === null) {
-				return null;
-			}
-
-			return $backend->getAddressBooksByUri('principals/users/' . $uid, $addressBookUri);
-		} catch (Throwable $e) {
-			$this->logger->warning('[StackiqContactSync] The named address book could not be read', ['exception' => get_class($e)]);
-			return null;
-		}
-	}//end readNamedAddressBook()
-
-	/**
-	 * The id of a principal's address book with this URI, created when absent.
-	 *
-	 * @param object $backend The CardDAV backend.
-	 * @param string $principal The principal URI.
-	 * @param string $uri The address book URI.
-	 * @param string $displayName The display name for a new address book.
-	 *
-	 * @return int
-	 */
-	private function namedAddressBookId(object $backend, string $principal, string $uri, string $displayName): int {
-		$book = $backend->getAddressBooksByUri($principal, $uri);
-		if (is_array($book) === true && isset($book['id']) === true) {
-			return (int)$book['id'];
-		}
-
-		return (int)$backend->createAddressBook($principal, $uri, ['{DAV:}displayname' => $displayName]);
-	}//end namedAddressBookId()
 
 	/**
 	 * A vCard 3.0 for a new contact, from the property set RecordVCard::properties() builds.
@@ -535,100 +465,8 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
 	public static function serialiseVCard(string $uid, array $properties): string {
-		$lines = ['BEGIN:VCARD', 'VERSION:3.0', 'UID:' . self::escapeVCardText(text: $uid)];
-		foreach ($properties as $name => $value) {
-			$line = self::vCardLine(name: $name, value: $value);
-			if ($line !== null) {
-				$lines[] = $line;
-			}
-		}
-
-		$lines[] = 'END:VCARD';
-
-		return implode("\r\n", $lines) . "\r\n";
+		return (new ContactVCardWriter())->serialise(uid: $uid, properties: $properties);
 	}//end serialiseVCard()
-
-	/**
-	 * The folded content line of one vCard property, or null when it is not written.
-	 *
-	 * Non-scalar and empty values are left out, and so are UID and VERSION,
-	 * which serialiseVCard() writes itself.
-	 *
-	 * @param int|string $name The property name.
-	 * @param mixed $value The property value.
-	 *
-	 * @return string|null The content line, or null.
-	 */
-	private static function vCardLine(int|string $name, mixed $value): ?string {
-		if (self::isWrittenVCardProperty(name: $name, value: $value) === false) {
-			return null;
-		}
-
-		$text = self::escapeVCardText(text: (string)$value);
-		if ($name === 'N') {
-			$text = implode(';', array_map(static fn (string $part): string => self::escapeVCardText(text: $part), explode(';', (string)$value)));
-		}
-
-		return self::foldVCardLine(line: strtoupper((string)$name) . ':' . $text);
-	}//end vCardLine()
-
-	/**
-	 * Whether a vCard property is written: a non-empty scalar other than UID and VERSION.
-	 *
-	 * @param int|string $name The property name.
-	 * @param mixed $value The property value.
-	 *
-	 * @return bool True when the property gets a content line.
-	 */
-	private static function isWrittenVCardProperty(int|string $name, mixed $value): bool {
-		return is_scalar($value) === true
-			&& (string)$value !== ''
-			&& in_array($name, ['UID', 'VERSION'], true) === false;
-	}//end isWrittenVCardProperty()
-
-	/**
-	 * Escape a vCard text value: backslash, comma, semicolon and line breaks.
-	 *
-	 * @param string $text The value.
-	 *
-	 * @return string
-	 */
-	private static function escapeVCardText(string $text): string {
-		return str_replace(["\\", ',', ';', "\r\n", "\n", "\r"], ["\\\\", '\\,', '\\;', '\\n', '\\n', '\\n'], $text);
-	}//end escapeVCardText()
-
-	/**
-	 * Fold a vCard content line at 75 octets, never inside a UTF-8 character.
-	 *
-	 * @param string $line The unfolded line.
-	 *
-	 * @return string
-	 */
-	private static function foldVCardLine(string $line): string {
-		$folded = [];
-		while (strlen($line) > 75) {
-			$cut = mb_strcut($line, 0, 75, 'UTF-8');
-			$folded[] = $cut;
-			$line = ' ' . substr($line, strlen($cut));
-		}
-
-		$folded[] = $line;
-
-		return implode("\r\n", $folded);
-	}//end foldVCardLine()
-
-	/**
-	 * A random UUID v4 for a new contact.
-	 *
-	 * @return string
-	 */
-	private static function newUid(): string {
-		$bytes = random_bytes(16);
-		$bytes[6] = chr((ord($bytes[6]) & 0x0F) | 0x40);
-		$bytes[8] = chr((ord($bytes[8]) & 0x3F) | 0x80);
-
-		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
-	}//end newUid()
 
 	/**
 	 * Find a Nextcloud contact by its exact UID.
@@ -639,32 +477,15 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function findContactByUid(string $uid): ?array {
 		if ($uid === '' || $this->isAvailable() === false) {
 			return null;
 		}
 
 		$results = $this->contactsManager->search($uid, ['UID'], ['limit' => 5]);
-		return $this->firstWithUid(results: $results, uid: $uid);
+		return $this->filters->firstWithUid(results: $results, uid: $uid);
 	}//end findContactByUid()
-
-	/**
-	 * The first search result whose UID is exactly this one.
-	 *
-	 * @param iterable $results The contacts search results.
-	 * @param string $uid The contact UID.
-	 *
-	 * @return ?array<string, mixed> The contact, or null when none matches exactly.
-	 */
-	private function firstWithUid(iterable $results, string $uid): ?array {
-		foreach ($results as $result) {
-			if (($result['UID'] ?? '') === $uid) {
-				return $result;
-			}
-		}
-
-		return null;
-	}//end firstWithUid()
 
 	/**
 	 * Find a contact by its exact UID in the signed-in user's own and shared address books only.
@@ -685,12 +506,13 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/application-usage-pages/spec.md#requirement-req-uap-003-a-usage-names-a-business-owner-and-a-technical-owner
 	 */
+	#[Override]
 	public function findOwnContactByUid(string $uid): ?array {
 		if ($uid === '' || $this->isAvailable() === false) {
 			return null;
 		}
 
-		$keys = $this->userAddressBookKeys();
+		$keys = $this->books->userAddressBookKeys();
 		if ($keys === []) {
 			return null;
 		}
@@ -699,69 +521,8 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		// local system address book; strict_search turns the substring match off.
 		$options = ['limit' => 5, 'strict_search' => true, 'enumeration' => false, 'fullmatch' => false];
 		$results = $this->contactsManager->search($uid, ['UID'], $options);
-		return $this->firstWithUid(results: $this->inAddressBooks(results: $results, keys: $keys), uid: $uid);
+		return $this->filters->firstWithUid(results: $this->filters->inAddressBooks(results: $results, keys: $keys), uid: $uid);
 	}//end findOwnContactByUid()
-
-	/**
-	 * The search results that come from one of these address books, in order.
-	 *
-	 * @param iterable $results The contacts search results.
-	 * @param array<int, string> $keys The address book keys a result may come from.
-	 *
-	 * @return array<int, array<string, mixed>> The results from those address books.
-	 */
-	private function inAddressBooks(iterable $results, array $keys): array {
-		$inBooks = [];
-		foreach ($results as $result) {
-			$key = (string)($result['addressbook-key'] ?? '');
-			if (in_array($key, $keys, true) === true) {
-				$inBooks[] = $result;
-			}
-		}
-
-		return $inBooks;
-	}//end inAddressBooks()
-
-	/**
-	 * The keys of the signed-in user's own and shared address books.
-	 *
-	 * @return array<int, string> CardDAV address book ids as strings; empty without a backend or a user.
-	 */
-	private function userAddressBookKeys(): array {
-		$books = $this->readUserAddressBooks();
-		if (is_array($books) === false) {
-			return [];
-		}
-
-		$keys = [];
-		foreach ($books as $book) {
-			if (is_array($book) === true && isset($book['id']) === true) {
-				$keys[] = (string)$book['id'];
-			}
-		}
-
-		return $keys;
-	}//end userAddressBookKeys()
-
-	/**
-	 * Read the signed-in user's own and shared address books from the CardDAV backend.
-	 *
-	 * @return mixed What the backend returns, or null without a backend, a user or on failure.
-	 */
-	private function readUserAddressBooks(): mixed {
-		try {
-			$backend = $this->container?->get(static::CARDDAV_BACKEND_CLASS);
-			$uid = $this->userSession?->getUser()?->getUID();
-			if (is_object($backend) === false || $uid === null) {
-				return null;
-			}
-
-			return $backend->getAddressBooksForUser('principals/users/' . $uid);
-		} catch (Throwable $e) {
-			$this->logger->warning('[StackiqContactSync] The address books of the user could not be read', ['exception' => get_class($e)]);
-			return null;
-		}
-	}//end readUserAddressBooks()
 
 	/**
 	 * Find a Nextcloud contact matching a relationship record's identity, by
@@ -774,6 +535,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function findContactForRecord(string $objectType, array $record): ?array {
 		if ($this->isAvailable() === false) {
 			return null;
@@ -826,29 +588,8 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		}
 
 		$results = $this->contactsManager->search($cbsCode, ['ORG', 'X-KVK', 'NICKNAME'], ['limit' => 25]);
-		return $this->firstWithCbsCode(results: $results, cbsCode: $cbsCode);
+		return $this->filters->firstWithCbsCode(results: $results, cbsCode: $cbsCode);
 	}//end organisationContactByCode()
-
-	/**
-	 * The first search result whose KvK field or nickname equals the CBS code.
-	 *
-	 * @param iterable $results The contacts search results.
-	 * @param string $cbsCode The CBS code.
-	 *
-	 * @return ?array<string, mixed> The matched contact, or null.
-	 */
-	private function firstWithCbsCode(iterable $results, string $cbsCode): ?array {
-		$vCard = new RecordVCard();
-		foreach ($results as $result) {
-			if ($vCard->valueMatches(value: ($result['X-KVK'] ?? ''), needle: $cbsCode) === true
-				|| $vCard->valueMatches(value: ($result['NICKNAME'] ?? ''), needle: $cbsCode) === true
-			) {
-				return $result;
-			}
-		}
-
-		return null;
-	}//end firstWithCbsCode()
 
 	/**
 	 * Create a Nextcloud contact from a relationship record's legacy identity

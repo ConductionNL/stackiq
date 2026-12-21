@@ -26,17 +26,15 @@ namespace OCA\Stackiq\EventListener;
 
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
-use OCA\OpenRegister\Event\ObjectLockedEvent;
-use OCA\OpenRegister\Event\ObjectRevertedEvent;
-use OCA\OpenRegister\Event\ObjectUnlockedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
-use OCA\Stackiq\Service\OrganisationWithContacts;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -91,6 +89,13 @@ class StackiqEventListener implements IEventListener {
 	];
 
 	/**
+	 * The listener's log lines; built on first use.
+	 *
+	 * @var ObjectEventLog|null
+	 */
+	private ?ObjectEventLog $eventLog = null;
+
+	/**
 	 * Constructor for StackiqEventListener
 	 *
 	 * @param ContainerInterface $container DI container for lazy service resolution.
@@ -99,6 +104,15 @@ class StackiqEventListener implements IEventListener {
 		private readonly ContainerInterface $container,
 	) {
 	}//end __construct()
+
+	/**
+	 * The log lines the listener writes, built on first use.
+	 *
+	 * @return ObjectEventLog
+	 */
+	private function eventLog(): ObjectEventLog {
+		return $this->eventLog ??= new ObjectEventLog();
+	}//end eventLog()
 
 	/**
 	 * Handles events related to software catalog objects
@@ -112,6 +126,7 @@ class StackiqEventListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		try {
 			$logger = $this->container->get(LoggerInterface::class);
@@ -175,30 +190,8 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
+		$this->eventLog()->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
 	}//end dispatchEvent()
-
-	/**
-	 * Log a lock, unlock or revert event, which the listener ignores.
-	 *
-	 * @param Event           $event  The event.
-	 * @param LoggerInterface $logger The logger.
-	 *
-	 * @return void
-	 */
-	private function logIgnoredLifecycleEvent(Event $event, LoggerInterface $logger): void {
-		if ($event instanceof ObjectLockedEvent
-			|| $event instanceof ObjectUnlockedEvent
-			|| $event instanceof ObjectRevertedEvent
-		) {
-			$logger->debug(
-				'Stackiq: Ignoring object lifecycle event',
-				[
-					'eventType' => get_class($event),
-				]
-			);
-		}
-	}//end logIgnoredLifecycleEvent()
 
 	/**
 	 * Resolves the catalog schema-id lookup table for the supplied settings service.
@@ -358,26 +351,35 @@ class StackiqEventListener implements IEventListener {
 	 * part of task 6.3 — the inline ObjectService::find + log block previously
 	 * lived in the middle of the lifecycle handler.
 	 *
-	 * @param string $objectId The organisation uuid.
-	 * @param SettingsServiceInterface $settingsService Settings handle for the register/schema lookup.
-	 * @param LoggerInterface $logger The logger.
+	 * @param array $parts Keyed by objectId, settingsService, logger: The organisation uuid; Settings handle for the register/schema
+	 *                     lookup; The logger.
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity|null
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
 	 */
-	private function refetchOrganizationWithContactpersonen(
-		string $objectId,
-		SettingsServiceInterface $settingsService,
-		LoggerInterface $logger,
-	): ?\OCA\OpenRegister\Db\ObjectEntity {
+	private function refetchOrganizationWithContactpersonen(array $parts): ?\OCA\OpenRegister\Db\ObjectEntity {
 		try {
-			$orgWithContacts = (new OrganisationWithContacts(container: $this->container, settings: $settingsService))->find(objectId: $objectId);
+			$voorzieningenConfig = $parts['settingsService']->getVoorzieningenConfig();
+			$register = $voorzieningenConfig['register'] ?? '';
+			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
 
-			$logger->info(
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$orgWithContacts = $objectService->find(
+				id: $parts['objectId'],
+				options: new ObjectFindOptions(
+					register: $register,
+					schema: $organizationSchema,
+					extend: ['contactpersonen']
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+
+			$parts['logger']->info(
 				'Stackiq: Refetched organization with contactpersonen',
 				[
-					'objectId' => $objectId,
+					'objectId' => $parts['objectId'],
 					'contactpersonenCount' => count(
 						$orgWithContacts->getObject()['contactpersonen'] ?? []
 					),
@@ -386,10 +388,10 @@ class StackiqEventListener implements IEventListener {
 
 			return $orgWithContacts;
 		} catch (\Exception $e) {
-			$logger->error(
+			$parts['logger']->error(
 				'Stackiq: Failed to refetch organization with contactpersonen',
 				[
-					'objectId' => $objectId,
+					'objectId' => $parts['objectId'],
 					'exception' => $e->getMessage(),
 					'file' => $e->getFile(),
 					'line' => $e->getLine(),
@@ -456,54 +458,13 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services);
-		$this->logObjectCreation(ctx: $ctx);
+		$this->eventLog()->logObjectCreation(ctx: $ctx);
 
 		$ids = $this->resolveCatalogSchemaIds(settingsService: $ctx['settings']);
-		$this->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
+		$this->eventLog()->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
 
 		$this->onObjectCreated(ctx: $ctx, ids: $ids);
 	}//end handleObjectCreated()
-
-	/**
-	 * Log the creation being processed.
-	 *
-	 * @param array<string, mixed> $ctx The object context.
-	 *
-	 * @return void
-	 */
-	private function logObjectCreation(array $ctx): void {
-		$ctx['logger']->info(
-			'Stackiq: Processing object creation',
-			[
-				'objectId' => $ctx['objectId'],
-				'schemaId' => $ctx['schemaId'],
-				'schemaIdInt' => $ctx['schemaIdInt'],
-				'registerId' => $ctx['registerId'],
-				'objectData' => json_encode($ctx['object']->getObject()),
-			]
-		);
-	}//end logObjectCreation()
-
-	/**
-	 * Log the catalog schema ids looked up for a created object.
-	 *
-	 * @param array<string, mixed>     $ctx The object context.
-	 * @param array<string, int|null> $ids The catalog schema ids.
-	 *
-	 * @return void
-	 */
-	private function logCatalogSchemaLookup(array $ctx, array $ids): void {
-		$ctx['logger']->debug(
-			'Stackiq: Configuration lookup results',
-			[
-				'organisatieSchemaId' => $ids['organization'],
-				'contactpersoonSchemaId' => $ids['contactPerson'],
-				'contactgegevensSchemaId' => $ids['contactgegevens'],
-				'gebruikSchemaId' => $ids['usage'],
-				'objectSchemaId' => $ctx['schemaIdInt'],
-			]
-		);
-	}//end logCatalogSchemaLookup()
 
 	/**
 	 * Hand a created object to the handler of its catalog type.
@@ -519,7 +480,7 @@ class StackiqEventListener implements IEventListener {
 			'contactPerson' => $this->onContactPersonCreated(ctx: $ctx),
 			'contactgegevens' => $ctx['logger']->info('Stackiq: Processing contactgegevens creation (deprecated)', ['objectId' => $ctx['objectId']]),
 			'usage' => $this->onUsageCreated(ctx: $ctx),
-			default => $this->logUnhandledCreation(ctx: $ctx, ids: $ids),
+			default => $this->eventLog()->logUnhandledCreation(ctx: $ctx, ids: $ids),
 		};
 	}//end onObjectCreated()
 
@@ -540,26 +501,6 @@ class StackiqEventListener implements IEventListener {
 
 		return null;
 	}//end firstConfiguredKind()
-
-	/**
-	 * Log a creation of an object that is not a supported catalog type.
-	 *
-	 * @param array<string, mixed>     $ctx The object context.
-	 * @param array<string, int|null> $ids The catalog schema ids.
-	 *
-	 * @return void
-	 */
-	private function logUnhandledCreation(array $ctx, array $ids): void {
-		$ctx['logger']->debug(
-			'Stackiq: Object creation not handled - not a supported object type',
-			[
-				'objectId' => $ctx['objectId'],
-				'schemaId' => $ctx['schemaIdInt'],
-				'registerId' => $ctx['registerId'],
-				'supportedSchemas' => $ids,
-			]
-		);
-	}//end logUnhandledCreation()
 
 	/**
 	 * A created organisation is synced when it is active.
@@ -634,7 +575,7 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services) + ['oldObject' => $event->getOldObject()];
-		$this->logObjectUpdate(ctx: $ctx);
+		$this->eventLog()->logObjectUpdate(ctx: $ctx);
 
 		if ($this->isOrganisationUpdate(ctx: $ctx) === true) {
 			$this->onOrganisationUpdated(ctx: $ctx);
@@ -643,26 +584,6 @@ class StackiqEventListener implements IEventListener {
 
 		$this->onCatalogObjectUpdated(ctx: $ctx);
 	}//end handleObjectUpdated()
-
-	/**
-	 * Log the update being processed.
-	 *
-	 * @param array<string, mixed> $ctx The object context, with the old object.
-	 *
-	 * @return void
-	 */
-	private function logObjectUpdate(array $ctx): void {
-		$ctx['logger']->info(
-			'Stackiq: Processing object update',
-			[
-				'objectId' => $ctx['objectId'],
-				'schemaId' => $ctx['schemaId'],
-				'schemaIdInt' => $ctx['schemaIdInt'],
-				'registerId' => $ctx['registerId'],
-				'hasOldObject' => $ctx['oldObject'] !== null,
-			]
-		);
-	}//end logObjectUpdate()
 
 	/**
 	 * Hand an updated object that is not an organisation to the handler of its catalog type.
@@ -683,7 +604,7 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
+		$this->eventLog()->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
 	}//end onCatalogObjectUpdated()
 
 	/**
@@ -706,28 +627,6 @@ class StackiqEventListener implements IEventListener {
 
 		$this->runGebruikSync(object: $ctx['object'], phase: 'update', logger: $ctx['logger']);
 	}//end onUsageUpdated()
-
-	/**
-	 * Log an update of an object that is not a handled catalog type.
-	 *
-	 * @param array<string, mixed>     $ctx The object context, with the organisation schema id.
-	 * @param array<string, int|null> $ids The catalog schema ids looked up.
-	 *
-	 * @return void
-	 */
-	private function logUnhandledUpdate(array $ctx, array $ids): void {
-		$ctx['logger']->debug(
-			'Stackiq: Object update not handled - focusing only on organisatie, contactpersonen, and gebruik',
-			[
-				'objectId' => $ctx['objectId'],
-				'schemaId' => $ctx['schemaId'],
-				'schemaIdInt' => $ctx['schemaIdInt'],
-				'schemaIdType' => gettype($ctx['schemaId']),
-				'registerId' => $ctx['registerId'],
-				'handledSchemas' => ['organization' => $ctx['organisationSchemaId']] + $ids,
-			]
-		);
-	}//end logUnhandledUpdate()
 
 	/**
 	 * Whether an updated object is an organisation; logs the schema check.
@@ -805,9 +704,7 @@ class StackiqEventListener implements IEventListener {
 
 		$ctx['logger']->info('Stackiq: Processing active organization update', $facts);
 		$orgWithContacts = $this->refetchOrganizationWithContactpersonen(
-			objectId: $ctx['objectId'],
-			settingsService: $ctx['settings'],
-			logger: $ctx['logger']
+			parts: ['objectId' => $ctx['objectId'], 'settingsService' => $ctx['settings'], 'logger' => $ctx['logger']]
 		);
 		if ($orgWithContacts !== null) {
 			$this->runOrganizationSync(object: $orgWithContacts, phase: 'update', logger: $ctx['logger']);

@@ -22,6 +22,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
@@ -33,6 +35,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * Once organisations resolve to the shared organisation, an organisation's link lives on its profile.
@@ -43,6 +46,7 @@ use ReflectionMethod;
  * @package  OCA\Stackiq\Tests\Unit\BackgroundJob
  *
  * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
+ * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  * @uses \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
@@ -123,16 +127,19 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 
 		$job = new OrganizationContactSyncJob(
 			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
-			orgSyncService: $this->createMock(originalClassName: OrganizationSyncServiceInterface::class),
-			contactSync: $this->contacts,
-			settingsService: $settings,
-			cronjobSettings: $this->createMock(originalClassName: CronjobSettingsInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			profiles: $this->profiles
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $this->createMock(originalClassName: OrganizationSyncServiceInterface::class),
+				contactSync: $this->contacts,
+				settingsService: $settings,
+				cronjobSettings: $this->createMock(originalClassName: CronjobSettingsInterface::class),
+				appManager: $this->createMock(originalClassName: IAppManager::class),
+				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				links: new ContactsUidLink(profiles: $this->profiles)
+			)
 		);
 
-		(new ReflectionMethod(objectOrMethod: $job, method: 'refreshContactsUidLinks'))->invoke($job);
+		$sync = (new ReflectionProperty(class: $job, property: 'sync'))->getValue($job);
+		(new ReflectionMethod(objectOrMethod: $sync, method: 'refreshContactsUidLinks'))->invoke($sync);
 	}//end refresh()
 
 	/**

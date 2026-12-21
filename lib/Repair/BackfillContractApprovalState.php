@@ -42,6 +42,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -71,6 +72,7 @@ class BackfillContractApprovalState implements IRepairStep {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Backfill contract approvalState=none for existing contracts';
 	}//end getName()
@@ -84,6 +86,7 @@ class BackfillContractApprovalState implements IRepairStep {
 	 *
 	 * @spec openspec/specs/contract-decision-delegation/spec.md
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$output->startProgress(1);
 

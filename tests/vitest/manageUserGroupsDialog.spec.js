@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -23,8 +23,10 @@ vi.mock('../../src/store/modules/organisatie.js', () => ({
 const { default: ManageUserGroupsDialog } =
 	await import('../../src/dialogs/ManageUserGroupsDialog.vue')
 
-function t (app, text, vars = {}) {
-  return String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
 }
 
 /**
@@ -41,7 +43,10 @@ function context(props) {
 	}
 	Object.assign(ctx, comp.data.call(ctx))
 	for (const [name, def] of Object.entries(comp.computed)) {
-		Object.defineProperty(ctx, name, { get: () => def.call(ctx), configurable: true })
+		Object.defineProperty(ctx, name, {
+			get: () => def.call(ctx),
+			configurable: true,
+		})
 	}
 	return ctx
 }
@@ -122,7 +127,9 @@ describe('ManageUserGroupsDialog', () => {
 		await pending
 
 		expect(organisatie.updateUserGroups).toHaveBeenCalledWith('jdoe', ['x', 'y'])
-		expect(toast.showSuccess).toHaveBeenCalledWith('User groups updated successfully')
+		expect(toast.showSuccess).toHaveBeenCalledWith(
+			'User groups updated successfully',
+		)
 		expect(ctx.$emit).toHaveBeenCalledWith('saved', ['x', 'y'])
 		expect(ctx.$emit.mock.calls[0][1]).not.toBe(ctx.selectedGroups)
 		expect(ctx.groupsLoading).toBe(false)
@@ -134,7 +141,9 @@ describe('ManageUserGroupsDialog', () => {
 
 		await ctx.saveGroups()
 
-		expect(toast.showError).toHaveBeenCalledWith('Failed to update user groups: denied')
+		expect(toast.showError).toHaveBeenCalledWith(
+			'Failed to update user groups: denied',
+		)
 		expect(toast.showSuccess).not.toHaveBeenCalled()
 		expect(ctx.$emit).not.toHaveBeenCalled()
 		expect(ctx.groupsLoading).toBe(false)

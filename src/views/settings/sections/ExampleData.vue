@@ -7,16 +7,35 @@
 	     in place, and one button that loads it. -->
 	<NcSettingsSection
 		:name="t('stackiq', 'Example data')"
-		:description="t('stackiq', 'Puts a set of examples in place, so a new installation can be tried right away')"
+		:description="
+			t(
+				'stackiq',
+				'Puts a set of examples in place, so a new installation can be tried right away',
+			)
+		"
 		data-testid="stackiq-example-data">
 		<p v-if="loading" class="example-data__loading">
 			<NcLoadingIcon :size="20" />
 		</p>
-		<NcNoteCard v-else-if="dataset && contents" type="info" data-testid="example-data-contents">
+		<NcNoteCard
+			v-else-if="dataset && contents"
+			type="info"
+			data-testid="example-data-contents">
 			{{ contents }}
 		</NcNoteCard>
-		<NcNoteCard v-else-if="dataset" type="info" data-testid="example-data-contents">
-			{{ n('stackiq', 'Loads {count} example object for every schema this app supplies. Safe to run more than once.', 'Loads {count} example objects for every schema this app supplies. Safe to run more than once.', dataset.objectCount, { count: dataset.objectCount }) }}
+		<NcNoteCard
+			v-else-if="dataset"
+			type="info"
+			data-testid="example-data-contents">
+			{{
+				n(
+					'stackiq',
+					'Loads {count} example object for every schema this app supplies. Safe to run more than once.',
+					'Loads {count} example objects for every schema this app supplies. Safe to run more than once.',
+					dataset.objectCount,
+					{ count: dataset.objectCount },
+				)
+			}}
 		</NcNoteCard>
 		<p v-else class="example-data__none" data-testid="example-data-none">
 			{{ t('stackiq', 'This installation ships no example data.') }}
@@ -40,7 +59,12 @@
 <script>
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcNoteCard, NcSettingsSection } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSettingsSection,
+} from '@nextcloud/vue'
 import { defineComponent } from 'vue'
 import TrayArrowUp from 'vue-material-design-icons/TrayArrowUp.vue'
 import { apiRequest } from '../../../utils/adminApi.js'
@@ -91,17 +115,46 @@ export default defineComponent({
 		 */
 		contents() {
 			const perSchema = (this.dataset && this.dataset.objectsPerSchema) || {}
-			const [modules, organisations, connections, contracts] = NAMED_SCHEMAS.map((slug) => Number(perSchema[slug]) || 0)
+			const [modules, organisations, connections, contracts] =
+				NAMED_SCHEMAS.map((slug) => Number(perSchema[slug]) || 0)
 			if (!modules || !organisations || !connections || !contracts) {
 				return null
 			}
-			return t('stackiq', 'Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.', {
-				applications: n('stackiq', '{count} application', '{count} applications', modules, { count: modules }),
-				organisations: n('stackiq', '{count} organisation', '{count} organisations', organisations, { count: organisations }),
-				connections: n('stackiq', '{count} connection', '{count} connections', connections, { count: connections }),
-				contracts: n('stackiq', '{count} contract', '{count} contracts', contracts, { count: contracts }),
-				total: this.dataset.objectCount,
-			})
+			return t(
+				'stackiq',
+				'Loads {applications}, {organisations}, {connections} and {contracts}, among {total} example objects. Safe to run more than once.',
+				{
+					applications: n(
+						'stackiq',
+						'{count} application',
+						'{count} applications',
+						modules,
+						{ count: modules },
+					),
+					organisations: n(
+						'stackiq',
+						'{count} organisation',
+						'{count} organisations',
+						organisations,
+						{ count: organisations },
+					),
+					connections: n(
+						'stackiq',
+						'{count} connection',
+						'{count} connections',
+						connections,
+						{ count: connections },
+					),
+					contracts: n(
+						'stackiq',
+						'{count} contract',
+						'{count} contracts',
+						contracts,
+						{ count: contracts },
+					),
+					total: this.dataset.objectCount,
+				},
+			)
 		},
 	},
 
@@ -129,11 +182,21 @@ export default defineComponent({
 			this.loading = true
 			try {
 				const status = await apiRequest('setup/status')
-				const datasets = Array.isArray(status.datasets) ? status.datasets : []
-				this.dataset = datasets.find((dataset) => dataset.id !== NONE_DATASET && dataset.objectCount > 0) || null
+				const datasets = Array.isArray(status.datasets)
+					? status.datasets
+					: []
+				this.dataset =
+					datasets.find(
+						(dataset) =>
+							dataset.id !== NONE_DATASET && dataset.objectCount > 0,
+					) || null
 			} catch (error) {
 				this.dataset = null
-				showError(t('stackiq', 'Could not read the example data') + ': ' + error.message)
+				showError(
+					t('stackiq', 'Could not read the example data')
+						+ ': '
+						+ error.message,
+				)
 			} finally {
 				this.loading = false
 			}
@@ -160,7 +223,11 @@ export default defineComponent({
 				}
 				showSuccess(t('stackiq', 'Example data loaded'))
 			} catch (error) {
-				showError(t('stackiq', 'Could not load the example data') + ': ' + error.message)
+				showError(
+					t('stackiq', 'Could not load the example data')
+						+ ': '
+						+ error.message,
+				)
 			} finally {
 				this.installing = false
 			}

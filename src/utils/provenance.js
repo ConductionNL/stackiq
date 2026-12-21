@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,13 +26,19 @@ export const PEER_LISTING_PATH = '/index.php/apps/opencatalogi/api/publications'
  */
 export function provenanceOf(object) {
 	const source = object && typeof object === 'object' ? object._source : null
-	const instance = source && typeof source === 'object' && typeof source.instance === 'string' ? source.instance.trim() : ''
+	const instance =
+		source && typeof source === 'object' && typeof source.instance === 'string'
+			? source.instance.trim()
+			: ''
 	if (instance === '') {
 		return null
 	}
-	const name = typeof source.organisation === 'string' && source.organisation.trim() !== '' && source.organisation.trim() !== instance
-		? source.organisation.trim()
-		: hostOf(instance)
+	const name =
+		typeof source.organisation === 'string'
+		&& source.organisation.trim() !== ''
+		&& source.organisation.trim() !== instance
+			? source.organisation.trim()
+			: hostOf(instance)
 	return { name, url: originalUrl(instance, source.peerEntryId) }
 }
 
@@ -45,11 +51,17 @@ export function provenanceOf(object) {
  */
 function originalUrl(instance, peerEntryId) {
 	const id = typeof peerEntryId === 'number' ? String(peerEntryId) : peerEntryId
-	if (!/^https?:\/\//i.test(instance) || typeof id !== 'string' || id.trim() === '') {
+	if (
+		!/^https?:\/\//i.test(instance)
+		|| typeof id !== 'string'
+		|| id.trim() === ''
+	) {
 		return null
 	}
 	const base = instance.replace(/\/+$/, '')
-	const listing = base.endsWith(PEER_LISTING_PATH) ? base : base + PEER_LISTING_PATH
+	const listing = base.endsWith(PEER_LISTING_PATH)
+		? base
+		: base + PEER_LISTING_PATH
 	return listing + '/' + encodeURIComponent(id.trim())
 }
 

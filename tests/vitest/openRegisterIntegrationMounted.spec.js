@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * OpenRegisterIntegration as rendered: the not-installed warning, the tab
  * titles' change markers, the register selects on the General tab, the
@@ -21,22 +22,29 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 
-const { default: OpenRegisterIntegration } = await import('../../src/views/settings/sections/OpenRegisterIntegration.vue')
+const { default: OpenRegisterIntegration } =
+	await import('../../src/views/settings/sections/OpenRegisterIntegration.vue')
 
 const stubs = {
 	AlwaysVisibleSection: {
 		props: ['loading', 'canSave', 'saving'],
 		emits: ['save', 'refresh'],
-		template: '<section :data-loading="String(loading)"><button data-testid="save" :disabled="!canSave || saving" @click="$emit(\'save\')" /><button data-testid="refresh" @click="$emit(\'refresh\')" /><slot /></section>',
+		template:
+			'<section :data-loading="String(loading)"><button data-testid="save" :disabled="!canSave || saving" @click="$emit(\'save\')" /><button data-testid="refresh" @click="$emit(\'refresh\')" /><slot /></section>',
 	},
-	NcNoteCard: { props: ['type'], template: '<div :data-note="type"><slot /></div>' },
+	NcNoteCard: {
+		props: ['type'],
+		template: '<div :data-note="type"><slot /></div>',
+	},
 	NcSelect: {
 		props: ['modelValue', 'options', 'inputLabel', 'disabled'],
-		template: '<select :data-label="inputLabel" :data-options="options.length" :disabled="disabled"><option v-for="(o, i) in options" :key="i" /></select>',
+		template:
+			'<select :data-label="inputLabel" :data-options="options.length" :disabled="disabled"><option v-for="(o, i) in options" :key="i" /></select>',
 	},
 	StandardTabs: {
 		props: ['tabs', 'activeTab'],
-		template: '<div data-testid="tabs" :data-titles="tabs.map(t => t.title).join(\'|\')"><slot /></div>',
+		template:
+			'<div data-testid="tabs" :data-titles="tabs.map(t => t.title).join(\'|\')"><slot /></div>',
 	},
 }
 
@@ -54,7 +62,10 @@ function seed(extra = {}) {
 		isLoadingAmefSchemas: false,
 		versionInfo: { openRegisterEnabled: true },
 		configuration: {},
-		registerOptions: [{ value: 'r1', label: 'Register 1' }, { value: 'r2', label: 'Register 2' }],
+		registerOptions: [
+			{ value: 'r1', label: 'Register 1' },
+			{ value: 'r2', label: 'Register 2' },
+		],
 		voorzieningenSchemaOptions: [{ value: 's1', label: 'Schema 1' }],
 		amefSchemaOptions: [{ value: 'a1', label: 'Element' }],
 		voorzieningenSchemas: [],
@@ -74,7 +85,9 @@ async function mountSection(extra) {
 	return wrapper
 }
 
-const note = (wrapper, text) => wrapper.findAll('[data-note]').find((n) => n.text().includes(text))
+function note(wrapper, text) {
+	return wrapper.findAll('[data-note]').find((n) => n.text().includes(text))
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -84,7 +97,9 @@ beforeEach(() => {
 
 describe('OpenRegisterIntegration mounted', () => {
 	it('warns and hides the tabs when OpenRegister is not installed', async () => {
-		const wrapper = await mountSection({ versionInfo: { openRegisterEnabled: false } })
+		const wrapper = await mountSection({
+			versionInfo: { openRegisterEnabled: false },
+		})
 		expect(note(wrapper, 'OpenRegister is not installed')).toBeTruthy()
 		expect(wrapper.find('[data-testid="tabs"]').exists()).toBe(false)
 		expect(store.loadOpenRegisterEssentials).toHaveBeenCalledTimes(1)
@@ -92,33 +107,60 @@ describe('OpenRegisterIntegration mounted', () => {
 
 	it('renders the register selects and plain tab titles with no changes', async () => {
 		const wrapper = await mountSection()
-		expect(wrapper.find('[data-testid="tabs"]').attributes('data-titles')).toBe('General Configuration|Voorzieningen|AMEF')
-		expect(wrapper.find('[data-label="Select Voorzieningen Register"]').attributes('data-options')).toBe('2')
-		expect(wrapper.find('[data-label="Select AMEF Register"]').attributes('data-options')).toBe('2')
+		expect(wrapper.find('[data-testid="tabs"]').attributes('data-titles')).toBe(
+			'General Configuration|Voorzieningen|AMEF',
+		)
+		expect(
+			wrapper
+				.find('[data-label="Select Voorzieningen Register"]')
+				.attributes('data-options'),
+		).toBe('2')
+		expect(
+			wrapper
+				.find('[data-label="Select AMEF Register"]')
+				.attributes('data-options'),
+		).toBe('2')
 		expect(note(wrapper, 'Please select a Voorzieningen register')).toBeTruthy()
-		expect(note(wrapper, 'Please select an AMEF register') || note(wrapper, 'AMEF register')).toBeTruthy()
+		expect(
+			note(wrapper, 'Please select an AMEF register')
+				|| note(wrapper, 'AMEF register'),
+		).toBeTruthy()
 		expect(wrapper.find('[data-testid="save"]').attributes('disabled')).toBe('')
 	})
 
 	it('marks a tab title and renders one schema select per row when a register with schemas is chosen', async () => {
 		const configuration = Object.fromEntries(
-			OpenRegisterIntegration.computed.voorzieningenItems.call({}).map((item, i) => [item.key, { schema: i === 0 ? { value: 's1' } : {} }]),
+			OpenRegisterIntegration.computed.voorzieningenItems
+				.call({})
+				.map((item, i) => [
+					item.key,
+					{ schema: i === 0 ? { value: 's1' } : {} },
+				]),
 		)
 		const wrapper = await mountSection({
 			voorzieningenRegister: { value: 'r1' },
 			voorzieningenSchemas: [{ id: 's1' }],
 			configuration,
 		})
-		expect(wrapper.find('[data-testid="tabs"]').attributes('data-titles')).toBe('General Configuration|Voorzieningen *|AMEF')
+		expect(wrapper.find('[data-testid="tabs"]').attributes('data-titles')).toBe(
+			'General Configuration|Voorzieningen *|AMEF',
+		)
 		expect(wrapper.find('[data-label="Organisatie Schema"]').exists()).toBe(true)
 		expect(wrapper.findAll('.object-type-section')).toHaveLength(13)
 		expect(note(wrapper, 'no schemas')).toBeFalsy()
-		expect(wrapper.find('[data-testid="save"]').attributes('disabled')).toBeUndefined()
+		expect(
+			wrapper.find('[data-testid="save"]').attributes('disabled'),
+		).toBeUndefined()
 	})
 
 	it('shows the no-schemas warning when the chosen register is empty', async () => {
-		const wrapper = await mountSection({ amefRegister: { value: 'r2' }, amefSchemas: [] })
-		expect(note(wrapper, 'The selected AMEF register has no schemas')).toBeTruthy()
+		const wrapper = await mountSection({
+			amefRegister: { value: 'r2' },
+			amefSchemas: [],
+		})
+		expect(
+			note(wrapper, 'The selected AMEF register has no schemas'),
+		).toBeTruthy()
 		expect(wrapper.findAll('[data-label="Element Schema"]')).toHaveLength(0)
 	})
 
@@ -127,17 +169,27 @@ describe('OpenRegisterIntegration mounted', () => {
 		await wrapper.find('[data-testid="refresh"]').trigger('click')
 		await flushPromises()
 		expect(store.loadOpenRegisterEssentials).toHaveBeenCalledTimes(2)
-		expect(dialogs.showSuccess).toHaveBeenLastCalledWith('OpenRegister configuration refreshed successfully')
+		expect(dialogs.showSuccess).toHaveBeenLastCalledWith(
+			'OpenRegister configuration refreshed successfully',
+		)
 
 		store.saveConfiguration.mockRejectedValueOnce(new Error('boom'))
 		await wrapper.vm.saveConfiguration()
-		expect(dialogs.showError).toHaveBeenLastCalledWith('Failed to save OpenRegister configuration: boom')
+		expect(dialogs.showError).toHaveBeenLastCalledWith(
+			'Failed to save OpenRegister configuration: boom',
+		)
 		expect(wrapper.vm.saving).toBe(false)
 	})
 
 	it('reports a failed essentials load on mount', async () => {
-		const wrapper = await mountSection({ loadOpenRegisterEssentials: vi.fn(async () => { throw new Error('down') }) })
-		expect(dialogs.showError).toHaveBeenCalledWith('Failed to load OpenRegister configuration: down')
+		const wrapper = await mountSection({
+			loadOpenRegisterEssentials: vi.fn(async () => {
+				throw new Error('down')
+			}),
+		})
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Failed to load OpenRegister configuration: down',
+		)
 		expect(wrapper.exists()).toBe(true)
 	})
 })

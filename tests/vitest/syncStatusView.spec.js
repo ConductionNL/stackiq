@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -23,7 +23,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			props: ['items', 'showPercentage'],
 			render() {
 				const item = this.items[0]
-				return h('div', { class: 'bar', 'data-percentage': item.percentage }, item.label)
+				return h(
+					'div',
+					{ class: 'bar', 'data-percentage': item.percentage },
+					item.label,
+				)
 			},
 		},
 		CnWidgetWrapper: {
@@ -35,7 +39,8 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	}
 })
 
-const { default: SyncStatusView, POLL_INTERVAL_MS } = await import('../../src/views/sync/SyncStatusView.vue')
+const { default: SyncStatusView, POLL_INTERVAL_MS } =
+	await import('../../src/views/sync/SyncStatusView.vue')
 
 const URL = '/index.php/apps/stackiq/api/sync/status'
 
@@ -71,7 +76,9 @@ afterEach(() => {
 
 describe('SyncStatusView', () => {
 	it('shows the interval, On and the last run with its time, trigger and counts', async () => {
-		http.get.mockResolvedValue({ data: { interval: 300, enabled: true, lastRun, current: null } })
+		http.get.mockResolvedValue({
+			data: { interval: 300, enabled: true, lastRun, current: null },
+		})
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
@@ -93,32 +100,66 @@ describe('SyncStatusView', () => {
 	})
 
 	it('says Off and that the sync never ran', async () => {
-		http.get.mockResolvedValue({ data: { interval: 3600, enabled: false, lastRun: null, current: null } })
+		http.get.mockResolvedValue({
+			data: { interval: 3600, enabled: false, lastRun: null, current: null },
+		})
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
 		expect(fact(wrapper, 'interval')).toBe('Every hour')
 		expect(fact(wrapper, 'enabled')).toBe('Off')
-		expect(wrapper.find('[data-section="no-last-run"]').text()).toBe('The sync has not run yet.')
+		expect(wrapper.find('[data-section="no-last-run"]').text()).toBe(
+			'The sync has not run yet.',
+		)
 	})
 
 	it('names a run started by hand and a run that only kept its time', async () => {
-		http.get.mockResolvedValue({ data: { interval: 300, enabled: true, lastRun: { finishedAt: '2026-11-13 09:00:00', trigger: 'manual', errorCount: 3 }, current: null } })
+		http.get.mockResolvedValue({
+			data: {
+				interval: 300,
+				enabled: true,
+				lastRun: {
+					finishedAt: '2026-11-13 09:00:00',
+					trigger: 'manual',
+					errorCount: 3,
+				},
+				current: null,
+			},
+		})
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
 		expect(fact(wrapper, 'trigger')).toBe('Started by hand')
 		expect(fact(wrapper, 'errorCount')).toBe('3')
-		expect(wrapper.find('[data-fact="errorCount"]').classes()).toContain('sync-status__errors')
-		expect(wrapper.find('[data-fact="organizationsProcessed"]').exists()).toBe(false)
+		expect(wrapper.find('[data-fact="errorCount"]').classes()).toContain(
+			'sync-status__errors',
+		)
+		expect(wrapper.find('[data-fact="organizationsProcessed"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('polls every three seconds while a run is going and stops when it ends', async () => {
-		const running = (percentage, phase) => ({ data: { interval: 300, enabled: true, lastRun: null, current: { status: 'running', phase, percentage, processed_items: 4, total_items: 10 } } })
+		const running = (percentage, phase) => ({
+			data: {
+				interval: 300,
+				enabled: true,
+				lastRun: null,
+				current: {
+					status: 'running',
+					phase,
+					percentage,
+					processed_items: 4,
+					total_items: 10,
+				},
+			},
+		})
 		http.get
 			.mockResolvedValueOnce(running(20, 'processing_organizations'))
 			.mockResolvedValueOnce(running(60.4, 'processing_contacts'))
-			.mockResolvedValueOnce({ data: { interval: 300, enabled: true, lastRun, current: null } })
+			.mockResolvedValueOnce({
+				data: { interval: 300, enabled: true, lastRun, current: null },
+			})
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
@@ -148,7 +189,18 @@ describe('SyncStatusView', () => {
 	})
 
 	it('stops polling when the page is left', async () => {
-		http.get.mockResolvedValue({ data: { interval: 300, enabled: true, lastRun: null, current: { status: 'running', phase: 'processing_users', percentage: 90 } } })
+		http.get.mockResolvedValue({
+			data: {
+				interval: 300,
+				enabled: true,
+				lastRun: null,
+				current: {
+					status: 'running',
+					phase: 'processing_users',
+					percentage: 90,
+				},
+			},
+		})
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 		expect(wrapper.find('.bar').text()).toBe('Processing users')
@@ -164,7 +216,9 @@ describe('SyncStatusView', () => {
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('Only Nextcloud admins and functional administrators can see the synchronisation.')
+		expect(wrapper.text()).toContain(
+			'Only Nextcloud admins and functional administrators can see the synchronisation.',
+		)
 		expect(wrapper.find('[data-fact="interval"]').exists()).toBe(false)
 	})
 
@@ -173,6 +227,8 @@ describe('SyncStatusView', () => {
 		const wrapper = mount(SyncStatusView)
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('The synchronisation status could not be loaded.')
+		expect(wrapper.text()).toContain(
+			'The synchronisation status could not be loaded.',
+		)
 	})
 })

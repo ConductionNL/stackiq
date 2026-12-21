@@ -38,15 +38,11 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTime;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
-use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\SbomImportServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -73,6 +69,13 @@ class SbomImportService implements SbomImportServiceInterface {
 	private const PROGRESS_THRESHOLD = 50;
 
 	/**
+	 * The OpenRegister reads and writes of the import.
+	 *
+	 * @var SbomObjectStore
+	 */
+	private readonly SbomObjectStore $store;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container (lazy OR lookup).
@@ -88,6 +91,7 @@ class SbomImportService implements SbomImportServiceInterface {
 		private readonly ProgressTracker $progressTracker,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->store = new SbomObjectStore();
 	}//end __construct()
 
 	/**
@@ -109,6 +113,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-imported-components-persist-as-openregister-objects-scoped-to-a-moduleversie
 	 */
+	#[Override]
 	public function importForModuleVersie(
 		string $moduleVersieUuid,
 		string $rawJson,
@@ -134,12 +139,12 @@ class SbomImportService implements SbomImportServiceInterface {
 		];
 		$import['operationId'] = $this->startProgress(import: $import);
 
-		$previousUuids = $this->replacePreviousComponentSet(
-			objectService: $objectService,
-			registerId: $coordinates['registerId'],
-			componentSchemaId: $coordinates['sbomComponentSchemaId'],
-			moduleVersieUuid: $moduleVersieUuid
-		);
+		$previousUuids = $this->replacePreviousComponentSet(parts: [
+			'objectService'     => $objectService,
+			'registerId'        => $coordinates['registerId'],
+			'componentSchemaId' => $coordinates['sbomComponentSchemaId'],
+			'moduleVersieUuid'  => $moduleVersieUuid,
+		]);
 
 		$createdCount = $this->createComponentSet(
 			objectService: $objectService,
@@ -147,7 +152,7 @@ class SbomImportService implements SbomImportServiceInterface {
 			import: $import
 		);
 
-		$this->recordProvenance(
+		$this->store->recordProvenance(
 			objectService: $objectService,
 			target: ['register' => $coordinates['registerId'], 'schema' => $coordinates['moduleVersieSchemaId']],
 			moduleVersion: $moduleVersion,
@@ -168,10 +173,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	private function findModuleVersion(array $coordinates, string $moduleVersieUuid): ?object {
 		return $coordinates['objectService']->find(
 			id: $moduleVersieUuid,
-			options: new ObjectFindOptions(
-				register: $coordinates['registerId'],
-				schema: $coordinates['moduleVersieSchemaId']
-			),
+			options: new ObjectFindOptions(register: $coordinates['registerId'], schema: $coordinates['moduleVersieSchemaId']),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -272,6 +274,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-uploaded-sbom-files-are-bounded-in-size-and-json-only
 	 */
+	#[Override]
 	public function resolveParentModuleUuid(string $moduleVersieUuid): ?string {
 		$moduleVersion = $this->findModuleVersion(coordinates: $this->resolveCoordinates(), moduleVersieUuid: $moduleVersieUuid);
 
@@ -289,6 +292,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-uploaded-sbom-files-are-bounded-in-size-and-json-only
 	 */
+	#[Override]
 	public function userCanReadModule(string $moduleUuid): bool {
 		$objectService = $this->getObjectService();
 		$registerId = $this->settingsService->getVoorzieningenConfig()['register'] ?? null;
@@ -318,6 +322,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-moduleversie-records-sbom-import-provenance
 	 */
+	#[Override]
 	public function getStatus(string $moduleVersieUuid, ?string $operationId = null): array {
 		$moduleVersion = $this->findModuleVersion(coordinates: $this->resolveCoordinates(), moduleVersieUuid: $moduleVersieUuid);
 		$data          = $moduleVersion?->getObject() ?? [];
@@ -340,28 +345,21 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * in bounded batches. OR's search already excludes `_deleted` rows by
 	 * default, so a prior replace's trashed rows are never re-queried.
 	 *
-	 * @param ObjectServiceInterface $objectService The OR object service.
-	 * @param int $registerId The voorzieningen register id.
-	 * @param int $componentSchemaId The sbomComponent schema id.
-	 * @param string $moduleVersieUuid The target moduleVersie uuid.
+	 * @param array $parts Keyed by objectService, registerId, componentSchemaId, moduleVersieUuid: The OR object service; The
+	 *                     voorzieningen register id; The sbomComponent schema id; The target moduleVersie uuid.
 	 *
 	 * @return array<int,string> The uuids that were soft-deleted.
 	 *
 	 * @spec openspec/specs/sbom-import/spec.md#requirement-re-import-replaces-the-previous-component-set-and-is-soft-delete-aware
 	 */
-	private function replacePreviousComponentSet(
-		ObjectServiceInterface $objectService,
-		int $registerId,
-		int $componentSchemaId,
-		string $moduleVersieUuid,
-	): array {
-		$previous = $objectService->searchObjects(
+	private function replacePreviousComponentSet(array $parts): array {
+		$previous = $parts['objectService']->searchObjects(
 			[
 				'@self' => [
-					'schema' => $componentSchemaId,
-					'register' => $registerId,
+					'schema' => $parts['componentSchemaId'],
+					'register' => $parts['registerId'],
 				],
-				'moduleVersion' => $moduleVersieUuid,
+				'moduleVersion' => $parts['moduleVersieUuid'],
 				'_limit' => 1000,
 			],
 			_rbac: false,
@@ -378,7 +376,7 @@ class SbomImportService implements SbomImportServiceInterface {
 		}
 
 		foreach (array_chunk($previousUuids, self::BATCH_SIZE) as $batch) {
-			$objectService->deleteObjects($batch, _rbac: false, _multitenancy: false);
+			$parts['objectService']->deleteObjects($batch, _rbac: false, _multitenancy: false);
 		}
 
 		return $previousUuids;
@@ -414,12 +412,7 @@ class SbomImportService implements SbomImportServiceInterface {
 				);
 			}
 
-			$objectService->saveObjects(
-				objects: $payload,
-				options: new BulkSaveOptions(defaults: new BulkBatchDefaults(register: $target['register'], schema: $target['schema'])),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->store->saveBatch(objectService: $objectService, objects: $payload, target: $target);
 
 			$created += count($batch);
 
@@ -431,45 +424,6 @@ class SbomImportService implements SbomImportServiceInterface {
 
 		return $created;
 	}//end createComponentSet()
-
-	/**
-	 * Record import provenance on the `moduleVersie` — PUT-semantic OR save,
-	 * so the FULL current object data is carried forward and only the three
-	 * provenance fields are changed (an omitted field would otherwise be
-	 * nulled by `saveObject()`).
-	 *
-	 * @param ObjectServiceInterface $objectService The OR object service.
-	 * @param array                  $target        `register` (the voorzieningen register id) and `schema`
-	 *                                              (the moduleVersie schema id).
-	 * @param object                 $moduleVersion The current moduleVersie entity.
-	 * @param array                  $file          `format` (the import format) and `fileName` (the uploaded
-	 *                                              file's original name).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/sbom-import/spec.md#requirement-moduleversie-records-sbom-import-provenance
-	 */
-	private function recordProvenance(
-		ObjectServiceInterface $objectService,
-		array $target,
-		object $moduleVersion,
-		array $file,
-	): void {
-		$data = $moduleVersion->getObject();
-		$data['sbomLastImportedAt'] = (new DateTime())->format(DateTime::ATOM);
-		$data['sbomFormat'] = $file['format'];
-		$data['sbomFileName'] = $file['fileName'];
-
-		$objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-				uuid: $moduleVersion->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end recordProvenance()
 
 	/**
 	 * Map a normalized component DTO to the `sbomComponent` OR object data
@@ -629,16 +583,6 @@ class SbomImportService implements SbomImportServiceInterface {
 	 * @return ObjectServiceInterface|null The object service, or null if not available.
 	 */
 	private function getObjectService(): ?ObjectServiceInterface {
-		try {
-			// Ask for the CONTRACT (ADR-084); the app's composition root aliases
-			// it onto OpenRegister's concrete service.
-			return $this->container->get(ObjectServiceInterface::class);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SbomImportService: Failed to get ObjectService',
-				['exception' => $e->getMessage()]
-			);
-			return null;
-		}
+		return $this->store->objectServiceFrom(container: $this->container, logger: $this->logger);
 	}//end getObjectService()
 }//end class

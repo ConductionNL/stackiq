@@ -19,7 +19,13 @@ import type { VoorzieningenConfig } from '../workflows/_fixtures.ts'
 
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { createObject, deleteObject, newApiContext, resolveConfig, RUN_ID } from '../workflows/_fixtures.ts'
+import {
+	createObject,
+	deleteObject,
+	newApiContext,
+	resolveConfig,
+	RUN_ID,
+} from '../workflows/_fixtures.ts'
 
 const OCS = '/ocs/v2.php/cloud'
 const CONFIG = '/index.php/apps/stackiq/api/user-groups/config'
@@ -46,9 +52,13 @@ test.beforeAll(async () => {
 	if (current.ok()) {
 		savedConfig = await current.json()
 	}
-	const madeGroup = await apiCtx.post(`${OCS}/groups?format=json`, { data: { groupid: group } })
+	const madeGroup = await apiCtx.post(`${OCS}/groups?format=json`, {
+		data: { groupid: group },
+	})
 	expect(madeGroup.ok(), await madeGroup.text()).toBe(true)
-	const madeUser = await apiCtx.post(`${OCS}/users?format=json`, { data: { userid: member, password, groups: [group] } })
+	const madeUser = await apiCtx.post(`${OCS}/users?format=json`, {
+		data: { userid: member, password, groups: [group] },
+	})
 	expect(madeUser.ok(), await madeUser.text()).toBe(true)
 	// The sync leaves accounts without a contact person alone (they are no
 	// catalogue users), so the member gets one, in a Supplier organisation:
@@ -62,7 +72,13 @@ test.beforeAll(async () => {
 		contactsUid: `${RUN_ID}-inkoop-org`,
 	})
 	seeded.push(['organization', organisation])
-	seeded.push(['contactPerson', await createObject(apiCtx, cfg.register, 'contactPerson', { username: member, organization: organisation })])
+	seeded.push([
+		'contactPerson',
+		await createObject(apiCtx, cfg.register, 'contactPerson', {
+			username: member,
+			organization: organisation,
+		}),
+	])
 	expect(await memberGroups()).not.toContain('gebruik-beheerder')
 })
 
@@ -70,7 +86,10 @@ test.afterAll(async () => {
 	if (!apiCtx) return
 	// Only the role mapping is written back: the endpoint leaves keys it is not sent alone.
 	// GET answers { success, config: { roleMapping, ... } }.
-	const saved = savedConfig as { config?: { roleMapping?: unknown }, roleMapping?: unknown } | null
+	const saved = savedConfig as {
+		config?: { roleMapping?: unknown }
+		roleMapping?: unknown
+	} | null
 	const roleMapping = saved?.config?.roleMapping ?? saved?.roleMapping
 	if (roleMapping !== undefined) {
 		await apiCtx.post(CONFIG, { data: { roleMapping } }).catch(() => undefined)
@@ -84,8 +103,12 @@ test.afterAll(async () => {
 })
 
 // @e2e role-mapping-and-access-review::an-admin-makes-the-inkoop-group-buyers
-test('mapping Gebruik-beheerder onto the Inkoop group puts its member in gebruik-beheerder', async ({ page }) => {
-	await page.goto('/settings/admin/stackiq#access', { waitUntil: 'domcontentloaded' })
+test('mapping Gebruik-beheerder onto the Inkoop group puts its member in gebruik-beheerder', async ({
+	page,
+}) => {
+	await page.goto('/settings/admin/stackiq#access', {
+		waitUntil: 'domcontentloaded',
+	})
 	// The Access tab draws the board's Rollen en groepen: the role table, no sub-tabs.
 	const table = page.getByTestId('role-mapping-table')
 	await expect(table).toBeVisible({ timeout: 30000 })
@@ -98,7 +121,9 @@ test('mapping Gebruik-beheerder onto the Inkoop group puts its member in gebruik
 
 	await page.getByRole('button', { name: 'Save User Groups' }).click()
 
-	await expect.poll(memberGroups, { timeout: 30000 }).toContain('gebruik-beheerder')
+	await expect
+		.poll(memberGroups, { timeout: 30000 })
+		.toContain('gebruik-beheerder')
 
 	const stored = await apiCtx.get(CONFIG)
 	expect(JSON.stringify(await stored.json())).toContain(group)

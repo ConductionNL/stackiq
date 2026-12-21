@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -102,6 +103,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function processSpecificGebruik(ObjectEntity $gebruikObject): array {
 		$startTime = microtime(true);
 		$stats = [
@@ -137,7 +139,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 					'app' => 'stackiq',
 					'gebruikId' => $gebruikUuid,
 					'stats' => $stats,
-					'processingTime' => $stats['duration'] . 's',
+					'processingTime' => (string) $stats['duration'] . 's',
 				]
 			);
 
@@ -249,11 +251,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return null;
 		}
 
-		return $this->searchAmefElementsByIds(
-			ids: $referenceIds,
-			register: $target['register'],
-			schema: $target['schema']
-		);
+		return $this->searchAmefElementsByIds(parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]);
 	}//end searchReferencedAmefElements()
 
 	/**
@@ -299,19 +297,13 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			]
 		);
 
-		return $this->validReferenceIds(referenceComponents: $referenceComponents, gebruikUuid: $gebruikUuid);
-	}//end referenceComponentIds()
+		$referenceIds = [];
+		foreach ($referenceComponents as $component) {
+			if (isset($component['id']) === true) {
+				$referenceIds[] = $component['id'];
+			}
+		}
 
-	/**
-	 * Collect the referentiecomponent ids, warning when there are none.
-	 *
-	 * @param mixed       $referenceComponents The referentiecomponenten (not empty)
-	 * @param string|null $gebruikUuid         The gebruik object's UUID
-	 *
-	 * @return array The ids; empty when no component carries one.
-	 */
-	private function validReferenceIds(mixed $referenceComponents, ?string $gebruikUuid): array {
-		$referenceIds = $this->idsOf(referenceComponents: $referenceComponents);
 		if (empty($referenceIds) === true) {
 			$this->logger->warning(
 				'No valid IDs found in referentiecomponenten',
@@ -322,25 +314,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		return $referenceIds;
-	}//end validReferenceIds()
-
-	/**
-	 * Collect the id of every referentiecomponent that has one.
-	 *
-	 * @param mixed $referenceComponents The referentiecomponenten
-	 *
-	 * @return array The ids.
-	 */
-	private function idsOf(mixed $referenceComponents): array {
-		$referenceIds = [];
-		foreach ($referenceComponents as $component) {
-			if (isset($component['id']) === true) {
-				$referenceIds[] = $component['id'];
-			}
-		}
-
-		return $referenceIds;
-	}//end idsOf()
+	}//end referenceComponentIds()
 
 	/**
 	 * Read the AMEF register and element schema to search in.
@@ -357,32 +331,20 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		];
 
 		if (empty($target['register']) === true || empty($target['schema']) === true) {
-			$this->reportMissingAmefConfig(stats: $stats, target: $target);
+			$stats['errors'][] = 'AMEF register or element schema not configured';
+			$this->logger->error(
+				'AMEF configuration missing',
+				[
+					'app' => 'stackiq',
+					'amefRegister' => $target['register'],
+					'elementSchema' => $target['schema'],
+				]
+			);
 			return null;
 		}
 
 		return $target;
 	}//end amefSearchTarget()
-
-	/**
-	 * Record and log a missing AMEF register or element schema.
-	 *
-	 * @param array $stats  Processing statistics, updated in place
-	 * @param array $target The configured register and schema
-	 *
-	 * @return void
-	 */
-	private function reportMissingAmefConfig(array &$stats, array $target): void {
-		$stats['errors'][] = 'AMEF register or element schema not configured';
-		$this->logger->error(
-			'AMEF configuration missing',
-			[
-				'app' => 'stackiq',
-				'amefRegister' => $target['register'],
-				'elementSchema' => $target['schema'],
-			]
-		);
-	}//end reportMissingAmefConfig()
 
 	/**
 	 * Collect the slugs of the found AMEF elements.
@@ -447,28 +409,16 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			updatedData: $gebruikData
 		);
 
-		$this->logAmefSlugsUpdated(gebruikUuid: $gebruikObject->getUuid(), amefSlugs: $amefSlugs);
-	}//end saveAmefSlugs()
-
-	/**
-	 * Log the AMEF slugs stored on a gebruik object.
-	 *
-	 * @param string|null $gebruikUuid The gebruik object's UUID
-	 * @param array       $amefSlugs   The AMEF slugs stored
-	 *
-	 * @return void
-	 */
-	private function logAmefSlugsUpdated(?string $gebruikUuid, array $amefSlugs): void {
 		$this->logger->critical(
 			'AMEF ELEMENTS UPDATED',
 			[
 				'app' => 'stackiq',
-				'gebruikId' => $gebruikUuid,
+				'gebruikId' => $gebruikObject->getUuid(),
 				'amefSlugs' => $amefSlugs,
 				'amefElementsCount' => count($amefSlugs),
 			]
 		);
-	}//end logAmefSlugsUpdated()
+	}//end saveAmefSlugs()
 
 	/**
 	 * Log a failure while linking AMEF elements.
@@ -496,23 +446,21 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * Since searchObjects may not support direct IDs array parameter,
 	 * this method implements multiple individual searches.
 	 *
-	 * @param array $ids Array of IDs to search for
-	 * @param string $register AMEF register ID
-	 * @param string $schema Element schema ID
+	 * @param array $parts Keyed by ids, register, schema: Array of IDs to search for; AMEF register ID; Element schema ID.
 	 *
 	 * @return array Array of found ObjectEntity objects.
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
-	private function searchAmefElementsByIds(array $ids, string $register, string $schema): array {
+	private function searchAmefElementsByIds(array $parts): array {
 		$foundElements = [];
 
-		foreach ($ids as $id) {
+		foreach ($parts['ids'] as $id) {
 			try {
 				// Try to search by ID.
 				$query = [
 					'@self' => [
-						'register' => (int)$register,
-						'schema' => (int)$schema,
+						'register' => (int)$parts['register'],
+						'schema' => (int)$parts['schema'],
 					],
 					'id' => $id,
 					// Looking up a single id — bound to a small safe ceiling.
@@ -520,7 +468,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				];
 
 				$elements = $this->objectService->searchObjects(
-					...SearchSelection::fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
+					...(new SearchSelection())->fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
 				);
 				$foundElements = array_merge($foundElements, $elements);
 			} catch (Exception $e) {
@@ -539,7 +487,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			'AMEF elements search completed',
 			[
 				'app' => 'stackiq',
-				'searchedIds' => $ids,
+				'searchedIds' => $parts['ids'],
 				'foundElementsCount' => count($foundElements),
 			]
 		);

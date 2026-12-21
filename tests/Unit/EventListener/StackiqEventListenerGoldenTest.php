@@ -48,6 +48,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * Golden cases for StackiqEventListener::handle().
  *
  * @covers \OCA\Stackiq\EventListener\StackiqEventListener
+ * @covers \OCA\Stackiq\EventListener\ObjectEventLog
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */

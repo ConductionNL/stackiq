@@ -29,6 +29,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\BackgroundJob;
 
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob;
+use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
+use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\Settings\CronjobSettings;
@@ -124,13 +126,16 @@ class OrganizationContactSyncJobTest extends TestCase {
 		$appManager->method('getInstalledApps')->willReturn(['openregister']);
 
 		$job = new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			$sync,
-			$contacts,
-			$this->createMock(SettingsService::class),
-			$settings,
-			$appManager,
-			$this->createMock(LoggerInterface::class)
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $sync,
+				contactSync: $contacts,
+				settingsService: $this->createMock(SettingsService::class),
+				cronjobSettings: $settings,
+				appManager: $appManager,
+				logger: $this->createMock(LoggerInterface::class),
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 
 		$run = new \ReflectionMethod($job, 'run');
@@ -148,13 +153,16 @@ class OrganizationContactSyncJobTest extends TestCase {
 		$store = [];
 		$settings = $this->settings($store);
 		$job = new OrganizationContactSyncJob(
-			$this->createMock(ITimeFactory::class),
-			$this->createMock(OrganizationSyncService::class),
-			$this->createMock(StackiqContactSyncService::class),
-			$this->createMock(SettingsService::class),
-			$settings,
-			$this->createMock(IAppManager::class),
-			$this->createMock(LoggerInterface::class)
+			timeFactory: $this->createMock(ITimeFactory::class),
+			sync: new OrganizationContactSyncRun(
+				orgSyncService: $this->createMock(OrganizationSyncService::class),
+				contactSync: $this->createMock(StackiqContactSyncService::class),
+				settingsService: $this->createMock(SettingsService::class),
+				cronjobSettings: $settings,
+				appManager: $this->createMock(IAppManager::class),
+				logger: $this->createMock(LoggerInterface::class),
+				links: new ContactsUidLink(profiles: null)
+			)
 		);
 
 		$this->assertSame(300, OrganizationContactSyncJob::INTERVAL_SECONDS);

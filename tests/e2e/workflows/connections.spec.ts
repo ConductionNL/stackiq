@@ -87,6 +87,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
+// @e2e catalogue-connection-pages::a-municipal-information-manager-opens-the-connections-list
 test('the connections list shows both connections and opens one', async ({
 	page,
 }) => {
@@ -94,11 +95,15 @@ test('the connections list shows both connections and opens one', async ({
 	await dismissSupportDialog(page)
 	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(fileName).first()).toBeVisible()
+	// Each row names its two applications.
+	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible()
+	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 	// A full-row link lies over each row and takes the click.
 	await page.getByRole('link', { name: apiName }).first().click()
 	await expect(page).toHaveURL(new RegExp(`/koppelingen/${ids.api}`))
 })
 
+// @e2e catalogue-connection-pages::only-api-connections-remain
 test('filtering on type api leaves only the api connection', async ({ page }) => {
 	await gotoAppRoute(page, '/koppelingen?type=api')
 	await dismissSupportDialog(page)
@@ -106,6 +111,7 @@ test('filtering on type api leaves only the api connection', async ({ page }) =>
 	await expect(page.getByText(fileName)).toHaveCount(0)
 })
 
+// @e2e catalogue-connection-pages::an-application-owner-sees-both-directions
 test('the application page lists the connection from it and the connection to it', async ({
 	page,
 }) => {
@@ -115,27 +121,82 @@ test('the application page lists the connection from it and the connection to it
 	const outgoing = page.getByText('Connections from this application').first()
 	await page.mouse.move(800, 450)
 	await expect
-		.poll(async () => {
-			await page.mouse.wheel(0, 800)
-			return await outgoing.count()
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				await page.mouse.wheel(0, 800)
+				return await outgoing.count()
+			},
+			{ timeout: 30000 },
+		)
 		.toBeGreaterThan(0)
 	await outgoing.scrollIntoViewIfNeeded()
 	await expect(outgoing).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	// The connection that ends here is listed under its own heading.
+	const incoming = page.getByText('Connections to this application').first()
+	await incoming.scrollIntoViewIfNeeded()
+	await expect(incoming).toBeVisible({ timeout: 30000 })
 	await expect(page.getByText(fileName).first()).toBeVisible()
 	await page.getByText(fileName).first().click()
 	await expect(page).toHaveURL(new RegExp(`/koppelingen/${ids.file}`))
 })
 
+// @e2e catalogue-connection-pages::a-connection-lists-in-the-direction-it-was-given
+test('a connection is listed under the application it starts at, not the one it ends at', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, `/modules/${ids.x}`)
+	await dismissSupportDialog(page)
+	const outgoing = page.getByText('Connections from this application').first()
+	await page.mouse.move(800, 450)
+	await expect
+		.poll(
+			async () => {
+				await page.mouse.wheel(0, 800)
+				return await outgoing.count()
+			},
+			{ timeout: 30000 },
+		)
+		.toBeGreaterThan(0)
+	await expect(
+		page.getByText('Connections to this application').first(),
+	).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(fileName).first()).toBeVisible()
+	// Read the page top to bottom: the connection X starts sits between the two
+	// headings, the connection that ends at X comes after the second heading
+	// (the page lists the other application, the type and the status per row).
+	const text = await page.locator('body').innerText()
+	const from = text.indexOf('Connections from this application')
+	const to = text.indexOf('Connections to this application')
+	expect(from, 'the "from" heading is on the page').toBeGreaterThanOrEqual(0)
+	expect(to, 'the "to" heading comes after it').toBeGreaterThan(from)
+	const between = text.slice(from, to)
+	const after = text.slice(to, text.indexOf('AI systems', to))
+	// "To application" rows of the first list and "From application" rows of the
+	// second carry the other end, its type and status.
+	expect(between).toContain('application Y')
+	expect(between).toContain('api\tin development')
+	expect(between).not.toContain('file transfer')
+	expect(after).toContain('From application')
+	expect(after).toContain('application Y\tfile transfer\tin use')
+	expect(after).not.toContain('api\tin development')
+})
+
+// @e2e catalogue-connection-pages::a-supplier-releases-a-connection-from-its-detail-page
 test('a connection in development can be released from its page', async ({
 	page,
 }) => {
 	await gotoAppRoute(page, `/koppelingen/${ids.api}`)
 	await dismissSupportDialog(page)
 	// The lifecycle transitions are offered in the page's Actions menu.
-	await page.getByRole('button', { name: /^Actions$|^Acties$/ }).first().click()
-	const release = page.getByRole('menuitem', { name: /release|vrijgeven/i }).first()
+	await page
+		.getByRole('button', { name: /^Actions$|^Acties$/ })
+		.first()
+		.click()
+	const release = page
+		.getByRole('menuitem', { name: /release|vrijgeven/i })
+		.first()
 	await expect(release).toBeVisible({ timeout: 30000 })
 	await release.click()
 	const url = `/index.php/apps/openregister/api/objects/${cfg.register}/connection/${ids.api}`
@@ -156,7 +217,11 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	await dialog.getByLabel('Name (required)').fill(name)
 	// The direction is required by the schema; Type and Status come before it.
 	await dialog.getByRole('combobox').nth(2).click()
-	await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: 'AtoB' }).first().click()
+	await page
+		.locator('li[role="option"], .vs__dropdown-option')
+		.filter({ hasText: 'AtoB' })
+		.first()
+		.click()
 	await dialog.getByRole('button', { name: 'Next' }).click()
 	// Step 2 names the two applications; each picker is a combobox.
 	const pick = async (index: number, application: string): Promise<void> => {
@@ -164,7 +229,11 @@ test('an information manager registers a connection from X to Y in the wizard', 
 		// The picker lists only a first page; typing narrows it to the application.
 		await page.keyboard.type(application)
 		// The dropdown highlights the match in bold, which splits its accessible name.
-		await page.locator('li[role="option"], .vs__dropdown-option').filter({ hasText: application }).first().click()
+		await page
+			.locator('li[role="option"], .vs__dropdown-option')
+			.filter({ hasText: application })
+			.first()
+			.click()
 	}
 	await pick(0, `${RUN_ID} application X`)
 	await pick(1, `${RUN_ID} application Y`)
@@ -178,11 +247,16 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	const search = `/index.php/apps/openregister/api/objects/${cfg.register}/connection?_limit=200`
 	let saved: Record<string, any> | undefined
 	await expect
-		.poll(async () => {
-			const body = await (await apiCtx.get(search)).json()
-			saved = (body?.results ?? []).find((row: Record<string, any>) => row.name === name)
-			return saved?.name
-		}, { timeout: 30000 })
+		.poll(
+			async () => {
+				const body = await (await apiCtx.get(search)).json()
+				saved = (body?.results ?? []).find(
+					(row: Record<string, any>) => row.name === name,
+				)
+				return saved?.name
+			},
+			{ timeout: 30000 },
+		)
 		.toBe(name)
 	const id = String(saved?.['@self']?.id ?? saved?.id)
 	seeded.push(['connection', id])
@@ -191,6 +265,61 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	expect(saved?.dataExchangeDirection).toBe('AtoB')
 	await gotoAppRoute(page, `/koppelingen/${id}`)
 	await dismissSupportDialog(page)
-	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(`${RUN_ID} application X`).first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
+})
+
+// @e2e connection-diagram-and-export::an-architect-takes-the-links-to-a-spreadsheet
+test('the connection map downloads its links as a CSV with a header and one line per connection', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, `/modules/${ids.x}`)
+	await dismissSupportDialog(page)
+	const links = page.getByRole('list', { name: 'Connections on the map' })
+	await links.scrollIntoViewIfNeeded()
+	// The map lists both connections of X: the one it sends and the one it receives.
+	await expect(links.getByRole('listitem')).toHaveCount(2, { timeout: 30000 })
+	await expect(links.getByText('api', { exact: false }).first()).toBeVisible()
+	await expect(
+		links.getByText('file transfer', { exact: false }).first(),
+	).toBeVisible()
+
+	await page.getByRole('button', { name: 'Download' }).first().click()
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('menuitem', { name: 'Download links as CSV' }).click(),
+	])
+	expect(download.suggestedFilename()).toBe('connections.csv')
+	const path = await download.path()
+	const { readFileSync } = await import('node:fs')
+	const lines = readFileSync(path, 'utf8')
+		.split(/\r?\n/)
+		.filter((line) => line.trim() !== '')
+	// A header line and one line per connection.
+	expect(lines).toHaveLength(3)
+	expect(lines[0]).toMatch(/application/i)
+	expect(lines.slice(1).some((line) => line.includes('api'))).toBe(true)
+	expect(lines.slice(1).some((line) => line.includes('file transfer'))).toBe(true)
+})
+
+// @e2e connection-diagram-and-export::an-information-manager-draws-only-the-api-connections
+test('the diagram of the api-filtered list draws only the api connection', async ({
+	page,
+}) => {
+	await gotoAppRoute(page, '/koppelingen?type=api')
+	await dismissSupportDialog(page)
+	await expect(page.getByText(apiName).first()).toBeVisible({ timeout: 30000 })
+	await page
+		.getByRole('button', { name: /diagram/i })
+		.first()
+		.click()
+	const diagram = page.locator('.vue-flow').first()
+	await expect(diagram).toBeVisible({ timeout: 30000 })
+	// Both ends of the api connection are drawn, and only its edge: the file transfer is not.
+	await expect(diagram.locator('.vue-flow__node')).toHaveCount(2)
+	await expect(diagram.locator('.vue-flow__edge')).toHaveCount(1)
+	await expect(diagram.getByText(`${RUN_ID} application X`)).toBeVisible()
+	await expect(diagram.getByText(`${RUN_ID} application Y`)).toBeVisible()
 })

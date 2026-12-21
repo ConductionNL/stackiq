@@ -152,7 +152,13 @@
 				>
 			</div>
 			<p class="cmv-summary" data-testid="cmv-summary">
-				{{ t('stackiq', 'Verified: {verified} · Claimed: {claimed} · Does not meet: {notMet} · Unknown: {none}', cellCounts) }}
+				{{
+					t(
+						'stackiq',
+						'Verified: {verified} · Claimed: {claimed} · Does not meet: {notMet} · Unknown: {none}',
+						cellCounts,
+					)
+				}}
 			</p>
 
 			<table class="cmv-table">
@@ -227,10 +233,15 @@
 								{{ verifiedLine(row.cells[column.uuid].record) }}
 							</span>
 							<NcButton
-								v-else-if="canAskVerification(row.cells[column.uuid])"
+								v-else-if="
+									canAskVerification(row.cells[column.uuid])
+								"
 								variant="tertiary"
 								class="cmv-verifyButton"
-								:disabled="verifying === recordId(row.cells[column.uuid].record)"
+								:disabled="
+									verifying
+									=== recordId(row.cells[column.uuid].record)
+								"
 								@click="markVerified(row.cells[column.uuid].record)">
 								{{ t('stackiq', 'Mark as verified') }}
 							</NcButton>
@@ -677,7 +688,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 		 */
 		canAskVerification(cell) {
-			return cell?.state === 'claimed' && Boolean(cell.record) && hasEvidence(dataOf(cell.record))
+			return (
+				cell?.state === 'claimed'
+				&& Boolean(cell.record)
+				&& hasEvidence(dataOf(cell.record))
+			)
 		},
 
 		/**
@@ -692,8 +707,13 @@ export default {
 			if (!data?.verifiedBy) {
 				return ''
 			}
-			const date = data.verifiedAt ? new Date(data.verifiedAt).toLocaleDateString() : ''
-			return t('stackiq', 'Verified by {name} on {date}', { name: data.verifiedBy, date })
+			const date = data.verifiedAt
+				? new Date(data.verifiedAt).toLocaleDateString()
+				: ''
+			return t('stackiq', 'Verified by {name} on {date}', {
+				name: data.verifiedBy,
+				date,
+			})
 		},
 
 		/**
@@ -710,11 +730,16 @@ export default {
 			}
 			this.verifying = id
 			try {
-				await axios.post(generateUrl('/apps/stackiq/api/compliancy/{id}/verify', { id }))
+				await axios.post(
+					generateUrl('/apps/stackiq/api/compliancy/{id}/verify', { id }),
+				)
 				showSuccess(t('stackiq', 'The claim is marked verified'))
 				await this.fetchType('compliancy')
 			} catch (error) {
-				showError(error?.response?.data?.message || t('stackiq', 'Could not mark the claim verified'))
+				showError(
+					error?.response?.data?.message
+						|| t('stackiq', 'Could not mark the claim verified'),
+				)
 			} finally {
 				this.verifying = ''
 			}
@@ -830,11 +855,17 @@ export default {
 			this.restoreColumnSource(params.get('columnSource'))
 			const rawStandards = params.get('standards')
 			if (rawStandards) {
-				this.selectedStandards = optionsByUuids(this.standardOptions, rawStandards)
+				this.selectedStandards = optionsByUuids(
+					this.standardOptions,
+					rawStandards,
+				)
 			}
 			const rawBioMeasures = params.get('bioMeasures')
 			if (rawBioMeasures) {
-				this.selectedBioMeasures = optionsByUuids(this.bioMaatregelOptions, rawBioMeasures)
+				this.selectedBioMeasures = optionsByUuids(
+					this.bioMaatregelOptions,
+					rawBioMeasures,
+				)
 			}
 			this.restoreOrganisation(params.get('org'))
 		},

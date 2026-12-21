@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,7 +26,11 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showWarning: vi.fn(),
 	showInfo: vi.fn(),
 }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: {}, CnStatusBadge: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
+	CnDataTable: {},
+	CnStatusBadge: {},
+}))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: {} }))
 
 const { default: CronjobConfiguration } =

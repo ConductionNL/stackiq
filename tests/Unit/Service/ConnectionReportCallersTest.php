@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\EolVersionWriter;
+use PHPUnit\Framework\Attributes\UsesClass;
 use DateTime;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\EolMatcherService;
@@ -51,6 +53,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\Federation\FederationService
  * @covers \OCA\Stackiq\Service\EolSyncService
  */
+#[UsesClass(EolVersionWriter::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

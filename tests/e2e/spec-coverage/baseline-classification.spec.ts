@@ -43,7 +43,12 @@ let elementSchema = ''
 const seeded: Array<[string, string, string]> = []
 const ids: Record<string, string> = {}
 const application = `${RUN_ID} zaaksysteem`
-const organisations = ['Gemeente A', 'Gemeente B', 'Gemeente C', 'Gemeente Voorbeeld'].map((name) => `${RUN_ID} ${name}`)
+const organisations = [
+	'Gemeente A',
+	'Gemeente B',
+	'Gemeente C',
+	'Gemeente Voorbeeld',
+].map((name) => `${RUN_ID} ${name}`)
 
 /**
  * Create a row and remember it for cleanup.
@@ -53,7 +58,11 @@ const organisations = ['Gemeente A', 'Gemeente B', 'Gemeente C', 'Gemeente Voorb
  * @param data The object.
  * @return The new id.
  */
-async function seed(register: string, schema: string, data: Record<string, unknown>): Promise<string> {
+async function seed(
+	register: string,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
 	const id = await createObject(apiCtx, register, schema, data)
 	seeded.push([register, schema, id])
 	return id
@@ -89,15 +98,33 @@ test.beforeAll(async () => {
 		integrity: 2,
 		confidentiality: 2,
 	})
-	ids.module = await seed(cfg.register, 'module', { name: application, referenceComponents: [ids.component] })
+	ids.module = await seed(cfg.register, 'module', {
+		name: application,
+		referenceComponents: [ids.component],
+	})
 
 	const levels: Array<Record<string, string>> = [
-		{ availabilityLevel: 'BBN1', integrityLevel: 'BBN2', confidentialityLevel: 'BBN2' },
-		{ availabilityLevel: 'BBN2', integrityLevel: 'BBN1', confidentialityLevel: 'BBN2' },
-		{ availabilityLevel: 'BBN2', integrityLevel: 'BBN3', confidentialityLevel: 'BBN2' },
+		{
+			availabilityLevel: 'BBN1',
+			integrityLevel: 'BBN2',
+			confidentialityLevel: 'BBN2',
+		},
+		{
+			availabilityLevel: 'BBN2',
+			integrityLevel: 'BBN1',
+			confidentialityLevel: 'BBN2',
+		},
+		{
+			availabilityLevel: 'BBN2',
+			integrityLevel: 'BBN3',
+			confidentialityLevel: 'BBN2',
+		},
 	]
 	for (const [index, name] of organisations.entries()) {
-		const org = await seed(cfg.register, 'organization', { name, type: 'Municipality' })
+		const org = await seed(cfg.register, 'organization', {
+			name,
+			type: 'Municipality',
+		})
 		const usage = await seed(cfg.register, 'usage', {
 			consumer: org,
 			module: ids.module,
@@ -119,52 +146,92 @@ test.afterAll(async () => {
 })
 
 // @e2e baseline-classification::the-suggestion-follows-the-reference-components
-test('Suggest from GEMMA fills BBN1, BBN2 and BBN2 and saves nothing', async ({ page }) => {
+test('Suggest from GEMMA fills BBN1, BBN2 and BBN2 and saves nothing', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gebruik/${ids.own}`)
 	await dismissSupportDialog(page)
 	const panel = page.getByTestId('usage-classification')
-	await expect(panel.getByTestId('classification-suggest')).toBeVisible({ timeout: 30000 })
+	await expect(panel.getByTestId('classification-suggest')).toBeVisible({
+		timeout: 30000,
+	})
 
 	await panel.getByTestId('classification-suggest').click()
-	await expect(panel.getByTestId('classification-availability')).toHaveValue('BBN1', { timeout: 30000 })
+	await expect(panel.getByTestId('classification-availability')).toHaveValue(
+		'BBN1',
+		{ timeout: 30000 },
+	)
 	await expect(panel.getByTestId('classification-integrity')).toHaveValue('BBN2')
-	await expect(panel.getByTestId('classification-confidentiality')).toHaveValue('BBN2')
-	await expect(panel.getByTestId('classification-suggestion-note')).toContainText('1 reference component')
+	await expect(panel.getByTestId('classification-confidentiality')).toHaveValue(
+		'BBN2',
+	)
+	await expect(panel.getByTestId('classification-suggestion-note')).toContainText(
+		'1 reference component',
+	)
 	await expect(panel.getByTestId('classification-save')).toBeEnabled()
 
 	// Unsaved: a fresh page shows the usage still unclassified.
 	await page.reload()
 	await dismissSupportDialog(page)
-	await expect(panel.getByTestId('classification-availability')).toHaveValue('', { timeout: 30000 })
-	await expect(panel.getByTestId('classification-overall')).toContainText('Not classified')
+	await expect(panel.getByTestId('classification-availability')).toHaveValue('', {
+		timeout: 30000,
+	})
+	await expect(panel.getByTestId('classification-overall')).toContainText(
+		'Not classified',
+	)
 })
 
 // @e2e baseline-classification::a-ciso-classifies-an-application-in-use
-test('classifying a usage shows the three levels, BBN2 overall and the stamp', async ({ page }) => {
+test('classifying a usage shows the three levels, BBN2 overall and the stamp', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, `/gebruik/${ids.own}`)
 	await dismissSupportDialog(page)
 	const panel = page.getByTestId('usage-classification')
-	await expect(panel.getByTestId('classification-availability')).toBeVisible({ timeout: 30000 })
+	await expect(panel.getByTestId('classification-availability')).toBeVisible({
+		timeout: 30000,
+	})
 
 	await panel.getByTestId('classification-availability').selectOption('BBN1')
-	await panel.getByTestId('classification-availability-reason').locator('input').fill('Een dag uitval is te overbruggen')
+	await panel
+		.getByTestId('classification-availability-reason')
+		.locator('input')
+		.fill('Een dag uitval is te overbruggen')
 	await panel.getByTestId('classification-integrity').selectOption('BBN2')
-	await panel.getByTestId('classification-integrity-reason').locator('input').fill('Besluiten steunen op deze gegevens')
+	await panel
+		.getByTestId('classification-integrity-reason')
+		.locator('input')
+		.fill('Besluiten steunen op deze gegevens')
 	await panel.getByTestId('classification-confidentiality').selectOption('BBN2')
-	await panel.getByTestId('classification-confidentiality-reason').locator('input').fill('Persoonsgegevens van burgers')
+	await panel
+		.getByTestId('classification-confidentiality-reason')
+		.locator('input')
+		.fill('Persoonsgegevens van burgers')
 	await panel.getByTestId('classification-save').click()
 
-	await expect(panel.getByTestId('classification-overall')).toContainText('BBN2', { timeout: 30000 })
-	await expect(panel.getByText(/Classified on .+ by /)).toContainText(NC_ADMIN_USER, { timeout: 30000 })
+	await expect(panel.getByTestId('classification-overall')).toContainText('BBN2', {
+		timeout: 30000,
+	})
+	await expect(panel.getByText(/Classified on .+ by /)).toContainText(
+		NC_ADMIN_USER,
+		{ timeout: 30000 },
+	)
 
 	// The stored record carries the levels, the derived overall level and today's stamp.
 	await page.reload()
 	await dismissSupportDialog(page)
-	await expect(panel.getByTestId('classification-availability')).toHaveValue('BBN1', { timeout: 30000 })
+	await expect(panel.getByTestId('classification-availability')).toHaveValue(
+		'BBN1',
+		{ timeout: 30000 },
+	)
 	await expect(panel.getByTestId('classification-integrity')).toHaveValue('BBN2')
-	await expect(panel.getByTestId('classification-confidentiality')).toHaveValue('BBN2')
+	await expect(panel.getByTestId('classification-confidentiality')).toHaveValue(
+		'BBN2',
+	)
 	await expect(panel.getByTestId('classification-overall')).toContainText('BBN2')
-	const stored = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.own}`)
+	const stored = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.own}`,
+	)
 	expect(stored.ok()).toBe(true)
 	const body = await stored.json()
 	expect(body.bbnLevel).toBe('BBN2')
@@ -173,15 +240,25 @@ test('classifying a usage shows the three levels, BBN2 overall and the stamp', a
 })
 
 // @e2e baseline-classification::an-information-manager-learns-how-others-classify-an-application
-test('the application page counts the classifying organisations per level and names none', async ({ page }) => {
+test('the application page counts the classifying organisations per level and names none', async ({
+	page,
+}) => {
 	// Back to three classifying organisations: the usage the previous test classified is removed.
-	const removed = await apiCtx.delete(`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.own}`)
-	expect(removed.ok(), `removing the fourth usage returned ${removed.status()}`).toBe(true)
+	const removed = await apiCtx.delete(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/usage/${ids.own}`,
+	)
+	expect(
+		removed.ok(),
+		`removing the fourth usage returned ${removed.status()}`,
+	).toBe(true)
 
 	await gotoAppRoute(page, `/modules/${ids.module}`)
 	await dismissSupportDialog(page)
 	const summary = page.getByTestId('module-classification-summary')
-	await expect(summary.getByTestId('module-classification-count')).toContainText('3 organisations classified this application', { timeout: 30000 })
+	await expect(summary.getByTestId('module-classification-count')).toContainText(
+		'3 organisations classified this application',
+		{ timeout: 30000 },
+	)
 
 	const overall = summary.getByTestId('module-classification-overall')
 	const cells = overall.locator('td')

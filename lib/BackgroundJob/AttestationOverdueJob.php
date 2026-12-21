@@ -25,6 +25,7 @@ use OCA\Stackiq\Kernel\Contracts\AttestationAnswerServiceInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -64,6 +65,7 @@ class AttestationOverdueJob extends TimedJob {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[Override]
 	protected function run($argument): void {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
 			$this->logger->info('[AttestationOverdueJob] OpenRegister not installed, skipping run');

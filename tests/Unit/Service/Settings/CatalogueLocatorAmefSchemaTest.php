@@ -36,6 +36,11 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
+ * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
+ * @covers \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
+ * @covers \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
+ * @covers \OCA\Stackiq\Service\Settings\LegacyConfiguredId
+ * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
 class CatalogueLocatorAmefSchemaTest extends TestCase {
 

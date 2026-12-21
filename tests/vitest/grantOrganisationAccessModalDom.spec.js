@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -22,19 +22,25 @@ const organisatie = vi.hoisted(() => ({
 }))
 vi.mock('../../src/store/store.js', () => ({ organisatieStore: organisatie }))
 
-const { default: GrantOrganisationAccessModal } = await import('../../src/modals/GrantOrganisationAccessModal.vue')
+const { default: GrantOrganisationAccessModal } =
+	await import('../../src/modals/GrantOrganisationAccessModal.vue')
 
-const t = (app, text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 // A member row that renders its name and its icon and actions slots.
 const NcListItem = defineComponent({
 	name: 'NcListItem',
 	props: { name: { type: String, default: '' } },
 	setup(props, { slots }) {
-		return () => h('li', { class: 'member', 'data-name': props.name }, [
-			h('span', { class: 'member-icon' }, slots.icon?.()),
-			h('span', { class: 'member-actions' }, slots.actions?.()),
-		])
+		return () =>
+			h('li', { class: 'member', 'data-name': props.name }, [
+				h('span', { class: 'member-icon' }, slots.icon?.()),
+				h('span', { class: 'member-actions' }, slots.actions?.()),
+			])
 	},
 })
 
@@ -42,27 +48,39 @@ const NcListItem = defineComponent({
 const NcActionButton = defineComponent({
 	name: 'NcActionButton',
 	setup(props, { slots }) {
-		return () => h('button', { class: 'action-button' }, [slots.icon?.(), slots.default?.()])
+		return () =>
+			h('button', { class: 'action-button' }, [
+				slots.icon?.(),
+				slots.default?.(),
+			])
 	},
 })
 
 // A user picker that can be told which user was picked.
 const NcSelectUsers = defineComponent({
 	name: 'NcSelectUsers',
-	props: { modelValue: { type: Object, default: null }, inputLabel: { type: String, default: '' } },
+	props: {
+		modelValue: { type: Object, default: null },
+		inputLabel: { type: String, default: '' },
+	},
 	emits: ['update:modelValue'],
 	setup(props) {
-		return () => h('div', { class: 'select-users', 'data-label': props.inputLabel })
+		return () =>
+			h('div', { class: 'select-users', 'data-label': props.inputLabel })
 	},
 })
 
 // A dialog that shows its name and its default slot.
 const CnDialog = defineComponent({
 	name: 'CnDialog',
-	props: { name: { type: String, default: '' }, open: { type: Boolean, default: false } },
+	props: {
+		name: { type: String, default: '' },
+		open: { type: Boolean, default: false },
+	},
 	emits: ['closing'],
 	setup(props, { slots }) {
-		return () => h('div', { class: 'dialog', 'data-name': props.name }, slots.default?.())
+		return () =>
+			h('div', { class: 'dialog', 'data-name': props.name }, slots.default?.())
 	},
 })
 
@@ -74,7 +92,12 @@ const CnDialog = defineComponent({
  */
 function dialog(props = {}) {
 	return mount(GrantOrganisationAccessModal, {
-		props: { open: false, organisationUuid: 'org-1', organisationName: 'Gemeente A', ...props },
+		props: {
+			open: false,
+			organisationUuid: 'org-1',
+			organisationName: 'Gemeente A',
+			...props,
+		},
 		global: {
 			mocks: { t },
 			stubs: {
@@ -83,7 +106,10 @@ function dialog(props = {}) {
 				NcSelectUsers,
 				NcActionButton,
 				NcAvatar: true,
-				CloseIcon: defineComponent({ name: 'CloseIcon', setup: () => () => h('i', { class: 'close-icon' }) }),
+				CloseIcon: defineComponent({
+					name: 'CloseIcon',
+					setup: () => () => h('i', { class: 'close-icon' }),
+				}),
 			},
 		},
 	})
@@ -99,18 +125,25 @@ describe('GrantOrganisationAccessModal rendered', () => {
 	it('names the organisation and labels the user picker', () => {
 		const wrapper = dialog()
 
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe('Manage access to Gemeente A')
-		expect(wrapper.find('.select-users').attributes('data-label')).toBe('Grant access to an existing Nextcloud user')
+		expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+			'Manage access to Gemeente A',
+		)
+		expect(wrapper.find('.select-users').attributes('data-label')).toBe(
+			'Grant access to an existing Nextcloud user',
+		)
 		expect(wrapper.text()).toContain('Current members')
 	})
 
 	it('keeps granting disabled until a user is picked', async () => {
 		const wrapper = dialog()
-		const grant = () => wrapper.findAll('button').find((b) => b.text() === 'Grant access')
+		const grant = () =>
+			wrapper.findAll('button').find((b) => b.text() === 'Grant access')
 
 		expect(grant().attributes('disabled')).toBeDefined()
 
-		await wrapper.findComponent({ name: 'NcSelectUsers' }).vm.$emit('update:modelValue', { id: 'bob' })
+		await wrapper
+			.findComponent({ name: 'NcSelectUsers' })
+			.vm.$emit('update:modelValue', { id: 'bob' })
 
 		expect(grant().attributes('disabled')).toBeUndefined()
 	})
@@ -119,13 +152,20 @@ describe('GrantOrganisationAccessModal rendered', () => {
 		organisatie.grantAccess.mockResolvedValue(undefined)
 		organisatie.fetchMembers.mockResolvedValue(['alice', 'bob'])
 		const wrapper = dialog()
-		await wrapper.findComponent({ name: 'NcSelectUsers' }).vm.$emit('update:modelValue', { id: 'bob' })
+		await wrapper
+			.findComponent({ name: 'NcSelectUsers' })
+			.vm.$emit('update:modelValue', { id: 'bob' })
 
-		await wrapper.findAll('button').find((b) => b.text() === 'Grant access').trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Grant access')
+			.trigger('click')
 		await flushPromises()
 
 		expect(organisatie.grantAccess).toHaveBeenCalledWith('org-1', 'bob')
-		expect(wrapper.findAll('.member').map((m) => m.attributes('data-name'))).toEqual(['alice', 'bob'])
+		expect(
+			wrapper.findAll('.member').map((m) => m.attributes('data-name')),
+		).toEqual(['alice', 'bob'])
 	})
 
 	it('lists the members it loads when it opens, each with a revoke action', async () => {
@@ -136,10 +176,17 @@ describe('GrantOrganisationAccessModal rendered', () => {
 		await flushPromises()
 
 		expect(organisatie.fetchMembers).toHaveBeenCalledWith('org-1')
-		expect(wrapper.findAll('.member').map((m) => m.attributes('data-name'))).toEqual(['alice', 'carol'])
-		expect(revokeButtons(wrapper).map((b) => b.text())).toEqual(['Revoke access', 'Revoke access'])
+		expect(
+			wrapper.findAll('.member').map((m) => m.attributes('data-name')),
+		).toEqual(['alice', 'carol'])
+		expect(revokeButtons(wrapper).map((b) => b.text())).toEqual([
+			'Revoke access',
+			'Revoke access',
+		])
 		expect(wrapper.findAll('.close-icon')).toHaveLength(2)
-		expect(wrapper.find('.grant-organisation-access__empty').exists()).toBe(false)
+		expect(wrapper.find('.grant-organisation-access__empty').exists()).toBe(
+			false,
+		)
 	})
 
 	it('says there are no members yet for an empty list', async () => {
@@ -158,7 +205,9 @@ describe('GrantOrganisationAccessModal rendered', () => {
 		wrapper.vm.loading = true
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.find('.grant-organisation-access__members').exists()).toBe(false)
+		expect(wrapper.find('.grant-organisation-access__members').exists()).toBe(
+			false,
+		)
 	})
 
 	it('revokes a member from its row and shows the store error when it fails', async () => {
@@ -193,7 +242,9 @@ describe('GrantOrganisationAccessModal rendered', () => {
 		const wrapper = dialog({ open: true })
 		organisatie.fetchMembers.mockResolvedValue([])
 		wrapper.vm.errorMessage = 'old'
-		await wrapper.findComponent({ name: 'NcSelectUsers' }).vm.$emit('update:modelValue', { id: 'bob' })
+		await wrapper
+			.findComponent({ name: 'NcSelectUsers' })
+			.vm.$emit('update:modelValue', { id: 'bob' })
 
 		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 

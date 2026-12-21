@@ -10,7 +10,7 @@ Stackiq owns the environment data (`client-environment-installation`, `environme
 
 | Id | Integriq source | Auth | Endpoints read | Kind written |
 | --- | --- | --- | --- | --- |
-| S1 | Argo platform API | platform service token, read-only | tenant list; per tenant: hosts, Nextcloud version, apps, storage, users, checks, back-up runs (shape to confirm, Q4) | `platform` |
+| S1 | platform.commonground.nu inventory (`GET /tenant/inventory`, change environment-provisioning D5) | portal machine login (Keycloak client credentials), read-only | per tenant: host, Nextcloud version, apps, Argo health | `platform` |
 | S2 | one source per operator-run instance | Nextcloud app password of a dedicated admin account, stored in integriq | `GET /status.php` (version, maintenance); `GET /ocs/v2.php/cloud/apps?filter=enabled` plus `GET /ocs/v2.php/cloud/apps/{id}` for each version; `GET /ocs/v2.php/apps/serverinfo/api/v1/info` (storage, users, active users) | `instance` |
 | S3 | HTTP probe (integriq generic HTTP source) | none | `GET https://{host}/status.php`, TLS certificate end date | checks for `instance`, version only for `self-hosted` |
 | S4 | stackiq report endpoint (push, no integriq) | per-environment token | `POST /apps/stackiq/api/environments/report` | `self-hosted` |
@@ -91,4 +91,4 @@ Stackiq registers a listener for `OCA\Keepiq\Event\ClientEnvironmentsRequestedEv
 
 ## Open questions
 
-- **Q4.** The Argo platform API: does Nextcloud-base expose a read-only tenant inventory, checks and back-up runs? Which endpoint and token? No agent touches the platform; this needs Robert or Ruben.
+- **Q4.** The Argo platform API: does Nextcloud-base expose a read-only tenant inventory, checks and back-up runs? Which endpoint and token? No agent touches the platform; this needs Robert or Ruben. Answered 14 Dec 2026 (change environment-provisioning D5): Nextcloud-base has no read-only API; S1 reads the portal's inventory endpoint instead.

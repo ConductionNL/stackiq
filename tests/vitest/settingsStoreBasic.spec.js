@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -32,7 +32,12 @@ function stubFetch(answer, ok = true) {
 		if (answer === 'reject') {
 			throw new Error('network down')
 		}
-		return { ok, status: ok ? 200 : 500, statusText: ok ? 'OK' : 'Server Error', json: async () => answer }
+		return {
+			ok,
+			status: ok ? 200 : 500,
+			statusText: ok ? 'OK' : 'Server Error',
+			json: async () => answer,
+		}
 	})
 	vi.stubGlobal('fetch', spy)
 	return spy
@@ -63,7 +68,9 @@ describe('settings store basic load', () => {
 		expect(spy.mock.calls[0][0]).toBe('/index.php/apps/stackiq/api/settings')
 		expect(store.getIsAdmin).toBe(true)
 		expect(store.openRegisters).toBe(true)
-		expect(store.settings.availableRegisters).toEqual([{ id: 1, slug: 'stackiq' }])
+		expect(store.settings.availableRegisters).toEqual([
+			{ id: 1, slug: 'stackiq' },
+		])
 		expect(store.loadingMainSettings).toBe(false)
 	})
 

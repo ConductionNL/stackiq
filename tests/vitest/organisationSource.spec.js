@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The organisation pages read OpenRegister's shared organisation once the page says organisations live there.
  *
@@ -13,7 +14,10 @@ import manifest from '../../src/manifest.json'
 
 const state = vi.hoisted(() => ({ value: null }))
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'organisation_source' && state.value !== null ? state.value : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'stackiq' && key === 'organisation_source' && state.value !== null
+			? state.value
+			: fallback,
 }))
 
 const {
@@ -33,7 +37,12 @@ const SHARED = { register: 3, schema: 42 }
  * @return {object}
  */
 function resolved() {
-	return JSON.parse(JSON.stringify(manifest).replaceAll('@resolve:voorzieningen_register', CATALOGUE))
+	return JSON.parse(
+		JSON.stringify(manifest).replaceAll(
+			'@resolve:voorzieningen_register',
+			CATALOGUE,
+		),
+	)
 }
 
 /**
@@ -68,13 +77,27 @@ describe('pointOrganisationPages', () => {
 		const m = resolved()
 		const pointed = pointOrganisationPages(m, SHARED)
 
-		expect(pairs(pointed).filter((pair) => pair.schema === 'organization')).toEqual([])
+		expect(
+			pairs(pointed).filter((pair) => pair.schema === 'organization'),
+		).toEqual([])
 		const before = pairs(m)
-		const organisationPairs = before.filter((pair) => pair.schema === 'organization').length
+		const organisationPairs = before.filter(
+			(pair) => pair.schema === 'organization',
+		).length
 		// The index, the organisation page, the Dashboard count and the organisation lookups in columns.
 		expect(organisationPairs).toBeGreaterThanOrEqual(4)
-		expect(pairs(pointed).filter((pair) => pair.register === SHARED.register && pair.schema === SHARED.schema)).toHaveLength(organisationPairs)
-		expect(pairs(pointed).filter((pair) => pair.schema === 'module').every((pair) => pair.register === CATALOGUE)).toBe(true)
+		expect(
+			pairs(pointed).filter(
+				(pair) =>
+					pair.register === SHARED.register
+					&& pair.schema === SHARED.schema,
+			),
+		).toHaveLength(organisationPairs)
+		expect(
+			pairs(pointed)
+				.filter((pair) => pair.schema === 'module')
+				.every((pair) => pair.register === CATALOGUE),
+		).toBe(true)
 		// The bundled manifest is not changed.
 		expect(page(m, 'Organisaties').config.schema).toBe('organization')
 	})
@@ -83,10 +106,19 @@ describe('pointOrganisationPages', () => {
 		const pointed = pointOrganisationPages(resolved(), SHARED)
 
 		for (const id of ['Organisaties', 'OrganisatieDetail']) {
-			expect(page(pointed, id).config).toMatchObject({ register: 3, schema: 42 })
+			expect(page(pointed, id).config).toMatchObject({
+				register: 3,
+				schema: 42,
+			})
 		}
-		const count = page(pointed, 'Dashboard').config.widgets.find((widget) => widget.id === 'kpi-organisations')
-		expect(count.content.source).toMatchObject({ register: 3, schema: 42, metric: 'count' })
+		const count = page(pointed, 'Dashboard').config.widgets.find(
+			(widget) => widget.id === 'kpi-organisations',
+		)
+		expect(count.content.source).toMatchObject({
+			register: 3,
+			schema: 42,
+			metric: 'count',
+		})
 	})
 
 	it('drops the index filter on status, which the shared organisation does not carry', () => {
@@ -99,7 +131,10 @@ describe('pointOrganisationPages', () => {
 	})
 
 	it('shows the identity facet on the organisation page with the profile beside it', () => {
-		const detail = page(pointOrganisationPages(resolved(), SHARED), 'OrganisatieDetail').config
+		const detail = page(
+			pointOrganisationPages(resolved(), SHARED),
+			'OrganisatieDetail',
+		).config
 		const data = detail.widgets.find((widget) => widget.id === 'org-data')
 		expect(data.content.include).toEqual(SHARED_DETAIL_FIELDS)
 		expect(data.content.overrides).toBeUndefined()
@@ -111,17 +146,28 @@ describe('pointOrganisationPages', () => {
 			filter: { organization: '@objectId' },
 			allowCreate: false,
 		})
-		expect(profile.content.columns.map((column) => column.key)).toContain('status')
+		expect(profile.content.columns.map((column) => column.key)).toContain(
+			'status',
+		)
 
 		const placed = detail.layout.find((item) => item.widgetId === 'org-profile')
-		const others = detail.layout.filter((item) => item.widgetId !== 'org-profile')
-		expect(placed.gridY).toBe(Math.max(...others.map((item) => item.gridY + item.gridHeight)))
+		const others = detail.layout.filter(
+			(item) => item.widgetId !== 'org-profile',
+		)
+		expect(placed.gridY).toBe(
+			Math.max(...others.map((item) => item.gridY + item.gridHeight)),
+		)
 	})
 
 	it('adds the profile once when pointed twice', () => {
-		const twice = pointOrganisationPages(pointOrganisationPages(resolved(), SHARED), SHARED)
+		const twice = pointOrganisationPages(
+			pointOrganisationPages(resolved(), SHARED),
+			SHARED,
+		)
 		const detail = page(twice, 'OrganisatieDetail').config
-		expect(detail.widgets.filter((widget) => widget.id === 'org-profile')).toHaveLength(1)
+		expect(
+			detail.widgets.filter((widget) => widget.id === 'org-profile'),
+		).toHaveLength(1)
 	})
 })
 

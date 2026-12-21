@@ -40,6 +40,7 @@ use OCA\Stackiq\Service\Export\CatalogExportRequest;
 use OCA\Stackiq\Service\Export\SimpleXlsxWriter;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\IL10N;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -103,6 +104,7 @@ class CatalogExportService implements CatalogExportServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
 	 */
+	#[Override]
 	public function assertSchema(string $schema): void {
 		if (in_array($schema, self::SCHEMAS, true) === false) {
 			throw new InvalidArgumentException(sprintf('Only %s can be exported here.', implode(' and ', self::SCHEMAS)));
@@ -118,6 +120,7 @@ class CatalogExportService implements CatalogExportServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
 	 */
+	#[Override]
 	public function mayExport(string $schema): bool {
 		return $this->gate->mayExport(schema: $schema);
 	}//end mayExport()
@@ -135,6 +138,7 @@ class CatalogExportService implements CatalogExportServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-002-the-applications-and-services-pages-shall-export-the-rows-the-facets-the-quick-filter-and-the-search-leave
 	 */
+	#[Override]
 	public function export(string $schema, CatalogExportRequest $request): array {
 		if (in_array($request->format, self::FORMATS, true) === false) {
 			throw new InvalidArgumentException('The format is csv or xlsx.');
@@ -256,7 +260,7 @@ class CatalogExportService implements CatalogExportServiceInterface {
 		$query['@self'] = ['register' => $registerId, 'schema' => $schemaId];
 		$objectService  = $this->objectService();
 		$result         = $objectService->searchObjectsPaginated(
-			...SearchSelection::fromQuery(service: $objectService, method: 'searchObjectsPaginated', query: $query)
+			...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjectsPaginated', query: $query)
 		);
 
 		$objects = [];
@@ -382,13 +386,12 @@ class CatalogExportService implements CatalogExportServiceInterface {
 	 * @param array<int, array<int, string>> $rows The rows.
 	 *
 	 * @return string
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) csvSafeCell() is the portfolio report's pure cell guard, shared so every CSV escapes alike.
 	 */
 	private static function csv(array $rows): string {
+		$guard  = new PortfolioReportDerivation();
 		$handle = fopen('php://temp', 'r+');
 		foreach ($rows as $row) {
-			fputcsv($handle, array_map(static fn (string $cell): string => PortfolioReportService::csvSafeCell(value: $cell), $row), escape: '');
+			fputcsv($handle, array_map(static fn (string $cell): string => $guard->csvSafeCell(value: $cell), $row), escape: '');
 		}
 
 		rewind($handle);

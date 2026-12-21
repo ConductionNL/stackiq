@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Unit tests for following and cancelling a running ArchiMate import.
  *
@@ -19,13 +20,27 @@ import {
 } from '../../src/utils/archiMateImportProgress.js'
 
 vi.mock('@nextcloud/l10n', () => {
-	const fill = (app, text, vars = {}) => String(text).replace(/{(\w+)}/g, (match, key) => (key in vars ? String(vars[key]) : match))
-	const plural = (app, one, many, count, vars) => fill(app, count === 1 ? one : many, { count, ...vars })
-	return { t: fill, translate: fill, n: plural, translatePlural: plural, getLanguage: () => 'en' }
+	const fill = (app, text, vars = {}) =>
+		String(text).replace(/{(\w+)}/g, (match, key) =>
+			key in vars ? String(vars[key]) : match,
+		)
+	const plural = (app, one, many, count, vars) =>
+		fill(app, count === 1 ? one : many, { count, ...vars })
+	return {
+		t: fill,
+		translate: fill,
+		n: plural,
+		translatePlural: plural,
+		getLanguage: () => 'en',
+	}
 })
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (url, params = {}) => '/index.php' + url.replace(/{(\w+)}/g, (match, key) => (key in params ? encodeURIComponent(String(params[key])) : match)),
+	generateUrl: (url, params = {}) =>
+		'/index.php'
+		+ url.replace(/{(\w+)}/g, (match, key) =>
+			key in params ? encodeURIComponent(String(params[key])) : match,
+		),
 	generateOcsUrl: (url) => '/ocs/v2.php' + url,
 }))
 
@@ -54,7 +69,13 @@ describe('progressView', () => {
 	})
 
 	it('says object, not objects, when the model holds one', () => {
-		const view = progressView({ phase: 'processing_elements', percentage: 100, processed_items: 1, total_items: 1, status: 'running' })
+		const view = progressView({
+			phase: 'processing_elements',
+			percentage: 100,
+			processed_items: 1,
+			total_items: 1,
+			status: 'running',
+		})
 		expect(view.detail).toBe('1 of 1 object saved')
 	})
 

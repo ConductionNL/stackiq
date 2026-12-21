@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / SoftwareCatalog Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -48,7 +48,10 @@ export function translate(app, text, vars) {
  * @return {string}
  */
 export function translatePlural(app, singular, plural, count, vars) {
-	const text = String(count === 1 ? singular : plural).replace(/%n/g, String(count))
+	const text = String(count === 1 ? singular : plural).replace(
+		/%n/g,
+		String(count),
+	)
 	return translate(app, text, vars)
 }
 

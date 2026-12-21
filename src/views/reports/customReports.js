@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -33,8 +33,10 @@ export function ownReports(profiles, { userId, registerId }) {
 	if (!Array.isArray(profiles) || !userId) {
 		return []
 	}
-	return profiles.filter((profile) =>
-		profile?.owner === userId && String(profile?.registerId ?? '') === String(registerId ?? ''),
+	return profiles.filter(
+		(profile) =>
+			profile?.owner === userId
+			&& String(profile?.registerId ?? '') === String(registerId ?? ''),
 	)
 }
 
@@ -50,7 +52,12 @@ export function reportableFields(schema) {
 		return []
 	}
 	return Object.entries(properties)
-		.filter(([, definition]) => definition && definition.type !== 'file' && definition.visible !== false)
+		.filter(
+			([, definition]) =>
+				definition
+				&& definition.type !== 'file'
+				&& definition.visible !== false,
+		)
 		.map(([key, definition]) => ({ key, label: definition.title || key }))
 }
 
@@ -66,7 +73,9 @@ export function reportableFields(schema) {
 export function reportFormSchema(schema, translate) {
 	const fields = reportableFields(schema)
 	const keys = fields.map((field) => field.key)
-	const labels = Object.fromEntries(fields.map((field) => [field.key, field.label]))
+	const labels = Object.fromEntries(
+		fields.map((field) => [field.key, field.label]),
+	)
 	return {
 		title: translate('Report'),
 		properties: {
@@ -80,7 +89,10 @@ export function reportFormSchema(schema, translate) {
 				type: 'string',
 				title: translate('Values'),
 				enum: VALUE_MODES,
-				'x-enum-labels': { stored: translate('As stored'), rendered: translate('As shown in the lists') },
+				'x-enum-labels': {
+					stored: translate('As stored'),
+					rendered: translate('As shown in the lists'),
+				},
 				default: 'stored',
 			},
 			format: {
@@ -97,7 +109,12 @@ export function reportFormSchema(schema, translate) {
 				items: {
 					type: 'object',
 					properties: {
-						field: { type: 'string', title: translate('Field'), enum: keys, 'x-enum-labels': labels },
+						field: {
+							type: 'string',
+							title: translate('Field'),
+							enum: keys,
+							'x-enum-labels': labels,
+						},
 						value: { type: 'string', title: translate('Equals') },
 					},
 				},
@@ -120,7 +137,10 @@ export function filtersFromRows(rows) {
 	const filters = {}
 	for (const row of rows) {
 		const field = typeof row?.field === 'string' ? row.field.trim() : ''
-		const value = row?.value === undefined || row?.value === null ? '' : String(row.value).trim()
+		const value =
+			row?.value === undefined || row?.value === null
+				? ''
+				: String(row.value).trim()
 		if (field !== '' && value !== '') {
 			filters[field] = value
 		}

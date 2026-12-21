@@ -68,7 +68,7 @@ it SHALL never modify `In onderhandeling` contracts, contracts without an
 
 #### Scenario: Past end date flips status to Verlopen
 
-@e2e exclude Scheduled background transition; covered by PHPUnit job/engine tests and verified via occ background-job:list in the deploy checklist.
+@e2e exclude Scheduled background transition; covered by ContractStatusServiceExpiryRunTest::testOnlyPastActiveContractsAreExpired and ContractStatusServiceTest::testActiveWithPastEndDateExpires, testActiveWithFutureEndDateDoesNotExpire, testActiveWithoutEndDateDoesNotExpire (PHPUnit).
 
 - **WHEN** the scheduled status run processes an `Actief` contract whose `eindDatum` is in the past
 - **THEN** the contract's `status` becomes `Verlopen`
@@ -76,7 +76,7 @@ it SHALL never modify `In onderhandeling` contracts, contracts without an
 
 #### Scenario: Negotiation status is never touched
 
-@e2e exclude Backend invariant; covered by PHPUnit tests on the status mechanism.
+@e2e exclude Backend invariant; covered by ContractStatusServiceTest::testNegotiationStatusNeverExpires (PHPUnit).
 
 - **WHEN** the scheduled status run processes an `In onderhandeling` contract whose `eindDatum` is in the past
 - **THEN** the contract's `status` remains `In onderhandeling`

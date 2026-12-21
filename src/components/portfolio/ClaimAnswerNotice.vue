@@ -9,8 +9,17 @@
   - @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
   -->
 <template>
-	<NcNoteCard v-if="declinedOn !== null" type="warning" data-testid="claim-declined-notice">
-		{{ t('stackiq', 'The supplier does not recognise this usage (declined on {date}).', { date: declinedOn }) }}
+	<NcNoteCard
+		v-if="declinedOn !== null"
+		type="warning"
+		data-testid="claim-declined-notice">
+		{{
+			t(
+				'stackiq',
+				'The supplier does not recognise this usage (declined on {date}).',
+				{ date: declinedOn },
+			)
+		}}
 	</NcNoteCard>
 </template>
 
@@ -47,7 +56,10 @@ export default {
 		}
 		try {
 			const data = await this.loadUsage()
-			this.declinedOn = data.providerResponse === 'declined' ? claimDate(data.providerResponseAt) : null
+			this.declinedOn =
+				data.providerResponse === 'declined'
+					? claimDate(data.providerResponseAt)
+					: null
 		} catch {
 			// No notice when the usage cannot be read; the page shows its own error.
 		}
@@ -64,7 +76,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
 		 */
 		async loadUsage() {
-			if (!objectStore.settings && typeof objectStore.fetchSettings === 'function') {
+			if (
+				!objectStore.settings
+				&& typeof objectStore.fetchSettings === 'function'
+			) {
 				await objectStore.fetchSettings()
 			}
 			ensureObjectTypeOrSlug('usage')

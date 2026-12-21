@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Imports ArchiMate AMEF XML files into the catalog, parsing elements, relationships, views, and organisations and persisting them as OpenRegister objects with a result summary. Exposes a facade for import, export, round-trip fidelity testing, and operation-status reporting, plus typed query helpers for retrieving each kind of catalog object.
 
-@e2e exclude PHP ArchiMate import backend (XML parse, element mapping, upsert into OpenRegister) — XML-processing logic with no UI surface; covered by PHPUnit service tests and Newman. The import-trigger UI is covered under fe-settings-ui's settings page.
+@e2e exclude covered by tests/Unit/Service/ArchiMateImportServiceConvertTest.php::testTheImportSavesWhatTheConversionBuilds and tests/Unit/Service/ArchiMateImportServiceEdgesTest.php (phpunit) — PHP ArchiMate import backend (XML parse, element mapping, upsert into OpenRegister), XML-processing logic with no UI surface. The import-trigger UI is covered under fe-settings-ui's settings page.
 
 ## Requirements
 ### Requirement: The system SHALL parse an ArchiMate AMEF file into catalog objects (REQ-001)

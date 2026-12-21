@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -21,10 +21,13 @@ const toasts = vi.hoisted(() => [])
 vi.mock('@nextcloud/axios', () => ({ default: { get: async () => ({ data: {} }) } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'stackiq' && key === 'permissions' ? store.permissions : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'stackiq' && key === 'permissions' ? store.permissions : fallback,
 }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => '[' + text + ']' }))
-vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (message) => toasts.push(message) }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showSuccess: (message) => toasts.push(message),
+}))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 	NcLoadingIcon: {},
@@ -34,7 +37,9 @@ vi.mock('@nextcloud/vue', () => ({
 vi.mock('@conduction/nextcloud-vue', () => ({ CnIcon: {}, CnWidgetWrapper: {} }))
 vi.mock('vue-material-design-icons/ArrowRight.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/Eye.vue', () => ({ default: {} }))
-vi.mock('../../src/modals/object/MergeOrganisationConfirmDialog.vue', () => ({ default: {} }))
+vi.mock('../../src/modals/object/MergeOrganisationConfirmDialog.vue', () => ({
+	default: {},
+}))
 vi.mock('../../src/store/store.js', () => ({
 	organisatieStore: {
 		executeMerge: (...args) => store.executeMerge(...args),
@@ -76,7 +81,11 @@ beforeEach(() => {
 
 describe('OrganisationMergePanel execute', () => {
 	it('merges into the selected target and tombstones the source', async () => {
-		const vm = panel({ selectedTarget: { value: 7, label: 'Gemeente B' }, showConfirm: true, confirmError: 'old' })
+		const vm = panel({
+			selectedTarget: { value: 7, label: 'Gemeente B' },
+			showConfirm: true,
+			confirmError: 'old',
+		})
 
 		await vm.execute()
 
@@ -95,7 +104,11 @@ describe('OrganisationMergePanel execute', () => {
 		store.executeMerge = vi.fn(async () => {
 			throw new Error('Target is merged')
 		})
-		const vm = panel({ selectedTarget: { value: 'org-b' }, showConfirm: true, status: 'active' })
+		const vm = panel({
+			selectedTarget: { value: 'org-b' },
+			showConfirm: true,
+			status: 'active',
+		})
 
 		await vm.execute()
 
@@ -136,7 +149,10 @@ describe('OrganisationMergePanel goToTarget', () => {
 
 		vm.goToTarget()
 
-		expect(vm.$router.push).toHaveBeenCalledWith({ name: 'OrganisatieDetail', params: { id: 'org-b' } })
+		expect(vm.$router.push).toHaveBeenCalledWith({
+			name: 'OrganisatieDetail',
+			params: { id: 'org-b' },
+		})
 	})
 
 	it('goes nowhere when the source was not merged', () => {

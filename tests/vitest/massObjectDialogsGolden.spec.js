@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -55,7 +55,10 @@ const { default: MassValidateObjects } =
 const { default: MassDeleteObject } =
 	await import('../../src/modals/object/MassDeleteObject.vue')
 
-const GOLDEN = path.resolve(import.meta.dirname, 'golden/massObjectDialogsGolden.json')
+const GOLDEN = path.resolve(
+	import.meta.dirname,
+	'golden/massObjectDialogsGolden.json',
+)
 
 const dialogs = {
 	publish: [MassPublishObjects, 'publication.publish'],
@@ -100,14 +103,27 @@ function stub(name, tag, props, slotNames) {
 			return () => {
 				const attrs = { class: name }
 				for (const prop of props) {
-					attrs['data-' + prop.toLowerCase()] = JSON.stringify(componentProps[prop] ?? null)
+					attrs['data-' + prop.toLowerCase()] = JSON.stringify(
+						componentProps[prop] ?? null,
+					)
 				}
 				if (tag === 'button') {
 					attrs.onClick = () => emit('click')
 				}
-				const children = slotNames.map((slot) => h('section', { class: 'slot-' + slot }, slots[slot] ? slots[slot]() : []))
+				const children = slotNames.map((slot) =>
+					h(
+						'section',
+						{ class: 'slot-' + slot },
+						slots[slot] ? slots[slot]() : [],
+					),
+				)
 				if (name === 'CnDialog') {
-					children.push(h('button', { class: 'dialog-close', onClick: () => emit('update:open', false) }))
+					children.push(
+						h('button', {
+							class: 'dialog-close',
+							onClick: () => emit('update:open', false),
+						}),
+					)
 				}
 				return h(tag, attrs, children)
 			}
@@ -116,12 +132,32 @@ function stub(name, tag, props, slotNames) {
 }
 
 const stubs = {
-	CnDialog: stub('CnDialog', 'div', ['name', 'canClose', 'size'], ['default', 'actions']),
-	NcButton: stub('NcButton', 'button', ['disabled', 'variant'], ['icon', 'default']),
+	CnDialog: stub(
+		'CnDialog',
+		'div',
+		['name', 'canClose', 'size'],
+		['default', 'actions'],
+	),
+	NcButton: stub(
+		'NcButton',
+		'button',
+		['disabled', 'variant'],
+		['icon', 'default'],
+	),
 	NcNoteCard: stub('NcNoteCard', 'div', ['type'], ['default']),
 	NcLoadingIcon: stub('NcLoadingIcon', 'span', ['size'], []),
-	NcTextField: stub('NcTextField', 'span', ['label', 'disabled', 'type', 'modelValue'], []),
-	SelectedObjectsList: stub('SelectedObjectsList', 'div', ['title', 'showRemove'], []),
+	NcTextField: stub(
+		'NcTextField',
+		'span',
+		['label', 'disabled', 'type', 'modelValue'],
+		[],
+	),
+	SelectedObjectsList: stub(
+		'SelectedObjectsList',
+		'div',
+		['title', 'showRemove'],
+		[],
+	),
 }
 
 /**
@@ -160,12 +196,16 @@ async function run(dialog, input) {
 	const wrapper = mount(component, {
 		global: {
 			stubs,
-			mixins: [{
-				methods: {
-					t: (app, text, vars) => `${app}:${text}:${JSON.stringify(vars ?? null)}`,
-					n: (app, one, other, count, vars) => `${app}:${count === 1 ? one : other}:${JSON.stringify(vars ?? null)}`,
+			mixins: [
+				{
+					methods: {
+						t: (app, text, vars) =>
+							`${app}:${text}:${JSON.stringify(vars ?? null)}`,
+						n: (app, one, other, count, vars) =>
+							`${app}:${count === 1 ? one : other}:${JSON.stringify(vars ?? null)}`,
+					},
 				},
-			}],
+			],
 		},
 	})
 	if (input.lockFields) {
@@ -200,7 +240,14 @@ for (const [dialogName, dialog] of Object.entries(dialogs)) {
 		for (const [selectionName, selected] of Object.entries(selections)) {
 			cases[`${dialogName}, ${answerName}, ${selectionName}`] = {
 				dialog,
-				input: { answer, selected, lockFields: dialogName === 'lock' ? { process: 'review', duration: 60 } : null },
+				input: {
+					answer,
+					selected,
+					lockFields:
+						dialogName === 'lock'
+							? { process: 'review', duration: 60 }
+							: null,
+				},
 			}
 		}
 	}
@@ -231,8 +278,18 @@ for (const dialogName of Object.keys(dialogs)) {
 		},
 	}
 }
-cases['lock, defaults'] = { dialog: dialogs.lock, input: { answer: answers['all succeed'], selected: two, lockFields: null } }
-cases['lock, empty process and duration'] = { dialog: dialogs.lock, input: { answer: answers['all succeed'], selected: two, lockFields: { process: '', duration: 0 } } }
+cases['lock, defaults'] = {
+	dialog: dialogs.lock,
+	input: { answer: answers['all succeed'], selected: two, lockFields: null },
+}
+cases['lock, empty process and duration'] = {
+	dialog: dialogs.lock,
+	input: {
+		answer: answers['all succeed'],
+		selected: two,
+		lockFields: { process: '', duration: 0 },
+	},
+}
 
 describe('mass object dialogs, mounted', () => {
 	beforeEach(() => {

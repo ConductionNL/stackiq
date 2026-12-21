@@ -1,0 +1,206 @@
+<?php
+
+/**
+ * Stackiq probe runner.
+ *
+ * @category  Service
+ * @package   OCA\Stackiq\Service\Environment
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Service\Environment;
+
+use DateTimeImmutable;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IPromise;
+use Psr\Container\ContainerInterface;
+use Throwable;
+
+/**
+ * Calls the probe URLs of due environments, a few at a time, and saves each
+ * result as the environment's workplace check (design D2, D4, D6). The save goes
+ * through OpenRegister, so the incident and availability listeners run on it.
+ *
+ * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+ */
+class ProbeRunner {
+
+	/**
+	 * How many probes run at the same time.
+	 */
+	public const CONCURRENCY = 5;
+
+	/**
+	 * Seconds a probe waits for an answer.
+	 */
+	public const TIMEOUT = 10;
+
+	/**
+	 * Set the collaborators.
+	 *
+	 * @param IClientService     $clientService The HTTP client (blocks local addresses itself as well).
+	 * @param ContainerInterface $container     Resolves OpenRegister's object service when a result is saved.
+	 * @param ProbeCollaborators $parts         Judges an answer, guards the address, builds the row, logs.
+	 * @param string             $userAgent     The user agent, `Stackiq-Probe/<version>`.
+	 */
+	public function __construct(
+		private readonly IClientService $clientService,
+		private readonly ContainerInterface $container,
+		private readonly ProbeCollaborators $parts,
+		private readonly string $userAgent = 'Stackiq-Probe',
+	) {
+	}//end __construct()
+
+	/**
+	 * Probe the given environments, CONCURRENCY at a time, and save each result.
+	 *
+	 * @param list<array<string, mixed>> $environments Environment rows with a due probe.
+	 * @param DateTimeImmutable          $now          The time the results carry.
+	 *
+	 * @return list<array<string, mixed>> The check rows written.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
+	 */
+	public function run(array $environments, DateTimeImmutable $now): array {
+		$written = [];
+		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
+			$pending = array_map(fn (array $environment): array => $this->start(environment: $environment), $batch);
+			foreach ($pending as $call) {
+				$row = $this->parts->check->row(
+					environment: $call['environment'],
+					verdict: $this->finish(call: $call),
+					latencyMs: $call['latency']->millis,
+					now: $now
+				);
+				$this->save(row: $row);
+				$written[] = $row;
+			}
+		}
+
+		return $written;
+	}//end run()
+
+	/**
+	 * Start one probe call, or record why it may not be made.
+	 *
+	 * @param array<string, mixed> $environment The environment row.
+	 *
+	 * @return array<string, mixed> {environment, expect, promise (IPromise|null), refusal (string|null), latency (ProbeLatency)}
+	 */
+	private function start(array $environment): array {
+		$probe   = (array) ($environment['probe'] ?? []);
+		$url     = (string) ($probe['url'] ?? '');
+		$schemes = ['https'];
+		if (($probe['allowHttp'] ?? false) === true) {
+			$schemes[] = 'http';
+		}
+
+		$call = [
+			'environment' => $environment,
+			'expect'      => $this->parts->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
+			'promise'     => null,
+			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
+			'latency'     => new ProbeLatency(),
+		];
+		if ($call['refusal'] === null) {
+			$call['promise'] = $this->clientService->newClient()->getAsync($url, $this->options(latency: $call['latency']));
+		}
+
+		return $call;
+	}//end start()
+
+	/**
+	 * Wait for one call and judge its answer.
+	 *
+	 * @param array{expect: array<string, mixed>, promise: IPromise|null, refusal: string|null} $call The started call.
+	 *
+	 * @return array{state: string, text: string}
+	 */
+	private function finish(array $call): array {
+		if ($call['promise'] === null) {
+			return ['state' => 'failed', 'text' => (string) $call['refusal']];
+		}
+
+		try {
+			$response = $call['promise']->wait();
+			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: (string) $response->getBody());
+		} catch (Throwable $e) {
+			return $this->parts->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
+		}
+	}//end finish()
+
+	/**
+	 * The request options of a probe call.
+	 *
+	 * @param ProbeLatency $latency Receives the transfer time.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function options(ProbeLatency $latency): array {
+		return [
+			'timeout'         => self::TIMEOUT,
+			'connect_timeout' => self::TIMEOUT,
+			'http_errors'     => false,
+			'allow_redirects' => ['max' => 3],
+			'headers'         => ['User-Agent' => $this->userAgent],
+			'on_stats'        => $latency->record(...),
+		];
+	}//end options()
+
+	/**
+	 * Save a check row under the environment's fixed probe check uuid.
+	 *
+	 * @param array<string, mixed> $row The check row.
+	 *
+	 * @return void
+	 */
+	private function save(array $row): void {
+		try {
+			$this->container->get(ObjectServiceInterface::class)->saveObject(
+				object: $row,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
+					uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->parts->logger->warning(
+				'stackiq probe: result for {environment} not saved: {error}',
+				['environment' => $row['environment'], 'error' => $e->getMessage()]
+			);
+		}
+	}//end save()
+
+	/**
+	 * A short reason for a call that got no answer.
+	 *
+	 * @param Throwable $error What the client threw.
+	 *
+	 * @return string
+	 */
+	private static function reason(Throwable $error): string {
+		$message = strtolower($error->getMessage());
+		if (str_contains($message, 'timed out') === true || str_contains($message, 'timeout') === true) {
+			return 'timeout after '.self::TIMEOUT.' s';
+		}
+
+		if (str_contains($message, 'resolve') === true) {
+			return 'host does not resolve';
+		}
+
+		return 'no connection';
+	}//end reason()
+}//end class

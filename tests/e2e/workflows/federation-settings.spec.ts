@@ -40,7 +40,9 @@ async function subscribedPeers(): Promise<string[]> {
 	const res = await apiCtx.get(`${FEDERATION_API}/status`)
 	expect(res.ok()).toBe(true)
 	const body = await res.json()
-	const peers: Array<{ url?: string }> = Array.isArray(body?.peers) ? body.peers : []
+	const peers: Array<{ url?: string }> = Array.isArray(body?.peers)
+		? body.peers
+		: []
 	return peers.map((peer) => String(peer.url ?? ''))
 }
 
@@ -51,12 +53,18 @@ async function subscribedPeers(): Promise<string[]> {
  * @return Nothing.
  */
 async function gotoFederationSettings(page: Page): Promise<void> {
-	await page.goto('/settings/admin/stackiq#exchange', { waitUntil: 'domcontentloaded' })
+	await page.goto('/settings/admin/stackiq#exchange', {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissSupportDialog(page)
-	await expect(page.getByRole('heading', { name: 'Catalog federation' }).first()).toBeVisible({
+	await expect(
+		page.getByRole('heading', { name: 'Catalog federation' }).first(),
+	).toBeVisible({
 		timeout: 30000,
 	})
-	await expect(page.getByRole('heading', { name: 'Subscribed peers' }).first()).toBeVisible({
+	await expect(
+		page.getByRole('heading', { name: 'Subscribed peers' }).first(),
+	).toBeVisible({
 		timeout: 30000,
 	})
 }
@@ -65,7 +73,9 @@ test.beforeAll(async () => {
 	apiCtx = await newApiContext()
 	const res = await apiCtx.post(`${FEDERATION_API}/peers`, { data: { peerUrl } })
 	if (!res.ok()) {
-		throw new Error(`add peer ${peerUrl} returned ${res.status()}: ${await res.text()}`)
+		throw new Error(
+			`add peer ${peerUrl} returned ${res.status()}: ${await res.text()}`,
+		)
 	}
 })
 
@@ -95,7 +105,9 @@ test('an admin removes a peer and it is gone from the list and from the next pul
 	const dialog = page.getByRole('dialog', { name: 'Remove peer?' })
 	await expect(dialog).toBeVisible({ timeout: 30000 })
 	await dialog.getByRole('button', { name: 'Remove peer' }).click()
-	await expect(page.getByText('Peer removed').first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Peer removed').first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(peer).toHaveCount(0, { timeout: 30000 })
 
 	// The list stays without the peer after a fresh load.
@@ -115,7 +127,9 @@ test('an admin switches federation on and the section shows the registration sta
 	const wasEnabled = (await before.json())?.enabled === true
 	try {
 		if (wasEnabled) {
-			await apiCtx.put(`${FEDERATION_API}/enabled`, { data: { enabled: false } })
+			await apiCtx.put(`${FEDERATION_API}/enabled`, {
+				data: { enabled: false },
+			})
 		}
 		await gotoFederationSettings(page)
 		// NcCheckboxRadioSwitch type="switch" renders role switch (checkbox in older releases).
@@ -124,7 +138,9 @@ test('an admin switches federation on and the section shows the registration sta
 			.or(page.getByRole('checkbox', { name: 'Federation is on' }))
 			.first()
 		await expect(toggle).not.toBeChecked()
-		await expect(page.getByText('Not registered: federation is switched off.').first()).toBeVisible()
+		await expect(
+			page.getByText('Not registered: federation is switched off.').first(),
+		).toBeVisible()
 
 		await toggle.click({ force: true })
 		await expect(toggle).toBeChecked({ timeout: 30000 })
@@ -137,8 +153,12 @@ test('an admin switches federation on and the section shows the registration sta
 		// The status the section shows is the one the server keeps.
 		const after = await (await apiCtx.get(`${FEDERATION_API}/status`)).json()
 		expect(after.enabled).toBe(true)
-		expect(['registered', 'failed', 'unavailable']).toContain(after.registration?.state)
+		expect(['registered', 'failed', 'unavailable']).toContain(
+			after.registration?.state,
+		)
 	} finally {
-		await apiCtx.put(`${FEDERATION_API}/enabled`, { data: { enabled: wasEnabled } })
+		await apiCtx.put(`${FEDERATION_API}/enabled`, {
+			data: { enabled: wasEnabled },
+		})
 	}
 })

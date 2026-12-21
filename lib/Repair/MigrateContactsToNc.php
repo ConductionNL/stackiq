@@ -34,16 +34,16 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Repair;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -97,6 +97,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Migrate Stackiq contacts/organisations to the Nextcloud addressbook';
 	}//end getName()
@@ -110,6 +111,7 @@ class MigrateContactsToNc implements IRepairStep {
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		(new SystemContactWrites())->run(fn () => $this->migrate(output: $output));
 	}//end run()
@@ -207,7 +209,7 @@ class MigrateContactsToNc implements IRepairStep {
 		$totalReadFailed = 0;
 
 		foreach (['contactPerson', 'organization'] as $objectType) {
-			$stats = $this->migrateType(output: $output, registerId: $registerId, objectType: $objectType);
+			$stats = $this->migrateType(parts: ['output' => $output, 'registerId' => $registerId, 'objectType' => $objectType]);
 			$totalFailed += $stats['failed'];
 			$totalReadFailed += $stats['readFailed'];
 			$output->info($this->typeSummary(objectType: $objectType, stats: $stats));
@@ -239,15 +241,14 @@ class MigrateContactsToNc implements IRepairStep {
 	/**
 	 * Migrate every object of one type.
 	 *
-	 * @param IOutput $output The output for progress reporting.
-	 * @param integer $registerId The voorzieningen register id.
-	 * @param string $objectType The object type ('contactPerson'|'organization').
+	 * @param array $parts Keyed by output, registerId, objectType: The output for progress reporting; The voorzieningen register id; The
+	 *                     object type ('contactPerson'|'organization').
 	 *
 	 * @return array{linked:int,created:int,skipped:int,failed:int,readFailed:int} The per-type counters.
 	 *
 	 * @spec exclude system-context adoption
 	 */
-	private function migrateType(IOutput $output, int $registerId, string $objectType): array {
+	private function migrateType(array $parts): array {
 		$stats = [
 			'linked' => 0,
 			'created' => 0,
@@ -256,25 +257,34 @@ class MigrateContactsToNc implements IRepairStep {
 			'readFailed' => 0,
 		];
 
-		$schemaId = $this->settingsService->getSchemaIdForObjectType($objectType);
+		$schemaId = $this->settingsService->getSchemaIdForObjectType($parts['objectType']);
 		if ($schemaId === null) {
-			$output->warning(sprintf('Schema id for "%s" not configured — skipping', $objectType));
+			$parts['output']->warning(sprintf('Schema id for "%s" not configured — skipping', $parts['objectType']));
 			return $stats;
 		}
 
 		$objectService = $this->settingsService->getObjectService();
 		if ($objectService === null) {
-			$output->warning('OpenRegister ObjectService unavailable — skipping');
+			$parts['output']->warning('OpenRegister ObjectService unavailable — skipping');
 			return $stats;
 		}
 
 		try {
-			$objects = $this->readAllElevated(objectService: $objectService, registerId: $registerId, schemaId: $schemaId);
+			// Repair steps run user-less; without elevation OpenRegister RBAC
+			// denies the read as 'Anonymous'. The guard keeps compatibility
+			// with released OR versions that do not ship runAsSystem() yet.
+			$readObjects = function () use ($objectService, $parts, $schemaId) {
+				return $objectService->setRegister($parts['registerId'])
+					->setSchema($schemaId)
+					->findAll(config: [], _rbac: false, _multitenancy: false);
+			};
+
+			$objects = $this->runElevated(objectService: $objectService, work: $readObjects);
 		} catch (\Throwable $e) {
-			$output->warning(sprintf('Could not read "%s" objects: %s', $objectType, $e->getMessage()));
+			$parts['output']->warning(sprintf('Could not read "%s" objects: %s', $parts['objectType'], $e->getMessage()));
 			$this->logger->error(
 				'[MigrateContactsToNc] Failed to read objects',
-				['objectType' => $objectType, 'error' => $e->getMessage()]
+				['objectType' => $parts['objectType'], 'error' => $e->getMessage()]
 			);
 			$stats['readFailed'] = 1;
 			return $stats;
@@ -284,8 +294,9 @@ class MigrateContactsToNc implements IRepairStep {
 			$this->migrateOne(
 				objectService: $objectService,
 				object: $object,
-				target: new ObjectFindTarget(register: $registerId, schema: $schemaId),
-				objectType: $objectType,
+				registerId: $parts['registerId'],
+				schemaId: $schemaId,
+				objectType: $parts['objectType'],
 				stats: $stats
 			);
 		}
@@ -294,36 +305,13 @@ class MigrateContactsToNc implements IRepairStep {
 	}//end migrateType()
 
 	/**
-	 * Every object of one register and schema, read elevated: repair steps
-	 * run user-less, and without elevation OpenRegister RBAC denies the read
-	 * as 'Anonymous'. The guard in runElevated() keeps compatibility with
-	 * released OR versions that do not ship runAsSystem() yet.
-	 *
-	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param int    $registerId    The register id.
-	 * @param mixed  $schemaId      The schema id.
-	 *
-	 * @return mixed The objects.
-	 *
-	 * @spec exclude system-context adoption
-	 */
-	private function readAllElevated(object $objectService, int $registerId, mixed $schemaId): mixed {
-		$readObjects = function () use ($objectService, $registerId, $schemaId) {
-			return $objectService->setRegister($registerId)
-				->setSchema($schemaId)
-				->findAll(config: [], _rbac: false, _multitenancy: false);
-		};
-
-		return $this->runElevated(objectService: $objectService, work: $readObjects);
-	}//end readAllElevated()
-
-	/**
 	 * Migrate a single object: resolve/create its NC Contact and persist the
 	 * `contactsUid` BEFORE any identity field is cleared (fail-safe).
 	 *
 	 * @param object $objectService The OpenRegister ObjectService.
 	 * @param mixed $object The OpenRegister object entity.
-	 * @param ObjectFindTarget $target The register and schema of the object.
+	 * @param integer $registerId The register id.
+	 * @param integer $schemaId The schema id.
 	 * @param string $objectType The object type.
 	 * @param array<string,int> $stats The per-type counters (mutated by reference).
 	 *
@@ -334,7 +322,8 @@ class MigrateContactsToNc implements IRepairStep {
 	private function migrateOne(
 		object $objectService,
 		mixed $object,
-		ObjectFindTarget $target,
+		int $registerId,
+		int $schemaId,
 		string $objectType,
 		array &$stats,
 	): void {
@@ -369,7 +358,22 @@ class MigrateContactsToNc implements IRepairStep {
 			// them before the link is set would risk data loss.
 			$data['contactsUid'] = $contactsUid;
 
-			$this->saveLinkedRecord(objectService: $objectService, data: $data, target: $target, uuid: $uuid);
+			// Repair steps run user-less; without elevation OpenRegister RBAC
+			// denies the write as 'Anonymous'. The guard keeps compatibility
+			// with released OR versions that do not ship runAsSystem() yet.
+			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
+				return (new ObjectSaver())->save(
+					objectService: $objectService,
+					object: $data,
+					register: $registerId,
+					schema: $schemaId,
+					uuid: $uuid,
+					rbac: false,
+					multitenancy: false
+				);
+			};
+
+			$this->runElevated(objectService: $objectService, work: $saveObject);
 
 			$statKey = 'created';
 			if ($alreadyExisted === true) {
@@ -386,34 +390,6 @@ class MigrateContactsToNc implements IRepairStep {
 			);
 		}//end try
 	}//end migrateOne()
-
-	/**
-	 * Saves the record with its contactsUid, elevated: repair steps run
-	 * user-less, and without elevation OpenRegister RBAC denies the write as
-	 * 'Anonymous'. The guard in runElevated() keeps compatibility with
-	 * released OR versions that do not ship runAsSystem() yet.
-	 *
-	 * @param object           $objectService The OpenRegister ObjectService.
-	 * @param array            $data          The record data with contactsUid.
-	 * @param ObjectFindTarget $target        The register and schema of the record.
-	 * @param string|null      $uuid          The record's uuid.
-	 *
-	 * @return void
-	 *
-	 * @spec exclude system-context adoption
-	 */
-	private function saveLinkedRecord(object $objectService, array $data, ObjectFindTarget $target, ?string $uuid): void {
-		$saveObject = function () use ($objectService, $data, $target, $uuid) {
-			return $objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(target: $target, uuid: $uuid),
-				_rbac: false,
-				_multitenancy: false
-			);
-		};
-
-		$this->runElevated(objectService: $objectService, work: $saveObject);
-	}//end saveLinkedRecord()
 
 	/**
 	 * Run a unit of OpenRegister work with system elevation when available.

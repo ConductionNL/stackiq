@@ -3,11 +3,15 @@
 /**
  * Stackiq availability roll-up job.
  *
- * @category BackgroundJob
- * @package  OCA\Stackiq\BackgroundJob
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  BackgroundJob
+ * @package   OCA\Stackiq\BackgroundJob
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -18,6 +22,7 @@ use DateTimeZone;
 use OCA\Stackiq\Service\Environment\AvailabilityDayWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -62,7 +67,10 @@ class AvailabilityRollupJob extends TimedJob {
 	 * @return void
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
+	#[Override]
 	protected function run($argument): void {
 		$today = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format('Y-m-d');
 		try {

@@ -91,6 +91,13 @@ class PortalContributionProvider {
 	private const CLIENT_CLAIM = 'pipelinq.clientId';
 
 	/**
+	 * The client's environment list: its rows open on the `environment` page.
+	 *
+	 * @var string
+	 */
+	private const CLIENT_ENVIRONMENTS = 'clientEnvironments';
+
+	/**
 	 * Read collections of the `client` audience (environment-status-feed REQ-ESF-005):
 	 * a client reads its own environments and their checks, availability, back-ups,
 	 * maintenance windows and events. Every row stores `client`, so each collection
@@ -107,7 +114,7 @@ class PortalContributionProvider {
 		[
 			'id' => 'clientEnvironments',
 			'register' => self::REGISTER,
-			'schema' => 'environment',
+			'schema' => 'clientEnvironment',
 			'scopeField' => 'client',
 			'scopeClaim' => self::CLIENT_CLAIM,
 			'filter' => ['status' => ['active', 'suspended']],
@@ -143,6 +150,98 @@ class PortalContributionProvider {
 				'lastReportedAt',
 				'reportSource',
 			],
+			// The list names each environment in five columns, not one per
+			// projected field (board commonground/PtEnvironment drew a
+			// 27-column table); the row opens the card below. Headings and
+			// value words come from fieldConfigs.
+			'columns' => [
+				['field' => 'host'],
+				['field' => 'packageName'],
+				['field' => 'nextcloudVersion'],
+				['field' => 'usersTotal'],
+				['field' => 'status', 'render' => 'badge'],
+			],
+			// The environment as a card of facts in the client's words (board
+			// conduction/PtOverview 'Je omgeving'), never the raw table of every
+			// projected field. A portal words the labels in another language
+			// through its own texts.
+			'detail' => [
+				'layout' => 'card',
+				'fields' => [
+					'host',
+					'kind',
+					'status',
+					'packageName',
+					'nextcloudVersion',
+					'hostingParty',
+					'hostingLocation',
+					'supportTier',
+					'usersTotal',
+					'certificateValidUntil',
+					'backupSchedule',
+					'clientSince',
+					'apps',
+				],
+			],
+			'fieldConfigs' => [
+				'host' => ['label' => 'Adres'],
+				'kind' => [
+					'label' => 'Soort',
+					'valueLabels' => ['platform' => 'Platform', 'instance' => 'Eigen omgeving', 'self-hosted' => 'Zelf gehost'],
+				],
+				'status' => [
+					'label' => 'Status',
+					'valueLabels' => ['planned' => 'Gepland', 'active' => 'Actief', 'suspended' => 'Opgeschort', 'retired' => 'Opgeheven'],
+				],
+				'packageName' => ['label' => 'Pakket'],
+				'nextcloudVersion' => ['label' => 'Nextcloud-versie'],
+				'hostingParty' => ['label' => 'Gehost door'],
+				'hostingLocation' => [
+					'label' => 'Locatie',
+					'valueLabels' => ['NL' => 'Nederland', 'EU' => 'Europese Unie', 'US' => 'Verenigde Staten', 'Elsewhere' => 'Elders'],
+				],
+				'supportTier' => ['label' => 'Ondersteuning'],
+				'usersTotal' => ['label' => 'Gebruikers'],
+				'certificateValidUntil' => ['label' => 'Certificaat geldig tot', 'format' => 'date'],
+				'backupSchedule' => ['label' => 'Back-ups'],
+				'clientSince' => ['label' => 'Klant sinds', 'format' => 'date'],
+				// Every other projected field in the client's words too (board
+				// commonground/PtEnvironment 'Domein en inloggen'), so the
+				// environment list never shows a schema's English title.
+				'otherHosts' => ['label' => 'Ook bereikbaar op'],
+				'testHost' => ['label' => 'Testomgeving'],
+				'nextcloudEdition' => ['label' => 'Nextcloud-editie'],
+				'storageUsedBytes' => ['label' => 'Opslag in gebruik'],
+				'usersActive30d' => ['label' => 'Actief (30 dagen)'],
+				'usersActiveToday' => ['label' => 'Vandaag actief'],
+				'identityProvider' => ['label' => 'Inlogdienst'],
+				'groupSync' => ['label' => 'Groepensynchronisatie'],
+				'secondFactorForAdmins' => ['label' => 'Tweede stap'],
+				'backupRetention' => ['label' => 'Bewaartermijn back-ups'],
+				'backupLocation' => ['label' => 'Locatie back-ups'],
+				'backupEncrypted' => ['label' => 'Back-ups versleuteld'],
+				'restoreTargetHours' => ['label' => 'Hersteltijd (uren)'],
+				'lastReportedAt' => ['label' => 'Laatste melding'],
+				'reportSource' => ['label' => 'Bron van de melding'],
+				// The installed apps as a table under the facts, name, version and
+				// a status chip (board conduction/PtHome 'Je omgeving'; the chip
+				// render is portaliq#4705).
+				'apps' => [
+					'label' => 'Apps',
+					'format' => 'lines',
+					'columns' => [
+						['field' => 'name', 'label' => 'App'],
+						['field' => 'installedVersion', 'label' => 'Versie'],
+						[
+							'field' => 'enabled',
+							'label' => 'Status',
+							'render' => 'chip',
+							'valueLabels' => ['true' => 'Actief', 'false' => 'Uit'],
+							'tones' => ['true' => 'success', 'false' => 'neutral'],
+						],
+					],
+				],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentChecks',
@@ -153,6 +252,30 @@ class PortalContributionProvider {
 			'label' => 'Service checks',
 			'listable' => true,
 			'fields' => ['environment', 'service', 'state', 'text', 'latencyMs', 'checkedAt', 'expectedIntervalMinutes'],
+			// The service and state read as words on the portal's health tiles
+			// (board commonground/PtStart 'Gezondheid van je omgeving').
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'service' => [
+					'label' => 'Dienst',
+					'valueLabels' => [
+						'workplace' => 'Werkplek',
+						'sign-in' => 'Inloggen (SSO)',
+						'mail' => 'Mail',
+						'backup' => 'Back-up',
+						'test-environment' => 'Testomgeving',
+						'certificate' => 'Certificaat',
+					],
+				],
+				'state' => [
+					'label' => 'Status',
+					'valueLabels' => ['ok' => 'Werkt', 'warning' => 'Vraagt aandacht', 'failed' => 'Werkt niet', 'unknown' => 'Onbekend'],
+				],
+				'text' => ['label' => 'Toelichting'],
+				'latencyMs' => ['label' => 'Reactietijd (ms)'],
+				'checkedAt' => ['label' => 'Gecontroleerd op'],
+				'expectedIntervalMinutes' => ['label' => 'Verwachte interval (minuten)'],
+			],
 		],
 		[
 			'id' => 'clientEnvironmentAvailability',
@@ -195,6 +318,37 @@ class PortalContributionProvider {
 				'impact',
 				'status',
 				'agreement',
+			],
+			// The maintenance reads in the client's words (boards conduction/PtHome
+			// 'Volgende update', commonground/PtStart); a portal words the labels
+			// in another language through its own texts.
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'title' => ['label' => 'Onderhoud'],
+				'startsAt' => ['label' => 'Begint'],
+				'endsAt' => ['label' => 'Eindigt'],
+				'release' => ['label' => 'Release'],
+				'changes' => ['label' => 'Wat verandert'],
+				'downtimeMinutes' => ['label' => 'Onderbreking (minuten)'],
+				'runbookUrl' => ['label' => 'Draaiboek'],
+				'testedOnTestEnvironmentAt' => ['label' => 'Op de testomgeving sinds', 'format' => 'date'],
+				'impact' => [
+					'label' => 'Gevolg',
+					'valueLabels' => ['no impact' => 'Geen onderbreking', 'degraded' => 'Trager', 'unavailable' => 'Niet bereikbaar'],
+				],
+				'status' => [
+					'label' => 'Status',
+					'valueLabels' => ['planned' => 'Gepland', 'in progress' => 'Bezig', 'completed' => 'Klaar', 'cancelled' => 'Geannuleerd'],
+				],
+				'agreement' => [
+					'label' => 'Akkoord',
+					'valueLabels' => [
+						'not-asked' => 'Niet gevraagd',
+						'awaiting' => 'Wacht op je akkoord',
+						'agreed' => 'Akkoord',
+						'move-requested' => 'Verplaatsen gevraagd',
+					],
+				],
 			],
 		],
 		[
@@ -489,11 +643,45 @@ class PortalContributionProvider {
 		}
 
 		if ($audience === 'client') {
-			return $this->manifest(collections: self::CLIENT_COLLECTIONS);
+			return [...$this->manifest(collections: self::CLIENT_COLLECTIONS), 'pages' => self::clientPages()];
 		}
 
 		return null;
 	}//end getContribution()
+
+	/**
+	 * The client's pages: one list page per collection, as the portal would
+	 * synthesise them (a declared page list turns that synthesis off, so every
+	 * route that worked before keeps its page id), and the page one environment
+	 * opens on, with the environment's host as its heading (board
+	 * commonground/PtEnvironment). The environment list opens a row on that page.
+	 *
+	 * @return list<array<string, mixed>> The page declarations.
+	 *
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 */
+	private static function clientPages(): array {
+		$pages = [];
+		foreach (self::CLIENT_COLLECTIONS as $collection) {
+			$blocks = [['type' => 'collection', 'collection' => $collection['id']]];
+			if ($collection['id'] !== self::CLIENT_ENVIRONMENTS) {
+				// As synthesised: the selected row renders under the table.
+				$blocks[] = ['type' => 'detail', 'collection' => $collection['id']];
+			}
+
+			$pages[] = ['id' => $collection['id'], 'label' => $collection['label'], 'blocks' => $blocks];
+		}
+
+		$pages[] = [
+			'id' => 'environment',
+			'label' => 'Environment',
+			'menu' => false,
+			'record' => ['collection' => self::CLIENT_ENVIRONMENTS, 'titleFields' => ['host'], 'heading' => 'record'],
+			'blocks' => [['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]],
+		];
+
+		return $pages;
+	}//end clientPages()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).

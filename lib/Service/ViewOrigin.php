@@ -48,7 +48,7 @@ final class ViewOrigin {
 	 *
 	 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-006-drawn-views-shall-stay-inside-the-organisation-that-drew-them
 	 */
-	public static function isImported(mixed $object): bool {
+	public function isImported(mixed $object): bool {
 		if (is_object($object) === true && $object instanceof \JsonSerializable) {
 			$object = $object->jsonSerialize();
 		}
@@ -71,7 +71,7 @@ final class ViewOrigin {
 	 *
 	 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-006-drawn-views-shall-stay-inside-the-organisation-that-drew-them
 	 */
-	public static function importedOnly(array $objects): array {
-		return array_values(array_filter($objects, static fn (mixed $object): bool => self::isImported(object: $object)));
+	public function importedOnly(array $objects): array {
+		return array_values(array_filter($objects, fn (mixed $object): bool => $this->isImported(object: $object)));
 	}//end importedOnly()
 }//end class

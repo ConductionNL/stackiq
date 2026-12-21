@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,7 +24,8 @@ vi.mock('../../src/store/store.js', () => ({
 	navigationStore: { setSelected: (value) => store.setSelected(value) },
 }))
 
-const { default: CatalogPanels } = await import('../../src/components/CatalogPanels.vue')
+const { default: CatalogPanels } =
+	await import('../../src/components/CatalogPanels.vue')
 
 const flush = () => new Promise((resolve) => setImmediate(resolve))
 
@@ -57,7 +58,9 @@ function resetStore(overrides = {}) {
  * @return {Promise<object>} The wrapper.
  */
 async function mountPanels() {
-	const wrapper = mount(CatalogPanels, { global: { stubs: { NcLoadingIcon: true } } })
+	const wrapper = mount(CatalogPanels, {
+		global: { stubs: { NcLoadingIcon: true } },
+	})
 	await flush()
 	return wrapper
 }
@@ -105,16 +108,24 @@ describe('CatalogPanels loading', () => {
 		const wrapper = await mountPanels()
 
 		expect(store.objectStore.fetchCollection).toHaveBeenCalledTimes(2)
-		expect(console.warn).toHaveBeenCalledWith('Failed to fetch organization collection:', expect.any(Error))
+		expect(console.warn).toHaveBeenCalledWith(
+			'Failed to fetch organization collection:',
+			expect.any(Error),
+		)
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
 	it('ends loading even when the settings fetch fails', async () => {
-		store.objectStore.fetchSettings = vi.fn(async () => { throw new Error('down') })
+		store.objectStore.fetchSettings = vi.fn(async () => {
+			throw new Error('down')
+		})
 
 		const wrapper = await mountPanels()
 
-		expect(console.error).toHaveBeenCalledWith('Failed to load dashboard data:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load dashboard data:',
+			expect.any(Error),
+		)
 		expect(store.objectStore.fetchCollection).not.toHaveBeenCalled()
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -134,7 +145,10 @@ describe('CatalogPanels loading', () => {
 
 		expect(store.objectStore.fetchSettings).toHaveBeenLastCalledWith(true)
 		expect(store.objectStore.fetchCollection).toHaveBeenCalledTimes(2)
-		expect(console.warn).toHaveBeenCalledWith('Failed to refresh contract collection:', expect.any(Error))
+		expect(console.warn).toHaveBeenCalledWith(
+			'Failed to refresh contract collection:',
+			expect.any(Error),
+		)
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
@@ -147,12 +161,19 @@ describe('CatalogPanels loading', () => {
 		const done = wrapper.vm.refreshAllData()
 		await vi.advanceTimersByTimeAsync(500)
 		await done
-		expect(console.warn).toHaveBeenCalledWith('Dashboard: No object types registered after settings refresh')
+		expect(console.warn).toHaveBeenCalledWith(
+			'Dashboard: No object types registered after settings refresh',
+		)
 		expect(store.objectStore.fetchCollection).not.toHaveBeenCalled()
 
-		store.objectStore.fetchSettings = vi.fn(async () => { throw new Error('down') })
+		store.objectStore.fetchSettings = vi.fn(async () => {
+			throw new Error('down')
+		})
 		await wrapper.vm.refreshAllData()
-		expect(console.error).toHaveBeenCalledWith('Dashboard: Failed to refresh all data:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Dashboard: Failed to refresh all data:',
+			expect.any(Error),
+		)
 		expect(wrapper.vm.loading).toBe(false)
 	})
 })
@@ -184,8 +205,12 @@ describe('CatalogPanels helpers', () => {
 	})
 
 	it('maps object types to icons, falling back to the database icon', () => {
-		expect(vm.getIconForObjectType('organization').name).toBe('OfficeBuildingOutlineIcon')
-		expect(vm.getIconForObjectType('contract')).toBe(vm.getIconForObjectType('standard'))
+		expect(vm.getIconForObjectType('organization').name).toBe(
+			'OfficeBuildingOutlineIcon',
+		)
+		expect(vm.getIconForObjectType('contract')).toBe(
+			vm.getIconForObjectType('standard'),
+		)
 		expect(vm.getIconForObjectType('unknown').name).toBe('DatabaseOutlineIcon')
 	})
 
@@ -194,7 +219,11 @@ describe('CatalogPanels helpers', () => {
 		vm.navigateToObjectType('module')
 		vm.navigateToOrganizations()
 
-		expect(store.setSelected.mock.calls).toEqual([['contactpersonen'], ['modules'], ['organisaties']])
+		expect(store.setSelected.mock.calls).toEqual([
+			['contactpersonen'],
+			['modules'],
+			['organisaties'],
+		])
 	})
 
 	it('navigates by schema slug only for the slugs it knows', () => {
@@ -217,10 +246,18 @@ describe('CatalogPanels helpers', () => {
 
 	it('formats type names and dates', () => {
 		expect(vm.formatObjectTypeName('contactPerson')).toBe('Contact Person')
-		expect(vm.formatObjectTypeName('data_quality-check')).toBe('Data Quality Check')
+		expect(vm.formatObjectTypeName('data_quality-check')).toBe(
+			'Data Quality Check',
+		)
 		const date = new Date(2026, 2, 4, 5, 6)
-		expect(vm.formatDate(date)).toBe(date.toLocaleDateString('en-GB', {
-			day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-		}))
+		expect(vm.formatDate(date)).toBe(
+			date.toLocaleDateString('en-GB', {
+				day: '2-digit',
+				month: '2-digit',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+			}),
+		)
 	})
 })

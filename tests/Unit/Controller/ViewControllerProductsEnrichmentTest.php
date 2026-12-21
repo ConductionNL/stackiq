@@ -44,6 +44,11 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\ViewElementSources;
+use OCA\Stackiq\Service\ViewEnricher;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
+use OCA\Stackiq\Service\ViewTransformer;
 
 /**
  * GET /api/views/{viewId}?include_products=true, controller to service.
@@ -54,6 +59,11 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ViewService::class)]
 #[UsesClass(SearchBounds::class)]
 #[UsesClass(ViewOrigin::class)]
+#[UsesClass(ViewElementSources::class)]
+#[UsesClass(ViewEnricher::class)]
+#[UsesClass(ViewOpenRegisterAccess::class)]
+#[UsesClass(ViewRegisterReader::class)]
+#[UsesClass(ViewTransformer::class)]
 class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**
@@ -76,6 +86,13 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 	 * @var boolean
 	 */
 	private bool $dienstConfigured = true;
+
+	/**
+	 * The warnings the view service logged.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $warnings = [];
 
 	/**
 	 * Call GET /api/views/view-1 with the given query parameters.
@@ -158,14 +175,23 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message): void {
+			$this->warnings[] = (string)$message;
+		});
 		$viewService = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $logger
+				),
+				logger: $logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 
 		$controller = new ViewController('stackiq', $request, $viewService, $logger, $userSession);
@@ -264,9 +290,12 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 
 	/**
 	 * With the dienst schema unconfigured the view is still answered, every
-	 * referencing node with an empty products list.
+	 * referencing node with an empty products list, and the missing schema
+	 * is logged rather than thrown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled-but-no-product-schema-is-configured
 	 */
 	public function testUnconfiguredDienstSchemaAnswersEmptyProducts(): void {
 		$this->dienstConfigured = false;
@@ -281,5 +310,6 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 		$nodes = $this->nodesById($result['data']);
 		$this->assertSame([], $nodes['vn-1']['products']);
 		$this->assertSame([], $nodes['vn-2']['products']);
+		$this->assertContains('Voorzieningen register or dienst schema not configured for products', $this->warnings);
 	}//end testUnconfiguredDienstSchemaAnswersEmptyProducts()
 }//end class
