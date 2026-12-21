@@ -647,6 +647,94 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	}//end testRelationshipEndsAreElementsOfTheModel()
 
 	/**
+	 * The child nodes of a node in a view, by the element they show.
+	 *
+	 * @param SimpleXMLElement $doc  The exported model.
+	 * @param string           $view The view identifier.
+	 * @param string           $node The parent node identifier.
+	 *
+	 * @return list<SimpleXMLElement> The child nodes that show an application.
+	 */
+	private static function applicationNodes(SimpleXMLElement $doc, string $view, string $node): array {
+		return $doc->xpath('//a:view[@identifier="'.$view.'"]//a:node[@identifier="'.$node.'"]/a:node[starts-with(@elementRef, "id-swc-app-")]');
+	}//end applicationNodes()
+
+	/**
+	 * The view copy shows the application inside the node of its component, joined to it by a connection.
+	 *
+	 * @return void
+	 */
+	public function testAViewCopyPlotsTheApplicationInsideItsComponentNode(): void {
+		$doc = $this->twoModuleExport();
+
+		$nodes = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-1');
+		$this->assertCount(expectedCount: 1, haystack: $nodes);
+		$this->assertSame(expected: 'id-swc-app-m-1', actual: (string) $nodes[0]['elementRef']);
+
+		$connection = $doc->xpath('//a:view[@identifier="id-swc-view-view-1"]//a:connection[@relationshipRef="id-swc-rel-m-1-el-1"]')[0];
+		$this->assertSame(expected: [(string) $nodes[0]['identifier'], 'id-node-1'], actual: [(string) $connection['source'], (string) $connection['target']]);
+	}//end testAViewCopyPlotsTheApplicationInsideItsComponentNode()
+
+	/**
+	 * An application mapped to two components appears inside each component's node, each node with its own identifier.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationAppearsInEveryMappedComponentOfTheView(): void {
+		$doc = $this->twoModuleExport();
+
+		$first  = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-1');
+		$second = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-2');
+		$this->assertCount(expectedCount: 1, haystack: $second);
+		$this->assertNotSame(expected: (string) $first[0]['identifier'], actual: (string) $second[0]['identifier']);
+
+		$nodeIds = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:view[@identifier="id-swc-view-view-1"]//a:node[@identifier]'));
+		$this->assertSame(expected: $nodeIds, actual: array_values(array_unique($nodeIds)));
+	}//end testAnApplicationAppearsInEveryMappedComponentOfTheView()
+
+	/**
+	 * A view with nothing mapped is copied as it was, under its own new identifier and name.
+	 *
+	 * @return void
+	 */
+	public function testAViewWithoutMappedComponentsIsCopiedUnchanged(): void {
+		$doc = $this->twoModuleExport();
+
+		$copy = $doc->xpath('//a:view[@identifier="id-swc-view-view-2"]')[0];
+		$this->assertSame(expected: 'Empty view Zeist', actual: (string) $copy->name);
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:view[@identifier="id-swc-view-view-2"]//a:node | //a:view[@identifier="id-swc-view-view-2"]//a:connection'));
+	}//end testAViewWithoutMappedComponentsIsCopiedUnchanged()
+
+	/**
+	 * The original views stay in the model untouched, next to their copies.
+	 *
+	 * @return void
+	 */
+	public function testTheOriginalViewsStayNextToTheirCopies(): void {
+		$doc = $this->twoModuleExport();
+
+		$ids = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:view[@identifier]'));
+		$this->assertSame(expected: ['id-view-1', 'view-2', 'id-swc-view-view-1', 'id-swc-view-view-2'], actual: $ids);
+		$original = $doc->xpath('//a:view[@identifier="id-view-1"]')[0];
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:view[@identifier="id-view-1"]//a:node[starts-with(@identifier, "id-swc-")]'));
+		$this->assertSame(expected: 'Overview', actual: (string) $original->name);
+	}//end testTheOriginalViewsStayNextToTheirCopies()
+
+	/**
+	 * Every connection the export adds has its own identifier, and the same ones come back on the next export.
+	 *
+	 * @return void
+	 */
+	public function testAddedConnectionIdentifiersAreUniqueAndStable(): void {
+		$ids = static fn (SimpleXMLElement $doc): array => array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:connection[starts-with(@identifier, "id-swc-conn-")]'));
+
+		$first = $ids($this->twoModuleExport());
+		$this->assertContains(needle: 'id-swc-conn-m-1-el-1', haystack: $first);
+		$this->assertSame(expected: $first, actual: array_values(array_unique($first)));
+		$this->assertSame(expected: $first, actual: $ids($this->twoModuleExport()));
+	}//end testAddedConnectionIdentifiersAreUniqueAndStable()
+
+	/**
 	 * Without the module option and without participations the export adds no applications.
 	 *
 	 * @return void

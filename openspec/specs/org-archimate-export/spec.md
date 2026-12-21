@@ -135,6 +135,7 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: View with applications plotted on referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewCopyPlotsTheApplicationInsideItsComponentNode (phpunit) -->
 - GIVEN a GEMMA view "BBN poster" with referentiecomponent node "Zaakregistratiecomponent"
 - AND module "Topdesk" is mapped to "Zaakregistratiecomponent"
 - WHEN the organization export is generated
@@ -150,18 +151,21 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 - AND the child nodes MUST be stacked vertically without overlapping
 
 #### Scenario: Application appears in multiple referentiecomponenten across views
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationAppearsInEveryMappedComponentOfTheView (phpunit) -->
 - GIVEN module "Topdesk" is mapped to 2 referentiecomponenten that appear on 3 views
 - WHEN the organization export is generated
 - THEN each view copy MUST contain child nodes for "Topdesk" inside each occurrence of its mapped referentiecomponenten
 - AND each child node MUST have a unique identifier
 
 #### Scenario: View without any matching referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewWithoutMappedComponentsIsCopiedUnchanged (phpunit) -->
 - GIVEN a view that contains no referentiecomponenten with mapped applications
 - WHEN the organization export is generated
 - THEN the view copy MUST be included unchanged (no child nodes added)
 - AND the view copy MUST still have the new identifier and name
 
 #### Scenario: Original GEMMA views are preserved unchanged
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOriginalViewsStayNextToTheirCopies (phpunit) -->
 - GIVEN the base GEMMA model contains view "BBN poster"
 - WHEN the organization export is generated
 - THEN the original "BBN poster" view MUST remain in the export unchanged
@@ -316,6 +320,7 @@ Each application node plotted inside a referentiecomponent MUST have a correspon
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Connection links application node to referentiecomponent node
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewCopyPlotsTheApplicationInsideItsComponentNode (phpunit) -->
 - GIVEN application node "Topdesk" plotted inside referentiecomponent node "Zaakregistratiecomponent"
 - AND a SpecializationRelationship exists between them
 - WHEN the view copy is generated
