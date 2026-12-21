@@ -300,11 +300,14 @@ class DemoDataService implements DemoDataServiceInterface {
 		// related objects, and the row holding them would not import.
 		$data = (new EmptyDemoPlaceholders())->strip(data: $data);
 
-		return $importer->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $this->pinSchemasToTheirRegisters(data: RelativeDemoDates::resolveDurations(data: $data, now: new DateTimeImmutable())),
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
+		return (new OpenRegisterAppImport())->run(
+			importer: $importer,
+			import: [
+				'appId'   => self::CONFIG_APP_ID,
+				'data'    => $this->pinSchemasToTheirRegisters(data: RelativeDemoDates::resolveDurations(data: $data, now: new DateTimeImmutable())),
+				'version' => $this->appManager->getAppVersion(AppIdentity::APP_ID),
+				'force'   => true,
+			]
 		);
 
 	}//end runImport()

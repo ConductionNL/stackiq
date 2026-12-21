@@ -1251,11 +1251,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 						// https://github.com/ConductionNL/openregister/issues/2072 (filed with the
 						// full mechanism) — do not attempt to de-duplicate rows or change lookup
 						// behavior from this app; the fix belongs in OpenRegister.
-						$importResult = $configurationService->importFromApp(
-							appId: $appId,
-							data: $this->importData(settings: $softwareCatalogSettings),
-							version: $configVersion,
-							force: $effectiveForce
+						$importResult = (new OpenRegisterAppImport())->run(
+							importer: $configurationService,
+							import: [
+								'appId'   => $appId,
+								'data'    => $this->importData(settings: $softwareCatalogSettings),
+								'version' => $configVersion,
+								'force'   => $effectiveForce,
+							]
 						);
 
 						$this->logger->info(
