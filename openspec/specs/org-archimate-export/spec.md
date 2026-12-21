@@ -166,18 +166,21 @@ Copied views MUST be named using the `Titel view SWC` property from the original
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: View has Titel view SWC property
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testTheTitelViewSwcPropertyNamesTheCopyWithTheOrganisation (phpunit) -->
 - GIVEN a GEMMA view with property `Titel view SWC` = "Applicatieservices bestuur"
 - AND the organization name is "Zeist"
 - WHEN the organization export is generated
 - THEN the copied view's `<name>` MUST be "Applicatieservices bestuur Zeist"
 
 #### Scenario: View without Titel view SWC property
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testAViewWithoutTheTitleFallsBackToItsOwnName (phpunit) -->
 - GIVEN a GEMMA view named "BBN poster" without a `Titel view SWC` property
 - AND the organization name is "Zeist"
 - WHEN the organization export is generated
 - THEN the copied view's `<name>` MUST fall back to the original view name plus organization name: "BBN poster Zeist"
 
 #### Scenario: View name handles long organization names
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testALongOrganisationNameIsNotTruncated (phpunit) -->
 - GIVEN a GEMMA view with property `Titel view SWC` = "Applicatieservices bestuur"
 - AND the organization name is "Samenwerkingsverband Regio Eindhoven"
 - WHEN the organization export is generated
