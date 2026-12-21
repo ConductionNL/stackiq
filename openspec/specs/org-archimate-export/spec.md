@@ -240,15 +240,17 @@ The export file name and ArchiMate model name MUST include the organization name
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: File name includes date and organization
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateServiceExportStatusTest.php::testOrganisationExportCollectsDataAndNamesFile (phpunit) -->
 - GIVEN the organization name is "Zeist"
 - AND the current date is 17-02-2026
 - WHEN the organization export is generated
-- THEN the Content-Disposition header MUST set the filename to `17-02-2026_Softwarecatalogus_AMEFF_export_Zeist.xml`
+- THEN the Content-Disposition header MUST set the filename to `17-02-2026_Stackiq_AMEFF_export_Zeist.xml`
 
 #### Scenario: Model name includes organization
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportServiceCoverageTest.php::testOrganisationXmlReplacesNameAndReadsEntitiesAndSingleFolder (phpunit) -->
 - GIVEN the organization name is "Zeist"
 - WHEN the organization export is generated
-- THEN the root `<model>` element's `<name>` MUST be "Softwarecatalogus Zeist"
+- THEN the root `<model>` element's `<name>` MUST be "Stackiq Zeist"
 
 #### Scenario: File name sanitizes special characters in organization name
 - GIVEN an organization name "Gemeente 's-Hertogenbosch"
