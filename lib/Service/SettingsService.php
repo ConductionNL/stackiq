@@ -4498,10 +4498,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$results = $this->saveOrganisationBatches(
 				objectService: $objectService,
-				voorzieningenConfig: $voorzieningenConfig,
-				organisations: $organisationsToCreate,
-				batchSize: $batchSize,
-				results: $results
+				parts: ['voorzieningenConfig' => $voorzieningenConfig, 'organisations' => $organisationsToCreate,
+					'batchSize' => $batchSize, 'results' => $results]
 			);
 
 			return $this->syncCompletedResponse(results: $results, startTime: $startTime);
@@ -4649,21 +4647,17 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Saves the organisation objects in batches and adds the counts and the timing per batch to the results.
 	 *
-	 * @param object $objectService       The OpenRegister object service.
-	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
-	 * @param array  $organisations       The objects to create.
-	 * @param int    $batchSize           The objects per batch.
-	 * @param array  $results             The results so far.
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $parts The voorzieningenConfig, organisations, batchSize and results so far.
 	 *
 	 * @return array The results with the batch figures added.
 	 */
-	private function saveOrganisationBatches(
-		object $objectService,
-		array $voorzieningenConfig,
-		array $organisations,
-		int $batchSize,
-		array $results
-	): array {
+	private function saveOrganisationBatches(object $objectService, array $parts): array {
+		$voorzieningenConfig = $parts['voorzieningenConfig'];
+		$organisations       = $parts['organisations'];
+		$batchSize           = $parts['batchSize'];
+		$results             = $parts['results'];
+
 		$objectService->setRegister($voorzieningenConfig['register']);
 		$objectService->setSchema($voorzieningenConfig['organisatie_schema']);
 

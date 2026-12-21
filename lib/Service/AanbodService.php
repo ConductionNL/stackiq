@@ -153,8 +153,7 @@ class AanbodService implements AanbodServiceInterface {
 			foreach ($this->aanbodSchemas(voorzieningenConfig: $voorzieningenConfig) as $schemaConfig) {
 				$found = $this->searchAanbodSchema(
 					objectService: $objectService,
-					schemaConfig: $schemaConfig,
-					search: ['registerId' => $registerId, 'currentOrg' => $currentOrg, 'options' => $schemaOptions]
+					search: ['schemaConfig' => $schemaConfig, 'registerId' => $registerId, 'currentOrg' => $currentOrg, 'options' => $schemaOptions]
 				);
 				$allResults = array_merge($allResults, $found);
 			}
@@ -211,12 +210,11 @@ class AanbodService implements AanbodServiceInterface {
 	 * Search one schema for objects offered to the current organisation that it has not accepted yet; a failure is logged and gives none.
 	 *
 	 * @param object $objectService The OpenRegister object service.
-	 * @param array{schema: mixed, type: string, filter_field: string} $schemaConfig The schema to search.
-	 * @param array{registerId: mixed, currentOrg: mixed, options: array} $search The register, the current organisation and the query options.
+	 * @param array<string, mixed> $search The schemaConfig to search, the registerId, the currentOrg and the query options.
 	 *
 	 * @return array<int, array> The objects, each with its `_aanbod_type`.
 	 */
-	private function searchAanbodSchema(object $objectService, array $schemaConfig, array $search): array {
+	private function searchAanbodSchema(object $objectService, array $search): array {
 		$found = [];
 		$currentOrg = $search['currentOrg'];
 
@@ -224,9 +222,9 @@ class AanbodService implements AanbodServiceInterface {
 			$query = [
 				'@self' => [
 					'register' => $search['registerId'],
-					'schema' => $schemaConfig['schema'],
+					'schema' => $search['schemaConfig']['schema'],
 				],
-				$schemaConfig['filter_field'] => $currentOrg,
+				$search['schemaConfig']['filter_field'] => $currentOrg,
 			];
 
 			$query = $this->addQueryFilters(baseQuery: $query, options: $search['options']);
@@ -234,9 +232,9 @@ class AanbodService implements AanbodServiceInterface {
 			$this->logger->debug(
 				'Searching aanbod objects',
 				[
-					'schema' => $schemaConfig['schema'],
-					'type' => $schemaConfig['type'],
-					'filter_field' => $schemaConfig['filter_field'],
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
+					'filter_field' => $search['schemaConfig']['filter_field'],
 					'current_org' => $currentOrg,
 				]
 			);
@@ -253,7 +251,7 @@ class AanbodService implements AanbodServiceInterface {
 
 				// Only objects whose @self.organisation is not the current organisation: not accepted by it yet.
 				if (($resultData['@self']['organisation'] ?? null) !== $currentOrg) {
-					$resultData['_aanbod_type'] = $schemaConfig['type'];
+					$resultData['_aanbod_type'] = $search['schemaConfig']['type'];
 					$found[] = $resultData;
 				}
 			}
@@ -261,8 +259,8 @@ class AanbodService implements AanbodServiceInterface {
 			$this->logger->debug(
 				'Found aanbod objects for schema',
 				[
-					'schema' => $schemaConfig['schema'],
-					'type' => $schemaConfig['type'],
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
 					'count' => count($searchResult['results'] ?? []),
 				]
 			);
@@ -270,8 +268,8 @@ class AanbodService implements AanbodServiceInterface {
 			$this->logger->warning(
 				'Failed to get aanbod objects from schema',
 				[
-					'schema' => $schemaConfig['schema'],
-					'type' => $schemaConfig['type'],
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
 					'error' => $e->getMessage(),
 				]
 			);

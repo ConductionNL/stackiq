@@ -348,11 +348,13 @@ class CmdbWorkbookReader {
 		);
 
 		$values = $this->readValues(
-			path: $path,
-			present: $present,
-			resolved: $resolved,
-			archiveColumns: $archiveColumns,
-			profile: $profile
+			parts: [
+				'path'           => $path,
+				'present'        => $present,
+				'resolved'       => $resolved,
+				'archiveColumns' => $archiveColumns,
+				'profile'        => $profile,
+			]
 		);
 		// A sheet without the key column is not read; the import reports it as missing its key column.
 		$values['archive']['keyColumnMissing'] = ($loaded !== $present && $archiveColumns === []);
@@ -427,11 +429,7 @@ class CmdbWorkbookReader {
 	/**
 	 * Read the resolved columns of the source sheets, and the archive sheet's key column.
 	 *
-	 * @param string $path The xlsx file.
-	 * @param array<int, string> $present The source sheets the workbook has.
-	 * @param array<string, mixed> $resolved The resolved columns and warnings, from readHeaders().
-	 * @param array<string, string> $archiveColumns The archive sheet's key column, or [] when it is not read.
-	 * @param CmdbImportProfile $profile The import profile.
+	 * @param array<string, mixed> $parts The path, present sheets, resolved columns, archiveColumns and import profile.
 	 *
 	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<string, array<int, int>>, date1904: bool}
 	 *
@@ -439,13 +437,13 @@ class CmdbWorkbookReader {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function readValues(
-		string $path,
-		array $present,
-		array $resolved,
-		array $archiveColumns,
-		CmdbImportProfile $profile
-	): array {
+	private function readValues(array $parts): array {
+		$path           = $parts['path'];
+		$present        = $parts['present'];
+		$resolved       = $parts['resolved'];
+		$archiveColumns = $parts['archiveColumns'];
+		$profile        = $parts['profile'];
+
 		$archiveSheet = (string)$profile->archiveSheetName();
 		$archive = [
 			'sheet' => $archiveSheet,
