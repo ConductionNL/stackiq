@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use Exception;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
@@ -58,7 +59,7 @@ final class OrganisationWithContacts {
 	 */
 	public function find(string $objectId): mixed {
 		if ($this->container->get(IAppManager::class)->isInstalled('openregister') === false) {
-			throw new \Exception('OpenRegister app is not installed');
+			throw new Exception('OpenRegister app is not installed');
 		}
 
 		$voorzieningenConfig = $this->settings->getVoorzieningenConfig();
