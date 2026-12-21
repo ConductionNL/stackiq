@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -200,21 +199,7 @@ class ModuleEventProcessor {
 		);
 
 		try {
-			$voorzieningenConfig = $this->settings->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$orgWithContacts = $objectService->find(
-				id: $objectId,
-				options: new ObjectFindOptions(
-					register: $register,
-					schema: $organizationSchema,
-					extend: ['contactpersonen']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$orgWithContacts = (new OrganisationWithContacts(container: $this->container, settings: $this->settings))->find(objectId: $objectId);
 
 			$orgSyncService = $this->container->get('OCA\Stackiq\Service\OrganizationSyncService');
 			$orgSyncService->processSpecificOrganization($orgWithContacts);

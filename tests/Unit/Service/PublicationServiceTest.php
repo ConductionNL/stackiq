@@ -101,7 +101,8 @@ class PublicationServiceTest extends TestCase {
 		$result = $service->publish('catalogService', 'uuid-1');
 
 		$this->assertTrue($result['ok']);
-		$this->assertNotNull($result['publicationDate']);
+		$this->assertSame('published', $result['reason']);
+		$this->assertSame($this->savedObject['publicationDate'], $result['publicationDate']);
 		// The saved object carries publicatiedatum and a cleared depublicatiedatum.
 		$this->assertArrayHasKey('publicationDate', $this->savedObject);
 		$this->assertNotNull($this->savedObject['publicationDate']);
@@ -138,6 +139,8 @@ class PublicationServiceTest extends TestCase {
 		$result = $service->depublish('catalogService', 'uuid-1');
 
 		$this->assertTrue($result['ok']);
+		$this->assertSame('depublished', $result['reason']);
+		$this->assertNull($result['publicationDate']);
 		$this->assertNull($this->savedObject['publicationDate']);
 		$this->assertNotNull($this->savedObject['depublicationDate']);
 	}//end testDepublishClearsPublicatiedatum()

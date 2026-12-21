@@ -314,4 +314,21 @@ class ViewServiceReadGoldenTest extends TestCase {
 		);
 	}//end testGetViewResponses()
 
+	/**
+	 * getView() refuses when the AMEF configuration lacks either the register or the view schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard-views-api/spec.md
+	 */
+	public function testGetViewRefusesWithHalfAnAmefConfiguration(): void {
+		$refusal = ['success' => false, 'error' => 'AMEF configuration not found for views', 'view' => null];
+
+		$this->amefConfig = ['register' => 'amef'];
+		$this->assertSame($refusal, $this->service()->getView('v3'));
+
+		$this->amefConfig = ['view_schema' => 'view'];
+		$this->assertSame($refusal, $this->service()->getView('v3'));
+	}//end testGetViewRefusesWithHalfAnAmefConfiguration()
+
 }//end class

@@ -22,6 +22,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\OptionalObjectService;
 use Psr\Log\LoggerInterface;
 use Psr\Container\ContainerInterface;
 
@@ -244,15 +245,6 @@ class EnvironmentEventWriter {
 	 * @return ObjectServiceInterface|null The service.
 	 */
 	private function objectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('EnvironmentEventWriter: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'EnvironmentEventWriter');
 	}//end objectService()
 }//end class

@@ -206,7 +206,7 @@ class McpReadTools {
 		}
 
 		$type = (string)($args['type'] ?? ModerationServiceInterface::MODERATED_TYPE);
-		return $this->guarded(read: fn (): array => self::okOrError(result: $this->moderation->listPending(type: $type)));
+		return $this->guarded(read: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->listPending(type: $type)));
 	}//end listPendingModerations()
 
 	/**
@@ -378,21 +378,6 @@ class McpReadTools {
 
 		return $options;
 	}//end pagingOptions()
-
-	/**
-	 * A service result with `ok: false` as a structured error.
-	 *
-	 * @param array<string, mixed> $result The service result.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function okOrError(array $result): array {
-		if (($result['ok'] ?? true) === false) {
-			return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The request was refused.'));
-		}
-
-		return $result;
-	}//end okOrError()
 
 	/**
 	 * Run a read, answering a failure as a structured error.
