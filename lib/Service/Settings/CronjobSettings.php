@@ -100,12 +100,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 * @return array<string, array<string, mixed>> The cronjob configurations indexed by job name
 	 */
 	private function cronjobsWithStoredConfig(): array {
-		$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-		$config = json_decode($configJson, true);
-
-		if (is_array($config) === false) {
-			$config = [];
-		}
+		$config = $this->storedCronjobConfig();
 
 		// Merge stored config with defaults for each cronjob.
 		$result = [];
@@ -123,6 +118,21 @@ class CronjobSettings implements CronjobSettingsInterface {
 
 		return $result;
 	}//end cronjobsWithStoredConfig()
+
+	/**
+	 * The stored cronjob configuration, empty when nothing valid is stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function storedCronjobConfig(): array {
+		$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
+
+		if (is_array($config) === false) {
+			return [];
+		}
+
+		return $config;
+	}//end storedCronjobConfig()
 
 	/**
 	 * Whether an admin left a cronjob switched on in the cronjob settings.
