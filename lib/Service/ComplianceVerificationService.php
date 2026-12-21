@@ -173,18 +173,30 @@ class ComplianceVerificationService {
 			return null;
 		}
 
-		$module = $this->lookup->objectService()->find(
-			id: $moduleId,
-			options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$module = $this->findModule(moduleId: $moduleId, target: $target);
 		if ($module === null) {
 			return null;
 		}
 
 		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
 	}//end supplierOf()
+
+	/**
+	 * A module, read without RBAC, multitenancy, rendering or audit trail.
+	 *
+	 * @param string                            $moduleId The module's id.
+	 * @param array{register: int, schema: int} $target   The module register and schema.
+	 *
+	 * @return mixed The module entity, or null when there is none.
+	 */
+	private function findModule(string $moduleId, array $target): mixed {
+		return $this->lookup->objectService()->find(
+			id: $moduleId,
+			options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findModule()
 
 	/**
 	 * The configured register and schema of an object type, or null when either is missing.
