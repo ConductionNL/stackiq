@@ -123,8 +123,8 @@ final class LegacyCatalogueMatcher {
 	public function decide(array $row): array {
 		$supplierId = $this->matchSupplier(kvk: self::kvk(value: $row['supplierKvk'] ?? null), name: self::text(value: $row['supplierName'] ?? null));
 
-		$productId = $this->known(index: $this->modules, parent: $supplierId, name: $row['product'] ?? null);
-		$versionId = $this->known(index: $this->versions, parent: $productId, name: $row['version'] ?? null);
+		$productId = self::known(ids: ($this->modules[(string)$supplierId] ?? []), name: ($row['product'] ?? null));
+		$versionId = self::known(ids: ($this->versions[(string)$productId] ?? []), name: ($row['version'] ?? null));
 
 		return [
 			'supplier' => self::decision(id: $supplierId),
@@ -134,20 +134,15 @@ final class LegacyCatalogueMatcher {
 	}//end decide()
 
 	/**
-	 * The id of the product or version a name stands for under its parent, or null when the parent or the name is unknown.
+	 * The id the product or version name stands for among those of its supplier or product, or null when it is unknown.
 	 *
-	 * @param array<string, array<string, string>> $index  The ids by parent id and name.
-	 * @param string|null                          $parent The id of the supplier or product, or null when it is unknown.
-	 * @param mixed                                $name   The product or version name of the row.
+	 * @param array<string, string> $ids  The ids by name under the supplier or product; empty when that is unknown.
+	 * @param mixed                 $name The product or version name of the row.
 	 *
 	 * @return string|null The id, or null.
 	 */
-	private function known(array $index, ?string $parent, mixed $name): ?string {
-		if ($parent === null) {
-			return null;
-		}
-
-		return ($index[$parent][self::text(value: $name)] ?? null);
+	private static function known(array $ids, mixed $name): ?string {
+		return ($ids[self::text(value: $name)] ?? null);
 	}//end known()
 
 	/**
