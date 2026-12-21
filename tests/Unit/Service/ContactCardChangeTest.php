@@ -59,6 +59,13 @@ final class ContactCardChangeTest extends TestCase {
 				'EMAIL', ['old@example.com', 'new@example.com'], 'new@example.com', 'old@example.com', [['type' => null, 'value' => 'new@example.com']],
 			],
 			'an address that is already there writes nothing' => ['EMAIL', ['new@example.com'], 'new@example.com', 'old@example.com', null],
+			'a stored address with padding is kept trimmed' => [
+				'EMAIL', ['  other@example.com '], 'new@example.com', null,
+				[['type' => null, 'value' => 'new@example.com'], ['type' => null, 'value' => 'other@example.com']],
+			],
+			'blank stored entries are dropped' => [
+				'EMAIL', ['   ', ['type' => 'WORK']], 'new@example.com', null, [['type' => null, 'value' => 'new@example.com']],
+			],
 			'another property writes nothing' => ['TEL', '0612345678', '0687654321', null, null],
 		];
 	}

@@ -284,17 +284,27 @@ class EnvironmentProbeImport {
 			return $url;
 		}
 
-		$path  = rtrim((string) ($parts['path'] ?? ''), '/');
-		$query = '';
-		if (isset($parts['query']) === true) {
-			$query = '?'.$parts['query'];
-		}
+		$origin = strtolower((string) ($parts['scheme'] ?? 'https')).'://'.strtolower($parts['host']);
+		$port   = self::prefixed(prefix: ':', value: ($parts['port'] ?? null));
+		$path   = rtrim((string) ($parts['path'] ?? ''), '/');
+		$query  = self::prefixed(prefix: '?', value: ($parts['query'] ?? null));
 
-		$port = '';
-		if (isset($parts['port']) === true) {
-			$port = ':'.$parts['port'];
-		}
-
-		return strtolower((string) ($parts['scheme'] ?? 'https')).'://'.strtolower($parts['host']).$port.$path.$query;
+		return $origin.$port.$path.$query;
 	}//end normalise()
+
+	/**
+	 * A URL part with its separator, or an empty string when the URL has none.
+	 *
+	 * @param string          $prefix The separator.
+	 * @param string|int|null $value  The part.
+	 *
+	 * @return string The part with its separator, or an empty string.
+	 */
+	private static function prefixed(string $prefix, string|int|null $value): string {
+		if ($value === null) {
+			return '';
+		}
+
+		return $prefix.$value;
+	}//end prefixed()
 }//end class
