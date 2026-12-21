@@ -246,11 +246,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 */
 	#[Override]
 	public function validateGroups(array $groups): array {
-		$results = [
-			'valid' => [],
-			'invalid' => [],
-			'errors' => [],
-		];
+		$results = ['valid' => [], 'invalid' => [], 'errors' => []];
 
 		foreach ($groups as $groupName) {
 			$error = $this->groupNameError(groupName: $groupName);

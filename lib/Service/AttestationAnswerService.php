@@ -192,15 +192,30 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 				continue;
 			}
 
-			$request['status'] = 'overdue';
-			$this->objects->store(type: 'attestationRequest', object: $request, uuid: $id);
-			$rounds[(string) ($request['round'] ?? '')] = true;
+			$rounds[$this->markRequestOverdue(id: (string) $id, request: $request)] = true;
 			$moved++;
 		}
 
 		$this->recountAll(rounds: $rounds);
 		return $moved;
 	}//end markOverdue()
+
+	/**
+	 * Store a request as overdue.
+	 *
+	 * @param string               $id      The request's uuid.
+	 * @param array<string, mixed> $request The attestation request.
+	 *
+	 * @return string The round the request belongs to.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function markRequestOverdue(string $id, array $request): string {
+		$request['status'] = 'overdue';
+		$this->objects->store(type: 'attestationRequest', object: $request, uuid: $id);
+
+		return (string) ($request['round'] ?? '');
+	}//end markRequestOverdue()
 
 	/**
 	 * Whether a request is still pending and its deadline is before today.

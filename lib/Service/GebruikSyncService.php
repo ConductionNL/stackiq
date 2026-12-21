@@ -404,10 +404,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	private function saveAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		$gebruikData = $gebruikObject->getObject();
 		$gebruikData['amefElements'] = array_unique($amefSlugs);
-		$this->updateGebruikObject(
-			gebruikObject: $gebruikObject,
-			updatedData: $gebruikData
-		);
+		$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 
 		$this->logger->critical(
 			'AMEF ELEMENTS UPDATED',

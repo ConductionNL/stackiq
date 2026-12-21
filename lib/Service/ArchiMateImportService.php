@@ -3366,13 +3366,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 		}
 
-		$this->logger->debug(
-			'Built elements lookup for view processing',
-			[
-				'total_elements' => count($lookup),
-				'sample_identifiers' => array_slice(array_keys($lookup), 0, 5),
-			]
-		);
+		$sample = array_slice(array_keys($lookup), 0, 5);
+		$this->logger->debug('Built elements lookup for view processing', ['total_elements' => count($lookup), 'sample_identifiers' => $sample]);
 
 		return $lookup;
 	}//end buildElementsLookup()
