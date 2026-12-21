@@ -35,6 +35,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\ModuleEventProcessor
  *
  * @spec exclude Event routing for organisation objects; the routing rules are pinned here.
+ * @uses   \OCA\Stackiq\Service\OrganisationWithContacts
  */
 class ModuleEventProcessorTest extends TestCase {
 

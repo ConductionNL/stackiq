@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * A list of only empty objects is emptied; every other value is kept.
  *
  * @covers \OCA\Stackiq\Service\EmptyDemoPlaceholders
+ * @uses   \OCA\Stackiq\Service\DemoObjectFields
  */
 class EmptyDemoPlaceholdersTest extends TestCase {
 
