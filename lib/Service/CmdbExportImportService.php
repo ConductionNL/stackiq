@@ -3438,7 +3438,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 				'state' => $application['states'][$schemaKey],
 				'restore' => $restoreDeleted,
 			];
-			array_push($items, ...self::extrasOf(application: $application, schemaKey: $schemaKey));
+			array_push($items, ...self::extrasForSchema(application: $application, schemaKey: $schemaKey));
 		}
 
 		return $items;
@@ -3452,7 +3452,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function extrasOf(array $application, string $schemaKey): array {
+	private static function extrasForSchema(array $application, string $schemaKey): array {
 		$extras = [];
 		foreach (($application['extras'] ?? []) as $extra) {
 			if ($extra['schemaKey'] === $schemaKey) {
@@ -3461,7 +3461,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		}
 
 		return $extras;
-	}//end extrasOf()
+	}//end extrasForSchema()
 
 	/**
 	 * The steps that bring one module or usage to the state the export asks for (design D5).
