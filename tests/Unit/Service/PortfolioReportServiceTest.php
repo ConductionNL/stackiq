@@ -77,6 +77,27 @@ class PortfolioReportServiceTest extends TestCase {
 	}//end testDeriveLifecyclePhaseUsesMostAdvancedPastDate()
 
 	/**
+	 * Each phase is read from its own start date.
+	 *
+	 * @return void
+	 */
+	public function testDeriveLifecyclePhaseReadsEachPhaseFromItsOwnDate(): void {
+		$derivation = $this->makeDerivation();
+		$now = new \DateTimeImmutable('2026-06-01');
+
+		$fields = [
+			'Phased out' => 'startDateOutPhased',
+			'To be phased out' => 'startDateOutPhasing',
+			'In production' => 'startDateInProduction',
+			'Planned' => 'startDatePlanned',
+			'Acquisition' => 'startDateAcquisition',
+		];
+		foreach ($fields as $phase => $field) {
+			$this->assertSame($phase, $derivation->deriveLifecyclePhase([$field => '2025-01-01'], $now));
+		}
+	}//end testDeriveLifecyclePhaseReadsEachPhaseFromItsOwnDate()
+
+	/**
 	 * No phase dates at all → Onbekend, never hidden.
 	 *
 	 * @return void
