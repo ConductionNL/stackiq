@@ -2776,11 +2776,7 @@ class SettingsController extends Controller {
 			$result = $this->archiMateImportControl->killArchiMateImport();
 
 			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate import termination completed',
-					'details' => $result,
-				]
+				['success' => true, 'message' => 'ArchiMate import termination completed', 'details' => $result]
 			);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'kill ArchiMate import process', exception: $e);

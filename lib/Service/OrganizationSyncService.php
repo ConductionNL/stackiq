@@ -2531,17 +2531,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		try {
 			return $this->emailService->isEmailSystemConfigured();
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'OrganizationSyncService: Failed to check email configuration status',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('OrganizationSyncService: Failed to check email configuration status', ['error' => $e->getMessage()]);
 			return [
-				'configured' => false,
-				'reason' => 'Error checking email configuration: ' . $e->getMessage(),
-				'hasCredentials' => false,
-				'hasTemplates' => false,
+				'configured' => false, 'reason' => 'Error checking email configuration: ' . $e->getMessage(),
+				'hasCredentials' => false, 'hasTemplates' => false,
 			];
 		}
 
@@ -4478,15 +4471,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function saveOwnedOrganisationObject(object $organisationObject): void {
 		$this->objectService->saveObject(
-			object: array_merge(
-				$organisationObject->getObject(),
-				['@self' => ['organisation' => $organisationObject->getOrganisation()]]
-			),
+			object: array_merge($organisationObject->getObject(), ['@self' => ['organisation' => $organisationObject->getOrganisation()]]),
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-					register: $organisationObject->getRegister(),
-					schema: $organisationObject->getSchema()
-				),
+				target: new ObjectFindTarget(register: $organisationObject->getRegister(), schema: $organisationObject->getSchema()),
 				uuid: $organisationObject->getUuid(),
 				policy: new SavePolicy(silent: true, validation: false)
 			),

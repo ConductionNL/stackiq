@@ -419,12 +419,7 @@ class EmailSettings implements EmailSettingsInterface {
 	 */
 	#[Override]
 	public function getAllEmailTemplates(): array {
-		$templateTypes = [
-			'organization_registration',
-			'organization_activation',
-			'user_creation',
-			'user_organisation',
-		];
+		$templateTypes = ['organization_registration', 'organization_activation', 'user_creation', 'user_organisation'];
 		$templates = [];
 
 		foreach ($templateTypes as $templateName) {
