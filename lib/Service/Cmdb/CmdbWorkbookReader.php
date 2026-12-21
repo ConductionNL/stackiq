@@ -74,6 +74,7 @@ use ZipArchive;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The file checks before parsing and the
  * header resolution are each a chain of small guards; together they pass the threshold.
+ * @SuppressWarnings(PHPMD.TooManyMethods) One small reader per workbook sheet.
  */
 class CmdbWorkbookReader {
 	/**

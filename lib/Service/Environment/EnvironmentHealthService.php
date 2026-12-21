@@ -282,6 +282,7 @@ class EnvironmentHealthService {
 	 * @param array<string, mixed> $filters The filters.
 	 *
 	 * @return list<array<string, mixed>>
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchRows is a pure row reader.
 	 */
 	private function list(string $schema, array $filters): array {
 		$service = $this->container->get(ObjectServiceInterface::class);

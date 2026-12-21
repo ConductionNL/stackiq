@@ -331,6 +331,7 @@ class RoleGrantSync {
 	 * @param array<string, mixed> $contactPerson The contact person's data.
 	 *
 	 * @return string The stored type, or '' when there is no organisation or it has none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function organisationType(array $contactPerson): string {
 		$organisation = $contactPerson['organisation'] ?? $contactPerson['organization'] ?? '';
@@ -390,6 +391,7 @@ class RoleGrantSync {
 	 * @param IUser $user The person's account.
 	 *
 	 * @return array<string, mixed>|null The contact person's data, or null when they have none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function findContactPerson(IUser $user): ?array {
 		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');

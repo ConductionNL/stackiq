@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  * The caller has already checked the user may read the organisation.
  *
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one coverage read across the register services.
  */
 class ReferenceComponentCoverageService implements ReferenceCoverageServiceInterface {
 	/**
@@ -142,6 +143,7 @@ class ReferenceComponentCoverageService implements ReferenceCoverageServiceInter
 	 * @return array{register: int, usage: int, module: int} The register and schema ids.
 	 *
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
+	 * @SuppressWarnings(PHPMD.StaticAccess) UsageSource is a pure settings reader.
 	 */
 	private function usageSource(): array {
 		return UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService);

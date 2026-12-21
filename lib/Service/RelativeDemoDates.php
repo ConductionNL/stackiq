@@ -128,6 +128,8 @@ class RelativeDemoDates {
 	 * @return array<string, mixed> The descriptor with absolute dates.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
+	 * @SuppressWarnings(PHPMD.StaticAccess) DemoObjectFields is a pure field mapper.
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The mapper callback receives the field key and ignores it.
 	 */
 	public static function resolveDurations(array $data, DateTimeImmutable $now): array {
 		return DemoObjectFields::map(

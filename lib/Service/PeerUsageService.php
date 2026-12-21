@@ -42,6 +42,7 @@ use Throwable;
  * {@see self::MIN_COUNT} is answered as null with `fewerThan`.
  *
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one peer usage read across the register services.
  */
 class PeerUsageService implements PeerUsageServiceInterface {
 
@@ -150,6 +151,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @throws Exception When OpenRegister or the configuration is missing.
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @SuppressWarnings(PHPMD.StaticAccess) UsageSource is a pure settings reader.
 	 */
 	private function source(): array {
 		$source = UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService) + [

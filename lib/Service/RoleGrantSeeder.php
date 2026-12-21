@@ -273,6 +273,7 @@ class RoleGrantSeeder {
 	 * @return array{register: int, schema: int, objectService: ObjectServiceInterface}
 	 *
 	 * @throws RuntimeException When any of them is not configured.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function contactPersonTarget(): array {
 		return ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');

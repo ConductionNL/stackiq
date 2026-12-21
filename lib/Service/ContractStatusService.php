@@ -39,6 +39,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Server-side maintenance of contract status (Actief → Verlopen).
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) One status model; its transitions share state.
  */
 class ContractStatusService implements ContractStatusServiceInterface {
 	/**

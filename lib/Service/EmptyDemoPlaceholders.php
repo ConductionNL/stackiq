@@ -47,6 +47,7 @@ class EmptyDemoPlaceholders {
 	 * @return array<string, mixed> The descriptor without empty placeholders.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-insight-supplier-facet/tasks.md#task-4-seed-suppliers-and-document-the-facet
+	 * @SuppressWarnings(PHPMD.StaticAccess) DemoObjectFields is a pure field mapper.
 	 */
 	public function strip(array $data): array {
 		return DemoObjectFields::map(

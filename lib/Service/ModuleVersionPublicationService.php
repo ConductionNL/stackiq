@@ -49,6 +49,7 @@ use Throwable;
  * Copies a module's publication onto its versions.
  *
  * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one publication across the register services.
  */
 class ModuleVersionPublicationService implements ModuleVersionPublicationServiceInterface {
 
