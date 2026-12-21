@@ -287,20 +287,11 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @return mixed The importer's reply.
 	 *
 	 * @throws RuntimeException When OpenRegister is absent.
-	 * @SuppressWarnings(PHPMD.StaticAccess) RelativeDemoDates::resolveDurations() is a pure function of the data and the clock.
 	*/
 	private function runImport(array $data): mixed {
 		$importer = $this->configurationService();
 
-		// Dates written as `{{today+45d}}` become real dates of the import day, so
-		// a demo contract seeded to read Expiring still does months later.
-		$data = (new RelativeDemoDates())->resolve(data: $data, today: $this->today());
-
-		// Empty relation placeholders ({} and [{}]) would be created as blank
-		// related objects, and the row holding them would not import.
-		$data = (new EmptyDemoPlaceholders())->strip(data: $data);
-
-		$importData = $this->pinSchemasToTheirRegisters(data: RelativeDemoDates::resolveDurations(data: $data, now: new DateTimeImmutable()));
+		$importData = $this->pinSchemasToTheirRegisters(data: (new DemoDescriptorPreparation())->prepare(data: $data, today: $this->today()));
 		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 		return (new OpenRegisterAppImport())->run(
 			importer: $importer,
