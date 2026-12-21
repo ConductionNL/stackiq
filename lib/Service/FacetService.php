@@ -918,20 +918,34 @@ class FacetService implements FacetServiceInterface {
 			$direct['refCompIds']
 		);
 
-		$domeinValues = [];
-		$appSvcValues = [];
-		foreach ($direct['refCompIds'] as $refCompId) {
-			$domeinValues = array_merge($domeinValues, self::elementDomain(element: ($resolution->elementsById[$refCompId] ?? null)));
-			$appSvcValues = array_merge($appSvcValues, array_values($resolution->applicationServices[$refCompId] ?? []));
-		}
+		$reached = $this->domainsAndServices(resolution: $resolution, refCompIds: $direct['refCompIds']);
 
 		return [
 			'referenceComponent' => array_values(array_unique($refCompNames)),
 			'standard' => $direct['standards'],
-			'domain' => array_values(array_unique($domeinValues)),
-			'applicationService' => array_values(array_unique($appSvcValues)),
+			'domain' => array_values(array_unique($reached['domain'])),
+			'applicationService' => array_values(array_unique($reached['applicationService'])),
 		];
 	}//end objectDimensions()
+
+	/**
+	 * The domains and application services the given reference components reach.
+	 *
+	 * @param DimensionResolution $resolution The resolved elements and application services.
+	 * @param array<int, string>  $refCompIds The reference component identifiers.
+	 *
+	 * @return array{domain: array<int, string>, applicationService: array<int, string>}
+	 */
+	private function domainsAndServices(DimensionResolution $resolution, array $refCompIds): array {
+		$domeinValues = [];
+		$appSvcValues = [];
+		foreach ($refCompIds as $refCompId) {
+			$domeinValues = array_merge($domeinValues, self::elementDomain(element: ($resolution->elementsById[$refCompId] ?? null)));
+			$appSvcValues = array_merge($appSvcValues, array_values($resolution->applicationServices[$refCompId] ?? []));
+		}
+
+		return ['domain' => $domeinValues, 'applicationService' => $appSvcValues];
+	}//end domainsAndServices()
 
 	/**
 	 * An object as the array its properties make. ArchiMateService answers

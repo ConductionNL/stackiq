@@ -188,8 +188,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 		$rounds = [];
 		$moved  = 0;
 		foreach ($this->objects->requests(filters: ['status' => 'pending']) as $id => $request) {
-			$deadline = substr((string) ($request['deadline'] ?? ''), 0, 10);
-			if ((string) ($request['status'] ?? '') !== 'pending' || $deadline === '' || $deadline >= $today) {
+			if ($this->isPastDeadline(request: $request, today: $today) === false) {
 				continue;
 			}
 
@@ -202,6 +201,22 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 		$this->recountAll(rounds: $rounds);
 		return $moved;
 	}//end markOverdue()
+
+	/**
+	 * Whether a request is still pending and its deadline is before today.
+	 *
+	 * @param array<string, mixed> $request The attestation request.
+	 * @param string               $today   Today, as Y-m-d.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function isPastDeadline(array $request, string $today): bool {
+		$deadline = substr((string) ($request['deadline'] ?? ''), 0, 10);
+
+		return (string) ($request['status'] ?? '') === 'pending' && $deadline !== '' && $deadline < $today;
+	}//end isPastDeadline()
 
 	/**
 	 * Whether an update changed anything a person typed, for callers that hold the contract.
