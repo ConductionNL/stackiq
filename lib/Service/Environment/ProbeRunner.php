@@ -184,10 +184,7 @@ class ProbeRunner {
 		try {
 			$this->container->get(ObjectServiceInterface::class)->saveObject(
 				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
-					uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
-				),
+				options: $this->saveOptions(row: $row),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -198,6 +195,20 @@ class ProbeRunner {
 			);
 		}
 	}//end save()
+
+	/**
+	 * Where a probe row is saved: the check register, under the environment's check id.
+	 *
+	 * @param array<string, mixed> $row The probe row.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function saveOptions(array $row): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
+			uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
+		);
+	}//end saveOptions()
 
 	/**
 	 * A short reason for a call that got no answer.
