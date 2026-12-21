@@ -3022,10 +3022,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$points = [];
 		foreach ($bendpoints as $point) {
 			if (isset($point['_attributes']) === true) {
-				$points[] = [
-					'x' => (int)($point['_attributes']['x'] ?? 0),
-					'y' => (int)($point['_attributes']['y'] ?? 0),
-				];
+				$points[] = ['x' => (int)($point['_attributes']['x'] ?? 0), 'y' => (int)($point['_attributes']['y'] ?? 0)];
 			}
 		}
 
@@ -3909,13 +3906,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function importObject(array $head, ArchiMateImportScope $scope): array {
 		$object = [
 			'@self' => $head + [
-				'owner' => $this->cachedConfig['userId'],
-				'organisation' => $this->getCurrentOrganisation(),
+				'owner' => $this->cachedConfig['userId'], 'organisation' => $this->getCurrentOrganisation(),
 				'published' => date('Y-m-d\TH:i:s\Z'),
 			],
-			'identifier' => $head['id'],
-			'section' => $scope->section(),
-			'model_identifier' => $scope->modelIdentifier(),
+			'identifier' => $head['id'], 'section' => $scope->section(), 'model_identifier' => $scope->modelIdentifier(),
 		];
 
 		// A view, element or relation the import writes is GEMMA content; one drawn in the view editor says `drawn`.

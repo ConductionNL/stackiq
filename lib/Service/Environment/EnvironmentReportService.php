@@ -342,10 +342,8 @@ class EnvironmentReportService {
 	private function find(string $environment, bool $rbac): ?array {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
-				_rbac: $rbac,
-				_multitenancy: false
+				id: $environment, options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
+				_rbac: $rbac, _multitenancy: false
 			);
 		} catch (Throwable) {
 			return null;

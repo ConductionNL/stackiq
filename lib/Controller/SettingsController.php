@@ -2353,12 +2353,7 @@ class SettingsController extends Controller {
 			// Delegate all business logic to service.
 			$templates = $this->emailSettings->getAllEmailTemplates();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'templates' => $templates,
-				]
-			);
+			return new JSONResponse(['success' => true, 'templates' => $templates]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get email templates', exception: $e);
 		}//end try
@@ -2900,12 +2895,7 @@ class SettingsController extends Controller {
 		try {
 			$objectCounts = $this->settingsService->getObjectCountsStatistics();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'objectCounts' => $objectCounts,
-				]
-			);
+			return new JSONResponse(['success' => true, 'objectCounts' => $objectCounts]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get object counts', exception: $e);
 		}//end try

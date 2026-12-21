@@ -184,14 +184,9 @@ class CmdbImportController extends Controller {
 			return $this->missingUpload(maxBytes: $maxBytes);
 		}
 
-		$rejection = $this->uploadRejection(upload: $upload, maxBytes: $maxBytes);
+		$rejection = $this->uploadRejection(upload: $upload, maxBytes: $maxBytes) ?? $this->xlsxRejection(upload: $upload);
 		if ($rejection !== null) {
 			return $rejection;
-		}
-
-		$notXlsx = $this->xlsxRejection(upload: $upload);
-		if ($notXlsx !== null) {
-			return $notXlsx;
 		}
 
 		return $upload;

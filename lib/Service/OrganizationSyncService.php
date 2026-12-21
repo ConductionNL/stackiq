@@ -3854,10 +3854,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$this->logger->info(
 			'Skipping user creation - organization not active or not found in entity table',
 			[
-				'contactId' => $run['contact']->getUuid(),
-				'organizationId' => $run['organizationUuid'],
-				'organizationFound' => $organisationEntity !== null,
-				'organizationActive' => $organizationActiveValue,
+				'contactId' => $run['contact']->getUuid(), 'organizationId' => $run['organizationUuid'],
+				'organizationFound' => $organisationEntity !== null, 'organizationActive' => $organizationActiveValue,
 				'email' => $run['email'],
 			]
 		);
