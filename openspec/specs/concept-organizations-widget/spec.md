@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Registers the Concept Organisations dashboard widget, loading its frontend assets (runtime, vendor, nc-vue, and widget chunks plus stylesheet) in correct dependency order through the Nextcloud asset framework under the stackiq application namespace.
 
-@e2e exclude PHP ConceptOrganisatiesWidget::load() asset-registration backend (Util::addScript/addStyle ordering with Application::APP_ID namespace) — server-side dashboard-widget registration with no driveable UI surface; asserted by PHPUnit (mocked Util). The rendered widget's data behaviour is specified under fe-organizations REQ-FE-206 and covered by the manifest dashboard-page test.
+@e2e exclude covered by tests/Unit/Dashboard/ConceptOrganisatiesWidgetLoadTest.php::testTheScriptsBelongToTheAppAndBringTranslations and ::testItRegistersTheDashboardStylesheet (phpunit) — ConceptOrganisatiesWidget::load() is server-side asset registration with no driveable UI surface; the tests assert the stackiq namespace on every script and the single dashboardWidgets stylesheet. The shipped load() registers only the widget runtime and registrar (testItRegistersOnlyTheRuntimeAndTheRegistrar), so the four-script order in REQ-001 is not claimed. The rendered widget's data behaviour is specified under fe-organizations REQ-FE-206 and covered by the manifest dashboard-page test.
 
 ## Requirements
 ### Requirement: The widget SHALL load runtime, vendor, nc-vue, widget, and stylesheet assets in dependency order (REQ-001)

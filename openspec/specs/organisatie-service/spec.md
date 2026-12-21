@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Provides the backend service that maps SoftwareCatalog organisation data into OpenRegister organisation entities and keeps them in sync: it creates entities, updates their active flag from a SoftwareCatalog status, and maps the payload shape with name fallbacks. It also assigns Nextcloud users to an organisation with per-user notification emails and resolves the members of the admin group, failing safe by logging and returning null/false rather than propagating exceptions.
 
-@e2e exclude PHP OrganisatieService backend (OpenRegister entity create/update/map/sync) — no UI surface; covered by PHPUnit service tests and Newman REST collections.
+@e2e exclude covered by tests/Unit/Service/OrganisatieServiceParentHierarchyTest.php::testLinkParentOrganisationSetsParentAndPersists and ::testSelfParentIsNotLinked, and tests/Unit/Service/OrganisatieServiceCreateGoldenTest.php (phpunit) — PHP OrganisatieService backend (OpenRegister entity create/update/map/sync), no UI surface.
 ## Requirements
 ### Requirement: The system SHALL create an OpenRegister organisation entity from SoftwareCatalog object data (REQ-001)
 

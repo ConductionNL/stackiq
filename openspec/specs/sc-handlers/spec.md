@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Provides the object-lifecycle handlers that react to OpenRegister save, update, and delete events for contact persons and organisations. They provision and maintain a contact person's Nextcloud account, create and reconcile user groups from roles, organisation, and gemeente, maintain the user-manager hierarchy, and provision an organisation's group while managing its beheerders and membership.
 
-@e2e exclude PHP object-lifecycle handlers (OpenRegister save/update/delete event handlers) — backend event plumbing with no UI surface; covered by PHPUnit handler tests.
+@e2e exclude covered by tests/Unit/Service/ContactPersonHandlerTest.php::testAUserIsAddedToAnExistingGroup and ::testAMissingGroupIsNotCreated (phpunit) — PHP object-lifecycle handlers, backend event plumbing with no UI surface.
 
 ## Requirements
 ### Requirement: The system SHALL provision and maintain a contact person's Nextcloud user account (REQ-001)
