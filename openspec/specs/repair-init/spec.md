@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Provides the install-time repair step that initialises the app's default settings on install and upgrade, seeding the configuration so the catalog is ready to run. It exposes a human-readable step name shown while the repair framework runs.
 
-@e2e exclude PHP repair-step backend (InitializeRegister: register/schema import on app enable) — install-time plumbing with no UI surface; covered by PHPUnit repair-step tests.
+@e2e exclude covered by tests/Unit/Repair/InitializeSettingsGoldenTest.php::testRunPerScenario and tests/Unit/Repair/RepairStepNamesAndElevationTest.php::testEachRepairStepReportsItsName (phpunit) — PHP repair-step backend, install-time plumbing with no UI surface.
 
 ## Requirements
 ### Requirement: The system SHALL initialise default settings during a repair step (REQ-001)

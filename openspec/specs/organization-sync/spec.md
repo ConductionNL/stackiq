@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Runs batched synchronisation of organisations, contact persons, and users from SoftwareCatalog into OpenRegister, with an execution-time budget and scheduled, manual, and multi-round optimised orchestration modes. It processes individual records, ensures each organisation has a matching OpenRegister entity, reports sync status, and records the last-sync timestamp used to scope incremental runs.
 
-@e2e exclude PHP organisation synchronisation backend (external source fetch, mapping, upsert into OpenRegister) — no UI surface; covered by PHPUnit service tests. The sync trigger UI is covered under fe-settings-ui's settings page.
+@e2e exclude covered by tests/Unit/Service/OrganizationFullSyncTest.php::testEveryObjectIsProcessedAndFailuresAreRecorded and ::testAFailingSyncIsRecorded (phpunit) — PHP organisation synchronisation backend, no UI surface. The sync trigger UI is covered under fe-settings-ui's settings page.
 
 ## Requirements
 ### Requirement: The system SHALL run batched organisation/contact/user synchronisation in multiple modes (REQ-001)
