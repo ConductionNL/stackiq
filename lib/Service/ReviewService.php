@@ -261,17 +261,9 @@ class ReviewService implements ReviewServiceInterface {
 			return 'too many fields';
 		}
 
-		$reason = $this->validateRequiredFields(payload: $payload);
-		if ($reason !== null) {
-			return $reason;
-		}
-
-		$reason = $this->validateRating(payload: $payload);
-		if ($reason !== null) {
-			return $reason;
-		}
-
-		return $this->validateFieldSizes(payload: $payload);
+		return $this->validateRequiredFields(payload: $payload)
+			?? $this->validateRating(payload: $payload)
+			?? $this->validateFieldSizes(payload: $payload);
 	}//end validate()
 
 	/**

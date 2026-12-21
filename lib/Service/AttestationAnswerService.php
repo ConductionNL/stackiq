@@ -116,14 +116,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	public function confirm(string $requestId, string $uid): array {
 		$this->objects->objectService();
 		$request = $this->findRequest(requestId: $requestId);
-
-		if ($uid === '' || (string) ($request['assigneeUserId'] ?? '') !== $uid) {
-			throw new DomainException('Only the owner this request was sent to can answer it');
-		}
-
-		if (self::isOpen(request: $request) === false) {
-			throw new UnexpectedValueException('This request was already answered');
-		}
+		$this->assertCanAnswer(request: $request, uid: $uid);
 
 		$now = $this->now();
 		$this->confirmEntry(request: $request, now: $now);
@@ -135,6 +128,29 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 
 		return $saved;
 	}//end confirm()
+
+	/**
+	 * Only the owner a request was sent to may answer it, and only once.
+	 *
+	 * @param array<string, mixed> $request The attestation request.
+	 * @param string               $uid     The user answering.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When the user is not the owner the request was sent to.
+	 * @throws UnexpectedValueException When the request was already answered.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function assertCanAnswer(array $request, string $uid): void {
+		if ($uid === '' || (string) ($request['assigneeUserId'] ?? '') !== $uid) {
+			throw new DomainException('Only the owner this request was sent to can answer it');
+		}
+
+		if (self::isOpen(request: $request) === false) {
+			throw new UnexpectedValueException('This request was already answered');
+		}
+	}//end assertCanAnswer()
 
 	/**
 	 * The assignee saved the entry themselves: their open requests for it read corrected.
