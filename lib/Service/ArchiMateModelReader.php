@@ -103,6 +103,21 @@ class ArchiMateModelReader {
 	}//end propertyDefinitions()
 
 	/**
+	 * One element or relationship of the model: its name, and its fields with its custom properties after them.
+	 *
+	 * @param array<string, string> $fields     The fields read from the file, `name` among them.
+	 * @param array<string, string> $properties The custom properties.
+	 *
+	 * @return array{name: string, fields: array<string, string>} The entry.
+	 */
+	private function entry(array $fields, array $properties): array {
+		return [
+			'name'   => $fields['name'],
+			'fields' => array_merge($fields, $properties),
+		];
+	}//end entry()
+
+	/**
 	 * The elements, keyed by identifier.
 	 *
 	 * @param DOMXPath                                                         $xpath       The file.
@@ -113,16 +128,15 @@ class ArchiMateModelReader {
 	private function elements(DOMXPath $xpath, array $definitions): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='elements']/*[local-name()='element']") as $element) {
-			$name   = $this->text(xpath: $xpath, parent: $element, child: 'name');
 			$fields = [
 				'type' => $element->getAttributeNS(self::XSI, 'type'),
-				'name' => $name,
+				'name' => $this->text(xpath: $xpath, parent: $element, child: 'name'),
 				'documentation' => $this->text(xpath: $xpath, parent: $element, child: 'documentation'),
 			];
-			$items[$element->getAttribute('identifier')] = [
-				'name' => $name,
-				'fields' => array_merge($fields, $this->properties(xpath: $xpath, owner: $element, definitions: $definitions)),
-			];
+			$items[$element->getAttribute('identifier')] = $this->entry(
+				fields: $fields,
+				properties: $this->properties(xpath: $xpath, owner: $element, definitions: $definitions)
+			);
 		}
 
 		return $items;
@@ -139,17 +153,16 @@ class ArchiMateModelReader {
 	private function relationships(DOMXPath $xpath, array $definitions): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='relationships']/*[local-name()='relationship']") as $relationship) {
-			$name   = $this->text(xpath: $xpath, parent: $relationship, child: 'name');
 			$fields = [
 				'type' => $relationship->getAttributeNS(self::XSI, 'type'),
 				'source' => $relationship->getAttribute('source'),
 				'target' => $relationship->getAttribute('target'),
-				'name' => $name,
+				'name' => $this->text(xpath: $xpath, parent: $relationship, child: 'name'),
 			];
-			$items[$relationship->getAttribute('identifier')] = [
-				'name' => $name,
-				'fields' => array_merge($fields, $this->properties(xpath: $xpath, owner: $relationship, definitions: $definitions)),
-			];
+			$items[$relationship->getAttribute('identifier')] = $this->entry(
+				fields: $fields,
+				properties: $this->properties(xpath: $xpath, owner: $relationship, definitions: $definitions)
+			);
 		}
 
 		return $items;
