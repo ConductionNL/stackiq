@@ -629,8 +629,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return int Overall percentage (0-100)
 	 */
 	private function calculateOverallPercentage(): int {
-		$phases = array_keys(self::PHASES);
-		$currentPhaseIndex = array_search($this->progress['phase'], $phases, true);
+		$currentPhaseIndex = array_search($this->progress['phase'], array_keys(self::PHASES), true);
 		if ($currentPhaseIndex === false) {
 			return 0;
 		}
@@ -641,12 +640,14 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
 
 		// If no items to process, consider phase as complete.
-		$itemRatio            = $this->progress['total_items'] > 0 ? $this->progress['processed_items'] / $this->progress['total_items'] : 1;
+		$itemRatio = 1;
+		if ($this->progress['total_items'] > 0) {
+			$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
+		}
+
 		$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
 
-		$percentage = (($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100;
-
-		return min(100, max(0, (int)$percentage));
+		return min(100, max(0, (int)((($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100)));
 	}//end calculateOverallPercentage()
 
 	/**
