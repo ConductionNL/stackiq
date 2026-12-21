@@ -395,7 +395,7 @@ class AangebodenGebruikServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-every-rbac-bypassing-gebruik-koppeling-contract-read-must-evaluate-its-deny-ch
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-every-rbac-bypassing-gebruik-koppeling-contract-read-must-evaluate-its-deny-check-before-issuing-the-bypass-query-req-001
 	 */
 	public function testAFailingOrganisationResolutionFailsClosed(): void {
 		$this->setUpService(activeOrgUuid: 'vendor-v', organisationFailure: new \RuntimeException('OrganisationService unavailable'));

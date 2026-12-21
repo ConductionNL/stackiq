@@ -90,7 +90,7 @@ async function dashboardWithLayout(
 		}
 	})
 	await page.goto('/index.php/apps/dashboard/', { waitUntil: 'load' })
-	await page.waitForLoadState('networkidle').catch(() => {})
+	await page.waitForLoadState('domcontentloaded')
 
 	return {
 		page,
