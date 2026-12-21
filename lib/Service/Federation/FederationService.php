@@ -126,18 +126,7 @@ class FederationService implements FederationServiceInterface {
 		$staleAfter = $this->config->getStaleAfterFailures();
 		$peers = [];
 		foreach ($this->config->getPeers() as $peerUrl) {
-			$failures = $this->config->getPeerFailures($peerUrl);
-			$state = $this->config->getPeerState(peerUrl: $peerUrl);
-			$peers[] = [
-				'url' => $peerUrl,
-				'name' => $this->peerName(peerUrl: $peerUrl, name: (string)($state['name'] ?? '')),
-				'lastPulledAt' => ($state['lastPulledAt'] ?? null),
-				'objectCount' => (int)($state['objectCount'] ?? 0),
-				'lastError' => ($state['lastError'] ?? null),
-				'failures' => $failures,
-				'stale' => ($failures >= $staleAfter),
-				'allowed' => $this->isPeerHostAllowed(url: $peerUrl),
-			];
+			$peers[] = $this->peerStatus(peerUrl: $peerUrl, staleAfter: $staleAfter);
 		}
 
 		$message = 'Federation unavailable — requires OpenCatalogi';
@@ -155,6 +144,30 @@ class FederationService implements FederationServiceInterface {
 			'message' => $message,
 		];
 	}//end getStatus()
+
+	/**
+	 * The status of one peer: its name, last pull, failure streak and whether it is stale or allowed.
+	 *
+	 * @param string $peerUrl    The peer directory URL.
+	 * @param int    $staleAfter The failure streak after which a peer counts as stale.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function peerStatus(string $peerUrl, int $staleAfter): array {
+		$failures = $this->config->getPeerFailures($peerUrl);
+		$state = $this->config->getPeerState(peerUrl: $peerUrl);
+
+		return [
+			'url' => $peerUrl,
+			'name' => $this->peerName(peerUrl: $peerUrl, name: (string)($state['name'] ?? '')),
+			'lastPulledAt' => ($state['lastPulledAt'] ?? null),
+			'objectCount' => (int)($state['objectCount'] ?? 0),
+			'lastError' => ($state['lastError'] ?? null),
+			'failures' => $failures,
+			'stale' => ($failures >= $staleAfter),
+			'allowed' => $this->isPeerHostAllowed(url: $peerUrl),
+		];
+	}//end peerStatus()
 
 	/**
 	 * Switch federation on or off; switching it on announces the instance.
