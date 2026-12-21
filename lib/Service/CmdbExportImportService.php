@@ -932,13 +932,24 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 		}
 
+		return self::sortedRows(found: $found);
+	}//end unreadableKeyRows()
+
+	/**
+	 * The row numbers per sheet, each sheet's in ascending order.
+	 *
+	 * @param array<string, array<int, int>> $found The row numbers per sheet.
+	 *
+	 * @return array<string, array<int, int>>
+	 */
+	private static function sortedRows(array $found): array {
 		foreach ($found as $sheet => $rowNumbers) {
 			sort($rowNumbers);
 			$found[$sheet] = $rowNumbers;
 		}
 
 		return $found;
-	}//end unreadableKeyRows()
+	}//end sortedRows()
 
 	/**
 	 * Process one row in its own error boundary and add its outcome.
@@ -3427,15 +3438,30 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 				'state' => $application['states'][$schemaKey],
 				'restore' => $restoreDeleted,
 			];
-			foreach (($application['extras'] ?? []) as $extra) {
-				if ($extra['schemaKey'] === $schemaKey) {
-					$items[] = $extra + ['restore' => false];
-				}
-			}
+			array_push($items, ...self::extrasForSchema(application: $application, schemaKey: $schemaKey));
 		}
 
 		return $items;
 	}//end itemsOf()
+
+	/**
+	 * The extra objects an application carries for a schema, none of them restored.
+	 *
+	 * @param array<string, mixed> $application The application with its objects and states.
+	 * @param string               $schemaKey   The schema key.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function extrasForSchema(array $application, string $schemaKey): array {
+		$extras = [];
+		foreach (($application['extras'] ?? []) as $extra) {
+			if ($extra['schemaKey'] === $schemaKey) {
+				$extras[] = $extra + ['restore' => false];
+			}
+		}
+
+		return $extras;
+	}//end extrasForSchema()
 
 	/**
 	 * The steps that bring one module or usage to the state the export asks for (design D5).

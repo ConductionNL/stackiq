@@ -139,10 +139,8 @@ class OrganisatieService {
 			organisationService: $organisationService,
 			creation: new OrganisationCreation(mappedData: $mappedData, organizationUuid: $organizationUuid)
 		);
-		$this->logger->info(
-			'OrganisatieService: Successfully created organization entity',
-			['organizationUuid' => $organizationUuid, 'entityId' => $organisationEntity->getId()]
-		);
+		$context = ['organizationUuid' => $organizationUuid, 'entityId' => $organisationEntity->getId()];
+		$this->logger->info('OrganisatieService: Successfully created organization entity', $context);
 
 		return $organisationEntity;
 	}//end createMappedOrganisation()

@@ -683,10 +683,8 @@ class FederationService implements FederationServiceInterface {
 				$this->staleMirrors(objectService: $objectService, target: $target, peerUrl: $peerUrl);
 			}
 
-			$this->logger->warning(
-				'[Federation] peer marked stale after consecutive failures',
-				['peer' => $peerUrl, 'failures' => $failures, 'reason' => $reason]
-			);
+			$context = ['peer' => $peerUrl, 'failures' => $failures, 'reason' => $reason];
+			$this->logger->warning('[Federation] peer marked stale after consecutive failures', $context);
 		}
 
 		return ['created' => 0, 'updated' => 0, 'withdrawn' => 0, 'stale' => $stale];

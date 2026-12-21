@@ -81,10 +81,8 @@ final class LegacyCatalogueWriter {
 			$step = 'version';
 			$version = $this->version(row: $row, product: $product);
 			$step = 'usage';
-			$usage = array_merge(
-				$row['usage'],
-				['consumer' => $consumer, 'provider' => $supplier, 'module' => $product, 'moduleVersion' => $version]
-			);
+			$links = ['consumer' => $consumer, 'provider' => $supplier, 'module' => $product, 'moduleVersion' => $version];
+			$usage = array_merge($row['usage'], $links);
 			return $this->usage(legacyId: (string)$row['legacyId'], usage: $usage);
 		} catch (Throwable $e) {
 			return ['outcome' => 'skipped', 'reason' => $step . '-not-saved'];
