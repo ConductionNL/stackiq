@@ -1933,6 +1933,19 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end legacyAmefSchemaValue()
 
 	/**
+	 * The object type the object type locator knows each section of the file by.
+	 *
+	 * @var array<string, string>
+	 */
+	private const SECTION_OBJECT_TYPES = [
+		'elements'             => 'element',
+		'relationships'        => 'relationship',
+		'views'                => 'view',
+		'organizations'        => 'organization',
+		'property_definitions' => 'property_definition',
+	];
+
+	/**
 	 * Get schema ID for a section using the object type locator (no hardcoded fallbacks)
 	 *
 	 * @param string $section Section name
@@ -1941,16 +1954,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @throws \RuntimeException If schema ID is not configured
 	 */
 	private function getSchemaIdForSection(string $section): int {
-		// Map section names to object types for the object type locator.
-		$objectTypeMapping = [
-			'elements' => 'element',
-			'relationships' => 'relationship',
-			'views' => 'view',
-			'organizations' => 'organization',
-			'property_definitions' => 'property_definition',
-		];
-
-		$objectType = $objectTypeMapping[$section] ?? $section;
+		$objectType = self::SECTION_OBJECT_TYPES[$section] ?? $section;
 		$schemaId = $this->settingsService->getSchemaIdForObjectType($objectType);
 
 		// Ensure schema ID is configured - no hardcoded fallbacks.
