@@ -70,14 +70,14 @@ class UsageSourceTest extends TestCase {
 	public function testReturnsTheIdsAsIntegers(): void {
 		$this->assertSame(
 			['register' => 4, 'usage' => 9, 'module' => 11],
-			UsageSource::of(
+			UsageSource::fromConfig(
 				appManager: $this->apps(['files', 'openregister']),
 				config: $this->config(['register' => '4', 'gebruik_schema' => 9, 'module_schema' => '11'])
 			)
 		);
 		$this->assertSame(
 			['register' => 4, 'usage' => 9, 'module' => 0],
-			UsageSource::of(
+			UsageSource::fromConfig(
 				appManager: $this->apps(['openregister']),
 				config: $this->config(['register' => 4, 'gebruik_schema' => 9])
 			)
@@ -96,7 +96,7 @@ class UsageSourceTest extends TestCase {
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('OpenRegister app is not installed');
 
-		UsageSource::of(appManager: $this->apps(['files']), config: $config);
+		UsageSource::fromConfig(appManager: $this->apps(['files']), config: $config);
 	}//end testRefusesWithoutOpenRegister()
 
 	/**
@@ -124,6 +124,6 @@ class UsageSourceTest extends TestCase {
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage(UsageSource::NOT_CONFIGURED);
 
-		UsageSource::of(appManager: $this->apps(['openregister']), config: $this->config($voorzieningen));
+		UsageSource::fromConfig(appManager: $this->apps(['openregister']), config: $this->config($voorzieningen));
 	}//end testRefusesAnIncompleteConfiguration()
 }//end class

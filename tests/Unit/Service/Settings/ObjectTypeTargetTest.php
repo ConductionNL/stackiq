@@ -44,7 +44,7 @@ class ObjectTypeTargetTest extends TestCase {
 	public function testAConfiguredTypeAnswersItsRegisterAndSchema(): void {
 		$types = $this->locator(registers: ['module' => 3, 'gebruik' => 4], schemas: ['module' => 12, 'gebruik' => 13]);
 
-		$this->assertSame(['register' => 4, 'schema' => 13], ObjectTypeTarget::of(types: $types, objectType: 'gebruik'));
+		$this->assertSame(['register' => 4, 'schema' => 13], ObjectTypeTarget::forObjectType(types: $types, objectType: 'gebruik'));
 	}//end testAConfiguredTypeAnswersItsRegisterAndSchema()
 
 	/**
@@ -55,8 +55,8 @@ class ObjectTypeTargetTest extends TestCase {
 	public function testAMissingRegisterOrSchemaHasNoTarget(): void {
 		$types = $this->locator(registers: ['noSchema' => 3], schemas: ['noRegister' => 12]);
 
-		$this->assertNull(ObjectTypeTarget::of(types: $types, objectType: 'noSchema'));
-		$this->assertNull(ObjectTypeTarget::of(types: $types, objectType: 'noRegister'));
-		$this->assertNull(ObjectTypeTarget::of(types: $types, objectType: 'unknown'));
+		$this->assertNull(ObjectTypeTarget::forObjectType(types: $types, objectType: 'noSchema'));
+		$this->assertNull(ObjectTypeTarget::forObjectType(types: $types, objectType: 'noRegister'));
+		$this->assertNull(ObjectTypeTarget::forObjectType(types: $types, objectType: 'unknown'));
 	}//end testAMissingRegisterOrSchemaHasNoTarget()
 }//end class

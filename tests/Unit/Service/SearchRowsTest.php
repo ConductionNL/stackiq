@@ -31,7 +31,7 @@ class SearchRowsTest extends TestCase {
 		$entity->method('getObject')->willReturn(['name' => 'Test', 'id' => 'kept']);
 		$entity->method('getUuid')->willReturn('uuid-1');
 
-		$rows = SearchRows::of(found: ['results' => [$entity, ['name' => 'Array'], 'text', null], 'total' => 4]);
+		$rows = SearchRows::fromFound(found: ['results' => [$entity, ['name' => 'Array'], 'text', null], 'total' => 4]);
 
 		$this->assertSame([['name' => 'Test', 'id' => 'kept'], ['name' => 'Array']], $rows);
 	}//end testEntitiesArraysAndOtherRowsInAResultsAnswer()
@@ -46,7 +46,7 @@ class SearchRowsTest extends TestCase {
 		$entity->method('getObject')->willReturn(['name' => 'Test']);
 		$entity->method('getUuid')->willReturn('uuid-2');
 
-		$this->assertSame([['name' => 'Test', 'id' => 'uuid-2'], ['a' => 1]], SearchRows::of(found: [$entity, ['a' => 1]]));
+		$this->assertSame([['name' => 'Test', 'id' => 'uuid-2'], ['a' => 1]], SearchRows::fromFound(found: [$entity, ['a' => 1]]));
 	}//end testAListAnswerAndAnEntityWithoutId()
 
 	/**
@@ -55,7 +55,7 @@ class SearchRowsTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonArrayAnswerHasNoRows(): void {
-		$this->assertSame([], SearchRows::of(found: null));
-		$this->assertSame([], SearchRows::of(found: 'error'));
+		$this->assertSame([], SearchRows::fromFound(found: null));
+		$this->assertSame([], SearchRows::fromFound(found: 'error'));
 	}//end testANonArrayAnswerHasNoRows()
 }//end class

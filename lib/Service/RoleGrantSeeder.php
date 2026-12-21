@@ -275,6 +275,6 @@ class RoleGrantSeeder {
 	 * @throws RuntimeException When any of them is not configured.
 	 */
 	private function contactPersonTarget(): array {
-		return ConfiguredObjectSource::of(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
+		return ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 	}//end contactPersonTarget()
 }//end class

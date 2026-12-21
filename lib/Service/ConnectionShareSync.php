@@ -186,7 +186,7 @@ class ConnectionShareSync {
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
 	public function backfill(): int {
-		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'usage');
+		$target = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return 0;
 		}
@@ -220,7 +220,7 @@ class ConnectionShareSync {
 	 * @return list<array<string, mixed>>|null
 	 */
 	private function usagesListing(string $connection, ?string $deletedUsage): ?array {
-		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'usage');
+		$target = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return null;
 		}
@@ -245,7 +245,7 @@ class ConnectionShareSync {
 	 * @return bool True when the connection was rewritten.
 	 */
 	private function write(string $connection, array $organisations): bool {
-		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'connection');
+		$target = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'connection');
 		if ($target === null) {
 			return false;
 		}

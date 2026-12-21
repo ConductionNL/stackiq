@@ -59,7 +59,7 @@ class ConfiguredObjectSourceTest extends TestCase {
 	public function testReturnsTheConfiguredSource(): void {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
 
-		$source = ConfiguredObjectSource::of(
+		$source = ConfiguredObjectSource::forObjectType(
 			config: $this->config(register: 3, schema: 7, objectService: $objectService),
 			objectType: 'contactPerson',
 			label: 'contact person'
@@ -106,6 +106,6 @@ class ConfiguredObjectSourceTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('The contact person register or schema is not configured.');
 
-		ConfiguredObjectSource::of(config: $config, objectType: 'contactPerson', label: 'contact person');
+		ConfiguredObjectSource::forObjectType(config: $config, objectType: 'contactPerson', label: 'contact person');
 	}//end testThrowsWhenAPartIsMissing()
 }//end class

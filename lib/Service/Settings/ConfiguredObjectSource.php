@@ -44,7 +44,7 @@ final class ConfiguredObjectSource {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	public static function of(RegisterConfigReaderInterface $config, string $objectType, string $label): array {
+	public static function forObjectType(RegisterConfigReaderInterface $config, string $objectType, string $label): array {
 		$register = $config->getRegisterIdForObjectType($objectType);
 		$schema = $config->getSchemaIdForObjectType($objectType);
 		$objectService = $config->getObjectService();
@@ -53,5 +53,5 @@ final class ConfiguredObjectSource {
 		}
 
 		return ['register' => $register, 'schema' => $schema, 'objectService' => $objectService];
-	}//end of()
+	}//end forObjectType()
 }//end class

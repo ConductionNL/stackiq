@@ -184,6 +184,6 @@ class ClientEnvironmentsListener implements IEventListener {
 			_rbac: false,
 			_multitenancy: false
 		);
-		return SearchRows::of(found: $found);
+		return SearchRows::fromFound(found: $found);
 	}//end environmentsOf()
 }//end class

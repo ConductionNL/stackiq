@@ -46,7 +46,7 @@ final class UsageSource {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	public static function of(IAppManager $appManager, RegisterConfigReaderInterface $config): array {
+	public static function fromConfig(IAppManager $appManager, RegisterConfigReaderInterface $config): array {
 		if (in_array('openregister', $appManager->getInstalledApps(), true) === false) {
 			throw new Exception('OpenRegister app is not installed');
 		}
@@ -62,5 +62,5 @@ final class UsageSource {
 		}
 
 		return $source;
-	}//end of()
+	}//end fromConfig()
 }//end class

@@ -38,7 +38,7 @@ final class ObjectTypeTarget {
 	 *
 	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	public static function of(ObjectTypeLocatorInterface $types, string $objectType): ?array {
+	public static function forObjectType(ObjectTypeLocatorInterface $types, string $objectType): ?array {
 		$register = $types->getRegisterIdForObjectType($objectType);
 		$schema   = $types->getSchemaIdForObjectType($objectType);
 		if ($register === null || $schema === null) {
@@ -46,5 +46,5 @@ final class ObjectTypeTarget {
 		}
 
 		return ['register' => $register, 'schema' => $schema];
-	}//end of()
+	}//end forObjectType()
 }//end class

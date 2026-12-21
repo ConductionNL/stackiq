@@ -201,7 +201,7 @@ class ReleasePlanService {
 			_rbac: true,
 			_multitenancy: false
 		);
-		return SearchRows::of(found: $found);
+		return SearchRows::fromFound(found: $found);
 	}//end list()
 
 	/**

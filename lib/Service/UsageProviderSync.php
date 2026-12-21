@@ -97,7 +97,7 @@ class UsageProviderSync {
 	 */
 	public function supplierFor(array $usage): ?string {
 		$moduleId = RelationRefs::ref(value: ($usage['module'] ?? null));
-		$target   = ObjectTypeTarget::of(types: $this->types, objectType: 'module');
+		$target   = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'module');
 		if ($moduleId === null || $target === null) {
 			return null;
 		}
@@ -117,7 +117,7 @@ class UsageProviderSync {
 	 * @spec openspec/specs/application-page/spec.md#requirement-req-apg-002-the-application-page-lists-the-usages-of-the-application
 	 */
 	public function backfill(): int {
-		$target = ObjectTypeTarget::of(types: $this->types, objectType: 'usage');
+		$target = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return 0;
 		}

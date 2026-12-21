@@ -152,7 +152,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function source(): array {
-		$source = UsageSource::of(appManager: $this->appManager, config: $this->settingsService) + [
+		$source = UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService) + [
 			'organisationRegister' => (int)($this->settingsService->getRegisterIdForObjectType('organization') ?? 0),
 			'organisation' => (int)($this->settingsService->getSchemaIdForObjectType('organization') ?? 0),
 		];

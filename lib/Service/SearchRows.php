@@ -40,14 +40,14 @@ final class SearchRows {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
-	public static function of(mixed $found): array {
+	public static function fromFound(mixed $found): array {
 		if (is_array($found) === false) {
 			return [];
 		}
 
 		$rows = array_map(callback: fn (mixed $row): ?array => self::row(row: $row), array: ($found['results'] ?? $found));
 		return array_values(array_filter($rows, fn (?array $row): bool => $row !== null));
-	}//end of()
+	}//end fromFound()
 
 	/**
 	 * One row as an array: an entity's object plus its uuid as `id`, an array as it is, anything else null.

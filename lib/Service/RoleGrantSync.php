@@ -343,7 +343,7 @@ class RoleGrantSync {
 			return '';
 		}
 
-		$source = ConfiguredObjectSource::of(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
 
 		$entity = $source['objectService']->find(
 			id: $organisation,
@@ -392,7 +392,7 @@ class RoleGrantSync {
 	 * @return array<string, mixed>|null The contact person's data, or null when they have none.
 	 */
 	private function findContactPerson(IUser $user): ?array {
-		$source = ConfiguredObjectSource::of(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 
 		$results = $source['objectService']->searchObjects(
 			query: [

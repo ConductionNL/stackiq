@@ -144,7 +144,7 @@ class ReferenceComponentCoverageService implements ReferenceCoverageServiceInter
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
 	 */
 	private function usageSource(): array {
-		return UsageSource::of(appManager: $this->appManager, config: $this->settingsService);
+		return UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService);
 	}//end usageSource()
 
 	/**
