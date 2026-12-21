@@ -166,6 +166,8 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 
 #### Scenario: A municipality uses the catalogue without paying
 
+<!-- @e2e exclude covered by tests/Unit/NoPaymentRequiredTest.php (phpunit) — no price in the app store listing, no licence check or payment step in the code, no payment page in the manifest -->
+
 - **GIVEN** an instance with stackiq installed from the app store
 - **WHEN** a municipality signs up and its users browse the catalogue
 - **THEN** no step asks for payment, a licence key or a subscription
