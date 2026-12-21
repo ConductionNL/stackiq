@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Offered-usage (gebruik) records, read scoped to the caller's role, as consumer (afnemer) or as participant, and the caller's claim or removal of their consumer link. The service behind it serves the MCP tools. Its REST routes are removed: only the retired tilburg-woo-ui SPA called them.
 
-@e2e exclude service-level reads and writes used by the MCP tools; covered by PHPUnit service tests.
+@e2e exclude covered by tests/Unit/Service/AangebodenGebruikServiceTest.php::testGetGebruiksWhereAfnemerScopesQueryToCurrentOrg and ::testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg, tests/Unit/Service/AangebodenGebruikTransferDeleteTest.php::testTheConsumerTakesTheUsageOver and ::testTheConsumerDeletesTheUsage (phpunit) — service-level reads and writes used by the MCP tools, with no UI surface; the tests assert the role-scoped listing and the caller's link being set or removed.
 
 ## Requirements
 ### Requirement: The system SHALL list offered-usage records scoped to the caller's role (REQ-001)

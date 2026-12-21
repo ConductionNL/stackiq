@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Exports catalog objects as a well-formed ArchiMate AMEF XML document (Open Group Exchange format), serialising elements, relationships, views, organisations, and property definitions. Supports both a full-catalog export and an export scoped to a single organisation.
 
-@e2e exclude PHP ArchiMate export backend (Open Group Exchange XML generation, element/relationship serialisation) — XML-generation logic with no UI surface; covered by PHPUnit service tests and Newman. The export-trigger UI is covered by org-archimate-export and the fe-settings-ui settings page.
+@e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheExportGivesBackEveryIdentifierOfTheSource and tests/Unit/Service/ArchiMateExportConvertAndFoldersTest.php::testTheOrganisationGetsItsOwnFolder (phpunit) — PHP ArchiMate export backend (Open Group Exchange XML generation, element/relationship serialisation), XML-generation logic with no UI surface. The export-trigger UI is covered by org-archimate-export and the fe-settings-ui settings page.
 
 ## Requirements
 ### Requirement: The system SHALL build an ArchiMate AMEF XML document from catalog objects (REQ-001)
