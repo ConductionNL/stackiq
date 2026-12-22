@@ -1403,16 +1403,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return $settings;
 		}
 
-		$isList = array_is_list($objects);
 		$kept = array_filter(
 			$objects,
-			static function ($object): bool {
-				return (is_array($object) === false
-					|| (($object['@self']['schema'] ?? null) !== 'organization'));
-			}
+			static fn ($object): bool => (is_array($object) === false || (($object['@self']['schema'] ?? null) !== 'organization'))
 		);
 
-		if ($isList === true) {
+		if (array_is_list($objects) === true) {
 			$kept = array_values($kept);
 		}
 
