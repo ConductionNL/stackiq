@@ -1980,118 +1980,127 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	#[Override]
 	public function sendTestEmail(string $email, array $emailSettings = []): array {
-		// Validate email address first (business logic moved from controller).
 		if (empty($email) === true) {
 			$this->logger->warning('Stackiq: Test email request missing email address');
-			return [
-				'success' => false,
-				'message' => 'Email address is required',
-			];
+			return ['success' => false, 'message' => 'Email address is required'];
 		}
 
 		$this->logger->info(
 			'Stackiq: Starting sendTestEmail process',
-			[
-				'recipient' => $email,
-				'has_email_settings' => empty($emailSettings) === false,
-			]
+			['recipient' => $email, 'has_email_settings' => empty($emailSettings) === false]
 		);
 
 		try {
-			// Ensure vendor autoloader is loaded.
-			include_once __DIR__ . '/../../vendor/autoload.php';
-			$this->logger->debug('Stackiq: Vendor autoloader loaded');
-
-			// Use provided settings or fall back to stored settings.
-			if (empty($emailSettings) === true) {
-				$emailSettings = $this->emailSettings->getEmailSettings();
-				$this->logger->info('Stackiq: Loaded email settings from storage');
-			} else {
-				$this->logger->info('Stackiq: Using provided email settings');
-			}
-
-			$this->logTestEmailConfiguration(emailSettings: $emailSettings);
-
-			// Check if email is enabled.
-			if (($emailSettings['enabled'] ?? false) === false) {
-				$this->logger->warning('Stackiq: Email notifications are disabled');
-				return [
-					'success' => false,
-					'message' => 'Email notifications are disabled',
-				];
-			}
-
-			// Use test receiver override if configured.
-			$recipient = $emailSettings['testReceiverOverride'] ?? $email;
-			$this->logger->info(
-				'Stackiq: Final recipient determined',
-				[
-					'original_recipient' => $email,
-					'final_recipient' => $recipient,
-					'using_override' => empty($emailSettings['testReceiverOverride']) === false,
-				]
-			);
-
-			// Create transport based on configuration.
-			$this->logger->info('Stackiq: Creating email transport');
-			$transport = $this->createEmailTransport(emailSettings: $emailSettings);
-			$this->logger->info('Stackiq: Email transport created successfully');
-
-			$mailer = new Mailer($transport);
-			$this->logger->info('Stackiq: Mailer instance created');
-
-			// Create test email.
-			$senderEmail = $emailSettings['senderEmail'] ?? 'noreply@softwarecatalogus.nl';
-			$senderName = $emailSettings['senderName'] ?? 'Software Catalogus';
-			$transportType = $emailSettings['transportType'] ?? 'smtp';
-
-			$this->logger->info(
-				'Stackiq: Creating email message',
-				[
-					'sender_email' => $senderEmail,
-					'sender_name' => $senderName,
-					'transport_type' => $transportType,
-					'recipient' => $recipient,
-				]
-			);
-
-			$email = $this->buildTestEmail(senderEmail: $senderEmail, senderName: $senderName, recipient: $recipient, transportType: $transportType);
-
-			$this->logger->info('Stackiq: Email message created, attempting to send');
-
-			// Send the email.
-			$mailer->send($email);
-
-			$this->logger->info(
-				'Stackiq: Email sent successfully via Symfony Mailer',
-				[
-					'recipient' => $recipient,
-					'transport' => $transportType,
-					'sender' => $senderEmail,
-				]
-			);
-
-			return [
-				'success' => true,
-				'message' => "Test email sent successfully to {$recipient} via {$transportType}",
-			];
+			return $this->deliverTestEmail(email: $email, emailSettings: $emailSettings);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Stackiq: Failed to send test email',
-				[
-					'recipient' => $email,
-					'exception_class' => get_class($e),
-					'exception_message' => $e->getMessage(),
-					'exception_code' => $e->getCode(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to send test email: ' . $e->getMessage(),
-			];
-		}//end try
+			return $this->testEmailFailure(email: $email, exception: $e);
+		}
 	}//end sendTestEmail()
+
+	/**
+	 * Logs a failed test email and answers the failure.
+	 *
+	 * @param string     $email     The address the test was meant for.
+	 * @param \Exception $exception What went wrong.
+	 *
+	 * @return array The failure answer.
+	 */
+	private function testEmailFailure(string $email, \Exception $exception): array {
+		$this->logger->error(
+			'Stackiq: Failed to send test email',
+			[
+				'recipient' => $email,
+				'exception_class' => get_class($exception),
+				'exception_message' => $exception->getMessage(),
+				'exception_code' => $exception->getCode(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+		return ['success' => false, 'message' => 'Failed to send test email: ' . $exception->getMessage()];
+	}//end testEmailFailure()
+
+	/**
+	 * Resolves the settings and recipient of a test email, then sends it.
+	 *
+	 * @param string $email         The requested recipient.
+	 * @param array  $emailSettings The provided settings, or empty to use the stored ones.
+	 *
+	 * @return array The answer.
+	 */
+	private function deliverTestEmail(string $email, array $emailSettings): array {
+		include_once __DIR__ . '/../../vendor/autoload.php';
+
+		$emailSettings = $this->testEmailSettings(emailSettings: $emailSettings);
+		$this->logTestEmailConfiguration(emailSettings: $emailSettings);
+
+		if (($emailSettings['enabled'] ?? false) === false) {
+			$this->logger->warning('Stackiq: Email notifications are disabled');
+			return ['success' => false, 'message' => 'Email notifications are disabled'];
+		}
+
+		return $this->mailTestEmail(recipient: $this->testEmailRecipient(email: $email, emailSettings: $emailSettings), emailSettings: $emailSettings);
+	}//end deliverTestEmail()
+
+	/**
+	 * The settings a test email uses: the provided ones, or the stored ones when none are provided.
+	 *
+	 * @param array $emailSettings The provided settings, or empty to use the stored ones.
+	 *
+	 * @return array The settings in use.
+	 */
+	private function testEmailSettings(array $emailSettings): array {
+		if (empty($emailSettings) === true) {
+			$this->logger->info('Stackiq: Loaded email settings from storage');
+			return $this->emailSettings->getEmailSettings();
+		}
+
+		$this->logger->info('Stackiq: Using provided email settings');
+		return $emailSettings;
+	}//end testEmailSettings()
+
+	/**
+	 * The recipient of a test email: the settings' receiver override, else the requested address.
+	 *
+	 * @param string $email         The requested recipient.
+	 * @param array  $emailSettings The settings in use.
+	 *
+	 * @return string The final recipient.
+	 */
+	private function testEmailRecipient(string $email, array $emailSettings): string {
+		$recipient = $emailSettings['testReceiverOverride'] ?? $email;
+		$this->logger->info(
+			'Stackiq: Final recipient determined',
+			['original_recipient' => $email, 'final_recipient' => $recipient, 'using_override' => empty($emailSettings['testReceiverOverride']) === false]
+		);
+		return $recipient;
+	}//end testEmailRecipient()
+
+	/**
+	 * Builds the transport and message of a test email and sends it.
+	 *
+	 * @param string $recipient     The final recipient.
+	 * @param array  $emailSettings The settings in use.
+	 *
+	 * @return array The success answer.
+	 */
+	private function mailTestEmail(string $recipient, array $emailSettings): array {
+		$mailer        = new Mailer($this->createEmailTransport(emailSettings: $emailSettings));
+		$senderEmail   = $emailSettings['senderEmail'] ?? 'noreply@softwarecatalogus.nl';
+		$transportType = $emailSettings['transportType'] ?? 'smtp';
+		$message       = $this->buildTestEmail(
+			senderEmail: $senderEmail,
+			senderName: $emailSettings['senderName'] ?? 'Software Catalogus',
+			recipient: $recipient,
+			transportType: $transportType
+		);
+		$mailer->send($message);
+
+		$this->logger->info(
+			'Stackiq: Email sent successfully via Symfony Mailer',
+			['recipient' => $recipient, 'transport' => $transportType, 'sender' => $senderEmail]
+		);
+		return ['success' => true, 'message' => "Test email sent successfully to {$recipient} via {$transportType}"];
+	}//end mailTestEmail()
 
 	/**
 	 * Logs the email configuration of a test email, without the secrets.
@@ -3561,6 +3570,88 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end getArchiMateStatus()
 
 	/**
+	 * Configuration keys that compaction replaced; cleanup deletes them.
+	 *
+	 * @var string[]
+	 */
+	private const OLD_CONFIGURATION_KEYS = [
+			// Voorzieningen keys - old individual keys.
+			'voorzieningen_register',
+			'voorzieningen_organisatie_schema',
+			'voorzieningen_contactpersoon_schema',
+			'voorzieningen_gebruiker_schema',
+			// Deprecated - no longer used.
+			'voorzieningen_contactgegevens_schema',
+			// Deprecated - no longer used.
+			'voorzieningen_organisatie_source',
+			'voorzieningen_contactpersoon_source',
+			'voorzieningen_gebruiker_source',
+			// Deprecated - no longer used.
+			'voorzieningen_contactgegevens_source',
+			// Deprecated - no longer used.
+			'voorzieningen_organisatie_register',
+			'voorzieningen_contactpersoon_register',
+			'voorzieningen_gebruiker_register',
+			// Deprecated - no longer used.
+			'voorzieningen_contactgegevens_register',
+			// Deprecated - no longer used.
+			// Old Voorzieningen schema keys that no longer exist in register.
+			'voorzieningen_voorziening_schema',
+			'voorzieningen_voorziening_aanbod_schema',
+			'voorzieningen_voorziening_versie_schema',
+			'voorzieningen_standaard_schema',
+			'voorzieningen_review_schema',
+			'voorzieningen_voorziening_module_schema',
+			'voorzieningen_verklaring_schema',
+			'voorzieningen_koppeling_gebruik_schema',
+			'voorzieningen_module_gebruik_schema',
+			'voorzieningen_module_versie_schema',
+
+			// AMEF keys - old individual keys.
+			'amef_register_id',
+			'amef_organizations_schema',
+			'amef_elements_schema',
+			'amef_relationships_schema',
+			'amef_views_schema',
+			'amef_models_schema',
+			'amef_property_definitions_schema',
+			'amef_organization_source',
+			'amef_organization_register',
+			'amef_organization_schema',
+			'amef_elementss_schema',
+			'amef_organizationss_schema',
+			'amef_relationshipss_schema',
+
+			// AMEF keys with hyphen format (old).
+			'amef_property-definition_schema',
+			'amef_extendview_schema',
+			// No longer in register.
+			// Email keys.
+			'email_enabled',
+			'email_transport_type',
+			'email_smtp_host',
+			'email_smtp_port',
+			'email_smtp_username',
+			'email_smtp_password',
+			'email_smtp_encryption',
+			'sender_email',
+			'sender_name',
+			'email_mailjet_api_key',
+			'email_mailjet_secret_key',
+			'email_sendgrid_api_key',
+			'email_mailgun_api_key',
+			'email_mailgun_domain',
+			'email_postmark_api_key',
+			'email_ses_access_key',
+			'email_ses_secret_key',
+			'email_ses_region',
+			'email_org_registration_enabled',
+			'email_org_activation_enabled',
+			'email_user_creation_enabled',
+			'test_receiver_override',
+	];
+
+	/**
 	 * Clean up old individual configuration values after compaction
 	 * This method removes the old scattered config values after successful compaction
 	 *
@@ -3568,115 +3659,40 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function cleanupOldConfiguration(): array {
-		$results = [
-			'success' => true,
-			'cleaned' => [],
-			'errors' => [],
-		];
+		$results = ['success' => true, 'cleaned' => [], 'errors' => []];
 
 		try {
-			// List of old configuration keys to remove.
-			$oldKeys = [
-				// Voorzieningen keys - old individual keys.
-				'voorzieningen_register',
-				'voorzieningen_organisatie_schema',
-				'voorzieningen_contactpersoon_schema',
-				'voorzieningen_gebruiker_schema',
-				// Deprecated - no longer used.
-				'voorzieningen_contactgegevens_schema',
-				// Deprecated - no longer used.
-				'voorzieningen_organisatie_source',
-				'voorzieningen_contactpersoon_source',
-				'voorzieningen_gebruiker_source',
-				// Deprecated - no longer used.
-				'voorzieningen_contactgegevens_source',
-				// Deprecated - no longer used.
-				'voorzieningen_organisatie_register',
-				'voorzieningen_contactpersoon_register',
-				'voorzieningen_gebruiker_register',
-				// Deprecated - no longer used.
-				'voorzieningen_contactgegevens_register',
-				// Deprecated - no longer used.
-				// Old Voorzieningen schema keys that no longer exist in register.
-				'voorzieningen_voorziening_schema',
-				'voorzieningen_voorziening_aanbod_schema',
-				'voorzieningen_voorziening_versie_schema',
-				'voorzieningen_standaard_schema',
-				'voorzieningen_review_schema',
-				'voorzieningen_voorziening_module_schema',
-				'voorzieningen_verklaring_schema',
-				'voorzieningen_koppeling_gebruik_schema',
-				'voorzieningen_module_gebruik_schema',
-				'voorzieningen_module_versie_schema',
-
-				// AMEF keys - old individual keys.
-				'amef_register_id',
-				'amef_organizations_schema',
-				'amef_elements_schema',
-				'amef_relationships_schema',
-				'amef_views_schema',
-				'amef_models_schema',
-				'amef_property_definitions_schema',
-				'amef_organization_source',
-				'amef_organization_register',
-				'amef_organization_schema',
-				'amef_elementss_schema',
-				'amef_organizationss_schema',
-				'amef_relationshipss_schema',
-
-				// AMEF keys with hyphen format (old).
-				'amef_property-definition_schema',
-				'amef_extendview_schema',
-				// No longer in register.
-				// Email keys.
-				'email_enabled',
-				'email_transport_type',
-				'email_smtp_host',
-				'email_smtp_port',
-				'email_smtp_username',
-				'email_smtp_password',
-				'email_smtp_encryption',
-				'sender_email',
-				'sender_name',
-				'email_mailjet_api_key',
-				'email_mailjet_secret_key',
-				'email_sendgrid_api_key',
-				'email_mailgun_api_key',
-				'email_mailgun_domain',
-				'email_postmark_api_key',
-				'email_ses_access_key',
-				'email_ses_secret_key',
-				'email_ses_region',
-				'email_org_registration_enabled',
-				'email_org_activation_enabled',
-				'email_user_creation_enabled',
-				'test_receiver_override',
-			];
-
-			foreach ($oldKeys as $key) {
-				try {
-					$this->config->deleteKey($this->appName, $key);
-					$results['cleaned'][] = $key;
-				} catch (\Exception $e) {
-					$results['errors'][] = "Failed to delete key '{$key}': " . $e->getMessage();
-				}
-			}
-
+			$this->deleteOldConfigurationKeys(results: $results);
 			$this->logger->info(
 				'Old configuration cleanup completed',
-				[
-					'cleaned_keys' => count($results['cleaned']),
-					'errors' => count($results['errors']),
-				]
+				['cleaned_keys' => count($results['cleaned']), 'errors' => count($results['errors'])]
 			);
 		} catch (\Exception $e) {
-			$results['success'] = false;
+			$results['success']  = false;
 			$results['errors'][] = 'Cleanup failed: ' . $e->getMessage();
 			$this->logger->error('Old configuration cleanup failed', ['error' => $e->getMessage()]);
 		}//end try
 
 		return $results;
 	}//end cleanupOldConfiguration()
+
+	/**
+	 * Deletes every old configuration key, recording the outcome per key.
+	 *
+	 * @param array $results The cleanup results, extended in place.
+	 *
+	 * @return void
+	 */
+	private function deleteOldConfigurationKeys(array &$results): void {
+		foreach (self::OLD_CONFIGURATION_KEYS as $key) {
+			try {
+				$this->config->deleteKey($this->appName, $key);
+				$results['cleaned'][] = $key;
+			} catch (\Exception $e) {
+				$results['errors'][] = "Failed to delete key '{$key}': " . $e->getMessage();
+			}
+		}
+	}//end deleteOldConfigurationKeys()
 
 	// ======================================================.
 	// CONTROLLER BUSINESS LOGIC METHODS.

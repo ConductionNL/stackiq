@@ -31,6 +31,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
+use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
@@ -1071,126 +1072,19 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		try {
 			$this->logger->info('ContactpersoonService: Getting bulk user info', ['contactpersoonCount' => count($contactPersonIds)]);
 
-			$bulkUserInfo = [];
-			$userManager = $this->container->get('OCP\IUserManager');
-
-			// Get contact person register and schema from settings.
-			$contactRegister = null;
-			$contactSchema = null;
-			try {
-				$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-				$contactRegister = (int)($voorzieningenConfig['register'] ?? 2);
-				$contactSchema = (int)($voorzieningenConfig['contactpersoon_schema'] ?? 25);
-			} catch (\Exception $e) {
-				$this->logger->warning('Could not get contact person schema config, using defaults', ['error' => $e->getMessage()]);
-				$contactRegister = 2;
-				$contactSchema = 25;
-			}
-
-			foreach ($contactPersonIds as $contactPersonId) {
-				try {
-					// Get contactpersoon from OpenRegister.
-					$objectService = $this->getObjectService();
-					if ($objectService === null) {
-						$this->logger->warning(
-							'ContactpersoonService: ObjectService not available for bulk user info',
-							['contactpersoonId' => $contactPersonId]
-						);
-						continue;
-					}
-
-					// Find the contactpersoon object with register and schema specified.
-					//
-					// A MISS RAISES, it does not return null: `findSilent()` is
-					// declared `ObjectEntityInterface` (non-nullable) on the
-					// published contract and OpenRegister lets the mapper's
-					// DoesNotExistException out. The `=== null` test this replaces
-					// could therefore never be true — the distinct "not found"
-					// entry below was unreachable, and every missing contactpersoon
-					// fell through to the generic error arm and came back carrying
-					// an `error` key instead.
-					try {
-						$contactObject = $objectService->findSilent(
-							id: $contactPersonId,
-							options: new ObjectFindOptions(register: $contactRegister, schema: $contactSchema)
-						);
-					} catch (DoesNotExistException $e) {
-						$this->logger->warning(
-							'ContactpersoonService: Contactpersoon not found for bulk user info',
-							['contactpersoonId' => $contactPersonId]
-						);
-						$bulkUserInfo[$contactPersonId] = [
-							'hasUser' => false,
-							'username' => null,
-							'groups' => [],
-						];
-						continue;
-					}//end try
-
-					$contactData = $contactObject->getObject();
-					$username = $contactData['username'] ?? null;
-
-					$userInfo = [
-						'hasUser' => empty($username) === false,
-						'username' => $username,
-						'groups' => [],
-					];
-
-					// If user exists, get their current groups.
-					if (empty($username) === false) {
-						$user = $userManager->get($username);
-						if ($user === null) {
-							$this->logger->warning(
-								'ContactpersoonService: User not found for bulk user info',
-								[
-									'contactpersoonId' => $contactPersonId,
-									'username' => $username,
-								]
-							);
-						}
-
-						if ($user !== null) {
-							$groupManager = $this->container->get('OCP\IGroupManager');
-							$userGroups = $groupManager->getUserGroups($user);
-							$userInfo['groups'] = array_keys($userGroups);
-							$userInfo['enabled'] = $user->isEnabled();
-							$userInfo['displayName'] = $user->getDisplayName();
-							$userInfo['lastLogin'] = $user->getLastLogin();
-						}
-					}//end if
-
-					$bulkUserInfo[$contactPersonId] = $userInfo;
-				} catch (\Exception $e) {
-					$this->logger->error(
-						'ContactpersoonService: Failed to get user info for contactpersoon in bulk operation',
-						[
-							'contactpersoonId' => $contactPersonId,
-							'error' => $e->getMessage(),
-						]
-					);
-
-					// Add error entry for this contactpersoon.
-					$bulkUserInfo[$contactPersonId] = [
-						'hasUser' => false,
-						'username' => null,
-						'groups' => [],
-						'error' => $e->getMessage(),
-					];
-				}//end try
-			}//end foreach
+			$reader       = new BulkUserInfo(
+				logger: $this->logger,
+				container: $this->container,
+				settingsService: $this->settingsService,
+				objectService: fn () => $this->getObjectService()
+			);
+			$bulkUserInfo = $reader->read(contactPersonIds: $contactPersonIds);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully retrieved bulk user info',
 				[
 					'totalContactpersonen' => count($contactPersonIds),
-					'successfulRetrievals' => count(
-						array_filter(
-							$bulkUserInfo,
-							function ($info) {
-								return isset($info['error']) === false;
-							}
-						)
-					),
+					'successfulRetrievals' => count(array_filter($bulkUserInfo, static fn ($info) => isset($info['error']) === false)),
 				]
 			);
 
@@ -1198,15 +1092,10 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to get bulk user info',
-				[
-					'contactpersoonIds' => $contactPersonIds,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['contactpersoonIds' => $contactPersonIds, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 			throw $e;
 		}//end try
-
 	}//end getBulkUserInfo()
 
 	/**
