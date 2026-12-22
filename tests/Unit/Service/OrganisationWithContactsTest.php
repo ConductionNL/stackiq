@@ -15,6 +15,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\OrganisationWithContacts;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -60,8 +61,7 @@ class OrganisationWithContactsTest extends TestCase {
 				return ['found' => $id];
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objects);
+		$container = $this->containerServing(objects: $objects);
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '7', 'organisatie_schema' => '21']);
 
@@ -102,12 +102,42 @@ class OrganisationWithContactsTest extends TestCase {
 				return null;
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($objects);
+		$container = $this->containerServing(objects: $objects);
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn([]);
 
 		$this->assertNull((new OrganisationWithContacts(container: $container, settings: $settings))->find(objectId: 'org-2'));
 		$this->assertSame(['', ''], $this->call);
 	}//end testAMissingConfigurationReadsWithEmptyIds()
-}//end class
+
+	/**
+	 * A container that serves the object service and an app manager that has OpenRegister installed or not.
+	 *
+	 * @param object $objects   The object service.
+	 * @param bool   $installed Whether OpenRegister is installed.
+	 *
+	 * @return ContainerInterface The container.
+	 */
+	private function containerServing(object $objects, bool $installed = true): ContainerInterface {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('isInstalled')->with('openregister')->willReturn($installed);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => ($id === IAppManager::class) ? $appManager : $objects
+		);
+
+		return $container;
+	}//end containerServing()
+
+	/**
+	 * Without OpenRegister installed nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterNothingIsRead(): void {
+		$container = $this->containerServing(objects: new \stdClass(), installed: false);
+
+		$this->expectExceptionMessage('OpenRegister app is not installed');
+		(new OrganisationWithContacts(container: $container, settings: $this->createMock(RegisterConfigReaderInterface::class)))->find(objectId: 'org-3');
+	}//end testWithoutOpenRegisterNothingIsRead()
+}
