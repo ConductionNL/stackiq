@@ -1452,13 +1452,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		}
 
 		$isList = array_is_list($objects);
-		$kept = array_filter(
-			$objects,
-			static function ($object): bool {
-				return (is_array($object) === false
-					|| (($object['@self']['schema'] ?? null) !== 'organization'));
-			}
-		);
+		$kept = array_filter($objects, self::isKeptSeed(...));
 
 		if ($isList === true) {
 			$kept = array_values($kept);
@@ -1467,6 +1461,17 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$settings['components']['objects'] = $kept;
 		return $settings;
 	}//end withoutRetiredOrganisationSeeds()
+
+	/**
+	 * Whether an object survives the retired organisation seed filter.
+	 *
+	 * @param mixed $object The seed object
+	 *
+	 * @return bool True unless the object is an organisation seed
+	 */
+	private static function isKeptSeed(mixed $object): bool {
+		return (is_array($object) === false || (($object['@self']['schema'] ?? null) !== 'organization'));
+	}//end isKeptSeed()
 
 	/**
 	 * Computes the content-derived import version passed to
@@ -3540,11 +3545,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'total' => $result['total'] ?? 0,
 			];
 		} catch (\Exception $e) {
-			return [
-				'success' => false,
-				'message' => 'User groups configuration failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-			];
+			return ['success' => false, 'message' => 'User groups configuration failed: ' . $e->getMessage(), 'error' => $e->getMessage()];
 		}
 	}//end configureGroups()
 

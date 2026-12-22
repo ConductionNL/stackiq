@@ -374,6 +374,18 @@ class ClaimedUsageService {
 			return null;
 		}
 
+		return $this->claimSummary(data: $data, self: $self);
+	}//end claim()
+
+	/**
+	 * The summary of one claimed usage.
+	 *
+	 * @param array $data The usage data
+	 * @param array $self The usage metadata
+	 *
+	 * @return array The claim summary
+	 */
+	private function claimSummary(array $data, array $self): array {
 		return [
 			'id'            => (string)($self['id'] ?? $data['id'] ?? ''),
 			'organisation'  => $this->label(value: ($data['consumer'] ?? null)),
@@ -381,7 +393,7 @@ class ClaimedUsageService {
 			'moduleVersion' => $this->label(value: ($data['moduleVersion'] ?? null)),
 			'claimedAt'     => (string)($self['created'] ?? ''),
 		];
-	}//end claim()
+	}//end claimSummary()
 
 	/**
 	 * The data and @self of a found row.

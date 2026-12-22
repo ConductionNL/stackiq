@@ -275,15 +275,9 @@ class EolSyncService implements EolSyncServiceInterface {
 			$objectService->setSchema($config['productSchema']);
 			$objectService->setSchema($config['cycleSchema']);
 		} catch (\Throwable $e) {
-			$this->logger->info(
-				'[EolSyncService] EOL register/schema not resolvable — degrading to manual-only',
-				[
-					'register' => $config['register'],
-					'productSchema' => $config['productSchema'],
-					'cycleSchema' => $config['cycleSchema'],
-					'error' => $e->getMessage(),
-				]
-			);
+			$context = ['register' => $config['register'], 'productSchema' => $config['productSchema'], 'cycleSchema' => $config['cycleSchema']];
+			$context['error'] = $e->getMessage();
+			$this->logger->info('[EolSyncService] EOL register/schema not resolvable — degrading to manual-only', $context);
 			return false;
 		}
 

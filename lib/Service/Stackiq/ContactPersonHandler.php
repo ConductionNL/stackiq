@@ -1926,11 +1926,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return bool True if successful
 	 */
 	private function setUserEnabled(string $username, bool $enabled): bool {
-		$state = 'inactive';
-		if ($enabled === true) {
-			$state = 'active';
-		}
-
+		$state = ['inactive', 'active'][(int) $enabled];
 		try {
 			$user = $this->_userManager->get($username);
 			if (empty($user) === true) {
