@@ -73,13 +73,7 @@ class ModuleComplianceSubscriber implements IEventListener {
 	#[Override]
 	public function handle(Event $event): void {
 		$logger = $this->container->get(LoggerInterface::class);
-		$logger->info(
-			'ModuleComplianceSubscriber: SUBSCRIBER CALLED',
-			[
-				'eventType' => get_class($event),
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
-		);
+		$logger->info('ModuleComplianceSubscriber: SUBSCRIBER CALLED', ['eventType' => get_class($event), 'timestamp' => date('Y-m-d H:i:s')]);
 
 		$object = $this->extractObjectFromEvent(event: $event);
 		if ($object === null) {

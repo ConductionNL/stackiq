@@ -54,12 +54,7 @@ final class ObjectEventLog {
 			|| $event instanceof ObjectUnlockedEvent
 			|| $event instanceof ObjectRevertedEvent
 		) {
-			$logger->debug(
-				'Stackiq: Ignoring object lifecycle event',
-				[
-					'eventType' => get_class($event),
-				]
-			);
+			$logger->debug('Stackiq: Ignoring object lifecycle event', ['eventType' => get_class($event)]);
 		}
 	}//end logIgnoredLifecycleEvent()
 
