@@ -242,14 +242,15 @@ class RoleGrantSync {
 			return null;
 		}
 
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role];
 		if ($holds === true) {
 			$group->addUser($user);
-			$this->logger->info('RoleGrantSync: added user to role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+			$this->logger->info('RoleGrantSync: added user to role group', $context);
 			return 'added';
 		}
 
 		$group->removeUser($user);
-		$this->logger->info('RoleGrantSync: removed user from role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+		$this->logger->info('RoleGrantSync: removed user from role group', $context);
 		return 'removed';
 	}//end syncRoleGroup()
 

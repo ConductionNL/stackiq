@@ -187,4 +187,19 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			)
 		);
 	}//end testVexPairsWithoutAComponentAreDropped()
+
+	/**
+	 * A component without a bom-ref gets no VEX ids, even when the map has an empty key.
+	 *
+	 * @return void
+	 */
+	public function testAComponentWithoutBomRefGetsNoVexIds(): void {
+		$service = $this->service(objectService: null);
+
+		$bare = self::call($service, 'componentToObjectData', ['component' => ['name' => 'a'], 'moduleVersieUuid' => 'mv-1', 'vexCveIdsByRef' => ['' => ['CVE-9']]]);
+		$known = self::call($service, 'componentToObjectData', ['component' => ['name' => 'b', 'bomRef' => 'pkg:b'], 'moduleVersieUuid' => 'mv-1', 'vexCveIdsByRef' => ['pkg:b' => ['CVE-1']]]);
+
+		$this->assertSame([], $bare['vexCveIds']);
+		$this->assertSame(['CVE-1'], $known['vexCveIds']);
+	}//end testAComponentWithoutBomRefGetsNoVexIds()
 }//end class

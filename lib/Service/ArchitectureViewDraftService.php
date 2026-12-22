@@ -320,6 +320,30 @@ class ArchitectureViewDraftService {
 	 * @throws InvalidArgumentException Naming what is wrong.
 	 */
 	private function validate(string $name, array $elements, array $relations): void {
+		$this->assertWithinBounds(name: $name, elements: $elements, relations: $relations);
+
+		$keys = [];
+		foreach ($elements as $index => $element) {
+			$keys[] = $this->validElementKey(element: $element, index: (int)$index, seen: $keys);
+		}
+
+		foreach ($relations as $index => $relation) {
+			$this->validateRelation(relation: $relation, index: (int)$index, keys: $keys);
+		}
+	}//end validate()
+
+	/**
+	 * Refuse a draft without a name or with too few or too many elements or relations.
+	 *
+	 * @param string            $name      View name.
+	 * @param array<int, mixed> $elements  Drafted elements.
+	 * @param array<int, mixed> $relations Drafted relations.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a bound is violated.
+	 */
+	private function assertWithinBounds(string $name, array $elements, array $relations): void {
 		if (trim($name) === '') {
 			throw new InvalidArgumentException('A drafted view needs a name.');
 		}
@@ -331,16 +355,7 @@ class ArchitectureViewDraftService {
 		if (count($relations) > self::MAX_RELATIONS) {
 			throw new InvalidArgumentException('A drafted view holds at most ' . self::MAX_RELATIONS . ' relations.');
 		}
-
-		$keys = [];
-		foreach ($elements as $index => $element) {
-			$keys[] = $this->validElementKey(element: $element, index: (int)$index, seen: $keys);
-		}
-
-		foreach ($relations as $index => $relation) {
-			$this->validateRelation(relation: $relation, index: (int)$index, keys: $keys);
-		}
-	}//end validate()
+	}//end assertWithinBounds()
 
 	/**
 	 * The key of one drafted element, after checking its shape.
@@ -462,10 +477,9 @@ class ArchitectureViewDraftService {
 	 * @return array{0: string, 1: bool} The relation identifier a connection stores, and whether it was created.
 	 */
 	private function ensureRelation(string $type, string $source, string $target): array {
-		foreach ($this->search(schema: 'relation', filters: ['type' => $type, 'source' => $source, 'target' => $target, '_limit' => 5]) as $existing) {
-			if (($existing['type'] ?? null) === $type && ($existing['source'] ?? null) === $source && ($existing['target'] ?? null) === $target) {
-				return [self::identifierOf(object: $existing), false];
-			}
+		$existing = $this->findRelation(type: $type, source: $source, target: $target);
+		if ($existing !== null) {
+			return [self::identifierOf(object: $existing), false];
 		}
 
 		$saved = $this->save(
@@ -482,6 +496,25 @@ class ArchitectureViewDraftService {
 
 		return [self::identifierOf(object: $saved), true];
 	}//end ensureRelation()
+
+	/**
+	 * Find an existing relation with exactly this type, source and target.
+	 *
+	 * @param string $type   Relation type.
+	 * @param string $source Source element identifier.
+	 * @param string $target Target element identifier.
+	 *
+	 * @return array<string, mixed>|null The stored relation, or null.
+	 */
+	private function findRelation(string $type, string $source, string $target): ?array {
+		foreach ($this->search(schema: 'relation', filters: ['type' => $type, 'source' => $source, 'target' => $target, '_limit' => 5]) as $existing) {
+			if (($existing['type'] ?? null) === $type && ($existing['source'] ?? null) === $source && ($existing['target'] ?? null) === $target) {
+				return $existing;
+			}
+		}
+
+		return null;
+	}//end findRelation()
 
 	/**
 	 * The fields of an element a node and a relation refer to it by.
