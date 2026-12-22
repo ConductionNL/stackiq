@@ -1,6 +1,11 @@
 OC.L10N.register(
     "stackiq",
     {
+        "Use": "Gebruik",
+        "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.": "Wat de klant met de app doet, in eigen woorden, bijvoorbeeld 'Zaakgericht werken, 48 zaaktypen'. Staat in het portaal onder de naam van de app.",
+        "A state the portal shows instead of the app store state: planned (an update is planned) or trial.": "Een stand die het portaal toont in plaats van de stand in de app store: gepland (er staat een update gepland) of proef.",
+        "Planned for": "Gepland op",
+        "The day a planned update takes place.": "De dag waarop een geplande update plaatsvindt.",
         "Uptime probe": "Beschikbaarheidscontrole",
         "The public URL stackiq calls on an interval; each answer becomes the environment's workplace check.": "Het openbare adres dat stackiq op vaste momenten aanroept; elk antwoord wordt de werkplekcontrole van de omgeving.",
         "The https address to call, for example https://<tenant>.commonground.nu/status.php.": "Het https-adres dat wordt aangeroepen, bijvoorbeeld https://<tenant>.commonground.nu/status.php.",
