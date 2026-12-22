@@ -45,6 +45,7 @@ class ProbeRunnerTest extends TestCase {
 		$answers = [
 			'https://ok.example.nl/status.php'   => [200, '{"installed":true,"maintenance":false}'],
 			'https://down.example.nl/status.php' => [500, ''],
+			'http://ok.example.nl/status.php'    => [200, '{"installed":true,"maintenance":false}'],
 		];
 		$client = $this->createMock(IClient::class);
 		$client->method('getAsync')->willReturnCallback(function (string $url, array $options) use ($answers): IPromise {
@@ -102,6 +103,17 @@ class ProbeRunnerTest extends TestCase {
 		$this->assertSame(\OCA\Stackiq\Service\Environment\EnvironmentReportService::REGISTER, $this->saved[0]['register']);
 		$this->assertSame('client-1', $this->saved[0]['object']['client']);
 	}//end testEachResultIsSavedAsTheWorkplaceCheck()
+
+	public function testPlainHttpIsRefusedUnlessTheProbeAllowsIt(): void {
+		$refused = $this->env(uuid: self::OK_ENV, url: 'http://ok.example.nl/status.php');
+		$allowed = $this->env(uuid: self::DOWN_ENV, url: 'http://ok.example.nl/status.php');
+		$allowed['probe']['allowHttp'] = true;
+
+		$rows = $this->runner()->run(environments: [$refused, $allowed], now: new DateTimeImmutable('2026-12-18T14:10:00+00:00'));
+
+		$this->assertSame(['failed', 'ok'], array_column($rows, 'state'));
+		$this->assertSame(['http://ok.example.nl/status.php'], array_column($this->called, 'url'));
+	}//end testPlainHttpIsRefusedUnlessTheProbeAllowsIt()
 
 	public function testARefusedUrlIsNeverCalledAndCallsCarryTheLimits(): void {
 		$this->runner()->run(

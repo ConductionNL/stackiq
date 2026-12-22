@@ -207,6 +207,18 @@ class EnvironmentProbeImport {
 			$object['probe'] = array_merge((array) ($found['probe'] ?? []), $wanted['probe']);
 		}
 
+		return ['uuid' => $this->persist(object: $object, uuid: $uuid)] + $object;
+	}//end save()
+
+	/**
+	 * Save the environment object and return its uuid.
+	 *
+	 * @param array       $object The object data
+	 * @param string|null $uuid   The existing uuid, or null for a new object
+	 *
+	 * @return string The saved object's uuid
+	 */
+	private function persist(array $object, ?string $uuid): string {
 		$entity = $this->objects()->saveObject(
 			object: $object,
 			options: new ObjectSaveOptions(
@@ -217,8 +229,8 @@ class EnvironmentProbeImport {
 			_multitenancy: false
 		);
 
-		return ['uuid' => (string) ($entity->getUuid() ?? $uuid)] + $object;
-	}//end save()
+		return (string) ($entity->getUuid() ?? $uuid);
+	}//end persist()
 
 	/**
 	 * The status a new environment starts with: a probe that runs makes it

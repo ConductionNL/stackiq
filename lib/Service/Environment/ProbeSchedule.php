@@ -124,18 +124,8 @@ class ProbeSchedule {
 	 * @return list<array<string, mixed>>
 	 */
 	private function rows(string $schema, array $filters): array {
-		try {
-			$result = $this->container->get(ObjectServiceInterface::class)->searchObjects(
-				query: ['@self' => ['register' => EnvironmentReportService::REGISTER, 'schema' => $schema], '_limit' => self::LIMIT] + $filters,
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('stackiq probe: could not read '.$schema, ['error' => $e->getMessage()]);
-			return [];
-		}
-
-		$rows = [];
+		$result = $this->search(schema: $schema, filters: $filters);
+		$rows   = [];
 		foreach ((array) ($result['results'] ?? $result) as $entity) {
 			if ($entity instanceof ObjectEntityInterface) {
 				$rows[] = ['uuid' => (string) $entity->getUuid()] + (array) ($entity->getObject() ?? []);
@@ -144,4 +134,25 @@ class ProbeSchedule {
 
 		return $rows;
 	}//end rows()
+
+	/**
+	 * Search the schema's objects; a failed read yields an empty result.
+	 *
+	 * @param string               $schema  The schema slug.
+	 * @param array<string, mixed> $filters Extra filters.
+	 *
+	 * @return array The raw search result
+	 */
+	private function search(string $schema, array $filters): array {
+		try {
+			return (array) $this->container->get(ObjectServiceInterface::class)->searchObjects(
+				query: ['@self' => ['register' => EnvironmentReportService::REGISTER, 'schema' => $schema], '_limit' => self::LIMIT] + $filters,
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('stackiq probe: could not read '.$schema, ['error' => $e->getMessage()]);
+			return [];
+		}
+	}//end search()
 }//end class

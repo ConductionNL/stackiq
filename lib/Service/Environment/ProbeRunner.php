@@ -116,24 +116,49 @@ class ProbeRunner {
 	private function start(array $environment): array {
 		$probe   = (array) ($environment['probe'] ?? []);
 		$url     = (string) ($probe['url'] ?? '');
-		$schemes = ['https'];
-		if (($probe['allowHttp'] ?? false) === true) {
-			$schemes[] = 'http';
-		}
+		$latency = new ProbeLatency();
+		$refusal = $this->parts->guard->refusal(url: $url, schemes: $this->schemes(probe: $probe));
 
-		$call = [
+		return [
 			'environment' => $environment,
 			'expect'      => $this->parts->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
-			'promise'     => null,
-			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
-			'latency'     => new ProbeLatency(),
+			'promise'     => $this->launch(url: $url, refusal: $refusal, latency: $latency),
+			'refusal'     => $refusal,
+			'latency'     => $latency,
 		];
-		if ($call['refusal'] === null) {
-			$call['promise'] = $this->clientService->newClient()->getAsync($url, $this->options(latency: $call['latency']));
+	}//end start()
+
+	/**
+	 * The URL schemes a probe may use.
+	 *
+	 * @param array $probe The probe configuration
+	 *
+	 * @return array<int, string> The allowed schemes
+	 */
+	private function schemes(array $probe): array {
+		if (($probe['allowHttp'] ?? false) === true) {
+			return ['https', 'http'];
 		}
 
-		return $call;
-	}//end start()
+		return ['https'];
+	}//end schemes()
+
+	/**
+	 * Start the asynchronous request unless the probe was refused.
+	 *
+	 * @param string       $url     The probe URL
+	 * @param string|null  $refusal The refusal reason, when refused
+	 * @param ProbeLatency $latency The latency recorder
+	 *
+	 * @return IPromise|null The pending request, or null when refused
+	 */
+	private function launch(string $url, ?string $refusal, ProbeLatency $latency): ?IPromise {
+		if ($refusal !== null) {
+			return null;
+		}
+
+		return $this->clientService->newClient()->getAsync($url, $this->options(latency: $latency));
+	}//end launch()
 
 	/**
 	 * Wait for one call and judge its answer.

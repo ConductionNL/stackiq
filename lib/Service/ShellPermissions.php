@@ -94,9 +94,20 @@ final class ShellPermissions {
 			return [];
 		}
 
-		$permissions = [self::USER];
-		$isAdmin     = $this->groupManager->isAdmin($user->getUID());
-		$groupIds    = $this->groupIds(user: $user);
+		$isAdmin = ($this->groupManager->isAdmin($user->getUID()) === true);
+		return array_merge([self::USER], $this->elevated(isAdmin: $isAdmin, groupIds: $this->groupIds(user: $user)));
+	}//end forUser()
+
+	/**
+	 * The permissions above the plain user level.
+	 *
+	 * @param bool  $isAdmin  Whether the user is an administrator
+	 * @param array $groupIds The user's group ids
+	 *
+	 * @return array<int, string> The elevated permissions
+	 */
+	private function elevated(bool $isAdmin, array $groupIds): array {
+		$permissions = [];
 		if ($isAdmin === true) {
 			$permissions[] = self::ADMIN;
 		}
@@ -111,7 +122,7 @@ final class ShellPermissions {
 		}
 
 		return $permissions;
-	}//end forUser()
+	}//end elevated()
 
 	/**
 	 * The ids of the groups the user is in.

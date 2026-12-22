@@ -130,11 +130,7 @@ class EnvironmentHealthService {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
 	 */
 	public static function readCheck(array $check, DateTimeImmutable $now): array {
-		$stored = 'unknown';
-		if (is_string($check['state'] ?? null) === true) {
-			$stored = $check['state'];
-		}
-
+		$stored  = self::storedState(check: $check);
 		$checked = self::time(value: $check['checkedAt'] ?? null);
 		$read    = $check + ['storedState' => $stored, 'lastResultAt' => $check['checkedAt'] ?? null];
 		if ($checked === null) {
@@ -151,6 +147,21 @@ class EnvironmentHealthService {
 
 		return $read;
 	}//end readCheck()
+
+	/**
+	 * The state stored on a check, or "unknown" when it is not a string.
+	 *
+	 * @param array $check The stored check
+	 *
+	 * @return string The stored state
+	 */
+	private static function storedState(array $check): string {
+		if (is_string($check['state'] ?? null) === true) {
+			return $check['state'];
+		}
+
+		return 'unknown';
+	}//end storedState()
 
 	/**
 	 * The availability over a period: the time-weighted mean of its known days.

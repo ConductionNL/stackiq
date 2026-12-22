@@ -183,12 +183,6 @@ class GebruikBulkHandler {
 			$created++;
 		}
 
-		return [
-			'success' => $failed === 0,
-			'created' => $created,
-			'failed' => $failed,
-			'errors' => $errors,
-		];
-
+		return ['success' => $failed === 0, 'created' => $created, 'failed' => $failed, 'errors' => $errors];
 	}//end aggregateBulkResults()
 }//end class
