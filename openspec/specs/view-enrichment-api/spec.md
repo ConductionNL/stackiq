@@ -115,6 +115,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND module width MUST match R1's width minus padding
 
 #### Scenario: Deelnames module nodes include type marker
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
 - GIVEN a view is requested with `include_deelnames_gebruik=true`
 - WHEN deelnames gebruiksobjecten match referentiecomponenten on this view
 - THEN each deelnames module node MUST have `_type: "deelnames"`
