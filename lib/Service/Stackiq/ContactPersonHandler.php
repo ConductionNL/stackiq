@@ -1248,22 +1248,20 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			$accountManager->updateAccount($account);
 		} catch (\Exception $e) {
 			$this->config->setUserValue($user->getUID(), 'core', 'role', $role);
-			$this->logRoleFailure(user: $user, role: $role, exception: $e);
+			$this->logRoleFailure(exception: $e, log: ['userId' => $user->getUID(), 'role' => $role]);
 		}//end try
 	}//end storeRoleProperty()
 
 	/**
 	 * Logs a failed role property update; the role was stored in the user config instead.
 	 *
-	 * @param \OCP\IUser    $user      The user
-	 * @param string        $role      The functie
-	 * @param \Exception    $exception The failure
+	 * @param \Exception             $exception The failure
+	 * @param array<string, string> $log       The user id and functie
 	 *
 	 * @return void
 	 */
-	private function logRoleFailure(\OCP\IUser $user, string $role, \Exception $exception): void {
-		$log = ['userId' => $user->getUID(), 'role' => $role, 'error' => $exception->getMessage()];
-		$this->_logger->warning('Failed to store functie in AccountManager, stored in user config', $log);
+	private function logRoleFailure(\Exception $exception, array $log): void {
+		$this->_logger->warning('Failed to store functie in AccountManager, stored in user config', $log + ['error' => $exception->getMessage()]);
 	}//end logRoleFailure()
 
 	/**
