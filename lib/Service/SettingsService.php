@@ -1521,17 +1521,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return true;
 		}
 
+		return $this->storedConfigVersion(configurationService: $configurationService, appId: $appId) !== $configVersion;
+	}//end resolveImportForce()
+
+	/**
+	 * The config version OpenRegister stored for an app, or null when unknown.
+	 *
+	 * @param \OCA\OpenRegister\Service\ConfigurationService $configurationService The OpenRegister configuration service
+	 * @param string                                          $appId                The app id
+	 *
+	 * @return string|null The stored version, or null when it is unknown or the lookup failed
+	 */
+	private function storedConfigVersion(\OCA\OpenRegister\Service\ConfigurationService $configurationService, string $appId): ?string {
 		try {
-			$storedConfigVersion = $configurationService->getConfiguredAppVersion($appId);
+			return $configurationService->getConfiguredAppVersion($appId);
 		} catch (\Exception $e) {
 			// Defensive only — getConfiguredAppVersion() already catches its
 			// own exceptions and returns null. Treat as "unknown", same as a
-			// null return below.
-			$storedConfigVersion = null;
+			// null return.
+			return null;
 		}
-
-		return $storedConfigVersion !== $configVersion;
-	}//end resolveImportForce()
+	}//end storedConfigVersion()
 
 	/**
 	 * Verifies the live OpenRegister schema set against the register this
