@@ -106,10 +106,17 @@ class EnvironmentSummaryController extends Controller {
 		}
 
 		$uid = $user->getUID();
-		if ($this->groups->isAdmin($uid) === true) {
-			return true;
-		}
+		return ($this->groups->isAdmin($uid) === true || $this->inStaffGroup(uid: $uid) === true);
+	}//end isStaff()
 
+	/**
+	 * Whether the user belongs to one of the configured staff groups.
+	 *
+	 * @param string $uid The user id
+	 *
+	 * @return bool True when the user is in a staff group
+	 */
+	private function inStaffGroup(string $uid): bool {
 		foreach ($this->staff->groups() as $group) {
 			if ($this->groups->isInGroup($uid, $group) === true) {
 				return true;
@@ -117,5 +124,5 @@ class EnvironmentSummaryController extends Controller {
 		}
 
 		return false;
-	}//end isStaff()
+	}//end inStaffGroup()
 }//end class

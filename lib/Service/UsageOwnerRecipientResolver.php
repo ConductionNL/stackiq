@@ -112,12 +112,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 	public static function applicationIds(array $data): array {
 		$ids = [];
 		foreach (self::APPLICATION_FIELDS as $field) {
-			$values = [($data[$field] ?? null)];
-			if (is_array($values[0]) === true && array_is_list($values[0]) === true) {
-				$values = $values[0];
-			}
-
-			foreach ($values as $entry) {
+			foreach (self::entries(value: ($data[$field] ?? null)) as $entry) {
 				$id = MaintenanceRecipientService::referenceId(value: $entry);
 				if ($id !== null && in_array($id, $ids, true) === false) {
 					$ids[] = $id;
@@ -127,6 +122,21 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 
 		return $ids;
 	}//end applicationIds()
+
+	/**
+	 * The entries of a field value: a list as is, anything else as one entry.
+	 *
+	 * @param mixed $value The field value
+	 *
+	 * @return array The entries
+	 */
+	private static function entries(mixed $value): array {
+		if (is_array($value) === true && array_is_list($value) === true) {
+			return $value;
+		}
+
+		return [$value];
+	}//end entries()
 
 	/**
 	 * Lazily resolve OpenRegister's ObjectService.

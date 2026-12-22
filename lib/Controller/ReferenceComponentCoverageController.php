@@ -73,8 +73,7 @@ class ReferenceComponentCoverageController extends Controller {
 
 		try {
 			if ((string)$this->request->getParam('format', 'json') === 'csv') {
-				$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
-				return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
+				return $this->csvDownload(organisation: $organisation);
 			}
 
 			return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
@@ -82,6 +81,18 @@ class ReferenceComponentCoverageController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end index()
+
+	/**
+	 * Build the CSV download for the organisation's coverage report.
+	 *
+	 * @param string $organisation The organisation UUID
+	 *
+	 * @return DataDownloadResponse The CSV download
+	 */
+	private function csvDownload(string $organisation): DataDownloadResponse {
+		$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
+		return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
+	}//end csvDownload()
 	/**
 	 * What comparable organisations use per reference component.
 	 *

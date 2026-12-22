@@ -93,9 +93,8 @@ class GebruikController extends Controller {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$groups = $this->groupNamesOf(user: $user);
 		$orgUuid = $this->organisationOf(user: $user);
-		if (array_intersect(['gebruik-beheerder', 'gebruik-raadpleger'], $groups) === [] || $orgUuid === '') {
+		if (array_intersect(['gebruik-beheerder', 'gebruik-raadpleger'], $this->groupNamesOf(user: $user)) === [] || $orgUuid === '') {
 			return new JSONResponse(['message' => 'Not allowed'], Http::STATUS_FORBIDDEN);
 		}
 

@@ -114,6 +114,17 @@ class BackfillRecordStatus implements IRepairStep {
 			return;
 		}
 
+		$this->report(output: $output, total: $this->backfillAll(objects: $objects));
+	}//end run()
+
+	/**
+	 * Backfill every schema and total the outcome.
+	 *
+	 * @param ObjectServiceInterface $objects The object service
+	 *
+	 * @return array{written: int, failed: int} The totals
+	 */
+	private function backfillAll(ObjectServiceInterface $objects): array {
 		$total = ['written' => 0, 'failed' => 0];
 		foreach (self::SCHEMAS as $schema) {
 			$result = $this->backfillSchema(objects: $objects, schema: $schema);
@@ -121,8 +132,8 @@ class BackfillRecordStatus implements IRepairStep {
 			$total['failed']  += $result['failed'];
 		}
 
-		$this->report(output: $output, total: $total);
-	}//end run()
+		return $total;
+	}//end backfillAll()
 
 	/**
 	 * OpenRegister's object service, or null when there is nothing to backfill.

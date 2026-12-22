@@ -172,10 +172,7 @@ class RoleGrantSyncJob extends TimedJob {
 	 * @return string|null `synced`, `failed`, or null when it has no account.
 	 */
 	private function syncRow(mixed $row): ?string {
-		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
-			$row = $row->getObject();
-		}
-
+		$row = $this->rowData(row: $row);
 		$user = $this->userFor(row: $row);
 		if ($user === null) {
 			return null;
@@ -189,6 +186,21 @@ class RoleGrantSyncJob extends TimedJob {
 			return 'failed';
 		}
 	}//end syncRow()
+
+	/**
+	 * The plain row data, unwrapping an object entity when given one.
+	 *
+	 * @param mixed $row The row or entity
+	 *
+	 * @return mixed The row data
+	 */
+	private function rowData(mixed $row): mixed {
+		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
+			return $row->getObject();
+		}
+
+		return $row;
+	}//end rowData()
 
 	/**
 	 * The Nextcloud account of a contact person row, or null when it has none.

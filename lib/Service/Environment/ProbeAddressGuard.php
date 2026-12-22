@@ -110,17 +110,8 @@ class ProbeAddressGuard {
 	 * @return list<string>
 	 */
 	private function resolve(string $host): array {
-		$found = gethostbynamel($host);
-		if ($found === false) {
-			$found = [];
-		}
-
-		$records = dns_get_record($host, DNS_AAAA);
-		if ($records === false) {
-			$records = [];
-		}
-
-		foreach ($records as $record) {
+		$found = array_values(array_filter((array) gethostbynamel($host), 'is_string'));
+		foreach ((array) dns_get_record($host, DNS_AAAA) as $record) {
 			if (is_string($record['ipv6'] ?? null) === true) {
 				$found[] = $record['ipv6'];
 			}

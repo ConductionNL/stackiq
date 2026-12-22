@@ -263,17 +263,29 @@ class ArchiMateModelReader {
 				array_unshift($path, $this->text(xpath: $xpath, parent: $node, child: 'label'));
 			}
 
-			$members = [];
-			foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
-				$members[] = $member->getAttribute('identifierRef');
-			}
-
 			$key = implode(' / ', $path);
-			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $members)]];
+			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $this->memberRefs(xpath: $xpath, folder: $folder))]];
 		}
 
 		return $items;
 	}//end organizations()
+
+	/**
+	 * The identifier references of a folder's direct member items.
+	 *
+	 * @param DOMXPath   $xpath  The XPath context
+	 * @param DOMElement $folder The organisation folder
+	 *
+	 * @return array<int, string> The identifier references
+	 */
+	private function memberRefs(DOMXPath $xpath, DOMElement $folder): array {
+		$members = [];
+		foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
+			$members[] = $member->getAttribute('identifierRef');
+		}
+
+		return $members;
+	}//end memberRefs()
 
 	/**
 	 * Property values by property definition name: `property:<name>` => value(s).

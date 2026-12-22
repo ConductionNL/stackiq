@@ -318,10 +318,8 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 			return [];
 		}
 
-		$people = $this->contactPeople(objectService: $objectService, contactIds: $contactIds);
-
 		$userIds = [];
-		foreach ((array) $people as $person) {
+		foreach ((array) $this->contactPeople(objectService: $objectService, contactIds: $contactIds) as $person) {
 			$uid = $this->people->userIdFor(person: $person->getObject());
 			$id  = (string) $person->getUuid();
 			if ($uid !== null && in_array($id, $contactIds, true) === true) {

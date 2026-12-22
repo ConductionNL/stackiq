@@ -347,20 +347,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$defaults = [];
 		foreach ($registerTypes as $registerType => $config) {
 			foreach ($config['objectTypes'] as $objectType) {
-				$defaults["{$registerType}_{$objectType}_source"] = 'openregister';
-				$defaults["{$registerType}_{$objectType}_schema"] = '';
-				$defaults["{$registerType}_{$objectType}_register"] = '';
+				$defaults += $this->slotDefaults(prefix: "{$registerType}_{$objectType}");
 			}
 		}
 
 		foreach ($objectTypes as $type) {
-			$defaults["{$type}_source"] = 'openregister';
-			$defaults["{$type}_schema"] = '';
-			$defaults["{$type}_register"] = '';
+			$defaults += $this->slotDefaults(prefix: $type);
 		}
 
 		return $defaults;
 	}//end settingsDefaults()
+
+	/**
+	 * The default source, schema and register settings of one object slot.
+	 *
+	 * @param string $prefix The settings key prefix of the slot
+	 *
+	 * @return array<string, string> The default settings
+	 */
+	private function slotDefaults(string $prefix): array {
+		return ["{$prefix}_source" => 'openregister', "{$prefix}_schema" => '', "{$prefix}_register" => ''];
+	}//end slotDefaults()
 
 	/**
 	 * Load the registers with their schemas, without the schema properties.

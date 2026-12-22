@@ -202,11 +202,9 @@ final class RenameDutchShardTables {
 	private function wireSchemaIds(): array {
 		$placeholders = implode(',', array_fill(0, count($this->wireSchemaSlugs), '?'));
 
+		$sql = 'SELECT id FROM `*PREFIX*openregister_schemas` WHERE slug IN (' . $placeholders . ')';
 		try {
-			$ids = $this->db->executeQuery(
-				'SELECT id FROM `*PREFIX*openregister_schemas` WHERE slug IN (' . $placeholders . ')',
-				$this->wireSchemaSlugs
-			)->fetchAll(\PDO::FETCH_COLUMN);
+			$ids = $this->db->executeQuery($sql, $this->wireSchemaSlugs)->fetchAll(\PDO::FETCH_COLUMN);
 		} catch (Exception $e) {
 			// Fail CLOSED: if the exempt set cannot be resolved, migrate nothing
 			// rather than risk rewriting the GEMMA import contract.

@@ -126,13 +126,24 @@ class AttestationController extends Controller {
 		try {
 			return new JSONResponse($this->answers->confirm(requestId: $id, uid: $user->getUID()));
 		} catch (Throwable $e) {
-			$status = (new AttestationAnswerRefusal())->statusFor(error: $e);
-			if ($status !== null) {
-				return new JSONResponse(['message' => $e->getMessage()], $status);
-			}
-
-			$this->logger->error('[AttestationController] confirming a request failed: ' . $e->getMessage());
-			return new JSONResponse(['message' => 'The request could not be confirmed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->confirmFailure(error: $e);
 		}
 	}//end confirm()
+
+	/**
+	 * Turn a failed confirmation into the matching error response.
+	 *
+	 * @param Throwable $error The failure
+	 *
+	 * @return JSONResponse The refusal or the generic server error
+	 */
+	private function confirmFailure(Throwable $error): JSONResponse {
+		$status = (new AttestationAnswerRefusal())->statusFor(error: $error);
+		if ($status !== null) {
+			return new JSONResponse(['message' => $error->getMessage()], $status);
+		}
+
+		$this->logger->error('[AttestationController] confirming a request failed: ' . $error->getMessage());
+		return new JSONResponse(['message' => 'The request could not be confirmed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end confirmFailure()
 }//end class

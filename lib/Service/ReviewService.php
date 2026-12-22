@@ -235,10 +235,7 @@ class ReviewService implements ReviewServiceInterface {
 		$clean['auteur'] = $authorName;
 		$clean['status'] = self::STATUS_PENDING;
 
-		$relationField = 'diensten';
-		if ($submission['subjectType'] === 'module') {
-			$relationField = 'modules';
-		}
+		$relationField = ['module' => 'modules'][$submission['subjectType']] ?? 'diensten';
 
 		$clean[$relationField] = [$submission['subjectId']];
 

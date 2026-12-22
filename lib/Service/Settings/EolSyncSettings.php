@@ -148,11 +148,7 @@ class EolSyncSettings {
 			$current['enabled'] = ($data['enabled'] === true || $data['enabled'] === 'true');
 		}
 
-		foreach (['register', 'productSchema', 'cycleSchema'] as $key) {
-			if (array_key_exists($key, $data) === true && trim((string)$data[$key]) !== '') {
-				$current[$key] = trim((string)$data[$key]);
-			}
-		}
+		$current = $this->withTextKeys(current: $current, data: $data);
 
 		if (array_key_exists('intervalSeconds', $data) === true && (int)$data['intervalSeconds'] > 0) {
 			$current['intervalSeconds'] = (int)$data['intervalSeconds'];
@@ -162,6 +158,24 @@ class EolSyncSettings {
 
 		return ['success' => true, 'config' => $current];
 	}//end updateEolSyncConfig()
+
+	/**
+	 * Copy the non-empty register and schema settings from the request.
+	 *
+	 * @param array $current The current configuration
+	 * @param array $data    The request data
+	 *
+	 * @return array The configuration with the text keys applied
+	 */
+	private function withTextKeys(array $current, array $data): array {
+		foreach (['register', 'productSchema', 'cycleSchema'] as $key) {
+			if (array_key_exists($key, $data) === true && trim((string)$data[$key]) !== '') {
+				$current[$key] = trim((string)$data[$key]);
+			}
+		}
+
+		return $current;
+	}//end withTextKeys()
 
 	/**
 	 * Get the last-recorded EOL sync status: whether the feed is currently

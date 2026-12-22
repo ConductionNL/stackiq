@@ -1241,8 +1241,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$winners = [];
 		foreach ($rows as $row) {
-			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
-			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
+			$matchKey = $this->rowMatchKey(row: $row, key: $key);
 			if ($matchKey === '') {
 				continue;
 			}
@@ -1255,6 +1254,19 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		return $winners;
 	}//end winningSheets()
+
+	/**
+	 * The normalised match key of a sheet row, or an empty string.
+	 *
+	 * @param array  $row The sheet row
+	 * @param string $key The key column
+	 *
+	 * @return string The match key
+	 */
+	private function rowMatchKey(array $row, string $key): string {
+		$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
+		return self::matchKey(appId: ($values[$key] ?? ''));
+	}//end rowMatchKey()
 
 	/**
 	 * Why a row is skipped before mapping, or null when it is imported.

@@ -98,8 +98,7 @@ class ViewGebruikLoader {
 			return [];
 		}
 
-		$query = $this->ownedGebruikQuery(target: $target, currentOrg: $currentOrg);
-		$owned = $this->searchOwnedGebruik(objectService: $objectService, query: $query);
+		$owned = $this->searchOwnedGebruik(objectService: $objectService, query: $this->ownedGebruikQuery(target: $target, currentOrg: $currentOrg));
 		$allGebruik = $this->expander->extendGebruikWithModules(allGebruik: $owned);
 		$this->logOwnedGebruikTotal(allGebruik: $allGebruik, currentOrg: $currentOrg);
 		return $allGebruik;
