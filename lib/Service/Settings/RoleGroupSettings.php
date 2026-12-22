@@ -559,36 +559,12 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 				$results['superUser'] = $this->updateSuperUserGroups(groups: $config['superUser']);
 			}
 
-			$roleMapKeys = array_intersect_key($config, array_flip(['roleMapping', 'organisationTypeRoles', 'accessReviewIntervalDays']));
-			if ($roleMapKeys !== []) {
-				$before = $this->roleGroupMap->sourceGroups();
-				$results['roleMapping'] = $this->roleGroupMap->update(config: $roleMapKeys);
-				if ($results['roleMapping']['success'] === true) {
-					$this->syncRemappedGroups(before: $before, after: $this->roleGroupMap->sourceGroups());
-				}
+			$roleMapping = $this->updateRoleMapping(config: $config);
+			if ($roleMapping !== null) {
+				$results['roleMapping'] = $roleMapping;
 			}
 
-			// Check if any updates failed.
-			$failed = array_filter(
-				$results,
-				function ($result) {
-					return $result['success'] === false;
-				}
-			);
-
-			if (empty($failed) === false) {
-				return [
-					'success' => false,
-					'message' => 'Some user group updates failed',
-					'results' => $results,
-				];
-			}
-
-			return [
-				'success' => true,
-				'message' => 'User groups configuration updated successfully',
-				'config' => $this->getUserGroupsConfig(),
-			];
+			return $this->userGroupsUpdateResult(results: $results);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to update user groups config',
@@ -603,4 +579,61 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 			];
 		}//end try
 	}//end updateUserGroupsConfig()
+
+	/**
+	 * Saves the role mapping parts of the config together (RoleGroupMap, all
+	 * or nothing) and, when that succeeds, moves members of remapped groups.
+	 *
+	 * @param array $config User groups configuration data.
+	 *
+	 * @return array|null RoleGroupMap's result, or null when the config holds no role mapping part.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function updateRoleMapping(array $config): ?array {
+		$roleMapKeys = array_intersect_key($config, array_flip(['roleMapping', 'organisationTypeRoles', 'accessReviewIntervalDays']));
+		if ($roleMapKeys === []) {
+			return null;
+		}
+
+		$before = $this->roleGroupMap->sourceGroups();
+		$result = $this->roleGroupMap->update(config: $roleMapKeys);
+		if ($result['success'] === true) {
+			$this->syncRemappedGroups(before: $before, after: $this->roleGroupMap->sourceGroups());
+		}
+
+		return $result;
+	}//end updateRoleMapping()
+
+	/**
+	 * The answer to a user groups update: the failed parts, or the new config.
+	 *
+	 * @param array $results The result per updated part.
+	 *
+	 * @return array The update result.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function userGroupsUpdateResult(array $results): array {
+		$failed = array_filter(
+			$results,
+			function ($result) {
+				return $result['success'] === false;
+			}
+		);
+
+		if (empty($failed) === false) {
+			return [
+				'success' => false,
+				'message' => 'Some user group updates failed',
+				'results' => $results,
+			];
+		}
+
+		return [
+			'success' => true,
+			'message' => 'User groups configuration updated successfully',
+			'config' => $this->getUserGroupsConfig(),
+		];
+	}//end userGroupsUpdateResult()
 }//end class

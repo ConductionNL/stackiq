@@ -2499,6 +2499,41 @@ XML;
 		array $options = [],
 		array $connectionsData = [],
 	): string {
+		return $this->exportOrganization(
+			parts: [
+				'objectService'   => $objectService,
+				'registerId'      => $registerId,
+				'schemaIdMap'     => $schemaIdMap,
+				'orgName'         => $orgName,
+				'orgUuid'         => $orgUuid,
+				'gebruikData'     => $gebruikData,
+				'modulesData'     => $modulesData,
+				'deelnamesData'   => $deelnamesData,
+				'options'         => $options,
+				'connectionsData' => $connectionsData,
+			]
+		);
+	}//end exportOrganizationArchiMateXml()
+
+	/**
+	 * Run the organization export from the parts the public method collected.
+	 *
+	 * @param array $parts The export inputs, keyed as the public method's parameters.
+	 *
+	 * @return string Generated XML.
+	 */
+	private function exportOrganization(array $parts): string
+	{
+		$objectService   = $parts['objectService'];
+		$registerId      = $parts['registerId'];
+		$schemaIdMap     = $parts['schemaIdMap'];
+		$orgName         = $parts['orgName'];
+		$gebruikData     = $parts['gebruikData'];
+		$modulesData     = $parts['modulesData'];
+		$deelnamesData   = $parts['deelnamesData'];
+		$options         = $parts['options'];
+		$connectionsData = $parts['connectionsData'];
+
 		$startTime = microtime(true);
 		$this->lastSkippedConnections = 0;
 		$this->logger->info(
@@ -2621,7 +2656,7 @@ XML;
 		);
 
 		return $xml;
-	}//end exportOrganizationArchiMateXml()
+	}//end exportOrganization()
 
 	/**
 	 * Build lookup maps from gebruik and modules data.

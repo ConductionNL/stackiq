@@ -917,25 +917,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		];
 
 		// STEP 1: Extract and store model metadata.
-		if (isset($data['_attributes']) === true) {
-			$normalized['model_metadata'] = $data['_attributes'];
-		}
-
-		// Also extract name and documentation from root level.
-		if (isset($data['name']) === true) {
-			$normalized['model_metadata']['name'] = $data['name'];
-		}
-
-		if (isset($data['documentation']) === true) {
-			$normalized['model_metadata']['documentation'] = $data['documentation'];
-		}
-
-		if (isset($data['properties']) === true) {
-			$normalized['model_metadata']['properties'] = $data['properties'];
-		}
-
-		// Store propertyDefinitionMap in model_metadata.
-		$normalized['model_metadata']['propertyDefinitionMap'] = $propDefMap;
+		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -949,28 +931,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 2: Process each section and store complete raw XML data.
 		$scope = new ArchiMateImportScope(modelIdentifier: $modelIdentifier, propDefMap: $propDefMap);
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
-		$alternativeNames = [
-			'views' => ['views', 'diagrams'],
-			'organizations' => ['organizations', 'organisation'],
-			'property_definitions' => ['propertyDefinitions', 'property_definitions', 'propertydefinitions'],
-		];
 		foreach ($sections as $section) {
-			$sectionData = null;
-			$actualSectionName = null;
-			if (isset($data[$section]) === true) {
-				$sectionData = $data[$section];
-				$actualSectionName = $section;
-			} else {
-				if (isset($alternativeNames[$section]) === true) {
-					foreach ($alternativeNames[$section] as $altName) {
-						if (isset($data[$altName]) === true) {
-							$sectionData = $data[$altName];
-							$actualSectionName = $altName;
-							break;
-						}
-					}
-				}
-			}
+			$sectionData = $this->sectionDataOf(data: $data, section: $section);
 
 			if ($sectionData !== null) {
 				// Organizations are hierarchical folder trees, not flat objects with identifiers.
@@ -1004,6 +966,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		);
 		return $normalized;
 	}//end normalizeArchiMateData()
+
+	/**
+	 * The model metadata of an import: its attributes, then the name, documentation and properties of the root, then the property definition map.
+	 *
+	 * @param array $data The parsed model.
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return array The model metadata.
+	 */
+	private function modelMetadataOf(array $data, array $propDefMap): array {
+		$metadata = [];
+		if (isset($data['_attributes']) === true) {
+			$metadata = $data['_attributes'];
+		}
+
+		foreach (['name', 'documentation', 'properties'] as $rootKey) {
+			if (isset($data[$rootKey]) === true) {
+				$metadata[$rootKey] = $data[$rootKey];
+			}
+		}
+
+		$metadata['propertyDefinitionMap'] = $propDefMap;
+
+		return $metadata;
+	}//end modelMetadataOf()
+
+	/**
+	 * The data of a section, under its own name or the alternative one an export may use; null when the model has none.
+	 *
+	 * @param array $data The parsed model.
+	 * @param string $section The section.
+	 *
+	 * @return mixed The section data, or null.
+	 */
+	private function sectionDataOf(array $data, string $section): mixed {
+		$alternativeNames = [
+			'views' => ['diagrams'],
+			'organizations' => ['organisation'],
+			'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
+		];
+
+		foreach ([$section, ...($alternativeNames[$section] ?? [])] as $name) {
+			if (isset($data[$name]) === true) {
+				return $data[$name];
+			}
+		}
+
+		return null;
+	}//end sectionDataOf()
 
 	/**
 	 * Extract data from a specific section, flatten properties, and store xml
@@ -2393,10 +2404,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return string|null The extracted identifier or null
 	 */
 	private function extractIdentifierByPattern(array $item, array $pattern): ?string {
-		$path = $pattern['path'];
-		$type = $pattern['type'];
+		$current = $this->valueAtPath(item: $item, path: $pattern['path']);
 
-		// Navigate to the target location.
+		return match ($pattern['type']) {
+			'direct' => $this->stringOrNull(value: $current),
+			'value' => $this->wrappedValue(current: $current),
+			'array_search' => $this->firstIdentifierRef(children: $current),
+			default => null,
+		};
+	}//end extractIdentifierByPattern()
+
+	/**
+	 * The value when it is a string, else null.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null The string, or null.
+	 */
+	private function stringOrNull(mixed $value): ?string {
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return null;
+	}//end stringOrNull()
+
+	/**
+	 * The `_value` of a wrapped element, else null.
+	 *
+	 * @param mixed $current The element.
+	 *
+	 * @return string|null The wrapped value, or null.
+	 */
+	private function wrappedValue(mixed $current): ?string {
+		if (is_array($current) === true && isset($current['_value']) === true) {
+			return $current['_value'];
+		}
+
+		return null;
+	}//end wrappedValue()
+
+	/**
+	 * The value at a path of keys in an item, or null when any step is missing.
+	 *
+	 * @param array             $item The item to navigate.
+	 * @param array<int, mixed> $path The keys to follow.
+	 *
+	 * @return mixed The value, or null.
+	 */
+	private function valueAtPath(array $item, array $path): mixed {
 		$current = $item;
 		foreach ($path as $key) {
 			if (isset($current[$key]) === false) {
@@ -2406,31 +2462,29 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$current = $current[$key];
 		}
 
-		// Extract based on type.
-		switch ($type) {
-			case 'direct':
-				if (is_string($current) === true) {
-					return $current;
-				}
-				return null;
-			case 'value':
-				if (is_array($current) === true && isset($current['_value']) === true) {
-					return $current['_value'];
-				}
-				return null;
-			case 'array_search':
-				if (is_array($current) === true) {
-					foreach ($current as $childItem) {
-						if (isset($childItem['_attributes']['identifierRef']) === true) {
-							return (string)$childItem['_attributes']['identifierRef'];
-						}
-					}
-				}
-				return null;
-			default:
-				return null;
-		}//end switch
-	}//end extractIdentifierByPattern()
+		return $current;
+	}//end valueAtPath()
+
+	/**
+	 * The first identifierRef attribute among the children, as a string.
+	 *
+	 * @param mixed $children The children to search.
+	 *
+	 * @return string|null The identifierRef, or null when there is none.
+	 */
+	private function firstIdentifierRef(mixed $children): ?string {
+		if (is_array($children) === false) {
+			return null;
+		}
+
+		foreach ($children as $childItem) {
+			if (isset($childItem['_attributes']['identifierRef']) === true) {
+				return (string)$childItem['_attributes']['identifierRef'];
+			}
+		}
+
+		return null;
+	}//end firstIdentifierRef()
 
 	/**
 	 * OPTIMIZATION: Build identifier extraction patterns for a section type

@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ModuleEventProcessor;
 use OCA\Stackiq\Service\SettingsService;
+use OCP\App\IAppManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,6 +36,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Stackiq\Service\ModuleEventProcessor
  *
  * @spec exclude Event routing for organisation objects; the routing rules are pinned here.
+ * @uses   \OCA\Stackiq\Service\OrganisationWithContacts
  */
 class ModuleEventProcessorTest extends TestCase {
 
@@ -173,6 +175,10 @@ class ModuleEventProcessorTest extends TestCase {
 			function (string $id) use ($objectService) {
 				if ($id === 'OCA\Stackiq\Service\OrganizationSyncService') {
 					return $this->sync;
+				}
+
+				if ($id === IAppManager::class) {
+					return $this->createConfiguredMock(IAppManager::class, ['isInstalled' => true]);
 				}
 
 				if ($id === 'OCA\OpenRegister\Service\ObjectService' && $objectService !== null) {

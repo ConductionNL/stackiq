@@ -27,6 +27,7 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\RelationReference
  *
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
+ * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
 final class UsageOwnerRecipientResolverTest extends TestCase {
 

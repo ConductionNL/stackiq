@@ -21,9 +21,9 @@ namespace OCA\Stackiq\Service\Environment;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\Stackiq\Service\SearchRows;
 use OCA\Stackiq\Service\SearchSelection;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -282,6 +282,7 @@ class EnvironmentHealthService {
 	 * @param array<string, mixed> $filters The filters.
 	 *
 	 * @return list<array<string, mixed>>
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchRows is a pure row reader.
 	 */
 	private function list(string $schema, array $filters): array {
 		$service = $this->container->get(ObjectServiceInterface::class);
@@ -291,22 +292,6 @@ class EnvironmentHealthService {
 			_rbac: true,
 			_multitenancy: false
 		);
-		if (is_array($found) === false) {
-			return [];
-		}
-
-		$rows = [];
-		foreach (($found['results'] ?? $found) as $row) {
-			if ($row instanceof ObjectEntityInterface) {
-				$rows[] = $row->getObject() + ['id' => $row->getUuid()];
-				continue;
-			}
-
-			if (is_array($row) === true) {
-				$rows[] = $row;
-			}
-		}
-
-		return $rows;
+		return SearchRows::fromFound(found: $found);
 	}//end list()
 }//end class

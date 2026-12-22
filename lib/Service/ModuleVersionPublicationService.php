@@ -49,6 +49,7 @@ use Throwable;
  * Copies a module's publication onto its versions.
  *
  * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one publication across the register services.
  */
 class ModuleVersionPublicationService implements ModuleVersionPublicationServiceInterface {
 
@@ -342,15 +343,6 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return ObjectServiceInterface|null The service, or null when OpenRegister is absent.
 	 */
 	private function objectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (Throwable $e) {
-			$this->logger->debug('ModuleVersionPublicationService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'ModuleVersionPublicationService');
 	}//end objectService()
 }//end class

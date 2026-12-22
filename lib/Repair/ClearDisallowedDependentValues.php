@@ -261,6 +261,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			return ['cleared' => 0, 'failed' => 0];
 		}
 
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$total  = ['cleared' => 0, 'failed' => 0];
 		$offset = 0;
 		do {
@@ -276,7 +277,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			}
 
 			foreach ($page as $object) {
-				$result = $this->clearOne(objects: $objects, object: $object, table: $table, register: $register, schema: $schema);
+				$result = $this->clearOne(objects: $objects, object: $object, table: $table, target: $target);
 				$total['cleared'] += $result['cleared'];
 				$total['failed']  += $result['failed'];
 			}
@@ -294,12 +295,11 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 * @param ObjectServiceInterface                                                               $objects  The object service.
 	 * @param mixed                                                                                $object   The object read.
 	 * @param array{type: string, field: string, controlledBy: string, allowed: array<string, list<mixed>>} $table    The table.
-	 * @param int                                                                                  $register The register id.
-	 * @param int                                                                                  $schema   The schema id.
+	 * @param ObjectFindTarget                                                                     $target   The register and schema.
 	 *
 	 * @return array{cleared: int, failed: int}
 	 */
-	private function clearOne(ObjectServiceInterface $objects, mixed $object, array $table, int $register, int $schema): array {
+	private function clearOne(ObjectServiceInterface $objects, mixed $object, array $table, ObjectFindTarget $target): array {
 		if (($object instanceof ObjectEntityInterface) === false) {
 			return ['cleared' => 0, 'failed' => 0];
 		}
@@ -315,7 +315,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			$objects->saveObject(
 				object: $data,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $register, schema: $schema),
+					target: $target,
 					uuid: $object->getUuid(),
 					policy: new SavePolicy(silent: true)
 				),

@@ -174,7 +174,14 @@ class ContactpersonenControllerReadPathsTest extends TestCase {
 		self::assertSame(Http::STATUS_OK, $response->getStatus());
 		self::assertTrue($response->getData()['success']);
 		self::assertSame(['gebruik-beheerder', 'gebruik-raadpleger'], array_column($response->getData()['groups'], 'id'));
-		self::assertSame('Gebruik Raadpleger', $response->getData()['groups'][1]['name']);
+		self::assertSame(
+			[
+				'id' => 'gebruik-raadpleger',
+				'name' => 'Gebruik Raadpleger',
+				'description' => 'Views software usage and procurement data',
+			],
+			$response->getData()['groups'][1]
+		);
 	}//end testOnlyExistingCatalogGroupsAreOffered()
 
 	/**

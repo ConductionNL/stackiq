@@ -48,6 +48,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Stackiq\Service\SearchSelection
  * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
  * @covers \OCA\Stackiq\Service\RelationReference
+ * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
 class MaintenanceRecipientGoldenTest extends TestCase {
 
