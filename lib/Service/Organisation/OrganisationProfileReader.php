@@ -198,18 +198,19 @@ class OrganisationProfileReader {
 			return [];
 		}
 
-		return $this->publishedFrom(profiles: $this->profilesOf(uuids: $candidates, target: $target), now: $now);
+		$profiles = $this->profilesOf(uuids: $candidates, target: $target);
+		return $this->publishedUuids(profiles: $profiles, now: $now);
 	}//end publishedOrganisations()
 
 	/**
-	 * The organisation uuids whose profile is published or belongs to a public party.
+	 * The organisations whose profile is published or belongs to a public party.
 	 *
-	 * @param array  $profiles The stored profiles
-	 * @param string $now      The current time
+	 * @param array<int, mixed> $profiles The profile objects.
+	 * @param string            $now      The current time.
 	 *
-	 * @return array<int, string> The published organisation uuids
+	 * @return array<int, string>
 	 */
-	private function publishedFrom(array $profiles, string $now): array {
+	private function publishedUuids(array $profiles, string $now): array {
 		$published = [];
 		foreach ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles) as $uuid => $profile) {
 			if (self::isPublished(profile: $profile, now: $now) === true || self::isPublicParty(profile: $profile) === true) {
@@ -218,7 +219,7 @@ class OrganisationProfileReader {
 		}
 
 		return $published;
-	}//end publishedFrom()
+	}//end publishedUuids()
 
 	/**
 	 * Whether a profile is published at a moment.

@@ -2505,12 +2505,10 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private function save(string $schemaKey, array $data, ?string $uuid): string {
 		$coordinates = $this->coordinates();
+		$target = new ObjectFindTarget(register: $coordinates['register'], schema: $coordinates[$schemaKey]);
 		$write = static fn (): object => $coordinates['objectService']->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $coordinates['register'], schema: $coordinates[$schemaKey]),
-				uuid: $uuid
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);

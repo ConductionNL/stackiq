@@ -116,24 +116,27 @@ class ProbeRunner {
 	private function start(array $environment): array {
 		$probe   = (array) ($environment['probe'] ?? []);
 		$url     = (string) ($probe['url'] ?? '');
-		$latency = new ProbeLatency();
-		$refusal = $this->parts->guard->refusal(url: $url, schemes: $this->schemes(probe: $probe));
-
-		return [
+		$schemes = $this->schemes(probe: $probe);
+		$call    = [
 			'environment' => $environment,
 			'expect'      => $this->parts->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
-			'promise'     => $this->launch(url: $url, refusal: $refusal, latency: $latency),
-			'refusal'     => $refusal,
-			'latency'     => $latency,
+			'promise'     => null,
+			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
+			'latency'     => new ProbeLatency(),
 		];
+		if ($call['refusal'] === null) {
+			$call['promise'] = $this->clientService->newClient()->getAsync($url, $this->options(latency: $call['latency']));
+		}
+
+		return $call;
 	}//end start()
 
 	/**
 	 * The URL schemes a probe may use.
 	 *
-	 * @param array $probe The probe configuration
+	 * @param array<string, mixed> $probe The probe settings.
 	 *
-	 * @return array<int, string> The allowed schemes
+	 * @return array<int, string>
 	 */
 	private function schemes(array $probe): array {
 		if (($probe['allowHttp'] ?? false) === true) {
@@ -142,23 +145,6 @@ class ProbeRunner {
 
 		return ['https'];
 	}//end schemes()
-
-	/**
-	 * Start the asynchronous request unless the probe was refused.
-	 *
-	 * @param string       $url     The probe URL
-	 * @param string|null  $refusal The refusal reason, when refused
-	 * @param ProbeLatency $latency The latency recorder
-	 *
-	 * @return IPromise|null The pending request, or null when refused
-	 */
-	private function launch(string $url, ?string $refusal, ProbeLatency $latency): ?IPromise {
-		if ($refusal !== null) {
-			return null;
-		}
-
-		return $this->clientService->newClient()->getAsync($url, $this->options(latency: $latency));
-	}//end launch()
 
 	/**
 	 * Wait for one call and judge its answer.

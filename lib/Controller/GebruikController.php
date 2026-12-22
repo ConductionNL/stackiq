@@ -94,7 +94,7 @@ class GebruikController extends Controller {
 		}
 
 		$orgUuid = $this->organisationOf(user: $user);
-		if (array_intersect(['gebruik-beheerder', 'gebruik-raadpleger'], $this->groupNamesOf(user: $user)) === [] || $orgUuid === '') {
+		if ($this->mayReadSharedConnections(user: $user, orgUuid: $orgUuid) === false) {
 			return new JSONResponse(['message' => 'Not allowed'], Http::STATUS_FORBIDDEN);
 		}
 
@@ -104,6 +104,19 @@ class GebruikController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], statusCode: 500);
 		}
 	}//end getSharedConnections()
+
+	/**
+	 * Whether the user may read shared connections: a gebruik group member with an organisation.
+	 *
+	 * @param \OCP\IUser $user    The signed-in user
+	 * @param string      $orgUuid The user's organisation uuid, empty when none
+	 *
+	 * @return bool True when the user may read them
+	 */
+	private function mayReadSharedConnections(\OCP\IUser $user, string $orgUuid): bool {
+		$groups = $this->groupNamesOf(user: $user);
+		return array_intersect(['gebruik-beheerder', 'gebruik-raadpleger'], $groups) !== [] && $orgUuid !== '';
+	}//end mayReadSharedConnections()
 
 	/**
 	 * The ids of the groups the user is a member of.

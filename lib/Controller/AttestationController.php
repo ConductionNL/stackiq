@@ -131,11 +131,11 @@ class AttestationController extends Controller {
 	}//end confirm()
 
 	/**
-	 * Turn a failed confirmation into the matching error response.
+	 * The response for a confirmation that threw: its own status when it is a refusal, otherwise a 500.
 	 *
-	 * @param Throwable $error The failure
+	 * @param Throwable $error What the confirmation threw
 	 *
-	 * @return JSONResponse The refusal or the generic server error
+	 * @return JSONResponse The failure response
 	 */
 	private function confirmFailure(Throwable $error): JSONResponse {
 		$status = (new AttestationAnswerRefusal())->statusFor(error: $error);

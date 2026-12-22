@@ -324,12 +324,7 @@ class EmailSettings implements EmailSettingsInterface {
 			}//end if
 		}//end foreach
 
-		$this->logger->info(
-			'Email settings updated successfully',
-			[
-				'updatedKeys' => array_keys($updatedSettings),
-			]
-		);
+		$this->logger->info('Email settings updated successfully', ['updatedKeys' => array_keys($updatedSettings)]);
 
 		return $updatedSettings;
 	}//end updateEmailSettings()
@@ -365,21 +360,11 @@ class EmailSettings implements EmailSettingsInterface {
 			$configKey = "email_template_{$templateName}";
 			$this->config->setValueString(AppIdentity::APP_ID, $configKey, $templateContent);
 
-			$this->logger->info(
-				'Email template updated successfully',
-				[
-					'templateName' => $templateName,
-				]
-			);
+			$this->logger->info('Email template updated successfully', ['templateName' => $templateName]);
 
 			return true;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update email template: ' . $e->getMessage(),
-				[
-					'templateName' => $templateName,
-				]
-			);
+			$this->logger->error('Failed to update email template: ' . $e->getMessage(), ['templateName' => $templateName]);
 			return false;
 		}//end try
 	}//end updateEmailTemplate()

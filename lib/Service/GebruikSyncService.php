@@ -267,12 +267,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		$referenceComponents = $gebruikData['usedForReferenceComponents'] ?? [];
 
 		if (empty($referenceComponents) === true) {
-			$this->logger->info(
-				'No referentiecomponenten found for gebruik object',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
+			$this->logger->info('No referentiecomponenten found for gebruik object', ['gebruikId' => $gebruikUuid]);
 			return [];
 		}
 
@@ -305,12 +300,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		if (empty($referenceIds) === true) {
-			$this->logger->warning(
-				'No valid IDs found in referentiecomponenten',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
+			$this->logger->warning('No valid IDs found in referentiecomponenten', ['gebruikId' => $gebruikUuid]);
 		}
 
 		return $referenceIds;
@@ -379,12 +369,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 */
 	private function storeAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		if (empty($amefSlugs) === true) {
-			$this->logger->info(
-				'No AMEF elements with slugs found',
-				[
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('No AMEF elements with slugs found', ['gebruikId' => $gebruikObject->getUuid()]);
 			return;
 		}
 
@@ -469,14 +454,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				);
 				$foundElements = array_merge($foundElements, $elements);
 			} catch (Exception $e) {
-				$this->logger->warning(
-					'Failed to search for AMEF element',
-					[
-						'app' => 'stackiq',
-						'id' => $id,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('Failed to search for AMEF element', ['app' => 'stackiq', 'id' => $id, 'error' => $e->getMessage()]);
 			}//end try
 		}//end foreach
 
@@ -528,10 +506,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 
 			if ($targetStatus !== null && $targetStatus !== $currentStatus) {
 				$gebruikData['status'] = $targetStatus;
-				$this->updateGebruikObject(
-					gebruikObject: $gebruikObject,
-					updatedData: $gebruikData
-				);
+				$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 				$stats['statusUpdated'] = true;
 
 				$this->logger->critical(
@@ -639,10 +614,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		try {
 			return new DateTime($entry['dateString']);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Invalid date format',
-				['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Invalid date format', ['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end parsedStatusDate()
@@ -677,13 +649,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				)
 			);
 
-			$this->logger->info(
-				'Gebruik object updated successfully',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('Gebruik object updated successfully', ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Failed to update gebruik object',

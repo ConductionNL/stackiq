@@ -124,28 +124,8 @@ class ProbeSchedule {
 	 * @return list<array<string, mixed>>
 	 */
 	private function rows(string $schema, array $filters): array {
-		$result = $this->search(schema: $schema, filters: $filters);
-		$rows   = [];
-		foreach ((array) ($result['results'] ?? $result) as $entity) {
-			if ($entity instanceof ObjectEntityInterface) {
-				$rows[] = ['uuid' => (string) $entity->getUuid()] + (array) ($entity->getObject() ?? []);
-			}
-		}
-
-		return $rows;
-	}//end rows()
-
-	/**
-	 * Search the schema's objects; a failed read yields an empty result.
-	 *
-	 * @param string               $schema  The schema slug.
-	 * @param array<string, mixed> $filters Extra filters.
-	 *
-	 * @return array The raw search result
-	 */
-	private function search(string $schema, array $filters): array {
 		try {
-			return (array) $this->container->get(ObjectServiceInterface::class)->searchObjects(
+			$result = $this->container->get(ObjectServiceInterface::class)->searchObjects(
 				query: ['@self' => ['register' => EnvironmentReportService::REGISTER, 'schema' => $schema], '_limit' => self::LIMIT] + $filters,
 				_rbac: false,
 				_multitenancy: false
@@ -154,5 +134,25 @@ class ProbeSchedule {
 			$this->logger->warning('stackiq probe: could not read '.$schema, ['error' => $e->getMessage()]);
 			return [];
 		}
-	}//end search()
+
+		return $this->entityRows(result: $result);
+	}//end rows()
+
+	/**
+	 * Turn a search result into rows keyed by their uuid.
+	 *
+	 * @param mixed $result The search result.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function entityRows(mixed $result): array {
+		$rows = [];
+		foreach ((array) ($result['results'] ?? $result) as $entity) {
+			if ($entity instanceof ObjectEntityInterface) {
+				$rows[] = ['uuid' => (string) $entity->getUuid()] + (array) ($entity->getObject() ?? []);
+			}
+		}
+
+		return $rows;
+	}//end entityRows()
 }//end class

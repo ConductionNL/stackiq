@@ -221,28 +221,28 @@ class RoleGroupMap {
 				continue;
 			}
 
-			$mapping[$canonical] = $this->withGroups(existing: $mapping[$canonical], groups: $groups);
+			$mapping[$canonical] = $this->withGroups(known: $mapping[$canonical], groups: $groups);
 		}
 
 		return $mapping;
 	}//end sourceGroups()
 
 	/**
-	 * Append the trimmed, non-empty, new group names to a list.
+	 * Append the non-empty, not yet known group names, trimmed.
 	 *
-	 * @param array $existing The groups already listed
-	 * @param array $groups   The candidate group names
+	 * @param array $known  The group names already mapped to the role
+	 * @param array $groups The stored group entries
 	 *
-	 * @return array The combined list
+	 * @return array The known names plus the new ones, in stored order
 	 */
-	private function withGroups(array $existing, array $groups): array {
+	private function withGroups(array $known, array $groups): array {
 		foreach ($groups as $group) {
-			if (is_string($group) === true && trim($group) !== '' && in_array(trim($group), $existing, true) === false) {
-				$existing[] = trim($group);
+			if (is_string($group) === true && trim($group) !== '' && in_array(trim($group), $known, true) === false) {
+				$known[] = trim($group);
 			}
 		}
 
-		return $existing;
+		return $known;
 	}//end withGroups()
 
 	/**

@@ -79,10 +79,7 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	public function ensureDefaultVersion(object $moduleObject): void {
 		$moduleUuid = $moduleObject->getUuid();
 
-		$this->logger->info(
-			'ModuleVersionService: Checking if module has versions',
-			['moduleUuid' => $moduleUuid]
-		);
+		$this->logger->info('ModuleVersionService: Checking if module has versions', ['moduleUuid' => $moduleUuid]);
 
 		try {
 			$context = $this->fetchVersionData(moduleObject: $moduleObject);
@@ -318,10 +315,7 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleVersionService: Failed to get ObjectService',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('ModuleVersionService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()

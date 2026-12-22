@@ -263,6 +263,18 @@ class EnvironmentReportService {
 	public static function clean(mixed $nextcloudVersion, mixed $apps): array {
 		self::assertShape(nextcloudVersion: $nextcloudVersion, apps: $apps);
 
+		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => self::cleanApps(apps: $apps)];
+	}//end clean()
+
+	/**
+	 * Validate each app and key the list by app id, so a repeated id keeps the last entry.
+	 *
+	 * @param array $apps The submitted apps
+	 *
+	 * @return array The validated apps in the stored shape
+	 * @throws InvalidArgumentException When an app is not valid
+	 */
+	private static function cleanApps(array $apps): array {
 		$clean = [];
 		foreach ($apps as $app) {
 			if (self::isValidApp(app: $app) === false) {
@@ -272,8 +284,8 @@ class EnvironmentReportService {
 			$clean[$app['id']] = ['appId' => $app['id'], 'installedVersion' => $app['version'], 'enabled' => ($app['enabled'] ?? true)];
 		}
 
-		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => array_values($clean)];
-	}//end clean()
+		return array_values($clean);
+	}//end cleanApps()
 
 	/**
 	 * Refuse a report whose Nextcloud version or app list is malformed.

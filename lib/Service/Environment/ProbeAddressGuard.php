@@ -110,13 +110,34 @@ class ProbeAddressGuard {
 	 * @return list<string>
 	 */
 	private function resolve(string $host): array {
-		$found = array_values(array_filter((array) gethostbynamel($host), 'is_string'));
-		foreach ((array) dns_get_record($host, DNS_AAAA) as $record) {
+		$found = gethostbynamel($host);
+		if ($found === false) {
+			$found = [];
+		}
+
+		return array_merge($found, $this->ipv6Addresses(host: $host));
+	}//end resolve()
+
+	/**
+	 * The IPv6 addresses a host resolves to.
+	 *
+	 * @param string $host The host name
+	 *
+	 * @return array<int,string> The AAAA addresses, empty when the lookup fails
+	 */
+	private function ipv6Addresses(string $host): array {
+		$records = dns_get_record($host, DNS_AAAA);
+		if ($records === false) {
+			return [];
+		}
+
+		$addresses = [];
+		foreach ($records as $record) {
 			if (is_string($record['ipv6'] ?? null) === true) {
-				$found[] = $record['ipv6'];
+				$addresses[] = $record['ipv6'];
 			}
 		}
 
-		return $found;
-	}//end resolve()
+		return $addresses;
+	}//end ipv6Addresses()
 }//end class

@@ -93,10 +93,7 @@ class ModuleEventProcessor {
 		$status = strtolower($objectData['status'] ?? '');
 
 		if (in_array(needle: $status, haystack: ['actief', 'active']) !== true) {
-			$this->logger->debug(
-				'Stackiq: Skipping non-active organization creation',
-				['objectId' => $object->getUuid(), 'status' => $status]
-			);
+			$this->logger->debug('Stackiq: Skipping non-active organization creation', ['objectId' => $object->getUuid(), 'status' => $status]);
 			return;
 		}
 
@@ -164,10 +161,7 @@ class ModuleEventProcessor {
 			return false;
 		}
 
-		$this->logger->info(
-			'Stackiq: Processing organization deletion',
-			['objectId' => $object->getUuid()]
-		);
+		$this->logger->info('Stackiq: Processing organization deletion', ['objectId' => $object->getUuid()]);
 
 		try {
 			$orgSyncService = $this->container->get('OCA\Stackiq\Service\OrganizationSyncService');
@@ -193,18 +187,12 @@ class ModuleEventProcessor {
 	private function processActiveOrganisationUpdate(object $object, string $status): void {
 		$objectId = $object->getUuid();
 
-		$this->logger->info(
-			'Stackiq: Processing active organization update',
-			['objectId' => $objectId, 'status' => $status]
-		);
+		$this->logger->info('Stackiq: Processing active organization update', ['objectId' => $objectId, 'status' => $status]);
 
 		try {
 			$this->syncOrganisation(objectId: $objectId);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Stackiq: Failed to process organization update',
-				['objectId' => $objectId, 'exception' => $e->getMessage()]
-			);
+			$this->logger->error('Stackiq: Failed to process organization update', ['objectId' => $objectId, 'exception' => $e->getMessage()]);
 		}//end try
 
 	}//end processActiveOrganisatieUpdate()

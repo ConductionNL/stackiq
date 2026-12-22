@@ -104,10 +104,7 @@ final class RenameDutchShardTables {
 				[$this->registerSlug]
 			)->fetchOne();
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchCatalogColumns: could not resolve the register; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchCatalogColumns: could not resolve the register; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end registerId()
@@ -121,10 +118,7 @@ final class RenameDutchShardTables {
 		try {
 			return $this->listShardTables();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchCatalogColumns: could not list tables; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchCatalogColumns: could not list tables; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end shardTableStatement()
@@ -135,9 +129,7 @@ final class RenameDutchShardTables {
 	 * @return IPreparedStatement The executed listing.
 	 */
 	private function listShardTables(): IPreparedStatement {
-		$stmt = $this->db->prepare(
-			'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-		);
+		$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 		$stmt->bindValue('pattern', '%openregister\_table\_%');
 		$stmt->execute();
 

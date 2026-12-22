@@ -349,11 +349,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function incrementProgress(?string $currentItem = null, ?string $itemType = null): void {
-		$this->updateProgress(
-			processedItems: $this->progress['processed_items'] + 1,
-			currentItem: $currentItem,
-			itemType: $itemType
-		);
+		$this->updateProgress(processedItems: $this->progress['processed_items'] + 1, currentItem: $currentItem, itemType: $itemType);
 	}//end incrementProgress()
 
 	/**
@@ -469,13 +465,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$this->progress['status'] = 'failed';
 		$this->endOperation();
 
-		$this->logger->error(
-			'Operation failed',
-			[
-				'operation_id' => $this->progress['operation_id'],
-				'message' => $message,
-			]
-		);
+		$this->logger->error('Operation failed', ['operation_id' => $this->progress['operation_id'], 'message' => $message]);
 	}//end failOperation()
 
 	/**

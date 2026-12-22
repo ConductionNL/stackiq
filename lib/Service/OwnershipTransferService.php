@@ -168,6 +168,20 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$self['organisation'] = $target;
 		$data['@self'] = $self;
 
+		return self::reassignOwningField(data: $data, schema: $schema, source: $source, target: $target);
+	}//end movedTo()
+
+	/**
+	 * Point the schema's owning field at the target when it names the source or no one.
+	 *
+	 * @param array  $data   The object data
+	 * @param string $schema The schema slug
+	 * @param string $source The organisation the object leaves
+	 * @param string $target The organisation the object moves to
+	 *
+	 * @return array The data with its owning field reassigned where it belonged to the source
+	 */
+	private static function reassignOwningField(array $data, string $schema, string $source, string $target): array {
 		// An owning field belongs to the source when it names the source or no one;
 		// a field naming a third organisation is left as it is.
 		$map   = new OwnershipMap();
@@ -180,7 +194,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		}
 
 		return $data;
-	}//end movedTo()
+	}//end reassignOwningField()
 
 	/**
 	 * One chosen entry, planned.

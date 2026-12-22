@@ -277,10 +277,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 				[self::NEW_APP_ID, self::OLD_APP_ID, $slug]
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not move schema.',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('MigrateSchemaApplicationId: could not move schema.', ['slug' => $slug, 'exception' => $e->getMessage()]);
 			return false;
 		}
 

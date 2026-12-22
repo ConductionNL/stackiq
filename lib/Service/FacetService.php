@@ -181,12 +181,7 @@ class FacetService implements FacetServiceInterface {
 			$normalizedSearch = trim($search);
 		}
 
-		$cacheKey = $this->buildCacheKey(
-			schema: $schema,
-			filters: $normalizedFilters,
-			search: $normalizedSearch,
-			organization: $organization
-		);
+		$cacheKey = $this->buildCacheKey(schema: $schema, filters: $normalizedFilters, search: $normalizedSearch, organization: $organization);
 
 		$cached = $this->facetsCache->get(key: $cacheKey);
 		if (is_array($cached) === true) {
@@ -273,11 +268,7 @@ class FacetService implements FacetServiceInterface {
 		);
 		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $definitions);
 
-		$matchedObjectIds = $this->filterObjectIds(
-			dimValsByObjId: $dimValsByObjId,
-			selectedFilters: $request['filters'],
-			excludeDimension: null
-		);
+		$matchedObjectIds = $this->filterObjectIds(dimValsByObjId: $dimValsByObjId, selectedFilters: $request['filters'], excludeDimension: null);
 
 		$processingTimeMs = round((microtime(true) - $startTime) * 1000.0, 2);
 
@@ -543,10 +534,7 @@ class FacetService implements FacetServiceInterface {
 		$schemaId = ($voorzieningenConfig[$schemaKey] ?? null);
 
 		if (empty($registerId) === true || empty($schemaId) === true) {
-			$this->logger->warning(
-				message: 'FacetService: voorzieningen register/schema not configured',
-				context: ['schema' => $schema]
-			);
+			$this->logger->warning(message: 'FacetService: voorzieningen register/schema not configured', context: ['schema' => $schema]);
 			return null;
 		}
 
@@ -752,10 +740,7 @@ class FacetService implements FacetServiceInterface {
 		try {
 			$results = $objectService->searchObjects(...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjects', query: $query));
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'FacetService: failed to batch-resolve linked modules',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'FacetService: failed to batch-resolve linked modules', context: ['error' => $e->getMessage()]);
 			return [];
 		}
 
@@ -1037,10 +1022,7 @@ class FacetService implements FacetServiceInterface {
 				);
 			}
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'FacetService: failed to resolve linked elements',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'FacetService: failed to resolve linked elements', context: ['error' => $e->getMessage()]);
 			return [];
 		}
 
@@ -1106,10 +1088,7 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
-		$otherEpsByRefComp = $this->collectRelationEndpoints(
-			relations: $relations,
-			refCompIds: $refCompIds
-		);
+		$otherEpsByRefComp = $this->collectRelationEndpoints(relations: $relations, refCompIds: $refCompIds);
 
 		if (empty($otherEpsByRefComp) === true) {
 			return [];
@@ -1118,10 +1097,7 @@ class FacetService implements FacetServiceInterface {
 		$allOtherIds = array_values(array_unique(array_merge(...array_values($otherEpsByRefComp))));
 		$elementsById = $this->resolveElementsByIdentifier(identifiers: $allOtherIds);
 
-		return $this->mapEndpointsToApplicatieserviceNames(
-			otherEpsByRefComp: $otherEpsByRefComp,
-			elementsById: $elementsById
-		);
+		return $this->mapEndpointsToApplicatieserviceNames(otherEpsByRefComp: $otherEpsByRefComp, elementsById: $elementsById);
 
 	}//end resolveApplicatieservicesForReferentiecomponenten()
 
@@ -1518,10 +1494,7 @@ class FacetService implements FacetServiceInterface {
 		try {
 			return $this->container->get(ObjectService::class);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				message: 'FacetService: failed to get ObjectService',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error(message: 'FacetService: failed to get ObjectService', context: ['error' => $e->getMessage()]);
 			return null;
 		}
 

@@ -113,10 +113,7 @@ class ContactNamesController extends Controller {
 	#[UserRateLimit(limit: 120, period: 60)]
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
-			return new JSONResponse(
-				['message' => $this->l10n->t('Not signed in'), 'error' => 'not-authenticated'],
-				Http::STATUS_UNAUTHORIZED
-			);
+			return new JSONResponse(['message' => $this->l10n->t('Not signed in'), 'error' => 'not-authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
 		$ids = $this->requestedIds();
@@ -264,9 +261,7 @@ class ContactNamesController extends Controller {
 			// RBAC and multitenancy stay at their defaults: the caller's own rights.
 			// The ids go in the query as `_ids`: OpenRegister's single
 			// register+schema path reads that key and ignores the `ids` argument.
-			$result = $this->objectService->searchObjectsPaginated(
-				query: ['@self' => $source, '_ids' => $ids, '_limit' => self::MAX_IDS]
-			);
+			$result = $this->objectService->searchObjectsPaginated(query: ['@self' => $source, '_ids' => $ids, '_limit' => self::MAX_IDS]);
 		} catch (Throwable $e) {
 			$this->logger->warning('[ContactNames] The contact persons could not be read', ['exception' => $e]);
 			return null;

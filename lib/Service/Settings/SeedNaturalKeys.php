@@ -81,18 +81,18 @@ class SeedNaturalKeys {
 			return $config;
 		}
 
-		$config['components']['objects'] = self::dropHeld(objects: $objects, held: $this->heldBySchema(reader: $reader));
+		$config['components']['objects'] = self::dropHeld(objects: $objects, held: $this->heldPerSchema(reader: $reader));
 		return $config;
 	}//end withoutHeldSeeds()
 
 	/**
-	 * The natural keys already stored per schema; a schema that cannot be read is left out.
+	 * The stored natural keys per schema; a schema that cannot be read is left out.
 	 *
-	 * @param RegisterConfigReaderInterface $reader The register reader
+	 * @param RegisterConfigReaderInterface $reader The register config reader.
 	 *
-	 * @return array The held keys per schema
+	 * @return array<string, mixed>
 	 */
-	private function heldBySchema(RegisterConfigReaderInterface $reader): array {
+	private function heldPerSchema(RegisterConfigReaderInterface $reader): array {
 		$held = [];
 		foreach (array_keys(self::KEYS) as $schema) {
 			try {
@@ -106,7 +106,7 @@ class SeedNaturalKeys {
 		}
 
 		return $held;
-	}//end heldBySchema()
+	}//end heldPerSchema()
 
 	/**
 	 * The listed objects minus the seeds whose key a stored object of another slug holds.

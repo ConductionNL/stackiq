@@ -177,10 +177,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		try {
 			$objectService = $this->settingsService->getObjectService();
 		} catch (\Throwable $e) {
-			$this->logger->info(
-				'[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->info('[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only', ['error' => $e->getMessage()]);
 			return $this->degrade(reason: 'object-service-unavailable');
 		}
 
@@ -275,9 +272,10 @@ class EolSyncService implements EolSyncServiceInterface {
 			$objectService->setSchema($config['productSchema']);
 			$objectService->setSchema($config['cycleSchema']);
 		} catch (\Throwable $e) {
-			$context = ['register' => $config['register'], 'productSchema' => $config['productSchema'], 'cycleSchema' => $config['cycleSchema']];
-			$context['error'] = $e->getMessage();
-			$this->logger->info('[EolSyncService] EOL register/schema not resolvable — degrading to manual-only', $context);
+			$this->logger->info(
+				'[EolSyncService] EOL register/schema not resolvable — degrading to manual-only',
+				(array_intersect_key($config, array_flip(['register', 'productSchema', 'cycleSchema'])) + ['error' => $e->getMessage()])
+			);
 			return false;
 		}
 

@@ -188,9 +188,9 @@ class RoleGrantSyncJob extends TimedJob {
 	}//end syncRow()
 
 	/**
-	 * The plain row data, unwrapping an object entity when given one.
+	 * The stored data of a row: an object entity is unwrapped, anything else is returned as it is.
 	 *
-	 * @param mixed $row The row or entity
+	 * @param mixed $row The row
 	 *
 	 * @return mixed The row data
 	 */

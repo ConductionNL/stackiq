@@ -131,11 +131,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return [];
 		}
 
-		$results = $this->contactsManager->search(
-			$query,
-			['FN', 'EMAIL', 'TEL', 'ORG'],
-			['limit' => 50]
-		);
+		$results = $this->contactsManager->search($query, ['FN', 'EMAIL', 'TEL', 'ORG'], ['limit' => 50]);
 
 		$vCard    = new RecordVCard();
 		$contacts = [];
@@ -630,10 +626,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	private function writableAddressBookKeyFor(string $objectType): ?string {
 		$addressBookKey = $this->firstWritableAddressBookKey();
 		if ($addressBookKey === null) {
-			$this->logger->warning(
-				'[StackiqContactSync] No writable addressbook available; cannot create contact',
-				['objectType' => $objectType]
-			);
+			$this->logger->warning('[StackiqContactSync] No writable addressbook available; cannot create contact', ['objectType' => $objectType]);
 		}
 
 		return $addressBookKey;

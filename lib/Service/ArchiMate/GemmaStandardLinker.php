@@ -138,11 +138,11 @@ class GemmaStandardLinker implements GemmaStandardLinkerInterface {
 	}//end index()
 
 	/**
-	 * The index bucket of an element object, or null when it is not indexed.
+	 * The index bucket a GEMMA element belongs in, or null when the object is not an indexable element.
 	 *
-	 * @param array $object The ArchiMate object
+	 * @param array $object The model object
 	 *
-	 * @return string|null The bucket key
+	 * @return string|null The bucket key, or null when the object is skipped
 	 */
 	private function indexKey(array $object): ?string {
 		if ($this->reader->section(object: $object) !== 'element' || isset($object['identifier']) === false) {

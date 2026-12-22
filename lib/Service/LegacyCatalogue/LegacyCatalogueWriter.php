@@ -191,9 +191,31 @@ final class LegacyCatalogueWriter {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-3
 	 */
 	private function existingUsage(string $legacyId, string $consumer): ?string {
-		$self = ['register' => $this->coordinates['register'], 'schema' => $this->coordinates['usage']];
-		$results = $this->objectService->searchObjects(query: SearchBounds::bounded(query: ['@self' => $self, 'legacyId' => $legacyId, '_limit' => 10]));
-		foreach ((array)$results as $entity) {
+		$results = $this->objectService->searchObjects(
+			query: SearchBounds::bounded(
+				query: [
+					'@self' => ['register' => $this->coordinates['register'], 'schema' => $this->coordinates['usage']],
+					'legacyId' => $legacyId,
+					'_limit' => 10,
+				]
+			)
+		);
+		return $this->usageUuid(results: (array) $results, legacyId: $legacyId, consumer: $consumer);
+	}//end existingUsage()
+
+	/**
+	 * The uuid of the usage entity that matches the legacy id and consumer.
+	 *
+	 * @param array<int, mixed> $results  The search results.
+	 * @param string            $legacyId The legacy id.
+	 * @param string            $consumer The consumer reference.
+	 *
+	 * @return string|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LegacyCatalogueCandidates::reference() is the pure reference reader the migration shares.
+	 */
+	private function usageUuid(array $results, string $legacyId, string $consumer): ?string {
+		foreach ($results as $entity) {
 			$data = $entity->getObject();
 			if (($data['legacyId'] ?? null) === $legacyId && LegacyCatalogueCandidates::reference(value: $data['consumer'] ?? null) === $consumer) {
 				return $entity->getUuid();
@@ -201,7 +223,7 @@ final class LegacyCatalogueWriter {
 		}
 
 		return null;
-	}//end existingUsage()
+	}//end usageUuid()
 
 	/**
 	 * Create an object once per run for its key, and answer the id.

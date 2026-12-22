@@ -130,7 +130,11 @@ class EnvironmentHealthService {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-002-a-check-past-its-interval-reads-as-stale-never-as-passing
 	 */
 	public static function readCheck(array $check, DateTimeImmutable $now): array {
-		$stored  = self::storedState(check: $check);
+		$stored = 'unknown';
+		if (is_string($check['state'] ?? null) === true) {
+			$stored = $check['state'];
+		}
+
 		$checked = self::time(value: $check['checkedAt'] ?? null);
 		$read    = $check + ['storedState' => $stored, 'lastResultAt' => $check['checkedAt'] ?? null];
 		if ($checked === null) {
@@ -138,10 +142,7 @@ class EnvironmentHealthService {
 			return $read;
 		}
 
-		$interval = $check['expectedIntervalMinutes'] ?? null;
-		if (is_int($interval) === true && $interval > 0
-			&& ($now->getTimestamp() - $checked->getTimestamp()) > (self::STALE_FACTOR * $interval * 60)
-		) {
+		if (self::isStale(interval: ($check['expectedIntervalMinutes'] ?? null), ageSeconds: ($now->getTimestamp() - $checked->getTimestamp())) === true) {
 			$read['state'] = 'stale';
 		}
 
@@ -149,19 +150,17 @@ class EnvironmentHealthService {
 	}//end readCheck()
 
 	/**
-	 * The state stored on a check, or "unknown" when it is not a string.
+	 * Whether a result of this age is older than the stale factor allows.
 	 *
-	 * @param array $check The stored check
+	 * @param mixed $interval   The expected interval in minutes.
+	 * @param int   $ageSeconds The age of the last result.
 	 *
-	 * @return string The stored state
+	 * @return bool
 	 */
-	private static function storedState(array $check): string {
-		if (is_string($check['state'] ?? null) === true) {
-			return $check['state'];
-		}
-
-		return 'unknown';
-	}//end storedState()
+	private static function isStale(mixed $interval, int $ageSeconds): bool {
+		return is_int($interval) === true && $interval > 0
+			&& $ageSeconds > (self::STALE_FACTOR * $interval * 60);
+	}//end isStale()
 
 	/**
 	 * The availability over a period: the time-weighted mean of its known days.

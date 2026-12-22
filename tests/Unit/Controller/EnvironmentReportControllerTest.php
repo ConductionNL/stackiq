@@ -294,4 +294,10 @@ class EnvironmentReportControllerTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		EnvironmentReportService::clean('31.0.4', ['a' => ['id' => 'x', 'version' => '1']]);
 	}//end testCleanKeepsOnlyTheAllowedFields()
+
+	public function testCleanKeepsTheLastEntryOfARepeatedApp(): void {
+		$clean = EnvironmentReportService::clean('31.0.4', [['id' => 'files', 'version' => '1.0.0'], ['id' => 'files', 'version' => '2.0.0']]);
+
+		$this->assertSame([['appId' => 'files', 'installedVersion' => '2.0.0', 'enabled' => true]], $clean['apps']);
+	}//end testCleanKeepsTheLastEntryOfARepeatedApp()
 }//end class

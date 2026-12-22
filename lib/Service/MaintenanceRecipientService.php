@@ -125,12 +125,8 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 			return null;
 		}
 
-		$window = $objectService->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$findOptions = new ObjectFindOptions(register: $register, schema: $schema);
+		$window = $objectService->find(id: $uuid, options: $findOptions, _rbac: false, _multitenancy: false);
 		if ($window === null) {
 			return null;
 		}

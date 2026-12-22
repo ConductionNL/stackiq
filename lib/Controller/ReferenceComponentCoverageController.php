@@ -72,27 +72,27 @@ class ReferenceComponentCoverageController extends Controller {
 		$organisation = $this->reportRequest->organisation();
 
 		try {
-			if ((string)$this->request->getParam('format', 'json') === 'csv') {
-				return $this->csvDownload(organisation: $organisation);
-			}
-
-			return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
+			return $this->report(organisation: $organisation);
 		} catch (Exception $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end index()
 
 	/**
-	 * Build the CSV download for the organisation's coverage report.
+	 * The coverage report of an organisation, as a CSV download or as JSON.
 	 *
-	 * @param string $organisation The organisation UUID
+	 * @param string $organisation The organisation uuid
 	 *
-	 * @return DataDownloadResponse The CSV download
+	 * @return JSONResponse|DataDownloadResponse The report in the requested format
 	 */
-	private function csvDownload(string $organisation): DataDownloadResponse {
-		$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
-		return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
-	}//end csvDownload()
+	private function report(string $organisation): JSONResponse|DataDownloadResponse {
+		if ((string)$this->request->getParam('format', 'json') === 'csv') {
+			$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
+			return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
+		}
+
+		return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
+	}//end report()
 	/**
 	 * What comparable organisations use per reference component.
 	 *
