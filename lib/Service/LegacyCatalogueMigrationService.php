@@ -230,8 +230,7 @@ class LegacyCatalogueMigrationService {
 		$matchable = array_values(array_filter($mapped, static fn (array $row): bool => $row['skipped'] === false));
 		$candidates = $this->openRegister->candidates()->forRows(rows: array_column($matchable, 'match'));
 		$matcher = new LegacyCatalogueMatcher(
-			organisations: $candidates['organisations'],
-			modules: $candidates['modules'],
+			organisations: $candidates['organisations'], modules: $candidates['modules'],
 			versions: $candidates['versions']
 		);
 

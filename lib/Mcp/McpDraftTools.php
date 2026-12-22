@@ -109,8 +109,7 @@ class McpDraftTools {
 	public function draftView(array $args): array {
 		$refusal = ($this->validator->string(args: $args, name: 'name', max: 255)
 			?? $this->validator->string(args: $args, name: 'description', max: 2000, required: false)
-			?? $this->list(args: $args, name: 'elements', required: true)
-			?? $this->list(args: $args, name: 'relations', required: false)
+			?? $this->list(args: $args, name: 'elements', required: true) ?? $this->list(args: $args, name: 'relations', required: false)
 			?? $this->session->requireUser());
 		if ($refusal !== null) {
 			return $refusal;
@@ -118,10 +117,8 @@ class McpDraftTools {
 
 		return $this->run(
 			step: fn (): array => $this->drafts->draftView(
-				name: (string)$args['name'],
-				description: (string)($args['description'] ?? ''),
-				elements: array_values((array)$args['elements']),
-				relations: array_values((array)($args['relations'] ?? []))
+				name: (string)$args['name'], description: (string)($args['description'] ?? ''),
+				elements: array_values((array)$args['elements']), relations: array_values((array)($args['relations'] ?? []))
 			)
 		);
 	}//end draftView()

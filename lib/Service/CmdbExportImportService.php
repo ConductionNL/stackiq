@@ -1413,15 +1413,13 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		}
 
 		$key = self::normaliseName(name: $name);
-		$suppliers = $this->suppliers();
-		if (isset($suppliers[$key]) === true) {
-			return $suppliers[$key];
+		$known = $this->suppliers()[$key] ?? null;
+		if ($known !== null) {
+			return $known;
 		}
 
-		$data = $mapped['data'];
-		$data['name'] = (string)preg_replace('/\s+/u', ' ', $name);
-		$uuid = $this->save(schemaKey: 'organization', data: $data, uuid: null);
-		$this->suppliers[$key] = $uuid;
+		$data = array_merge($mapped['data'], ['name' => (string)preg_replace('/\s+/u', ' ', $name)]);
+		$uuid = $this->suppliers[$key] = $this->save(schemaKey: 'organization', data: $data, uuid: null);
 
 		return $uuid;
 	}//end resolveManufacturer()
@@ -2879,9 +2877,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		// Cached only once the listing was read: a listing that fails fails its row, and the
 		// next row reads it again instead of matching against an empty trash and duplicating.
-		$coordinates = $this->coordinates();
 		$deleted = $services['mapper']->findDeletedAcrossAllMagicTables(limit: null, offset: null, _rbac: false, _multitenancy: false);
-		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $coordinates);
+		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $this->coordinates());
 
 		return $this->trash;
 	}//end trash()

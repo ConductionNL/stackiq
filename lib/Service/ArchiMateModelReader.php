@@ -155,8 +155,7 @@ class ArchiMateModelReader {
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='relationships']/*[local-name()='relationship']") as $relationship) {
 			$fields = [
 				'type' => $relationship->getAttributeNS(self::XSI, 'type'),
-				'source' => $relationship->getAttribute('source'),
-				'target' => $relationship->getAttribute('target'),
+				'source' => $relationship->getAttribute('source'), 'target' => $relationship->getAttribute('target'),
 				'name' => $this->text(xpath: $xpath, parent: $relationship, child: 'name'),
 			];
 			$items[$relationship->getAttribute('identifier')] = $this->entry(

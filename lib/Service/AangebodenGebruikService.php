@@ -1184,15 +1184,12 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		$providerId = $this->organisationIdOf(info: $providerInfo);
 
 		return [
-			'consumerId' => $consumerId,
-			'providerId' => $providerId,
+			'consumerId' => $consumerId, 'providerId' => $providerId,
 			'isConsumer' => ($consumerId !== null && $consumerId === $currentOrg),
 			'isProvider' => ($providerId !== null && $providerId === $currentOrg),
 			'trace' => [
-				'afnemer_in_object' => $consumerInfo,
-				'resolved_afnemer_id' => $consumerId,
-				'aanbieder_in_object' => $providerInfo,
-				'resolved_aanbieder_id' => $providerId,
+				'afnemer_in_object' => $consumerInfo, 'resolved_afnemer_id' => $consumerId,
+				'aanbieder_in_object' => $providerInfo, 'resolved_aanbieder_id' => $providerId,
 			],
 		];
 	}//end partiesOf()

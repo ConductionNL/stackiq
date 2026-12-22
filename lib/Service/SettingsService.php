@@ -3071,17 +3071,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$importResult = $this->manualImport(forceImport: $force);
 
-			return [
-				'success' => $importResult['success'],
-				'message' => $importResult['message'] ?? 'Configuration loaded',
-				'details' => $importResult,
-			];
+			return ['success' => $importResult['success'], 'message' => $importResult['message'] ?? 'Configuration loaded', 'details' => $importResult];
 		} catch (\Exception $e) {
-			return [
-				'success' => false,
-				'message' => 'Configuration loading failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-			];
+			return ['success' => false, 'message' => 'Configuration loading failed: ' . $e->getMessage(), 'error' => $e->getMessage()];
 		}
 	}//end loadConfiguration()
 

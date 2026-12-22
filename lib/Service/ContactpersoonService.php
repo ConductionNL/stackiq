@@ -547,14 +547,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function normalizeContactDataTypes(array $data): array {
 		// Fields that should always be strings according to the contactpersoon schema.
-		$stringFields = [
-			'voornaam',
-			'tussenvoegsel',
-			'achternaam',
-			'role',
-			'telefoonnummer',
-			'username',
-		];
+		$stringFields = ['voornaam', 'tussenvoegsel', 'achternaam', 'role', 'telefoonnummer', 'username'];
 
 		foreach ($stringFields as $field) {
 			if (isset($data[$field]) === true && (is_int($data[$field]) === true || is_float($data[$field]) === true)) {

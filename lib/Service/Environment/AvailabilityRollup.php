@@ -187,11 +187,8 @@ class AvailabilityRollup {
 				continue;
 			}
 
-			$incidents[] = [
-				'startedAt' => $start,
-				'minutes'   => max(0, (int) ($event['durationMinutes'] ?? 0)),
-				'text'      => (string) ($event['label'] ?? ''),
-			];
+			$minutes = max(0, (int) ($event['durationMinutes'] ?? 0));
+			$incidents[] = ['startedAt' => $start, 'minutes' => $minutes, 'text' => (string) ($event['label'] ?? '')];
 		}
 
 		usort($incidents, static fn (array $a, array $b): int => strcmp($a['startedAt'], $b['startedAt']));

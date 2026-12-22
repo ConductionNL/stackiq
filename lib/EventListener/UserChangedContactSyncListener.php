@@ -212,9 +212,7 @@ class UserChangedContactSyncListener implements IEventListener {
 		$sync = new ProfileContactSync();
 		$sync->voorzieningenConfig = $settingsService->getVoorzieningenConfig();
 		if (empty($sync->register()) === true || empty($sync->schema()) === true) {
-			$logger->warning(
-				'[UserChangedContactSyncListener] Voorzieningen config missing register or contactpersoon_schema'
-			);
+			$logger->warning('[UserChangedContactSyncListener] Voorzieningen config missing register or contactpersoon_schema');
 			return null;
 		}
 
