@@ -433,7 +433,8 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 * @return array<string, mixed>
 	 */
 	private function userGroupLists(): array {
-		$lists = ['generic' => $this->getGenericUserGroups(), 'organizationAdmin' => $this->getOrganizationAdminGroups(), 'superUser' => $this->getSuperUserGroups(), 'allGroups' => $this->getAllGroups()];
+		$lists = ['generic' => $this->getGenericUserGroups(), 'organizationAdmin' => $this->getOrganizationAdminGroups()];
+		$lists += ['superUser' => $this->getSuperUserGroups(), 'allGroups' => $this->getAllGroups()];
 		return array_merge($lists, $this->roleGroupMap->toArray());
 	}//end userGroupLists()
 
@@ -461,13 +462,28 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		}
 
 		foreach ($this->remappedMembers(before: $before, after: $after) as $member) {
-			try {
-				$roleGrantSync->syncCatalogueUser(user: $member['user']);
-			} catch (\Throwable $e) {
-				$this->logger->warning('Role groups of a remapped group member not synced', ['username' => $member['user']->getUID(), 'group' => $member['group'], 'error' => $e->getMessage()]);
-			}
+			$this->syncMember(roleGrantSync: $roleGrantSync, member: $member);
 		}
 	}//end syncRemappedGroups()
+
+	/**
+	 * Sync one member of a remapped group; a failed sync is logged without failing the save.
+	 *
+	 * @param RoleGrantSync                                $roleGrantSync The role grant sync.
+	 * @param array{user: \OCP\IUser, group: string} $member        The member and the changed group that holds them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function syncMember(RoleGrantSync $roleGrantSync, array $member): void {
+		try {
+			$roleGrantSync->syncCatalogueUser(user: $member['user']);
+		} catch (\Throwable $e) {
+			$context = ['username' => $member['user']->getUID(), 'group' => $member['group'], 'error' => $e->getMessage()];
+			$this->logger->warning('Role groups of a remapped group member not synced', $context);
+		}
+	}//end syncMember()
 
 	/**
 	 * The members of every group whose mapped roles changed, once each, keyed by user id.
@@ -509,7 +525,8 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$rolesBefore = self::rolesPerGroup(sourceGroups: $before);
 		$rolesAfter = self::rolesPerGroup(sourceGroups: $after);
 		$groups = array_unique(array_merge(array_keys($rolesBefore), array_keys($rolesAfter)));
-		return array_map('strval', array_values(array_filter($groups, static fn($groupId) => ($rolesBefore[$groupId] ?? []) !== ($rolesAfter[$groupId] ?? []))));
+		$changed = array_filter($groups, static fn($groupId) => ($rolesBefore[$groupId] ?? []) !== ($rolesAfter[$groupId] ?? []));
+		return array_map('strval', array_values($changed));
 	}//end changedGroupIds()
 
 	/**

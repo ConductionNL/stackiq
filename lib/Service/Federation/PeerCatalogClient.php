@@ -93,6 +93,8 @@ class PeerCatalogClient {
 	 *
 	 * @return array{ok:bool, reason:string, organisation:?string, entries:array<int,array<string,mixed>>}
 	 *
+	 * @SuppressWarnings(PHPMD.CountInLoopExpression) The entries merged so far are the loop's own running total against the cap.
+	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-a-pull-reads-the-peers-own-published-catalogue-req-fed-010
 	 */
 	public function fetch(string $peerUrl): array {
@@ -127,8 +129,8 @@ class PeerCatalogClient {
 	 */
 	private function fetchPage(string $peerUrl, int $page, int $limit): array {
 		try {
-			$options = ['query' => ['_page' => $page, '_limit' => $limit], 'timeout' => $this->config->getPeerTimeout(), 'http_errors' => false, 'headers' => ['Accept' => 'application/json']];
-			$options['nextcloud'] = ['allow_local_address' => $this->isAllowlisted(peerUrl: $peerUrl)];
+			$options = ['query' => ['_page' => $page, '_limit' => $limit], 'timeout' => $this->config->getPeerTimeout(), 'http_errors' => false];
+			$options += ['headers' => ['Accept' => 'application/json'], 'nextcloud' => ['allow_local_address' => $this->isAllowlisted(peerUrl: $peerUrl)]];
 			$response = $this->clientService->newClient()->get($this->listingUrl(peerUrl: $peerUrl), $options);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[Federation] peer not reachable', ['peer' => $peerUrl, 'error' => $e::class]);
@@ -168,8 +170,8 @@ class PeerCatalogClient {
 			return $this->failure(reason: 'peer answered no JSON listing');
 		}
 
-		$organisation = $this->organisationName(listing: $listing);
-		return ['ok' => true, 'reason' => 'ok', 'organisation' => $organisation, 'entries' => array_values(array_filter($entries, 'is_array')), 'pages' => max(1, (int)($listing['pages'] ?? 1))];
+		$head = ['ok' => true, 'reason' => 'ok', 'organisation' => $this->organisationName(listing: $listing)];
+		return $head + ['entries' => array_values(array_filter($entries, 'is_array')), 'pages' => max(1, (int)($listing['pages'] ?? 1))];
 	}//end readListing()
 
 	/**

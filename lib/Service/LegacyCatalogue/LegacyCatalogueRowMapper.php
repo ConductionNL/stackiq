@@ -64,7 +64,9 @@ final class LegacyCatalogueRowMapper {
 		$cells = (new CmdbRowNormaliser())->normalise(cells: ($row['cells'] ?? []), kinds: $this->columnKinds());
 		['records' => $records, 'errors' => $errors, 'skipped' => $skipped] = $this->mapTargets(cells: $cells, rowNumber: (int)($row['row'] ?? 0));
 
-		return ['sheet' => (string)($row['sheet'] ?? ''), 'row' => (int)($row['row'] ?? 0), 'legacyId' => trim((string)($cells[$this->profile->keyColumn()] ?? '')), 'records' => $records, 'match' => $this->matchValues(records: $records), 'errors' => $errors, 'skipped' => $skipped];
+		$legacyId = trim((string)($cells[$this->profile->keyColumn()] ?? ''));
+		$head = ['sheet' => (string)($row['sheet'] ?? ''), 'row' => (int)($row['row'] ?? 0), 'legacyId' => $legacyId];
+		return $head + ['records' => $records, 'match' => $this->matchValues(records: $records), 'errors' => $errors, 'skipped' => $skipped];
 	}//end map()
 
 	/**

@@ -131,7 +131,8 @@ final class LegacyCatalogueCandidates {
 	 */
 	private function matching(string $schemaKey, array $filter): array {
 		[$field, $value] = $filter;
-		$results = $this->objectService->searchObjects(query: SearchBounds::bounded(query: ['@self' => ['register' => $this->register, 'schema' => ($this->schemas[$schemaKey] ?? 0)], $field => $value, '_limit' => self::LIMIT]), _rbac: false, _multitenancy: false);
+		$query = ['@self' => ['register' => $this->register, 'schema' => ($this->schemas[$schemaKey] ?? 0)], $field => $value, '_limit' => self::LIMIT];
+		$results = $this->objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
 		if (is_array($results) === false) {
 			return [];
 		}

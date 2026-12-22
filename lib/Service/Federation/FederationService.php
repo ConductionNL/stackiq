@@ -136,8 +136,9 @@ class FederationService implements FederationServiceInterface {
 			$message = 'Federation available';
 		}
 
-		$config = $this->config;
-		return ['available' => $available, 'enabled' => $config->isEnabled(), 'staleAfter' => $staleAfter, 'directoryUrl' => $config->getDirectoryUrl(), 'registration' => $config->getRegistration(), 'peers' => $peers, 'message' => $message];
+		$head = ['available' => $available, 'enabled' => $this->config->isEnabled(), 'staleAfter' => $staleAfter];
+		$head += ['directoryUrl' => $this->config->getDirectoryUrl(), 'registration' => $this->config->getRegistration()];
+		return $head + ['peers' => $peers, 'message' => $message];
 	}//end getStatus()
 
 	/**
@@ -188,7 +189,7 @@ class FederationService implements FederationServiceInterface {
 			$registration = $this->announceRegistration();
 		}
 
-		$this->config->setRegistration(state: $registration['state'], reason: $registration['reason'], at: $this->now());
+		$this->config->setRegistration(state: $registration['state'], reason: $registration['reason'], at: gmdate('Y-m-d\TH:i:sP'));
 		$status = $this->getStatus();
 		$this->connectionReports?->federationPeersChanged(status: $status);
 
@@ -545,9 +546,9 @@ class FederationService implements FederationServiceInterface {
 			return ['ok' => false, 'reason' => 'ObjectService unavailable'] + self::EMPTY_PULL;
 		}
 
-		$peer = ['url' => $peerUrl, 'organisation' => (string)($fetch['organisation'] ?? $peerUrl), 'syncedAt' => $this->now()];
-		$mirrors = $this->loadPeerMirrors(peerUrl: $peerUrl, target: $target);
-		$applied = $this->applyPlan(objectService: $objectService, target: $target, plan: $this->merger->plan(peer: $peer, peerEntries: $fetch['entries'], localMirrors: $mirrors));
+		$peer = ['url' => $peerUrl, 'organisation' => (string)($fetch['organisation'] ?? $peerUrl), 'syncedAt' => gmdate('Y-m-d\TH:i:sP')];
+		$plan = $this->merger->plan(peer: $peer, peerEntries: $fetch['entries'], localMirrors: $this->loadPeerMirrors(peerUrl: $peerUrl, target: $target));
+		$applied = $this->applyPlan(objectService: $objectService, target: $target, plan: $plan);
 
 		// Successful pull un-stales surviving mirrors (recordPullSuccess clears the failure streak).
 		$this->clearStaleMirrors(objectService: $objectService, target: $target, peerUrl: $peerUrl);
@@ -640,7 +641,8 @@ class FederationService implements FederationServiceInterface {
 	 */
 	private function recordPullSuccess(array $peer, array $entries): void {
 		$this->config->setPeerFailures($peer['url'], 0);
-		$changes = ['name' => $peer['organisation'], 'lastPulledAt' => $peer['syncedAt'], 'objectCount' => $this->merger->countMergeable(peerEntries: $entries), 'lastError' => null];
+		$count = $this->merger->countMergeable(peerEntries: $entries);
+		$changes = ['name' => $peer['organisation'], 'lastPulledAt' => $peer['syncedAt'], 'objectCount' => $count, 'lastError' => null];
 		$this->config->setPeerState(peerUrl: $peer['url'], changes: $changes);
 	}//end recordPullSuccess()
 
@@ -682,12 +684,11 @@ class FederationService implements FederationServiceInterface {
 	 */
 	private function loadPeerMirrors(string $peerUrl, array $target): array {
 		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return [];
-		}
 
 		try {
-			$objects = $objectService->searchObjects(query: ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_source.instance' => $peerUrl, '_limit' => 1000], _rbac: false, _multitenancy: false);
+			$query = ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_source.instance' => $peerUrl, '_limit' => 1000];
+			// Without an ObjectService there is no list to read, so no mirrors.
+			$objects = $objectService?->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('[Federation] mirror load failed', ['peer' => $peerUrl, 'error' => $e->getMessage()]);
 			return [];
@@ -696,7 +697,8 @@ class FederationService implements FederationServiceInterface {
 		// A search that did not answer with a list yields no mirrors.
 		$rows = array_merge(...array_filter([$objects], 'is_array'));
 		$bags = array_map(static fn($object) => (new ObjectDataBag())->fromItem(object: $object), $rows);
-		return array_values(array_filter($bags, fn($data) => $this->isPeerSourced(objectData: $data) === true && (string)($data['_source']['instance'] ?? '') === $peerUrl));
+		$ofPeer = fn($data) => $this->isPeerSourced(objectData: $data) === true && ($data['_source']['instance'] ?? null) === $peerUrl;
+		return array_values(array_filter($bags, $ofPeer));
 	}//end loadPeerMirrors()
 
 	/**
@@ -817,15 +819,6 @@ class FederationService implements FederationServiceInterface {
 			return null;
 		}
 	}//end getObjectService()
-
-	/**
-	 * The current moment as a comparable ISO-8601 string.
-	 *
-	 * @return string Now.
-	 */
-	private function now(): string {
-		return gmdate('Y-m-d\TH:i:sP');
-	}//end now()
 
 	/**
 	 * Whether an object is a foreign (peer-sourced) entry and therefore

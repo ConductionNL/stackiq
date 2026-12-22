@@ -78,7 +78,8 @@ class CatalogueConfigs {
 
 		// Backward compatibility: build minimal structure from legacy scalar keys.
 		if (is_array($decoded) === false) {
-			$legacyKeys = ['register' => 'voorzieningen_register', 'organisatie_schema' => 'voorzieningen_organisatie_schema', 'contactpersoon_schema' => 'voorzieningen_contactpersoon_schema'];
+			$legacyKeys = ['register' => 'voorzieningen_register', 'organisatie_schema' => 'voorzieningen_organisatie_schema'];
+			$legacyKeys['contactpersoon_schema'] = 'voorzieningen_contactpersoon_schema';
 			$decoded = array_map(fn(string $key) => $this->config->getValueString(AppIdentity::APP_ID, $key, ''), $legacyKeys);
 		}
 
