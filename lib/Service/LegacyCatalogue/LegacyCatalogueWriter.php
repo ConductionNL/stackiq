@@ -191,15 +191,8 @@ final class LegacyCatalogueWriter {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-3
 	 */
 	private function existingUsage(string $legacyId, string $consumer): ?string {
-		$results = $this->objectService->searchObjects(
-			query: SearchBounds::bounded(
-				query: [
-					'@self' => ['register' => $this->coordinates['register'], 'schema' => $this->coordinates['usage']],
-					'legacyId' => $legacyId,
-					'_limit' => 10,
-				]
-			)
-		);
+		$self = ['register' => $this->coordinates['register'], 'schema' => $this->coordinates['usage']];
+		$results = $this->objectService->searchObjects(query: SearchBounds::bounded(query: ['@self' => $self, 'legacyId' => $legacyId, '_limit' => 10]));
 		foreach ((array)$results as $entity) {
 			$data = $entity->getObject();
 			if (($data['legacyId'] ?? null) === $legacyId && LegacyCatalogueCandidates::reference(value: $data['consumer'] ?? null) === $consumer) {

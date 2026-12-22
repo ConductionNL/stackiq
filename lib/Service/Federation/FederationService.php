@@ -863,6 +863,17 @@ class FederationService implements FederationServiceInterface {
 			return true;
 		}
 
+		return $this->isPublicHost(host: $host);
+	}//end isPeerHostAllowed()
+
+	/**
+	 * Whether a non-allowlisted host is neither a private/loopback name nor a private address.
+	 *
+	 * @param string $host The peer host name or address
+	 *
+	 * @return bool True when the host is public
+	 */
+	private function isPublicHost(string $host): bool {
 		// Block obvious private/loopback hosts when not allowlisted.
 		if ($host === 'localhost' || str_ends_with($host, '.local') === true) {
 			return false;
@@ -874,5 +885,5 @@ class FederationService implements FederationServiceInterface {
 		}
 
 		return true;
-	}//end isPeerHostAllowed()
+	}//end isPublicHost()
 }//end class

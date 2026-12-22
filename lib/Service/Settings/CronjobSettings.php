@@ -290,11 +290,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 		try {
 			$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
 
-			if (is_array($config) === false || isset($config[$jobId]) === false) {
-				return null;
-			}
-
-			$jobConfig = $config[$jobId];
+			$jobConfig = ($config[$jobId] ?? null);
 
 			// Only return if both user and organisation are configured.
 			if (empty($jobConfig['userId']) === true || empty($jobConfig['organisationUuid']) === true) {
