@@ -258,22 +258,46 @@ class ArchiMateModelReader {
 	private function organizations(DOMXPath $xpath): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='organizations']//*[local-name()='item'][*[local-name()='label']]") as $folder) {
-			$path = [];
-			for ($node = $folder; $node instanceof DOMElement && $node->localName === 'item'; $node = $node->parentNode) {
-				array_unshift($path, $this->text(xpath: $xpath, parent: $node, child: 'label'));
-			}
-
-			$members = [];
-			foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
-				$members[] = $member->getAttribute('identifierRef');
-			}
-
-			$key = implode(' / ', $path);
-			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $members)]];
+			$key = implode(' / ', $this->folderPath(xpath: $xpath, folder: $folder));
+			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $this->memberRefs(xpath: $xpath, folder: $folder))]];
 		}
 
 		return $items;
 	}//end organizations()
+
+	/**
+	 * The labels of a folder and its ancestor items, outermost first.
+	 *
+	 * @param DOMXPath   $xpath  The model's XPath
+	 * @param DOMElement $folder The folder item
+	 *
+	 * @return array<int,string> The labels from the outermost item down to the folder
+	 */
+	private function folderPath(DOMXPath $xpath, DOMElement $folder): array {
+		$path = [];
+		for ($node = $folder; $node instanceof DOMElement && $node->localName === 'item'; $node = $node->parentNode) {
+			array_unshift($path, $this->text(xpath: $xpath, parent: $node, child: 'label'));
+		}
+
+		return $path;
+	}//end folderPath()
+
+	/**
+	 * The identifier references of the items a folder holds.
+	 *
+	 * @param DOMXPath   $xpath  The model's XPath
+	 * @param DOMElement $folder The folder item
+	 *
+	 * @return array<int,string> The referenced identifiers
+	 */
+	private function memberRefs(DOMXPath $xpath, DOMElement $folder): array {
+		$members = [];
+		foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
+			$members[] = $member->getAttribute('identifierRef');
+		}
+
+		return $members;
+	}//end memberRefs()
 
 	/**
 	 * Property values by property definition name: `property:<name>` => value(s).

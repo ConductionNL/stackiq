@@ -269,6 +269,18 @@ class EnvironmentReportService {
 			throw new InvalidArgumentException('apps must be a list of at most '.self::MAX_APPS.' apps');
 		}
 
+		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => self::cleanApps(apps: $apps)];
+	}//end clean()
+
+	/**
+	 * Validate each app and key the list by app id, so a repeated id keeps the last entry.
+	 *
+	 * @param array $apps The submitted apps
+	 *
+	 * @return array The validated apps in the stored shape
+	 * @throws InvalidArgumentException When an app is not valid
+	 */
+	private static function cleanApps(array $apps): array {
 		$clean = [];
 		foreach ($apps as $app) {
 			if (self::isValidApp(app: $app) === false) {
@@ -278,8 +290,8 @@ class EnvironmentReportService {
 			$clean[$app['id']] = ['appId' => $app['id'], 'installedVersion' => $app['version'], 'enabled' => ($app['enabled'] ?? true)];
 		}
 
-		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => array_values($clean)];
-	}//end clean()
+		return array_values($clean);
+	}//end cleanApps()
 
 	/**
 	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.
