@@ -914,73 +914,59 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	#[Override]
 	public function updateUserGroupsFromContactData(\OCP\IUser $user, array $contactData): void {
 		try {
-			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
-
+			$organizationId = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 			if (empty($organizationId) === true) {
-				$this->_logger->warning(
-					'No organization ID found for user group update',
-					['username' => $user->getUID()]
-				);
+				$this->_logger->warning('No organization ID found for user group update', ['username' => $user->getUID()]);
 				return;
 			}
 
-			// Get organization type and determine role group.
-			$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
-			$newRoleGroup = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
-
-			if (empty($newRoleGroup) === true) {
-				$this->_logger->warning(
-					'No role group mapping found for organization type during update',
-					[
-						'username' => $user->getUID(),
-						'organizationId' => $organizationId,
-						'organizationType' => $organizationType,
-					]
-				);
-				return;
-			}
-
-			// Remove user from old organization type role groups.
-			$allPossibleRoleGroups = ['gebruik-beheerder', 'aanbod-beheerder'];
-			foreach ($allPossibleRoleGroups as $roleGroup) {
-				if ($roleGroup !== $newRoleGroup) {
-					$group = $this->_groupManager->get($roleGroup);
-					if ($group !== null && $group->inGroup($user) === true) {
-						$group->removeUser($user);
-						$this->_logger->info(
-							'Removed user from old organization type role group',
-							[
-								'username' => $user->getUID(),
-								'groupName' => $roleGroup,
-								'reason' => 'organization type changed',
-							]
-						);
-					}
-				}
-			}
-
-			// Add user to new role group if it exists.
-			$this->addUserToGroupWithCheck(user: $user, groupName: $newRoleGroup, type: 'organization-type-role-update');
-
-			$this->_logger->info(
-				'Updated user groups based on organization type',
-				[
-					'username' => $user->getUID(),
-					'organizationId' => $organizationId,
-					'organizationType' => $organizationType,
-					'assignedRole' => $newRoleGroup,
-				]
-			);
+			$this->updateRoleGroupForOrganization(user: $user, organizationId: (string) $organizationId);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to update user groups from contact data: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to update user groups from contact data: ' . $e->getMessage(), ['username' => $user->getUID(), 'exception' => $e]);
 		}//end try
 	}//end updateUserGroupsFromContactData()
+
+	/**
+	 * Moves a user to the role group that belongs to the type of its organisation.
+	 *
+	 * @param \OCP\IUser $user           The user
+	 * @param string      $organizationId The organisation id
+	 *
+	 * @return void
+	 */
+	private function updateRoleGroupForOrganization(\OCP\IUser $user, string $organizationId): void {
+		$organizationType = $this->getOrganizationType(organizationId: $organizationId);
+		$newRoleGroup = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
+		$log = ['username' => $user->getUID(), 'organizationId' => $organizationId, 'organizationType' => $organizationType];
+		if (empty($newRoleGroup) === true) {
+			$this->_logger->warning('No role group mapping found for organization type during update', $log);
+			return;
+		}
+
+		$this->removeOldRoleGroups(user: $user, keep: $newRoleGroup);
+		// Add user to new role group if it exists.
+		$this->addUserToGroupWithCheck(user: $user, groupName: $newRoleGroup, type: 'organization-type-role-update');
+		$this->_logger->info('Updated user groups based on organization type', $log + ['assignedRole' => $newRoleGroup]);
+	}//end updateRoleGroupForOrganization()
+
+	/**
+	 * Removes a user from the organisation type role groups other than the one to keep.
+	 *
+	 * @param \OCP\IUser $user The user
+	 * @param string      $keep The role group the user keeps
+	 *
+	 * @return void
+	 */
+	private function removeOldRoleGroups(\OCP\IUser $user, string $keep): void {
+		foreach (array_diff(['gebruik-beheerder', 'aanbod-beheerder'], [$keep]) as $roleGroup) {
+			$group = $this->_groupManager->get($roleGroup);
+			if ($group !== null && $group->inGroup($user) === true) {
+				$group->removeUser($user);
+				$log = ['username' => $user->getUID(), 'groupName' => $roleGroup, 'reason' => 'organization type changed'];
+				$this->_logger->info('Removed user from old organization type role group', $log);
+			}
+		}
+	}//end removeOldRoleGroups()
 
 	/*
 	 * NO updateUserGroupsFromRoles() HERE.
@@ -1021,50 +1007,53 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
 		try {
-			// Get the organization object to find its group.
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				return null;
-			}
-
-			// Get register and schema IDs dynamically from configuration.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getRegisterIdForObjectType('organization');
-			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-			if ($registerId === null || $organisationSchemaId === false) {
-				$this->_logger->warning('Register or schema ID not configured for organisatie');
-				return null;
-			}
-
-			// Use find() method with proper register/schema context.
-			$organizationObject = $objectService->find(
-				id: $organizationId,
-				options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-			);
-
-			if (empty($organizationObject) === false) {
-				$organizationData = $organizationObject->getObject();
-				$groupId = $organizationData['group'] ?? '';
-
-				if (empty($groupId) === false) {
-					$group = $this->_groupManager->get($groupId);
-					return $group;
-				}
-			}
-
-			return null;
+			return $this->groupOfOrganization(organizationObject: $this->findOrganizationObject(organizationId: $organizationId));
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to get organization group: ' . $e->getMessage(),
-				[
-					'organizationId' => $organizationId,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to get organization group: ' . $e->getMessage(), ['organizationId' => $organizationId, 'exception' => $e]);
 			return null;
 		}//end try
 	}//end getOrganizationGroup()
+
+	/**
+	 * Finds the organisatie object with the register and schema context.
+	 *
+	 * @param string $organizationId The organisation id
+	 *
+	 * @return object|null The object, or null when OpenRegister or the register configuration is not available
+	 */
+	private function findOrganizationObject(string $organizationId): ?object {
+		$objectService = $this->getObjectService();
+		$options = null;
+		if ($objectService !== null) {
+			$options = $this->organizationFindOptions();
+		}
+
+		if ($options === null) {
+			return null;
+		}
+
+		return $objectService->find(id: $organizationId, options: $options);
+	}//end findOrganizationObject()
+
+	/**
+	 * Returns the Nextcloud group named on an organisation object.
+	 *
+	 * @param object|null $organizationObject The organisation object
+	 *
+	 * @return \OCP\IGroup|null The group, or null when the object has none
+	 */
+	private function groupOfOrganization(?object $organizationObject): ?\OCP\IGroup {
+		if (empty($organizationObject) === true) {
+			return null;
+		}
+
+		$groupId = ($organizationObject->getObject()['group'] ?? '');
+		if (empty($groupId) === true) {
+			return null;
+		}
+
+		return $this->_groupManager->get($groupId);
+	}//end groupOfOrganization()
 
 	/**
 	 * Determines if this contact object is the first contact for the organization
@@ -1107,57 +1096,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private function storeUserOrganizationUuid(IUser $user, string|int $organizationUuid): void {
 		try {
 			if (empty($organizationUuid) === false) {
-				// Convert to string to ensure consistent storage.
-				$organizationUuidStr = (string)$organizationUuid;
-
-				// Store in core config for OpenConnector access.
-				$this->config->setUserValue(
-					$user->getUID(),
-					'core',
-					'organisation',
-					$organizationUuidStr
-				);
-
-				// Also set as active organisation in OpenRegister.
-				try {
-					$this->config->setUserValue(
-						$user->getUID(),
-						'openregister',
-						'active_organisation',
-						$organizationUuidStr
-					);
-
-					$this->_logger->info(
-						'Stored organization UUID in user config and set as active organisation',
-						[
-							'username' => $user->getUID(),
-							'organizationUuid' => $organizationUuidStr,
-							'organizationUuid_type' => gettype($organizationUuid),
-						]
-					);
-				} catch (\Exception $e) {
-					$this->_logger->warning(
-						'Failed to set active organisation in OpenRegister config, but core config was successful',
-						[
-							'username' => $user->getUID(),
-							'organizationUuid' => $organizationUuidStr,
-							'error' => $e->getMessage(),
-						]
-					);
-				}//end try
-			}//end if
+				$this->storeOrganizationConfig(user: $user, organizationUuid: $organizationUuid);
+			}
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to store organization UUID in user config: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'organizationUuid' => $organizationUuid,
-					'organizationUuid_type' => gettype($organizationUuid),
-					'exception' => $e,
-				]
-			);
+			$log = ['username' => $user->getUID(), 'organizationUuid' => $organizationUuid, 'organizationUuid_type' => gettype($organizationUuid)];
+			$this->_logger->error('Failed to store organization UUID in user config: ' . $e->getMessage(), $log + ['exception' => $e]);
 		}//end try
 	}//end storeUserOrganizationUuid()
+
+	/**
+	 * Stores the organisation UUID in the core config and sets it as the active organisation in OpenRegister.
+	 *
+	 * @param IUser      $user             The user
+	 * @param string|int $organizationUuid The organisation UUID
+	 *
+	 * @return void
+	 */
+	private function storeOrganizationConfig(IUser $user, string|int $organizationUuid): void {
+		// Convert to string to ensure consistent storage.
+		$uuid = (string) $organizationUuid;
+		$log = ['username' => $user->getUID(), 'organizationUuid' => $uuid];
+		// Store in core config for OpenConnector access.
+		$this->config->setUserValue($user->getUID(), 'core', 'organisation', $uuid);
+		try {
+			$this->config->setUserValue($user->getUID(), 'openregister', 'active_organisation', $uuid);
+			$log['organizationUuid_type'] = gettype($organizationUuid);
+			$this->_logger->info('Stored organization UUID in user config and set as active organisation', $log);
+		} catch (\Exception $e) {
+			$log['error'] = $e->getMessage();
+			$this->_logger->warning('Failed to set active organisation in OpenRegister config, but core config was successful', $log);
+		}//end try
+	}//end storeOrganizationConfig()
 
 	/**
 	 * Gets a display name from contact data
