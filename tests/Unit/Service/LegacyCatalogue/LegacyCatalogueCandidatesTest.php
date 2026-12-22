@@ -131,7 +131,8 @@ final class LegacyCatalogueCandidatesTest extends TestCase {
 			}//end searchObjects()
 		};
 
-		$candidates = new LegacyCatalogueCandidates(objectService: $objectService, register: 5, schemas: ['organization' => 1, 'module' => 2, 'moduleVersion' => 3]);
+		$schemas = ['organization' => 1, 'module' => 2, 'moduleVersion' => 3];
+		$candidates = new LegacyCatalogueCandidates(objectService: $objectService, register: 5, schemas: $schemas);
 		$result = $candidates->forRows([['supplierName' => 'Acme', 'supplierKvk' => '12345678']]);
 
 		self::assertCount(1, $result['organisations']);
