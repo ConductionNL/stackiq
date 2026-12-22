@@ -3075,18 +3075,14 @@ XML;
 			'value' => ['_value' => 'Stackiq'],
 		];
 
-		if (isset($data['properties']) === false) {
-			$data['properties'] = ['property' => [$sourceProp]];
-		} elseif (isset($data['properties']['property']) === true) {
-			if (isset($data['properties']['property']['_propertyDefinitionRef']) === true) {
-				// Single property, convert to list.
-				$data['properties']['property'] = [$data['properties']['property'], $sourceProp];
-			} else {
-				$data['properties']['property'][] = $sourceProp;
-			}
-		} else {
-			$data['properties']['property'] = [$sourceProp];
+		$existing = ($data['properties']['property'] ?? []);
+		if (isset($existing['_propertyDefinitionRef']) === true) {
+			// Single property, convert to list.
+			$existing = [$existing];
 		}
+
+		$existing[] = $sourceProp;
+		$data['properties']['property'] = $existing;
 
 		return $data;
 	}//end addBronProperty()

@@ -414,15 +414,8 @@ class GroupHandler {
 		}
 
 		$group->addUser($user);
-		$this->_logger->info(
-			'Added user to organization group',
-			[
-				'username' => $user->getUID(),
-				'group' => $groupId,
-				'organizationUuid' => $actualUuid,
-			]
-		);
-
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'organizationUuid' => $actualUuid];
+		$this->_logger->info('Added user to organization group', $context);
 	}//end assignOrganizationGroup()
 
 	/**
