@@ -151,4 +151,43 @@ final class ArchiMateImportServiceEdgesTest extends TestCase {
 		$this->assertSame('serving', $this->call('extractConnectionType', ['connection' => ['_attributes' => ['xsi:type' => 'archimate:ServingRelationship']]]));
 		$this->assertSame('relationship', $this->call('extractConnectionType', ['connection' => ['_attributes' => ['relationshipRef' => 'r-1']]]));
 	}//end testConnectionTypesFromTheirAttributes()
+
+	/**
+	 * A section is found under its own name first, then under its alternative spellings.
+	 *
+	 * @return void
+	 */
+	public function testSectionsAreFoundUnderTheirAlternativeNames(): void {
+		$this->assertSame(['a'], $this->call('findSectionData', ['xmlData' => ['diagrams' => ['a']], 'sectionName' => 'views']));
+		$this->assertSame(['b'], $this->call('findSectionData', ['xmlData' => ['organisation' => ['b']], 'sectionName' => 'organizations']));
+		$this->assertSame(['c'], $this->call('findSectionData', ['xmlData' => ['propertydefinitions' => ['c']], 'sectionName' => 'property_definitions']));
+		$this->assertSame(['own'], $this->call('findSectionData', ['xmlData' => ['views' => ['own'], 'diagrams' => ['x']], 'sectionName' => 'views']));
+		$this->assertSame([], $this->call('findSectionData', ['xmlData' => ['diagrams' => ['a']], 'sectionName' => 'elements']));
+	}//end testSectionsAreFoundUnderTheirAlternativeNames()
+
+	/**
+	 * A configured schema id maps back to the XML section its objects are imported from.
+	 *
+	 * @return void
+	 */
+	public function testASchemaIdMapsToItsSection(): void {
+		$service = $this->service();
+		$config = new \ReflectionProperty(ArchiMateImportService::class, 'cachedConfig');
+		$config->setAccessible(true);
+		$config->setValue(
+			$service,
+			['schemaIds' => ['model' => 1, 'element' => 2, 'relationship' => 3, 'view' => 4, 'organization' => 5, 'property_definition' => 6]]
+		);
+		$section = new \ReflectionMethod(ArchiMateImportService::class, 'sectionOfSchema');
+		$section->setAccessible(true);
+
+		$this->assertSame('elements', $section->invoke($service, 1));
+		$this->assertSame('elements', $section->invoke($service, 2));
+		$this->assertSame('relationships', $section->invoke($service, 3));
+		$this->assertSame('views', $section->invoke($service, 4));
+		$this->assertSame('organizations', $section->invoke($service, 5));
+		$this->assertSame('property_definitions', $section->invoke($service, 6));
+		$this->assertNull($section->invoke($service, 99));
+		$this->assertNull($section->invoke($service, null));
+	}//end testASchemaIdMapsToItsSection()
 }//end class

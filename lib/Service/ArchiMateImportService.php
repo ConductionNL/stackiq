@@ -135,6 +135,27 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private const ORIGIN_SECTIONS = ['view', 'element', 'relationship'];
 
 	/**
+	 * XML section => other element names the same section can be written under.
+	 */
+	private const SECTION_ALTERNATIVES = [
+		'views' => ['diagrams'],
+		'organizations' => ['organisation'],
+		'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
+	];
+
+	/**
+	 * AMEF schema type => XML section it is imported from, in lookup order.
+	 */
+	private const SECTION_OF_TYPE = [
+		'model' => 'elements',
+		'element' => 'elements',
+		'relationship' => 'relationships',
+		'view' => 'views',
+		'organization' => 'organizations',
+		'property_definition' => 'property_definitions',
+	];
+
+	/**
 	 * The progress operation of the running import, or null when it is not tracked.
 	 *
 	 * @var string|null
@@ -1676,16 +1697,11 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			'userId' => $this->userSession->getUser()?->getUID(),
 			'organisation' => 'default',
 			'registerId' => $this->getAmefRegisterId(),
-			'schemaIds' => [
-				'model' => $this->getAmefSchemaIdForType(archiMateType: 'model'),
-				'element' => $this->getAmefSchemaIdForType(archiMateType: 'element'),
-				'relationship' => $this->getAmefSchemaIdForType(archiMateType: 'relationship'),
-				'view' => $this->getAmefSchemaIdForType(archiMateType: 'view'),
-				'organization' => $this->getAmefSchemaIdForType(archiMateType: 'organization'),
-				'property_definition' => $this->getAmefSchemaIdForType(archiMateType: 'property_definition'),
-				// NOTE: 'property' removed - properties are never root-level
-				// AMEF objects, only nested within other elements.
-			],
+			// NOTE: 'property' is left out - properties are never root-level AMEF objects, only nested.
+			'schemaIds' => array_combine(
+				array_keys(self::SECTION_OF_TYPE),
+				array_map(fn (string $type): mixed => $this->getAmefSchemaIdForType(archiMateType: $type), array_keys(self::SECTION_OF_TYPE))
+			),
 		];
 	}//end initializeCache()
 
@@ -3475,17 +3491,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		}
 
 		// Alternative names lookup.
-		$alternatives = [
-			'views' => ['diagrams'],
-			'organizations' => ['organisation'],
-			'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
-		];
-
-		if (isset($alternatives[$sectionName]) === true) {
-			foreach ($alternatives[$sectionName] as $altName) {
-				if (isset($xmlData[$altName]) === true) {
-					return $xmlData[$altName];
-				}
+		foreach ((self::SECTION_ALTERNATIVES[$sectionName] ?? []) as $altName) {
+			if (isset($xmlData[$altName]) === true) {
+				return $xmlData[$altName];
 			}
 		}
 
@@ -4184,17 +4192,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			return null;
 		}
 
-		$singularToPlural = [
-			'element' => 'elements',
-			'relationship' => 'relationships',
-			'organization' => 'organizations',
-			'view' => 'views',
-			'property_definition' => 'property_definitions',
-			'model' => 'elements',
-		];
 		foreach ($this->cachedConfig['schemaIds'] as $type => $configuredSchemaId) {
 			if ((int)$configuredSchemaId === (int)$schemaId) {
-				return $singularToPlural[$type] ?? 'elements';
+				return self::SECTION_OF_TYPE[$type] ?? 'elements';
 			}
 		}
 
