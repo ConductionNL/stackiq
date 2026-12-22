@@ -2030,13 +2030,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function deliverTestEmail(string $email, array $emailSettings): array {
 		include_once __DIR__ . '/../../vendor/autoload.php';
 
-		if (empty($emailSettings) === true) {
-			$emailSettings = $this->emailSettings->getEmailSettings();
-			$this->logger->info('Stackiq: Loaded email settings from storage');
-		} else {
-			$this->logger->info('Stackiq: Using provided email settings');
-		}
-
+		$emailSettings = $this->testEmailSettings(emailSettings: $emailSettings);
 		$this->logTestEmailConfiguration(emailSettings: $emailSettings);
 
 		if (($emailSettings['enabled'] ?? false) === false) {
@@ -2044,13 +2038,42 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return ['success' => false, 'message' => 'Email notifications are disabled'];
 		}
 
+		return $this->mailTestEmail(recipient: $this->testEmailRecipient(email: $email, emailSettings: $emailSettings), emailSettings: $emailSettings);
+	}//end deliverTestEmail()
+
+	/**
+	 * The settings a test email uses: the provided ones, or the stored ones when none are provided.
+	 *
+	 * @param array $emailSettings The provided settings, or empty to use the stored ones.
+	 *
+	 * @return array The settings in use.
+	 */
+	private function testEmailSettings(array $emailSettings): array {
+		if (empty($emailSettings) === true) {
+			$this->logger->info('Stackiq: Loaded email settings from storage');
+			return $this->emailSettings->getEmailSettings();
+		}
+
+		$this->logger->info('Stackiq: Using provided email settings');
+		return $emailSettings;
+	}//end testEmailSettings()
+
+	/**
+	 * The recipient of a test email: the settings' receiver override, else the requested address.
+	 *
+	 * @param string $email         The requested recipient.
+	 * @param array  $emailSettings The settings in use.
+	 *
+	 * @return string The final recipient.
+	 */
+	private function testEmailRecipient(string $email, array $emailSettings): string {
 		$recipient = $emailSettings['testReceiverOverride'] ?? $email;
 		$this->logger->info(
 			'Stackiq: Final recipient determined',
 			['original_recipient' => $email, 'final_recipient' => $recipient, 'using_override' => empty($emailSettings['testReceiverOverride']) === false]
 		);
-		return $this->mailTestEmail(recipient: $recipient, emailSettings: $emailSettings);
-	}//end deliverTestEmail()
+		return $recipient;
+	}//end testEmailRecipient()
 
 	/**
 	 * Builds the transport and message of a test email and sends it.

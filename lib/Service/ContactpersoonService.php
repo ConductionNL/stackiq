@@ -31,6 +31,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
+use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
@@ -1071,14 +1072,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		try {
 			$this->logger->info('ContactpersoonService: Getting bulk user info', ['contactpersoonCount' => count($contactPersonIds)]);
 
-			$context      = $this->bulkUserInfoContext();
-			$bulkUserInfo = [];
-			foreach ($contactPersonIds as $contactPersonId) {
-				$info = $this->userInfoForBulk(contactPersonId: $contactPersonId, context: $context);
-				if ($info !== null) {
-					$bulkUserInfo[$contactPersonId] = $info;
-				}
-			}
+			$reader       = new BulkUserInfo(
+				logger: $this->logger,
+				container: $this->container,
+				settingsService: $this->settingsService,
+				objectService: fn () => $this->getObjectService()
+			);
+			$bulkUserInfo = $reader->read(contactPersonIds: $contactPersonIds);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully retrieved bulk user info',
@@ -1097,116 +1097,6 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			throw $e;
 		}//end try
 	}//end getBulkUserInfo()
-
-	/**
-	 * The user manager and the contact person register and schema a bulk lookup works with.
-	 *
-	 * @return array The context: userManager, register and schema.
-	 */
-	private function bulkUserInfoContext(): array {
-		$userManager = $this->container->get('OCP\IUserManager');
-		try {
-			$config = $this->settingsService->getVoorzieningenConfig();
-			return [
-				'userManager' => $userManager,
-				'register' => (int) ($config['register'] ?? 2),
-				'schema' => (int) ($config['contactpersoon_schema'] ?? 25),
-			];
-		} catch (\Exception $e) {
-			$this->logger->warning('Could not get contact person schema config, using defaults', ['error' => $e->getMessage()]);
-			return ['userManager' => $userManager, 'register' => 2, 'schema' => 25];
-		}
-	}//end bulkUserInfoContext()
-
-	/**
-	 * The user info of one contact person inside a bulk lookup.
-	 *
-	 * @param string $contactPersonId The contact person id.
-	 * @param array  $context         The context from bulkUserInfoContext().
-	 *
-	 * @return array|null The info, or null when the object service is unavailable.
-	 */
-	private function userInfoForBulk(string $contactPersonId, array $context): ?array {
-		try {
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				$this->logger->warning(
-					'ContactpersoonService: ObjectService not available for bulk user info',
-					['contactpersoonId' => $contactPersonId]
-				);
-				return null;
-			}
-
-			return $this->userInfoOfContact(contactPersonId: $contactPersonId, context: ['objectService' => $objectService] + $context);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersoonService: Failed to get user info for contactpersoon in bulk operation',
-				['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]
-			);
-			return ['hasUser' => false, 'username' => null, 'groups' => [], 'error' => $e->getMessage()];
-		}
-	}//end userInfoForBulk()
-
-	/**
-	 * Reads one contact person and the Nextcloud user it points at.
-	 *
-	 * A MISS RAISES, it does not return null: `findSilent()` is declared
-	 * `ObjectEntityInterface` (non-nullable) on the published contract and OpenRegister
-	 * lets the mapper's DoesNotExistException out, so a missing contactpersoon is
-	 * answered here as a "not found" entry rather than reaching the generic error arm.
-	 *
-	 * @param string $contactPersonId The contact person id.
-	 * @param array  $context         The object service plus the bulk context.
-	 *
-	 * @return array The user info.
-	 */
-	private function userInfoOfContact(string $contactPersonId, array $context): array {
-		try {
-			$contactObject = $context['objectService']->findSilent(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: $context['register'], schema: $context['schema'])
-			);
-		} catch (DoesNotExistException $e) {
-			$this->logger->warning(
-				'ContactpersoonService: Contactpersoon not found for bulk user info',
-				['contactpersoonId' => $contactPersonId]
-			);
-			return ['hasUser' => false, 'username' => null, 'groups' => []];
-		}
-
-		$username = $contactObject->getObject()['username'] ?? null;
-		$userInfo = ['hasUser' => empty($username) === false, 'username' => $username, 'groups' => []];
-		if (empty($username) === true) {
-			return $userInfo;
-		}
-
-		return $this->withUserDetails(userInfo: $userInfo, user: $context['userManager']->get($username));
-	}//end userInfoOfContact()
-
-	/**
-	 * Adds the groups and account details of a Nextcloud user to a user info entry.
-	 *
-	 * @param array       $userInfo The entry so far.
-	 * @param object|null $user     The Nextcloud user, null when it does not exist.
-	 *
-	 * @return array The entry with the user details.
-	 */
-	private function withUserDetails(array $userInfo, ?object $user): array {
-		if ($user === null) {
-			$this->logger->warning(
-				'ContactpersoonService: User not found for bulk user info',
-				['username' => $userInfo['username']]
-			);
-			return $userInfo;
-		}
-
-		$userGroups = $this->container->get('OCP\IGroupManager')->getUserGroups($user);
-		$userInfo['groups']      = array_keys($userGroups);
-		$userInfo['enabled']     = $user->isEnabled();
-		$userInfo['displayName'] = $user->getDisplayName();
-		$userInfo['lastLogin']   = $user->getLastLogin();
-		return $userInfo;
-	}//end withUserDetails()
 
 	/**
 	 * Updates the contactpersoon object's @self metadata to set owner to the user UID.
