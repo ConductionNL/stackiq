@@ -144,13 +144,10 @@ class ComplianceVerificationService {
 	private function saveStamped(object $objects, array $record, array $target, string $id): void {
 		self::$writing = true;
 		try {
+			$findTarget = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
 			$objects->saveObject(
 				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					uuid: $id,
-					extend: []
-				),
+				options: new ObjectSaveOptions(target: $findTarget, uuid: $id, extend: []),
 				_rbac: false,
 				_multitenancy: false
 			);
