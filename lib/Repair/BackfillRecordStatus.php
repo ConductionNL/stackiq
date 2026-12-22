@@ -117,8 +117,7 @@ class BackfillRecordStatus implements IRepairStep {
 		$total = ['written' => 0, 'failed' => 0];
 		foreach (self::SCHEMAS as $schema) {
 			$result = $this->backfillSchema(objects: $objects, schema: $schema);
-			$total['written'] += $result['written'];
-			$total['failed']  += $result['failed'];
+			$total = ['written' => $total['written'] + $result['written'], 'failed' => $total['failed'] + $result['failed']];
 		}
 
 		$this->report(output: $output, total: $total);

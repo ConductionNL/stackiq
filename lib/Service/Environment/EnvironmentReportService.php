@@ -340,13 +340,9 @@ class EnvironmentReportService {
 	 * @return array<string, mixed>|null
 	 */
 	private function find(string $environment, bool $rbac): ?array {
+		$options = new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment');
 		try {
-			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
-				_rbac: $rbac,
-				_multitenancy: false
-			);
+			$entity = $this->container->get(ObjectServiceInterface::class)->find(id: $environment, options: $options, _rbac: $rbac, _multitenancy: false);
 		} catch (Throwable) {
 			return null;
 		}

@@ -3846,22 +3846,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logSkippedUserCreation(mixed $organisationEntity, array $run): void {
-		$organizationActiveValue = false;
-		if ($organisationEntity !== null) {
-			$organizationActiveValue = $organisationEntity->getActive();
-		}
-
-		$this->logger->info(
-			'Skipping user creation - organization not active or not found in entity table',
-			[
-				'contactId' => $run['contact']->getUuid(),
-				'organizationId' => $run['organizationUuid'],
-				'organizationFound' => $organisationEntity !== null,
-				'organizationActive' => $organizationActiveValue,
-				'email' => $run['email'],
-			]
-		);
-
+		$organizationActiveValue = $organisationEntity?->getActive() ?? false;
+		$context = ['contactId' => $run['contact']->getUuid(), 'organizationId' => $run['organizationUuid']];
+		$context += ['organizationFound' => $organisationEntity !== null, 'organizationActive' => $organizationActiveValue, 'email' => $run['email']];
+		$this->logger->info('Skipping user creation - organization not active or not found in entity table', $context);
 	}//end logSkippedUserCreation()
 
 	/**

@@ -263,10 +263,8 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 			// Safe to fail: the import then creates a new schema rather than
 			// updating this one, which is the pre-existing behaviour. Loud,
 			// because the objects on the old schema stop being reachable.
-			$this->logger->error(
-				'RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.',
-				['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()]
-			);
+			$context = ['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()];
+			$this->logger->error('RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.', $context);
 			$output->warning('RenameCollidingSchemaSlugs: renaming `' . $rename->from . '` failed; see the log.');
 			return false;
 		}

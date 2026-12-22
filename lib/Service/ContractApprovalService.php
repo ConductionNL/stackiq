@@ -508,10 +508,8 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 		}
 
 		$this->persistContract(contract: $contract, data: $data);
-		$this->logger->info(
-			'ContractApprovalService: outcome projected onto contract',
-			['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus]
-		);
+		$context = ['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus];
+		$this->logger->info('ContractApprovalService: outcome projected onto contract', $context);
 		return true;
 	}//end projectOutcome()
 

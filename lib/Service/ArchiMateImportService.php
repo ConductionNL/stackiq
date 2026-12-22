@@ -3022,10 +3022,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$points = [];
 		foreach ($bendpoints as $point) {
 			if (isset($point['_attributes']) === true) {
-				$points[] = [
-					'x' => (int)($point['_attributes']['x'] ?? 0),
-					'y' => (int)($point['_attributes']['y'] ?? 0),
-				];
+				$points[] = ['x' => (int)($point['_attributes']['x'] ?? 0), 'y' => (int)($point['_attributes']['y'] ?? 0)];
 			}
 		}
 

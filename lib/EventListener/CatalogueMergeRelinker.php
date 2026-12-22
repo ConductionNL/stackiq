@@ -434,19 +434,10 @@ class CatalogueMergeRelinker implements IEventListener {
 	 * @return void
 	 */
 	private function audit(ObjectsMergedEvent $event, array $moved): void {
-		$reference  = $moved['reference'];
-		$objectUuid = $moved['object'];
-		$this->logger->info(
-			'CatalogueMerge audit: reference moved to the survivor',
-			[
-				'audit' => true,
-				'mergeOperationId' => $event->getMergeOperationId(),
-				'schema' => $reference['schema'],
-				'field' => $reference['field'],
-				'object' => $objectUuid,
-				'from' => self::losers(event: $event),
-				'to' => $event->getSurvivorUuid(),
-			]
-		);
+		$reference = $moved['reference'];
+		$context   = ['audit' => true, 'mergeOperationId' => $event->getMergeOperationId(), 'schema' => $reference['schema']];
+		$context  += ['field' => $reference['field'], 'object' => $moved['object']];
+		$context  += ['from' => self::losers(event: $event), 'to' => $event->getSurvivorUuid()];
+		$this->logger->info('CatalogueMerge audit: reference moved to the survivor', $context);
 	}//end audit()
 }//end class

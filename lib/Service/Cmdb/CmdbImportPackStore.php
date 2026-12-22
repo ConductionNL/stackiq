@@ -255,9 +255,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 
 		$answer = $this->describe(entity: $entity, shipped: $shipped);
 		if ($this->updateWouldRun(entity: $entity, shipped: $shipped) === true) {
-			$answer['pack'] = $shipped;
-			$answer['version'] = (string)($shipped['version'] ?? '');
-			$answer['updatePending'] = true;
+			$answer = [...$answer, 'pack' => $shipped, 'version' => (string)($shipped['version'] ?? ''), 'updatePending' => true];
 		}
 
 		return $answer;
