@@ -166,6 +166,26 @@ class ReviewServiceTest extends TestCase {
 	}//end testSubjectBindingIsServerControlled()
 
 	/**
+	 * A review of a module is bound through the modules relation, not diensten.
+	 *
+	 * @return void
+	 */
+	public function testAModuleReviewIsBoundThroughTheModulesRelation(): void {
+		$service = new ReviewService(
+			$this->container($this->objectService([])),
+			$this->settings(),
+			$this->userSession($this->user('jan.jansen', 'Jan Jansen')),
+			$this->logger()
+		);
+
+		$service->submit(['name' => 'Great module', 'rating' => 7], 'module', 'module-uuid-1');
+
+		$stored = $this->saved[0];
+		$this->assertSame(['module-uuid-1'], $stored['modules']);
+		$this->assertArrayNotHasKey('diensten', $stored);
+	}//end testAModuleReviewIsBoundThroughTheModulesRelation()
+
+	/**
 	 * Missing required field is rejected.
 	 *
 	 * @return void

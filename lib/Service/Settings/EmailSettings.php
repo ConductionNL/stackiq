@@ -364,12 +364,7 @@ class EmailSettings implements EmailSettingsInterface {
 
 			return true;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update email template: ' . $e->getMessage(),
-				[
-					'templateName' => $templateName,
-				]
-			);
+			$this->logger->error('Failed to update email template: ' . $e->getMessage(), ['templateName' => $templateName]);
 			return false;
 		}//end try
 	}//end updateEmailTemplate()

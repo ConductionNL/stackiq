@@ -2108,17 +2108,26 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			->from(new Address($senderEmail, $senderName))
 			->to($recipient)
 			->subject('Software Catalogus - Test Email')
-			->html(
-				'
+			->html($this->testEmailBody(transportType: $transportType));
+	}//end buildTestEmail()
+
+	/**
+	 * The HTML body of the test email.
+	 *
+	 * @param string $transportType The transport type shown in the body
+	 *
+	 * @return string The HTML body
+	 */
+	private function testEmailBody(string $transportType): string {
+		return '
                     <h1>Test Email - Software Catalogus</h1>
                     <p>Dit is een test email van de Software Catalogus.</p>
                     <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
                     <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
                     <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
                     <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
-                '
-			);
-	}//end buildTestEmail()
+                ';
+	}//end testEmailBody()
 
 	/**
 	 * Test email connection without sending an actual email
