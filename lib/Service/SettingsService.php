@@ -342,20 +342,31 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$defaults = [];
 		foreach ($registerTypes as $registerType => $config) {
 			foreach ($config['objectTypes'] as $objectType) {
-				$defaults["{$registerType}_{$objectType}_source"] = 'openregister';
-				$defaults["{$registerType}_{$objectType}_schema"] = '';
-				$defaults["{$registerType}_{$objectType}_register"] = '';
+				$defaults = array_merge($defaults, $this->objectTypeDefaults(prefix: "{$registerType}_{$objectType}"));
 			}
 		}
 
 		foreach ($objectTypes as $type) {
-			$defaults["{$type}_source"] = 'openregister';
-			$defaults["{$type}_schema"] = '';
-			$defaults["{$type}_register"] = '';
+			$defaults = array_merge($defaults, $this->objectTypeDefaults(prefix: $type));
 		}
 
 		return $defaults;
 	}//end settingsDefaults()
+
+	/**
+	 * The three default settings of one object type: source, schema and register.
+	 *
+	 * @param string $prefix The setting key prefix of the object type
+	 *
+	 * @return array<string,string> The defaults keyed by setting name
+	 */
+	private function objectTypeDefaults(string $prefix): array {
+		return [
+			"{$prefix}_source" => 'openregister',
+			"{$prefix}_schema" => '',
+			"{$prefix}_register" => '',
+		];
+	}//end objectTypeDefaults()
 
 	/**
 	 * Load the registers with their schemas, without the schema properties.
