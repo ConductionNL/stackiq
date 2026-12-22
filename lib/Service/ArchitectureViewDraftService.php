@@ -287,16 +287,26 @@ class ArchitectureViewDraftService {
 			'properties' => [],
 			'name' => $name,
 			'documentation' => $description,
-			'status' => 'draft',
-			'origin' => self::ORIGIN,
-			'draftedFor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
-			'draftedAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
 			'tags' => [],
 			'nodes' => $nodes,
 			'connections' => $connections,
 			'xml' => ['viewNodes' => $nodes, 'viewRelationships' => $connections],
-		]);
+		] + $this->draftStamp());
 	}//end saveDraftView()
+
+	/**
+	 * What marks a view as a draft made here: its status, origin, author and moment.
+	 *
+	 * @return array<string,string> The draft stamp fields
+	 */
+	private function draftStamp(): array {
+		return [
+			'status' => 'draft',
+			'origin' => self::ORIGIN,
+			'draftedFor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
+			'draftedAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+		];
+	}//end draftStamp()
 
 	/**
 	 * Refuse a malformed draft before anything is written.
@@ -530,22 +540,32 @@ class ArchitectureViewDraftService {
 	private function save(string $schema, array $object): array {
 		$target = $this->target(schema: $schema);
 		try {
-			$entity = $this->objectService()->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']))
-			);
+			$findTarget = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
+			$entity = $this->objectService()->saveObject(object: $object, options: new ObjectSaveOptions(target: $findTarget));
 		} catch (DraftRefusedException $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			if (self::isRefusal(error: $e) === true) {
-				throw new DraftRefusedException(message: "You may not create a {$schema} here: " . $e->getMessage(), code: 0, previous: $e);
-			}
-
-			throw new RuntimeException("The {$schema} could not be saved: " . $e->getMessage(), 0, $e);
+			throw self::saveFailure(schema: $schema, error: $e);
 		}
 
 		return self::rowOf(row: $entity);
 	}//end save()
+
+	/**
+	 * What to throw for a failed save: a refusal when the user may not write, otherwise a runtime error.
+	 *
+	 * @param string    $schema The schema being written
+	 * @param Throwable $error  What the save threw
+	 *
+	 * @return Throwable The exception to throw
+	 */
+	private static function saveFailure(string $schema, Throwable $error): Throwable {
+		if (self::isRefusal(error: $error) === true) {
+			return new DraftRefusedException(message: "You may not create a {$schema} here: " . $error->getMessage(), code: 0, previous: $error);
+		}
+
+		return new RuntimeException("The {$schema} could not be saved: " . $error->getMessage(), 0, $error);
+	}//end saveFailure()
 
 	/**
 	 * Whether a save failed on the caller's rights.
