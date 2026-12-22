@@ -383,6 +383,22 @@ final class SettingsServiceFocusedConfigTest extends TestCase {
 	}//end testVoorzieningenAndArchiMateUpdateFailures()
 
 	/**
+	 * A failing update logs its cause and the config that was refused.
+	 *
+	 * @return void
+	 */
+	public function testAFailingUpdateLogsTheCauseAndTheRefusedConfig(): void {
+		$this->catalogue = $this->createMock(CatalogueLocator::class);
+		$this->catalogue->method('setAmefConfig')->willThrowException(new \Exception('a'));
+		$this->logger->expects($this->once())->method('error')->with(
+			'Failed to update ArchiMate config',
+			['exception' => 'a', 'config' => ['x' => 1]]
+		);
+
+		$this->service()->updateArchiMateConfig(['x' => 1]);
+	}//end testAFailingUpdateLogsTheCauseAndTheRefusedConfig()
+
+	/**
 	 * getArchiMateConfig pairs the AMEF config with the ArchiMate status
 	 * from the ArchiMate service.
 	 *

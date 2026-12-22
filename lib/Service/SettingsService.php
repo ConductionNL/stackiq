@@ -2108,17 +2108,26 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			->from(new Address($senderEmail, $senderName))
 			->to($recipient)
 			->subject('Software Catalogus - Test Email')
-			->html(
-				'
+			->html($this->testEmailBody(transportType: $transportType));
+	}//end buildTestEmail()
+
+	/**
+	 * The HTML body of the test email.
+	 *
+	 * @param string $transportType The transport type shown in the body
+	 *
+	 * @return string The HTML body
+	 */
+	private function testEmailBody(string $transportType): string {
+		return '
                     <h1>Test Email - Software Catalogus</h1>
                     <p>Dit is een test email van de Software Catalogus.</p>
                     <p>Als u deze email ontvangt, werkt het email systeem correct.</p>
                     <p><strong>Transport Type:</strong> ' . htmlspecialchars($transportType) . '</p>
                     <p><strong>Datum:</strong> ' . date('Y-m-d H:i:s') . '</p>
                     <p>Met vriendelijke groet,<br>Het Software Catalogus Team</p>
-                '
-			);
-	}//end buildTestEmail()
+                ';
+	}//end testEmailBody()
 
 	/**
 	 * Test email connection without sending an actual email
@@ -3774,11 +3783,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'config' => $this->catalogue->getAmefConfig(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to update ArchiMate config', ['exception' => $e->getMessage(), 'config' => $config]);
-			return [
-				'success' => false,
-				'message' => 'Failed to update ArchiMate config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'update', what: 'ArchiMate config', error: $e, context: ['config' => $config]);
 		}//end try
 	}//end updateArchiMateConfig()
 
@@ -3869,13 +3874,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to get AMEF config', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to get AMEF config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'get', what: 'AMEF config', error: $e);
 		}
 	}//end getAmefConfigFocused()
+
+	/**
+	 * Log a failed configuration read or write and build its failure outcome.
+	 *
+	 * @param string               $verb    What was attempted: "get" or "update"
+	 * @param string               $what    What it was attempted on, e.g. "AMEF config"
+	 * @param \Exception           $error   The failure
+	 * @param array<string,mixed>  $context Extra log context
+	 *
+	 * @return array{success: false, message: string} The failure outcome
+	 */
+	private function failedConfigOutcome(string $verb, string $what, \Exception $error, array $context=[]): array {
+		$this->logger->error('Failed to '.$verb.' '.$what, (['exception' => $error->getMessage()] + $context));
+		return [
+			'success' => false,
+			'message' => 'Failed to '.$verb.' '.$what.': '.$error->getMessage(),
+		];
+	}//end failedConfigOutcome()
 
 	/**
 	 * Update AMEF configuration
@@ -4030,11 +4049,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to get Voorzieningen config', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to get Voorzieningen config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'get', what: 'Voorzieningen config', error: $e);
 		}
 	}//end getVoorzieningenConfigFocused()
 
@@ -4066,11 +4081,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'config' => $this->catalogue->getVoorzieningenConfig(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to update Voorzieningen config', ['exception' => $e->getMessage(), 'config' => $config]);
-			return [
-				'success' => false,
-				'message' => 'Failed to update Voorzieningen config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'update', what: 'Voorzieningen config', error: $e, context: ['config' => $config]);
 		}//end try
 	}//end updateVoorzieningenConfig()
 

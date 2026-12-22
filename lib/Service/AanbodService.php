@@ -586,7 +586,18 @@ class AanbodService implements AanbodServiceInterface {
 		$objectService->setSchema(schema: $existingAanbod->getSchema());
 
 		$this->deleteAsSystem(objectService: $objectService, uuid: $aanbodId);
+		$this->logDeniedAanbod(aanbodId: $aanbodId, roles: $roles);
+	}//end removeAanbod()
 
+	/**
+	 * Log that an aanbod object was denied and removed.
+	 *
+	 * @param string $aanbodId The removed aanbod id
+	 * @param array  $roles    The caller's organisation and role flags
+	 *
+	 * @return void
+	 */
+	private function logDeniedAanbod(string $aanbodId, array $roles): void {
 		$this->logger->info(
 			'Successfully denied aanbod object',
 			[
@@ -596,7 +607,7 @@ class AanbodService implements AanbodServiceInterface {
 				'is_aanbieder' => $roles['isProvider'],
 			]
 		);
-	}//end removeAanbod()
+	}//end logDeniedAanbod()
 
 	/**
 	 * Resolve an afnemer / aanbieder party id from its polymorphic shape.
