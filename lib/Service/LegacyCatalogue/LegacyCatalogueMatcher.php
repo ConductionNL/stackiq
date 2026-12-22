@@ -170,6 +170,18 @@ final class LegacyCatalogueMatcher {
 			return;
 		}
 
+		$this->indexName(name: $name, organisationId: $organisationId);
+	}//end indexOrganisation()
+
+	/**
+	 * Index an organisation name, or mark it ambiguous when another organisation already has it.
+	 *
+	 * @param string $name           The normalised organisation name.
+	 * @param string $organisationId The organisation id.
+	 *
+	 * @return void
+	 */
+	private function indexName(string $name, string $organisationId): void {
 		if (array_key_exists($name, $this->suppliersByName) === true && $this->suppliersByName[$name] !== $organisationId) {
 			// Two organisations with this name: a name alone cannot say which one is meant.
 			$this->suppliersByName[$name] = null;
@@ -177,7 +189,7 @@ final class LegacyCatalogueMatcher {
 		}
 
 		$this->suppliersByName[$name] = $organisationId;
-	}//end indexOrganisation()
+	}//end indexName()
 
 	/**
 	 * The id of the organisation a supplier matches: on KvK number first, then on exact name.
