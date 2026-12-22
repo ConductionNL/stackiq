@@ -403,21 +403,28 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$user = $this->userSession->getUser();
-			$isAdmin = $this->groupManager->isAdmin($user->getUID());
-
-			// Delegate all business logic to service.
-			$data = $this->settingsService->getAllSettings();
-			$data['openRegisters'] = in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps());
-			$data['isAdmin'] = $isAdmin;
-
-			return new JSONResponse($data);
+			return new JSONResponse($this->settingsPayload());
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to retrieve settings', ['exception' => $e->getMessage()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}
-
 	}//end index()
+
+	/**
+	 * All settings plus whether OpenRegister is installed and whether the caller is an administrator.
+	 *
+	 * @return array The settings payload
+	 */
+	private function settingsPayload(): array {
+		$isAdmin = $this->groupManager->isAdmin($this->userSession->getUser()->getUID());
+
+		// Delegate all business logic to service.
+		$data = $this->settingsService->getAllSettings();
+		$data['openRegisters'] = in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps());
+		$data['isAdmin'] = $isAdmin;
+
+		return $data;
+	}//end settingsPayload()
 
 	/**
 	 * Write the app-configuration settings block read back by index().
