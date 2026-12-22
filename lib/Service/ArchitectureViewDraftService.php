@@ -238,19 +238,31 @@ class ArchitectureViewDraftService {
 		foreach ($elements as $element) {
 			$key = (string)$element['key'];
 			$nodeIds[$key] = self::newIdentifier();
-			$nodes[] = [
-				'viewNodeId' => $nodeIds[$key],
-				'parent' => null,
-				'elementRef' => $refs[$key]['identifier'],
-				'width' => self::NODE_SIZE['width'],
-				'height' => self::NODE_SIZE['height'],
-				'name' => $refs[$key]['name'],
-				'type' => $refs[$key]['type'],
-			];
+			$nodes[] = self::draftNode(viewNodeId: $nodeIds[$key], ref: $refs[$key]);
 		}
 
 		return [$nodeIds, $nodes];
 	}//end draftNodes()
+
+	/**
+	 * One diagram node placed for an element reference.
+	 *
+	 * @param string               $viewNodeId The node identifier.
+	 * @param array<string, mixed> $ref        The element reference (identifier, name, type).
+	 *
+	 * @return array<string, mixed> The node.
+	 */
+	private static function draftNode(string $viewNodeId, array $ref): array {
+		return [
+			'viewNodeId' => $viewNodeId,
+			'parent' => null,
+			'elementRef' => $ref['identifier'],
+			'width' => self::NODE_SIZE['width'],
+			'height' => self::NODE_SIZE['height'],
+			'name' => $ref['name'],
+			'type' => $ref['type'],
+		];
+	}//end draftNode()
 
 	/**
 	 * Saves the draft view itself, with the assistant mark.
