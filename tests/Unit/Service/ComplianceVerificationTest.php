@@ -88,6 +88,10 @@ final class ComplianceVerificationTest extends TestCase {
 			actual: ComplianceVerification::refusal(groups: ['admin'], organisation: 'org-g', supplier: null, record: self::EVIDENCED)[0]
 		);
 		$this->assertSame(
+			expected: 409,
+			actual: ComplianceVerification::refusal(groups: ['admin'], organisation: 'org-g', supplier: '', record: self::EVIDENCED)[0]
+		);
+		$this->assertSame(
 			expected: [422, 'A claim without evidence cannot be verified'],
 			actual: ComplianceVerification::refusal(
 				groups: ['admin'],

@@ -440,11 +440,7 @@ class SbomImportService implements SbomImportServiceInterface {
 	 */
 	private function componentToObjectData(array $component, string $moduleVersieUuid, array $vexCveIdsByRef): array {
 		$bomRef = $component['bomRef'] ?? '';
-
-		$vexCveIds = [];
-		if ($bomRef !== '') {
-			$vexCveIds = $vexCveIdsByRef[$bomRef] ?? [];
-		}
+		$vexCveIds = $this->vexIdsFor(bomRef: $bomRef, vexCveIdsByRef: $vexCveIdsByRef);
 
 		return [
 			'moduleVersion' => $moduleVersieUuid,
@@ -458,6 +454,22 @@ class SbomImportService implements SbomImportServiceInterface {
 			'vexCveIds' => $vexCveIds,
 		];
 	}//end componentToObjectData()
+
+	/**
+	 * VEX CVE ids for one component, empty when it has no bom-ref.
+	 *
+	 * @param string               $bomRef         Component bom-ref.
+	 * @param array<string, mixed> $vexCveIdsByRef VEX ids keyed by bom-ref.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private function vexIdsFor(string $bomRef, array $vexCveIdsByRef): array {
+		if ($bomRef === '') {
+			return [];
+		}
+
+		return $vexCveIdsByRef[$bomRef] ?? [];
+	}//end vexIdsFor()
 
 	/**
 	 * Group VEX cveId/bom-ref pairs by bom-ref, so each component's raw
@@ -557,23 +569,37 @@ class SbomImportService implements SbomImportServiceInterface {
 			throw new RuntimeException('ObjectService not available');
 		}
 
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$registerId = $voorzieningenConfig['register'] ?? null;
-
-		$versionSchemaId = $this->settingsService->getSchemaIdForObjectType('moduleVersion');
-		$componentSchemaId = $this->settingsService->getSchemaIdForObjectType('sbomComponent');
-
-		if ($registerId === null || $versionSchemaId === null || $componentSchemaId === null) {
-			throw new RuntimeException('sbom-import: voorzieningen register or moduleVersie/sbomComponent schema not configured');
-		}
+		$ids = $this->requiredIds();
 
 		return [
 			'objectService' => $objectService,
-			'registerId' => (int)$registerId,
-			'moduleVersieSchemaId' => (int)$versionSchemaId,
-			'sbomComponentSchemaId' => (int)$componentSchemaId,
+			'registerId' => (int)$ids[0],
+			'moduleVersieSchemaId' => (int)$ids[1],
+			'sbomComponentSchemaId' => (int)$ids[2],
 		];
 	}//end resolveCoordinates()
+
+	/**
+	 * Register, moduleVersion schema and sbomComponent schema ids.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @throws RuntimeException When any of the three is not configured.
+	 */
+	private function requiredIds(): array {
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+		$ids = [
+			$voorzieningenConfig['register'] ?? null,
+			$this->settingsService->getSchemaIdForObjectType('moduleVersion'),
+			$this->settingsService->getSchemaIdForObjectType('sbomComponent'),
+		];
+
+		if (in_array(null, $ids, true) === true) {
+			throw new RuntimeException('sbom-import: voorzieningen register or moduleVersie/sbomComponent schema not configured');
+		}
+
+		return $ids;
+	}//end requiredIds()
 
 	/**
 	 * Get the OpenRegister ObjectService from the DI container.

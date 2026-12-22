@@ -180,15 +180,27 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			return 0;
 		}
 
-		try {
-			$this->stampEntry(ref: $ref, now: $now);
-		} catch (Throwable $e) {
-			$this->logger->warning('[AttestationAnswerService] could not set lastConfirmedAt on ' . $entrySchema . ' ' . $entryId . ': ' . $e->getMessage());
-		}
-
+		$this->stampEntryQuietly(ref: $ref, now: $now);
 		$this->recountAll(rounds: $rounds);
 		return $marked;
 	}//end markCorrected()
+
+	/**
+	 * Stamp the entry's lastConfirmedAt, logging instead of failing.
+	 *
+	 * @param array<string, string> $ref Entry reference (entrySchema, entryId, assigneeUserId).
+	 * @param string                $now Timestamp.
+	 *
+	 * @return void
+	 */
+	private function stampEntryQuietly(array $ref, string $now): void {
+		try {
+			$this->stampEntry(ref: $ref, now: $now);
+		} catch (Throwable $e) {
+			$entry = $ref['entrySchema'] . ' ' . $ref['entryId'];
+			$this->logger->warning('[AttestationAnswerService] could not set lastConfirmedAt on ' . $entry . ': ' . $e->getMessage());
+		}
+	}//end stampEntryQuietly()
 
 	/**
 	 * Every pending request past its deadline reads overdue. Idempotent: only pending moves.

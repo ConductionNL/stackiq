@@ -712,21 +712,14 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array Extended query with additional filters
 	 */
 	private function addQueryFilters(array $baseQuery, array $options): array {
-		// Add limit if specified.
-		$limit = $options['_limit'] ?? $options['limit'] ?? null;
-		if ($limit !== null && is_numeric($limit) === true) {
-			$baseQuery['_limit'] = (int)$limit;
-		}
-
-		// Add offset if specified.
-		$offset = $options['_offset'] ?? $options['offset'] ?? null;
-		if ($offset !== null && is_numeric($offset) === true) {
-			$baseQuery['_offset'] = (int)$offset;
-		}
-
-		// Add page if specified.
-		if (isset($options['_page']) === true && is_numeric($options['_page']) === true) {
-			$baseQuery['_page'] = (int)$options['_page'];
+		// Add limit, offset and page when numeric.
+		$paging = [
+			'_limit'  => ($options['_limit'] ?? $options['limit'] ?? null),
+			'_offset' => ($options['_offset'] ?? $options['offset'] ?? null),
+			'_page'   => ($options['_page'] ?? null),
+		];
+		foreach (array_filter($paging, 'is_numeric') as $key => $value) {
+			$baseQuery[$key] = (int)$value;
 		}
 
 		// Add source parameter if specified.
