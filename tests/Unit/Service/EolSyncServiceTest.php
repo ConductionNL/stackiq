@@ -143,12 +143,18 @@ class EolSyncServiceTest extends TestCase {
 
 		$objectService->expects($this->never())->method('saveObject');
 
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with(
+			$this->stringContains('not resolvable'),
+			['register' => 'integriq', 'productSchema' => 'eol_product', 'cycleSchema' => 'eol_cycle', 'error' => 'register not found']
+		);
+
 		$service = new EolSyncService(
 			settingsService: $settingsService,
 			eolSyncSettings: $eolSettings,
 			matcher: new EolMatcherService(),
 			timeFactory: $this->timeFactory(),
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $logger
 		);
 
 		$status = $service->run();

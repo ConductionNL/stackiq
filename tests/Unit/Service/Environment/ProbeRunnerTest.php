@@ -45,6 +45,7 @@ class ProbeRunnerTest extends TestCase {
 		$answers = [
 			'https://ok.example.nl/status.php'   => [200, '{"installed":true,"maintenance":false}'],
 			'https://down.example.nl/status.php' => [500, ''],
+			'http://down.example.nl/status.php'  => [500, ''],
 		];
 		$client = $this->createMock(IClient::class);
 		$client->method('getAsync')->willReturnCallback(function (string $url, array $options) use ($answers): IPromise {
@@ -118,6 +119,16 @@ class ProbeRunnerTest extends TestCase {
 		$this->assertFalse($options['http_errors']);
 		$this->assertSame('Stackiq-Probe/1.2.3', $options['headers']['User-Agent']);
 	}//end testARefusedUrlIsNeverCalledAndCallsCarryTheLimits()
+
+	public function testPlainHttpIsOnlyCalledWhenTheProbeAllowsIt(): void {
+		$closed  = $this->env(uuid: self::OK_ENV, url: 'http://ok.example.nl/status.php');
+		$allowed = $this->env(uuid: self::DOWN_ENV, url: 'http://down.example.nl/status.php');
+		$allowed['probe']['allowHttp'] = true;
+
+		$this->runner()->run(environments: [$closed, $allowed], now: new DateTimeImmutable('2026-12-18T14:10:00+00:00'));
+
+		$this->assertSame(['http://down.example.nl/status.php'], array_column($this->called, 'url'));
+	}//end testPlainHttpIsOnlyCalledWhenTheProbeAllowsIt()
 
 	public function testATimeoutFailsWithItsReason(): void {
 		$client = $this->createMock(IClient::class);
