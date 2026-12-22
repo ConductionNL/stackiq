@@ -170,33 +170,10 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function generateUsernameFromContactData(array $contactData): string {
-
-		$voornaam = $contactData['voornaam'] ?? '';
-		$tussenvoegsel = $contactData['tussenvoegsel'] ?? '';
-		$lastName = $contactData['achternaam'] ?? '';
-		$email = $contactData['email'] ?? $contactData['e-mailadres'] ?? '';
-
-		// Strategy 1: full email address (PRIORITY).
-		// Sanitize the email first to strip subaddressing (+tag) and invalid chars.
-		if (empty($email) === false && strpos($email, '@') !== false) {
-			$username = $this->sanitizeEmailForUsername(email: $email);
-			if ($this->isValidUsername(username: $username) === true) {
-				return $username;
-			}
-		}
-
-		// Strategies 2 and 3: name-based candidates.
-		[$cleanVoornaam, $cleanLastName] = $this->cleanNameParts(voornaam: $voornaam, lastName: $lastName);
-		if ($cleanVoornaam !== '' && $cleanLastName !== '') {
-			// Strategy 2: firstname.lastname.
-			$candidate = $cleanVoornaam . '.' . $cleanLastName;
-			if ($this->isValidUsername(username: $candidate) === true) {
-				return $candidate;
-			}
-
-			// Strategy 3: firstnamelastname.
-			$candidate = $cleanVoornaam . $cleanLastName;
-			if ($this->isValidUsername(username: $candidate) === true) {
+		// Strategy 1: full email address (PRIORITY). Strategies 2 and 3: name-based candidates.
+		$candidates = [$this->emailUsernameCandidate(email: ($contactData['email'] ?? $contactData['e-mailadres'] ?? ''))];
+		foreach ([...$candidates, ...$this->nameUsernameCandidates(contactData: $contactData)] as $candidate) {
+			if ($candidate !== null && $this->isValidUsername(username: $candidate) === true) {
 				return $candidate;
 			}
 		}
@@ -204,6 +181,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		// Strategy 4: timestamp fallback ('user' plus digits is always a valid username).
 		return 'user' . time();
 	}//end generateUsernameFromContactData()
+
+	/**
+	 * Builds the username candidate from an email address, without subaddressing and invalid characters.
+	 *
+	 * @param string $email The email address, possibly empty
+	 *
+	 * @return string|null The candidate, or null when the email has no @
+	 */
+	private function emailUsernameCandidate(string $email): ?string {
+		if (empty($email) === false && strpos($email, '@') !== false) {
+			return $this->sanitizeEmailForUsername(email: $email);
+		}
+
+		return null;
+	}//end emailUsernameCandidate()
+
+	/**
+	 * Builds the name-based username candidates: firstname.lastname, then firstnamelastname.
+	 *
+	 * @param array<string, mixed> $contactData The contact person data
+	 *
+	 * @return array<int, string> The candidates, empty when a name part is empty
+	 */
+	private function nameUsernameCandidates(array $contactData): array {
+		[$first, $last] = $this->cleanNameParts(voornaam: ($contactData['voornaam'] ?? ''), lastName: ($contactData['achternaam'] ?? ''));
+		if ($first === '' || $last === '') {
+			return [];
+		}
+
+		return [$first . '.' . $last, $first . $last];
+	}//end nameUsernameCandidates()
 
 	/**
 	 * Validates if a username meets Nextcloud requirements.
@@ -286,19 +294,29 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			return "The email address \"{$email}\" is not a valid email address (missing @).";
 		}
 
-		// Sanitize the email by stripping subaddressing and removing invalid chars.
-		$sanitized = $this->sanitizeEmailForUsername(email: $email);
+		return $this->usernameLengthProblem(email: $email);
+	}//end validateEmailForUsername()
 
-		if (strlen($sanitized) < 3) {
+	/**
+	 * Describes why the sanitized email is too short or too long for a username.
+	 *
+	 * @param string $email The email address
+	 *
+	 * @return string|null The problem, or null when the length is fine
+	 */
+	private function usernameLengthProblem(string $email): ?string {
+		// Sanitize the email by stripping subaddressing and removing invalid chars.
+		$length = strlen($this->sanitizeEmailForUsername(email: $email));
+		if ($length < 3) {
 			return "The email address \"{$email}\" is too short to be used as a username (minimum 3 characters).";
 		}
 
-		if (strlen($sanitized) > 64) {
+		if ($length > 64) {
 			return "The email address \"{$email}\" is too long to be used as a username (maximum 64 characters).";
 		}
 
 		return null;
-	}//end validateEmailForUsername()
+	}//end usernameLengthProblem()
 
 	/**
 	 * Ensures username is unique by adding counter if needed.
@@ -338,320 +356,326 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	#[Override]
 	public function createUserAccount(object $contactPersonObject, bool $isFirstContact = false): ?\OCP\IUser {
-		$startTime = microtime(true);
-
 		try {
-			/* @var array<string, mixed> $objectData */
-			$objectData = $contactPersonObject->getObject();
-			$contactId = $contactPersonObject->getId();
-			$email = $this->contactPersonEmail(contactData: $objectData);
-			$organizationUuid = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-
-			$this->_logger->debug(
-				'User account creation started',
-				[
-					'app' => 'stackiq',
-					'contactId' => $contactId,
-					'email' => $email,
-					'organizationUuid' => $organizationUuid,
-					'isFirstContact' => $isFirstContact,
-				]
-			);
-
-			if (empty($email) === true) {
-				$this->_logger->error(
-					'❌ USER CREATION FAILED - NO EMAIL',
-					[
-						'app' => 'stackiq',
-						'contactpersoonId' => $contactId,
-					]
-				);
-				return null;
-			}
-
-			// Generate username first to check both email and username existence.
-			$username = $objectData['username'] ?? '';
-			if (empty($username) === true) {
-				$this->_logger->info(
-					'[USER] Step 1: Generating username',
-					[
-						'contactId' => $contactId,
-						'email' => $email,
-					]
-				);
-				$username = $this->generateUsernameFromContactData(contactData: $objectData);
-				$this->_logger->critical(
-					'📝 USERNAME GENERATED',
-					[
-						'app' => 'stackiq',
-						'contactId' => $contactId,
-						'generatedUsername' => $username,
-						'email' => $email,
-					]
-				);
-			}
-
-			// Check if user already exists by email.
-			$this->_logger->info(
-				'[USER] Step 2: Checking existing user by email',
-				[
-					'email' => $email,
-				]
-			);
-			if ($this->_userManager->userExists($email) === true) {
-				$this->_logger->critical(
-					'♻️ USER EXISTS BY EMAIL',
-					[
-						'app' => 'stackiq',
-						'email' => $email,
-						'contactpersoonId' => $contactId,
-					]
-				);
-
-				$existingUser = $this->_userManager->get($email);
-				if (empty($existingUser) === false) {
-					// Store organization UUID for existing user.
-					if (empty($organizationUuid) === false) {
-						$this->storeUserOrganizationUuid(user: $existingUser, organizationUuid: $organizationUuid);
-					}
-
-					// Store contact name fields for existing user (update if contact data changed).
-					$this->storeContactNameFields(user: $existingUser, contactData: $objectData);
-
-					// Update groups for existing user.
-					$this->assignUserGroups(user: $existingUser, objectData: $objectData, isFirstContact: $isFirstContact);
-
-					$this->_logger->critical(
-						'✅ EXISTING USER UPDATED',
-						[
-							'app' => 'stackiq',
-							'username' => $existingUser->getUID(),
-							'email' => $email,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-
-					return $existingUser;
-				}//end if
-			}//end if
-
-			// Check if user already exists by username.
-			$this->_logger->info(
-				'[USER] Step 3: Checking existing user by username',
-				[
-					'username' => $username,
-				]
-			);
-			$existingUserByUsername = $this->_userManager->get($username);
-			if (empty($existingUserByUsername) === false) {
-				$this->_logger->critical(
-					'♻️ USER EXISTS BY USERNAME',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'contactpersoonId' => $contactId,
-					]
-				);
-
-				// Store organization UUID for existing user.
-				if (empty($organizationUuid) === false) {
-					$this->storeUserOrganizationUuid(user: $existingUserByUsername, organizationUuid: $organizationUuid);
-				}
-
-				// Store contact name fields for existing user (update if contact data changed).
-				$this->storeContactNameFields(user: $existingUserByUsername, contactData: $objectData);
-
-				// Update groups for existing user.
-				$this->assignUserGroups(
-					user: $existingUserByUsername,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
-
-				$this->_logger->critical(
-					'✅ EXISTING USER UPDATED BY USERNAME',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $existingUserByUsername->getEMailAddress(),
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-
-				return $existingUserByUsername;
-			}//end if
-
-			// Create new user account.
-			$this->_logger->critical(
-				'🚀 CREATING NEW USER ACCOUNT',
-				[
-					'app' => 'stackiq',
-					'username' => $username,
-					'email' => $email,
-					'contactId' => $contactId,
-				]
-			);
-
-			// Build a password that satisfies NC default policy (≥10 chars, upper+lower+digit+special).
-			$randomPw = $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_UPPER)
-				. $this->_secureRandom->generate(length: 4, characters: ISecureRandom::CHAR_LOWER)
-				. $this->_secureRandom->generate(length: 2, characters: ISecureRandom::CHAR_DIGITS)
-				. $this->_secureRandom->generate(length: 2, characters: '!@#$%^&*()-_=+[]');
-			$user = $this->_userManager->createUser(uid: $username, password: $randomPw);
-
-			if (empty($user) === false) {
-				$this->_logger->critical(
-					'🎊 NEW USER ACCOUNT CREATED',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $email,
-						'contactId' => $contactId,
-						'userId' => $user->getUID(),
-					]
-				);
-
-				// Note: filesystem pre-warming via exec() has been removed.
-				// The exec() spawned a raw PHP process that used \OC::$server (fatal on NC 34)
-				// and created a fork-bomb risk when user creation is triggered from an
-				// unauthenticated path. NC performs setupFS/copySkeleton automatically on
-				// first login without any pre-warming.
-				// Set user details.
-				$this->_logger->info(
-					'[USER] Step 4: Setting user details',
-					[
-						'username' => $username,
-					]
-				);
-				$user->setEMailAddress($email);
-				$displayName = $this->getDisplayNameFromContactData(contactData: $objectData);
-				$user->setDisplayName($displayName);
-
-				// Store contact name fields in Nextcloud user config for /me endpoint.
-				$this->storeContactNameFields(user: $user, contactData: $objectData);
-
-				$this->_logger->critical(
-					'📋 USER DETAILS SET',
-					[
-						'app' => 'stackiq',
-						'username' => $username,
-						'email' => $email,
-						'displayName' => $displayName,
-						'firstName' => $objectData['voornaam'] ?? '',
-						'middleName' => $objectData['tussenvoegsel'] ?? '',
-						'lastName' => $objectData['achternaam'] ?? '',
-						'role' => $objectData['role'] ?? '',
-					]
-				);
-
-				// Store organization UUID in user config for OpenConnector access.
-				if (empty($organizationUuid) === false) {
-					$this->_logger->info(
-						'[USER] Step 5: Storing organization UUID',
-						[
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-					$this->storeUserOrganizationUuid(user: $user, organizationUuid: $organizationUuid);
-				}
-
-				// Set user groups based on roles and organization.
-				$this->_logger->info(
-					'[USER] Step 6: Assigning user groups',
-					[
-						'username' => $username,
-						'isFirstContact' => $isFirstContact,
-					]
-				);
-				$assignedRole = $this->assignUserGroups(
-					user: $user,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
-
-				// Read the existing roles BEFORE writing username: assigning a key
-				// narrows the inferred array shape, after which phpstan reports
-				// every other offset as non-existent.
-				$currentRoles = $objectData['roles'] ?? [];
-
-				// Update the contact person with username and auto-assigned role.
-				$objectData['username'] = $username;
-				if (empty($assignedRole) === false
-					&& (empty($currentRoles) === true || is_array($currentRoles) === false)
-				) {
-					$objectData['roles'] = [$assignedRole];
-					$this->_logger->info(
-						'Auto-populated rollen field on contactpersoon',
-						[
-							'username' => $username,
-							'assignedRole' => $assignedRole,
-						]
-					);
-				}
-
-				$contactPersonObject->setObject($objectData);
-
-				$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
-
-				// Send user creation email.
-				$this->_logger->info(
-					'[USER] Step 7: Sending user creation email',
-					[
-						'username' => $username,
-						'email' => $email,
-					]
-				);
-				$this->sendUserCreationEmail(user: $user, objectData: $objectData);
-
-				$creationTime = round(microtime(true) - $startTime, 3);
-				$this->_logger->critical(
-					'🎉 USER ACCOUNT CREATION COMPLETED',
-					[
-						'app' => 'stackiq',
-						'contactpersoonId' => $contactId,
-						'username' => $username,
-						'email' => $email,
-						'displayName' => $displayName,
-						'organizationUuid' => $organizationUuid,
-						'creationTime' => (string) $creationTime . 's',
-					]
-				);
-
-				return $user;
-			}//end if
-
-			$this->_logger->error(
-				'❌ USER CREATION RETURNED NULL',
-				[
-					'app' => 'stackiq',
-					'username' => $username,
-					'email' => $email,
-					'contactpersoonId' => $contactId,
-					'note' => 'No exception thrown but createUser returned null',
-				]
-			);
-
-			return null;
+			return $this->createFromContact(contactPersonObject: $contactPersonObject, isFirstContact: $isFirstContact);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'💥 USER CREATION EXCEPTION',
-				[
-					'app' => 'stackiq',
-					'contactpersoonId' => $contactPersonObject->getId(),
-					'email' => $objectData['email'] ?? $objectData['e-mailadres'] ?? 'unknown',
-					'username' => $username ?? 'unknown',
-					'exception' => $e->getMessage(),
-					'exception_class' => get_class($e),
-					'exception_code' => $e->getCode(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$data = $contactPersonObject->getObject();
+			$failed = ['id' => $contactPersonObject->getId(), 'username' => ($data['username'] ?? 'unknown')];
+			$failed['email'] = ($data['email'] ?? $data['e-mailadres'] ?? 'unknown');
+			$this->logCreationException(exception: $e, failed: $failed);
 			return null;
 		}//end try
 	}//end createUserAccount()
+
+	/**
+	 * Creates or refreshes the user of a contact person.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param bool   $isFirstContact      Whether this is the first contact
+	 *
+	 * @return \OCP\IUser|null The user or null when it could not be created
+	 */
+	private function createFromContact(object $contactPersonObject, bool $isFirstContact): ?\OCP\IUser {
+		$startTime = microtime(true);
+		$context = $this->startContext(contactPersonObject: $contactPersonObject, isFirstContact: $isFirstContact);
+		if (empty($context['email']) === true) {
+			$this->_logger->error('❌ USER CREATION FAILED - NO EMAIL', ['app' => 'stackiq', 'contactpersoonId' => $context['contactId']]);
+			return null;
+		}
+
+		$username = $context['objectData']['username'] ?? '';
+		if (empty($username) === true) {
+			$username = $this->generateLoggedUsername(objectData: $context['objectData'], context: $context);
+		}
+
+		$context += ['username' => $username, 'startTime' => $startTime];
+		return ($this->findExistingUser(context: $context) ?? $this->createNewUser(contactPersonObject: $contactPersonObject, context: $context));
+	}//end createFromContact()
+
+	/**
+	 * Builds the creation context of a contact person and logs the start.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param bool   $isFirstContact      Whether this is the first contact
+	 *
+	 * @return array<string, mixed> The creation context
+	 */
+	private function startContext(object $contactPersonObject, bool $isFirstContact): array {
+		$objectData = $contactPersonObject->getObject();
+		$context = ['app' => 'stackiq', 'contactId' => $contactPersonObject->getId(), 'isFirstContact' => $isFirstContact];
+		$context['email'] = $this->contactPersonEmail(contactData: $objectData);
+		$context['organizationUuid'] = ($objectData['organisation'] ?? $objectData['organization'] ?? '');
+		$this->_logger->debug('User account creation started', $context);
+
+		return $context + ['objectData' => $objectData];
+	}//end startContext()
+
+	/**
+	 * Generates a username from the contact data and logs it.
+	 *
+	 * @param array<string, mixed> $objectData The contact person data
+	 * @param array<string, mixed> $context    The log context of the creation
+	 *
+	 * @return string The generated username
+	 */
+	private function generateLoggedUsername(array $objectData, array $context): string {
+		$this->_logger->info('[USER] Step 1: Generating username', ['contactId' => $context['contactId'], 'email' => $context['email']]);
+		$username = $this->generateUsernameFromContactData(contactData: $objectData);
+		$this->_logger->critical('📝 USERNAME GENERATED', $context + ['generatedUsername' => $username]);
+
+		return $username;
+	}//end generateLoggedUsername()
+
+	/**
+	 * Logs an exception thrown while creating a user account.
+	 *
+	 * @param \Exception           $exception The exception
+	 * @param array<string, mixed> $failed    The contact id, email and username
+	 *
+	 * @return void
+	 */
+	private function logCreationException(\Exception $exception, array $failed): void {
+		$this->_logger->error(
+			'💥 USER CREATION EXCEPTION',
+			['app' => 'stackiq', 'contactpersoonId' => $failed['id'], 'email' => $failed['email'], 'username' => $failed['username']]
+			+ ['exception' => $exception->getMessage(), 'exception_class' => get_class($exception), 'exception_code' => $exception->getCode()]
+			+ ['file' => $exception->getFile(), 'line' => $exception->getLine(), 'trace' => $exception->getTraceAsString()]
+		);
+	}//end logCreationException()
+
+	/**
+	 * Finds the user a contact person already has, by email and then by username, and refreshes it.
+	 *
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return \OCP\IUser|null The refreshed user, or null when none exists
+	 */
+	private function findExistingUser(array $context): ?\OCP\IUser {
+		$email = $context['email'];
+		$this->_logger->info('[USER] Step 2: Checking existing user by email', ['email' => $email]);
+		$user = null;
+		if ($this->_userManager->userExists($email) === true) {
+			$user = $this->_userManager->get($email);
+		}
+
+		if (empty($user) === false) {
+			$this->_logger->critical('♻️ USER EXISTS BY EMAIL', ['app' => 'stackiq', 'email' => $email, 'contactpersoonId' => $context['contactId']]);
+			return $this->refreshExistingUser(user: $user, context: $context + ['done' => '✅ EXISTING USER UPDATED']);
+		}
+
+		return $this->findExistingUserByUsername(context: $context);
+	}//end findExistingUser()
+
+	/**
+	 * Finds the user a contact person already has by username and refreshes it.
+	 *
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return \OCP\IUser|null The refreshed user, or null when none exists
+	 */
+	private function findExistingUserByUsername(array $context): ?\OCP\IUser {
+		$this->_logger->info('[USER] Step 3: Checking existing user by username', ['username' => $context['username']]);
+		$user = $this->_userManager->get($context['username']);
+		if (empty($user) === true) {
+			return null;
+		}
+
+		$this->_logger->critical(
+			'♻️ USER EXISTS BY USERNAME',
+			['app' => 'stackiq', 'username' => $context['username'], 'contactpersoonId' => $context['contactId']]
+		);
+		return $this->refreshExistingUser(user: $user, context: $context + ['done' => '✅ EXISTING USER UPDATED BY USERNAME']);
+	}//end findExistingUserByUsername()
+
+	/**
+	 * Stores the organisation, names and groups on an existing user and logs the result.
+	 *
+	 * @param \OCP\IUser           $user    The existing user
+	 * @param array<string, mixed> $context The creation context, with the final log message under done
+	 *
+	 * @return \OCP\IUser The refreshed user
+	 */
+	private function refreshExistingUser(\OCP\IUser $user, array $context): \OCP\IUser {
+		if (empty($context['organizationUuid']) === false) {
+			$this->storeUserOrganizationUuid(user: $user, organizationUuid: $context['organizationUuid']);
+		}
+
+		$this->storeContactNameFields(user: $user, contactData: $context['objectData']);
+		$this->assignUserGroups(user: $user, objectData: $context['objectData'], isFirstContact: $context['isFirstContact']);
+		$this->_logger->critical(
+			$context['done'],
+			['app' => 'stackiq', 'username' => $user->getUID(), 'email' => $context['email'], 'organizationUuid' => $context['organizationUuid']]
+		);
+
+		return $user;
+	}//end refreshExistingUser()
+
+	/**
+	 * Creates a new Nextcloud user for a contact person and sends the welcome email.
+	 *
+	 * @param object               $contactPersonObject The contact person object
+	 * @param array<string, mixed> $context             The creation context
+	 *
+	 * @return \OCP\IUser|null The created user or null when creation returned nothing
+	 */
+	private function createNewUser(object $contactPersonObject, array $context): ?\OCP\IUser {
+		$username = $context['username'];
+		$user = $this->provisionUser(context: $context);
+		if ($user === null) {
+			return null;
+		}
+
+		// Note: filesystem pre-warming via exec() has been removed: it used \OC::$server (fatal on NC 34)
+		// and risked a fork bomb from an unauthenticated path. NC sets up the filesystem on first login.
+		$context['displayName'] = $this->configureNewUser(user: $user, context: $context);
+		$objectData = $this->withUsernameAndRole(user: $user, context: $context);
+		$contactPersonObject->setObject($objectData);
+		$this->grantPortalAccount(user: $user, organizationUuid: $context['organizationUuid']);
+		$this->_logger->info('[USER] Step 7: Sending user creation email', ['username' => $username, 'email' => $context['email']]);
+		$this->sendUserCreationEmail(user: $user, objectData: $objectData);
+		$this->_logger->critical('🎉 USER ACCOUNT CREATION COMPLETED', $this->completionContext(context: $context));
+
+		return $user;
+	}//end createNewUser()
+
+	/**
+	 * Creates the Nextcloud user with a random policy password and logs the outcome.
+	 *
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return \OCP\IUser|null The created user or null when createUser returned nothing
+	 */
+	private function provisionUser(array $context): ?\OCP\IUser {
+		$log = ['app' => 'stackiq', 'username' => $context['username'], 'email' => $context['email']];
+		$this->_logger->critical('🚀 CREATING NEW USER ACCOUNT', $log + ['contactId' => $context['contactId']]);
+		$user = $this->_userManager->createUser(uid: $context['username'], password: $this->generatePolicyPassword());
+		if (empty($user) === true) {
+			$this->_logger->error(
+				'❌ USER CREATION RETURNED NULL',
+				$log + ['contactpersoonId' => $context['contactId'], 'note' => 'No exception thrown but createUser returned null']
+			);
+			return null;
+		}
+
+		$this->_logger->critical('🎊 NEW USER ACCOUNT CREATED', $log + ['contactId' => $context['contactId'], 'userId' => $user->getUID()]);
+
+		return $user;
+	}//end provisionUser()
+
+	/**
+	 * Builds the log context of a completed user creation.
+	 *
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return array<string, mixed> The log context
+	 */
+	private function completionContext(array $context): array {
+		return [
+			'app' => 'stackiq',
+			'contactpersoonId' => $context['contactId'],
+			'username' => $context['username'],
+			'email' => $context['email'],
+			'displayName' => $context['displayName'],
+			'organizationUuid' => $context['organizationUuid'],
+			'creationTime' => (string) round(microtime(true) - $context['startTime'], 3) . 's',
+		];
+	}//end completionContext()
+
+	/**
+	 * Builds a password that satisfies the Nextcloud default policy (10+ chars, upper, lower, digit, special).
+	 *
+	 * @return string The random password
+	 */
+	private function generatePolicyPassword(): string {
+		$random = $this->_secureRandom;
+		return $random->generate(length: 4, characters: ISecureRandom::CHAR_UPPER)
+			. $random->generate(length: 4, characters: ISecureRandom::CHAR_LOWER)
+			. $random->generate(length: 2, characters: ISecureRandom::CHAR_DIGITS)
+			. $random->generate(length: 2, characters: '!@#$%^&*()-_=+[]');
+	}//end generatePolicyPassword()
+
+	/**
+	 * Sets email, display name, names, organisation and groups on a new user.
+	 *
+	 * @param \OCP\IUser           $user    The new user
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return string The display name that was set
+	 */
+	private function configureNewUser(\OCP\IUser $user, array $context): string {
+		$objectData = $context['objectData'];
+		$this->_logger->info('[USER] Step 4: Setting user details', ['username' => $context['username']]);
+		$user->setEMailAddress($context['email']);
+		$displayName = $this->getDisplayNameFromContactData(contactData: $objectData);
+		$user->setDisplayName($displayName);
+		$this->storeContactNameFields(user: $user, contactData: $objectData);
+		$this->_logger->critical('📋 USER DETAILS SET', $this->detailsContext(context: $context, displayName: $displayName));
+		$this->storeNewUserOrganization(user: $user, context: $context);
+
+		return $displayName;
+	}//end configureNewUser()
+
+	/**
+	 * Stores the organisation UUID on a new user when the contact person has one.
+	 *
+	 * @param \OCP\IUser           $user    The new user
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return void
+	 */
+	private function storeNewUserOrganization(\OCP\IUser $user, array $context): void {
+		if (empty($context['organizationUuid']) === false) {
+			$log = ['username' => $context['username'], 'organizationUuid' => $context['organizationUuid']];
+			$this->_logger->info('[USER] Step 5: Storing organization UUID', $log);
+			$this->storeUserOrganizationUuid(user: $user, organizationUuid: $context['organizationUuid']);
+		}
+	}//end storeNewUserOrganization()
+
+	/**
+	 * Builds the log context of the details set on a new user.
+	 *
+	 * @param array<string, mixed> $context     The creation context
+	 * @param string               $displayName The display name
+	 *
+	 * @return array<string, mixed> The log context
+	 */
+	private function detailsContext(array $context, string $displayName): array {
+		$data = $context['objectData'];
+		return [
+			'app' => 'stackiq',
+			'username' => $context['username'],
+			'email' => $context['email'],
+			'displayName' => $displayName,
+			'firstName' => ($data['voornaam'] ?? ''),
+			'middleName' => ($data['tussenvoegsel'] ?? ''),
+			'lastName' => ($data['achternaam'] ?? ''),
+			'role' => ($data['role'] ?? ''),
+		];
+	}//end detailsContext()
+
+	/**
+	 * Assigns the groups of a new user and returns the contact data with the username and auto-assigned role.
+	 *
+	 * @param \OCP\IUser           $user    The new user
+	 * @param array<string, mixed> $context The creation context
+	 *
+	 * @return array<string, mixed> The updated contact person data
+	 */
+	private function withUsernameAndRole(\OCP\IUser $user, array $context): array {
+		$username = $context['username'];
+		$this->_logger->info('[USER] Step 6: Assigning user groups', ['username' => $username, 'isFirstContact' => $context['isFirstContact']]);
+		$assignedRole = $this->assignUserGroups(user: $user, objectData: $context['objectData'], isFirstContact: $context['isFirstContact']);
+		// Read the existing roles BEFORE writing username: assigning a key narrows the inferred array shape.
+		$objectData = $context['objectData'];
+		$currentRoles = ($objectData['roles'] ?? []);
+		$objectData['username'] = $username;
+		if (empty($assignedRole) === false && (empty($currentRoles) === true || is_array($currentRoles) === false)) {
+			$objectData['roles'] = [$assignedRole];
+			$this->_logger->info('Auto-populated rollen field on contactpersoon', ['username' => $username, 'assignedRole' => $assignedRole]);
+		}
+
+		return $objectData;
+	}//end withUsernameAndRole()
 
 	/**
 	 * Assigns user groups based on organization type and roles
@@ -908,73 +932,59 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	#[Override]
 	public function updateUserGroupsFromContactData(\OCP\IUser $user, array $contactData): void {
 		try {
-			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
-
+			$organizationId = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 			if (empty($organizationId) === true) {
-				$this->_logger->warning(
-					'No organization ID found for user group update',
-					['username' => $user->getUID()]
-				);
+				$this->_logger->warning('No organization ID found for user group update', ['username' => $user->getUID()]);
 				return;
 			}
 
-			// Get organization type and determine role group.
-			$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
-			$newRoleGroup = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
-
-			if (empty($newRoleGroup) === true) {
-				$this->_logger->warning(
-					'No role group mapping found for organization type during update',
-					[
-						'username' => $user->getUID(),
-						'organizationId' => $organizationId,
-						'organizationType' => $organizationType,
-					]
-				);
-				return;
-			}
-
-			// Remove user from old organization type role groups.
-			$allPossibleRoleGroups = ['gebruik-beheerder', 'aanbod-beheerder'];
-			foreach ($allPossibleRoleGroups as $roleGroup) {
-				if ($roleGroup !== $newRoleGroup) {
-					$group = $this->_groupManager->get($roleGroup);
-					if ($group !== null && $group->inGroup($user) === true) {
-						$group->removeUser($user);
-						$this->_logger->info(
-							'Removed user from old organization type role group',
-							[
-								'username' => $user->getUID(),
-								'groupName' => $roleGroup,
-								'reason' => 'organization type changed',
-							]
-						);
-					}
-				}
-			}
-
-			// Add user to new role group if it exists.
-			$this->addUserToGroupWithCheck(user: $user, groupName: $newRoleGroup, type: 'organization-type-role-update');
-
-			$this->_logger->info(
-				'Updated user groups based on organization type',
-				[
-					'username' => $user->getUID(),
-					'organizationId' => $organizationId,
-					'organizationType' => $organizationType,
-					'assignedRole' => $newRoleGroup,
-				]
-			);
+			$this->updateRoleGroupForOrganization(user: $user, organizationId: (string) $organizationId);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to update user groups from contact data: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to update user groups from contact data: ' . $e->getMessage(), ['username' => $user->getUID(), 'exception' => $e]);
 		}//end try
 	}//end updateUserGroupsFromContactData()
+
+	/**
+	 * Moves a user to the role group that belongs to the type of its organisation.
+	 *
+	 * @param \OCP\IUser $user           The user
+	 * @param string      $organizationId The organisation id
+	 *
+	 * @return void
+	 */
+	private function updateRoleGroupForOrganization(\OCP\IUser $user, string $organizationId): void {
+		$organizationType = $this->getOrganizationType(organizationId: $organizationId);
+		$newRoleGroup = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
+		$log = ['username' => $user->getUID(), 'organizationId' => $organizationId, 'organizationType' => $organizationType];
+		if (empty($newRoleGroup) === true) {
+			$this->_logger->warning('No role group mapping found for organization type during update', $log);
+			return;
+		}
+
+		$this->removeOldRoleGroups(user: $user, keep: $newRoleGroup);
+		// Add user to new role group if it exists.
+		$this->addUserToGroupWithCheck(user: $user, groupName: $newRoleGroup, type: 'organization-type-role-update');
+		$this->_logger->info('Updated user groups based on organization type', $log + ['assignedRole' => $newRoleGroup]);
+	}//end updateRoleGroupForOrganization()
+
+	/**
+	 * Removes a user from the organisation type role groups other than the one to keep.
+	 *
+	 * @param \OCP\IUser $user The user
+	 * @param string      $keep The role group the user keeps
+	 *
+	 * @return void
+	 */
+	private function removeOldRoleGroups(\OCP\IUser $user, string $keep): void {
+		foreach (array_diff(['gebruik-beheerder', 'aanbod-beheerder'], [$keep]) as $roleGroup) {
+			$group = $this->_groupManager->get($roleGroup);
+			if ($group !== null && $group->inGroup($user) === true) {
+				$group->removeUser($user);
+				$log = ['username' => $user->getUID(), 'groupName' => $roleGroup, 'reason' => 'organization type changed'];
+				$this->_logger->info('Removed user from old organization type role group', $log);
+			}
+		}
+	}//end removeOldRoleGroups()
 
 	/*
 	 * NO updateUserGroupsFromRoles() HERE.
@@ -1015,50 +1025,53 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
 		try {
-			// Get the organization object to find its group.
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				return null;
-			}
-
-			// Get register and schema IDs dynamically from configuration.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getRegisterIdForObjectType('organization');
-			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-			if ($registerId === null || $organisationSchemaId === false) {
-				$this->_logger->warning('Register or schema ID not configured for organisatie');
-				return null;
-			}
-
-			// Use find() method with proper register/schema context.
-			$organizationObject = $objectService->find(
-				id: $organizationId,
-				options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-			);
-
-			if (empty($organizationObject) === false) {
-				$organizationData = $organizationObject->getObject();
-				$groupId = $organizationData['group'] ?? '';
-
-				if (empty($groupId) === false) {
-					$group = $this->_groupManager->get($groupId);
-					return $group;
-				}
-			}
-
-			return null;
+			return $this->groupOfOrganization(organizationObject: $this->findOrganizationObject(organizationId: $organizationId));
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to get organization group: ' . $e->getMessage(),
-				[
-					'organizationId' => $organizationId,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to get organization group: ' . $e->getMessage(), ['organizationId' => $organizationId, 'exception' => $e]);
 			return null;
 		}//end try
 	}//end getOrganizationGroup()
+
+	/**
+	 * Finds the organisatie object with the register and schema context.
+	 *
+	 * @param string $organizationId The organisation id
+	 *
+	 * @return object|null The object, or null when OpenRegister or the register configuration is not available
+	 */
+	private function findOrganizationObject(string $organizationId): ?object {
+		$objectService = $this->getObjectService();
+		$options = null;
+		if ($objectService !== null) {
+			$options = $this->organizationFindOptions();
+		}
+
+		if ($options === null) {
+			return null;
+		}
+
+		return $objectService->find(id: $organizationId, options: $options);
+	}//end findOrganizationObject()
+
+	/**
+	 * Returns the Nextcloud group named on an organisation object.
+	 *
+	 * @param object|null $organizationObject The organisation object
+	 *
+	 * @return \OCP\IGroup|null The group, or null when the object has none
+	 */
+	private function groupOfOrganization(?object $organizationObject): ?\OCP\IGroup {
+		if (empty($organizationObject) === true) {
+			return null;
+		}
+
+		$groupId = ($organizationObject->getObject()['group'] ?? '');
+		if (empty($groupId) === true) {
+			return null;
+		}
+
+		return $this->_groupManager->get($groupId);
+	}//end groupOfOrganization()
 
 	/**
 	 * Determines if this contact object is the first contact for the organization
@@ -1101,57 +1114,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private function storeUserOrganizationUuid(IUser $user, string|int $organizationUuid): void {
 		try {
 			if (empty($organizationUuid) === false) {
-				// Convert to string to ensure consistent storage.
-				$organizationUuidStr = (string)$organizationUuid;
-
-				// Store in core config for OpenConnector access.
-				$this->config->setUserValue(
-					$user->getUID(),
-					'core',
-					'organisation',
-					$organizationUuidStr
-				);
-
-				// Also set as active organisation in OpenRegister.
-				try {
-					$this->config->setUserValue(
-						$user->getUID(),
-						'openregister',
-						'active_organisation',
-						$organizationUuidStr
-					);
-
-					$this->_logger->info(
-						'Stored organization UUID in user config and set as active organisation',
-						[
-							'username' => $user->getUID(),
-							'organizationUuid' => $organizationUuidStr,
-							'organizationUuid_type' => gettype($organizationUuid),
-						]
-					);
-				} catch (\Exception $e) {
-					$this->_logger->warning(
-						'Failed to set active organisation in OpenRegister config, but core config was successful',
-						[
-							'username' => $user->getUID(),
-							'organizationUuid' => $organizationUuidStr,
-							'error' => $e->getMessage(),
-						]
-					);
-				}//end try
-			}//end if
+				$this->storeOrganizationConfig(user: $user, organizationUuid: $organizationUuid);
+			}
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to store organization UUID in user config: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'organizationUuid' => $organizationUuid,
-					'organizationUuid_type' => gettype($organizationUuid),
-					'exception' => $e,
-				]
-			);
+			$log = ['username' => $user->getUID(), 'organizationUuid' => $organizationUuid, 'organizationUuid_type' => gettype($organizationUuid)];
+			$this->_logger->error('Failed to store organization UUID in user config: ' . $e->getMessage(), $log + ['exception' => $e]);
 		}//end try
 	}//end storeUserOrganizationUuid()
+
+	/**
+	 * Stores the organisation UUID in the core config and sets it as the active organisation in OpenRegister.
+	 *
+	 * @param IUser      $user             The user
+	 * @param string|int $organizationUuid The organisation UUID
+	 *
+	 * @return void
+	 */
+	private function storeOrganizationConfig(IUser $user, string|int $organizationUuid): void {
+		// Convert to string to ensure consistent storage.
+		$uuid = (string) $organizationUuid;
+		$log = ['username' => $user->getUID(), 'organizationUuid' => $uuid];
+		// Store in core config for OpenConnector access.
+		$this->config->setUserValue($user->getUID(), 'core', 'organisation', $uuid);
+		try {
+			$this->config->setUserValue($user->getUID(), 'openregister', 'active_organisation', $uuid);
+			$log['organizationUuid_type'] = gettype($organizationUuid);
+			$this->_logger->info('Stored organization UUID in user config and set as active organisation', $log);
+		} catch (\Exception $e) {
+			$log['error'] = $e->getMessage();
+			$this->_logger->warning('Failed to set active organisation in OpenRegister config, but core config was successful', $log);
+		}//end try
+	}//end storeOrganizationConfig()
 
 	/**
 	 * Gets a display name from contact data
@@ -1192,86 +1185,87 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function storeContactNameFields(\OCP\IUser $user, array $contactData): void {
 		try {
-			$userId = $user->getUID();
-
-			// Store name fields in Nextcloud user config (core app).
-			// These are read by OpenRegister UserService::getCustomNameFields().
-			$firstName = $contactData['voornaam'] ?? '';
-			$middleName = $contactData['tussenvoegsel'] ?? '';
-			$lastName = $contactData['achternaam'] ?? '';
-			$role = $contactData['role'] ?? '';
-
-			if (empty($firstName) === false) {
-				$this->config->setUserValue($userId, 'core', 'firstName', $firstName);
-			}
-
-			if (empty($lastName) === false) {
-				$this->config->setUserValue($userId, 'core', 'lastName', $lastName);
-			}
-
-			if (empty($middleName) === false) {
-				$this->config->setUserValue($userId, 'core', 'middleName', $middleName);
-			}
-
-			// Store functie in AccountManager as 'role' property.
-			// This is read by OpenRegister UserService via AccountManager.
-			if (empty($role) === false) {
-				try {
-					$accountManager = $this->_container->get('OCP\Accounts\IAccountManager');
-					$account = $accountManager->getAccount($user);
-
-					// IAccount::getProperty() never returns null: a missing property
-					// throws PropertyDoesNotExistException, handled by the catch below.
-					$roleProperty = $account->getProperty(\OCP\Accounts\IAccountManager::PROPERTY_ROLE);
-					$roleProperty->setValue($role);
-					$accountManager->updateAccount($account);
-				} catch (\Exception $e) {
-					// Fallback: store functie in user config if AccountManager fails.
-					$this->config->setUserValue($userId, 'core', 'role', $role);
-					$this->_logger->warning(
-						'Failed to store functie in AccountManager, stored in user config',
-						[
-							'userId' => $userId,
-							'role' => $role,
-							'error' => $e->getMessage(),
-						]
-					);
-				}//end try
-			}//end if
-
-			// Sync e-mailadres to user's email property.
-			$email = $contactData['email'] ?? $contactData['e-mailadres'] ?? '';
-			if (empty($email) === false && $email !== $user->getEMailAddress()) {
-				$user->setEMailAddress($email);
-				$this->_logger->info(
-					'Updated user email from contactpersoon',
-					[
-						'userId' => $userId,
-						'email' => $email,
-					]
-				);
-			}
-
-			$this->_logger->info(
-				'Stored contact name fields in user config',
-				[
-					'userId' => $userId,
-					'firstName' => $firstName,
-					'middleName' => $middleName,
-					'lastName' => $lastName,
-					'role' => $role,
-				]
-			);
+			$names = ['firstName' => ($contactData['voornaam'] ?? ''), 'lastName' => ($contactData['achternaam'] ?? '')];
+			$names['middleName'] = ($contactData['tussenvoegsel'] ?? '');
+			$role = ($contactData['role'] ?? '');
+			// Name fields in the Nextcloud core user config are read by OpenRegister UserService::getCustomNameFields().
+			$this->storeNameConfig(user: $user, names: $names);
+			$this->storeRoleProperty(user: $user, role: $role);
+			$this->syncContactEmail(user: $user, contactData: $contactData);
+			$this->_logger->info('Stored contact name fields in user config', ['userId' => $user->getUID(), 'role' => $role] + $names);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to store contact name fields',
-				[
-					'userId' => $user->getUID(),
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->_logger->error('Failed to store contact name fields', ['userId' => $user->getUID(), 'error' => $e->getMessage()]);
 		}//end try
 	}//end storeContactNameFields()
+
+	/**
+	 * Stores the non-empty name fields in the core user config.
+	 *
+	 * @param \OCP\IUser          $user  The user
+	 * @param array<string, string> $names The first, middle and last name by config key
+	 *
+	 * @return void
+	 */
+	private function storeNameConfig(\OCP\IUser $user, array $names): void {
+		foreach ($names as $key => $value) {
+			if (empty($value) === false) {
+				$this->config->setUserValue($user->getUID(), 'core', $key, $value);
+			}
+		}
+	}//end storeNameConfig()
+
+	/**
+	 * Stores the functie as the AccountManager role property, falling back to the user config.
+	 *
+	 * @param \OCP\IUser $user The user
+	 * @param string      $role The functie
+	 *
+	 * @return void
+	 */
+	private function storeRoleProperty(\OCP\IUser $user, string $role): void {
+		if (empty($role) === true) {
+			return;
+		}
+
+		try {
+			$accountManager = $this->_container->get('OCP\Accounts\IAccountManager');
+			$account = $accountManager->getAccount($user);
+			// IAccount::getProperty() never returns null: a missing property throws PropertyDoesNotExistException.
+			$account->getProperty(\OCP\Accounts\IAccountManager::PROPERTY_ROLE)->setValue($role);
+			$accountManager->updateAccount($account);
+		} catch (\Exception $e) {
+			$this->config->setUserValue($user->getUID(), 'core', 'role', $role);
+			$this->logRoleFailure(exception: $e, log: ['userId' => $user->getUID(), 'role' => $role]);
+		}//end try
+	}//end storeRoleProperty()
+
+	/**
+	 * Logs a failed role property update; the role was stored in the user config instead.
+	 *
+	 * @param \Exception             $exception The failure
+	 * @param array<string, string> $log       The user id and functie
+	 *
+	 * @return void
+	 */
+	private function logRoleFailure(\Exception $exception, array $log): void {
+		$this->_logger->warning('Failed to store functie in AccountManager, stored in user config', $log + ['error' => $exception->getMessage()]);
+	}//end logRoleFailure()
+
+	/**
+	 * Syncs the contact person's e-mailadres to the user's email property.
+	 *
+	 * @param \OCP\IUser          $user        The user
+	 * @param array<string, mixed> $contactData The contact person data
+	 *
+	 * @return void
+	 */
+	private function syncContactEmail(\OCP\IUser $user, array $contactData): void {
+		$email = ($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
+		if (empty($email) === false && $email !== $user->getEMailAddress()) {
+			$user->setEMailAddress($email);
+			$this->_logger->info('Updated user email from contactpersoon', ['userId' => $user->getUID(), 'email' => $email]);
+		}
+	}//end syncContactEmail()
 
 	/**
 	 * Handles new contact creation
@@ -1324,47 +1318,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactDeletion(object $contactObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contact deletion',
-				[
-					'objectId' => $contactObject->getId(),
-				]
-			);
-
+			$this->_logger->info('Handling contact deletion', ['objectId' => $contactObject->getId()]);
 			// Get the contact data before deletion.
-			$objectData = $contactObject->getObject();
-			$username = $objectData['username'] ?? '';
-
+			$username = ($contactObject->getObject()['username'] ?? '');
 			if (empty($username) === false) {
-				$user = $this->_userManager->get($username);
-				if (empty($user) === false) {
-					// Option 1: Delete the user account.
-					// $user->delete();.
-					// Option 2: Just disable the user.
-					$user->setEnabled(false);
-
-					$this->_logger->info(
-						'User account disabled due to contact deletion',
-						[
-							'username' => $username,
-							'contactId' => $contactObject->getId(),
-						]
-					);
-
-					// Send account suspension notification email.
-					$this->sendAccountSuspensionEmail(user: $user);
-				}
-			}//end if
+				$this->disableDeletedContactUser(username: $username, contactObject: $contactObject);
+			}
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to handle contact deletion: ' . $e->getMessage(),
-				[
-					'objectId' => $contactObject->getId(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to handle contact deletion: ' . $e->getMessage(), ['objectId' => $contactObject->getId(), 'exception' => $e]);
 		}//end try
 	}//end handleContactDeletion()
+
+	/**
+	 * Disables the user of a deleted contact person and sends the suspension email.
+	 *
+	 * @param string $username      The username
+	 * @param object $contactObject The deleted contact person object
+	 *
+	 * @return void
+	 */
+	private function disableDeletedContactUser(string $username, object $contactObject): void {
+		$user = $this->_userManager->get($username);
+		if (empty($user) === true) {
+			return;
+		}
+
+		// The user is disabled, not deleted.
+		$user->setEnabled(false);
+		$this->_logger->info('User account disabled due to contact deletion', ['username' => $username, 'contactId' => $contactObject->getId()]);
+		// Send account suspension notification email.
+		$this->sendAccountSuspensionEmail(user: $user);
+	}//end disableDeletedContactUser()
 
 	/**
 	 * Assigns beheerder role to a user
@@ -1449,54 +1433,40 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function setUserManager(string $username, string $managerUsername): void {
+		$log = ['username' => $username, 'manager' => $managerUsername];
 		try {
-			$user = $this->_userManager->get($username);
-			$manager = $this->_userManager->get($managerUsername);
-
-			// `$manager === null`, not `=== false`: IUserManager::get() returns
-			// ?IUser and signals "no such user" with null. Comparing against
-			// false meant a MISSING MANAGER was never detected — the guard fell
-			// through and the method carried on as if the manager existed.
-			if ($user === null || $manager === null) {
-				$this->_logger->warning(
-					'Cannot set manager - user or manager not found',
-					[
-						'username' => $username,
-						'manager' => $managerUsername,
-						'userExists' => $user !== null,
-						'managerExists' => $manager !== null,
-					]
-				);
+			if ($this->bothUsersExist(log: $log) === false) {
 				return;
 			}
 
-			// In Nextcloud, we can set this as a user preference or custom attribute.
-			// Since there's no built-in manager field, we'll use preferences.
-			$this->config->setUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				$managerUsername
-			);
-
-			$this->_logger->info(
-				'Set user manager',
-				[
-					'username' => $username,
-					'manager' => $managerUsername,
-				]
-			);
+			// There is no built-in manager field in Nextcloud, so a user preference is used.
+			$this->config->setUserValue($username, 'stackiq', 'manager', $managerUsername);
+			$this->_logger->info('Set user manager', $log);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to set user manager: ' . $e->getMessage(),
-				[
-					'username' => $username,
-					'manager' => $managerUsername,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to set user manager: ' . $e->getMessage(), $log + ['exception' => $e]);
 		}//end try
 	}//end setUserManager()
+
+	/**
+	 * Whether the user and the manager both exist; logs a warning when one is missing.
+	 *
+	 * @param array<string, string> $log The username and manager username
+	 *
+	 * @return bool True when both exist
+	 */
+	private function bothUsersExist(array $log): bool {
+		// `=== null`, not `=== false`: IUserManager::get() returns ?IUser and signals "no such user" with null.
+		$user = $this->_userManager->get($log['username']);
+		$manager = $this->_userManager->get($log['manager']);
+		if ($user !== null && $manager !== null) {
+			return true;
+		}
+
+		$exists = ['userExists' => $user !== null, 'managerExists' => $manager !== null];
+		$this->_logger->warning('Cannot set manager - user or manager not found', $log + $exists);
+
+		return false;
+	}//end bothUsersExist()
 
 	/**
 	 * Gets a user's manager
@@ -1508,26 +1478,14 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function getUserManager(string $username): ?string {
 		try {
-			$manager = $this->config->getUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				''
-			);
-
+			$manager = $this->config->getUserValue($username, 'stackiq', 'manager', '');
 			if (empty($manager) === false) {
 				return $manager;
 			}
 
 			return null;
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to get user manager: ' . $e->getMessage(),
-				[
-					'username' => $username,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to get user manager: ' . $e->getMessage(), ['username' => $username, 'exception' => $e]);
 			return null;
 		}//end try
 	}//end getUserManager()
@@ -1565,67 +1523,53 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function getOrganizationType(string $organizationId): string {
 		try {
-			// Get the organization object to find its type.
-			$objectService = $this->getObjectService();
-
-			$this->_logger->info(
-				'Getting organization type',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
-
-			// Get voorzieningen config for register and schema.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			// Find by UUID - use find() with register and schema.
-			$organizationObject = $objectService->find(
-				id: $organizationId,
-				options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			if (empty($organizationObject) === false) {
-				$organizationData = $organizationObject->getObject();
-				$organizationType = $organizationData['type'] ?? '';
-
-				$this->_logger->info(
-					'Found organization type',
-					[
-						'organizationId' => $organizationId,
-						'type' => $organizationType,
-						'normalizedType' => strtolower($organizationType),
-					]
-				);
-
-				return $organizationType;
-				// Don't convert to lowercase here, let getRoleGroupByOrganizationType handle it.
+			$this->_logger->info('Getting organization type', ['organizationId' => $organizationId]);
+			$organizationObject = $this->findVoorzieningenObject(organizationId: $organizationId);
+			if (empty($organizationObject) === true) {
+				$this->_logger->warning('Organization not found', ['organizationId' => $organizationId]);
+				return '';
 			}
 
-			$this->_logger->warning(
-				'Organization not found',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
-			return '';
+			// Not lowercased here: getRoleGroupByOrganizationType handles that.
+
+			return $this->typeOfOrganization(organizationObject: $organizationObject, organizationId: $organizationId);
 		} catch (\Exception $e) {
-			// "Object not found" is expected for NC org UUIDs that don't have a matching.
-			// register organisatie object (e.g. orgs created outside the sync process).
-			// Log at warning level — the caller handles '' gracefully.
-			$this->_logger->warning(
-				'Could not determine organization type (org may not be synced yet): ' . $e->getMessage(),
-				[
-					'organizationId' => $organizationId,
-				]
-			);
+			// "Object not found" is expected for NC org UUIDs without a matching register organisatie object; the caller handles ''.
+			$log = ['organizationId' => $organizationId];
+			$this->_logger->warning('Could not determine organization type (org may not be synced yet): ' . $e->getMessage(), $log);
 			return '';
 		}//end try
 	}//end getOrganizationType()
+
+	/**
+	 * Reads and logs the type of an organisatie object.
+	 *
+	 * @param object $organizationObject The organisatie object
+	 * @param string $organizationId     The organisation id
+	 *
+	 * @return string The type, empty when it has none
+	 */
+	private function typeOfOrganization(object $organizationObject, string $organizationId): string {
+		$type = ($organizationObject->getObject()['type'] ?? '');
+		$this->_logger->info('Found organization type', ['organizationId' => $organizationId, 'type' => $type, 'normalizedType' => strtolower($type)]);
+
+		return $type;
+	}//end typeOfOrganization()
+
+	/**
+	 * Finds the organisatie object in the voorzieningen register, without RBAC or multitenancy filtering.
+	 *
+	 * @param string $organizationId The organisation id
+	 *
+	 * @return object|null The object, or null when it is not found
+	 */
+	private function findVoorzieningenObject(string $organizationId): ?object {
+		$objectService = $this->getObjectService();
+		$config = $this->_container->get(RegisterConfigReaderInterface::class)->getVoorzieningenConfig();
+		$options = new ObjectFindOptions(register: ($config['register'] ?? ''), schema: ($config['organisatie_schema'] ?? ''));
+
+		return $objectService->find(id: $organizationId, options: $options, _rbac: false, _multitenancy: false);
+	}//end findVoorzieningenObject()
 
 	/**
 	 * Maps organization type to role group based on business rules
@@ -1662,101 +1606,131 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
 	 */
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
-
+		$who = ['username' => $user->getUID(), 'email' => $user->getEMailAddress()];
 		try {
-			$this->_logger->info(
-				'Sending user creation email',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-				]
-			);
-
-			// Prepare user data for email.
-			$userData = [
-				'username' => $user->getUID(),
-				'email' => $user->getEMailAddress(),
-				'displayName' => $user->getDisplayName(),
-				'voornaam' => $objectData['voornaam'] ?? '',
-				'achternaam' => $objectData['achternaam'] ?? '',
-				'roles' => $objectData['roles'] ?? [],
-				'passwordResetUrl' => ($this->portalSignIn?->firstPasswordUrl(user: $user) ?? ''),
-			];
-
-			// Get organization data if available.
-			$organizationData = [];
-			$organizationId = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-			if (empty($organizationId) === false) {
-				try {
-					$objectService = $this->getObjectService();
-					// Get register and schema IDs dynamically from configuration.
-					$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-					$registerId = $settingsService->getRegisterIdForObjectType('organization');
-					$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-					if ($registerId === null || $organisationSchemaId === false) {
-						$this->_logger->warning('Register or schema ID not configured for organisatie');
-						return;
-					}
-
-					$organizationObject = $objectService->find(
-						id: $organizationId,
-						options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-					);
-					if (empty($organizationObject) === false) {
-						$organizationData = $organizationObject->getObject();
-						$this->_logger->info(
-							'Retrieved organization data for email',
-							[
-								'organizationId' => $organizationId,
-								'organizationUuid' => $organizationData['id'] ?? 'NOT_SET',
-								'organizationName' => $organizationData['name'] ?? 'NOT_SET',
-							]
-						);
-					}
-				} catch (\Exception $e) {
-					$this->_logger->warning(
-						'Failed to get organization data for email: ' . $e->getMessage(),
-						[
-							'organizationId' => $organizationId,
-						]
-					);
-				}//end try
-			}//end if
-
-			// Send user creation email.
-			$success = $this->_emailService->sendUserCreationEmail($userData, $organizationData);
-
-			if ($success === true) {
-				$this->_logger->info(
-					'User creation email sent successfully',
-					[
-						'username' => $user->getUID(),
-						'email' => $user->getEMailAddress(),
-					]
-				);
+			$this->_logger->info('Sending user creation email', $who);
+			$organizationData = $this->loadOrganizationDataForEmail(objectData: $objectData);
+			if ($organizationData === null) {
+				return;
 			}
 
-			if ($success !== true) {
-				$this->_logger->warning(
-					'Failed to send user creation email',
-					[
-						'username' => $user->getUID(),
-						'email' => $user->getEMailAddress(),
-					]
-				);
-			}
+			$success = $this->_emailService->sendUserCreationEmail($this->emailUserData(user: $user, objectData: $objectData), $organizationData);
+			$this->logEmailOutcome(success: $success, who: $who);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Exception sending user creation email: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Exception sending user creation email: ' . $e->getMessage(), $who + ['exception' => $e]);
 		}//end try
 	}//end sendUserCreationEmail()
+
+	/**
+	 * Logs whether the user creation email was sent.
+	 *
+	 * @param mixed                $success Whether sending succeeded
+	 * @param array<string, mixed> $who     The username and email
+	 *
+	 * @return void
+	 */
+	private function logEmailOutcome(mixed $success, array $who): void {
+		if ($success === true) {
+			$this->_logger->info('User creation email sent successfully', $who);
+		}
+
+		if ($success !== true) {
+			$this->_logger->warning('Failed to send user creation email', $who);
+		}
+	}//end logEmailOutcome()
+
+	/**
+	 * Builds the user data for the user creation email.
+	 *
+	 * @param \OCP\IUser          $user       The new user
+	 * @param array<string, mixed> $objectData The contact person data
+	 *
+	 * @return array<string, mixed> The email user data
+	 */
+	private function emailUserData(\OCP\IUser $user, array $objectData): array {
+		$userData = ['username' => $user->getUID(), 'email' => $user->getEMailAddress(), 'displayName' => $user->getDisplayName()];
+		$userData += ['voornaam' => ($objectData['voornaam'] ?? ''), 'achternaam' => ($objectData['achternaam'] ?? '')];
+
+		return $userData + ['roles' => ($objectData['roles'] ?? []), 'passwordResetUrl' => ($this->portalSignIn?->firstPasswordUrl(user: $user) ?? '')];
+	}//end emailUserData()
+
+	/**
+	 * Loads the organisation data shown in the user creation email.
+	 *
+	 * @param array<string, mixed> $objectData The contact person data
+	 *
+	 * @return array<string, mixed>|null The organisation data (empty when none), or null when the register or schema is not configured
+	 */
+	private function loadOrganizationDataForEmail(array $objectData): ?array {
+		$organizationId = ($objectData['organisation'] ?? $objectData['organization'] ?? '');
+		if (empty($organizationId) === true) {
+			return [];
+		}
+
+		try {
+			$options = $this->organizationFindOptions();
+			if ($options === null) {
+				return null;
+			}
+
+			return $this->logOrganizationData(organizationId: $organizationId, found: $this->getObjectService()->find(id: $organizationId, options: $options));
+		} catch (\Exception $e) {
+			return $this->organizationFailure(exception: $e, organizationId: $organizationId);
+		}//end try
+	}//end loadOrganizationDataForEmail()
+
+	/**
+	 * Logs a failed organisation lookup for the email and returns no organisation data.
+	 *
+	 * @param \Exception $exception      The failure
+	 * @param string     $organizationId The organisation id
+	 *
+	 * @return array<string, mixed> Always empty
+	 */
+	private function organizationFailure(\Exception $exception, string $organizationId): array {
+		$this->_logger->warning('Failed to get organization data for email: ' . $exception->getMessage(), ['organizationId' => $organizationId]);
+
+		return [];
+	}//end organizationFailure()
+
+	/**
+	 * Builds the find options of the organisation schema, or null when register or schema is not configured.
+	 *
+	 * @return ObjectFindOptions|null The find options
+	 */
+	private function organizationFindOptions(): ?ObjectFindOptions {
+		$settings = $this->_container->get(RegisterConfigReaderInterface::class);
+		$registerId = $settings->getRegisterIdForObjectType('organization');
+		$schemaId = $settings->getSchemaIdForObjectType('organization');
+		if ($registerId === null || $schemaId === false) {
+			$this->_logger->warning('Register or schema ID not configured for organisatie');
+			return null;
+		}
+
+		return new ObjectFindOptions(register: $registerId, schema: $schemaId);
+	}//end organizationFindOptions()
+
+	/**
+	 * Logs the organisation data retrieved for the email and returns it.
+	 *
+	 * @param string      $organizationId The organisation id
+	 * @param object|null $found          The found organisation object
+	 *
+	 * @return array<string, mixed> The organisation data, empty when not found
+	 */
+	private function logOrganizationData(string $organizationId, ?object $found): array {
+		if (empty($found) === true) {
+			return [];
+		}
+
+		$data = $found->getObject();
+		$this->_logger->info(
+			'Retrieved organization data for email',
+			['organizationId' => $organizationId, 'organizationUuid' => ($data['id'] ?? 'NOT_SET'), 'organizationName' => ($data['name'] ?? 'NOT_SET')]
+		);
+
+		return $data;
+	}//end logOrganizationData()
 
 	/**
 	 * Processes a contactpersoon object to create an inactive user
@@ -1775,136 +1749,149 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function processContactpersoon(object $contactPersonObject, bool $isUpdate = false): bool {
 		try {
-			$this->_logger->info(
-				'Processing contactpersoon object',
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'isUpdate' => $isUpdate,
-				]
-			);
-
-			// Get object data.
-			$objectData = $contactPersonObject->getObject();
-
-			// Check if username exists and is filled.
-			$username = $objectData['username'] ?? '';
-
+			$this->_logger->info('Processing contactpersoon object', ['objectId' => $contactPersonObject->getId(), 'isUpdate' => $isUpdate]);
+			$username = ($contactPersonObject->getObject()['username'] ?? '');
 			if (empty($username) === true) {
 				$this->_logger->info('Username not found or empty, creating inactive user account');
+				return $this->provisionInactiveContact(contactPersonObject: $contactPersonObject, isUpdate: $isUpdate);
+			}
 
-				// Generate username from name fields.
-				$username = $this->generateUsernameFromContactData(contactData: $objectData);
-
-				// For updates, try to find existing user first to avoid expensive isFirstContactForOrganization check.
-				if ($isUpdate === true) {
-					$existingUser = $this->_userManager->get($username);
-
-					if (empty($existingUser) === false) {
-						$this->_logger->info(
-							'Found existing user during update, skipping expensive first contact check',
-							[
-								'username' => $username,
-								'objectId' => $contactPersonObject->getId(),
-							]
-						);
-
-						// Update the contactpersoon object with the username (but don't save to prevent event loops).
-						$objectData['username'] = $username;
-						$contactPersonObject->setObject($objectData);
-
-						$this->_logger->info(
-							'Username added to contactpersoon during update, not saved to prevent event loops',
-							[
-								'username' => $username,
-								'objectId' => $contactPersonObject->getId(),
-							]
-						);
-
-						// Ensure contactpersoon is added to organization.
-						$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
-
-						return true;
-					}//end if
-				}//end if
-
-				// Determine if this is the first contact for the organization (expensive operation).
-				$isFirstContact = $this->isFirstContactForOrganization(
-					contactObject: $contactPersonObject,
-					objectData: $objectData
-				);
-
-				// Create the user account.
-				$user = $this->createUserAccount(
-					contactPersonObject: $contactPersonObject,
-					isFirstContact: $isFirstContact
-				);
-
-				if ($user === null) {
-					throw new \Exception('Failed to create user account');
-				}
-
-				// Set user to inactive initially.
-				$this->setUserInactive(username: $user->getUID());
-
-				// Update the contactpersoon object with the username (but don't save to prevent event loops).
-				$objectData['username'] = $username;
-				$contactPersonObject->setObject($objectData);
-
-				// Note: NOT saving the object here to prevent infinite event loops.
-				// The original API call/operation will handle persistence.
-				$this->_logger->info(
-					'Username added to contactpersoon object, but not saved to prevent event loops',
-					[
-						'username' => $username,
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
-
-				// Ensure contactpersoon is added to organization.
-				$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
-
-				// Also add user to organization entity (OpenRegister entity, not object).
-				$organizationUuid = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-				$this->addUserToOrganizationEntity(
-					contactPersonObject: $contactPersonObject,
-					username: $username,
-					orgUuidOverride: $organizationUuid
-				);
-
-				$this->_logger->info(
-					'Successfully created inactive user and updated contactpersoon',
-					[
-						'username' => $username,
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
-
-				return true;
-			}//end if
-
-			$this->_logger->info(
-				'Username already exists, contactpersoon processed',
-				[
-					'username' => $username,
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
-
-			// Ensure contactpersoon is added to organization (even for existing users).
-			$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
-
-			return true;
+			return $this->processExistingContact(contactPersonObject: $contactPersonObject, username: $username);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to process contactpersoon object: ' . $e->getMessage(),
-				[
-					'exception' => $e,
-					'objectId' => $contactPersonObject->getId() ?? 'unknown',
-				]
-			);
+			$this->logProcessFailure(exception: $e, contactPersonObject: $contactPersonObject);
 			throw $e;
 		}//end try
 	}//end processContactpersoon()
+
+	/**
+	 * Processes a contact person that already has a username: only its organisation membership is ensured.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param string $username            The existing username
+	 *
+	 * @return bool Always true
+	 */
+	private function processExistingContact(object $contactPersonObject, string $username): bool {
+		$this->_logger->info('Username already exists, contactpersoon processed', ['username' => $username, 'objectId' => $contactPersonObject->getId()]);
+		// Ensure contactpersoon is added to organization (even for existing users).
+		$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
+
+		return true;
+	}//end processExistingContact()
+
+	/**
+	 * Logs a failure while processing a contact person.
+	 *
+	 * @param \Exception $exception           The failure
+	 * @param object     $contactPersonObject The contact person object
+	 *
+	 * @return void
+	 */
+	private function logProcessFailure(\Exception $exception, object $contactPersonObject): void {
+		$this->_logger->error(
+			'Failed to process contactpersoon object: ' . $exception->getMessage(),
+			['exception' => $exception, 'objectId' => ($contactPersonObject->getId() ?? 'unknown')]
+		);
+	}//end logProcessFailure()
+
+	/**
+	 * Gives a contact person without username an inactive user account and links it to its organisation.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param bool   $isUpdate            Whether this is an update
+	 *
+	 * @return bool Always true
+	 * @throws \Exception When the user account cannot be created
+	 */
+	private function provisionInactiveContact(object $contactPersonObject, bool $isUpdate): bool {
+		$objectData = $contactPersonObject->getObject();
+		$username = $this->generateUsernameFromContactData(contactData: $objectData);
+		// For updates, an existing user avoids the expensive isFirstContactForOrganization check.
+		if ($isUpdate === true && empty($this->_userManager->get($username)) === false) {
+			return $this->adoptExistingUser(contactPersonObject: $contactPersonObject, username: $username);
+		}
+
+		$user = $this->createUserOrFail(contactPersonObject: $contactPersonObject, objectData: $objectData);
+		$this->setUserInactive(username: $user->getUID());
+		$this->recordUsername(contactPersonObject: $contactPersonObject, username: $username);
+		$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
+
+		return $this->addContactToOrganizationEntity(contactPersonObject: $contactPersonObject, username: $username);
+	}//end provisionInactiveContact()
+
+	/**
+	 * Links a contact person to the user that already exists for its generated username.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param string $username            The existing username
+	 *
+	 * @return bool Always true
+	 */
+	private function adoptExistingUser(object $contactPersonObject, string $username): bool {
+		$this->_logger->info(
+			'Found existing user during update, skipping expensive first contact check',
+			['username' => $username, 'objectId' => $contactPersonObject->getId()]
+		);
+		$this->recordUsername(contactPersonObject: $contactPersonObject, username: $username);
+		$this->ensureContactpersoonInOrganization(contactPersonObject: $contactPersonObject);
+
+		return true;
+	}//end adoptExistingUser()
+
+	/**
+	 * Creates the user account of a contact person, after determining whether it is the organisation's first contact.
+	 *
+	 * @param object               $contactPersonObject The contact person object
+	 * @param array<string, mixed> $objectData          The contact person data
+	 *
+	 * @return \OCP\IUser The created user
+	 * @throws \Exception When the user account cannot be created
+	 */
+	private function createUserOrFail(object $contactPersonObject, array $objectData): \OCP\IUser {
+		$isFirst = $this->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $objectData);
+
+		$user = $this->createUserAccount(contactPersonObject: $contactPersonObject, isFirstContact: $isFirst);
+
+		return ($user ?? throw new \Exception('Failed to create user account'));
+	}//end createUserOrFail()
+
+	/**
+	 * Sets the username on the contact person object, without saving it (saving would cause event loops).
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param string $username            The username
+	 *
+	 * @return void
+	 */
+	private function recordUsername(object $contactPersonObject, string $username): void {
+		$objectData = $contactPersonObject->getObject();
+		$objectData['username'] = $username;
+		$contactPersonObject->setObject($objectData);
+		$this->_logger->info(
+			'Username added to contactpersoon, not saved to prevent event loops',
+			['username' => $username, 'objectId' => $contactPersonObject->getId()]
+		);
+	}//end recordUsername()
+
+	/**
+	 * Adds the user to the organisation entity (OpenRegister entity, not object) and logs the result.
+	 *
+	 * @param object $contactPersonObject The contact person object
+	 * @param string $username            The username
+	 *
+	 * @return bool Always true
+	 */
+	private function addContactToOrganizationEntity(object $contactPersonObject, string $username): bool {
+		$objectData = $contactPersonObject->getObject();
+		$organizationUuid = ($objectData['organisation'] ?? $objectData['organization'] ?? '');
+		$this->addUserToOrganizationEntity(contactPersonObject: $contactPersonObject, username: $username, orgUuidOverride: $organizationUuid);
+		$this->_logger->info(
+			'Successfully created inactive user and updated contactpersoon',
+			['username' => $username, 'objectId' => $contactPersonObject->getId()]
+		);
+
+		return true;
+	}//end addContactToOrganizationEntity()
 
 	/**
 	 * Sets a user account to inactive
@@ -1971,68 +1958,95 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactpersoonUpdate(object $contactPersonObject, object $oldContactPersonObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contactpersoon update',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
-
+			$this->_logger->info('Handling contactpersoon update', ['objectId' => $contactPersonObject->getId()]);
 			// Process the updated contactpersoon.
 			$this->processContactpersoon(contactPersonObject: $contactPersonObject);
-
 			// Check for role changes and update groups accordingly.
-			$newData = $contactPersonObject->getObject();
-			$oldData = $oldContactPersonObject->getObject();
-
-			$newRoles = $newData['roles'] ?? [];
-			$oldRoles = $oldData['roles'] ?? [];
-
-			// Ensure both are arrays.
-			if (is_array($newRoles) === false) {
-				$newRoles = [$newRoles];
-			}
-
-			if (is_array($oldRoles) === false) {
-				$oldRoles = [$oldRoles];
-			}
-
-			// Check if roles or organization have changed (organization type determines role assignment).
-			$oldOrganization = $oldData['organisation'] ?? $oldData['organization'] ?? '';
-			$newOrganization = $newData['organisation'] ?? $newData['organization'] ?? '';
-
-			if ($newRoles !== $oldRoles || $oldOrganization !== $newOrganization) {
-				$username = $newData['username'] ?? '';
-				if (empty($username) === false) {
-					$user = $this->_userManager->get($username);
-					if (empty($user) === false) {
-						$this->_logger->info(
-							'Contact person data changed, updating user groups based on organization type',
-							[
-								'contactpersoonId' => $contactPersonObject->getId(),
-								'username' => $username,
-								'oldRoles' => $oldRoles,
-								'newRoles' => $newRoles,
-								'oldOrganization' => $oldOrganization,
-								'newOrganization' => $newOrganization,
-							]
-						);
-
-						// Update user groups based on organization type (roles are now ignored).
-						$this->updateUserGroupsFromContactData(user: $user, contactData: $newData);
-					}
-				}
-			}//end if
+			$this->refreshGroupsOnChange(contactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to handle contactpersoon update: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e,
-				]
-			);
+			$log = ['objectId' => $contactPersonObject->getId(), 'exception' => $e];
+			$this->_logger->error('Failed to handle contactpersoon update: ' . $e->getMessage(), $log);
 		}//end try
 	}//end handleContactpersoonUpdate()
+
+	/**
+	 * Updates the user groups when the roles or the organisation of a contact person changed.
+	 *
+	 * @param object $contactPersonObject    The updated contact person
+	 * @param object $oldContactPersonObject The contact person before the update
+	 *
+	 * @return void
+	 */
+	private function refreshGroupsOnChange(object $contactPersonObject, object $oldContactPersonObject): void {
+		$newData = $contactPersonObject->getObject();
+		$oldData = $oldContactPersonObject->getObject();
+		$change = ['oldRoles' => $this->rolesOf(data: $oldData), 'newRoles' => $this->rolesOf(data: $newData)];
+		$change += ['oldOrganization' => ($oldData['organisation'] ?? $oldData['organization'] ?? '')];
+		$change += ['newOrganization' => ($newData['organisation'] ?? $newData['organization'] ?? '')];
+		// Roles or organization changed (organization type determines role assignment).
+		$unchanged = ($change['newRoles'] === $change['oldRoles'] && $change['oldOrganization'] === $change['newOrganization']);
+		$user = $this->changedContactUser(unchanged: $unchanged, username: ($newData['username'] ?? ''));
+		if ($user === null) {
+			return;
+		}
+
+		$log = ['contactpersoonId' => $contactPersonObject->getId(), 'username' => $newData['username']] + $change;
+		$this->_logger->info('Contact person data changed, updating user groups based on organization type', $log);
+		// Update user groups based on organization type (roles are now ignored).
+		$this->updateUserGroupsFromContactData(user: $user, contactData: $newData);
+	}//end refreshGroupsOnChange()
+
+	/**
+	 * Returns the user of a changed contact person.
+	 *
+	 * @param bool   $unchanged Whether roles and organisation are unchanged
+	 * @param string $username  The username, possibly empty
+	 *
+	 * @return \OCP\IUser|null The user, or null when nothing changed or the user is unknown
+	 */
+	private function changedContactUser(bool $unchanged, string $username): ?\OCP\IUser {
+		if ($unchanged === true) {
+			return null;
+		}
+
+		return $this->existingUserByName(username: $username);
+	}//end changedContactUser()
+
+	/**
+	 * Returns the existing user with this username.
+	 *
+	 * @param string $username The username, possibly empty
+	 *
+	 * @return \OCP\IUser|null The user, or null when the username is empty or unknown
+	 */
+	private function existingUserByName(string $username): ?\OCP\IUser {
+		if (empty($username) === true) {
+			return null;
+		}
+
+		$user = $this->_userManager->get($username);
+		if (empty($user) === true) {
+			return null;
+		}
+
+		return $user;
+	}//end existingUserByName()
+
+	/**
+	 * Returns the roles of a contact person as an array.
+	 *
+	 * @param array<string, mixed> $data The contact person data
+	 *
+	 * @return array<int, mixed> The roles
+	 */
+	private function rolesOf(array $data): array {
+		$roles = ($data['roles'] ?? []);
+		if (is_array($roles) === true) {
+			return $roles;
+		}
+
+		return [$roles];
+	}//end rolesOf()
 
 	/**
 	 * Sends account suspension notification email
@@ -2042,35 +2056,13 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 */
 	private function sendAccountSuspensionEmail(\OCP\IUser $user): void {
+		$who = ['username' => $user->getUID(), 'email' => $user->getEMailAddress()];
 		try {
-			$this->_logger->info(
-				'Sending account suspension email',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-				]
-			);
-
-			// For now, we'll use a simple log message as the PhpEmailService.
-			// doesn't have a specific suspension email method yet.
-			// This can be extended later if needed.
-			$this->_logger->info(
-				'Account suspension email would be sent here',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-					'displayName' => $user->getDisplayName(),
-				]
-			);
+			$this->_logger->info('Sending account suspension email', $who);
+			// The email service has no specific suspension email method yet; this can be extended later if needed.
+			$this->_logger->info('Account suspension email would be sent here', $who + ['displayName' => $user->getDisplayName()]);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Exception sending account suspension email: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Exception sending account suspension email: ' . $e->getMessage(), $who + ['exception' => $e]);
 		}//end try
 	}//end sendAccountSuspensionEmail()
 
@@ -2086,72 +2078,81 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	public function shouldAddContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
 			$objectData = $contactPersonObject->getObject();
-			$username = $objectData['username'] ?? '';
-			$organizationUuid = $objectData['organisation'] ?? '';
-
-			if (empty($username) === true || empty($organizationUuid) === true) {
+			$context = ['username' => ($objectData['username'] ?? ''), 'organizationUuid' => ($objectData['organisation'] ?? '')];
+			if (empty($context['username']) === true || empty($context['organizationUuid']) === true) {
 				return false;
 			}
 
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				return false;
-			}
-
-			// Get the organization object.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getRegisterIdForObjectType('organization');
-			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-			if ($registerId === null || $organisationSchemaId === false) {
-				return false;
-			}
-
-			try {
-				$organizationObject = $objectService->find(
-					id: $organizationUuid,
-					options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-				);
-				$organizationData = $organizationObject->getObject();
-
-				// Check if the username is already in the organization's users.
-				$organizationUsers = $organizationData['users'] ?? [];
-
-				if (is_array($organizationUsers) === true && in_array($username, $organizationUsers) === false) {
-					$this->_logger->info(
-						'ContactPersonHandler: Contactpersoon should be added to organization',
-						[
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-							'currentUsers' => $organizationUsers,
-						]
-					);
-					return true;
-				}
-
-				return false;
-			} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-				// Organization doesn't exist, so we can't add the user.
-				$this->_logger->warning(
-					'ContactPersonHandler: Organization not found for contactpersoon',
-					[
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-				return false;
-			}//end try
+			return $this->organizationLacksUser(context: $context);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to check if contactpersoon should be added to organization: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e->getMessage(),
-				]
-			);
+			$log = ['objectId' => $contactPersonObject->getId(), 'exception' => $e->getMessage()];
+			$this->_logger->error('ContactPersonHandler: Failed to check if contactpersoon should be added to organization: ' . $e->getMessage(), $log);
 			return false;
 		}//end try
 	}//end shouldAddContactpersoonToOrganization()
+
+	/**
+	 * Whether the organisation of a contact person does not list its username yet.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 *
+	 * @return bool True when the username should be added
+	 */
+	private function organizationLacksUser(array $context): bool {
+		$lookup = $this->organizationLookup();
+		if ($lookup === null) {
+			return false;
+		}
+
+		try {
+			$organizationObject = $lookup['service']->find(id: $context['organizationUuid'], options: $lookup['options']);
+
+			return $this->userMissingFromUsers(context: $context, users: ($organizationObject->getObject()['users'] ?? []));
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			// Organization doesn't exist, so we can't add the user.
+			$this->_logger->warning('ContactPersonHandler: Organization not found for contactpersoon', $context);
+			return false;
+		}//end try
+	}//end organizationLacksUser()
+
+	/**
+	 * Returns the object service and the find options of the organisation schema, without logging.
+	 *
+	 * @return array<string, mixed>|null The service and options, or null when either is not available
+	 */
+	private function organizationLookup(): ?array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			return null;
+		}
+
+		$settings = $this->_container->get(RegisterConfigReaderInterface::class);
+		$registerId = $settings->getRegisterIdForObjectType('organization');
+		$schemaId = $settings->getSchemaIdForObjectType('organization');
+		if ($registerId === null || $schemaId === false) {
+			return null;
+		}
+
+		return ['service' => $objectService, 'options' => new ObjectFindOptions(register: $registerId, schema: $schemaId)];
+	}//end organizationLookup()
+
+	/**
+	 * Whether the username is missing from the users list of an organisation, logging when it should be added.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 * @param mixed                $users   The users list of the organisation
+	 *
+	 * @return bool True when the users list is an array without the username
+	 */
+	private function userMissingFromUsers(array $context, mixed $users): bool {
+		if (is_array($users) === false || in_array($context['username'], $users) === true) {
+			return false;
+		}
+
+		$this->_logger->info('ContactPersonHandler: Contactpersoon should be added to organization', $context + ['currentUsers' => $users]);
+
+		return true;
+	}//end userMissingFromUsers()
 
 	/**
 	 * Adds a contactpersoon username to the organization's users list
@@ -2165,107 +2166,158 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	public function addContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
 			$objectData = $contactPersonObject->getObject();
-			$username = $objectData['username'] ?? '';
-			$organizationUuid = $objectData['organisation'] ?? '';
-
-			if (empty($username) === true || empty($organizationUuid) === true) {
-				$this->_logger->warning(
-					'ContactPersonHandler: Cannot add contactpersoon to organization - missing username or organization',
-					[
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
+			$context = ['username' => ($objectData['username'] ?? ''), 'organizationUuid' => ($objectData['organisation'] ?? '')];
+			if (empty($context['username']) === true || empty($context['organizationUuid']) === true) {
+				$this->_logger->warning('ContactPersonHandler: Cannot add contactpersoon to organization - missing username or organization', $context);
 				return false;
 			}
 
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				$this->_logger->error('ContactPersonHandler: OpenRegister ObjectService not available');
-				return false;
-			}
-
-			// Get the organization object.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getRegisterIdForObjectType('organization');
-			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-			if ($registerId === null || $organisationSchemaId === false) {
-				$this->_logger->error('ContactPersonHandler: Register or schema not configured for organisatie');
-				return false;
-			}
-
-			try {
-				$organizationObject = $objectService->find(
-					id: $organizationUuid,
-					options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-				);
-				$organizationData = $organizationObject->getObject();
-
-				// Add the username to the organization's users list.
-				$organizationUsers = $organizationData['users'] ?? [];
-				if (is_array($organizationUsers) === false) {
-					$organizationUsers = [];
-				}
-
-				if (in_array($username, $organizationUsers) === false) {
-					$organizationUsers[] = $username;
-					$organizationData['users'] = $organizationUsers;
-
-					// Update the organization object.
-					$updatedOrganization = $objectService->saveObject(
-						$organizationData,
-						new ObjectSaveOptions(
-							target: new ObjectFindTarget(register: $registerId, schema: $organisationSchemaId),
-							uuid: $organizationUuid
-						)
-					);
-
-					$this->_logger->info(
-						'ContactPersonHandler: Successfully added contactpersoon to organization',
-						[
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-							'updatedUsers' => $organizationUsers,
-						]
-					);
-
-					return true;
-				}//end if
-
-				$this->_logger->debug(
-					'ContactPersonHandler: Contactpersoon already in organization',
-					[
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-				// Already there, consider it successful.
-				return true;
-			} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-				$this->_logger->error(
-					'ContactPersonHandler: Organization not found for contactpersoon',
-					[
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-				return false;
-			}//end try
+			return $this->appendUserToOrganization(context: $context);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to add contact person to organization: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logAddToOrganizationFailure(exception: $e, contactPersonObject: $contactPersonObject);
 			return false;
 		}//end try
 	}//end addContactpersoonToOrganization()
+
+	/**
+	 * Builds the file, line and trace log context of an exception.
+	 *
+	 * @param \Exception $exception The exception
+	 *
+	 * @return array<string, mixed> The log context
+	 */
+	private function traceContext(\Exception $exception): array {
+		return ['file' => $exception->getFile(), 'line' => $exception->getLine(), 'trace' => $exception->getTraceAsString()];
+	}//end traceContext()
+
+	/**
+	 * Logs a failure while adding a contact person to its organisation.
+	 *
+	 * @param \Exception $exception           The failure
+	 * @param object     $contactPersonObject The contact person object
+	 *
+	 * @return void
+	 */
+	private function logAddToOrganizationFailure(\Exception $exception, object $contactPersonObject): void {
+		$this->_logger->error(
+			'ContactPersonHandler: Failed to add contact person to organization: ' . $exception->getMessage(),
+			['objectId' => $contactPersonObject->getId(), 'exception' => $exception->getMessage()] + $this->traceContext(exception: $exception)
+		);
+	}//end logAddToOrganizationFailure()
+
+	/**
+	 * Finds the organisation of a contact person and adds the username to its users.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 *
+	 * @return bool True when the user is in the organisation afterwards
+	 */
+	private function appendUserToOrganization(array $context): bool {
+		$context = $this->withOrganizationIds(context: $context);
+		if ($context === null) {
+			return false;
+		}
+
+		try {
+			$options = new ObjectFindOptions(register: $context['register'], schema: $context['schema']);
+			$organizationObject = $context['service']->find(id: $context['organizationUuid'], options: $options);
+			return $this->addUsernameToOrganizationUsers(context: $context, organizationObject: $organizationObject);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			return $this->organizationNotFound(context: $context);
+		}//end try
+	}//end appendUserToOrganization()
+
+	/**
+	 * Logs that the organisation of a contact person does not exist.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 *
+	 * @return bool Always false
+	 */
+	private function organizationNotFound(array $context): bool {
+		$log = ['username' => $context['username'], 'organizationUuid' => $context['organizationUuid']];
+		$this->_logger->error('ContactPersonHandler: Organization not found for contactpersoon', $log);
+
+		return false;
+	}//end organizationNotFound()
+
+	/**
+	 * Adds the object service and the register and schema ids of the organisation type to the context.
+	 *
+	 * @param array<string, mixed> $context The context
+	 *
+	 * @return array<string, mixed>|null The extended context, or null when the service or ids are not available
+	 */
+	private function withOrganizationIds(array $context): ?array {
+		$context['service'] = $this->getObjectService();
+		if ($context['service'] === null) {
+			$this->_logger->error('ContactPersonHandler: OpenRegister ObjectService not available');
+			return null;
+		}
+
+		$settings = $this->_container->get(RegisterConfigReaderInterface::class);
+		$context += ['register' => $settings->getRegisterIdForObjectType('organization'), 'schema' => $settings->getSchemaIdForObjectType('organization')];
+		if ($context['register'] === null || $context['schema'] === false) {
+			$this->_logger->error('ContactPersonHandler: Register or schema not configured for organisatie');
+			return null;
+		}
+
+		return $context;
+	}//end withOrganizationIds()
+
+	/**
+	 * Returns the users list of an organisation, empty when it is not an array.
+	 *
+	 * @param array<string, mixed> $organizationData The organisation data
+	 *
+	 * @return array<int, mixed> The users
+	 */
+	private function usersOf(array $organizationData): array {
+		$users = ($organizationData['users'] ?? []);
+		if (is_array($users) === true) {
+			return $users;
+		}
+
+		return [];
+	}//end usersOf()
+
+	/**
+	 * Adds the username to the users list of an organisation object and saves it when it was not there yet.
+	 *
+	 * @param array<string, mixed> $context            The username, organisation uuid, object service and ids
+	 * @param object               $organizationObject The organisation object
+	 *
+	 * @return bool Always true
+	 */
+	private function addUsernameToOrganizationUsers(array $context, object $organizationObject): bool {
+		$log = ['username' => $context['username'], 'organizationUuid' => $context['organizationUuid']];
+		$organizationData = $organizationObject->getObject();
+		$users = $this->usersOf(organizationData: $organizationData);
+		if (in_array($context['username'], $users) === true) {
+			$this->_logger->debug('ContactPersonHandler: Contactpersoon already in organization', $log);
+			return true;
+		}
+
+		$organizationData['users'] = [...$users, $context['username']];
+		$this->saveOrganizationData(context: $context, organizationData: $organizationData);
+		$log['updatedUsers'] = $organizationData['users'];
+		$this->_logger->info('ContactPersonHandler: Successfully added contactpersoon to organization', $log);
+
+		return true;
+	}//end addUsernameToOrganizationUsers()
+
+	/**
+	 * Saves the organisation data under its UUID.
+	 *
+	 * @param array<string, mixed> $context          The object service, ids and organisation uuid
+	 * @param array<string, mixed> $organizationData The organisation data
+	 *
+	 * @return void
+	 */
+	private function saveOrganizationData(array $context, array $organizationData): void {
+		$target = new ObjectFindTarget(register: $context['register'], schema: $context['schema']);
+		$context['service']->saveObject($organizationData, new ObjectSaveOptions(target: $target, uuid: $context['organizationUuid']));
+	}//end saveOrganizationData()
 
 	/**
 	 * Ensures contactpersoon is added to organization after user creation/update
@@ -2276,57 +2328,40 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function ensureContactpersoonInOrganization(object $contactPersonObject): void {
+		$log = ['objectId' => $contactPersonObject->getId()];
 		try {
-			$this->_logger->info(
-				'ContactPersonHandler: Ensuring contactpersoon is in organization',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
-
+			$this->_logger->info('ContactPersonHandler: Ensuring contactpersoon is in organization', $log);
 			// Check if user should be added to organization.
 			if ($this->shouldAddContactpersoonToOrganization(contactPersonObject: $contactPersonObject) === false) {
-				$this->_logger->debug(
-					'ContactPersonHandler: Contactpersoon already in organization or no action needed',
-					[
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
+				$this->_logger->debug('ContactPersonHandler: Contactpersoon already in organization or no action needed', $log);
 				return;
 			}
 
 			// Add user to organization.
 			$result = $this->addContactpersoonToOrganization(contactPersonObject: $contactPersonObject);
-
-			if ($result === true) {
-				$this->_logger->info(
-					'ContactPersonHandler: Successfully ensured contactpersoon in organization',
-					[
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
-				return;
-			}
-
-			$this->_logger->warning(
-				'ContactPersonHandler: Failed to add contact person to organization',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
+			$this->logEnsureResult(added: $result, log: $log);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to ensure contactpersoon in organization: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$log += ['exception' => $e->getMessage()] + $this->traceContext(exception: $e);
+			$this->_logger->error('ContactPersonHandler: Failed to ensure contactpersoon in organization: ' . $e->getMessage(), $log);
 		}//end try
 	}//end ensureContactpersoonInOrganization()
+
+	/**
+	 * Logs whether a contact person was added to its organisation.
+	 *
+	 * @param bool                 $added Whether adding succeeded
+	 * @param array<string, mixed> $log   The log context
+	 *
+	 * @return void
+	 */
+	private function logEnsureResult(bool $added, array $log): void {
+		if ($added === true) {
+			$this->_logger->info('ContactPersonHandler: Successfully ensured contactpersoon in organization', $log);
+			return;
+		}
+
+		$this->_logger->warning('ContactPersonHandler: Failed to add contact person to organization', $log);
+	}//end logEnsureResult()
 
 	/**
 	 * Adds a user to the organization entity (OpenRegister entity, not object)
@@ -2475,98 +2510,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private function ensureOrganizationEntity(string $organizationUuid): ?\OCA\OpenRegister\Db\Organisation {
 		try {
 			// First check if an entity with this UUID already exists (defensive double-check).
-			$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-			try {
-				$existing = $organisationMapper->findByUuid($organizationUuid);
-				$this->_logger->info(
-					'ContactPersonHandler: Organization entity already exists (found by UUID)',
-					[
-						'organizationUuid' => $organizationUuid,
-						'organizationName' => $existing->getName(),
-					]
-				);
-				return $existing;
-			} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-				// Expected — continue to create.
-			}
-
-			// Get the organization object from OpenRegister.
-			$objectService = $this->getObjectService();
-
-			// Get voorzieningen config for register and schema.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			// Find the organization object by UUID - use find() with register and schema.
-			$organizationObject = $objectService->find(
-				id: $organizationUuid,
-				options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			if ($organizationObject === null) {
-				$this->_logger->error(
-					'ContactPersonHandler: Organization object not found in OpenRegister',
-					[
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-				return null;
-			}
-
-			$organizationData = $organizationObject->getObject();
-
-			// Get organization name and description.
-			// phpcs:ignore Generic.Files.LineLength.TooLong
-			$organizationName = $organizationData['name'] ?? 'Unknown Organization';
-			$description = $organizationData['description'] ?? $organizationData['longDescription'] ?? null;
-			$organizationDescription = $description ?? $organizationData['description'] ?? '';
-
-			// Another organisation with this name's slug is never taken over: the
-			// organisatie stays without an entity until an administrator links it.
-			try {
-				$existingBySlug = $organisationMapper->findBySlug((new OrganisationSlug())->fromName(name: $organizationName));
-				$this->logSlugConflict(organizationUuid: $organizationUuid, existingUuid: $existingBySlug->getUuid());
-				return null;
-			} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-				// No organisation has this slug: create one.
-			}
-
-			$this->_logger->info(
-				'ContactPersonHandler: Creating organization entity from object data',
-				[
-					'organizationUuid' => $organizationUuid,
-					'organizationName' => $organizationName,
-				]
-			);
-
-			// Create the organization entity using OrganisationService.
-			$organisationService = $this->_container->get('OCA\\OpenRegister\\Service\\OrganisationService');
-
-			// Create organisation with specific UUID, without adding current user (as we're in admin context).
-			$organisation = $organisationService->createOrganisation(
-				details: new NewOrganisation(
-					name: $organizationName,
-					description: $organizationDescription,
-					uuid: $organizationUuid
-				),
-				// Don't add current user (admin) to this organisation.
-				addCurrentUser: false
-			);
-
-			$this->_logger->info(
-				'ContactPersonHandler: Successfully created organization entity',
-				[
-					'organizationUuid' => $organizationUuid,
-					'organizationName' => $organizationName,
-					'organizationId' => $organisation->getId(),
-				]
-			);
-
-			return $organisation;
+			return $this->findOrCreateOrganizationEntity(organizationUuid: $organizationUuid);
 		} catch (\Exception $e) {
 			if (is_a($e, OrganisationSlug::CONFLICT_EXCEPTION) === true) {
 				$this->logSlugConflict(organizationUuid: $organizationUuid, existingUuid: null);
@@ -2575,17 +2519,124 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			$this->_logger->error(
 				'ContactPersonHandler: Failed to ensure organization entity',
-				[
-					'organizationUuid' => $organizationUuid,
-					'error' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['organizationUuid' => $organizationUuid, 'error' => $e->getMessage()] + $this->traceContext(exception: $e)
 			);
 			return null;
 		}//end try
 	}//end ensureOrganizationEntity()
+
+	/**
+	 * Returns the organisation entity with this UUID, creating it when it does not exist yet.
+	 *
+	 * @param string $organizationUuid The organisation UUID
+	 *
+	 * @return \OCA\OpenRegister\Db\Organisation|null The entity, or null when it cannot be created
+	 */
+	private function findOrCreateOrganizationEntity(string $organizationUuid): ?\OCA\OpenRegister\Db\Organisation {
+		return ($this->findOrganizationEntity(organizationUuid: $organizationUuid) ?? $this->createOrganizationEntity(organizationUuid: $organizationUuid));
+	}//end findOrCreateOrganizationEntity()
+
+	/**
+	 * Finds the organisation entity with this UUID.
+	 *
+	 * @param string $organizationUuid The organisation UUID
+	 *
+	 * @return \OCA\OpenRegister\Db\Organisation|null The entity, or null when it does not exist yet
+	 */
+	private function findOrganizationEntity(string $organizationUuid): ?\OCA\OpenRegister\Db\Organisation {
+		try {
+			$existing = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper')->findByUuid($organizationUuid);
+			$this->_logger->info(
+				'ContactPersonHandler: Organization entity already exists (found by UUID)',
+				['organizationUuid' => $organizationUuid, 'organizationName' => $existing->getName()]
+			);
+			return $existing;
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			// Expected: continue to create.
+			return null;
+		}
+	}//end findOrganizationEntity()
+
+	/**
+	 * Reads the organisation object data from OpenRegister.
+	 *
+	 * @param string $organizationUuid The organisation UUID
+	 *
+	 * @return array<string, mixed>|null The data, or null when the object is not found
+	 */
+	private function readOrganizationObjectData(string $organizationUuid): ?array {
+		$organizationObject = $this->findVoorzieningenObject(organizationId: $organizationUuid);
+		if ($organizationObject === null) {
+			$this->_logger->error('ContactPersonHandler: Organization object not found in OpenRegister', ['organizationUuid' => $organizationUuid]);
+			return null;
+		}
+
+		return $organizationObject->getObject();
+	}//end readOrganizationObjectData()
+
+	/**
+	 * Creates the organisation entity from the organisatie object, unless another organisation has its slug.
+	 *
+	 * @param string $organizationUuid The organisation UUID
+	 *
+	 * @return \OCA\OpenRegister\Db\Organisation|null The created entity, or null when not found or conflicting
+	 */
+	private function createOrganizationEntity(string $organizationUuid): ?\OCA\OpenRegister\Db\Organisation {
+		$organizationData = $this->readOrganizationObjectData(organizationUuid: $organizationUuid);
+		if ($organizationData === null) {
+			return null;
+		}
+
+		$organizationName = ($organizationData['name'] ?? 'Unknown Organization');
+		if ($this->slugIsTaken(organizationUuid: $organizationUuid, organizationName: $organizationName) === true) {
+			return null;
+		}
+
+		return $this->persistOrganisation(organizationUuid: $organizationUuid, organizationData: $organizationData);
+	}//end createOrganizationEntity()
+
+	/**
+	 * Creates the organisation entity with the given UUID, without adding the current (admin) user.
+	 *
+	 * @param string               $organizationUuid The organisation UUID
+	 * @param array<string, mixed> $organizationData The organisatie object data
+	 *
+	 * @return \OCA\OpenRegister\Db\Organisation The created entity
+	 */
+	private function persistOrganisation(string $organizationUuid, array $organizationData): \OCA\OpenRegister\Db\Organisation {
+		$name = ($organizationData['name'] ?? 'Unknown Organization');
+		$log = ['organizationUuid' => $organizationUuid, 'organizationName' => $name];
+		$this->_logger->info('ContactPersonHandler: Creating organization entity from object data', $log);
+		$description = ($organizationData['description'] ?? $organizationData['longDescription'] ?? '');
+		$details = new NewOrganisation(name: $name, description: $description, uuid: $organizationUuid);
+		$organisation = $this->_container->get(
+			'OCA\\OpenRegister\\Service\\OrganisationService')->createOrganisation(details: $details,
+			addCurrentUser: false
+		);
+		$this->_logger->info('ContactPersonHandler: Successfully created organization entity', $log + ['organizationId' => $organisation->getId()]);
+
+		return $organisation;
+	}//end persistOrganisation()
+
+	/**
+	 * Whether another organisation already has the slug of this name; such an organisation is never taken over.
+	 *
+	 * @param string $organizationUuid The organisation UUID
+	 * @param string $organizationName The organisation name
+	 *
+	 * @return bool True when the slug is taken (the conflict is logged)
+	 */
+	private function slugIsTaken(string $organizationUuid, string $organizationName): bool {
+		try {
+			$mapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+			$existingBySlug = $mapper->findBySlug((new OrganisationSlug())->fromName(name: $organizationName));
+			$this->logSlugConflict(organizationUuid: $organizationUuid, existingUuid: $existingBySlug->getUuid());
+			return true;
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			// No organisation has this slug: create one.
+			return false;
+		}
+	}//end slugIsTaken()
 
 	/**
 	 * Log an organisatie left without an entity because its name's slug is taken.
