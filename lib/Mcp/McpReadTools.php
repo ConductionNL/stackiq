@@ -266,10 +266,7 @@ class McpReadTools {
 		}
 
 		$uuid = (string)$args['moduleVersionUuid'];
-		$operationId = null;
-		if (isset($args['operationId']) === true) {
-			$operationId = (string)$args['operationId'];
-		}
+		$operationId = $args['operationId'] ?? null;
 
 		return $this->guarded(
 			read: fn (): array => ($this->sbomGate->authoriseRead(moduleVersionUuid: $uuid)
