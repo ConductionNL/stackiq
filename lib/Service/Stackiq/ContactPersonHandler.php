@@ -1415,54 +1415,40 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function setUserManager(string $username, string $managerUsername): void {
+		$log = ['username' => $username, 'manager' => $managerUsername];
 		try {
-			$user = $this->_userManager->get($username);
-			$manager = $this->_userManager->get($managerUsername);
-
-			// `$manager === null`, not `=== false`: IUserManager::get() returns
-			// ?IUser and signals "no such user" with null. Comparing against
-			// false meant a MISSING MANAGER was never detected — the guard fell
-			// through and the method carried on as if the manager existed.
-			if ($user === null || $manager === null) {
-				$this->_logger->warning(
-					'Cannot set manager - user or manager not found',
-					[
-						'username' => $username,
-						'manager' => $managerUsername,
-						'userExists' => $user !== null,
-						'managerExists' => $manager !== null,
-					]
-				);
+			if ($this->bothUsersExist(log: $log) === false) {
 				return;
 			}
 
-			// In Nextcloud, we can set this as a user preference or custom attribute.
-			// Since there's no built-in manager field, we'll use preferences.
-			$this->config->setUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				$managerUsername
-			);
-
-			$this->_logger->info(
-				'Set user manager',
-				[
-					'username' => $username,
-					'manager' => $managerUsername,
-				]
-			);
+			// There is no built-in manager field in Nextcloud, so a user preference is used.
+			$this->config->setUserValue($username, 'stackiq', 'manager', $managerUsername);
+			$this->_logger->info('Set user manager', $log);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to set user manager: ' . $e->getMessage(),
-				[
-					'username' => $username,
-					'manager' => $managerUsername,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to set user manager: ' . $e->getMessage(), $log + ['exception' => $e]);
 		}//end try
 	}//end setUserManager()
+
+	/**
+	 * Whether the user and the manager both exist; logs a warning when one is missing.
+	 *
+	 * @param array<string, string> $log The username and manager username
+	 *
+	 * @return bool True when both exist
+	 */
+	private function bothUsersExist(array $log): bool {
+		// `=== null`, not `=== false`: IUserManager::get() returns ?IUser and signals "no such user" with null.
+		$user = $this->_userManager->get($log['username']);
+		$manager = $this->_userManager->get($log['manager']);
+		if ($user !== null && $manager !== null) {
+			return true;
+		}
+
+		$exists = ['userExists' => $user !== null, 'managerExists' => $manager !== null];
+		$this->_logger->warning('Cannot set manager - user or manager not found', $log + $exists);
+
+		return false;
+	}//end bothUsersExist()
 
 	/**
 	 * Gets a user's manager
@@ -1474,26 +1460,14 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function getUserManager(string $username): ?string {
 		try {
-			$manager = $this->config->getUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				''
-			);
-
+			$manager = $this->config->getUserValue($username, 'stackiq', 'manager', '');
 			if (empty($manager) === false) {
 				return $manager;
 			}
 
 			return null;
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to get user manager: ' . $e->getMessage(),
-				[
-					'username' => $username,
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to get user manager: ' . $e->getMessage(), ['username' => $username, 'exception' => $e]);
 			return null;
 		}//end try
 	}//end getUserManager()
@@ -1531,67 +1505,53 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function getOrganizationType(string $organizationId): string {
 		try {
-			// Get the organization object to find its type.
-			$objectService = $this->getObjectService();
-
-			$this->_logger->info(
-				'Getting organization type',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
-
-			// Get voorzieningen config for register and schema.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$organizationSchema = $voorzieningenConfig['organisatie_schema'] ?? '';
-
-			// Find by UUID - use find() with register and schema.
-			$organizationObject = $objectService->find(
-				id: $organizationId,
-				options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			if (empty($organizationObject) === false) {
-				$organizationData = $organizationObject->getObject();
-				$organizationType = $organizationData['type'] ?? '';
-
-				$this->_logger->info(
-					'Found organization type',
-					[
-						'organizationId' => $organizationId,
-						'type' => $organizationType,
-						'normalizedType' => strtolower($organizationType),
-					]
-				);
-
-				return $organizationType;
-				// Don't convert to lowercase here, let getRoleGroupByOrganizationType handle it.
+			$this->_logger->info('Getting organization type', ['organizationId' => $organizationId]);
+			$organizationObject = $this->findVoorzieningenObject(organizationId: $organizationId);
+			if (empty($organizationObject) === true) {
+				$this->_logger->warning('Organization not found', ['organizationId' => $organizationId]);
+				return '';
 			}
 
-			$this->_logger->warning(
-				'Organization not found',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
-			return '';
+			// Not lowercased here: getRoleGroupByOrganizationType handles that.
+
+			return $this->typeOfOrganization(organizationObject: $organizationObject, organizationId: $organizationId);
 		} catch (\Exception $e) {
-			// "Object not found" is expected for NC org UUIDs that don't have a matching.
-			// register organisatie object (e.g. orgs created outside the sync process).
-			// Log at warning level — the caller handles '' gracefully.
-			$this->_logger->warning(
-				'Could not determine organization type (org may not be synced yet): ' . $e->getMessage(),
-				[
-					'organizationId' => $organizationId,
-				]
-			);
+			// "Object not found" is expected for NC org UUIDs without a matching register organisatie object; the caller handles ''.
+			$log = ['organizationId' => $organizationId];
+			$this->_logger->warning('Could not determine organization type (org may not be synced yet): ' . $e->getMessage(), $log);
 			return '';
 		}//end try
 	}//end getOrganizationType()
+
+	/**
+	 * Reads and logs the type of an organisatie object.
+	 *
+	 * @param object $organizationObject The organisatie object
+	 * @param string $organizationId     The organisation id
+	 *
+	 * @return string The type, empty when it has none
+	 */
+	private function typeOfOrganization(object $organizationObject, string $organizationId): string {
+		$type = ($organizationObject->getObject()['type'] ?? '');
+		$this->_logger->info('Found organization type', ['organizationId' => $organizationId, 'type' => $type, 'normalizedType' => strtolower($type)]);
+
+		return $type;
+	}//end typeOfOrganization()
+
+	/**
+	 * Finds the organisatie object in the voorzieningen register, without RBAC or multitenancy filtering.
+	 *
+	 * @param string $organizationId The organisation id
+	 *
+	 * @return object|null The object, or null when it is not found
+	 */
+	private function findVoorzieningenObject(string $organizationId): ?object {
+		$objectService = $this->getObjectService();
+		$config = $this->_container->get(RegisterConfigReaderInterface::class)->getVoorzieningenConfig();
+		$options = new ObjectFindOptions(register: ($config['register'] ?? ''), schema: ($config['organisatie_schema'] ?? ''));
+
+		return $objectService->find(id: $organizationId, options: $options, _rbac: false, _multitenancy: false);
+	}//end findVoorzieningenObject()
 
 	/**
 	 * Maps organization type to role group based on business rules
@@ -2078,35 +2038,13 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return void
 	 */
 	private function sendAccountSuspensionEmail(\OCP\IUser $user): void {
+		$who = ['username' => $user->getUID(), 'email' => $user->getEMailAddress()];
 		try {
-			$this->_logger->info(
-				'Sending account suspension email',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-				]
-			);
-
-			// For now, we'll use a simple log message as the PhpEmailService.
-			// doesn't have a specific suspension email method yet.
-			// This can be extended later if needed.
-			$this->_logger->info(
-				'Account suspension email would be sent here',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-					'displayName' => $user->getDisplayName(),
-				]
-			);
+			$this->_logger->info('Sending account suspension email', $who);
+			// The email service has no specific suspension email method yet; this can be extended later if needed.
+			$this->_logger->info('Account suspension email would be sent here', $who + ['displayName' => $user->getDisplayName()]);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Exception sending account suspension email: ' . $e->getMessage(),
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Exception sending account suspension email: ' . $e->getMessage(), $who + ['exception' => $e]);
 		}//end try
 	}//end sendAccountSuspensionEmail()
 
@@ -2122,72 +2060,81 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	public function shouldAddContactpersoonToOrganization(object $contactPersonObject): bool {
 		try {
 			$objectData = $contactPersonObject->getObject();
-			$username = $objectData['username'] ?? '';
-			$organizationUuid = $objectData['organisation'] ?? '';
-
-			if (empty($username) === true || empty($organizationUuid) === true) {
+			$context = ['username' => ($objectData['username'] ?? ''), 'organizationUuid' => ($objectData['organisation'] ?? '')];
+			if (empty($context['username']) === true || empty($context['organizationUuid']) === true) {
 				return false;
 			}
 
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				return false;
-			}
-
-			// Get the organization object.
-			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-			$registerId = $settingsService->getRegisterIdForObjectType('organization');
-			$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-			if ($registerId === null || $organisationSchemaId === false) {
-				return false;
-			}
-
-			try {
-				$organizationObject = $objectService->find(
-					id: $organizationUuid,
-					options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-				);
-				$organizationData = $organizationObject->getObject();
-
-				// Check if the username is already in the organization's users.
-				$organizationUsers = $organizationData['users'] ?? [];
-
-				if (is_array($organizationUsers) === true && in_array($username, $organizationUsers) === false) {
-					$this->_logger->info(
-						'ContactPersonHandler: Contactpersoon should be added to organization',
-						[
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-							'currentUsers' => $organizationUsers,
-						]
-					);
-					return true;
-				}
-
-				return false;
-			} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-				// Organization doesn't exist, so we can't add the user.
-				$this->_logger->warning(
-					'ContactPersonHandler: Organization not found for contactpersoon',
-					[
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-				return false;
-			}//end try
+			return $this->organizationLacksUser(context: $context);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to check if contactpersoon should be added to organization: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e->getMessage(),
-				]
-			);
+			$log = ['objectId' => $contactPersonObject->getId(), 'exception' => $e->getMessage()];
+			$this->_logger->error('ContactPersonHandler: Failed to check if contactpersoon should be added to organization: ' . $e->getMessage(), $log);
 			return false;
 		}//end try
 	}//end shouldAddContactpersoonToOrganization()
+
+	/**
+	 * Whether the organisation of a contact person does not list its username yet.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 *
+	 * @return bool True when the username should be added
+	 */
+	private function organizationLacksUser(array $context): bool {
+		$lookup = $this->organizationLookup();
+		if ($lookup === null) {
+			return false;
+		}
+
+		try {
+			$organizationObject = $lookup['service']->find(id: $context['organizationUuid'], options: $lookup['options']);
+
+			return $this->userMissingFromUsers(context: $context, users: ($organizationObject->getObject()['users'] ?? []));
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			// Organization doesn't exist, so we can't add the user.
+			$this->_logger->warning('ContactPersonHandler: Organization not found for contactpersoon', $context);
+			return false;
+		}//end try
+	}//end organizationLacksUser()
+
+	/**
+	 * Returns the object service and the find options of the organisation schema, without logging.
+	 *
+	 * @return array<string, mixed>|null The service and options, or null when either is not available
+	 */
+	private function organizationLookup(): ?array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			return null;
+		}
+
+		$settings = $this->_container->get(RegisterConfigReaderInterface::class);
+		$registerId = $settings->getRegisterIdForObjectType('organization');
+		$schemaId = $settings->getSchemaIdForObjectType('organization');
+		if ($registerId === null || $schemaId === false) {
+			return null;
+		}
+
+		return ['service' => $objectService, 'options' => new ObjectFindOptions(register: $registerId, schema: $schemaId)];
+	}//end organizationLookup()
+
+	/**
+	 * Whether the username is missing from the users list of an organisation, logging when it should be added.
+	 *
+	 * @param array<string, mixed> $context The username and organisation uuid
+	 * @param mixed                $users   The users list of the organisation
+	 *
+	 * @return bool True when the users list is an array without the username
+	 */
+	private function userMissingFromUsers(array $context, mixed $users): bool {
+		if (is_array($users) === false || in_array($context['username'], $users) === true) {
+			return false;
+		}
+
+		$this->_logger->info('ContactPersonHandler: Contactpersoon should be added to organization', $context + ['currentUsers' => $users]);
+
+		return true;
+	}//end userMissingFromUsers()
 
 	/**
 	 * Adds a contactpersoon username to the organization's users list
@@ -2600,10 +2547,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @return array<string, mixed>|null The data, or null when the object is not found
 	 */
 	private function readOrganizationObjectData(string $organizationUuid): ?array {
-		$voorzieningenConfig = $this->_container->get(RegisterConfigReaderInterface::class)->getVoorzieningenConfig();
-		$options = new ObjectFindOptions(register: ($voorzieningenConfig['register'] ?? ''), schema: ($voorzieningenConfig['organisatie_schema'] ?? ''));
-		// Find the organization object by UUID - use find() with register and schema.
-		$organizationObject = $this->getObjectService()->find(id: $organizationUuid, options: $options, _rbac: false, _multitenancy: false);
+		$organizationObject = $this->findVoorzieningenObject(organizationId: $organizationUuid);
 		if ($organizationObject === null) {
 			$this->_logger->error('ContactPersonHandler: Organization object not found in OpenRegister', ['organizationUuid' => $organizationUuid]);
 			return null;
