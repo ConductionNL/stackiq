@@ -96,10 +96,7 @@ class SharedOrganisationSchema {
 		try {
 			return $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find(self::SLUG);
 		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation projection is unavailable',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->debug('SettingsService: the shared organisation projection is unavailable', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end findSchema()

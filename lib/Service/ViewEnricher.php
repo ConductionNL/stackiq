@@ -338,13 +338,7 @@ class ViewEnricher {
 	 * @spec openspec/changes/archive/2026-11-24-view-products-enrichment/specs/view-enrichment-api/spec.md
 	 */
 	private function getNodeProducts(string $modelNodeId, array $productsData): array {
-		$this->logger->debug(
-			'Getting products for node',
-			[
-				'model_node_id' => $modelNodeId,
-				'available_products_count' => count($productsData),
-			]
-		);
+		$this->logger->debug('Getting products for node', ['model_node_id' => $modelNodeId, 'available_products_count' => count($productsData)]);
 
 		// Direct lookup by elementRef.
 		if (isset($productsData[$modelNodeId]) === true) {
@@ -425,13 +419,7 @@ class ViewEnricher {
 		if (isset($gebruikData[$modelNodeId]) === true) {
 			$gebruikList = $gebruikData[$modelNodeId];
 
-			$this->logger->debug(
-				'Found gebruik for node',
-				[
-					'model_node_id' => $modelNodeId,
-					'gebruik_count' => count($gebruikList),
-				]
-			);
+			$this->logger->debug('Found gebruik for node', ['model_node_id' => $modelNodeId, 'gebruik_count' => count($gebruikList)]);
 
 			return $gebruikList;
 		}
@@ -454,13 +442,7 @@ class ViewEnricher {
 		if (isset($deelnamesGebruikData[$modelNodeId]) === true) {
 			$deelnamesList = $deelnamesGebruikData[$modelNodeId];
 
-			$this->logger->debug(
-				'Found deelnames gebruik for node',
-				[
-					'model_node_id' => $modelNodeId,
-					'deelnames_count' => count($deelnamesList),
-				]
-			);
+			$this->logger->debug('Found deelnames gebruik for node', ['model_node_id' => $modelNodeId, 'deelnames_count' => count($deelnamesList)]);
 
 			return $deelnamesList;
 		}

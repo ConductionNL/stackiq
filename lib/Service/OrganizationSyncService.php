@@ -351,9 +351,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			return $stats;
 		}
 
-		$this->logger->info(
-			'OrganizationSync: ' . $totalRemaining . ' active orgs without entity, processing batch of ' . $batchSize
-		);
+		$this->logger->info('OrganizationSync: ' . $totalRemaining . ' active orgs without entity, processing batch of ' . $batchSize);
 
 		// Query active orgs that don't have an OpenRegister organisation entity yet.
 		$qb = $this->db->getQueryBuilder();
@@ -516,12 +514,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		foreach ($contacts as $contact) {
 			if ((time() - $startTime) >= $maxExecutionSeconds) {
 				$stats['timeoutReached'] = true;
-				$this->logger->info(
-					'ContactSync: time limit reached',
-					[
-						'processed' => $stats['contactPersonsProcessed'],
-					]
-				);
+				$this->logger->info('ContactSync: time limit reached', ['processed' => $stats['contactPersonsProcessed']]);
 				break;
 			}
 
@@ -617,10 +610,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 		}
 
-		$this->logger->info(
-			$step . ': skipped, ' . self::NO_CONTACT_COLUMNS,
-			['app' => 'stackiq', 'table' => $table]
-		);
+		$this->logger->info($step . ': skipped, ' . self::NO_CONTACT_COLUMNS, ['app' => 'stackiq', 'table' => $table]);
 		return null;
 	}//end contactRowsOrNull()
 
@@ -927,10 +917,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function failFullSync(FullSyncRun $run, \Exception $exception): array {
 		$error = 'Synchronization failed: ' . $exception->getMessage();
-		$this->logger->error(
-			'OrganizationSyncService: ' . $error,
-			['exception' => $exception]
-		);
+		$this->logger->error('OrganizationSyncService: ' . $error, ['exception' => $exception]);
 		$run->stats['errors'][] = $error;
 		$run->stats['endTime'] = date('Y-m-d H:i:s');
 		return $run->stats;
@@ -1051,10 +1038,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			organisationObject: $parts['organisationObject'], run: ['stats' => &$stats, 'sendEmails' => true]
 		);
 		if ($organisationEntity === null) {
-			$this->logger->warning(
-				'OrganizationSyncService: Could not ensure organisation entity',
-				['organisatieId' => $organisationId]
-			);
+			$this->logger->warning('OrganizationSyncService: Could not ensure organisation entity', ['organisatieId' => $organisationId]);
 			return;
 		}
 
@@ -1099,10 +1083,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec                                        openspec/specs/organization-sync/spec.md
 	 */
 	public function ensureOrganisationEntityPublic(object $organisationObject, array &$stats, bool $sendEmails = true): ?object {
-		return $this->ensureOrganisationEntity(
-			organisationObject: $organisationObject,
-			run: ['stats' => &$stats, 'sendEmails' => $sendEmails]
-		);
+		return $this->ensureOrganisationEntity(organisationObject: $organisationObject, run: ['stats' => &$stats, 'sendEmails' => $sendEmails]);
 
 	}//end ensureOrganisationEntityPublic()
 
@@ -1794,13 +1775,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logOrganisationEntityCreationFailed(array $run): void {
-		$this->logger->error(
-			'❌ ORGANISATION ENTITY CREATION FAILED',
-			[
-				'app' => 'stackiq',
-				'organisatieId' => $run['organisationId'],
-			]
-		);
+		$this->logger->error('❌ ORGANISATION ENTITY CREATION FAILED', ['app' => 'stackiq', 'organisatieId' => $run['organisationId']]);
 	}//end logOrganisationEntityCreationFailed()
 
 	/**
@@ -2091,12 +2066,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logContactWithoutEmail(object $contactPerson): void {
-		$this->logger->debug(
-			'OrganizationSyncService: Contact person has no email, skipping',
-			[
-				'contactId' => $contactPerson->getId(),
-			]
-		);
+		$this->logger->debug('OrganizationSyncService: Contact person has no email, skipping', ['contactId' => $contactPerson->getId()]);
 	}//end logContactWithoutEmail()
 
 	/**
@@ -2262,10 +2232,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 			return [];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'OrganizationSyncService: Failed to get admin users',
-				['exception' => $e]
-			);
+			$this->logger->error('OrganizationSyncService: Failed to get admin users', ['exception' => $e]);
 			return [];
 		}//end try
 
@@ -2742,10 +2709,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactPersons = ($objectData['contactpersonen'] ?? $objectData['contactPersons'] ?? []);
 
 			if (empty($contactPersons) === true) {
-				$this->logger->info(
-					'[FLOW] No nested contact persons found in organization',
-					['organizationId' => $organizationUuid]
-				);
+				$this->logger->info('[FLOW] No nested contact persons found in organization', ['organizationId' => $organizationUuid]);
 				return;
 			}
 
@@ -2995,13 +2959,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logFindingRelatedContactPersons(string $organizationUuid): void {
-		$this->logger->debug(
-			'Finding related contact persons',
-			[
-				'app' => 'stackiq',
-				'organizationId' => $organizationUuid,
-			]
-		);
+		$this->logger->debug('Finding related contact persons', ['app' => 'stackiq', 'organizationId' => $organizationUuid]);
 	}//end logFindingRelatedContactPersons()
 
 	/**
@@ -3101,13 +3059,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$query['organisation'] = $organizationUuid;
 			unset($query['organization']);
 
-			$this->logger->info(
-				'[FLOW] Retrying search with organisation field',
-				[
-					'organizationId' => $organizationUuid,
-					'query' => $query,
-				]
-			);
+			$this->logger->info('[FLOW] Retrying search with organisation field', ['organizationId' => $organizationUuid, 'query' => $query]);
 
 			$relatedContacts = $this->objectService->searchObjects($query);
 		}
@@ -3578,10 +3530,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function provisionContactUser(array $run): void {
 		$contactObject      = $run['contact'];
-		$organisationEntity = $this->findOrganisationEntityForContact(
-			contactObject: $contactObject,
-			organizationUuid: $run['organizationUuid']
-		);
+		$organisationEntity = $this->findOrganisationEntityForContact(contactObject: $contactObject, organizationUuid: $run['organizationUuid']);
 
 		try {
 			if ($this->organisationIsActive(organisationEntity: $organisationEntity) === true) {
@@ -3666,10 +3615,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 					'entitiesCreated' => 0,
 					'entitiesUpdated' => 0,
 				];
-				return $this->ensureOrganisationEntity(
-					organisationObject: $orgObject,
-					run: ['stats' => &$backupStats, 'sendEmails' => true]
-				);
+				return $this->ensureOrganisationEntity(organisationObject: $orgObject, run: ['stats' => &$backupStats, 'sendEmails' => true]);
 			}
 		} catch (\Exception $backupEx) {
 			$this->logger->error(
@@ -3698,10 +3644,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$contactObject = $run['contact'];
 
 		// Determine if this is the first contact for the organization.
-		$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization(
-			$contactObject,
-			$run['contactData']
-		);
+		$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization($contactObject, $run['contactData']);
 
 		$this->logger->info(
 			'Creating user account for contact person (org is active)',
@@ -3768,14 +3711,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$this->logger->info(
-			'User account created',
-			[
-				'app' => 'stackiq',
-				'contactId' => $contactObject->getUuid(),
-				'username' => $user->getUID(),
-			]
-		);
+		$this->logger->info('User account created', ['app' => 'stackiq', 'contactId' => $contactObject->getUuid(), 'username' => $user->getUID()]);
 
 	}//end linkCreatedUser()
 
@@ -3980,10 +3916,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				try {
 					if ($this->organisationIsActive(organisationEntity: $organisationEntity) === true) {
 						// Determine if this is the first contact for the organization.
-						$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization(
-							$contactObject,
-							$contactEntityObject
-						);
+						$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization($contactObject, $contactEntityObject);
 
 						$contactEmail = ($contactEntityObject['email'] ?? $contactEntityObject['e-mailadres'] ?? 'unknown');
 						$this->logger->info(

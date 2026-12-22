@@ -131,12 +131,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'generic_user_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated generic user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated generic user groups configuration', ['groups' => $groups]);
 	}//end setGenericUserGroups()
 
 	/**
@@ -182,12 +177,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'organization_admin_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated organization admin groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated organization admin groups configuration', ['groups' => $groups]);
 	}//end setOrganizationAdminGroups()
 
 	/**
@@ -229,12 +219,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'super_user_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated super user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated super user groups configuration', ['groups' => $groups]);
 	}//end setSuperUserGroups()
 
 	/**

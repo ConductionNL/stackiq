@@ -352,11 +352,7 @@ class CmdbImportController extends Controller {
 
 		$accepted = $this->importService->missingRecordsModes();
 		if (in_array($missingRecords, $accepted, true) === false) {
-			return $this->error(
-				code: 'MISSING_RECORDS_UNSUPPORTED',
-				status: Http::STATUS_UNPROCESSABLE_ENTITY,
-				details: ['accepted' => $accepted]
-			);
+			return $this->error(code: 'MISSING_RECORDS_UNSUPPORTED', status: Http::STATUS_UNPROCESSABLE_ENTITY, details: ['accepted' => $accepted]);
 		}
 
 		return ['missingRecords' => $missingRecords];

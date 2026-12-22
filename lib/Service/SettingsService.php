@@ -275,12 +275,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 		} catch (\RuntimeException $e) {
 			// Service not available, continue with default values.
-			$this->logger->info(
-				'OpenRegister service not available',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->info('OpenRegister service not available', ['exception' => $e->getMessage()]);
 		}//end try
 
 		$defaults = $this->settingsDefaults(registerTypes: $data['registerTypes'], objectTypes: $data['objectTypes']);
@@ -517,12 +512,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			foreach ($data as $key => $value) {
 				// Skip empty keys.
 				if (empty($key) === true) {
-					$this->logger->warning(
-						'Skipping empty key in updateSettings',
-						[
-							'value' => $value,
-						]
-					);
+					$this->logger->warning('Skipping empty key in updateSettings', ['value' => $value]);
 					continue;
 				}
 
@@ -542,12 +532,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$data[$key] = $this->config->getValueString($this->appName, $key);
 			}//end foreach
 
-			$this->logger->info(
-				'Settings updated successfully',
-				[
-					'updatedKeys' => array_keys($data),
-				]
-			);
+			$this->logger->info('Settings updated successfully', ['updatedKeys' => array_keys($data)]);
 
 			return $data;
 		} catch (\Exception $e) {
@@ -618,12 +603,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$voorzieningenResult = $this->configureVoorzieningen();
 
 			if ($voorzieningenResult['success'] === false) {
-				$this->logger->warning(
-					'Voorzieningen auto-configuration failed',
-					[
-						'message' => $voorzieningenResult['message'] ?? 'Unknown error',
-					]
-				);
+				$this->logger->warning('Voorzieningen auto-configuration failed', ['message' => $voorzieningenResult['message'] ?? 'Unknown error']);
 				return [];
 			}
 
@@ -639,19 +619,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$amefResult = $this->configureAmef();
 
 			if ($amefResult['success'] === false) {
-				$this->logger->info(
-					'AMEF auto-configuration not completed',
-					[
-						'message' => $amefResult['message'] ?? 'No AMEF register found',
-					]
-				);
+				$this->logger->info('AMEF auto-configuration not completed', ['message' => $amefResult['message'] ?? 'No AMEF register found']);
 			} else {
-				$this->logger->info(
-					'AMEF auto-configuration completed successfully',
-					[
-						'configured' => $amefResult['configured'] ?? [],
-					]
-				);
+				$this->logger->info('AMEF auto-configuration completed successfully', ['configured' => $amefResult['configured'] ?? []]);
 			}
 
 			// Step 4: Configure OpenCatalogi app settings for pages/menus/themes.
@@ -748,12 +718,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 		} catch (\Exception $e) {
 			$result['message'] = 'Failed to configure OpenCatalogi: ' . $e->getMessage();
-			$this->logger->error(
-				'OpenCatalogi configuration failed',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('OpenCatalogi configuration failed', ['exception' => $e->getMessage()]);
 		}//end try
 
 		return $result;
@@ -984,12 +949,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			'timing' => [],
 		];
 
-		$this->logger->info(
-			'SettingsService: Starting initialization',
-			[
-				'minOpenRegisterVersion' => $minOrVersion,
-			]
-		);
+		$this->logger->info('SettingsService: Starting initialization', ['minOpenRegisterVersion' => $minOrVersion]);
 
 		try {
 			// Check if OpenRegister is installed and enabled.
@@ -1048,12 +1008,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$loadResult = $this->loadSettings();
 				$results['settingsLoaded'] = true;
 				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
-				$this->logger->info(
-					'SettingsService: Settings loaded successfully',
-					[
-						'imported' => $results['configurationImported'],
-					]
-				);
+				$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
 			} else {
 				$results['settingsLoaded'] = true;
 				// Already up to date.
@@ -1101,9 +1056,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					);
 				} else {
 					// Fallback to general auto-configuration.
-					$this->logger->info(
-						'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
-					);
+					$this->logger->info('SettingsService: Post-import auto-config yielded no results, trying general auto-config');
 					$configuration = $this->autoConfigure();
 					if (empty($configuration) === false) {
 						$this->updateSettings(data: $configuration);
@@ -1348,12 +1301,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 							import: ['appId' => $appId, 'data' => $importData, 'version' => $configVersion, 'force' => $effectiveForce]
 						);
 
-						$this->logger->info(
-							'SettingsService: Import completed successfully',
-							[
-								'import_result' => $importResult,
-							]
-						);
+						$this->logger->info('SettingsService: Import completed successfully', ['import_result' => $importResult]);
 
 						$results['stackiq_imported'] = true;
 						$results['import_result'] = $importResult;
@@ -1693,10 +1641,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				json_encode($verification, JSON_THROW_ON_ERROR)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'SettingsService: failed to persist register verification status',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('SettingsService: failed to persist register verification status', ['exception' => $e->getMessage()]);
 		}
 	}//end persistRegisterVerificationStatus()
 
@@ -1818,12 +1763,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			return $result;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to create and configure user groups',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('SettingsService: Failed to create and configure user groups', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to create user groups: ' . $e->getMessage(),
@@ -2094,12 +2034,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			$email = $this->buildTestEmail(
-				senderEmail: $senderEmail,
-				senderName: $senderName,
-				recipient: $recipient,
-				transportType: $transportType
-			);
+			$email = $this->buildTestEmail(senderEmail: $senderEmail, senderName: $senderName, recipient: $recipient, transportType: $transportType);
 
 			$this->logger->info('Stackiq: Email message created, attempting to send');
 
@@ -2195,12 +2130,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	#[Override]
 	public function testEmailConnection(array $emailSettings = []): array {
-		$this->logger->info(
-			'Stackiq: Starting email connection test',
-			[
-				'has_email_settings' => empty($emailSettings) === false,
-			]
-		);
+		$this->logger->info('Stackiq: Starting email connection test', ['has_email_settings' => empty($emailSettings) === false]);
 
 		try {
 			// Ensure vendor autoloader is loaded.
@@ -2259,13 +2189,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// For some transports, we can test the connection more directly.
 			$connectionDetails = $this->getConnectionDetails(emailSettings: $emailSettings);
 
-			$this->logger->info(
-				'Stackiq: Email connection test completed successfully',
-				[
-					'transport' => $transportType,
-					'sender' => $senderEmail,
-				]
-			);
+			$this->logger->info('Stackiq: Email connection test completed successfully', ['transport' => $transportType, 'sender' => $senderEmail]);
 
 			return [
 				'success' => true,
@@ -2381,12 +2305,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function createEmailTransport(array $emailSettings): \Symfony\Component\Mailer\Transport\TransportInterface {
 		$transportType = $emailSettings['transportType'] ?? 'smtp';
 
-		$this->logger->info(
-			'Stackiq: Creating transport',
-			[
-				'transport_type' => $transportType,
-			]
-		);
+		$this->logger->info('Stackiq: Creating transport', ['transport_type' => $transportType]);
 
 		switch ($transportType) {
 			case 'mailjet':
@@ -2396,12 +2315,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->logger->info('Stackiq: Creating SMTP transport');
 				return $this->createSmtpTransport(settings: $emailSettings);
 			default:
-				$this->logger->error(
-					'Stackiq: Unsupported transport type',
-					[
-						'transport_type' => $transportType,
-					]
-				);
+				$this->logger->error('Stackiq: Unsupported transport type', ['transport_type' => $transportType]);
 				throw new \InvalidArgumentException("Unsupported transport type: {$transportType}");
 		}
 	}//end createEmailTransport()
@@ -2444,21 +2358,11 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			urlencode($secretKey)
 		);
 
-		$this->logger->info(
-			'Stackiq: Creating Mailjet transport with DSN',
-			[
-				'dsn_pattern' => 'mailjet+api://***:***@default',
-			]
-		);
+		$this->logger->info('Stackiq: Creating Mailjet transport with DSN', ['dsn_pattern' => 'mailjet+api://***:***@default']);
 
 		try {
 			$transport = Transport::fromDsn($dsn);
-			$this->logger->info(
-				'Stackiq: Mailjet transport created successfully',
-				[
-					'transport_class' => get_class($transport),
-				]
-			);
+			$this->logger->info('Stackiq: Mailjet transport created successfully', ['transport_class' => get_class($transport)]);
 			return $transport;
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -2517,21 +2421,11 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		$dsnPattern = sprintf('smtp://***:***@%s:%d%s', $host, $port, $encSuffix);
 
-		$this->logger->info(
-			'Stackiq: Creating SMTP transport with DSN',
-			[
-				'dsn_pattern' => $dsnPattern,
-			]
-		);
+		$this->logger->info('Stackiq: Creating SMTP transport with DSN', ['dsn_pattern' => $dsnPattern]);
 
 		try {
 			$transport = Transport::fromDsn($dsn);
-			$this->logger->info(
-				'Stackiq: SMTP transport created successfully',
-				[
-					'transport_class' => get_class($transport),
-				]
-			);
+			$this->logger->info('Stackiq: SMTP transport created successfully', ['transport_class' => get_class($transport)]);
 			return $transport;
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -2602,12 +2496,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Get the current app version.
 			$currentAppVersion = $this->appManager->getAppVersion(\OCA\Stackiq\Kernel\AppIdentity::APP_ID);
 
-			$this->logger->debug(
-				'SettingsService: Getting version information',
-				[
-					'current_app_version' => $currentAppVersion,
-				]
-			);
+			$this->logger->debug('SettingsService: Getting version information', ['current_app_version' => $currentAppVersion]);
 
 			// Get the configuration service to check stored version.
 			$configurationService = $this->catalogue->getConfigurationService();
@@ -2617,12 +2506,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$appId = \OCA\Stackiq\Kernel\AppIdentity::APP_ID;
 				$storedConfigVersion = $configurationService->getConfiguredAppVersion($appId);
 			} catch (\Exception $e) {
-				$this->logger->warning(
-					'SettingsService: Could not retrieve stored configuration version',
-					[
-						'exception_message' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('SettingsService: Could not retrieve stored configuration version', ['exception_message' => $e->getMessage()]);
 				// Continue with null stored version.
 			}
 
@@ -2664,12 +2548,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			return $versionInfo;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to get version information',
-				[
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsService: Failed to get version information', ['exception' => $e]);
 			throw new \RuntimeException('Failed to get version information: ' . $e->getMessage());
 		}//end try
 	}//end getVersionInfo()
@@ -2744,13 +2623,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'finalConfigStatus' => $finalConfigStatus,
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Force update failed',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsService: Force update failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
 			return [
 				'success' => false,
 				'message' => 'Force update failed: ' . $e->getMessage(),
@@ -2775,12 +2648,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function resetAutoConfiguration(bool $resetConfiguration = false): array {
 		try {
-			$this->logger->info(
-				'Resetting auto-configuration',
-				[
-					'reset_configuration' => $resetConfiguration,
-				]
-			);
+			$this->logger->info('Resetting auto-configuration', ['reset_configuration' => $resetConfiguration]);
 
 			// Reset the auto-configuration completion flag.
 			$this->config->setValueString($this->appName, 'auto_config_completed', 'false');
@@ -2811,12 +2679,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$resetItems[] = 'schema_register_configurations';
 			}//end if
 
-			$this->logger->info(
-				'Auto-configuration reset completed',
-				[
-					'reset_items' => $resetItems,
-				]
-			);
+			$this->logger->info('Auto-configuration reset completed', ['reset_items' => $resetItems]);
 
 			return [
 				'success' => true,
@@ -2849,12 +2712,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function manualImport(bool $forceImport = false): array {
 		try {
-			$this->logger->info(
-				'SettingsService: Starting manual import',
-				[
-					'force_import' => $forceImport,
-				]
-			);
+			$this->logger->info('SettingsService: Starting manual import', ['force_import' => $forceImport]);
 
 			// Get version info first.
 			$versionInfo = $this->getVersionInfo();
@@ -2879,12 +2737,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Perform the import.
 			$this->logger->info('SettingsService: Starting settings import');
 			$importResult = $this->loadSettings(force: $forceImport);
-			$this->logger->info(
-				'SettingsService: Settings import completed',
-				[
-					'import_result' => $importResult,
-				]
-			);
+			$this->logger->info('SettingsService: Settings import completed', ['import_result' => $importResult]);
 
 			$autoConfigResult = $this->autoConfigureAfterManualImport();
 
@@ -2914,13 +2767,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'configurationStatus' => $this->getConfigurationStatus(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Manual import failed',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsService: Manual import failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
 			return [
 				'success' => false,
 				'message' => 'Import failed: ' . $e->getMessage(),
@@ -2962,12 +2809,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (empty($autoConfigResult) === false) {
 				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
 				$this->updateSettings(data: $autoConfigResult);
-				$this->logger->info(
-					'SettingsService: Auto-configuration completed after import',
-					[
-						'configuration' => array_keys($autoConfigResult),
-					]
-				);
+				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
 			} else {
 				$this->logger->info('SettingsService: Auto-configuration yielded no results');
 			}
@@ -3003,12 +2845,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	#[Override]
 	public function performConsolidatedAutoConfiguration(bool $force = false): array {
-		$this->logger->info(
-			'SettingsService: Starting consolidated auto-configuration',
-			[
-				'force' => $force,
-			]
-		);
+		$this->logger->info('SettingsService: Starting consolidated auto-configuration', ['force' => $force]);
 
 		$results = [
 			'success' => true,
@@ -3200,10 +3037,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			return $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'SchemaMapper not available for Voorzieningen detection',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('SchemaMapper not available for Voorzieningen detection', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end voorzieningenSchemaMapper()
@@ -3233,10 +3067,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (strtolower($register['slug'] ?? '') === 'stackiq') {
 				[$details, $failures] = $this->voorzieningenSchemaDetails(schemas: $schemas, schemaMapper: $schemaMapper);
 				foreach ($failures as [$schemaId, $error]) {
-					$this->logger->warning(
-						'Failed to fetch schema details',
-						['schemaId' => $schemaId, 'error' => $error]
-					);
+					$this->logger->warning('Failed to fetch schema details', ['schemaId' => $schemaId, 'error' => $error]);
 				}
 
 				$register['schemas'] = $details;
@@ -3811,12 +3642,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		} catch (\Exception $e) {
 			$results['success'] = false;
 			$results['errors'][] = 'Cleanup failed: ' . $e->getMessage();
-			$this->logger->error(
-				'Old configuration cleanup failed',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Old configuration cleanup failed', ['error' => $e->getMessage()]);
 		}//end try
 
 		return $results;
@@ -3869,12 +3695,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			return $result;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to get all settings',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('SettingsService: Failed to get all settings', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'error' => $e->getMessage(),
@@ -3926,12 +3747,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get ArchiMate config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get ArchiMate config', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get ArchiMate config: ' . $e->getMessage(),
@@ -3958,13 +3774,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'config' => $this->catalogue->getAmefConfig(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update ArchiMate config',
-				[
-					'exception' => $e->getMessage(),
-					'config' => $config,
-				]
-			);
+			$this->logger->error('Failed to update ArchiMate config', ['exception' => $e->getMessage(), 'config' => $config]);
 			return [
 				'success' => false,
 				'message' => 'Failed to update ArchiMate config: ' . $e->getMessage(),
@@ -3995,12 +3805,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get email config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get email config', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get email config: ' . $e->getMessage(),
@@ -4064,12 +3869,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get AMEF config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get AMEF config', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get AMEF config: ' . $e->getMessage(),
@@ -4125,13 +3925,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'config' => $this->catalogue->getAmefConfig(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update AMEF config',
-				[
-					'exception' => $e->getMessage(),
-					'config' => $config,
-				]
-			);
+			$this->logger->error('Failed to update AMEF config', ['exception' => $e->getMessage(), 'config' => $config]);
 			return [
 				'success' => false,
 				'message' => 'Failed to update AMEF config: ' . $e->getMessage(),
@@ -4236,12 +4030,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get Voorzieningen config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get Voorzieningen config', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get Voorzieningen config: ' . $e->getMessage(),
@@ -4277,13 +4066,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'config' => $this->catalogue->getVoorzieningenConfig(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update Voorzieningen config',
-				[
-					'exception' => $e->getMessage(),
-					'config' => $config,
-				]
-			);
+			$this->logger->error('Failed to update Voorzieningen config', ['exception' => $e->getMessage(), 'config' => $config]);
 			return [
 				'success' => false,
 				'message' => 'Failed to update Voorzieningen config: ' . $e->getMessage(),
@@ -4311,12 +4094,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'counts' => $counts,
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get object counts',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get object counts', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get object counts: ' . $e->getMessage(),
@@ -4340,12 +4118,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'statistics' => $statistics,
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get object statistics',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get object statistics', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get object statistics: ' . $e->getMessage(),
@@ -4399,13 +4172,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$isDryRun = $options['dry_run'] ?? false;
 
 		try {
-			$this->logger->info(
-				'Starting optimized organisation sync',
-				[
-					'batch_size' => $batchSize,
-					'dry_run' => $isDryRun,
-				]
-			);
+			$this->logger->info('Starting optimized organisation sync', ['batch_size' => $batchSize, 'dry_run' => $isDryRun]);
 
 			// 1. Validate prerequisites.
 			$objectService = $this->catalogue->getObjectService();
@@ -4432,12 +4199,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
 			$allOrganisations = $organisationMapper->findAllWithUserCount();
 
-			$this->logger->info(
-				'Retrieved organisations from OpenRegister',
-				[
-					'total_organisations' => count($allOrganisations),
-				]
-			);
+			$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
 
 			$existingUuids = $this->existingOrganisationUuids(
 				objectService: $objectService,
@@ -4488,13 +4250,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			return $this->syncCompletedResponse(results: $results, startTime: $startTime);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Organisation sync failed',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Organisation sync failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 			return [
 				'success' => false,
 				'message' => 'Organisation sync failed: ' . $e->getMessage(),
@@ -4831,12 +4587,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'users' => $users,
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get available users for cronjobs',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get available users for cronjobs', ['exception' => $e->getMessage()]);
 			return [
 				'success' => false,
 				'message' => 'Failed to get available users: ' . $e->getMessage(),

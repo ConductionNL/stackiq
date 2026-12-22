@@ -521,10 +521,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @return bool Always false: the contract was not changed.
 	 */
 	private function ignoreOutcomeForUnknownContract(string $contractUuid): bool {
-		$this->logger->warning(
-			'ContractApprovalService: outcome for unknown contract ignored',
-			['contractUuid' => $contractUuid]
-		);
+		$this->logger->warning('ContractApprovalService: outcome for unknown contract ignored', ['contractUuid' => $contractUuid]);
 		return false;
 	}//end ignoreOutcomeForUnknownContract()
 
