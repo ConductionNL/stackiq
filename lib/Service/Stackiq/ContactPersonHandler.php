@@ -170,33 +170,10 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function generateUsernameFromContactData(array $contactData): string {
-
-		$voornaam = $contactData['voornaam'] ?? '';
-		$tussenvoegsel = $contactData['tussenvoegsel'] ?? '';
-		$lastName = $contactData['achternaam'] ?? '';
-		$email = $contactData['email'] ?? $contactData['e-mailadres'] ?? '';
-
-		// Strategy 1: full email address (PRIORITY).
-		// Sanitize the email first to strip subaddressing (+tag) and invalid chars.
-		if (empty($email) === false && strpos($email, '@') !== false) {
-			$username = $this->sanitizeEmailForUsername(email: $email);
-			if ($this->isValidUsername(username: $username) === true) {
-				return $username;
-			}
-		}
-
-		// Strategies 2 and 3: name-based candidates.
-		[$cleanVoornaam, $cleanLastName] = $this->cleanNameParts(voornaam: $voornaam, lastName: $lastName);
-		if ($cleanVoornaam !== '' && $cleanLastName !== '') {
-			// Strategy 2: firstname.lastname.
-			$candidate = $cleanVoornaam . '.' . $cleanLastName;
-			if ($this->isValidUsername(username: $candidate) === true) {
-				return $candidate;
-			}
-
-			// Strategy 3: firstnamelastname.
-			$candidate = $cleanVoornaam . $cleanLastName;
-			if ($this->isValidUsername(username: $candidate) === true) {
+		// Strategy 1: full email address (PRIORITY). Strategies 2 and 3: name-based candidates.
+		$candidates = [$this->emailUsernameCandidate(email: ($contactData['email'] ?? $contactData['e-mailadres'] ?? ''))];
+		foreach ([...$candidates, ...$this->nameUsernameCandidates(contactData: $contactData)] as $candidate) {
+			if ($candidate !== null && $this->isValidUsername(username: $candidate) === true) {
 				return $candidate;
 			}
 		}
@@ -204,6 +181,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		// Strategy 4: timestamp fallback ('user' plus digits is always a valid username).
 		return 'user' . time();
 	}//end generateUsernameFromContactData()
+
+	/**
+	 * Builds the username candidate from an email address, without subaddressing and invalid characters.
+	 *
+	 * @param string $email The email address, possibly empty
+	 *
+	 * @return string|null The candidate, or null when the email has no @
+	 */
+	private function emailUsernameCandidate(string $email): ?string {
+		if (empty($email) === false && strpos($email, '@') !== false) {
+			return $this->sanitizeEmailForUsername(email: $email);
+		}
+
+		return null;
+	}//end emailUsernameCandidate()
+
+	/**
+	 * Builds the name-based username candidates: firstname.lastname, then firstnamelastname.
+	 *
+	 * @param array<string, mixed> $contactData The contact person data
+	 *
+	 * @return array<int, string> The candidates, empty when a name part is empty
+	 */
+	private function nameUsernameCandidates(array $contactData): array {
+		[$first, $last] = $this->cleanNameParts(voornaam: ($contactData['voornaam'] ?? ''), lastName: ($contactData['achternaam'] ?? ''));
+		if ($first === '' || $last === '') {
+			return [];
+		}
+
+		return [$first . '.' . $last, $first . $last];
+	}//end nameUsernameCandidates()
 
 	/**
 	 * Validates if a username meets Nextcloud requirements.
@@ -286,19 +294,29 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			return "The email address \"{$email}\" is not a valid email address (missing @).";
 		}
 
-		// Sanitize the email by stripping subaddressing and removing invalid chars.
-		$sanitized = $this->sanitizeEmailForUsername(email: $email);
+		return $this->usernameLengthProblem(email: $email);
+	}//end validateEmailForUsername()
 
-		if (strlen($sanitized) < 3) {
+	/**
+	 * Describes why the sanitized email is too short or too long for a username.
+	 *
+	 * @param string $email The email address
+	 *
+	 * @return string|null The problem, or null when the length is fine
+	 */
+	private function usernameLengthProblem(string $email): ?string {
+		// Sanitize the email by stripping subaddressing and removing invalid chars.
+		$length = strlen($this->sanitizeEmailForUsername(email: $email));
+		if ($length < 3) {
 			return "The email address \"{$email}\" is too short to be used as a username (minimum 3 characters).";
 		}
 
-		if (strlen($sanitized) > 64) {
+		if ($length > 64) {
 			return "The email address \"{$email}\" is too long to be used as a username (maximum 64 characters).";
 		}
 
 		return null;
-	}//end validateEmailForUsername()
+	}//end usernameLengthProblem()
 
 	/**
 	 * Ensures username is unique by adding counter if needed.
