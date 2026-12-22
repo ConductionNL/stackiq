@@ -302,10 +302,23 @@ class EnvironmentReportService {
 			throw new InvalidArgumentException('nextcloudVersion must be a version such as 31.0.4');
 		}
 
+		self::assertApps(apps: $apps);
+	}//end assertShape()
+
+	/**
+	 * Refuse a report whose app list is not a list of at most the allowed number of apps.
+	 *
+	 * @param mixed $apps The reported app list
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the list is malformed or too long
+	 */
+	private static function assertApps(mixed $apps): void {
 		if (is_array($apps) === false || array_is_list($apps) === false || count($apps) > self::MAX_APPS) {
 			throw new InvalidArgumentException('apps must be a list of at most '.self::MAX_APPS.' apps');
 		}
-	}//end assertShape()
+	}//end assertApps()
 
 	/**
 	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.

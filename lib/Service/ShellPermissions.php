@@ -112,6 +112,19 @@ final class ShellPermissions {
 			$permissions[] = self::ADMIN;
 		}
 
+		return array_merge($permissions, $this->groupGranted(isAdmin: $isAdmin, groupIds: $groupIds));
+	}//end elevated()
+
+	/**
+	 * The permissions an administrator or a member of the reviewer or functional-administrator groups holds.
+	 *
+	 * @param bool  $isAdmin  Whether the user is an administrator
+	 * @param array $groupIds The user's group ids
+	 *
+	 * @return array<int, string> The access review and sync view permissions that apply
+	 */
+	private function groupGranted(bool $isAdmin, array $groupIds): array {
+		$permissions = [];
 		if ($isAdmin === true || array_intersect(AccessReviewController::REVIEWER_GROUPS, $groupIds) !== []) {
 			$permissions[] = self::ACCESS_REVIEW;
 		}
@@ -122,7 +135,7 @@ final class ShellPermissions {
 		}
 
 		return $permissions;
-	}//end elevated()
+	}//end groupGranted()
 
 	/**
 	 * The ids of the groups the user is in.
