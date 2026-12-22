@@ -122,7 +122,11 @@ final class LegacyCatalogueCandidatesTest extends TestCase {
 					return [];
 				}
 
-				$field = array_key_exists('name', $query) === true ? 'name' : 'registrationNumber';
+				$field = 'registrationNumber';
+				if (array_key_exists('name', $query) === true) {
+					$field = 'name';
+				}
+
 				return [['id' => 'org-1', 'name' => 'Acme', 'registrationNumber' => '12345678', 'foundBy' => $field]];
 			}//end searchObjects()
 		};
