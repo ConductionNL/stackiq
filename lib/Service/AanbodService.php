@@ -107,12 +107,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function getAanbod(array $options = []): array {
-		$this->logger->info(
-			'Getting aanbod objects for active organisation',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting aanbod objects for active organisation', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -176,13 +171,7 @@ class AanbodService implements AanbodServiceInterface {
 				'offset' => $requestedOffset,
 			];
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get aanbod objects',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get aanbod objects', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyPage() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
 		}//end try
@@ -296,13 +285,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function acceptAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Accepting aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Accepting aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['aanbod' => null];
 
@@ -362,13 +345,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function denyAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Denying aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Denying aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['deleted' => false];
 
@@ -696,13 +673,7 @@ class AanbodService implements AanbodServiceInterface {
 			}
 		}
 
-		$this->logger->warning(
-			'Aanbod object not found in any schema',
-			[
-				'aanbod_id' => $aanbodId,
-				'schemas_tried' => $schemasToTry,
-			]
-		);
+		$this->logger->warning('Aanbod object not found in any schema', ['aanbod_id' => $aanbodId, 'schemas_tried' => $schemasToTry]);
 
 		return null;
 	}//end findAanbodObject()

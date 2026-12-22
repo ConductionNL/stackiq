@@ -469,13 +469,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$this->progress['status'] = 'failed';
 		$this->endOperation();
 
-		$this->logger->error(
-			'Operation failed',
-			[
-				'operation_id' => $this->progress['operation_id'],
-				'message' => $message,
-			]
-		);
+		$this->logger->error('Operation failed', ['operation_id' => $this->progress['operation_id'], 'message' => $message]);
 	}//end failOperation()
 
 	/**

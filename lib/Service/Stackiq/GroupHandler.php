@@ -177,12 +177,7 @@ class GroupHandler {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->_appConfig->setValueString(self::APP_NAME, 'generic_user_groups', $groupsJson);
 
-		$this->_logger->info(
-			'Updated generic user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->_logger->info('Updated generic user groups configuration', ['groups' => $groups]);
 	}//end setGenericUserGroups()
 
 	/**
@@ -260,12 +255,7 @@ class GroupHandler {
 		if ($group === null) {
 			try {
 				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info(
-					'Created new group',
-					[
-						'groupName' => $groupName,
-					]
-				);
+				$this->_logger->info('Created new group', ['groupName' => $groupName]);
 			} catch (\Exception $e) {
 				$this->_logger->error(
 					'Failed to create group: ' . $e->getMessage(),

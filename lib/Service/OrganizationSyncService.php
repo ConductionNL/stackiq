@@ -516,12 +516,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		foreach ($contacts as $contact) {
 			if ((time() - $startTime) >= $maxExecutionSeconds) {
 				$stats['timeoutReached'] = true;
-				$this->logger->info(
-					'ContactSync: time limit reached',
-					[
-						'processed' => $stats['contactPersonsProcessed'],
-					]
-				);
+				$this->logger->info('ContactSync: time limit reached', ['processed' => $stats['contactPersonsProcessed']]);
 				break;
 			}
 
@@ -1794,13 +1789,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logOrganisationEntityCreationFailed(array $run): void {
-		$this->logger->error(
-			'❌ ORGANISATION ENTITY CREATION FAILED',
-			[
-				'app' => 'stackiq',
-				'organisatieId' => $run['organisationId'],
-			]
-		);
+		$this->logger->error('❌ ORGANISATION ENTITY CREATION FAILED', ['app' => 'stackiq', 'organisatieId' => $run['organisationId']]);
 	}//end logOrganisationEntityCreationFailed()
 
 	/**
@@ -2091,12 +2080,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logContactWithoutEmail(object $contactPerson): void {
-		$this->logger->debug(
-			'OrganizationSyncService: Contact person has no email, skipping',
-			[
-				'contactId' => $contactPerson->getId(),
-			]
-		);
+		$this->logger->debug('OrganizationSyncService: Contact person has no email, skipping', ['contactId' => $contactPerson->getId()]);
 	}//end logContactWithoutEmail()
 
 	/**
@@ -2995,13 +2979,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logFindingRelatedContactPersons(string $organizationUuid): void {
-		$this->logger->debug(
-			'Finding related contact persons',
-			[
-				'app' => 'stackiq',
-				'organizationId' => $organizationUuid,
-			]
-		);
+		$this->logger->debug('Finding related contact persons', ['app' => 'stackiq', 'organizationId' => $organizationUuid]);
 	}//end logFindingRelatedContactPersons()
 
 	/**
@@ -3101,13 +3079,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$query['organisation'] = $organizationUuid;
 			unset($query['organization']);
 
-			$this->logger->info(
-				'[FLOW] Retrying search with organisation field',
-				[
-					'organizationId' => $organizationUuid,
-					'query' => $query,
-				]
-			);
+			$this->logger->info('[FLOW] Retrying search with organisation field', ['organizationId' => $organizationUuid, 'query' => $query]);
 
 			$relatedContacts = $this->objectService->searchObjects($query);
 		}
@@ -3768,14 +3740,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$this->logger->info(
-			'User account created',
-			[
-				'app' => 'stackiq',
-				'contactId' => $contactObject->getUuid(),
-				'username' => $user->getUID(),
-			]
-		);
+		$this->logger->info('User account created', ['app' => 'stackiq', 'contactId' => $contactObject->getUuid(), 'username' => $user->getUID()]);
 
 	}//end linkCreatedUser()
 

@@ -105,12 +105,7 @@ class OrganizationHandler {
 	 */
 	public function processOrganization(object $organizationObject): bool {
 		try {
-			$this->_logger->info(
-				'Processing organization object',
-				[
-					'objectId' => $organizationObject->getId(),
-				]
-			);
+			$this->_logger->info('Processing organization object', ['objectId' => $organizationObject->getId()]);
 
 			$objectData = $organizationObject->getObject();
 
@@ -277,12 +272,7 @@ class OrganizationHandler {
 		if ($group === null) {
 			try {
 				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info(
-					'Created new group',
-					[
-						'groupName' => $groupName,
-					]
-				);
+				$this->_logger->info('Created new group', ['groupName' => $groupName]);
 			} catch (\Exception $e) {
 				$this->_logger->error(
 					'Failed to create group: ' . $e->getMessage(),
@@ -339,12 +329,7 @@ class OrganizationHandler {
 			$processedContacts = [];
 
 			if (is_array($contactpersonen) === false || empty($contactpersonen) === true) {
-				$this->_logger->info(
-					'No contactpersonen found in organization',
-					[
-						'organizationId' => $organizationUuid,
-					]
-				);
+				$this->_logger->info('No contactpersonen found in organization', ['organizationId' => $organizationUuid]);
 				return $processedContacts;
 			}
 
@@ -620,12 +605,7 @@ class OrganizationHandler {
 	 */
 	public function handleNewOrganization(object $organizationObject): void {
 		try {
-			$this->_logger->info(
-				'Handling new organization',
-				[
-					'objectId' => $organizationObject->getId(),
-				]
-			);
+			$this->_logger->info('Handling new organization', ['objectId' => $organizationObject->getId()]);
 
 			// First process the organization to ensure it has proper group structure.
 			$processed = $this->processOrganization(organizationObject: $organizationObject);
@@ -698,13 +678,7 @@ class OrganizationHandler {
 		// Get all users in beheerder group.
 		$beheerders = $this->beheerdersAmong(users: $maintainerGroup->getUsers(), organizationUuid: $organizationUuid);
 
-		$this->_logger->info(
-			'Found organization beheerders',
-			[
-				'organization' => $organizationUuid,
-				'beheerders' => $beheerders,
-			]
-		);
+		$this->_logger->info('Found organization beheerders', ['organization' => $organizationUuid, 'beheerders' => $beheerders]);
 
 		return $beheerders;
 	}//end listOrganizationBeheerders()

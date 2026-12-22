@@ -177,14 +177,7 @@ class ViewController extends Controller {
 	 * @return void
 	 */
 	private function logListRequest(): void {
-		$this->logger->info(
-			'API: Getting all views',
-			[
-				'endpoint' => '/api/views',
-				'method' => 'GET',
-				'query_params' => $this->request->getParams(),
-			]
-		);
+		$this->logger->info('API: Getting all views', ['endpoint' => '/api/views', 'method' => 'GET', 'query_params' => $this->request->getParams()]);
 	}//end logListRequest()
 
 	/**
@@ -223,13 +216,7 @@ class ViewController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function listFailure(\Exception $exception): JSONResponse {
-		$this->logger->error(
-			'API: Failed to get all views',
-			[
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
-		);
+		$this->logger->error('API: Failed to get all views', ['error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]);
 
 		return new JSONResponse(
 			$this->buildListErrorPayload(exception: $exception),
@@ -491,13 +478,7 @@ class ViewController extends Controller {
 	 * @return void
 	 */
 	private function logEnrichmentOptions(array $raw, array $options): void {
-		$this->logger->debug(
-			'Parsed enrichment options',
-			[
-				'raw_params' => $raw,
-				'parsed_options' => $options,
-			]
-		);
+		$this->logger->debug('Parsed enrichment options', ['raw_params' => $raw, 'parsed_options' => $options]);
 	}//end logEnrichmentOptions()
 
 	/**

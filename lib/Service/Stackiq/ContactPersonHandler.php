@@ -359,26 +359,14 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 
 			if (empty($email) === true) {
-				$this->_logger->error(
-					'❌ USER CREATION FAILED - NO EMAIL',
-					[
-						'app' => 'stackiq',
-						'contactpersoonId' => $contactId,
-					]
-				);
+				$this->_logger->error('❌ USER CREATION FAILED - NO EMAIL', ['app' => 'stackiq', 'contactpersoonId' => $contactId]);
 				return null;
 			}
 
 			// Generate username first to check both email and username existence.
 			$username = $objectData['username'] ?? '';
 			if (empty($username) === true) {
-				$this->_logger->info(
-					'[USER] Step 1: Generating username',
-					[
-						'contactId' => $contactId,
-						'email' => $email,
-					]
-				);
+				$this->_logger->info('[USER] Step 1: Generating username', ['contactId' => $contactId, 'email' => $email]);
 				$username = $this->generateUsernameFromContactData(contactData: $objectData);
 				$this->_logger->critical(
 					'📝 USERNAME GENERATED',
@@ -392,21 +380,9 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			}
 
 			// Check if user already exists by email.
-			$this->_logger->info(
-				'[USER] Step 2: Checking existing user by email',
-				[
-					'email' => $email,
-				]
-			);
+			$this->_logger->info('[USER] Step 2: Checking existing user by email', ['email' => $email]);
 			if ($this->_userManager->userExists($email) === true) {
-				$this->_logger->critical(
-					'♻️ USER EXISTS BY EMAIL',
-					[
-						'app' => 'stackiq',
-						'email' => $email,
-						'contactpersoonId' => $contactId,
-					]
-				);
+				$this->_logger->critical('♻️ USER EXISTS BY EMAIL', ['app' => 'stackiq', 'email' => $email, 'contactpersoonId' => $contactId]);
 
 				$existingUser = $this->_userManager->get($email);
 				if (empty($existingUser) === false) {
@@ -436,12 +412,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			}//end if
 
 			// Check if user already exists by username.
-			$this->_logger->info(
-				'[USER] Step 3: Checking existing user by username',
-				[
-					'username' => $username,
-				]
-			);
+			$this->_logger->info('[USER] Step 3: Checking existing user by username', ['username' => $username]);
 			$existingUserByUsername = $this->_userManager->get($username);
 			if (empty($existingUserByUsername) === false) {
 				$this->_logger->critical(
@@ -517,12 +488,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				// unauthenticated path. NC performs setupFS/copySkeleton automatically on
 				// first login without any pre-warming.
 				// Set user details.
-				$this->_logger->info(
-					'[USER] Step 4: Setting user details',
-					[
-						'username' => $username,
-					]
-				);
+				$this->_logger->info('[USER] Step 4: Setting user details', ['username' => $username]);
 				$user->setEMailAddress($email);
 				$displayName = $this->getDisplayNameFromContactData(contactData: $objectData);
 				$user->setDisplayName($displayName);
@@ -557,13 +523,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				}
 
 				// Set user groups based on roles and organization.
-				$this->_logger->info(
-					'[USER] Step 6: Assigning user groups',
-					[
-						'username' => $username,
-						'isFirstContact' => $isFirstContact,
-					]
-				);
+				$this->_logger->info('[USER] Step 6: Assigning user groups', ['username' => $username, 'isFirstContact' => $isFirstContact]);
 				$assignedRole = $this->assignUserGroups(
 					user: $user,
 					objectData: $objectData,
@@ -581,13 +541,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					&& (empty($currentRoles) === true || is_array($currentRoles) === false)
 				) {
 					$objectData['roles'] = [$assignedRole];
-					$this->_logger->info(
-						'Auto-populated rollen field on contactpersoon',
-						[
-							'username' => $username,
-							'assignedRole' => $assignedRole,
-						]
-					);
+					$this->_logger->info('Auto-populated rollen field on contactpersoon', ['username' => $username, 'assignedRole' => $assignedRole]);
 				}
 
 				$contactPersonObject->setObject($objectData);
@@ -595,13 +549,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$this->grantPortalAccount(user: $user, organizationUuid: $organizationUuid);
 
 				// Send user creation email.
-				$this->_logger->info(
-					'[USER] Step 7: Sending user creation email',
-					[
-						'username' => $username,
-						'email' => $email,
-					]
-				);
+				$this->_logger->info('[USER] Step 7: Sending user creation email', ['username' => $username, 'email' => $email]);
 				$this->sendUserCreationEmail(user: $user, objectData: $objectData);
 
 				$creationTime = round(microtime(true) - $startTime, 3);
@@ -1243,13 +1191,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			$email = $contactData['email'] ?? $contactData['e-mailadres'] ?? '';
 			if (empty($email) === false && $email !== $user->getEMailAddress()) {
 				$user->setEMailAddress($email);
-				$this->_logger->info(
-					'Updated user email from contactpersoon',
-					[
-						'userId' => $userId,
-						'email' => $email,
-					]
-				);
+				$this->_logger->info('Updated user email from contactpersoon', ['userId' => $userId, 'email' => $email]);
 			}
 
 			$this->_logger->info(
@@ -1263,13 +1205,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to store contact name fields',
-				[
-					'userId' => $user->getUID(),
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->_logger->error('Failed to store contact name fields', ['userId' => $user->getUID(), 'error' => $e->getMessage()]);
 		}//end try
 	}//end storeContactNameFields()
 
@@ -1324,12 +1260,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactDeletion(object $contactObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contact deletion',
-				[
-					'objectId' => $contactObject->getId(),
-				]
-			);
+			$this->_logger->info('Handling contact deletion', ['objectId' => $contactObject->getId()]);
 
 			// Get the contact data before deletion.
 			$objectData = $contactObject->getObject();
@@ -1479,13 +1410,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$managerUsername
 			);
 
-			$this->_logger->info(
-				'Set user manager',
-				[
-					'username' => $username,
-					'manager' => $managerUsername,
-				]
-			);
+			$this->_logger->info('Set user manager', ['username' => $username, 'manager' => $managerUsername]);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'Failed to set user manager: ' . $e->getMessage(),
@@ -1568,12 +1493,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			// Get the organization object to find its type.
 			$objectService = $this->getObjectService();
 
-			$this->_logger->info(
-				'Getting organization type',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
+			$this->_logger->info('Getting organization type', ['organizationId' => $organizationId]);
 
 			// Get voorzieningen config for register and schema.
 			$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
@@ -1606,12 +1526,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				// Don't convert to lowercase here, let getRoleGroupByOrganizationType handle it.
 			}
 
-			$this->_logger->warning(
-				'Organization not found',
-				[
-					'organizationId' => $organizationId,
-				]
-			);
+			$this->_logger->warning('Organization not found', ['organizationId' => $organizationId]);
 			return '';
 		} catch (\Exception $e) {
 			// "Object not found" is expected for NC org UUIDs that don't have a matching.
@@ -1664,13 +1579,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	private function sendUserCreationEmail(\OCP\IUser $user, array $objectData): void {
 
 		try {
-			$this->_logger->info(
-				'Sending user creation email',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-				]
-			);
+			$this->_logger->info('Sending user creation email', ['username' => $user->getUID(), 'email' => $user->getEMailAddress()]);
 
 			// Prepare user data for email.
 			$userData = [
@@ -1728,23 +1637,11 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			$success = $this->_emailService->sendUserCreationEmail($userData, $organizationData);
 
 			if ($success === true) {
-				$this->_logger->info(
-					'User creation email sent successfully',
-					[
-						'username' => $user->getUID(),
-						'email' => $user->getEMailAddress(),
-					]
-				);
+				$this->_logger->info('User creation email sent successfully', ['username' => $user->getUID(), 'email' => $user->getEMailAddress()]);
 			}
 
 			if ($success !== true) {
-				$this->_logger->warning(
-					'Failed to send user creation email',
-					[
-						'username' => $user->getUID(),
-						'email' => $user->getEMailAddress(),
-					]
-				);
+				$this->_logger->warning('Failed to send user creation email', ['username' => $user->getUID(), 'email' => $user->getEMailAddress()]);
 			}
 		} catch (\Exception $e) {
 			$this->_logger->error(
@@ -1775,13 +1672,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function processContactpersoon(object $contactPersonObject, bool $isUpdate = false): bool {
 		try {
-			$this->_logger->info(
-				'Processing contactpersoon object',
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'isUpdate' => $isUpdate,
-				]
-			);
+			$this->_logger->info('Processing contactpersoon object', ['objectId' => $contactPersonObject->getId(), 'isUpdate' => $isUpdate]);
 
 			// Get object data.
 			$objectData = $contactPersonObject->getObject();
@@ -1971,12 +1862,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactpersoonUpdate(object $contactPersonObject, object $oldContactPersonObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contactpersoon update',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
+			$this->_logger->info('Handling contactpersoon update', ['objectId' => $contactPersonObject->getId()]);
 
 			// Process the updated contactpersoon.
 			$this->processContactpersoon(contactPersonObject: $contactPersonObject);
@@ -2043,13 +1929,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function sendAccountSuspensionEmail(\OCP\IUser $user): void {
 		try {
-			$this->_logger->info(
-				'Sending account suspension email',
-				[
-					'username' => $user->getUID(),
-					'email' => $user->getEMailAddress(),
-				]
-			);
+			$this->_logger->info('Sending account suspension email', ['username' => $user->getUID(), 'email' => $user->getEMailAddress()]);
 
 			// For now, we'll use a simple log message as the PhpEmailService.
 			// doesn't have a specific suspension email method yet.
@@ -2277,12 +2157,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function ensureContactpersoonInOrganization(object $contactPersonObject): void {
 		try {
-			$this->_logger->info(
-				'ContactPersonHandler: Ensuring contactpersoon is in organization',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
+			$this->_logger->info('ContactPersonHandler: Ensuring contactpersoon is in organization', ['objectId' => $contactPersonObject->getId()]);
 
 			// Check if user should be added to organization.
 			if ($this->shouldAddContactpersoonToOrganization(contactPersonObject: $contactPersonObject) === false) {

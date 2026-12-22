@@ -972,13 +972,7 @@ class SymfonyEmailService {
 				parts: ['recipientEmail' => $testEmail, 'recipientName' => 'Test Recipient', 'subject' => $subject, 'htmlBody' => $htmlBody]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Test email failed',
-				[
-					'testEmail' => $testEmail,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Test email failed', ['testEmail' => $testEmail, 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end sendTestEmail()

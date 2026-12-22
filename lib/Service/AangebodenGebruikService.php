@@ -124,12 +124,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function getGebruiksWhereAfnemer(array $options = []): array {
-		$this->logger->info(
-			'Getting gebruiks objects where active org is afnemer',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting gebruiks objects where active org is afnemer', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -203,13 +198,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			return $this->paginateAfnemerResult(searchResult: $searchResult, filteredResults: $filteredResults, window: $window);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get afnemer gebruiks',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get afnemer gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyKoppelingenPage(error: 'Failed to retrieve gebruiks: ' . $e->getMessage());
 		}//end try
@@ -452,13 +441,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				return $ownerOrg === $currentOrg;
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to check ownership for UUID',
-				[
-					'uuid' => $request['uuid'],
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('Failed to check ownership for UUID', ['uuid' => $request['uuid'], 'error' => $e->getMessage()]);
 		}
 
 		return false;
@@ -538,12 +521,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				return $uuidSchema === $organisationSchemaId;
 			}
 		} catch (Exception $e) {
-			$this->logger->debug(
-				'Could not fetch UUID object, assuming it is not an organisation',
-				[
-					'uuid' => $request['uuid'],
-				]
-			);
+			$this->logger->debug('Could not fetch UUID object, assuming it is not an organisation', ['uuid' => $request['uuid']]);
 		}
 
 		return false;
@@ -599,12 +577,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function getGebruiksWhereDeelnemers(array $options = []): array {
-		$this->logger->info(
-			'Getting gebruiks objects where active org is in deelnemers',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting gebruiks objects where active org is in deelnemers', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -675,13 +648,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 						]
 					);
 				} catch (Exception $e) {
-					$this->logger->warning(
-						'Failed to get deelnemers gebruiks from schema',
-						[
-							'schema_id' => $schemaId,
-							'error' => $e->getMessage(),
-						]
-					);
+					$this->logger->warning('Failed to get deelnemers gebruiks from schema', ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
 				}//end try
 			}//end foreach
 
@@ -693,13 +660,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				'organisation' => $currentOrg,
 			];
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get deelnemers gebruiks',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get deelnemers gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return [
 				'success' => false,
@@ -727,13 +688,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function setGebruikSelfToActiveOrg(string $gebruikId, array $options = []): array {
-		$this->logger->info(
-			'Setting gebruik @self property to active organisation',
-			[
-				'gebruik_id' => $gebruikId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Setting gebruik @self property to active organisation', ['gebruik_id' => $gebruikId, 'options' => $options]);
 
 		try {
 			// Validate input.
@@ -888,13 +843,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			}
 		}
 
-		$this->logger->warning(
-			'Object not found in any gebruik/koppeling schema',
-			[
-				'object_id' => $objectId,
-				'schemas_tried' => $schemasToTry,
-			]
-		);
+		$this->logger->warning('Object not found in any gebruik/koppeling schema', ['object_id' => $objectId, 'schemas_tried' => $schemasToTry]);
 
 		return null;
 	}//end findGebruikOrKoppeling()
@@ -1056,13 +1005,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function deleteGebruikAsAfnemer(string $gebruikId, array $options = []): array {
-		$this->logger->info(
-			'Deleting gebruik object as afnemer or aanbieder',
-			[
-				'gebruik_id' => $gebruikId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Deleting gebruik object as afnemer or aanbieder', ['gebruik_id' => $gebruikId, 'options' => $options]);
 
 		try {
 			// Validate input.

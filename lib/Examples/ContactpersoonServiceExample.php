@@ -99,12 +99,7 @@ class ContactpersoonServiceExample {
 	 * @return array The contact person objects
 	 */
 	private function fetchContactPersons(string $organizationUuid): array {
-		$this->logger->info(
-			'ContactpersoonServiceExample: Getting contact persons with user details',
-			[
-				'organizationUuid' => $organizationUuid,
-			]
-		);
+		$this->logger->info('ContactpersoonServiceExample: Getting contact persons with user details', ['organizationUuid' => $organizationUuid]);
 
 		// Use the service method to get contact persons with user details.
 		$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization(

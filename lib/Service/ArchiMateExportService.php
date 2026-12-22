@@ -650,13 +650,7 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function addViewsToXml(\SimpleXMLElement $xml, array $views): void {
-		$this->logger->debug(
-			'Adding views to XML',
-			[
-				'view_count' => count($views),
-				'view_keys' => array_keys($views),
-			]
-		);
+		$this->logger->debug('Adding views to XML', ['view_count' => count($views), 'view_keys' => array_keys($views)]);
 
 		if (empty($views) === true) {
 			$this->logger->warning('No views to process');
@@ -710,13 +704,7 @@ XML;
 		$viewData = $this->extractViewData(view: $view);
 
 		if ($viewData === null) {
-			$this->logger->warning(
-				'No valid view data found',
-				[
-					'view_keys' => array_keys($view),
-					'view_structure' => $view,
-				]
-			);
+			$this->logger->warning('No valid view data found', ['view_keys' => array_keys($view), 'view_structure' => $view]);
 			return;
 		}
 
@@ -945,13 +933,7 @@ XML;
 		int $registerId,
 		array $schemaIdMap = [],
 	): array {
-		$this->logger->info(
-			'Retrieving all objects from AMEF register',
-			[
-				'register_id' => $registerId,
-				'schema_count' => count($schemaIdMap),
-			]
-		);
+		$this->logger->info('Retrieving all objects from AMEF register', ['register_id' => $registerId, 'schema_count' => count($schemaIdMap)]);
 
 		$allObjects = [];
 
@@ -1025,13 +1007,7 @@ XML;
 			try {
 				$allObjects = (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
 			} catch (\Exception $e) {
-				$this->logger->error(
-					'Failed to retrieve objects from AMEF register',
-					[
-						'register_id' => $registerId,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->error('Failed to retrieve objects from AMEF register', ['register_id' => $registerId, 'error' => $e->getMessage()]);
 				throw new \RuntimeException('Failed to retrieve objects from database: ' . $e->getMessage());
 			}
 		}
@@ -1149,12 +1125,7 @@ XML;
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-002-the-check-shall-run-before-an-import-or-against-an-imported-model-without-writing
 	 */
 	public function generateXmlFromObjects(array $objects): string {
-		$this->logger->info(
-			'Starting section-based XML generation from objects',
-			[
-				'object_count' => count($objects),
-			]
-		);
+		$this->logger->info('Starting section-based XML generation from objects', ['object_count' => count($objects)]);
 
 		// Create base XML structure with model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $objects);
@@ -2071,12 +2042,7 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function convertFromOpenRegisterObjects(array $objects, array $schemaIdMap): array {
-		$this->logger->info(
-			'Converting from OpenRegister objects back to ArchiMate format',
-			[
-				'total_objects' => count($objects),
-			]
-		);
+		$this->logger->info('Converting from OpenRegister objects back to ArchiMate format', ['total_objects' => count($objects)]);
 
 		// First, organize objects by schema type based on their schema ID.
 		$organizedObjects = $this->organizeObjectsBySchemaType(objects: $objects, schemaIdMap: $schemaIdMap);
@@ -2092,13 +2058,7 @@ XML;
 
 		// Process organized objects by schema type.
 		foreach ($organizedObjects as $schemaType => $schemaObjects) {
-			$this->logger->debug(
-				'Processing objects for schema type',
-				[
-					'schema_type' => $schemaType,
-					'object_count' => count($schemaObjects),
-				]
-			);
+			$this->logger->debug('Processing objects for schema type', ['schema_type' => $schemaType, 'object_count' => count($schemaObjects)]);
 
 			foreach ($schemaObjects as $object) {
 				$section = $this->mapSchemaTypeToSection(schemaType: $schemaType);
@@ -2107,22 +2067,10 @@ XML;
 
 				if ($section === 'model_metadata') {
 					$archiMateData['model_metadata'] = $xmlData;
-					$this->logger->debug(
-						'Added model metadata',
-						[
-							'identifier' => $identifier,
-						]
-					);
+					$this->logger->debug('Added model metadata', ['identifier' => $identifier]);
 				} else {
 					$archiMateData[$section][$identifier] = $xmlData;
-					$this->logger->debug(
-						'Added section object',
-						[
-							'section' => $section,
-							'identifier' => $identifier,
-							'schema_type' => $schemaType,
-						]
-					);
+					$this->logger->debug('Added section object', ['section' => $section, 'identifier' => $identifier, 'schema_type' => $schemaType]);
 				}
 			}//end foreach
 		}//end foreach
@@ -2130,12 +2078,7 @@ XML;
 		// Reconstruct the proper nested XML structure for export.
 		$archiMateData = $this->reconstructNestedXmlStructure(archiMateData: $archiMateData);
 
-		$this->logger->info(
-			'Conversion completed',
-			[
-				'sections' => array_keys($archiMateData),
-			]
-		);
+		$this->logger->info('Conversion completed', ['sections' => array_keys($archiMateData)]);
 
 		return $archiMateData;
 	}//end convertFromOpenRegisterObjects()

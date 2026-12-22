@@ -91,13 +91,7 @@ final class MailTransportFactory {
 	 * @return void
 	 */
 	private function logTransportFailure(mixed $transportType, Exception $error): void {
-		$this->logger->error(
-			'Failed to create email transport',
-			[
-				'transportType' => $transportType,
-				'error' => $error->getMessage(),
-			]
-		);
+		$this->logger->error('Failed to create email transport', ['transportType' => $transportType, 'error' => $error->getMessage()]);
 	}//end logTransportFailure()
 
 	/**
@@ -133,12 +127,7 @@ final class MailTransportFactory {
 	 * @return TransportInterface SMTP transport.
 	 */
 	private function createFallbackSmtpTransport(string $transportType, array $settings): TransportInterface {
-		$this->logger->warning(
-			'Unknown transport type, falling back to SMTP',
-			[
-				'transportType' => $transportType,
-			]
-		);
+		$this->logger->warning('Unknown transport type, falling back to SMTP', ['transportType' => $transportType]);
 		return $this->createSmtpTransport(settings: $settings);
 	}//end createFallbackSmtpTransport()
 

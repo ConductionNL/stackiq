@@ -1475,13 +1475,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				Http::STATUS_CONFLICT
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to disable user account',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to disable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1548,13 +1542,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				Http::STATUS_CONFLICT
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to enable user account',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to enable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1584,13 +1572,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$input = json_decode(file_get_contents('php://input'), true);
 			$contactPersonIds = $input['contactpersoonIds'] ?? [];
 
-			$this->logger->info(
-				'Controller: getBulkUserInfo called',
-				[
-					'input' => $input,
-					'contactpersoonIds' => $contactPersonIds,
-				]
-			);
+			$this->logger->info('Controller: getBulkUserInfo called', ['input' => $input, 'contactpersoonIds' => $contactPersonIds]);
 
 			if (empty($contactPersonIds) === true || is_array($contactPersonIds) === false) {
 				return new JSONResponse(
@@ -1622,12 +1604,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Controller: Failed to get bulk user info',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Controller: Failed to get bulk user info', ['error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1667,13 +1644,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$userId = $user->getUID();
 			$userEmail = $user->getEMailAddress() ?? $userId;
 
-			$this->logger->info(
-				'ContactpersonenController: Getting /me data for user',
-				[
-					'userId' => $userId,
-					'userEmail' => $userEmail,
-				]
-			);
+			$this->logger->info('ContactpersonenController: Getting /me data for user', ['userId' => $userId, 'userEmail' => $userEmail]);
 
 			// Initialize response with user data from Nextcloud.
 			$response = $this->buildEmptyMeResponse(userEmail: $userEmail);

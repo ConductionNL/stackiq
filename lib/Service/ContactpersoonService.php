@@ -214,13 +214,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 					);
 				}
 
-				$this->logger->info(
-					'ContactpersoonService: User account already exists',
-					[
-						'contactId' => $contactId,
-						'username' => $username,
-					]
-				);
+				$this->logger->info('ContactpersoonService: User account already exists', ['contactId' => $contactId, 'username' => $username]);
 			}//end if
 
 			// Update user groups based on contactpersoon data.
@@ -474,13 +468,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 
 		$this->updateContactPersonObjectOwner(contactObject: $contactPersonObject, userUID: $username);
 
-		$this->logger->info(
-			'ContactpersoonService: Successfully created user account',
-			[
-				'contactId' => $contactId,
-				'username' => $username,
-			]
-		);
+		$this->logger->info('ContactpersoonService: Successfully created user account', ['contactId' => $contactId, 'username' => $username]);
 	}//end createAccountForActiveOrganisation()
 
 	/**
@@ -870,12 +858,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$username = ($contactData['email'] ?? $contactData['e-mailadres'] ?? $contactData['username'] ?? '');
 
 			if (empty($username) === true) {
-				$this->logger->warning(
-					'ContactpersoonService: Contact deletion - no username found',
-					[
-						'contactId' => $contactObject->getId(),
-					]
-				);
+				$this->logger->warning('ContactpersoonService: Contact deletion - no username found', ['contactId' => $contactObject->getId()]);
 				return;
 			}
 
@@ -1131,12 +1114,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function getBulkUserInfo(array $contactPersonIds): array {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Getting bulk user info',
-				[
-					'contactpersoonCount' => count($contactPersonIds),
-				]
-			);
+			$this->logger->info('ContactpersoonService: Getting bulk user info', ['contactpersoonCount' => count($contactPersonIds)]);
 
 			$bulkUserInfo = [];
 			$userManager = $this->container->get('OCP\IUserManager');
@@ -1149,12 +1127,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				$contactRegister = (int)($voorzieningenConfig['register'] ?? 2);
 				$contactSchema = (int)($voorzieningenConfig['contactpersoon_schema'] ?? 25);
 			} catch (\Exception $e) {
-				$this->logger->warning(
-					'Could not get contact person schema config, using defaults',
-					[
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('Could not get contact person schema config, using defaults', ['error' => $e->getMessage()]);
 				$contactRegister = 2;
 				$contactSchema = 25;
 			}

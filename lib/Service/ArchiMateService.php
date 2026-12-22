@@ -213,12 +213,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 	#[Override]
 	public function exportToArchiMate(?string $organization = null): array {
-		$this->logger->info(
-			'Starting ArchiMate XML export',
-			[
-				'organization' => $organization,
-			]
-		);
+		$this->logger->info('Starting ArchiMate XML export', ['organization' => $organization]);
 
 		try {
 			// Get ObjectService and register ID.
@@ -240,13 +235,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			// Use export service to handle complete export process in one go.
 			$xml = $this->exportService->exportArchiMateXml($objectService, $registerId, $schemaIdMap, $organization);
 
-			$this->logger->info(
-				'ArchiMate export completed successfully',
-				[
-					'organization_filter' => $organization,
-					'xml_size' => strlen($xml),
-				]
-			);
+			$this->logger->info('ArchiMate export completed successfully', ['organization_filter' => $organization, 'xml_size' => strlen($xml)]);
 
 			return [
 				'success' => true,
@@ -316,13 +305,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 	#[Override]
 	public function exportOrgArchiMate(string $organizationUuid, array $options = []): array {
-		$this->logger->info(
-			'Starting organization ArchiMate XML export',
-			[
-				'organization_uuid' => $organizationUuid,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Starting organization ArchiMate XML export', ['organization_uuid' => $organizationUuid, 'options' => $options]);
 
 		try {
 			$objectService = $this->getObjectService();
@@ -762,12 +745,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				'property_definition_count' => count($propertyDefinitionObjects),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get ArchiMate status',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get ArchiMate status', ['error' => $e->getMessage()]);
 
 			return [
 				'success' => false,

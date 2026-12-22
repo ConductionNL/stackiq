@@ -133,22 +133,11 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			$moduleData = $moduleObject->getObject();
 
 			if ($moduleUuid === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Module object has no UUID',
-					[
-						'moduleId' => $moduleId,
-					]
-				);
+				$this->logger->warning('ModuleComplianceService: Module object has no UUID', ['moduleId' => $moduleId]);
 				return;
 			}
 
-			$this->logger->debug(
-				'ModuleComplianceService: Processing module',
-				[
-					'moduleId' => $moduleId,
-					'moduleUuid' => $moduleUuid,
-				]
-			);
+			$this->logger->debug('ModuleComplianceService: Processing module', ['moduleId' => $moduleId, 'moduleUuid' => $moduleUuid]);
 
 			// Compute desired standaarden and apply if changed.
 			$this->syncStandards(parts: [
@@ -286,12 +275,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			$complianceSchemaId = $this->settingsService->getSchemaIdForObjectType('compliancy');
 
 			if ($complianceSchemaId === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Compliance schema not configured',
-					[
-						'moduleUuid' => $moduleUuid,
-					]
-				);
+				$this->logger->warning('ModuleComplianceService: Compliance schema not configured', ['moduleUuid' => $moduleUuid]);
 				return [];
 			}
 
@@ -300,12 +284,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			$registerId = $voorzieningenConfig['register'] ?? null;
 
 			if ($registerId === null) {
-				$this->logger->warning(
-					'ModuleComplianceService: Voorzieningen register not configured',
-					[
-						'moduleUuid' => $moduleUuid,
-					]
-				);
+				$this->logger->warning('ModuleComplianceService: Voorzieningen register not configured', ['moduleUuid' => $moduleUuid]);
 				return [];
 			}
 
@@ -642,12 +621,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			];
 			$complianceObjects = $target['objectService']->searchObjects($query);
 
-			$this->logger->info(
-				'ModuleComplianceService: Found compliance objects for bulk sync',
-				[
-					'count' => count($complianceObjects),
-				]
-			);
+			$this->logger->info('ModuleComplianceService: Found compliance objects for bulk sync', ['count' => count($complianceObjects)]);
 
 			$results['totalProcessed'] = count($complianceObjects);
 
@@ -677,13 +651,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			return $results;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleComplianceService: Bulk sync failed',
-				[
-					'exception' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('ModuleComplianceService: Bulk sync failed', ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 			throw $e;
 		}//end try
 	}//end bulkSyncModuleStandards()
@@ -1037,12 +1005,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleComplianceService: Failed to get ObjectService',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('ModuleComplianceService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()
