@@ -116,12 +116,8 @@ class ProbeRunner {
 	private function start(array $environment): array {
 		$probe   = (array) ($environment['probe'] ?? []);
 		$url     = (string) ($probe['url'] ?? '');
-		$schemes = ['https'];
-		if (($probe['allowHttp'] ?? false) === true) {
-			$schemes[] = 'http';
-		}
-
-		$call = [
+		$schemes = $this->schemes(probe: $probe);
+		$call    = [
 			'environment' => $environment,
 			'expect'      => $this->parts->expectation->resolve(url: $url, expect: (array) ($probe['expect'] ?? [])),
 			'promise'     => null,
@@ -134,6 +130,21 @@ class ProbeRunner {
 
 		return $call;
 	}//end start()
+
+	/**
+	 * The URL schemes a probe may use.
+	 *
+	 * @param array<string, mixed> $probe The probe settings.
+	 *
+	 * @return array<int, string>
+	 */
+	private function schemes(array $probe): array {
+		if (($probe['allowHttp'] ?? false) === true) {
+			return ['https', 'http'];
+		}
+
+		return ['https'];
+	}//end schemes()
 
 	/**
 	 * Wait for one call and judge its answer.
