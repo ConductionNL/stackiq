@@ -120,6 +120,11 @@ class PortalContributionProvider {
 			'filter' => ['status' => ['active', 'suspended']],
 			'label' => 'My environments',
 			'listable' => true,
+			// The portal marks each installed app with the newest version in the
+			// Nextcloud app store for the environment's Nextcloud version, and how
+			// the installed one stands against it (portaliq client-environment-status
+			// REQ-CES-005; board conduction/PtHome 'Je omgeving' state pills).
+			'appStore' => ['field' => 'apps', 'platformField' => 'nextcloudVersion'],
 			'fields' => [
 				'host',
 				'otherHosts',

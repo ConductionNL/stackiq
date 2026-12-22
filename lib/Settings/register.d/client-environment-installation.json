@@ -338,6 +338,27 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "When its version last changed."
+                },
+                "usage": {
+                  "title": "Use",
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "What the client uses the app for, as one short line the portal shows under its name, for example 'Zaken en dossiers, 48 gebruikers'."
+                },
+                "state": {
+                  "title": "State",
+                  "type": "string",
+                  "enum": [
+                    "planned",
+                    "trial"
+                  ],
+                  "description": "Set when the app is not yet in normal use: planned (it is coming) or trial (it runs on trial). Left out for an app in normal use."
+                },
+                "plannedFor": {
+                  "title": "Planned for",
+                  "type": "string",
+                  "format": "date",
+                  "description": "The day a planned app is expected, when known."
                 }
               },
               "required": [
