@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Tracks the progress of long-running sync and import operations: it starts a tracked operation with a unique id, updates phase, processed items and statistics, and persists each snapshot to the session. It collects errors and warnings without aborting, finalises an operation at 100 percent, exposes snapshots for the active or a referenced operation, and cleans up stale progress records.
 
-@e2e exclude PHP sync/import progress-tracking backend (job progress state, percentage/counter updates) — no UI surface; covered by PHPUnit service tests.
+<!-- @e2e exclude covered by tests/Unit/Service/ProgressTrackerLifecycleTest.php::testCompletionForcesFullPercentageAndMergesFinalStatistics (phpunit) — progress-tracking is a PHP service with no UI surface; the lifecycle test drives start, phase, counters, errors, completion and read-back (mutation-checked) -->
 
 ## Requirements
 ### Requirement: The system SHALL start a tracked operation and return a unique operation id (REQ-001)

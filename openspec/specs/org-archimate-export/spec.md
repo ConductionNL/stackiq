@@ -77,18 +77,21 @@ Each organization application MUST be exported as an ArchiMate `<element>` with 
 - AND the element MUST have a `<properties>` section with `Bron` property set to "Softwarecatalogus"
 
 #### Scenario: Application element has unique SWC identifier
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testApplicationElementsAreUniqueComponentsWithEscapedNames (phpunit) -->
 - GIVEN two modules "Topdesk" and "Key2Financien"
 - WHEN the organization export is generated
 - THEN each application element MUST have a unique `identifier` attribute prefixed with `id-swc-app-`
 - AND the identifiers MUST NOT collide with any existing GEMMA element identifiers
 
 #### Scenario: Application element identifier is deterministic
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testIdentifiersDoNotChangeBetweenExports (phpunit) -->
 - GIVEN a module "Topdesk" with UUID "abc-123"
 - WHEN the export is generated twice
 - THEN the element identifier MUST be the same both times (e.g., `id-swc-app-abc-123`)
 - AND importing the same export twice into Archi MUST not create duplicate elements
 
 #### Scenario: Application element name handles special XML characters
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testApplicationElementsAreUniqueComponentsWithEscapedNames (phpunit) -->
 - GIVEN a module named "R&D Tool <v2>"
 - WHEN the organization export is generated
 - THEN the `<name>` element MUST properly escape XML special characters
@@ -99,6 +102,7 @@ Each application-to-referentiecomponent mapping MUST produce a `<relationship>` 
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Application mapped to one referentiecomponent
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationSpecialisesEachComponentItIsMappedTo (phpunit) -->
 - GIVEN module "Topdesk" is mapped to referentiecomponent "Zaakregistratiecomponent"
 - WHEN the organization export is generated
 - THEN the XML MUST contain a `<relationship xsi:type="SpecializationRelationship">` with `source` pointing to the Topdesk application element and `target` pointing to the Zaakregistratiecomponent element
@@ -106,18 +110,21 @@ Each application-to-referentiecomponent mapping MUST produce a `<relationship>` 
 - AND the relationship MUST have the `Bron=Softwarecatalogus` property
 
 #### Scenario: Application mapped to multiple referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationSpecialisesEachComponentItIsMappedTo (phpunit) -->
 - GIVEN module "SAP" is mapped to 3 referentiecomponenten
 - WHEN the organization export is generated
 - THEN the XML MUST contain 3 separate SpecializationRelationship elements, one per mapping
 - AND each relationship MUST have a unique identifier
 
 #### Scenario: Relationship identifiers are deterministic
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testIdentifiersDoNotChangeBetweenExports (phpunit) -->
 - GIVEN module "Topdesk" mapped to "Zaakregistratiecomponent"
 - WHEN the export is generated twice
 - THEN the relationship identifier MUST be identical both times
 - AND the relationship MUST NOT create duplicates on re-import
 
 #### Scenario: Relationship source and target reference valid elements
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testRelationshipEndsAreElementsOfTheModel (phpunit) -->
 - GIVEN a module-to-referentiecomponent relationship
 - WHEN the XML is validated
 - THEN the `source` attribute MUST reference an existing `<element>` identifier in the same file
@@ -128,6 +135,7 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: View with applications plotted on referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewCopyPlotsTheApplicationInsideItsComponentNode (phpunit) -->
 - GIVEN a GEMMA view "BBN poster" with referentiecomponent node "Zaakregistratiecomponent"
 - AND module "Topdesk" is mapped to "Zaakregistratiecomponent"
 - WHEN the organization export is generated
@@ -143,18 +151,21 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 - AND the child nodes MUST be stacked vertically without overlapping
 
 #### Scenario: Application appears in multiple referentiecomponenten across views
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnApplicationAppearsInEveryMappedComponentOfTheView (phpunit) -->
 - GIVEN module "Topdesk" is mapped to 2 referentiecomponenten that appear on 3 views
 - WHEN the organization export is generated
 - THEN each view copy MUST contain child nodes for "Topdesk" inside each occurrence of its mapped referentiecomponenten
 - AND each child node MUST have a unique identifier
 
 #### Scenario: View without any matching referentiecomponenten
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewWithoutMappedComponentsIsCopiedUnchanged (phpunit) -->
 - GIVEN a view that contains no referentiecomponenten with mapped applications
 - WHEN the organization export is generated
 - THEN the view copy MUST be included unchanged (no child nodes added)
 - AND the view copy MUST still have the new identifier and name
 
 #### Scenario: Original GEMMA views are preserved unchanged
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOriginalViewsStayNextToTheirCopies (phpunit) -->
 - GIVEN the base GEMMA model contains view "BBN poster"
 - WHEN the organization export is generated
 - THEN the original "BBN poster" view MUST remain in the export unchanged
@@ -166,18 +177,21 @@ Copied views MUST be named using the `Titel view SWC` property from the original
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: View has Titel view SWC property
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testTheTitelViewSwcPropertyNamesTheCopyWithTheOrganisation (phpunit) -->
 - GIVEN a GEMMA view with property `Titel view SWC` = "Applicatieservices bestuur"
 - AND the organization name is "Zeist"
 - WHEN the organization export is generated
 - THEN the copied view's `<name>` MUST be "Applicatieservices bestuur Zeist"
 
 #### Scenario: View without Titel view SWC property
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testAViewWithoutTheTitleFallsBackToItsOwnName (phpunit) -->
 - GIVEN a GEMMA view named "BBN poster" without a `Titel view SWC` property
 - AND the organization name is "Zeist"
 - WHEN the organization export is generated
 - THEN the copied view's `<name>` MUST fall back to the original view name plus organization name: "BBN poster Zeist"
 
 #### Scenario: View name handles long organization names
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportViewCopyNamesTest.php::testALongOrganisationNameIsNotTruncated (phpunit) -->
 - GIVEN a GEMMA view with property `Titel view SWC` = "Applicatieservices bestuur"
 - AND the organization name is "Samenwerkingsverband Regio Eindhoven"
 - WHEN the organization export is generated
@@ -193,27 +207,30 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 - AND Zeist has own modules, deelname modules, and relationships/views
 - WHEN the XML is generated
 - THEN the `<organizations>` section MUST contain a top-level item with label "Zeist"
-- AND under it, a subfolder with label `Gebruikt (Softwarecatalogus)` referencing the org's own application elements
+- AND under it, a subfolder with label `Gebruikt (Stackiq)` referencing the org's own application elements
 - AND a subfolder with label `Aangeboden (Softwarecatalogus)` referencing applications the org provides
-- AND a subfolder with label `Deelnames (Softwarecatalogus)` referencing deelname application elements
+- AND a subfolder with label `Deelnames (Stackiq)` referencing deelname application elements
 - AND a subfolder with label `Relaties (Softwarecatalogus)` referencing all SWC relationship elements
 - AND a subfolder with label `Views (Softwarecatalogus)` referencing all SWC view copies
 
 #### Scenario: Empty folders are omitted
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testAFolderWithoutContentIsLeftOut (phpunit) -->
 - GIVEN organisation "Zeist" has modules but no deelnames and no aangeboden
 - WHEN the export is generated with all parameters enabled
-- THEN the `Gebruikt (Softwarecatalogus)` folder MUST be present with application references
-- AND the `Deelnames (Softwarecatalogus)` folder MUST NOT appear
+- THEN the `Gebruikt (Stackiq)` folder MUST be present with application references
+- AND the `Deelnames (Stackiq)` folder MUST NOT appear
 - AND the `Aangeboden (Softwarecatalogus)` folder MUST NOT appear
 
 #### Scenario: Only deelnames enabled produces only deelnames folder
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testOnlyDeelnamesGivesOnlyTheDeelnamesFolder (phpunit) -->
 - GIVEN organisation "Zeist" has deelname gebruik
 - WHEN the export is generated with only `?deelnames=true`
-- THEN only the `Deelnames (Softwarecatalogus)` folder MUST appear under the org
-- AND the `Gebruikt (Softwarecatalogus)` folder MUST NOT appear
+- THEN only the `Deelnames (Stackiq)` folder MUST appear under the org
+- AND the `Gebruikt (Stackiq)` folder MUST NOT appear
 
 #### Scenario: Folder item references are valid
-- GIVEN the `Gebruikt (Softwarecatalogus)` folder contains 10 application references
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEveryItemReferencesTheElementItsFolderHolds (phpunit) -->
+- GIVEN the `Gebruikt (Stackiq)` folder contains 10 application references
 - WHEN the XML is validated
 - THEN each `<item>` in the folder MUST have an `identifierRef` pointing to a valid `<element>` identifier
 - AND no orphaned references MUST exist
@@ -223,15 +240,17 @@ The export file name and ArchiMate model name MUST include the organization name
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: File name includes date and organization
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateServiceExportStatusTest.php::testOrganisationExportCollectsDataAndNamesFile (phpunit) -->
 - GIVEN the organization name is "Zeist"
 - AND the current date is 17-02-2026
 - WHEN the organization export is generated
-- THEN the Content-Disposition header MUST set the filename to `17-02-2026_Softwarecatalogus_AMEFF_export_Zeist.xml`
+- THEN the Content-Disposition header MUST set the filename to `17-02-2026_Stackiq_AMEFF_export_Zeist.xml`
 
 #### Scenario: Model name includes organization
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportServiceCoverageTest.php::testOrganisationXmlReplacesNameAndReadsEntitiesAndSingleFolder (phpunit) -->
 - GIVEN the organization name is "Zeist"
 - WHEN the organization export is generated
-- THEN the root `<model>` element's `<name>` MUST be "Softwarecatalogus Zeist"
+- THEN the root `<model>` element's `<name>` MUST be "Stackiq Zeist"
 
 #### Scenario: File name sanitizes special characters in organization name
 - GIVEN an organization name "Gemeente 's-Hertogenbosch"
@@ -280,17 +299,20 @@ The export MUST include a `<propertyDefinition>` for "Bron" so that the `Bron=So
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Bron property definition does not already exist
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAModelWithoutABronDefinitionGetsOne (phpunit) -->
 - GIVEN the base GEMMA model does not have a "Bron" property definition
 - WHEN the organization export is generated
 - THEN the XML MUST contain a `<propertyDefinition identifier="id-swc-propdef-bron">` with name "Bron" in the `<propertyDefinitions>` section
 
 #### Scenario: Bron property definition already exists
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnExistingBronDefinitionIsReusedNotDuplicated (phpunit) -->
 - GIVEN the base GEMMA model already has a "Bron" property definition
 - WHEN the organization export is generated
 - THEN the existing property definition MUST be reused
 - AND a duplicate MUST NOT be created
 
 #### Scenario: Bron property references are valid
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testEveryPropertyReferenceHasItsDefinition (phpunit) -->
 - GIVEN SWC elements and relationships with `Bron=Softwarecatalogus` properties
 - WHEN the XML is validated
 - THEN each `<property>` element's `propertyDefinitionRef` MUST point to a valid `<propertyDefinition>` identifier
@@ -300,6 +322,7 @@ Each application node plotted inside a referentiecomponent MUST have a correspon
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Connection links application node to referentiecomponent node
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAViewCopyPlotsTheApplicationInsideItsComponentNode (phpunit) -->
 - GIVEN application node "Topdesk" plotted inside referentiecomponent node "Zaakregistratiecomponent"
 - AND a SpecializationRelationship exists between them
 - WHEN the view copy is generated
@@ -324,26 +347,30 @@ When the `deelnames` query parameter is `true`, the export MUST query gebruik ob
 @e2e exclude pure backend contract - covered by PHPUnit/Newman
 
 #### Scenario: Organisation has deelname gebruik
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testParticipationsBecomeApplicationsInTheDeelnamesFolder (phpunit) -->
 - GIVEN organisation "Zeist" appears in the `deelnemers` field of 5 gebruik objects owned by other organisations
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST contain application elements for the 5 deelname modules
 - AND specialization relationships MUST link each deelname application to its referentiecomponent
-- AND the deelname applications MUST be placed in the `Deelnames (Softwarecatalogus)` folder
+- AND the deelname applications MUST be placed in the `Deelnames (Stackiq)` folder
 
 #### Scenario: Organisation has no deelname gebruik
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testWithoutParticipationsThereIsNoDeelnamesFolder (phpunit) -->
 - GIVEN organisation "EmptyDeelnames" does not appear in any other organisation's `deelnemers` field
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST still be valid
-- AND the `Deelnames (Softwarecatalogus)` folder MUST NOT appear in the output
+- AND the `Deelnames (Stackiq)` folder MUST NOT appear in the output
 - AND no error MUST be returned
 
 #### Scenario: Deelnames parameter is not set
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testParticipationsAreLeftOutWithoutTheOption (phpunit) -->
 - GIVEN organisation "Zeist" has deelname gebruik
 - WHEN the export is requested without the `deelnames` parameter (or `deelnames=false`)
 - THEN the XML MUST NOT contain any deelname application elements
 - AND no deelname query MUST be executed
 
 #### Scenario: Deelname applications have distinct identifiers
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct (phpunit) -->
 - GIVEN organisation "Zeist" has both owned and deelname modules with the same name "Topdesk"
 - WHEN the export is generated with `?modules=true&deelnames=true`
 - THEN the owned "Topdesk" element MUST have identifier `id-swc-app-{owned-uuid}`
@@ -374,8 +401,8 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 #### Scenario: All parameters enabled
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?modules=true&deelnames=true&gebruik=true`
-- THEN the XML MUST contain module application elements in `Gebruikt (Softwarecatalogus)` folder
-- AND deelname application elements in `Deelnames (Softwarecatalogus)` folder
+- THEN the XML MUST contain module application elements in `Gebruikt (Stackiq)` folder
+- AND deelname application elements in `Deelnames (Stackiq)` folder
 - AND gebruik data MUST be included
 - AND all corresponding relationships and view enrichments MUST be present
 
@@ -386,6 +413,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 - AND deelnames and gebruik data MUST NOT be included
 
 #### Scenario: Only deelnames enabled
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testOnlyDeelnamesLeavesTheOwnModulesOut (phpunit) -->
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?deelnames=true`
 - THEN the XML MUST contain only deelname application elements
