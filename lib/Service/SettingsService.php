@@ -3756,11 +3756,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to get ArchiMate config', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to get ArchiMate config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'get', what: 'ArchiMate config', error: $e);
 		}//end try
 	}//end getArchiMateConfig()
 

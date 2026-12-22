@@ -1506,13 +1506,8 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}
 
 		if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-			$this->logger->warning(
-				'ContactpersoonService: Contactpersoon has invalid email, skipping user creation',
-				[
-					'contactId' => $contactId,
-					'email' => $email,
-				]
-			);
+			$context = ['contactId' => $contactId, 'email' => $email];
+			$this->logger->warning('ContactpersoonService: Contactpersoon has invalid email, skipping user creation', $context);
 			return false;
 		}
 

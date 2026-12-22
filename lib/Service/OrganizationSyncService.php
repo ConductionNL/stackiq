@@ -221,13 +221,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$stats['errors'][] = $error;
 		}
 
-		$this->logger->error(
-			$operation . ': failed to process ' . $identifier,
-			[
-				'error' => $exception->getMessage(),
-			]
-		);
-
+		$this->logger->error($operation . ': failed to process ' . $identifier, ['error' => $exception->getMessage()]);
 	}//end handleSyncError()
 
 	/**

@@ -65,12 +65,7 @@ class GebruikBulkHandler {
 	public function bulkCreate(array $items, string $register, string $schema): array {
 		$errors = $this->validateBulkInput(items: $items);
 		if (empty($errors) === false) {
-			return [
-				'success' => false,
-				'created' => 0,
-				'failed' => count($items),
-				'errors' => $errors,
-			];
+			return ['success' => false, 'created' => 0, 'failed' => count($items), 'errors' => $errors];
 		}
 
 		$results = [];
