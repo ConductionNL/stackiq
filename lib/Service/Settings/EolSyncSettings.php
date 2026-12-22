@@ -160,10 +160,7 @@ class EolSyncSettings {
 
 		$this->config->setValueString(AppIdentity::APP_ID, self::EOL_SYNC_CONFIG_KEY, json_encode($current));
 
-		return [
-			'success' => true,
-			'config' => $current,
-		];
+		return ['success' => true, 'config' => $current];
 	}//end updateEolSyncConfig()
 
 	/**

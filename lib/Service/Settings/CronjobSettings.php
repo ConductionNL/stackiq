@@ -72,26 +72,11 @@ class CronjobSettings implements CronjobSettingsInterface {
 	#[Override]
 	public function getCronjobConfig(): array {
 		try {
-			$result = $this->cronjobsWithStoredConfig();
-
-			return [
-				'success' => true,
-				'cronjobs' => $result,
-				'timestamp' => time(),
-			];
+			return ['success' => true, 'cronjobs' => $this->cronjobsWithStoredConfig(), 'timestamp' => time()];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get cronjob config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to get cronjob config: ' . $e->getMessage(),
-				'cronjobs' => [],
-			];
-		}//end try
+			$this->logger->error('Failed to get cronjob config', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to get cronjob config: ' . $e->getMessage(), 'cronjobs' => []];
+		}
 	}//end getCronjobConfig()
 
 	/**
@@ -198,53 +183,56 @@ class CronjobSettings implements CronjobSettingsInterface {
 	#[Override]
 	public function updateCronjobConfig(array $data): array {
 		try {
-			$config = $this->storedCronjobConfig();
-
-			// Update configuration for the specified cronjob.
 			$jobId = $data['jobId'] ?? null;
-			if ($jobId === null) {
-				return [
-					'success' => false,
-					'message' => 'Job ID is required',
-				];
-			}
-
-			// Validate that the job exists.
-			$availableCronjobs = $this->getAvailableCronjobs();
-			if (isset($availableCronjobs[$jobId]) === false) {
-				return [
-					'success' => false,
-					'message' => 'Unknown cronjob: ' . $jobId,
-				];
+			$error = $this->jobIdError(jobId: $jobId);
+			if ($error !== null) {
+				return ['success' => false, 'message' => $error];
 			}
 
 			// Update the config for this job.
-			$config[$jobId] = [
-				'userId' => $data['userId'] ?? null,
-				'organisationUuid' => $data['organisationUuid'] ?? null,
-				'enabled' => $data['enabled'] ?? true,
-			];
-
+			$config = array_replace($this->storedCronjobConfig(), [$jobId => $this->cronjobEntry(data: $data)]);
 			$this->storeCronjobConfig(config: $config, jobId: $jobId);
 
-			return [
-				'success' => true,
-				'message' => 'Cronjob configuration updated successfully',
-				'config' => $config[$jobId],
-			];
+			return ['success' => true, 'message' => 'Cronjob configuration updated successfully', 'config' => $config[$jobId]];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update cronjob config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to update cronjob config: ' . $e->getMessage(),
-			];
-		}//end try
+			$this->logger->error('Failed to update cronjob config', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to update cronjob config: ' . $e->getMessage()];
+		}
 	}//end updateCronjobConfig()
+
+	/**
+	 * Why a job id cannot be configured: it is missing or not an available cronjob.
+	 *
+	 * @param mixed $jobId The job id from the request.
+	 *
+	 * @return string|null The error message, or null when the job can be configured.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function jobIdError(mixed $jobId): ?string {
+		if ($jobId === null) {
+			return 'Job ID is required';
+		}
+
+		if (isset($this->getAvailableCronjobs()[$jobId]) === false) {
+			return 'Unknown cronjob: ' . $jobId;
+		}
+
+		return null;
+	}//end jobIdError()
+
+	/**
+	 * The stored configuration of one cronjob: its user, organisation and enabled switch.
+	 *
+	 * @param array $data The request data.
+	 *
+	 * @return array{userId: mixed, organisationUuid: mixed, enabled: mixed} The entry.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function cronjobEntry(array $data): array {
+		return ['userId' => $data['userId'] ?? null, 'organisationUuid' => $data['organisationUuid'] ?? null, 'enabled' => $data['enabled'] ?? true];
+	}//end cronjobEntry()
 
 	/**
 	 * The stored cronjob configuration, an empty array when none or unreadable.
@@ -300,8 +288,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 */
 	public function getCronjobContext(string $jobId): ?array {
 		try {
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
+			$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
 
 			if (is_array($config) === false || isset($config[$jobId]) === false) {
 				return null;
@@ -314,21 +301,11 @@ class CronjobSettings implements CronjobSettingsInterface {
 				return null;
 			}
 
-			return [
-				'userId' => $jobConfig['userId'],
-				'organisationUuid' => $jobConfig['organisationUuid'],
-				'enabled' => $jobConfig['enabled'] ?? true,
-			];
+			return ['userId' => $jobConfig['userId'], 'organisationUuid' => $jobConfig['organisationUuid'], 'enabled' => $jobConfig['enabled'] ?? true];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get cronjob context',
-				[
-					'jobId' => $jobId,
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get cronjob context', ['jobId' => $jobId, 'exception' => $e->getMessage()]);
 			return null;
-		}//end try
+		}
 	}//end getCronjobContext()
 
 	/**
@@ -343,32 +320,14 @@ class CronjobSettings implements CronjobSettingsInterface {
 	public function getAvailableOrganisationsForCronjobs(): array {
 		try {
 			if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
-				return [
-					'success' => false,
-					'message' => 'OpenRegister is not installed',
-					'organisations' => [],
-				];
+				return ['success' => false, 'message' => 'OpenRegister is not installed', 'organisations' => []];
 			}
 
-			$result = $this->organisationSummaries();
-
-			return [
-				'success' => true,
-				'organisations' => $result,
-			];
+			return ['success' => true, 'organisations' => $this->organisationSummaries()];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get available organisations for cronjobs',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to get available organisations: ' . $e->getMessage(),
-				'organisations' => [],
-			];
-		}//end try
+			$this->logger->error('Failed to get available organisations for cronjobs', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to get available organisations: ' . $e->getMessage(), 'organisations' => []];
+		}
 	}//end getAvailableOrganisationsForCronjobs()
 
 	/**
