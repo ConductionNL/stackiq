@@ -83,18 +83,27 @@ class ViewOpenRegisterAccess {
 		}
 
 		try {
-			$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
-			$activeOrg = $organisationService->getActiveOrganisation();
-			if ($activeOrg !== null) {
-				return $activeOrg->getUuid();
-			}
-
-			return null;
+			return $this->activeOrganisationUuid();
 		} catch (\Exception $e) {
 			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end currentOrganisation()
+
+	/**
+	 * The uuid of the organisation OpenRegister reports as active.
+	 *
+	 * @return string|null The uuid, or null when no organisation is active
+	 */
+	private function activeOrganisationUuid(): ?string {
+		$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
+		$activeOrg = $organisationService->getActiveOrganisation();
+		if ($activeOrg === null) {
+			return null;
+		}
+
+		return $activeOrg->getUuid();
+	}//end activeOrganisationUuid()
 
 	/**
 	 * Get ObjectService from container.

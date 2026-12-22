@@ -86,6 +86,20 @@ class EntryReferences {
 			return [['schema' => '', 'field' => '', 'count' => -1]];
 		}
 
+		return $this->blockersAmong(fields: $fields, objects: $objects, registerId: $registerId, uuid: $uuid);
+	}//end blockers()
+
+	/**
+	 * The referencing fields that still hold objects pointing at the entry.
+	 *
+	 * @param array  $fields     The fields that can reference the entry
+	 * @param object $objects    The object service
+	 * @param int    $registerId The register of the entry
+	 * @param string $uuid       The entry uuid
+	 *
+	 * @return array The blockers: schema, field and count of each field that still references the entry
+	 */
+	private function blockersAmong(array $fields, object $objects, int $registerId, string $uuid): array {
 		$blockers = [];
 		foreach ($fields as $field) {
 			$count = $this->count(objects: $objects, registerId: $registerId, field: $field, uuid: $uuid);
@@ -95,8 +109,7 @@ class EntryReferences {
 		}
 
 		return $blockers;
-
-	}//end blockers()
+	}//end blockersAmong()
 
 	/**
 	 * Every single-object property in the register whose `$ref` names the schema.

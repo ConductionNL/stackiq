@@ -342,20 +342,31 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$defaults = [];
 		foreach ($registerTypes as $registerType => $config) {
 			foreach ($config['objectTypes'] as $objectType) {
-				$defaults["{$registerType}_{$objectType}_source"] = 'openregister';
-				$defaults["{$registerType}_{$objectType}_schema"] = '';
-				$defaults["{$registerType}_{$objectType}_register"] = '';
+				$defaults = array_merge($defaults, $this->objectTypeDefaults(prefix: "{$registerType}_{$objectType}"));
 			}
 		}
 
 		foreach ($objectTypes as $type) {
-			$defaults["{$type}_source"] = 'openregister';
-			$defaults["{$type}_schema"] = '';
-			$defaults["{$type}_register"] = '';
+			$defaults = array_merge($defaults, $this->objectTypeDefaults(prefix: $type));
 		}
 
 		return $defaults;
 	}//end settingsDefaults()
+
+	/**
+	 * The three default settings of one object type: source, schema and register.
+	 *
+	 * @param string $prefix The setting key prefix of the object type
+	 *
+	 * @return array<string,string> The defaults keyed by setting name
+	 */
+	private function objectTypeDefaults(string $prefix): array {
+		return [
+			"{$prefix}_source" => 'openregister',
+			"{$prefix}_schema" => '',
+			"{$prefix}_register" => '',
+		];
+	}//end objectTypeDefaults()
 
 	/**
 	 * Load the registers with their schemas, without the schema properties.
@@ -1510,17 +1521,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return true;
 		}
 
+		return $this->storedConfigVersion(configurationService: $configurationService, appId: $appId) !== $configVersion;
+	}//end resolveImportForce()
+
+	/**
+	 * The config version OpenRegister stored for an app, or null when unknown.
+	 *
+	 * @param \OCA\OpenRegister\Service\ConfigurationService $configurationService The OpenRegister configuration service
+	 * @param string                                          $appId                The app id
+	 *
+	 * @return string|null The stored version, or null when it is unknown or the lookup failed
+	 */
+	private function storedConfigVersion(\OCA\OpenRegister\Service\ConfigurationService $configurationService, string $appId): ?string {
 		try {
-			$storedConfigVersion = $configurationService->getConfiguredAppVersion($appId);
+			return $configurationService->getConfiguredAppVersion($appId);
 		} catch (\Exception $e) {
 			// Defensive only — getConfiguredAppVersion() already catches its
 			// own exceptions and returns null. Treat as "unknown", same as a
-			// null return below.
-			$storedConfigVersion = null;
+			// null return.
+			return null;
 		}
-
-		return $storedConfigVersion !== $configVersion;
-	}//end resolveImportForce()
+	}//end storedConfigVersion()
 
 	/**
 	 * Verifies the live OpenRegister schema set against the register this
@@ -3756,11 +3777,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error('Failed to get ArchiMate config', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to get ArchiMate config: ' . $e->getMessage(),
-			];
+			return $this->failedConfigOutcome(verb: 'get', what: 'ArchiMate config', error: $e);
 		}//end try
 	}//end getArchiMateConfig()
 

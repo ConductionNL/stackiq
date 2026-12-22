@@ -383,6 +383,30 @@ final class SettingsServiceFocusedConfigTest extends TestCase {
 	}//end testVoorzieningenAndArchiMateUpdateFailures()
 
 	/**
+	 * The defaults name source, schema and register of every register object type and every object type.
+	 *
+	 * @return void
+	 */
+	public function testSettingsDefaultsCoverEveryObjectType(): void {
+		$method = new \ReflectionMethod(SettingsService::class, 'settingsDefaults');
+		$method->setAccessible(true);
+
+		$defaults = $method->invoke($this->service(), ['voorzieningen' => ['objectTypes' => ['gebruik']]], ['sector']);
+
+		$this->assertSame(
+			[
+				'voorzieningen_gebruik_source' => 'openregister',
+				'voorzieningen_gebruik_schema' => '',
+				'voorzieningen_gebruik_register' => '',
+				'sector_source' => 'openregister',
+				'sector_schema' => '',
+				'sector_register' => '',
+			],
+			$defaults
+		);
+	}//end testSettingsDefaultsCoverEveryObjectType()
+
+	/**
 	 * A failing update logs its cause and the config that was refused.
 	 *
 	 * @return void

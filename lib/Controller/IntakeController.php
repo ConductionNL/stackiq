@@ -113,10 +113,8 @@ class IntakeController extends Controller {
 		$result = $this->intake->submit($organisation);
 		if (($result['duplicate'] ?? false) === true) {
 			// 409: a duplicate of a still-pending registration. The portal shows this message to the visitor.
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('This organisation has already registered and is waiting for review')],
-				statusCode: Http::STATUS_CONFLICT
-			);
+			$message = $this->l10n->t('This organisation has already registered and is waiting for review');
+			return new JSONResponse(data: ['message' => $message], statusCode: Http::STATUS_CONFLICT);
 		}
 
 		if ($result['ok'] === false) {
