@@ -265,25 +265,30 @@ class OrganizationHandler {
 	 */
 	public function createGroupIfNotExists(string $groupName): ?IGroup {
 		$group = $this->_groupManager->get($groupName);
-
-		if ($group === null) {
-			try {
-				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info('Created new group', ['groupName' => $groupName]);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'Failed to create group: ' . $e->getMessage(),
-					[
-						'groupName' => $groupName,
-						'exception' => $e,
-					]
-				);
-				return null;
-			}
+		if ($group !== null) {
+			return $group;
 		}
 
-		return $group;
+		return $this->createGroup(groupName: $groupName);
 	}//end createGroupIfNotExists()
+
+	/**
+	 * Create a group, logging and answering null when Nextcloud refuses.
+	 *
+	 * @param string $groupName The group to create
+	 *
+	 * @return IGroup|null The created group, or null when creation failed
+	 */
+	private function createGroup(string $groupName): ?IGroup {
+		try {
+			$group = $this->_groupManager->createGroup($groupName);
+			$this->_logger->info('Created new group', ['groupName' => $groupName]);
+			return $group;
+		} catch (\Exception $e) {
+			$this->_logger->error('Failed to create group: ' . $e->getMessage(), ['groupName' => $groupName, 'exception' => $e]);
+			return null;
+		}
+	}//end createGroup()
 
 	/**
 	 * Sanitizes a group name for safe usage.

@@ -166,26 +166,18 @@ class GebruikBulkHandler {
 	 * @return array<string,mixed> Summary with 'success', 'created', 'failed', and 'errors'.
 	 */
 	private function aggregateBulkResults(array $results): array {
-		$created = 0;
-		$failed = 0;
-		$errors = [];
-
-		foreach ($results as $result) {
-			if ($result['success'] !== true) {
-				$failed++;
-				$errors[] = sprintf('[%d] %s', $result['index'], $result['error'] ?? 'Unknown error');
-				continue;
-			}
-
-			$created++;
-		}
+		$failures = array_values(array: array_filter(array: $results, callback: static fn(array $result): bool => $result['success'] !== true));
+		$errors = array_map(
+			callback: static fn(array $result): string => sprintf('[%d] %s', $result['index'], $result['error'] ?? 'Unknown error'),
+			array: $failures
+		);
+		$failed = count(value: $failures);
 
 		return [
 			'success' => $failed === 0,
-			'created' => $created,
+			'created' => (count(value: $results) - $failed),
 			'failed' => $failed,
 			'errors' => $errors,
 		];
-
 	}//end aggregateBulkResults()
 }//end class
