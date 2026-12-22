@@ -465,10 +465,7 @@ class SettingsController extends Controller {
 
 			return new JSONResponse(['success' => true, 'data' => $result, 'message' => 'Settings updated successfully']);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update settings',
-				['exception' => $e->getMessage(), 'requestData' => $this->getRedactedParams()]
-			);
+			$this->logger->error('Failed to update settings', ['exception' => $e->getMessage(), 'requestData' => $this->getRedactedParams()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}//end try
 
@@ -945,10 +942,7 @@ class SettingsController extends Controller {
 			$emailSettings = $data['emailSettings'] ?? [];
 
 			// Delegate all business logic (including validation) to service.
-			$result = $this->settingsService->sendTestEmail(
-				email: $email,
-				emailSettings: $emailSettings
-			);
+			$result = $this->settingsService->sendTestEmail(email: $email, emailSettings: $emailSettings);
 
 			return new JSONResponse(
 				[
@@ -2371,10 +2365,7 @@ class SettingsController extends Controller {
 				);
 			}
 
-			$success = $this->emailSettings->updateEmailTemplate(
-				templateName: $templateName,
-				templateContent: $templateContent
-			);
+			$success = $this->emailSettings->updateEmailTemplate(templateName: $templateName, templateContent: $templateContent);
 
 			$updateMsg = "Failed to update template {$templateName}";
 			if ($success === true) {
@@ -2685,9 +2676,7 @@ class SettingsController extends Controller {
 		try {
 			$result = $this->archiMateImportControl->killArchiMateImport();
 
-			return new JSONResponse(
-				['success' => true, 'message' => 'ArchiMate import termination completed', 'details' => $result]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate import termination completed', 'details' => $result]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'kill ArchiMate import process', exception: $e);
 		}//end try
@@ -3457,10 +3446,7 @@ class SettingsController extends Controller {
 		try {
 			$overview = $profile->mappingOverview();
 		} catch (CmdbImportException $e) {
-			$this->logger->info(
-				'SettingsController: CMDB import mapping unavailable',
-				['error' => $e->getErrorCode(), 'reason' => $e->getMessage()]
-			);
+			$this->logger->info('SettingsController: CMDB import mapping unavailable', ['error' => $e->getErrorCode(), 'reason' => $e->getMessage()]);
 			$details = array_merge($e->getDetails(), ['reason' => self::boundedReason(message: $e->getMessage())]);
 			if (is_int($details['packId'] ?? null) === true) {
 				$details['editUrl'] = $this->packEditUrl(packId: $details['packId']);

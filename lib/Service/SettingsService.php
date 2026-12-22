@@ -1056,9 +1056,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					);
 				} else {
 					// Fallback to general auto-configuration.
-					$this->logger->info(
-						'SettingsService: Post-import auto-config yielded no results, trying general auto-config'
-					);
+					$this->logger->info('SettingsService: Post-import auto-config yielded no results, trying general auto-config');
 					$configuration = $this->autoConfigure();
 					if (empty($configuration) === false) {
 						$this->updateSettings(data: $configuration);
@@ -1643,10 +1641,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				json_encode($verification, JSON_THROW_ON_ERROR)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'SettingsService: failed to persist register verification status',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('SettingsService: failed to persist register verification status', ['exception' => $e->getMessage()]);
 		}
 	}//end persistRegisterVerificationStatus()
 
@@ -2039,12 +2034,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			$email = $this->buildTestEmail(
-				senderEmail: $senderEmail,
-				senderName: $senderName,
-				recipient: $recipient,
-				transportType: $transportType
-			);
+			$email = $this->buildTestEmail(senderEmail: $senderEmail, senderName: $senderName, recipient: $recipient, transportType: $transportType);
 
 			$this->logger->info('Stackiq: Email message created, attempting to send');
 
@@ -3047,10 +3037,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			return $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'SchemaMapper not available for Voorzieningen detection',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('SchemaMapper not available for Voorzieningen detection', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end voorzieningenSchemaMapper()
@@ -3080,10 +3067,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (strtolower($register['slug'] ?? '') === 'stackiq') {
 				[$details, $failures] = $this->voorzieningenSchemaDetails(schemas: $schemas, schemaMapper: $schemaMapper);
 				foreach ($failures as [$schemaId, $error]) {
-					$this->logger->warning(
-						'Failed to fetch schema details',
-						['schemaId' => $schemaId, 'error' => $error]
-					);
+					$this->logger->warning('Failed to fetch schema details', ['schemaId' => $schemaId, 'error' => $error]);
 				}
 
 				$register['schemas'] = $details;

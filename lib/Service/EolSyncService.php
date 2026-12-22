@@ -177,10 +177,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		try {
 			$objectService = $this->settingsService->getObjectService();
 		} catch (\Throwable $e) {
-			$this->logger->info(
-				'[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->info('[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only', ['error' => $e->getMessage()]);
 			return $this->degrade(reason: 'object-service-unavailable');
 		}
 

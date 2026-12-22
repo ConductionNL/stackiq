@@ -234,10 +234,7 @@ class GroupHandler {
 			return false;
 		}
 
-		$this->_logger->info(
-			$logMessage,
-			['groupName' => $groupName]
-		);
+		$this->_logger->info($logMessage, ['groupName' => $groupName]);
 		return true;
 	}//end createMissingGroup()
 

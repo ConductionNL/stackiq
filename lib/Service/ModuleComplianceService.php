@@ -244,10 +244,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			]
 		);
 
-		$this->updateModuleStandards(
-			moduleObject: $parts['moduleObject'],
-			standaardversieUuids: $standaardversieUuids
-		);
+		$this->updateModuleStandards(moduleObject: $parts['moduleObject'], standaardversieUuids: $standaardversieUuids);
 
 		$this->logger->info(
 			'ModuleComplianceService: Successfully updated module standaarden',
@@ -630,12 +627,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			$results['modulesFound'] = count($complianceByModule);
 
 			foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
-				$this->syncModuleInBulk(
-					moduleUuid: $moduleUuid,
-					complianceObjects: $moduleComplianceObjects,
-					target: $target,
-					results: $results
-				);
+				$this->syncModuleInBulk(moduleUuid: $moduleUuid, complianceObjects: $moduleComplianceObjects, target: $target, results: $results);
 			}
 
 			$endTime = microtime(true);

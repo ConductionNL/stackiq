@@ -218,10 +218,7 @@ class CatalogueRegisterIds {
 			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
 			return $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
 		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation register is unavailable',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->debug('SettingsService: the shared organisation register is unavailable', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end findSharedRegister()

@@ -193,10 +193,7 @@ class CmdbWorkbookReader {
 		$oversized = $this->assertUncompressedSize(path: $path, limit: $profile->maxUncompressedBytes(), partLimit: $profile->maxPartBytes());
 
 		if ($this->isAvailable() === false) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::READER_UNAVAILABLE,
-				message: 'PhpSpreadsheet Xlsx reader is not available'
-			);
+			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
 		}
 
 		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();

@@ -380,9 +380,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		$koppeligenSchema = $request['config']['koppeling_schema'] ?? null;
 
 		if ($registerId === null || $gebruikSchema === null || $koppeligenSchema === null) {
-			throw new Exception(
-				'Voorzieningen configuration not found. Please configure the schemas in the admin panel.'
-			);
+			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
 		// Check access permissions.
@@ -874,10 +872,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @throws Exception When configuration is not available
 	 */
 	private function getGebruiksConfiguration(): array {
-		return $this->resolveVoorzieningenSchemaConfig(
-			schemaKey: 'gebruik_schema',
-			labelForLogs: 'voorzieningen'
-		);
+		return $this->resolveVoorzieningenSchemaConfig(schemaKey: 'gebruik_schema', labelForLogs: 'voorzieningen');
 	}//end getGebruiksConfiguration()
 
 	/**
@@ -905,10 +900,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		$schemaId = null;
 		try {
 			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$this->logger->debug(
-				'Retrieved voorzieningen configuration for ' . $labelForLogs,
-				['config' => $voorzieningenConfig]
-			);
+			$this->logger->debug('Retrieved voorzieningen configuration for ' . $labelForLogs, ['config' => $voorzieningenConfig]);
 
 			$registerId = $voorzieningenConfig['register'] ?? null;
 			$schemaId = $voorzieningenConfig[$schemaKey] ?? null;
@@ -920,10 +912,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				];
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to get ' . $labelForLogs . ' configuration from SettingsService',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Failed to get ' . $labelForLogs . ' configuration from SettingsService', ['error' => $e->getMessage()]);
 		}//end try
 
 		$this->logger->error(

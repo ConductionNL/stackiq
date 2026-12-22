@@ -489,10 +489,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		$this->trackPhase(phase: 'analyzing');
 		$transformStartTime = microtime(true);
-		$objects = $this->transformArchiMateXmlToObjectsBatch(
-			xmlData: $xmlData,
-			modelIdentifier: $modelIdentifier
-		);
+		$objects = $this->transformArchiMateXmlToObjectsBatch(xmlData: $xmlData, modelIdentifier: $modelIdentifier);
 		$transformTime = microtime(true) - $transformStartTime;
 
 		if ($this->cancelRequested() === true) {
@@ -576,10 +573,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Each object must have @self with register, schema, and id for ObjectService::saveObjects.
 			$this->logger->info('Step 4: Converting to OpenRegister objects with @self structure');
 			$convertStartTime = microtime(true);
-			$objects = $this->convertToOpenRegisterObjects(
-				normalizedData: $normalizedData,
-				modelIdentifier: $modelIdentifier
-			);
+			$objects = $this->convertToOpenRegisterObjects(normalizedData: $normalizedData, modelIdentifier: $modelIdentifier);
 			$convertTime = microtime(true) - $convertStartTime;
 
 			// STEP 5: Save objects using ObjectService::saveObjects.
@@ -1165,9 +1159,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$registerId = $this->registerId();
 		$modelSchemaIds = $this->cachedConfig['schemaIds']['model'] ?? null;
 		if ($modelSchemaIds === null) {
-			throw new \RuntimeException(
-				"Schema ID for 'model' not found."
-			);
+			throw new \RuntimeException("Schema ID for 'model' not found.");
 		}
 
 		$schemaId = $modelSchemaIds;
@@ -1886,9 +1878,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		// Ensure schema ID is configured - no hardcoded fallbacks.
 		if ($schemaId === null) {
-			throw new \RuntimeException(
-				"Schema ID for section '{$section}' is not configured. Expected object type: '{$objectType}'"
-			);
+			throw new \RuntimeException("Schema ID for section '{$section}' is not configured. Expected object type: '{$objectType}'");
 		}
 
 		return $schemaId;
@@ -3794,9 +3784,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			return false;
 		}
 
-		$this->logger->warning(
-			'ArchiMate import: no organisation schema in the AMEF configuration, the organizations folder tree is not stored'
-		);
+		$this->logger->warning('ArchiMate import: no organisation schema in the AMEF configuration, the organizations folder tree is not stored');
 		return true;
 	}//end organisationTreeSkipped()
 
@@ -4152,11 +4140,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Determine if this object was created, updated, or had errors.
 			$objectId = $object['@self']['id'] ?? $object['identifier'] ?? null;
 
-			$this->countSaveOutcome(
-				sectionStats: $statistics[$sectionKey],
-				saveResult: $saveResult,
-				objectId: $objectId
-			);
+			$this->countSaveOutcome(sectionStats: $statistics[$sectionKey], saveResult: $saveResult, objectId: $objectId);
 		}//end foreach
 	}//end countSaveResult()
 

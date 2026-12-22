@@ -109,10 +109,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			$end = new DateTimeImmutable($endDate);
 		} catch (\Exception $e) {
 			// Fail-closed: an unparseable end date never triggers a transition.
-			$this->logger->debug(
-				'ContractStatusService: unparseable eindDatum, skipping',
-				['endDate' => $endDate, 'error' => $e->getMessage()]
-			);
+			$this->logger->debug('ContractStatusService: unparseable eindDatum, skipping', ['endDate' => $endDate, 'error' => $e->getMessage()]);
 			return false;
 		}
 
@@ -378,10 +375,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			// contracts and returns none of their fields to a caller.
 			$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractStatusService: failed to query active contracts',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
 			return 0;
 		}
 
@@ -425,10 +419,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractStatusService: failed to expire contract',
-				['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractStatusService: failed to expire contract', ['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]);
 			return false;
 		}
 

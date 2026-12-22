@@ -218,23 +218,14 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			}//end if
 
 			// Update user groups based on contactpersoon data.
-			$this->updateUserGroups(
-				contactPersonObject: $contactPersonObject,
-				username: $username
-			);
+			$this->updateUserGroups(contactPersonObject: $contactPersonObject, username: $username);
 
 			// Ensure organization has at least one beheerder.
-			$this->ensureOrganizationBeheerder(
-				contactPersonObject: $contactPersonObject,
-				username: $username
-			);
+			$this->ensureOrganizationBeheerder(contactPersonObject: $contactPersonObject, username: $username);
 
 			// Update the contactpersoon object with username if not set.
 			if (empty($contactData['username']) === true) {
-				$this->updateContactPersonUsername(
-					contactPersonObject: $contactPersonObject,
-					username: $username
-				);
+				$this->updateContactPersonUsername(contactPersonObject: $contactPersonObject, username: $username);
 			}
 
 			$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
@@ -437,10 +428,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		mixed $organizationUuid,
 	): void {
 		$contactId = $contactPersonObject->getId();
-		$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(
-			contactObject: $contactPersonObject,
-			objectData: $contactData
-		);
+		$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $contactData);
 
 		$this->logger->info(
 			'ContactpersoonService: Creating user account for contactpersoon (org is active)',
@@ -452,10 +440,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			]
 		);
 
-		$success = $this->contactPersonHandler->createUserAccount(
-			contactPersonObject: $contactPersonObject,
-			isFirstContact: $isFirstContact
-		);
+		$success = $this->contactPersonHandler->createUserAccount(contactPersonObject: $contactPersonObject, isFirstContact: $isFirstContact);
 		if ($success === null) {
 			throw new \Exception('Failed to create user account');
 		}
@@ -490,10 +475,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}
 
 		$contactData = $contactPersonObject->getObject();
-		$this->contactPersonHandler->updateUserGroupsFromContactData(
-			user: $user,
-			contactData: $contactData
-		);
+		$this->contactPersonHandler->updateUserGroupsFromContactData(user: $user, contactData: $contactData);
 
 	}//end updateUserGroups()
 
@@ -507,10 +489,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
 	public function ensureOrganizationBeheerder(object $contactPersonObject, string $username): void {
-		$this->hierarchyHandler->ensureOrganizationBeheerder(
-			contactgegevensObject: $contactPersonObject,
-			username: $username
-		);
+		$this->hierarchyHandler->ensureOrganizationBeheerder(contactgegevensObject: $contactPersonObject, username: $username);
 
 	}//end ensureOrganizationBeheerder()
 
@@ -640,29 +619,17 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			);
 
 			// Process the contactpersoon (this will handle user creation/updates).
-			$this->processContactpersoon(
-				contactPersonObject: $contactPersonObject,
-				isUpdate: true
-			);
+			$this->processContactpersoon(contactPersonObject: $contactPersonObject, isUpdate: true);
 
 			// If we have old object, check for role changes.
 			if ($oldContactPersonObject !== null) {
-				$this->handleRoleChanges(
-					newContactPersonObject: $contactPersonObject,
-					oldContactPersonObject: $oldContactPersonObject
-				);
+				$this->handleRoleChanges(newContactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 			}
 
 			// Sync name/functie fields back to the Nextcloud user when changed.
-			$this->syncNameFieldsToUser(
-				contactPersonObject: $contactPersonObject,
-				oldContactPersonObject: $oldContactPersonObject
-			);
+			$this->syncNameFieldsToUser(contactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 
-			$this->logger->info(
-				'ContactpersoonService: Successfully handled contactpersoon update',
-				['contactId' => $contactId]
-			);
+			$this->logger->info('ContactpersoonService: Successfully handled contactpersoon update', ['contactId' => $contactId]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to handle contactpersoon update',
@@ -697,10 +664,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}
 
 		$this->logNameSync(contactPersonObject: $contactPersonObject, newData: $newData);
-		$this->contactPersonHandler->storeContactNameFields(
-			user: $user,
-			contactData: $newData
-		);
+		$this->contactPersonHandler->storeContactNameFields(user: $user, contactData: $newData);
 
 	}//end syncNameFieldsToUser()
 
@@ -754,10 +718,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		$userManager = $this->container->get('OCP\IUserManager');
 		$user = $userManager->get($username);
 		if ($user === null) {
-			$this->logger->debug(
-				'ContactpersoonService: No Nextcloud user found for name sync',
-				['username' => $username]
-			);
+			$this->logger->debug('ContactpersoonService: No Nextcloud user found for name sync', ['username' => $username]);
 		}
 
 		return $user;
@@ -815,10 +776,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				);
 
 				// Update user groups based on new roles.
-				$this->updateUserGroups(
-					contactPersonObject: $newContactPersonObject,
-					username: $username
-				);
+				$this->updateUserGroups(contactPersonObject: $newContactPersonObject, username: $username);
 			}
 		}
 
@@ -1031,10 +989,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function hasContactPersonsToEnhance(string $organizationUuid, array $contactPersons): bool {
 		if (empty($contactPersons) === true) {
-			$this->logger->info(
-				'ContactpersoonService: No contact persons found for organization',
-				['organizationUuid' => $organizationUuid]
-			);
+			$this->logger->info('ContactpersoonService: No contact persons found for organization', ['organizationUuid' => $organizationUuid]);
 			return false;
 		}
 
@@ -1407,10 +1362,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Enabling user for contactpersoon',
-				['contactpersoonId' => $contactPersonId]
-			);
+			$this->logger->info('ContactpersoonService: Enabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
 
 			$objectService = $this->getObjectService();
 			if ($objectService === null) {
@@ -1478,10 +1430,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Disabling user for contactpersoon',
-				['contactpersoonId' => $contactPersonId]
-			);
+			$this->logger->info('ContactpersoonService: Disabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
 
 			$objectService = $this->getObjectService();
 			if ($objectService === null) {
@@ -1552,10 +1501,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function isContactPersonEmailUsable(string $email, string $contactId): bool {
 		if (empty($email) === true) {
-			$this->logger->warning(
-				'ContactpersoonService: Contactpersoon has no email, skipping processing',
-				['contactId' => $contactId]
-			);
+			$this->logger->warning('ContactpersoonService: Contactpersoon has no email, skipping processing', ['contactId' => $contactId]);
 			return false;
 		}
 

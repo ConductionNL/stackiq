@@ -107,10 +107,7 @@ class IntakeController extends Controller {
 	#[AnonRateLimit(limit: self::PORTAL_LIMIT, period: 3600)]
 	public function submit(array $organisation = []): JSONResponse {
 		if ($this->withinRateLimit() === false) {
-			return new JSONResponse(
-				data: ['message' => 'Too many registrations, try again later'],
-				statusCode: Http::STATUS_TOO_MANY_REQUESTS
-			);
+			return new JSONResponse(data: ['message' => 'Too many registrations, try again later'], statusCode: Http::STATUS_TOO_MANY_REQUESTS);
 		}
 
 		$result = $this->intake->submit($organisation);
@@ -123,10 +120,7 @@ class IntakeController extends Controller {
 		}
 
 		if ($result['ok'] === false) {
-			return new JSONResponse(
-				data: ['message' => $result['reason']],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['message' => $result['reason']], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		return self::acknowledged(result: $result);
@@ -153,12 +147,7 @@ class IntakeController extends Controller {
 		}
 
 		try {
-			$this->limiter->registerAnonRequest(
-				identifier: $identifier,
-				anonLimit: $limit,
-				anonPeriod: 3600,
-				ip: $address
-			);
+			$this->limiter->registerAnonRequest(identifier: $identifier, anonLimit: $limit, anonPeriod: 3600, ip: $address);
 		} catch (IRateLimitExceededException) {
 			return false;
 		}

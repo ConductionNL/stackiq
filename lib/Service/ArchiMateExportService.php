@@ -557,12 +557,7 @@ XML;
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: $folderName,
-			id: $folderId,
-			type: $folderType
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: $folderName, id: $folderId, type: $folderType);
 
 		foreach ($objects as $object) {
 			$this->addObjectToFolder(folder: $folder, object: $object, childTagName: $childTagName);
@@ -657,12 +652,7 @@ XML;
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: 'Views',
-			id: 'folder-views',
-			type: 'diagrams'
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: 'Views', id: 'folder-views', type: 'diagrams');
 
 		foreach ($views as $view) {
 			$this->addViewToFolder(folder: $folder, view: $view);
@@ -1078,11 +1068,7 @@ XML;
 		);
 
 		// Step 1: Get all objects from database (queries each schema separately for magic table support).
-		$objects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$objects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 		$dbTime = microtime(true) - $startTime;
 
 		// Step 2: Process and generate XML in single optimized pass (no schema mapping needed).
@@ -2491,11 +2477,7 @@ XML;
 		);
 
 		// Step 1: Get all base GEMMA objects.
-		$baseObjects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$baseObjects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 
 		// Step 2: Ensure Bron property definition.
 		$sourcePropDefId = $this->ensureSourcePropertyDefinition(baseObjects: $baseObjects);
@@ -2513,10 +2495,7 @@ XML;
 				moduleNameMap: $moduleNameMap,
 				sourcePropDefId: $sourcePropDefId
 			);
-			$gebruiktRelationships = $this->generateSpecializationRelationships(
-				moduleRefMap: $moduleRefMap,
-				sourcePropDefId: $sourcePropDefId
-			);
+			$gebruiktRelationships = $this->generateSpecializationRelationships(moduleRefMap: $moduleRefMap, sourcePropDefId: $sourcePropDefId);
 		}
 
 		$deelnamesAppElements = [];
@@ -2907,10 +2886,7 @@ XML;
 			}
 		}
 
-		$this->logger->debug(
-			'Generated specialization relationships',
-			['count' => count($relationships), 'prefix' => $prefix]
-		);
+		$this->logger->debug('Generated specialization relationships', ['count' => count($relationships), 'prefix' => $prefix]);
 		return $relationships;
 	}//end generateSpecializationRelationships()
 

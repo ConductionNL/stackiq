@@ -421,10 +421,7 @@ class AanbodService implements AanbodServiceInterface {
 		}
 
 		// Find the aanbod object across all possible schemas (gebruik, koppeling, module, dienst).
-		$existingAanbod = $this->findAanbodObject(
-			objectService: $objectService,
-			aanbodId: $aanbodId
-		);
+		$existingAanbod = $this->findAanbodObject(objectService: $objectService, aanbodId: $aanbodId);
 
 		if ($existingAanbod === null) {
 			return ['refusal' => $this->refusal(error: 'Aanbod object not found', failure: $failure)];
@@ -485,10 +482,7 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function notAllowed(array $roles, string $currentOrg, array $failure): array {
-		$result = $this->refusal(
-			error: 'Operation not allowed: active organization is not the afnemer or aanbieder',
-			failure: $failure
-		);
+		$result = $this->refusal(error: 'Operation not allowed: active organization is not the afnemer or aanbieder', failure: $failure);
 		$result['debug'] = [
 			'afnemer_in_object' => $roles['consumerInfo'],
 			'resolved_afnemer_id' => $roles['consumerId'],

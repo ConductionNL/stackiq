@@ -506,10 +506,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 
 			if ($targetStatus !== null && $targetStatus !== $currentStatus) {
 				$gebruikData['status'] = $targetStatus;
-				$this->updateGebruikObject(
-					gebruikObject: $gebruikObject,
-					updatedData: $gebruikData
-				);
+				$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 				$stats['statusUpdated'] = true;
 
 				$this->logger->critical(
@@ -617,10 +614,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		try {
 			return new DateTime($entry['dateString']);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Invalid date format',
-				['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Invalid date format', ['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end parsedStatusDate()

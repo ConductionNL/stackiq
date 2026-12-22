@@ -102,9 +102,7 @@ class ContactpersoonServiceExample {
 		$this->logger->info('ContactpersoonServiceExample: Getting contact persons with user details', ['organizationUuid' => $organizationUuid]);
 
 		// Use the service method to get contact persons with user details.
-		$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization(
-			organizationUuid: $organizationUuid
-		);
+		$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization(organizationUuid: $organizationUuid);
 
 		$this->logRetrieved(organizationUuid: $organizationUuid, contactPersons: $contactPersons);
 

@@ -346,10 +346,7 @@ class ViewController extends Controller {
 		$options = $this->parseEnrichmentOptions();
 
 		// Get view from service with enrichments.
-		$result = $this->viewService->getView(
-			viewId: $viewId,
-			options: $options
-		);
+		$result = $this->viewService->getView(viewId: $viewId, options: $options);
 
 		$this->logViewCompleted(viewId: $viewId, result: $result);
 

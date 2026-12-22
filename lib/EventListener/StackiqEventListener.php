@@ -141,10 +141,7 @@ class StackiqEventListener implements IEventListener {
 				]
 			);
 
-			$this->dispatchEvent(
-				event: $event,
-				services: ['contactSvc' => $contactSvc, 'settings' => $settingsService, 'logger' => $logger]
-			);
+			$this->dispatchEvent(event: $event, services: ['contactSvc' => $contactSvc, 'settings' => $settingsService, 'logger' => $logger]);
 		} catch (\Exception $e) {
 			try {
 				$logger = $this->container->get(LoggerInterface::class);

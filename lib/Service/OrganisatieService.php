@@ -398,10 +398,7 @@ class OrganisatieService {
 			return $organisationEntity;
 		}
 
-		return $this->linkParentOrganisation(
-			organisationEntity: $organisationEntity,
-			parentOrgUuid: $parentOrgUuid
-		);
+		return $this->linkParentOrganisation(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid);
 	}//end linkResolvedParent()
 
 	/**

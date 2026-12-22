@@ -68,10 +68,7 @@ class ViewElementSources {
 		try {
 			return $this->loadProductsData();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get products data',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('Failed to get products data', ['error' => $e->getMessage()]);
 			return [];
 		}
 	}//end productsData()
@@ -136,10 +133,7 @@ class ViewElementSources {
 			currentOrg: $query['@self']['organisation'] ?? null
 		);
 
-		$this->logger->debug(
-			'Total products retrieved for enrichment',
-			['total_products' => count($allProducts)]
-		);
+		$this->logger->debug('Total products retrieved for enrichment', ['total_products' => count($allProducts)]);
 
 		return $allProducts;
 	}//end indexProducts()
@@ -267,9 +261,7 @@ class ViewElementSources {
 		// config fallback resolves unset ids to `''`, and `'' === null` is
 		// false.
 		if (empty($amefConfig['register_id'] ?? null) === true) {
-			$this->logger->warning(
-				'ViewService: AMEF register is not configured; skipping the module lookup rather than issuing an unpinned query'
-			);
+			$this->logger->warning('ViewService: AMEF register is not configured; skipping the module lookup rather than issuing an unpinned query');
 
 			return false;
 		}

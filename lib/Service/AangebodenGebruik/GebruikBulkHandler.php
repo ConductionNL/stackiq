@@ -147,10 +147,7 @@ class GebruikBulkHandler {
 				'uuid' => $created->getUuid(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'GebruikBulkHandler: Failed to create bulk item',
-				['index' => $index, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('GebruikBulkHandler: Failed to create bulk item', ['index' => $index, 'exception' => $e->getMessage()]);
 
 			return [
 				'success' => false,

@@ -224,9 +224,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			$registerId = $this->getAmefRegisterId();
 			if ($registerId === null) {
-				throw new \RuntimeException(
-					'AMEF register ID is not configured. Please configure the AMEF register via the admin interface.'
-				);
+				throw new \RuntimeException('AMEF register ID is not configured. Please configure the AMEF register via the admin interface.');
 			}
 
 			// Create schema ID mapping for the export service.

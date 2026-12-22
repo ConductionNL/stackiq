@@ -433,11 +433,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				$this->storeContactNameFields(user: $existingUserByUsername, contactData: $objectData);
 
 				// Update groups for existing user.
-				$this->assignUserGroups(
-					user: $existingUserByUsername,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
+				$this->assignUserGroups(user: $existingUserByUsername, objectData: $objectData, isFirstContact: $isFirstContact);
 
 				$this->_logger->critical(
 					'✅ EXISTING USER UPDATED BY USERNAME',
@@ -524,11 +520,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 				// Set user groups based on roles and organization.
 				$this->_logger->info('[USER] Step 6: Assigning user groups', ['username' => $username, 'isFirstContact' => $isFirstContact]);
-				$assignedRole = $this->assignUserGroups(
-					user: $user,
-					objectData: $objectData,
-					isFirstContact: $isFirstContact
-				);
+				$assignedRole = $this->assignUserGroups(user: $user, objectData: $objectData, isFirstContact: $isFirstContact);
 
 				// Read the existing roles BEFORE writing username: assigning a key
 				// narrows the inferred array shape, after which phpstan reports
@@ -766,10 +758,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			if ($group === null) {
 				$group = $this->_groupManager->createGroup($groupName);
 				if (empty($group) === false) {
-					$this->_logger->info(
-						'Created group for user assignment',
-						['groupName' => $groupName, 'type' => $type]
-					);
+					$this->_logger->info('Created group for user assignment', ['groupName' => $groupName, 'type' => $type]);
 				}
 			}
 
@@ -859,10 +848,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			$organizationId = $contactData['organisation'] ?? $contactData['organization'] ?? '';
 
 			if (empty($organizationId) === true) {
-				$this->_logger->warning(
-					'No organization ID found for user group update',
-					['username' => $user->getUID()]
-				);
+				$this->_logger->warning('No organization ID found for user group update', ['username' => $user->getUID()]);
 				return;
 			}
 
@@ -1403,12 +1389,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 			// In Nextcloud, we can set this as a user preference or custom attribute.
 			// Since there's no built-in manager field, we'll use preferences.
-			$this->config->setUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				$managerUsername
-			);
+			$this->config->setUserValue($username, 'stackiq', 'manager', $managerUsername);
 
 			$this->_logger->info('Set user manager', ['username' => $username, 'manager' => $managerUsername]);
 		} catch (\Exception $e) {
@@ -1433,12 +1414,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function getUserManager(string $username): ?string {
 		try {
-			$manager = $this->config->getUserValue(
-				$username,
-				'stackiq',
-				'manager',
-				''
-			);
+			$manager = $this->config->getUserValue($username, 'stackiq', 'manager', '');
 
 			if (empty($manager) === false) {
 				return $manager;
@@ -1719,16 +1695,10 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				}//end if
 
 				// Determine if this is the first contact for the organization (expensive operation).
-				$isFirstContact = $this->isFirstContactForOrganization(
-					contactObject: $contactPersonObject,
-					objectData: $objectData
-				);
+				$isFirstContact = $this->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $objectData);
 
 				// Create the user account.
-				$user = $this->createUserAccount(
-					contactPersonObject: $contactPersonObject,
-					isFirstContact: $isFirstContact
-				);
+				$user = $this->createUserAccount(contactPersonObject: $contactPersonObject, isFirstContact: $isFirstContact);
 
 				if ($user === null) {
 					throw new \Exception('Failed to create user account');

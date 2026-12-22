@@ -91,10 +91,7 @@ class ViewOpenRegisterAccess {
 
 			return null;
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'Failed to get current organisation from OpenRegister',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end currentOrganisation()

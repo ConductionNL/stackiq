@@ -82,10 +82,7 @@ class SyncSettingsHandler {
 		$this->validateSyncConfig(minutes: $minutes);
 		$this->config->setValueString(self::APP_NAME, 'syncTimeWindow', $minutes);
 
-		$this->logger->info(
-			'SyncSettingsHandler: Updated syncTimeWindow',
-			['minutes' => $minutes]
-		);
+		$this->logger->info('SyncSettingsHandler: Updated syncTimeWindow', ['minutes' => $minutes]);
 
 	}//end setSyncTimeWindow()
 

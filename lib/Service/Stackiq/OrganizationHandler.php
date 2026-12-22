@@ -124,10 +124,7 @@ class OrganizationHandler {
 			}
 
 			// Ensure organization has a unique group.
-			$groupId = $this->ensureOrganizationGroup(
-				organizationObject: $organizationObject,
-				objectData: $objectData
-			);
+			$groupId = $this->ensureOrganizationGroup(organizationObject: $organizationObject, objectData: $objectData);
 
 			if ($groupId !== null) {
 				$this->_logger->info(

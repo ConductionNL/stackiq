@@ -237,10 +237,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 			return false;
 		}
 
-		$this->logger->warning(
-			'RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.',
-			['from' => $rename->from, 'ids' => $rename->old]
-		);
+		$this->logger->warning('RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.', ['from' => $rename->from, 'ids' => $rename->old]);
 		$output->warning('RenameCollidingSchemaSlugs: duplicate `' . $rename->from . '` schemas; refusing to guess.');
 		return true;
 	}//end refuseDuplicateRename()
