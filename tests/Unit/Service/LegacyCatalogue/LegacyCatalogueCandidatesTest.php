@@ -102,6 +102,39 @@ final class LegacyCatalogueCandidatesTest extends TestCase {
 	}//end testCandidatesSkipUnreadableResultsAndReadNestedReferences()
 
 	/**
+	 * An organisation found by its name and again by its KvK number is listed once, as the first search read it.
+	 *
+	 * @return void
+	 */
+	public function testAnOrganisationFoundTwiceKeepsTheFirstRead(): void {
+		$objectService = new class {
+			/**
+			 * Answer each search with the same organisation, tagged by the field searched.
+			 *
+			 * @param array<string,mixed> $query         The query.
+			 * @param bool                $_rbac         RBAC flag.
+			 * @param bool                $_multitenancy Multitenancy flag.
+			 *
+			 * @return array<int,array<string,mixed>>
+			 */
+			public function searchObjects(array $query, bool $_rbac=true, bool $_multitenancy=true): array {
+				if ($query['@self']['schema'] !== 1) {
+					return [];
+				}
+
+				$field = array_key_exists('name', $query) === true ? 'name' : 'registrationNumber';
+				return [['id' => 'org-1', 'name' => 'Acme', 'registrationNumber' => '12345678', 'foundBy' => $field]];
+			}//end searchObjects()
+		};
+
+		$candidates = new LegacyCatalogueCandidates(objectService: $objectService, register: 5, schemas: ['organization' => 1, 'module' => 2, 'moduleVersion' => 3]);
+		$result = $candidates->forRows([['supplierName' => 'Acme', 'supplierKvk' => '12345678']]);
+
+		self::assertCount(1, $result['organisations']);
+		self::assertSame('name', $result['organisations'][0]['foundBy']);
+	}//end testAnOrganisationFoundTwiceKeepsTheFirstRead()
+
+	/**
 	 * A reference is read from an id, a uuid, a scalar, or nothing.
 	 *
 	 * @return void

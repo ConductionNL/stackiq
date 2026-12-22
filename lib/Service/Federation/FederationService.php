@@ -537,13 +537,11 @@ class FederationService implements FederationServiceInterface {
 	 */
 	private function reconcilePeer(string $peerUrl, array $fetch): array {
 		$target = $this->resolveMirrorTarget();
-		if ($target === null) {
-			return ['ok' => false, 'reason' => 'mirror register/schema not configured'] + self::EMPTY_PULL;
-		}
-
 		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return ['ok' => false, 'reason' => 'ObjectService unavailable'] + self::EMPTY_PULL;
+		$missing = ['mirror register/schema not configured' => $target === null, 'ObjectService unavailable' => $objectService === null];
+		$reason = array_search(true, $missing, true);
+		if ($reason !== false) {
+			return ['ok' => false, 'reason' => $reason] + self::EMPTY_PULL;
 		}
 
 		$peer = ['url' => $peerUrl, 'organisation' => (string)($fetch['organisation'] ?? $peerUrl), 'syncedAt' => gmdate('Y-m-d\TH:i:sP')];
