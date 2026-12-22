@@ -3359,15 +3359,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	private function amefConfigFromRegister(array $register): array {
 		// All known keys start empty to provide a stable shape.
-		$config = [
-			'register' => (string)($register['id'] ?? ''),
-			'organization_schema' => '',
-			'element_schema' => '',
-			'relation_schema' => '',
-			'view_schema' => '',
-			'model_schema' => '',
-			'property_definition_schema' => '',
-		];
+		$config = ['register' => (string)($register['id'] ?? '')] + array_fill_keys(
+			['organization_schema', 'element_schema', 'relation_schema', 'view_schema', 'model_schema', 'property_definition_schema'],
+			''
+		);
 
 		$allowed = ['organization', 'element', 'relation', 'view', 'model', 'property-definition'];
 		foreach (($register['schemas'] ?? []) as $schema) {
@@ -3829,13 +3824,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// secrets (SymfonyEmailService needs them to send); this method's result goes
 			// straight into an HTTP response, so the SMTP password and the SendGrid /
 			// Mailgun / Postmark / SES / Mailjet keys must never ride along.
-			$emailSettings = $this->emailSettings->redactEmailSecrets(settings: $this->emailSettings->getEmailSettings());
-			$emailTemplates = $this->emailSettings->getAllEmailTemplates();
-
 			return [
 				'success' => true,
-				'emailSettings' => $emailSettings,
-				'emailTemplates' => $emailTemplates,
+				'emailSettings' => $this->emailSettings->redactEmailSecrets(settings: $this->emailSettings->getEmailSettings()),
+				'emailTemplates' => $this->emailSettings->getAllEmailTemplates(),
 				'timestamp' => time(),
 			];
 		} catch (\Exception $e) {
@@ -4123,15 +4115,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function getObjectsCounts(): array {
 		try {
-			$counts = [
-				'voorzieningen' => $this->objectCounts()->voorzieningenCounts(),
-				'amef' => $this->objectCounts()->amefCounts(),
-				'timestamp' => time(),
-			];
-
 			return [
 				'success' => true,
-				'counts' => $counts,
+				'counts' => [
+					'voorzieningen' => $this->objectCounts()->voorzieningenCounts(),
+					'amef' => $this->objectCounts()->amefCounts(),
+					'timestamp' => time(),
+				],
 			];
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get object counts', ['exception' => $e->getMessage()]);
