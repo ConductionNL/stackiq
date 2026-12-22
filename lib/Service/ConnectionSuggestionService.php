@@ -349,49 +349,66 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @return array<string, mixed>|null
 	 */
 	private function carried(array $connection, array $carry): ?array {
-		$replaced = $carry['replaced'];
-		$otherEnd = self::otherEnd(connection: $connection, module: $replaced);
-		if ($carry['successor'] === null) {
-			return self::suggestion(
-				connection: $connection,
-				context: [
-					'otherModule' => $otherEnd,
-					'reason'      => self::REASON_CARRY_OVER,
-					'from'        => $carry['from'],
-				]
-			);
-		}
-
-		$end = null;
-		foreach (['moduleA', 'moduleB'] as $side) {
-			if ($end === null && RelationRefs::ref(value: ($connection[$side] ?? null)) === $replaced) {
-				$end = $side;
-			}
-		}
-
-		if ($end === null) {
-			return null;
-		}
-
-		$draft = array_intersect_key($connection, array_flip(self::DRAFT_FIELDS));
-		$draft[$end] = $carry['successor'];
-		$draft['status'] = 'in development';
-		$draft['longDescription'] = 'Carried over from connection ' . (string)($connection['name'] ?? '') . ' (' . (string)($connection['id'] ?? '') . ').';
-
 		$suggestion = self::suggestion(
 			connection: $connection,
 			context: [
-				'otherModule' => $otherEnd,
+				'otherModule' => self::otherEnd(connection: $connection, module: $carry['replaced']),
 				'reason'      => self::REASON_CARRY_OVER,
 				'from'        => $carry['from'],
 			]
 		);
+		if ($carry['successor'] === null) {
+			return $suggestion;
+		}
+
+		$end = self::endOf(connection: $connection, module: $carry['replaced']);
+		if ($end === null) {
+			return null;
+		}
+
+		$draft = self::draftOf(connection: $connection, end: $end, successor: $carry['successor']);
+
 		$suggestion['id'] = self::DRAFT_PREFIX . (string)($connection['id'] ?? '');
 		$suggestion['connection'] = null;
 		$suggestion['draft'] = true;
 		$suggestion['draftObject'] = $draft;
 		return $suggestion;
 	}//end carried()
+
+	/**
+	 * The side of the connection that points at the module, or null when neither does.
+	 *
+	 * @param array<string, mixed> $connection The connection.
+	 * @param string               $module     The module uuid.
+	 *
+	 * @return string|null
+	 */
+	private static function endOf(array $connection, string $module): ?string {
+		foreach (['moduleA', 'moduleB'] as $side) {
+			if (RelationRefs::ref(value: ($connection[$side] ?? null)) === $module) {
+				return $side;
+			}
+		}
+
+		return null;
+	}//end endOf()
+
+	/**
+	 * The draft connection that moves one end to the successor application.
+	 *
+	 * @param array<string, mixed> $connection The original connection.
+	 * @param string               $end        The side that moves.
+	 * @param string               $successor  The successor application.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function draftOf(array $connection, string $end, string $successor): array {
+		$draft = array_intersect_key($connection, array_flip(self::DRAFT_FIELDS));
+		$draft[$end] = $successor;
+		$draft['status'] = 'in development';
+		$draft['longDescription'] = 'Carried over from connection ' . (string)($connection['name'] ?? '') . ' (' . (string)($connection['id'] ?? '') . ').';
+		return $draft;
+	}//end draftOf()
 
 	/**
 	 * The current suggestions with the requested ids.
