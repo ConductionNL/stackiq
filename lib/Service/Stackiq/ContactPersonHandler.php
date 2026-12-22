@@ -1300,47 +1300,37 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactDeletion(object $contactObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contact deletion',
-				[
-					'objectId' => $contactObject->getId(),
-				]
-			);
-
+			$this->_logger->info('Handling contact deletion', ['objectId' => $contactObject->getId()]);
 			// Get the contact data before deletion.
-			$objectData = $contactObject->getObject();
-			$username = $objectData['username'] ?? '';
-
+			$username = ($contactObject->getObject()['username'] ?? '');
 			if (empty($username) === false) {
-				$user = $this->_userManager->get($username);
-				if (empty($user) === false) {
-					// Option 1: Delete the user account.
-					// $user->delete();.
-					// Option 2: Just disable the user.
-					$user->setEnabled(false);
-
-					$this->_logger->info(
-						'User account disabled due to contact deletion',
-						[
-							'username' => $username,
-							'contactId' => $contactObject->getId(),
-						]
-					);
-
-					// Send account suspension notification email.
-					$this->sendAccountSuspensionEmail(user: $user);
-				}
-			}//end if
+				$this->disableDeletedContactUser(username: $username, contactObject: $contactObject);
+			}
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to handle contact deletion: ' . $e->getMessage(),
-				[
-					'objectId' => $contactObject->getId(),
-					'exception' => $e,
-				]
-			);
+			$this->_logger->error('Failed to handle contact deletion: ' . $e->getMessage(), ['objectId' => $contactObject->getId(), 'exception' => $e]);
 		}//end try
 	}//end handleContactDeletion()
+
+	/**
+	 * Disables the user of a deleted contact person and sends the suspension email.
+	 *
+	 * @param string $username      The username
+	 * @param object $contactObject The deleted contact person object
+	 *
+	 * @return void
+	 */
+	private function disableDeletedContactUser(string $username, object $contactObject): void {
+		$user = $this->_userManager->get($username);
+		if (empty($user) === true) {
+			return;
+		}
+
+		// The user is disabled, not deleted.
+		$user->setEnabled(false);
+		$this->_logger->info('User account disabled due to contact deletion', ['username' => $username, 'contactId' => $contactObject->getId()]);
+		// Send account suspension notification email.
+		$this->sendAccountSuspensionEmail(user: $user);
+	}//end disableDeletedContactUser()
 
 	/**
 	 * Assigns beheerder role to a user
@@ -1990,68 +1980,95 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function handleContactpersoonUpdate(object $contactPersonObject, object $oldContactPersonObject): void {
 		try {
-			$this->_logger->info(
-				'Handling contactpersoon update',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
-
+			$this->_logger->info('Handling contactpersoon update', ['objectId' => $contactPersonObject->getId()]);
 			// Process the updated contactpersoon.
 			$this->processContactpersoon(contactPersonObject: $contactPersonObject);
-
 			// Check for role changes and update groups accordingly.
-			$newData = $contactPersonObject->getObject();
-			$oldData = $oldContactPersonObject->getObject();
-
-			$newRoles = $newData['roles'] ?? [];
-			$oldRoles = $oldData['roles'] ?? [];
-
-			// Ensure both are arrays.
-			if (is_array($newRoles) === false) {
-				$newRoles = [$newRoles];
-			}
-
-			if (is_array($oldRoles) === false) {
-				$oldRoles = [$oldRoles];
-			}
-
-			// Check if roles or organization have changed (organization type determines role assignment).
-			$oldOrganization = $oldData['organisation'] ?? $oldData['organization'] ?? '';
-			$newOrganization = $newData['organisation'] ?? $newData['organization'] ?? '';
-
-			if ($newRoles !== $oldRoles || $oldOrganization !== $newOrganization) {
-				$username = $newData['username'] ?? '';
-				if (empty($username) === false) {
-					$user = $this->_userManager->get($username);
-					if (empty($user) === false) {
-						$this->_logger->info(
-							'Contact person data changed, updating user groups based on organization type',
-							[
-								'contactpersoonId' => $contactPersonObject->getId(),
-								'username' => $username,
-								'oldRoles' => $oldRoles,
-								'newRoles' => $newRoles,
-								'oldOrganization' => $oldOrganization,
-								'newOrganization' => $newOrganization,
-							]
-						);
-
-						// Update user groups based on organization type (roles are now ignored).
-						$this->updateUserGroupsFromContactData(user: $user, contactData: $newData);
-					}
-				}
-			}//end if
+			$this->refreshGroupsOnChange(contactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to handle contactpersoon update: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e,
-				]
-			);
+			$log = ['objectId' => $contactPersonObject->getId(), 'exception' => $e];
+			$this->_logger->error('Failed to handle contactpersoon update: ' . $e->getMessage(), $log);
 		}//end try
 	}//end handleContactpersoonUpdate()
+
+	/**
+	 * Updates the user groups when the roles or the organisation of a contact person changed.
+	 *
+	 * @param object $contactPersonObject    The updated contact person
+	 * @param object $oldContactPersonObject The contact person before the update
+	 *
+	 * @return void
+	 */
+	private function refreshGroupsOnChange(object $contactPersonObject, object $oldContactPersonObject): void {
+		$newData = $contactPersonObject->getObject();
+		$oldData = $oldContactPersonObject->getObject();
+		$change = ['oldRoles' => $this->rolesOf(data: $oldData), 'newRoles' => $this->rolesOf(data: $newData)];
+		$change += ['oldOrganization' => ($oldData['organisation'] ?? $oldData['organization'] ?? '')];
+		$change += ['newOrganization' => ($newData['organisation'] ?? $newData['organization'] ?? '')];
+		// Roles or organization changed (organization type determines role assignment).
+		$unchanged = ($change['newRoles'] === $change['oldRoles'] && $change['oldOrganization'] === $change['newOrganization']);
+		$user = $this->changedContactUser(unchanged: $unchanged, username: ($newData['username'] ?? ''));
+		if ($user === null) {
+			return;
+		}
+
+		$log = ['contactpersoonId' => $contactPersonObject->getId(), 'username' => $newData['username']] + $change;
+		$this->_logger->info('Contact person data changed, updating user groups based on organization type', $log);
+		// Update user groups based on organization type (roles are now ignored).
+		$this->updateUserGroupsFromContactData(user: $user, contactData: $newData);
+	}//end refreshGroupsOnChange()
+
+	/**
+	 * Returns the user of a changed contact person.
+	 *
+	 * @param bool   $unchanged Whether roles and organisation are unchanged
+	 * @param string $username  The username, possibly empty
+	 *
+	 * @return \OCP\IUser|null The user, or null when nothing changed or the user is unknown
+	 */
+	private function changedContactUser(bool $unchanged, string $username): ?\OCP\IUser {
+		if ($unchanged === true) {
+			return null;
+		}
+
+		return $this->existingUserByName(username: $username);
+	}//end changedContactUser()
+
+	/**
+	 * Returns the existing user with this username.
+	 *
+	 * @param string $username The username, possibly empty
+	 *
+	 * @return \OCP\IUser|null The user, or null when the username is empty or unknown
+	 */
+	private function existingUserByName(string $username): ?\OCP\IUser {
+		if (empty($username) === true) {
+			return null;
+		}
+
+		$user = $this->_userManager->get($username);
+		if (empty($user) === true) {
+			return null;
+		}
+
+		return $user;
+	}//end existingUserByName()
+
+	/**
+	 * Returns the roles of a contact person as an array.
+	 *
+	 * @param array<string, mixed> $data The contact person data
+	 *
+	 * @return array<int, mixed> The roles
+	 */
+	private function rolesOf(array $data): array {
+		$roles = ($data['roles'] ?? []);
+		if (is_array($roles) === true) {
+			return $roles;
+		}
+
+		return [$roles];
+	}//end rolesOf()
 
 	/**
 	 * Sends account suspension notification email
@@ -2346,57 +2363,40 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * @spec   openspec/specs/sc-handlers/spec.md
 	 */
 	public function ensureContactpersoonInOrganization(object $contactPersonObject): void {
+		$log = ['objectId' => $contactPersonObject->getId()];
 		try {
-			$this->_logger->info(
-				'ContactPersonHandler: Ensuring contactpersoon is in organization',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
-
+			$this->_logger->info('ContactPersonHandler: Ensuring contactpersoon is in organization', $log);
 			// Check if user should be added to organization.
 			if ($this->shouldAddContactpersoonToOrganization(contactPersonObject: $contactPersonObject) === false) {
-				$this->_logger->debug(
-					'ContactPersonHandler: Contactpersoon already in organization or no action needed',
-					[
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
+				$this->_logger->debug('ContactPersonHandler: Contactpersoon already in organization or no action needed', $log);
 				return;
 			}
 
 			// Add user to organization.
 			$result = $this->addContactpersoonToOrganization(contactPersonObject: $contactPersonObject);
-
-			if ($result === true) {
-				$this->_logger->info(
-					'ContactPersonHandler: Successfully ensured contactpersoon in organization',
-					[
-						'objectId' => $contactPersonObject->getId(),
-					]
-				);
-				return;
-			}
-
-			$this->_logger->warning(
-				'ContactPersonHandler: Failed to add contact person to organization',
-				[
-					'objectId' => $contactPersonObject->getId(),
-				]
-			);
+			$this->logEnsureResult(added: $result, log: $log);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to ensure contactpersoon in organization: ' . $e->getMessage(),
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$log += ['exception' => $e->getMessage()] + $this->traceContext(exception: $e);
+			$this->_logger->error('ContactPersonHandler: Failed to ensure contactpersoon in organization: ' . $e->getMessage(), $log);
 		}//end try
 	}//end ensureContactpersoonInOrganization()
+
+	/**
+	 * Logs whether a contact person was added to its organisation.
+	 *
+	 * @param bool                 $added Whether adding succeeded
+	 * @param array<string, mixed> $log   The log context
+	 *
+	 * @return void
+	 */
+	private function logEnsureResult(bool $added, array $log): void {
+		if ($added === true) {
+			$this->_logger->info('ContactPersonHandler: Successfully ensured contactpersoon in organization', $log);
+			return;
+		}
+
+		$this->_logger->warning('ContactPersonHandler: Failed to add contact person to organization', $log);
+	}//end logEnsureResult()
 
 	/**
 	 * Adds a user to the organization entity (OpenRegister entity, not object)
