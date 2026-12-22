@@ -2090,13 +2090,7 @@ XML;
 			$schemaId = $object['@self']['schema'] ?? null;
 
 			if ($schemaId !== false && isset($schemaIdMap[$schemaId]) === true) {
-				$schemaType = $schemaIdMap[$schemaId];
-
-				if (isset($organizedObjects[$schemaType]) === false) {
-					$organizedObjects[$schemaType] = [];
-				}
-
-				$organizedObjects[$schemaType][] = $object;
+				$organizedObjects[$schemaIdMap[$schemaId]][] = $object;
 			}
 		}
 
@@ -2140,13 +2134,8 @@ XML;
 
 		// Reconstruct organizations with items wrapper.
 		if (empty($archiMateData['organizations']) === false && is_array($archiMateData['organizations']) === true) {
-			$items = [];
-			foreach ($archiMateData['organizations'] as $org) {
-				$items[] = $org;
-			}
-
 			$archiMateData['organizations'] = [
-				'item' => $items,
+				'item' => array_values($archiMateData['organizations']),
 			];
 		}
 
