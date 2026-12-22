@@ -77,10 +77,7 @@ class AmefConfigReader {
 
 			// ArchiMateService's getAmefConfig is private; reflection invokes it
 			// (setAccessible() is unnecessary on PHP 8.1+).
-			$reflection = new ReflectionClass($archiMateService);
-			$method = $reflection->getMethod('getAmefConfig');
-
-			return $method->invoke($archiMateService);
+			return (new ReflectionClass($archiMateService))->getMethod('getAmefConfig')->invoke($archiMateService);
 		} catch (\Exception $e) {
 			$this->logFailure(error: $e);
 

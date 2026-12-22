@@ -145,10 +145,8 @@ class ModuleComplianceSubscriber implements IEventListener {
 			$logger->error(
 				'ModuleComplianceSubscriber: Failed to process module compliance update',
 				[
-					'objectId' => $object->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
+					'objectId' => $object->getId(), 'exception' => $e->getMessage(),
+					'file' => $e->getFile(), 'line' => $e->getLine(),
 					'trace' => $e->getTraceAsString(),
 				]
 			);
@@ -168,8 +166,13 @@ class ModuleComplianceSubscriber implements IEventListener {
 			$moduleVersionService = $this->container->get(ModuleVersionServiceInterface::class);
 			$moduleVersionService->ensureDefaultVersion($object);
 		} catch (\Exception $e) {
-			$context = ['objectId' => $object->getId(), 'exception' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()];
-			$logger->error('ModuleComplianceSubscriber: Failed to ensure default module version', $context);
+			$logger->error(
+				'ModuleComplianceSubscriber: Failed to ensure default module version',
+				[
+					'objectId' => $object->getId(), 'exception' => $e->getMessage(),
+					'file' => $e->getFile(), 'line' => $e->getLine(),
+				]
+			);
 		}
 	}//end dispatchEnsureDefaultVersion()
 }//end class

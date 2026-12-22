@@ -83,8 +83,7 @@ class OrganisationRecordLookup {
 		}
 
 		$organizationObject = $objectService->find(
-			id: $organisationUuid,
-			options: new ObjectFindOptions(register: $ids['register'], schema: $ids['schema'])
+			id: $organisationUuid, options: new ObjectFindOptions(register: $ids['register'], schema: $ids['schema'])
 		);
 		if ($organizationObject === null) {
 			return null;

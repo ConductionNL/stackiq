@@ -317,25 +317,14 @@ class ViewEnricher {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function getAppliedEnrichments(array $options): array {
-		$enrichments = [];
+		$included = [
+			'products' => $this->shouldIncludeProducts(options: $options),
+			'modules' => $this->shouldIncludeModules(options: $options),
+			'usage' => $this->shouldIncludeGebruik(options: $options),
+			'deelnames_gebruik' => $this->shouldIncludeDeelnamesGebruik(options: $options),
+		];
 
-		if ($this->shouldIncludeProducts(options: $options) === true) {
-			$enrichments[] = 'products';
-		}
-
-		if ($this->shouldIncludeModules(options: $options) === true) {
-			$enrichments[] = 'modules';
-		}
-
-		if ($this->shouldIncludeGebruik(options: $options) === true) {
-			$enrichments[] = 'usage';
-		}
-
-		if ($this->shouldIncludeDeelnamesGebruik(options: $options) === true) {
-			$enrichments[] = 'deelnames_gebruik';
-		}
-
-		return $enrichments;
+		return array_keys(array_filter($included));
 	}//end getAppliedEnrichments()
 
 	/**

@@ -255,10 +255,8 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 */
 	private function writeRename(IOutput $output, SchemaSlugRename $rename): bool {
 		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?',
-				[$rename->to, $rename->old[0]]
-			);
+			$sql = 'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?';
+			$this->db->executeStatement($sql, [$rename->to, $rename->old[0]]);
 		} catch (Exception $e) {
 			// Safe to fail: the import then creates a new schema rather than
 			// updating this one, which is the pre-existing behaviour. Loud,
