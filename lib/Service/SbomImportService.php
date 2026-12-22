@@ -564,9 +564,7 @@ class SbomImportService implements SbomImportServiceInterface {
 		$componentSchemaId = $this->settingsService->getSchemaIdForObjectType('sbomComponent');
 
 		if ($registerId === null || $versionSchemaId === null || $componentSchemaId === null) {
-			throw new RuntimeException(
-				'sbom-import: voorzieningen register or moduleVersie/sbomComponent schema not configured'
-			);
+			throw new RuntimeException('sbom-import: voorzieningen register or moduleVersie/sbomComponent schema not configured');
 		}
 
 		return [

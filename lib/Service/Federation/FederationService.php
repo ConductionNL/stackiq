@@ -746,12 +746,7 @@ class FederationService implements FederationServiceInterface {
 	private function staleMirrors(object $objectService, array $target, string $peerUrl): void {
 		foreach ($this->loadPeerMirrors(peerUrl: $peerUrl, target: $target) as $mirror) {
 			$staled = $this->merger->applyStale(mirror: $mirror, stale: true);
-			$this->applyMirrors(
-				objectService: $objectService,
-				target: $target,
-				mirrors: [$staled],
-				uuidKey: 'id'
-			);
+			$this->applyMirrors(objectService: $objectService, target: $target, mirrors: [$staled], uuidKey: 'id');
 		}
 	}//end staleMirrors()
 
@@ -776,12 +771,7 @@ class FederationService implements FederationServiceInterface {
 			}
 
 			$fresh = $this->merger->applyStale(mirror: $mirror, stale: false);
-			$this->applyMirrors(
-				objectService: $objectService,
-				target: $target,
-				mirrors: [$fresh],
-				uuidKey: 'id'
-			);
+			$this->applyMirrors(objectService: $objectService, target: $target, mirrors: [$fresh], uuidKey: 'id');
 		}
 	}//end clearStaleMirrors()
 

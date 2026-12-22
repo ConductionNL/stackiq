@@ -294,19 +294,27 @@ class CronjobSettings implements CronjobSettingsInterface {
 				return null;
 			}
 
-			$jobConfig = $config[$jobId];
-
-			// Only return if both user and organisation are configured.
-			if (empty($jobConfig['userId']) === true || empty($jobConfig['organisationUuid']) === true) {
-				return null;
-			}
-
-			return ['userId' => $jobConfig['userId'], 'organisationUuid' => $jobConfig['organisationUuid'], 'enabled' => $jobConfig['enabled'] ?? true];
+			return $this->completeCronjobContext(jobConfig: $config[$jobId]);
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get cronjob context', ['jobId' => $jobId, 'exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getCronjobContext()
+
+	/**
+	 * The context of a cronjob, only when both its user and its organisation are configured.
+	 *
+	 * @param array $jobConfig The stored config of the job
+	 *
+	 * @return array|null The user, organisation and enabled flag, or null when either is missing
+	 */
+	private function completeCronjobContext(array $jobConfig): ?array {
+		if (empty($jobConfig['userId']) === true || empty($jobConfig['organisationUuid']) === true) {
+			return null;
+		}
+
+		return ['userId' => $jobConfig['userId'], 'organisationUuid' => $jobConfig['organisationUuid'], 'enabled' => $jobConfig['enabled'] ?? true];
+	}//end completeCronjobContext()
 
 	/**
 	 * Get available organisations for cronjob configuration.

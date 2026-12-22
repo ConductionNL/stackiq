@@ -124,11 +124,7 @@ class GemmaStandardLinker implements GemmaStandardLinkerInterface {
 	private function index(array $objects): array {
 		$state = ['components' => [], 'standards' => [], 'versions' => [], 'refs' => [], 'roles' => [], 'versionOf' => []];
 		foreach ($objects as $position => $object) {
-			if ($this->reader->section(object: $object) !== 'element' || isset($object['identifier']) === false) {
-				continue;
-			}
-
-			$key = self::TYPE_INDEX[$this->reader->gemmaType(object: $object) ?? ''] ?? null;
+			$key = $this->indexKey(object: $object);
 			if ($key === null) {
 				continue;
 			}
@@ -140,6 +136,21 @@ class GemmaStandardLinker implements GemmaStandardLinkerInterface {
 
 		return $state;
 	}//end index()
+
+	/**
+	 * The index bucket a GEMMA element belongs in, or null when the object is not an indexable element.
+	 *
+	 * @param array $object The model object
+	 *
+	 * @return string|null The bucket key, or null when the object is skipped
+	 */
+	private function indexKey(array $object): ?string {
+		if ($this->reader->section(object: $object) !== 'element' || isset($object['identifier']) === false) {
+			return null;
+		}
+
+		return (self::TYPE_INDEX[$this->reader->gemmaType(object: $object) ?? ''] ?? null);
+	}//end indexKey()
 
 	/**
 	 * Record what one relationship links.

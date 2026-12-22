@@ -615,9 +615,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 	private function columnsOf(string $table): array {
 		// Queried from information_schema — IDBConnection has no getSchema().
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-			);
+			$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 			$stmt->bindValue('table', $table);
 			$stmt->execute();
 		} catch (\Throwable $e) {

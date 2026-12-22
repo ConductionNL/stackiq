@@ -88,12 +88,7 @@ class ViewService implements ViewServiceInterface {
 	 */
 	#[Override]
 	public function getAllViews(array $options = []): array {
-		$this->logger->info(
-			'Getting all views',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting all views', ['options' => $options]);
 
 		try {
 			// Get all view objects from OpenRegister.
@@ -119,13 +114,7 @@ class ViewService implements ViewServiceInterface {
 				'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get all views',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get all views', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return [
 				'success' => false,
@@ -147,13 +136,7 @@ class ViewService implements ViewServiceInterface {
 	 */
 	#[Override]
 	public function getView(string $viewId, array $options = []): array {
-		$this->logger->info(
-			'Getting specific view',
-			[
-				'view_id' => $viewId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting specific view', ['view_id' => $viewId, 'options' => $options]);
 
 		try {
 			return $this->viewResponse(viewId: $viewId, options: $options);
@@ -244,14 +227,7 @@ class ViewService implements ViewServiceInterface {
 	 * @return array The error response.
 	 */
 	private function viewFailure(string $viewId, \Exception $error): array {
-		$this->logger->error(
-			'Failed to get view',
-			[
-				'view_id' => $viewId,
-				'error' => $error->getMessage(),
-				'trace' => $error->getTraceAsString(),
-			]
-		);
+		$this->logger->error('Failed to get view', ['view_id' => $viewId, 'error' => $error->getMessage(), 'trace' => $error->getTraceAsString()]);
 
 		return [
 			'success' => false,

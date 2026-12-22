@@ -178,10 +178,7 @@ class CatalogueMergeRelinker implements IEventListener {
 				_rbac: false,
 				_multitenancy: false
 			);
-			$this->relinkPage(
-				run: $run,
-				page: ['entities' => $entities, 'register' => $register, 'schema' => $schema, 'reference' => $reference]
-			);
+			$this->relinkPage(run: $run, page: ['entities' => $entities, 'register' => $register, 'schema' => $schema, 'reference' => $reference]);
 			$offset += self::PAGE_SIZE;
 			$pageCount = count($entities);
 		} while ($pageCount === self::PAGE_SIZE);

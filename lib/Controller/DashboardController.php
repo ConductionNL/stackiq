@@ -81,11 +81,7 @@ class DashboardController extends Controller {
 	 */
 	private function indexPage(): TemplateResponse {
 		$this->provideShellState();
-		$response = new TemplateResponse(
-			$this->appName,
-			'index',
-			[]
-		);
+		$response = new TemplateResponse($this->appName, 'index', []);
 
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedConnectDomain('*');

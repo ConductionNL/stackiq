@@ -135,6 +135,17 @@ class ProbeSchedule {
 			return [];
 		}
 
+		return $this->entityRows(result: $result);
+	}//end rows()
+
+	/**
+	 * Turn a search result into rows keyed by their uuid.
+	 *
+	 * @param mixed $result The search result.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function entityRows(mixed $result): array {
 		$rows = [];
 		foreach ((array) ($result['results'] ?? $result) as $entity) {
 			if ($entity instanceof ObjectEntityInterface) {
@@ -143,5 +154,5 @@ class ProbeSchedule {
 		}
 
 		return $rows;
-	}//end rows()
+	}//end entityRows()
 }//end class

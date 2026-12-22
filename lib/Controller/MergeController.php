@@ -152,10 +152,7 @@ class MergeController extends Controller {
 
 		if ($this->groupManager->isAdmin($user->getUID()) === false) {
 			$this->logger->warning('MergeController: merge refused (not admin)', ['uid' => $user->getUID()]);
-			return new JSONResponse(
-				data: ['message' => 'Only administrators may merge organisations'],
-				statusCode: Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(data: ['message' => 'Only administrators may merge organisations'], statusCode: Http::STATUS_FORBIDDEN);
 		}
 
 		return null;

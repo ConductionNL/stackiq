@@ -97,21 +97,31 @@ class ContactsUidLink {
 			return;
 		}
 
-		$uuidArg = null;
-		if ($uuid !== '') {
-			$uuidArg = $uuid;
-		}
-
 		$objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-				uuid: $uuidArg
+				uuid: $this->uuidOrNull(uuid: $uuid)
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
 	}//end save()
+
+	/**
+	 * An empty uuid means "create a new object": answer null for it.
+	 *
+	 * @param string $uuid The uuid, possibly empty
+	 *
+	 * @return string|null The uuid, or null when it is empty
+	 */
+	private function uuidOrNull(string $uuid): ?string {
+		if ($uuid === '') {
+			return null;
+		}
+
+		return $uuid;
+	}//end uuidOrNull()
 
 	/**
 	 * Whether this record's link lives on its organisation profile.
