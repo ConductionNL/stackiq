@@ -691,11 +691,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		try {
 			// Validate input.
 			if (empty($gebruikId) === true) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik ID is required',
-					'usage' => null,
-				];
+				return $this->selfRefused(error: 'Gebruik ID is required');
 			}
 
 			// Get ObjectService from OpenRegister.
@@ -704,41 +700,16 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			// Get current organization.
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
-				return [
-					'success' => false,
-					'error' => 'No current organization available',
-					'usage' => null,
-				];
+				return $this->selfRefused(error: 'No current organization available');
 			}
 
-			// Find the gebruik or koppeling object across possible schemas.
-			// Register/schema context is required to search magic tables.
-			$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
-
-			if ($existingGebruik === null) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik object not found',
-					'usage' => null,
-				];
+			$target = $this->ownTarget(objectService: $objectService, gebruikId: $gebruikId, currentOrg: $currentOrg);
+			if (isset($target['refused']) === true) {
+				return $this->selfRefused(error: $target['refused']['error'], debug: $target['refused']['debug'] ?? null);
 			}
 
-			// Verify that the active organization is either the afnemer or aanbieder.
-			$gebruikData = $existingGebruik->getObject();
-			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
-			$consumerId = $parties['consumerId'];
-			$providerId = $parties['providerId'];
-			$isConsumer = $parties['isConsumer'];
-			$isProvider = $parties['isProvider'];
-
-			if ($isConsumer === false && $isProvider === false) {
-				return [
-					'success' => false,
-					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
-					'usage' => null,
-					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
-				];
-			}
+			$existingGebruik = $target['entity'];
+			$parties         = $target['parties'];
 
 			$updatedGebruik = $this->claimSelfForOrg(
 				objectService: $objectService,
@@ -764,11 +735,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return [
-				'success' => false,
-				'error' => 'Failed to update usage: ' . $e->getMessage(),
-				'usage' => null,
-			];
+			return $this->selfRefused(error: 'Failed to update usage: ' . $e->getMessage());
 		}//end try
 	}//end setGebruikSelfToActiveOrg()
 
@@ -1035,9 +1002,9 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				return $this->deleteRefused(error: 'No current organization available');
 			}
 
-			$target = $this->deletionTarget(objectService: $objectService, gebruikId: $gebruikId, currentOrg: $currentOrg);
+			$target = $this->ownTarget(objectService: $objectService, gebruikId: $gebruikId, currentOrg: $currentOrg);
 			if (isset($target['refused']) === true) {
-				return $target['refused'];
+				return $this->deleteRefused(error: $target['refused']['error'], debug: $target['refused']['debug'] ?? null);
 			}
 
 			$existingGebruik = $target['entity'];
@@ -1082,11 +1049,28 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	}//end deleteRefused()
 
 	/**
+	 * The answer of a refused or failed @self update.
+	 *
+	 * @param string     $error The reason.
+	 * @param array|null $debug What the refusal was decided on, when it is worth showing.
+	 *
+	 * @return array The result array.
+	 */
+	private function selfRefused(string $error, ?array $debug = null): array {
+		$result = ['success' => false, 'error' => $error, 'usage' => null];
+		if ($debug !== null) {
+			$result['debug'] = $debug;
+		}
+
+		return $result;
+	}//end selfRefused()
+
+	/**
 	 * Log a deleted gebruik object and build the success answer.
 	 *
 	 * @param string $gebruikId    The UUID of the deleted object.
 	 * @param string $currentOrg   The active organisation.
-	 * @param array  $target       The target {@see self::deletionTarget()} found.
+	 * @param array  $target       The target {@see self::ownTarget()} found.
 	 * @param mixed  $deleteResult What the delete returned.
 	 *
 	 * @return array The result array.
@@ -1116,7 +1100,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	}//end deleted()
 
 	/**
-	 * Find the object to delete and check that the active organisation is its afnemer or aanbieder.
+	 * Find the object to act on and check that the active organisation is its afnemer or aanbieder.
 	 *
 	 * Security: RBAC is off for the lookup, so this check is the only guard.
 	 *
@@ -1124,13 +1108,13 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @param string                 $gebruikId     The UUID of the gebruik or koppeling object.
 	 * @param string                 $currentOrg    The active organisation.
 	 *
-	 * @return array The entity and its parties, or `refused` with the refusal to answer.
+	 * @return array The entity and its parties, or `refused` with the error and, for a party mismatch, the debug trace.
 	 */
-	private function deletionTarget(ObjectServiceInterface $objectService, string $gebruikId, string $currentOrg): array {
+	private function ownTarget(ObjectServiceInterface $objectService, string $gebruikId, string $currentOrg): array {
 		// Register/schema context is required to search magic tables.
 		$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
 		if ($existingGebruik === null) {
-			return ['refused' => $this->deleteRefused(error: 'Gebruik object not found')];
+			return ['refused' => ['error' => 'Gebruik object not found']];
 		}
 
 		$parties = $this->partiesOf(gebruikData: $existingGebruik->getObject(), currentOrg: $currentOrg);
@@ -1140,14 +1124,14 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
 			);
 
-			return ['refused' => $this->deleteRefused(
-				error: 'Operation not allowed: active organization is not the afnemer or aanbieder',
-				debug: $parties['trace'] + ['current_org' => $currentOrg]
-			)];
+			return ['refused' => [
+				'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
+				'debug' => $parties['trace'] + ['current_org' => $currentOrg],
+			]];
 		}
 
 		return ['entity' => $existingGebruik, 'parties' => $parties];
-	}//end deletionTarget()
+	}//end ownTarget()
 
 	/**
 	 * Who the afnemer (consumer) and the aanbieder (provider) of a usage are, and which of them the current organisation is.
