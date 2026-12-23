@@ -46,6 +46,13 @@ class EnvironmentEventWriter {
 	public const MODULE = 'module';
 
 	/**
+	 * The search for the catalogue applications.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const MODULE_QUERY = ['@self' => ['register' => self::REGISTER, 'schema' => self::MODULE], '_limit' => 1000];
+
+	/**
 	 * Schema slugs by schema id, read once per request.
 	 *
 	 * @var array<string, string|null>
@@ -96,30 +103,62 @@ class EnvironmentEventWriter {
 
 		$written = 0;
 		foreach ($events as $event) {
-			$event['environment'] = $environment;
-			$event['source']      = ($event['source'] ?? 'stackiq');
-			if ($client !== null && $client !== '') {
-				$event['client'] = $client;
-			}
-
-			// An event with a uuid is written in place, so an incident gets its duration later (REQ-EHB-004).
-			$uuid = null;
-			if (is_string($event['uuid'] ?? null) === true && $event['uuid'] !== '') {
-				$uuid = $event['uuid'];
-			}
-
-			unset($event['uuid']);
-			$objectService->saveObject(
-				object: $event,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT), uuid: $uuid),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$prepared = self::prepared(event: $event, environment: $environment, client: $client);
+			$target = new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT);
+			self::save(objectService: $objectService, object: $prepared['object'], target: $target, uuid: $prepared['uuid']);
 			$written++;
 		}
 
 		return $written;
 	}//end write()
+
+	/**
+	 * Save one object as the system, in place under the uuid when given.
+	 *
+	 * @param ObjectServiceInterface $objectService The object service.
+	 * @param array<string, mixed>   $object        The object.
+	 * @param ObjectFindTarget       $target        The register and schema.
+	 * @param string|null            $uuid          The uuid to write under, or null to create.
+	 *
+	 * @return void
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write.
+	 */
+	private static function save(ObjectServiceInterface $objectService, array $object, ObjectFindTarget $target, ?string $uuid): void {
+		$objectService->saveObject(
+			object: $object,
+			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end save()
+
+	/**
+	 * An event stamped with its environment, source and client, and the uuid it is written in place under, if any.
+	 *
+	 * @param array<string, mixed> $event       The event.
+	 * @param string               $environment The environment uuid.
+	 * @param string|null          $client      The client uuid.
+	 *
+	 * @return array{object: array<string, mixed>, uuid: string|null}
+	 */
+	private static function prepared(array $event, string $environment, ?string $client): array {
+		$event['environment'] = $environment;
+		$event['source']      = ($event['source'] ?? 'stackiq');
+		if ($client !== null && $client !== '') {
+			$event['client'] = $client;
+		}
+
+		// An event with a uuid is written in place, so an incident gets its duration later (REQ-EHB-004).
+		$uuid = null;
+		if (is_string($event['uuid'] ?? null) === true && $event['uuid'] !== '') {
+			$uuid = $event['uuid'];
+		}
+
+		unset($event['uuid']);
+
+		return ['object' => $event, 'uuid' => $uuid];
+	}//end prepared()
 
 	/**
 	 * Set apps[].module on an environment where the catalogue has an application
@@ -140,29 +179,39 @@ class EnvironmentEventWriter {
 			return false;
 		}
 
-		$modules = $this->modulesByAppId();
-		$linked  = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules);
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $this->modulesByAppId());
 		if ($linked === $apps) {
 			return false;
 		}
 
+		return $this->saveLinks(environment: $environment, linked: $linked);
+	}//end linkModules()
+
+	/**
+	 * Write the environment with its linked apps.
+	 *
+	 * @param ObjectEntityInterface $environment The environment as stored.
+	 * @param array<mixed>          $linked      The apps with their module links.
+	 *
+	 * @return boolean True when written, false when OpenRegister is not available.
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write.
+	 */
+	private function saveLinks(ObjectEntityInterface $environment, array $linked): bool {
 		$objectService = $this->objectService();
 		if ($objectService === null) {
 			return false;
 		}
 
-		$objectService->saveObject(
-			object: array_merge($data, ['apps' => $linked]),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
-				uuid: $environment->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
+		self::save(
+			objectService: $objectService,
+			object: array_merge($environment->getObject(), ['apps' => $linked]),
+			target: new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
+			uuid: $environment->getUuid()
 		);
 
 		return true;
-	}//end linkModules()
+	}//end saveLinks()
 
 	/**
 	 * Catalogue applications by their Nextcloud app id.
@@ -170,45 +219,61 @@ class EnvironmentEventWriter {
 	 * @return array<string, string> Module uuid by app id.
 	 */
 	private function modulesByAppId(): array {
-		$objectService = $this->objectService();
-		if ($objectService === null) {
-			return [];
-		}
-
-		try {
-			$result = $objectService->searchObjects(
-				query: [
-					'@self' => ['register' => self::REGISTER, 'schema' => self::MODULE],
-					'_limit' => 1000,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
-			return [];
-		}
-
-		$byAppId = [];
+		$result = $this->searchModules();
 		if (is_array($result) === false) {
 			return [];
 		}
 
+		$byAppId = [];
 		foreach ($result as $module) {
-			if (($module instanceof ObjectEntityInterface) === false) {
-				continue;
-			}
-
-			$row   = $module->getObject();
-			$appId = ($row['nextcloudAppId'] ?? null);
-			$uuid  = $module->getUuid();
-			if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
-				$byAppId[$appId] = $uuid;
+			$entry = self::moduleEntry(module: $module);
+			if ($entry !== null) {
+				$byAppId[$entry[0]] = $entry[1];
 			}
 		}
 
 		return $byAppId;
 	}//end modulesByAppId()
+
+	/**
+	 * The Nextcloud app id and uuid of a catalogue application, or null when it has either missing.
+	 *
+	 * @param mixed $module A search result entry.
+	 *
+	 * @return array{0: string, 1: string}|null The app id and the uuid.
+	 */
+	private static function moduleEntry(mixed $module): ?array {
+		if (($module instanceof ObjectEntityInterface) === false) {
+			return null;
+		}
+
+		$appId = ($module->getObject()['nextcloudAppId'] ?? null);
+		$uuid  = $module->getUuid();
+		if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
+			return [$appId, $uuid];
+		}
+
+		return null;
+	}//end moduleEntry()
+
+	/**
+	 * The catalogue applications as OpenRegister answers them, or null when they cannot be read.
+	 *
+	 * @return mixed The search result.
+	 */
+	private function searchModules(): mixed {
+		$objectService = $this->objectService();
+		if ($objectService === null) {
+			return null;
+		}
+
+		try {
+			return $objectService->searchObjects(query: self::MODULE_QUERY, _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end searchModules()
 
 	/**
 	 * The slug of a schema id, or null when it cannot be read.

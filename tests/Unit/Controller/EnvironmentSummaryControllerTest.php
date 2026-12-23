@@ -135,7 +135,7 @@ class EnvironmentSummaryControllerTest extends TestCase {
 
 		$events = [
 			['type' => 'app-installed', 'appId' => 'dossiq', 'environment' => 'env-1', 'occurredAt' => '2026-12-11T10:00:00+01:00'],
-			['type' => 'app-installed', 'appId' => 'dossiq', 'environment' => 'env-3', 'occurredAt' => '2026-12-16T08:00:00+01:00'],
+			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-3', 'occurredAt' => '2026-12-16T08:00:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-4', 'occurredAt' => '2026-12-16T08:30:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'x', 'environment' => 'env-5', 'occurredAt' => '2026-12-01T08:30:00+01:00'],
 			// Not counted: another event type, and installs without a readable time.
@@ -164,7 +164,8 @@ class EnvironmentSummaryControllerTest extends TestCase {
 		$this->assertSame(['date' => '2026-12-11', 'count' => 1], $installs['days'][1]);
 		$this->assertSame(['date' => '2026-12-16', 'count' => 2], $installs['days'][6]);
 		$this->assertSame(3, $installs['total']);
-		$this->assertSame('dossiq', $installs['topApp']);
+		// The first app seen (dossiq) is not the most installed: pipelinq has two.
+		$this->assertSame('pipelinq', $installs['topApp']);
 
 		$this->assertCount(1, $summary['upcomingWindows']);
 		$this->assertSame('w-1', $summary['upcomingWindows'][0]['id']);
@@ -226,6 +227,9 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['id' => 'env-down', 'status' => 'active', 'kind' => 'instance', 'probe' => ['url' => 'https://a.example/status.php']],
 			['id' => 'env-paused', 'status' => 'active', 'kind' => 'website', 'probe' => ['url' => 'https://b.example/', 'paused' => true]],
 			['id' => 'env-ok', 'status' => 'active', 'kind' => 'instance'],
+			['id' => 'env-ok-too', 'status' => 'active', 'kind' => 'instance', 'probe' => ['url' => 'https://c.example/', 'paused' => false]],
+			['id' => 'env-ok-three', 'status' => 'active', 'kind' => 'instance'],
+			['id' => 'env-by-uuid', 'uuid' => 'uuid-9', 'status' => 'active', 'kind' => 'instance'],
 			['id' => 'env-retired', 'status' => 'retired', 'kind' => 'instance'],
 		];
 		$checks       = [
@@ -233,12 +237,16 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['environment' => 'env-down', 'service' => 'mail', 'state' => 'failed'],
 			['environment' => 'env-paused', 'service' => 'workplace', 'state' => 'failed'],
 			['environment' => 'env-ok', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'env-ok-too', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'env-ok-three', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'uuid-9', 'service' => 'workplace', 'state' => 'failed'],
 			['environment' => 'env-retired', 'service' => 'workplace', 'state' => 'failed'],
 		];
 
 		$summary = EnvironmentSummaryService::withOutages(summary: EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: new DateTimeImmutable('2026-12-18T12:00:00+01:00')), environments: $environments, checks: $checks);
 
-		$this->assertSame(['failing' => 1, 'paused' => 1], $summary['outages']);
+		// A check may name the environment by its uuid instead of its id.
+		$this->assertSame(['failing' => 2, 'paused' => 1], $summary['outages']);
 		$this->assertSame(['failing' => 0, 'paused' => 0], EnvironmentSummaryService::withOutages(summary: [], environments: [], checks: [])['outages']);
 	}//end testTheSummaryCountsOutagesAndNeverAPausedProbe()
 }//end class
