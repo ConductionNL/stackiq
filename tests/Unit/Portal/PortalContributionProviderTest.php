@@ -377,6 +377,31 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**
+	 * The client's environment asks the portal to mark each installed app
+	 * against the app store (board conduction/PtHome 'Je omgeving': a state
+	 * pill per app), on the projected apps list and Nextcloud version; the
+	 * app line declares the use note and the state the card shows.
+	 *
+	 * @return void
+	 */
+	public function testClientEnvironmentMarksItsAppsAgainstTheAppStore(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$environment = $manifest['collections'][0];
+		$this->assertSame(expected: ['field' => 'apps', 'platformField' => 'nextcloudVersion'], actual: $environment['appStore']);
+		$this->assertContains(needle: 'apps', haystack: $environment['fields']);
+		$this->assertContains(needle: 'nextcloudVersion', haystack: $environment['fields']);
+
+		$path   = dirname(__DIR__, 3).'/lib/Settings/register.d/client-environment-installation.json';
+		$schema = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+		$line   = $schema['components']['schemas']['clientEnvironment']['properties']['apps']['items']['properties'];
+		foreach (['appId', 'installedVersion', 'usage', 'state', 'plannedFor'] as $key) {
+			$this->assertArrayHasKey(key: $key, array: $line, message: $key.' is not declared on an app line');
+		}
+
+		$this->assertSame(expected: ['planned', 'trial'], actual: $line['state']['enum']);
+	}//end testClientEnvironmentMarksItsAppsAgainstTheAppStore()
+
+	/**
 	 * Planned maintenance labels every field and reads its impact, status and
 	 * agreement as words (boards conduction/PtHome 'Volgende update',
 	 * commonground/PtStart).
