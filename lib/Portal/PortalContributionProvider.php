@@ -300,7 +300,33 @@ class PortalContributionProvider {
 			'scopeClaim' => self::CLIENT_CLAIM,
 			'label' => 'Back-ups',
 			'listable' => true,
-			'fields' => ['environment', 'kind', 'startedAt', 'finishedAt', 'result', 'sizeBytes'],
+			'fields' => ['environment', 'kind', 'text', 'startedAt', 'finishedAt', 'result', 'sizeBytes'],
+			// One line per run, what it was and when it finished (board
+			// conduction/PtEnvironment 'Back-ups').
+			'columns' => [
+				['field' => 'text'],
+				['field' => 'finishedAt', 'render' => 'datetime'],
+			],
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'kind' => [
+					'label' => 'Soort',
+					'valueLabels' => [
+						'daily' => 'Dagelijkse back-up',
+						'database' => 'Database',
+						'offsite-copy' => 'Kopie naar tweede datacenter',
+						'restore-test' => 'Hersteltest',
+					],
+				],
+				'text' => ['label' => 'Back-up'],
+				'startedAt' => ['label' => 'Begonnen'],
+				'finishedAt' => ['label' => 'Klaar'],
+				'result' => [
+					'label' => 'Resultaat',
+					'valueLabels' => ['succeeded' => 'Gelukt', 'failed' => 'Mislukt', 'running' => 'Bezig'],
+				],
+				'sizeBytes' => ['label' => 'Grootte'],
+			],
 		],
 		[
 			'id' => 'clientMaintenance',
@@ -323,6 +349,16 @@ class PortalContributionProvider {
 				'impact',
 				'status',
 				'agreement',
+			],
+			// A window reads as one line: what, when, what it means and whether
+			// the client agreed (board conduction/PtEnvironment 'Onderhoudsvenster'),
+			// not one column per projected field.
+			'columns' => [
+				['field' => 'title'],
+				['field' => 'startsAt', 'render' => 'datetime'],
+				['field' => 'endsAt', 'render' => 'datetime'],
+				['field' => 'impact'],
+				['field' => 'agreement', 'render' => 'badge'],
 			],
 			// The maintenance reads in the client's words (boards conduction/PtHome
 			// 'Volgende update', commonground/PtStart); a portal words the labels
@@ -365,6 +401,26 @@ class PortalContributionProvider {
 			'label' => 'Changes and incidents',
 			'listable' => true,
 			'fields' => ['environment', 'type', 'label', 'occurredAt', 'tone', 'appId', 'fromVersion', 'toVersion', 'durationMinutes'],
+			// What happened and when (board conduction/PtEnvironment 'Laatste
+			// wijzigingen').
+			'columns' => [
+				['field' => 'label'],
+				['field' => 'occurredAt', 'render' => 'date'],
+			],
+			'fieldConfigs' => [
+				'environment' => ['label' => 'Omgeving'],
+				'type' => ['label' => 'Soort'],
+				'label' => ['label' => 'Wijziging'],
+				'occurredAt' => ['label' => 'Wanneer', 'format' => 'date'],
+				'tone' => [
+					'label' => 'Toon',
+					'valueLabels' => ['change' => 'Wijziging', 'incident' => 'Storing'],
+				],
+				'appId' => ['label' => 'App'],
+				'fromVersion' => ['label' => 'Van versie'],
+				'toVersion' => ['label' => 'Naar versie'],
+				'durationMinutes' => ['label' => 'Duur (minuten)'],
+			],
 		],
 	];
 
@@ -693,9 +749,33 @@ class PortalContributionProvider {
 			'label' => 'Environment',
 			'menu' => false,
 			'record' => ['collection' => self::CLIENT_ENVIRONMENTS, 'titleFields' => ['host'], 'heading' => 'record'],
-			'blocks' => [['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]],
+			// Under the facts, the cards of board conduction/PtEnvironment that
+			// read rows of this environment only: the next maintenance, the
+			// latest back-ups and the latest changes.
+			'blocks' => [
+				['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS],
+				self::environmentCard(collection: 'clientMaintenance', label: 'Onderhoudsvenster', limit: 1),
+				self::environmentCard(collection: 'clientEnvironmentBackups', label: 'Back-ups', limit: 3),
+				self::environmentCard(collection: 'clientEnvironmentEvents', label: 'Laatste wijzigingen', limit: 5),
+			],
 		];
 	}//end environmentPage()
+
+	/**
+	 * A list block on the environment page that reads only the rows of the
+	 * open environment.
+	 *
+	 * @param string $collection The collection id.
+	 * @param string $label      The card heading.
+	 * @param int    $limit      The most rows it shows.
+	 *
+	 * @return array<string, mixed> The block.
+	 *
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 */
+	private static function environmentCard(string $collection, string $label, int $limit): array {
+		return ['type' => 'collection', 'collection' => $collection, 'recordField' => 'environment', 'label' => $label, 'limit' => $limit];
+	}//end environmentCard()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).

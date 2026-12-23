@@ -525,12 +525,50 @@ class PortalContributionProviderTest extends TestCase {
 				'label' => 'Environment',
 				'menu' => false,
 				'record' => ['collection' => 'clientEnvironments', 'titleFields' => ['host'], 'heading' => 'record'],
-				'blocks' => [['type' => 'detail', 'collection' => 'clientEnvironments']],
+				'blocks' => [
+					['type' => 'detail', 'collection' => 'clientEnvironments'],
+					['type' => 'collection', 'collection' => 'clientMaintenance', 'recordField' => 'environment', 'label' => 'Onderhoudsvenster', 'limit' => 1],
+					['type' => 'collection', 'collection' => 'clientEnvironmentBackups', 'recordField' => 'environment', 'label' => 'Back-ups', 'limit' => 3],
+					['type' => 'collection', 'collection' => 'clientEnvironmentEvents', 'recordField' => 'environment', 'label' => 'Laatste wijzigingen', 'limit' => 5],
+				],
 			],
 			$pages['environment']
 		);
 
 		// The other audiences still let the portal synthesise their pages.
 		$this->assertArrayNotHasKey('pages', $this->provider->getContribution(['audience' => 'vendor-org']));
+	}
+	/**
+	 * The back-ups and changes cards read in the client's words: one line per
+	 * row with what it was and when, every field labelled in Dutch.
+	 *
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 *
+	 * @return void
+	 */
+	public function testEnvironmentCardsReadInTheClientsWords(): void {
+		$manifest = $this->provider->getContribution(['audience' => 'client']);
+		$this->assertIsArray($manifest);
+		$collections = array_column($manifest['collections'], null, 'id');
+
+		$backups = $collections['clientEnvironmentBackups'];
+		$this->assertContains('text', $backups['fields']);
+		$this->assertSame([['field' => 'text'], ['field' => 'finishedAt', 'render' => 'datetime']], $backups['columns']);
+		$this->assertSame('Gelukt', $backups['fieldConfigs']['result']['valueLabels']['succeeded']);
+
+		$this->assertSame(
+			['title', 'startsAt', 'endsAt', 'impact', 'agreement'],
+			array_column($collections['clientMaintenance']['columns'], 'field')
+		);
+
+		$events = $collections['clientEnvironmentEvents'];
+		$this->assertSame([['field' => 'label'], ['field' => 'occurredAt', 'render' => 'date']], $events['columns']);
+		$this->assertSame('Storing', $events['fieldConfigs']['tone']['valueLabels']['incident']);
+
+		foreach ([$backups, $events] as $collection) {
+			foreach ($collection['fields'] as $field) {
+				$this->assertArrayHasKey($field, $collection['fieldConfigs'], $collection['id'].'.'.$field.' needs a Dutch label');
+			}
+		}
 	}
 }
