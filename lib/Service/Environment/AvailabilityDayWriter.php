@@ -82,27 +82,66 @@ class AvailabilityDayWriter {
 			return false;
 		}
 
-		$events = $this->rows(schema: self::EVENT, filters: ['environment' => $environment, 'type' => 'incident']);
-		$day    = (new AvailabilityRollup())->day(closed: $closed, incidents: $events) + ['environment' => $environment];
-		if ($client !== null && $client !== '') {
-			$day['client'] = $client;
-		}
-
-		$existing = $this->rows(schema: self::DAY, filters: ['environment' => $environment, 'date' => $date]);
-		$uuid     = null;
-		if ($existing !== [] && is_string($existing[0]['id'] ?? null) === true) {
-			$uuid = $existing[0]['id'];
-		}
-
 		$service->saveObject(
-			object: $day,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::DAY), uuid: $uuid),
+			object: $this->dayRecord(environment: $environment, client: $client, closed: $closed),
+			options: $this->dayOptions(environment: $environment, date: $date),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		return true;
 	}//end write()
+
+	/**
+	 * The availabilityDay object of one closed day, with the environment's incidents counted in.
+	 *
+	 * @param string               $environment The environment's uuid.
+	 * @param string|null          $client      The environment's client.
+	 * @param array<string, mixed> $closed      The closed day from AvailabilityRollup.
+	 *
+	 * @return array<string, mixed> The object to save.
+	 */
+	private function dayRecord(string $environment, ?string $client, array $closed): array {
+		$events = $this->rows(schema: self::EVENT, filters: ['environment' => $environment, 'type' => 'incident']);
+		$day    = (new AvailabilityRollup())->day(closed: $closed, incidents: $events) + ['environment' => $environment];
+		if ($client !== null && $client !== '') {
+			$day['client'] = $client;
+		}
+
+		return $day;
+	}//end dayRecord()
+
+	/**
+	 * The save options of one availabilityDay: its schema, and the uuid when the day is rewritten.
+	 *
+	 * @param string $environment The environment's uuid.
+	 * @param string $date        The day (Y-m-d).
+	 *
+	 * @return ObjectSaveOptions The options.
+	 */
+	private function dayOptions(string $environment, string $date): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER, schema: self::DAY),
+			uuid: $this->dayUuid(environment: $environment, date: $date)
+		);
+	}//end dayOptions()
+
+	/**
+	 * The uuid of the availabilityDay already stored for this environment and date.
+	 *
+	 * @param string $environment The environment's uuid.
+	 * @param string $date        The day (Y-m-d).
+	 *
+	 * @return string|null The uuid, or null when the day is new.
+	 */
+	private function dayUuid(string $environment, string $date): ?string {
+		$existing = $this->rows(schema: self::DAY, filters: ['environment' => $environment, 'date' => $date]);
+		if ($existing !== [] && is_string($existing[0]['id'] ?? null) === true) {
+			return $existing[0]['id'];
+		}
+
+		return null;
+	}//end dayUuid()
 
 	/**
 	 * Close the counted day of every workplace check that got no result after it.
