@@ -86,8 +86,12 @@ class ProvisioningRequestServiceTest extends TestCase {
 	private function service(array $stored=[], ?array $found=null): ProvisioningRequestService {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
-			function (array $query) use ($stored): array {
+			function (array $query) use ($stored): array|int {
 				$this->queries[] = $query;
+				if (($stored['count'] ?? null) === true) {
+					return 0;
+				}
+
 				$rows = ($stored[$query['@self']['schema']] ?? []);
 				return array_map(fn (array $row): ObjectEntityInterface => $this->entity(row: $row), $rows);
 			}
@@ -310,5 +314,34 @@ class ProvisioningRequestServiceTest extends TestCase {
 
 		self::assertNull($this->service()->advance(uuid: self::REQUEST, signals: $this->signals(signals: [], now: new DateTimeImmutable())));
 		self::assertNull($this->service(found: ['status' => 'requested'])->advance(uuid: 'nope', signals: $this->signals(signals: [], now: new DateTimeImmutable())));
+	}
+
+	/**
+	 * A search that answers a count, not rows, finds nothing.
+	 *
+	 * @return void
+	 */
+	public function testASearchAnsweringACountFindsNothing(): void {
+		self::assertFalse($this->service(stored: ['count' => true])->hostTaken(host: 'x.example.nl'));
+	}
+
+	/**
+	 * A ready request that already names its environment updates that environment.
+	 *
+	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
+	 *
+	 * @return void
+	 */
+	public function testAReadyRequestUpdatesTheEnvironmentItNames(): void {
+		$env     = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
+		$service = $this->service(found: ['status' => 'syncing', 'host' => 'x.example.nl', 'client' => self::CLIENT, 'environment' => $env]);
+
+		$service->advance(
+			uuid: self::REQUEST,
+			signals: $this->signals(signals: ['argo' => ['health' => 'Healthy', 'sync' => 'Synced'], 'installed' => true], now: new DateTimeImmutable())
+		);
+
+		self::assertSame($env, $this->saved[0]['uuid']);
+		self::assertSame($env, $this->saved[1]['object']['environment']);
 	}
 }

@@ -184,6 +184,20 @@ class EnvironmentFeedServiceTest extends TestCase {
 	}//end testAPlatformSetUpCreatesTheTenantInventory()
 
 	/**
+	 * Building the flows of an unknown kind is refused.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
+	 *
+	 * @return void
+	 */
+	public function testBuildingAnUnknownKindIsRefused(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Unknown environment kind "website"');
+
+		$this->service()->buildFlows(kind: 'website', source: ['slug' => 'x', 'ref' => 'r', 'host' => 'h'], runAs: 'admin');
+	}//end testBuildingAnUnknownKindIsRefused()
+
+	/**
 	 * Setting up the same source again updates its flows instead of adding them.
 	 *
 	 * @return void

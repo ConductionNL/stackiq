@@ -266,4 +266,27 @@ class ProvisioningStatusTest extends TestCase {
 
 		self::assertSame([], $patch);
 	}
+
+	/**
+	 * A requested request without any pull request signal stays requested.
+	 *
+	 * @return void
+	 */
+	public function testNoPullRequestSignalLeavesARequestAsItIs(): void {
+		self::assertSame([], $this->decide(request: ['status' => 'requested'], signals: []));
+	}
+
+	/**
+	 * An empty approval time does not fail the request.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyApprovalTimeDoesNotFail(): void {
+		$patch = $this->decide(
+			request: ['status' => 'syncing', 'approvedAt' => ''],
+			signals: ['argo' => ['health' => 'Progressing', 'sync' => 'OutOfSync']]
+		);
+
+		self::assertSame([], $patch);
+	}
 }
