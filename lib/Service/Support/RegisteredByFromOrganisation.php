@@ -92,17 +92,26 @@ final class RegisteredByFromOrganisation {
 				$this->logApplied(organisationUuid: $organisationUuid, orgType: $orgType);
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to update registeredBy during transfer',
-				[
-					'organisationUuid' => $organisationUuid,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logFailure(organisationUuid: $organisationUuid, error: $e->getMessage());
 		}//end try
 
 		return $objectData;
 	}//end apply()
+
+	/**
+	 * Log that registeredBy could not be updated during a transfer.
+	 *
+	 * @param string $organisationUuid The organisation UUID
+	 * @param string $error            The failure message
+	 *
+	 * @return void
+	 */
+	private function logFailure(string $organisationUuid, string $error): void {
+		$this->logger->warning(
+			'Failed to update registeredBy during transfer',
+			['organisationUuid' => $organisationUuid, 'error' => $error]
+		);
+	}//end logFailure()
 
 	/**
 	 * Log that registeredBy was set from the organisation type.

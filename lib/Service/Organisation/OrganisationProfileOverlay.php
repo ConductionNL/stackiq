@@ -68,22 +68,33 @@ class OrganisationProfileOverlay {
 				$profile = ($byOrganisation[$uuid] ?? null);
 			}
 
-			if ($profile === null) {
-				$joined[] = $organisation;
-				continue;
-			}
-
-			foreach (OrganisationProfilePlan::OWN_PROPERTIES as $property) {
-				if (array_key_exists($property, $profile) === true) {
-					$organisation[$property] = $profile[$property];
-				}
-			}
-
-			$joined[] = $organisation;
+			$joined[] = $this->withProfile(organisation: $organisation, profile: $profile);
 		}//end foreach
 
 		return $joined;
 	}//end overlay()
+
+	/**
+	 * Copy the profile's own properties onto an organisation.
+	 *
+	 * @param array<string, mixed>      $organisation The organisation.
+	 * @param array<string, mixed>|null $profile      Its profile, or null when it has none.
+	 *
+	 * @return array<string, mixed> The organisation, joined with the profile when there is one.
+	 */
+	private function withProfile(array $organisation, ?array $profile): array {
+		if ($profile === null) {
+			return $organisation;
+		}
+
+		foreach (OrganisationProfilePlan::OWN_PROPERTIES as $property) {
+			if (array_key_exists($property, $profile) === true) {
+				$organisation[$property] = $profile[$property];
+			}
+		}
+
+		return $organisation;
+	}//end withProfile()
 
 	/**
 	 * Split a joined organisation record into what the shared organisation and the profile store.
