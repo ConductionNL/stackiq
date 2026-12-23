@@ -1,0 +1,256 @@
+{
+    "$comment": "OpenSpec change environment-provisioning (REQ-EPR-001, REQ-EPR-003): a provisioning request records one order for a new environment and follows it through the portal's pull request, Argo and the status probe. Set by ProvisioningRequestService (the order) and ProvisioningStatus (the status from the signals).",
+    "components": {
+        "registers": {
+            "stackiq": {
+                "schemas": [
+                    "provisioningRequest"
+                ],
+                "configuration": {
+                    "schemas": {
+                        "provisioningRequest": {
+                            "magicMapping": true,
+                            "autoCreateTable": true
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "provisioningRequest": {
+                "slug": "provisioningRequest",
+                "title": "Provisioning request",
+                "x-schema-org": "schema:Order",
+                "description": "One order for a new client environment, from the order form to a ready environment.",
+                "version": "0.1.0",
+                "icon": "ServerPlus",
+                "required": [
+                    "client",
+                    "organisationSlug",
+                    "stage",
+                    "host",
+                    "apps",
+                    "status"
+                ],
+                "source": "internal",
+                "hardValidation": true,
+                "immutable": false,
+                "searchable": true,
+                "maxDepth": 0,
+                "authorization": {
+                    "read": [
+                        "admin"
+                    ],
+                    "create": [
+                        "admin"
+                    ],
+                    "update": [
+                        "admin"
+                    ],
+                    "delete": [
+                        "admin"
+                    ]
+                },
+                "configuration": {
+                    "objectNameField": "host",
+                    "objectDescriptionField": "status"
+                },
+                "properties": {
+                    "client": {
+                        "type": "string",
+                        "title": "Client",
+                        "description": "The pipelinq client (uuid) the environment is for.",
+                        "order": 1,
+                        "facetable": true
+                    },
+                    "organisationSlug": {
+                        "type": "string",
+                        "title": "Organisation slug",
+                        "description": "The short name of the organisation in the tenant file, for example zuiddrecht.",
+                        "order": 2,
+                        "facetable": false,
+                        "maxLength": 63,
+                        "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+                    },
+                    "stage": {
+                        "type": "string",
+                        "title": "Stage",
+                        "description": "Whether the environment is for acceptance or production.",
+                        "order": 3,
+                        "facetable": true,
+                        "enum": [
+                            "accept",
+                            "production"
+                        ],
+                        "table": {
+                            "default": true
+                        },
+                        "x-enum-labels": {
+                            "accept": "Acceptance",
+                            "production": "Production"
+                        }
+                    },
+                    "host": {
+                        "type": "string",
+                        "title": "Address",
+                        "description": "The address the new environment answers on, for example zuiddrecht-accept.commonground.nu.",
+                        "order": 4,
+                        "facetable": false,
+                        "maxLength": 253,
+                        "table": {
+                            "default": true
+                        }
+                    },
+                    "apps": {
+                        "type": "array",
+                        "title": "Apps",
+                        "description": "The apps to install, each with an optional version pin.",
+                        "order": 5,
+                        "facetable": false,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "appId": {
+                                    "type": "string",
+                                    "title": "App id",
+                                    "description": "The Nextcloud app id, for example openregister.",
+                                    "maxLength": 64
+                                },
+                                "version": {
+                                    "type": "string",
+                                    "title": "Version",
+                                    "description": "The version to pin; empty means the latest.",
+                                    "maxLength": 64
+                                }
+                            }
+                        }
+                    },
+                    "size": {
+                        "type": "string",
+                        "title": "Size",
+                        "description": "The size of the environment; empty means the platform default.",
+                        "order": 6,
+                        "facetable": true,
+                        "enum": [
+                            "s",
+                            "m",
+                            "l"
+                        ],
+                        "x-enum-labels": {
+                            "s": "Small",
+                            "m": "Medium",
+                            "l": "Large"
+                        }
+                    },
+                    "outgoingMail": {
+                        "type": "boolean",
+                        "title": "Outgoing mail",
+                        "description": "Whether the environment sends mail.",
+                        "order": 7,
+                        "facetable": false,
+                        "default": false
+                    },
+                    "contact": {
+                        "type": "string",
+                        "title": "Client contact",
+                        "description": "The client contact (uuid) who gets the first administrator login.",
+                        "order": 8,
+                        "facetable": false
+                    },
+                    "status": {
+                        "type": "string",
+                        "title": "Status",
+                        "description": "Where the request is: requested, pr-open, approved, syncing, ready or failed.",
+                        "order": 9,
+                        "facetable": true,
+                        "enum": [
+                            "requested",
+                            "pr-open",
+                            "approved",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ],
+                        "default": "requested",
+                        "table": {
+                            "default": true
+                        },
+                        "x-enum-labels": {
+                            "requested": "Requested",
+                            "pr-open": "Pull request open",
+                            "approved": "Approved",
+                            "syncing": "Syncing",
+                            "ready": "Ready",
+                            "failed": "Failed"
+                        }
+                    },
+                    "reason": {
+                        "type": "string",
+                        "title": "Reason",
+                        "description": "Why the request failed.",
+                        "order": 10,
+                        "facetable": false,
+                        "maxLength": 255
+                    },
+                    "pullRequest": {
+                        "type": "integer",
+                        "title": "Pull request",
+                        "description": "The number of the tenant pull request the portal opened.",
+                        "order": 11,
+                        "facetable": false,
+                        "table": {
+                            "default": true
+                        }
+                    },
+                    "requestedAt": {
+                        "type": "string",
+                        "title": "Requested at",
+                        "description": "When staff submitted the order.",
+                        "order": 12,
+                        "facetable": false,
+                        "format": "date-time"
+                    },
+                    "approvedAt": {
+                        "type": "string",
+                        "title": "Approved at",
+                        "description": "When the tenant pull request was merged.",
+                        "order": 13,
+                        "facetable": false,
+                        "format": "date-time"
+                    },
+                    "degradedSince": {
+                        "type": "string",
+                        "title": "Degraded since",
+                        "description": "Since when Argo reports the application Degraded.",
+                        "order": 14,
+                        "facetable": false,
+                        "format": "date-time"
+                    },
+                    "readyAt": {
+                        "type": "string",
+                        "title": "Ready at",
+                        "description": "When the environment became ready.",
+                        "order": 15,
+                        "facetable": false,
+                        "format": "date-time"
+                    },
+                    "environment": {
+                        "type": "string",
+                        "title": "Environment",
+                        "description": "The environment (uuid) recorded once the request is ready.",
+                        "order": 16,
+                        "facetable": false
+                    },
+                    "administrator": {
+                        "type": "string",
+                        "title": "Administrator",
+                        "description": "The username of the client's named administrator; never a password.",
+                        "order": 17,
+                        "facetable": false,
+                        "maxLength": 64
+                    }
+                }
+            }
+        }
+    }
+}
