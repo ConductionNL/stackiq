@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveChecks;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  * The saver hands the object and its target to the object service and returns what it returns.
  */
 #[CoversClass(ObjectSaver::class)]
+#[CoversClass(SaveChecks::class)]
 final class ObjectSaverTest extends TestCase {
 
 	/**
@@ -76,11 +78,42 @@ final class ObjectSaverTest extends TestCase {
 			register: 3,
 			schema: 4,
 			uuid: 'u-1',
-			rbac: false,
-			multitenancy: false
+			checks: new SaveChecks(rbac: false, multitenancy: false)
 		);
 
 		$this->assertFalse($service->received['_rbac']);
 		$this->assertFalse($service->received['_multitenancy']);
+		$this->assertTrue($service->received['options']->policy->validation);
 	}//end testSavePassesExplicitAccessFlags()
+
+	/**
+	 * An explicit validation choice reaches the save options as its policy.
+	 *
+	 * @return void
+	 */
+	public function testSavePassesAnExplicitValidationChoice(): void {
+		$service = new class {
+			/** @var array<string,mixed> */
+			public array $received = [];
+
+			public function saveObject(...$arguments): string {
+				$this->received = $arguments;
+				return 'saved';
+			}
+		};
+
+		(new ObjectSaver())->save(
+			objectService: $service,
+			object: [],
+			register: 3,
+			schema: 4,
+			uuid: 'u-1',
+			checks: new SaveChecks(validation: false)
+		);
+
+		$this->assertFalse($service->received['options']->policy->validation);
+		$this->assertSame('u-1', $service->received['options']->uuid);
+		$this->assertArrayNotHasKey('_rbac', $service->received);
+		$this->assertArrayNotHasKey('_multitenancy', $service->received);
+	}//end testSavePassesAnExplicitValidationChoice()
 }//end class

@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveChecks;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Repair\MigrateContactsToNc;
@@ -45,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(MigrateContactsToNc::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(SaveChecks::class)]
 class MigrateContactsToNcTest extends TestCase {
 
 	/**

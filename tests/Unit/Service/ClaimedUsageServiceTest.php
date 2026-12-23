@@ -44,6 +44,7 @@ use RuntimeException;
  *
  * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
  * @uses   \OCA\Stackiq\Service\ObjectSaver
+ * @uses   \OCA\Stackiq\Service\SaveChecks
  */
 class ClaimedUsageServiceTest extends TestCase {
 

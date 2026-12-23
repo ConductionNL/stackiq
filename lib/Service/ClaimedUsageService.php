@@ -329,8 +329,7 @@ class ClaimedUsageService {
 				register: $usage->getRegister(),
 				schema: $usage->getSchema(),
 				uuid: $usage->getUuid(),
-				rbac: false,
-				multitenancy: false
+				checks: new SaveChecks(rbac: false, multitenancy: false)
 			);
 		} catch (Exception $e) {
 			$this->logger->error('Stackiq: the answer on a claimed usage was not saved', ['usage' => $usage->getUuid(), 'exception' => $e->getMessage()]);

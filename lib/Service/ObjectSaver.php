@@ -42,9 +42,7 @@ final class ObjectSaver {
 	 * @param int|string|null $register The register id.
 	 * @param int|string|null $schema The schema id.
 	 * @param string|null $uuid The uuid of the object to update, null to create.
-	 * @param bool|null $rbac Whether RBAC applies; null keeps the service default.
-	 * @param bool|null $multitenancy Whether multitenancy applies; null keeps the service default.
-	 * @param bool|null $validation Whether the object is validated against its schema; null keeps the service default.
+	 * @param SaveChecks|null $checks Which checks apply; null keeps every service default.
 	 *
 	 * @return mixed The saved object as the object service returns it.
 	 *
@@ -56,26 +54,25 @@ final class ObjectSaver {
 		int|string|null $register,
 		int|string|null $schema,
 		?string $uuid=null,
-		?bool $rbac=null,
-		?bool $multitenancy=null,
-		?bool $validation=null,
+		?SaveChecks $checks=null,
 	): mixed {
+		$checks ??= new SaveChecks();
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$arguments = [
 			'object'  => $object,
 			'options' => new ObjectSaveOptions(target: $target, uuid: $uuid),
 		];
 
-		if ($validation !== null) {
-			$arguments['options'] = new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(validation: $validation));
+		if ($checks->validation !== null) {
+			$arguments['options'] = new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(validation: $checks->validation));
 		}
 
-		if ($rbac !== null) {
-			$arguments['_rbac'] = $rbac;
+		if ($checks->rbac !== null) {
+			$arguments['_rbac'] = $checks->rbac;
 		}
 
-		if ($multitenancy !== null) {
-			$arguments['_multitenancy'] = $multitenancy;
+		if ($checks->multitenancy !== null) {
+			$arguments['_multitenancy'] = $checks->multitenancy;
 		}
 
 		return $objectService->saveObject(...$arguments);
