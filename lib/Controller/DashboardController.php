@@ -137,24 +137,38 @@ class DashboardController extends Controller {
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
 	private function setupStatusPayload(): ?array {
-		try {
-			$user = $this->userSession->getUser();
-			if ($user === null || $this->container?->get(IGroupManager::class)->isAdmin($user->getUID()) !== true) {
-				return null;
-			}
-
-			$response = $this->container->get(SetupController::class)->status();
-		} catch (Throwable) {
+		$response = $this->adminSetupStatus();
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
 			return null;
 		}
 
 		$data = $response->getData();
-		if ($response->getStatus() !== Http::STATUS_OK || is_array($data) === false) {
+		if (is_array($data) === false) {
 			return null;
 		}
 
 		return $data;
 	}//end setupStatusPayload()
+
+	/**
+	 * The setup status response for a full administrator, or null for anyone else or when it cannot be asked.
+	 *
+	 * @return JSONResponse|null The response of the setup controller, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function adminSetupStatus(): ?JSONResponse {
+		try {
+			$user = $this->userSession->getUser();
+			if ($user === null || $this->container === null || $this->container->get(IGroupManager::class)->isAdmin($user->getUID()) !== true) {
+				return null;
+			}
+
+			return $this->container->get(SetupController::class)->status();
+		} catch (Throwable) {
+			return null;
+		}
+	}//end adminSetupStatus()
 
 	/**
 	 * Returns an empty JSON result.
