@@ -2434,6 +2434,69 @@ XML;
 	}//end exportOrganizationArchiMateXml()
 
 	/**
+	 * Application elements and specializations for the organisation's own usage.
+	 *
+	 * @param array $parts Keys options, gebruikData, modulesData, sourcePropDefId.
+	 *
+	 * @return array{0: array, 1: array} The elements and the relationships (both empty when modules are off).
+	 */
+	private function ownUsageElements(array $parts): array
+	{
+		if (($parts['options']['modules'] ?? true) !== true) {
+			return [[], []];
+		}
+
+		[$moduleRefMap, $moduleNameMap] = $this->buildModuleLookupMaps(
+			gebruikData: $parts['gebruikData'],
+			modulesData: $parts['modulesData']
+		);
+
+		return [
+			$this->generateApplicationElements(
+				moduleRefMap: $moduleRefMap,
+				moduleNameMap: $moduleNameMap,
+				sourcePropDefId: $parts['sourcePropDefId']
+			),
+			$this->generateSpecializationRelationships(moduleRefMap: $moduleRefMap, sourcePropDefId: $parts['sourcePropDefId']),
+		];
+	}//end ownUsageElements()
+
+	/**
+	 * Application elements and specializations for the shared usage (deelnames).
+	 *
+	 * @param array $parts Keys options, deelnamesData, modulesData, sourcePropDefId.
+	 *
+	 * @return array{0: array, 1: array} The elements and the relationships (both empty when deelnames are off or empty).
+	 */
+	private function sharedUsageElements(array $parts): array
+	{
+		if (($parts['options']['deelnames'] ?? false) !== true || empty($parts['deelnamesData']) === true) {
+			return [[], []];
+		}
+
+		[$deelnameRefMap, $deelnameNameMap] = $this->buildModuleLookupMaps(
+			gebruikData: $parts['deelnamesData'],
+			modulesData: $parts['modulesData']
+		);
+
+		return [
+			$this->generateApplicationElements(
+				moduleRefMap: $deelnameRefMap,
+				moduleNameMap: $deelnameNameMap,
+				sourcePropDefId: $parts['sourcePropDefId'],
+				prefix: 'deelname',
+				kind: 'shared',
+				partnerMap: $this->buildPartnerMap(deelnamesData: $parts['deelnamesData'])
+			),
+			$this->generateSpecializationRelationships(
+				moduleRefMap: $deelnameRefMap,
+				sourcePropDefId: $parts['sourcePropDefId'],
+				prefix: 'deelname'
+			),
+		];
+	}//end sharedUsageElements()
+
+	/**
 	 * Run the organization export from the parts the public method collected.
 	 *
 	 * @param array $parts The export inputs, keyed as the public method's parameters.
@@ -2472,42 +2535,12 @@ XML;
 		$sourcePropDefId = $this->ensureSourcePropertyDefinition(baseObjects: $baseObjects);
 
 		// Step 3: Build lookup maps and generate elements per data type.
-		$gebruiktAppElements = [];
-		$gebruiktRelationships = [];
-		if (($options['modules'] ?? true) === true) {
-			[$moduleRefMap, $moduleNameMap] = $this->buildModuleLookupMaps(
-				gebruikData: $gebruikData,
-				modulesData: $modulesData
-			);
-			$gebruiktAppElements = $this->generateApplicationElements(
-				moduleRefMap: $moduleRefMap,
-				moduleNameMap: $moduleNameMap,
-				sourcePropDefId: $sourcePropDefId
-			);
-			$gebruiktRelationships = $this->generateSpecializationRelationships(moduleRefMap: $moduleRefMap, sourcePropDefId: $sourcePropDefId);
-		}
-
-		$deelnamesAppElements = [];
-		$deelnamesRelationships = [];
-		if (($options['deelnames'] ?? false) === true && empty($deelnamesData) === false) {
-			[$deelnameRefMap, $deelnameNameMap] = $this->buildModuleLookupMaps(
-				gebruikData: $deelnamesData,
-				modulesData: $modulesData
-			);
-			$deelnamesAppElements = $this->generateApplicationElements(
-				moduleRefMap: $deelnameRefMap,
-				moduleNameMap: $deelnameNameMap,
-				sourcePropDefId: $sourcePropDefId,
-				prefix: 'deelname',
-				kind: 'shared',
-				partnerMap: $this->buildPartnerMap(deelnamesData: $deelnamesData)
-			);
-			$deelnamesRelationships = $this->generateSpecializationRelationships(
-				moduleRefMap: $deelnameRefMap,
-				sourcePropDefId: $sourcePropDefId,
-				prefix: 'deelname'
-			);
-		}
+		[$gebruiktAppElements, $gebruiktRelationships] = $this->ownUsageElements(
+			parts: ['options' => $options, 'gebruikData' => $gebruikData, 'modulesData' => $modulesData, 'sourcePropDefId' => $sourcePropDefId]
+		);
+		[$deelnamesAppElements, $deelnamesRelationships] = $this->sharedUsageElements(
+			parts: ['options' => $options, 'deelnamesData' => $deelnamesData, 'modulesData' => $modulesData, 'sourcePropDefId' => $sourcePropDefId]
+		);
 
 		// Merge all elements and relationships for view enrichment.
 		$allAppElements = array_merge($gebruiktAppElements, $deelnamesAppElements);
