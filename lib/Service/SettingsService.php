@@ -3402,16 +3402,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	private function configureGroups(): array {
 		try {
-			// Call the method to create required user groups.
-			$result = $this->createAndConfigureUserGroups();
-
-			return [
-				'success' => $result['success'],
-				'message' => $result['message'],
-				'created' => $result['created'] ?? [],
-				'existing' => $result['existing'] ?? [],
-				'total' => $result['total'] ?? 0,
-			];
+			return $this->groupsOutcome(result: $this->createAndConfigureUserGroups());
 		} catch (\Exception $e) {
 			return [
 				'success' => false,
@@ -3420,6 +3411,23 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}
 	}//end configureGroups()
+
+	/**
+	 * Shape the user-groups creation result with defaults for the optional counts.
+	 *
+	 * @param array $result The raw createAndConfigureUserGroups() result.
+	 *
+	 * @return array The configuration result.
+	 */
+	private function groupsOutcome(array $result): array {
+		return [
+			'success' => $result['success'],
+			'message' => $result['message'],
+			'created' => $result['created'] ?? [],
+			'existing' => $result['existing'] ?? [],
+			'total' => $result['total'] ?? 0,
+		];
+	}//end groupsOutcome()
 
 	/**
 	 * Add step result to overall results and handle errors
@@ -3839,16 +3847,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function getEmailConfigFocused(): array {
 		try {
-			// Redact before this leaves the process. getEmailSettings() returns the real
-			// secrets (SymfonyEmailService needs them to send); this method's result goes
-			// straight into an HTTP response, so the SMTP password and the SendGrid /
-			// Mailgun / Postmark / SES / Mailjet keys must never ride along.
-			return [
-				'success' => true,
-				'emailSettings' => $this->emailSettings->redactEmailSecrets(settings: $this->emailSettings->getEmailSettings()),
-				'emailTemplates' => $this->emailSettings->getAllEmailTemplates(),
-				'timestamp' => time(),
-			];
+			return $this->redactedEmailConfig();
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get email config', ['exception' => $e->getMessage()]);
 			return [
@@ -3857,6 +3856,25 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end getEmailConfigFocused()
+
+	/**
+	 * Email settings and templates with the secrets redacted.
+	 *
+	 * Redact before this leaves the process. getEmailSettings() returns the real
+	 * secrets (SymfonyEmailService needs them to send); the result goes straight
+	 * into an HTTP response, so the SMTP password and the SendGrid / Mailgun /
+	 * Postmark / SES / Mailjet keys must never ride along.
+	 *
+	 * @return array The email configuration.
+	 */
+	private function redactedEmailConfig(): array {
+		return [
+			'success' => true,
+			'emailSettings' => $this->emailSettings->redactEmailSecrets(settings: $this->emailSettings->getEmailSettings()),
+			'emailTemplates' => $this->emailSettings->getAllEmailTemplates(),
+			'timestamp' => time(),
+		];
+	}//end redactedEmailConfig()
 
 	/**
 	 * Update email configuration
@@ -4717,28 +4735,41 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private static function deepMergeConfig(array $base, array $overlay, bool $replaceLists = false): array {
 		foreach ($overlay as $key => $value) {
 			$childReplaceLists = ($replaceLists === true || $key === 'authorization');
-
-			if (is_array($value) === false || isset($base[$key]) === false || is_array($base[$key]) === false) {
-				$base[$key] = $value;
-				continue;
-			}
-
-			if (self::isListArray(value: $base[$key]) === false || self::isListArray(value: $value) === false) {
-				$base[$key] = self::deepMergeConfig(base: $base[$key], overlay: $value, replaceLists: $childReplaceLists);
-				continue;
-			}
-
-			// Two lists: replaced under `authorization` (fail-closed), appended elsewhere.
-			if ($childReplaceLists === true) {
-				$base[$key] = $value;
-				continue;
-			}
-
-			$base[$key] = array_merge($base[$key], $value);
+			$base[$key] = self::mergedValue(current: $base[$key] ?? null, value: $value, replaceLists: $childReplaceLists);
 		}//end foreach
 
 		return $base;
 	}//end deepMergeConfig()
+
+	/**
+	 * Merge one overlay value into the current value of the same key.
+	 *
+	 * Non-arrays replace; two lists are replaced under `authorization` (fail-closed) and
+	 * appended elsewhere; other arrays merge recursively.
+	 *
+	 * @param mixed $current      The current value, or null when absent.
+	 * @param mixed $value        The overlay value.
+	 * @param bool  $replaceLists Whether lists replace instead of append in this subtree.
+	 *
+	 * @return mixed The merged value.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Recursion state of deepMergeConfig(), see there.
+	 */
+	private static function mergedValue(mixed $current, mixed $value, bool $replaceLists): mixed {
+		if (is_array($value) === false || is_array($current) === false) {
+			return $value;
+		}
+
+		if (self::isListArray(value: $current) === false || self::isListArray(value: $value) === false) {
+			return self::deepMergeConfig(base: $current, overlay: $value, replaceLists: $replaceLists);
+		}
+
+		if ($replaceLists === true) {
+			return $value;
+		}
+
+		return array_merge($current, $value);
+	}//end mergedValue()
 
 	/**
 	 * Whether an array is empty or a list with keys 0..n-1.
