@@ -3811,6 +3811,43 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end persistContactObject()
 
 	/**
+	 * Store the new username on the contact person object (RBAC bypass).
+	 *
+	 * The user already exists, so a failing save (event listeners may fail) is only logged.
+	 *
+	 * @param object               $contactObject The contact person object.
+	 * @param array<string,mixed>  $payload       The contact person's data, with the username set and the organisation left out.
+	 * @param object               $user          The created user.
+	 * @param array<string,string> $target        The register and schema of the contact persons.
+	 *
+	 * @return void
+	 */
+	private function saveUsernameToContact(object $contactObject, array $payload, object $user, array $target): void {
+		try {
+			// The PAYLOAD is sent: saveObject() is PUT-semantic, so it carries every unchanged field (ADR-084).
+			$this->objectService->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+					uuid: $contactObject->getUuid()
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Exception $saveEx) {
+			$this->logger->warning(
+				'[EVENT] Failed to save username to contact object (user was created)',
+				[
+					'contactId' => $contactObject->getUuid(),
+					'username' => $user->getUID(),
+					'error' => $saveEx->getMessage(),
+				]
+			);
+		}
+
+	}//end saveUsernameToContact()
+
+	/**
 	 * Process a specific contact person object (called from event listener)
 	 *
 	 * This method processes a single contact person object, creating user accounts
@@ -3863,49 +3900,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 			// Create user account if username is missing AND organization is active.
 			if (empty($contactEntityObject['username']) === true) {
-				// Check if organization exists in organisation entity table.
-				$organisationEntity = null;
-				try {
-					$organisationEntity = $this->organisationMapper->findByUuid($organizationUuid);
-				} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-					// Backup: org entity missing — create it now so user creation can proceed.
-					$this->logger->info(
-						'[EVENT] Organisation entity missing for ' . $organizationUuid . ', creating backup entity',
-						[
-							'app' => 'stackiq',
-							'contactId' => $contactObject->getUuid(),
-						]
-					);
-					try {
-						$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-						$orgObject = $this->objectService->find(
-							id: $organizationUuid,
-							options: new ObjectFindOptions(
-								register: $voorzieningenConfig['register'] ?? '',
-								schema: $voorzieningenConfig['organisatie_schema'] ?? ''
-							)
-						);
-						if (empty($orgObject) === false) {
-							$backupStats = [
-								'entitiesCreated' => 0,
-								'entitiesUpdated' => 0,
-							];
-							$organisationEntity = $this->ensureOrganisationEntity(
-								organisationObject: $orgObject,
-								run: ['stats' => &$backupStats, 'sendEmails' => true]
-							);
-						}
-					} catch (\Exception $backupEx) {
-						$this->logger->error(
-							'Backup org entity creation failed',
-							[
-								'app' => 'stackiq',
-								'organizationId' => $organizationUuid,
-								'error' => $backupEx->getMessage(),
-							]
-						);
-					}//end try
-				}//end try
+				$organisationEntity = $this->findOrganisationEntityForContact(contactObject: $contactObject, organizationUuid: $organizationUuid);
 
 				try {
 					if ($this->organisationIsActive(organisationEntity: $organisationEntity) === true) {
@@ -3935,33 +3930,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 							$savedOrganisation = $contactEntityObject['organization'] ?? null;
 							unset($contactEntityObject['organization']);
 
-							// Update the contact object with the username (using RBAC bypass).
-							// Wrapped in its own try/catch because saveObject triggers event listeners.
-							// that may fail — but the user was already created successfully above.
-							try {
-								// The PAYLOAD is sent — `setObject()` is not on
-								// ObjectEntityInterface (ADR-084), and `saveObject()`
-								// is PUT-semantic so $contactEntityObject already
-								// carries every unchanged field.
-								$this->objectService->saveObject(
-									object: $contactEntityObject,
-									options: new ObjectSaveOptions(
-										target: new ObjectFindTarget(register: $register, schema: $contactSchema),
-										uuid: $contactObject->getUuid()
-									),
-									_rbac: false,
-									_multitenancy: false
-								);
-							} catch (\Exception $saveEx) {
-								$this->logger->warning(
-									'[EVENT] Failed to save username to contact object (user was created)',
-									[
-										'contactId' => $contactObject->getUuid(),
-										'username' => $user->getUID(),
-										'error' => $saveEx->getMessage(),
-									]
-								);
-							}
+							$this->saveUsernameToContact(
+								contactObject: $contactObject,
+								payload: $contactEntityObject,
+								user: $user,
+								target: ['register' => $register, 'schema' => $contactSchema]
+							);
 
 							// Add user to organization entity in database.
 							$this->contactpersonHandler->addUserToOrganizationEntity(
