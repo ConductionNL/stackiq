@@ -2790,87 +2790,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 
 			foreach ($contactPersons as $index => $contactData) {
-				try {
-					// Handle UUID references - if contactData is a string (UUID), fetch the actual object.
-					if (is_string($contactData) === true) {
-						$this->logger->info(
-							'[FLOW] Contact person is a UUID reference, fetching object',
-							[
-								'organizationId' => $organizationUuid,
-								'contactIndex' => $index,
-								'contactUuid' => $contactData,
-							]
-						);
-
-						// Fetch the contact person object using the UUID.
-						$contactObject = $this->objectService->find(
-							id: $contactData,
-							options: new ObjectFindOptions(register: $register, schema: $contactSchema),
-							_rbac: false,
-							_multitenancy: false
-						);
-
-						if ($contactObject === null) {
-							$this->logger->warning(
-								'[FLOW] Contact person not found by UUID',
-								[
-									'organizationId' => $organizationUuid,
-									'contactUuid' => $contactData,
-								]
-							);
-							continue;
-						}
-
-						// Read it through the published contract. `find()` returns
-						// an ObjectEntityInterface or null — never a bare array —
-						// so the `is_array()` arm this replaces could not fire, and
-						// the `instanceof Db\ObjectEntity` narrowing was reaching
-						// past the contract at a concrete class this app must not
-						// depend on (ADR-022/ADR-084).
-						$contactData = $contactObject->getObject();
-
-						// Add the UUID if not present.
-						if (isset($contactData['id']) === false) {
-							$contactData['id'] = $contactObject->getUuid();
-						}
-					} else if (is_array($contactData) === true
-						&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $parts['entity']) === true
-					) {
-						$this->logger->warning(
-							'[FLOW] Nested contact person names an account outside the organisation, skipped',
-							['organizationId' => $organizationUuid, 'contactIndex' => $index]
-						);
-						continue;
-					}//end if
-
-					$this->logger->info(
-						'[FLOW] Processing nested contact person',
-						[
-							'organizationId' => $organizationUuid,
-							'contactIndex' => $index,
-							'contactEmail' => ($contactData['email'] ?? $contactData['e-mailadres'] ?? 'unknown'),
-						]
-					);
-
-					// Create contact person object in OpenRegister if it doesn't exist.
-					$run = [
+				$this->processNestedEntry(
+					contactData: $contactData,
+					index: $index,
+					run: [
 						'organizationUuid' => $organizationUuid,
 						'register' => $register,
 						'contactSchema' => $contactSchema,
+						'entity' => $parts['entity'],
 						'stats' => &$stats,
-					];
-					$this->createOrUpdateContactPersonObject(contactData: $contactData, run: $run);
-				} catch (\Exception $e) {
-					$this->logger->error(
-						'[FLOW] Failed to process nested contact person',
-						[
-							'organizationId' => $organizationUuid,
-							'contactIndex' => $index,
-							'exception' => $e->getMessage(),
-						]
-					);
-					$stats['errors'][] = "Contact person {$index}: " . $e->getMessage();
-				}//end try
+					]
+				);
 			}//end foreach
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -2884,6 +2814,123 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end processNestedContactPersons()
+
+	/**
+	 * Processes one nested contact person entry; a failure is logged and counted, not thrown.
+	 *
+	 * @param mixed      $contactData The entry: contact data or the UUID of a contact person.
+	 * @param int|string $index       The entry's index, for logging.
+	 * @param array      $run         Keyed by organizationUuid, register, contactSchema, entity, stats (by reference).
+	 *
+	 * @return void
+	 */
+	private function processNestedEntry(mixed $contactData, int|string $index, array $run): void {
+		$organizationUuid = $run['organizationUuid'];
+		try {
+			$contactData = $this->resolveNestedContact(contactData: $contactData, index: $index, run: $run);
+			if ($contactData === null) {
+				return;
+			}
+
+			$this->logger->info(
+				'[FLOW] Processing nested contact person',
+				[
+					'organizationId' => $organizationUuid,
+					'contactIndex' => $index,
+					'contactEmail' => ($contactData['email'] ?? $contactData['e-mailadres'] ?? 'unknown'),
+				]
+			);
+
+			// Create contact person object in OpenRegister if it doesn't exist.
+			$this->createOrUpdateContactPersonObject(
+				contactData: $contactData,
+				run: [
+					'organizationUuid' => $organizationUuid,
+					'register' => $run['register'],
+					'contactSchema' => $run['contactSchema'],
+					'stats' => &$run['stats'],
+				]
+			);
+		} catch (\Exception $e) {
+			$this->logger->error(
+				'[FLOW] Failed to process nested contact person',
+				[
+					'organizationId' => $organizationUuid,
+					'contactIndex' => $index,
+					'exception' => $e->getMessage(),
+				]
+			);
+			$run['stats']['errors'][] = "Contact person {$index}: " . $e->getMessage();
+		}//end try
+	}//end processNestedEntry()
+
+	/**
+	 * Resolves one nested contact person entry to its data, or null when it must be skipped.
+	 *
+	 * A UUID string is fetched from OpenRegister; an inline entry that names an account outside
+	 * the organisation is skipped.
+	 *
+	 * @param mixed      $contactData The entry: contact data or the UUID of a contact person.
+	 * @param int|string $index       The entry's index, for logging.
+	 * @param array      $run         Keyed by organizationUuid, register, contactSchema, entity.
+	 *
+	 * @return mixed The contact data, or null when the entry is skipped.
+	 */
+	private function resolveNestedContact(mixed $contactData, int|string $index, array $run): mixed {
+		// Handle UUID references - if contactData is a string (UUID), fetch the actual object.
+		if (is_string($contactData) === true) {
+			$this->logger->info(
+				'[FLOW] Contact person is a UUID reference, fetching object',
+				[
+					'organizationId' => $run['organizationUuid'],
+					'contactIndex' => $index,
+					'contactUuid' => $contactData,
+				]
+			);
+
+			// Fetch the contact person object using the UUID.
+			$contactObject = $this->objectService->find(
+				id: $contactData,
+				options: new ObjectFindOptions(register: $run['register'], schema: $run['contactSchema']),
+				_rbac: false,
+				_multitenancy: false
+			);
+
+			if ($contactObject === null) {
+				$this->logger->warning(
+					'[FLOW] Contact person not found by UUID',
+					[
+						'organizationId' => $run['organizationUuid'],
+						'contactUuid' => $contactData,
+					]
+				);
+				return null;
+			}
+
+			// Read it through the published contract. `find()` returns
+			// an ObjectEntityInterface or null — never a bare array —
+			// so the `is_array()` arm this replaces could not fire, and
+			// the `instanceof Db\ObjectEntity` narrowing was reaching
+			// past the contract at a concrete class this app must not
+			// depend on (ADR-022/ADR-084).
+			$contactData = $contactObject->getObject();
+
+			// Add the UUID if not present.
+			if (isset($contactData['id']) === false) {
+				$contactData['id'] = $contactObject->getUuid();
+			}
+		} else if (is_array($contactData) === true
+			&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $run['entity']) === true
+		) {
+			$this->logger->warning(
+				'[FLOW] Nested contact person names an account outside the organisation, skipped',
+				['organizationId' => $run['organizationUuid'], 'contactIndex' => $index]
+			);
+			return null;
+		}//end if
+
+		return $contactData;
+	}//end resolveNestedContact()
 
 	/**
 	 * Whether this contact data names an existing account that is not a member of the organisation.
