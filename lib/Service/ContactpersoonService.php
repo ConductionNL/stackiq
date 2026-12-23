@@ -28,11 +28,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
-use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCA\Stackiq\Service\Contactpersoon\StampsContactOwner;
+use OCA\Stackiq\Service\Contactpersoon\TogglesContactUser;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
@@ -76,6 +76,7 @@ use Psr\Log\LoggerInterface;
 class ContactpersoonService implements ContactpersoonServiceInterface {
 
 	use StampsContactOwner;
+	use TogglesContactUser;
 	/**
 	 * ContactpersoonService constructor.
 	 *
@@ -1182,60 +1183,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	#[Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
-		try {
-			$this->logger->info('ContactpersoonService: Enabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
-
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				throw new \Exception('ObjectService not available');
-			}
-
-			$contactObject = $objectService->find(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if ($contactObject === null) {
-				throw new DoesNotExistException('Contactpersoon not found');
-			}
-
-			$contactData = $contactObject->getObject();
-			$username = ($contactData['username'] ?? null);
-
-			if (empty($username) === true) {
-				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
-			}
-
-			$userManager = $this->container->get('OCP\IUserManager');
-			$user = $userManager->get($username);
-
-			if ($user === null) {
-				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
-			}
-
-			// Enable the user.
-			$user->setEnabled(true);
-
-			$this->logger->info(
-				'ContactpersoonService: User enabled successfully',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'username' => $username,
-				]
-			);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersoonService: Failed to enable user for contactpersoon',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-			throw $e;
-		}//end try
-
+		$this->setContactpersoonUserEnabled(contactPersonId: $contactPersonId, enabled: true);
 	}//end enableUserForContactpersoon()
 
 	/**
@@ -1250,60 +1198,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	#[Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
-		try {
-			$this->logger->info('ContactpersoonService: Disabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
-
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				throw new \Exception('ObjectService not available');
-			}
-
-			$contactObject = $objectService->find(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if ($contactObject === null) {
-				throw new DoesNotExistException('Contactpersoon not found');
-			}
-
-			$contactData = $contactObject->getObject();
-			$username = ($contactData['username'] ?? null);
-
-			if (empty($username) === true) {
-				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
-			}
-
-			$userManager = $this->container->get('OCP\IUserManager');
-			$user = $userManager->get($username);
-
-			if ($user === null) {
-				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
-			}
-
-			// Disable the user.
-			$user->setEnabled(false);
-
-			$this->logger->info(
-				'ContactpersoonService: User disabled successfully',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'username' => $username,
-				]
-			);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersoonService: Failed to disable user for contactpersoon',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-			throw $e;
-		}//end try
-
+		$this->setContactpersoonUserEnabled(contactPersonId: $contactPersonId, enabled: false);
 	}//end disableUserForContactpersoon()
 
 	/**

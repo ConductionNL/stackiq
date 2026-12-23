@@ -391,6 +391,15 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 		$this->assertSame([true, false], $switched);
 		$this->assertContains('ContactpersoonService: User enabled successfully', $this->messages('info'));
 		$this->assertContains('ContactpersoonService: User disabled successfully', $this->messages('info'));
+		$this->assertSame(
+			[
+				'ContactpersoonService: Enabling user for contactpersoon',
+				'ContactpersoonService: User enabled successfully',
+				'ContactpersoonService: Disabling user for contactpersoon',
+				'ContactpersoonService: User disabled successfully',
+			],
+			array_values(array_filter($this->messages('info'), static fn (string $message): bool => str_contains($message, 'ing user for') || str_contains($message, ' successfully')))
+		);
 	}//end testEnableAndDisableSwitchTheUser()
 
 	/**
