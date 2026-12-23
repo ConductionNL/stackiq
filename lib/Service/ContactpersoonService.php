@@ -27,12 +27,12 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
+use OCA\Stackiq\Service\Contactpersoon\StampsContactOwner;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
@@ -74,6 +74,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.CamelCaseParameterName)
  */
 class ContactpersoonService implements ContactpersoonServiceInterface {
+
+	use StampsContactOwner;
 	/**
 	 * ContactpersoonService constructor.
 	 *
@@ -1137,82 +1139,12 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				]
 			);
 
-			// Get the current object data and normalize types.
-			$currentObject = $contactObject->getObject();
-			$currentObject = $this->normalizeContactDataTypes(data: $currentObject);
-
-			// Get current @self metadata or create new.
-			$selfMetadata = ($currentObject['@self'] ?? []);
-
-			// Update the owner field to the user UID.
-			$selfMetadata['owner'] = $userUID;
-
-			// Set the organisation field in @self metadata to the organization UUID.
-			// This ensures the contact person is properly linked to their organization.
-			$organizationUuid = ($currentObject['organisation'] ?? $currentObject['organization'] ?? '');
-			if (empty($organizationUuid) === true) {
-				$this->logger->warning(
-					'ContactpersoonService: No organization UUID found for contact person',
-					[
-						'contactId' => $contactId,
-						'contactData' => $currentObject,
-					]
-				);
-			}
-
-			if (empty($organizationUuid) === false) {
-				$selfMetadata['organisation'] = $organizationUuid;
-				$this->logger->info(
-					'ContactpersoonService: Setting @self.organisation metadata',
-					[
-						'contactId' => $contactId,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-			}
-
-			// Update the object with the new @self metadata.
-			$currentObject['@self'] = $selfMetadata;
-			$contactObject->setObject($currentObject);
-
-			// Also update the entity's owner and organisation fields directly.
-			// These system fields control multi-tenancy filtering.
-			$contactObject->setOwner($userUID);
-			if (empty($organizationUuid) === false) {
-				$contactObject->setOrganisation($organizationUuid);
-			}
-
-			// FIX #434, through the PUBLISHED contract. Same two flags as the other
-			// site (_validation: false, silent: true), plus the two pieces of
-			// entity METADATA this call exists to set, which the payload API
-			// expresses differently:
-			//
-			//   organisation  travels in `@self`, which SaveObject reads and applies
-			//                 via setOrganisation() — behind an access check, so an
-			//                 organisation the caller may not use is refused rather
-			//                 than written, which the direct mapper call bypassed
-			//   owner         is NOT settable from the payload; SaveObject derives it
-			//                 from the acting user, so it is passed as `currentUser`
-			$objectService = $this->getObjectService();
-			$userManager = $this->container->get('OCP\IUserManager');
-			$actingUser = $userManager->get($userUID);
-			if ($objectService !== null && $actingUser !== null) {
-				$payload = $contactObject->getObject();
-				$payload['@self'] = ['organisation' => $organizationUuid];
-
-				$objectService->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $contactObject->getRegister(),
-								schema: $contactObject->getSchema()
-							),
-						uuid: $contactObject->getUuid(),
-						policy: new SavePolicy(silent: true, validation: false),
-						actor: new SaveActor(currentUser: $actingUser)
-					)
-				);
-			}
+			$selfMetadata = $this->stampOwnerMetadata(contactObject: $contactObject, userUID: $userUID);
+			$this->saveOwnerThroughObjectService(
+				contactObject: $contactObject,
+				userUID: $userUID,
+				organizationUuid: ($selfMetadata['organisation'] ?? '')
+			);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully updated contactpersoon object owner and organisation',
