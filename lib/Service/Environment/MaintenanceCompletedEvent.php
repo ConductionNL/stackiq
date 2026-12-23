@@ -70,19 +70,48 @@ class MaintenanceCompletedEvent {
 	 * @return string The label.
 	 */
 	private function label(array $window): string {
-		$label = 'Maintenance completed';
-		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
-			$label = 'Release '.$window['release'].' completed';
-		} else if (is_string($window['title'] ?? null) === true && $window['title'] !== '') {
-			$label = $window['title'].' completed';
+		$label = $this->heading(window: $window);
+		$parts = $this->changeParts(window: $window);
+		if ($parts === []) {
+			return $label;
 		}
 
+		return $label.': '.implode(', ', $parts);
+	}//end label()
+
+	/**
+	 * The start of the label: the release, else the title, else a plain default.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return string The heading.
+	 */
+	private function heading(array $window): string {
+		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
+			return 'Release '.$window['release'].' completed';
+		}
+
+		if (is_string($window['title'] ?? null) === true && $window['title'] !== '') {
+			return $window['title'].' completed';
+		}
+
+		return 'Maintenance completed';
+	}//end heading()
+
+	/**
+	 * One "target from to to" part per change that names a target.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return array<int, string> The parts.
+	 */
+	private function changeParts(array $window): array {
+		$parts = [];
 		$changes = [];
 		if (is_array($window['changes'] ?? null) === true) {
 			$changes = $window['changes'];
 		}
 
-		$parts = [];
 		foreach ($changes as $change) {
 			if (is_array($change) === false || is_string($change['target'] ?? null) === false) {
 				continue;
@@ -91,10 +120,6 @@ class MaintenanceCompletedEvent {
 			$parts[] = trim($change['target'].' '.($change['fromVersion'] ?? '').' to '.($change['toVersion'] ?? ''));
 		}
 
-		if ($parts === []) {
-			return $label;
-		}
-
-		return $label.': '.implode(', ', $parts);
-	}//end label()
+		return $parts;
+	}//end changeParts()
 }//end class
