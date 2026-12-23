@@ -23,17 +23,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Environment;
 
-use DateTimeImmutable;
-use Exception;
-
 /**
  * The status flow of design D2, as a pure decision: given the stored request, the signals
  * read from the portal (pull request, Argo) and the status probe, and the time, it returns
  * the fields to change. An empty patch means nothing changed. A ready or failed request
  * does not move: a retry is a new order with a new pull request.
  *
- * Signals: `pr` = {state: open|merged|closed, number?: int}, `argo` = {health, sync} or null
- * while Argo does not have the application, `installed` = what status.php answered, or null.
+ * The signals are one ProvisioningSignals reading.
  *
  * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
  */
@@ -58,116 +54,126 @@ class ProvisioningStatus {
 	 * Decide the patch for one request.
 	 *
 	 * @param array<string, mixed> $request The stored request.
-	 * @param array<string, mixed> $signals The signals: pr, argo, installed.
-	 * @param DateTimeImmutable    $now     The time of the reading.
+	 * @param ProvisioningSignals  $signals The reading.
 	 *
 	 * @return array<string, mixed> The fields to change; empty when nothing changes.
 	 *
 	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
 	 */
-	public function decide(array $request, array $signals, DateTimeImmutable $now): array {
-		$status = (string) ($request['status'] ?? 'requested');
-		if (in_array($status, self::FINAL, true) === true) {
+	public function decide(array $request, ProvisioningSignals $signals): array {
+		if (in_array(($request['status'] ?? 'requested'), self::FINAL, true) === true) {
 			return [];
 		}
 
-		$state = array_merge($request, $this->fromPullRequest(request: $request, pr: (array) ($signals['pr'] ?? []), now: $now));
+		$state = array_merge($request, $this->fromPullRequest(request: $request, signals: $signals));
 		if (in_array($state['status'], ['approved', 'syncing'], true) === true) {
-			$state = array_merge($state, $this->fromDeployment(request: $state, signals: $signals, now: $now));
+			$state = array_merge($state, $this->fromDeployment(request: $state, signals: $signals));
 		}
 
 		return $this->changed(before: $request, after: $state);
 	}//end decide()
 
 	/**
-	 * The fields the pull request moves: open gives pr-open with its number, merged gives
-	 * approved with its time, closed without merging fails the request.
+	 * The fields the pull request moves, always with status.
 	 *
 	 * @param array<string, mixed> $request The request.
-	 * @param array<string, mixed> $pr      The pull request signal.
-	 * @param DateTimeImmutable    $now     The time.
+	 * @param ProvisioningSignals  $signals The reading.
 	 *
-	 * @return array<string, mixed> The fields, always with status.
+	 * @return array<string, mixed>
 	 */
-	private function fromPullRequest(array $request, array $pr, DateTimeImmutable $now): array {
+	private function fromPullRequest(array $request, ProvisioningSignals $signals): array {
 		$status = (string) ($request['status'] ?? 'requested');
-		$fields = ['status' => $status];
-		if (is_int($pr['number'] ?? null) === true) {
-			$fields['pullRequest'] = $pr['number'];
-		}
-
+		$fields = array_merge(['status' => $status], $signals->prNumber());
 		if (in_array($status, ['requested', 'pr-open'], true) === false) {
 			return $fields;
 		}
 
+		return array_merge($fields, $this->pullRequestMove(signals: $signals));
+	}//end fromPullRequest()
+
+	/**
+	 * Open (or only a number) gives pr-open, merged gives approved with its time, closed fails the request.
+	 *
+	 * @param ProvisioningSignals $signals The reading.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function pullRequestMove(ProvisioningSignals $signals): array {
 		$moves = [
 			'closed' => ['status' => 'failed', 'reason' => 'pull request closed'],
-			'merged' => ['status' => 'approved', 'approvedAt' => $now->format(DATE_ATOM)],
+			'merged' => ['status' => 'approved', 'approvedAt' => $signals->stamp()],
 			'open'   => ['status' => 'pr-open'],
 		];
-		$move  = ($moves[(string) ($pr['state'] ?? '')] ?? []);
-		if ($move === [] && isset($fields['pullRequest']) === true) {
-			$move = $moves['open'];
+		if (isset($moves[$signals->prState()]) === true) {
+			return $moves[$signals->prState()];
 		}
 
-		return array_merge($fields, $move);
-	}//end fromPullRequest()
+		if ($signals->prNumber() !== []) {
+			return $moves['open'];
+		}
+
+		return [];
+	}//end pullRequestMove()
 
 	/**
 	 * The fields Argo and the probe move once the pull request is merged.
 	 *
 	 * @param array<string, mixed> $request The request, already approved or syncing.
-	 * @param array<string, mixed> $signals The signals.
-	 * @param DateTimeImmutable    $now     The time.
+	 * @param ProvisioningSignals  $signals The reading.
 	 *
-	 * @return array<string, mixed> The fields.
+	 * @return array<string, mixed>
 	 */
-	private function fromDeployment(array $request, array $signals, DateTimeImmutable $now): array {
-		$argo = $signals['argo'] ?? null;
-		if (is_array($argo) === true
-			&& ($argo['health'] ?? null) === 'Healthy'
-			&& ($argo['sync'] ?? null) === 'Synced'
-			&& ($signals['installed'] ?? null) === true
-		) {
-			return ['status' => 'ready', 'readyAt' => $now->format(DATE_ATOM), 'degradedSince' => null];
+	private function fromDeployment(array $request, ProvisioningSignals $signals): array {
+		if ($signals->isLive() === true) {
+			return ['status' => 'ready', 'readyAt' => $signals->stamp(), 'degradedSince' => null];
 		}
 
-		$fields = $this->degraded(request: $request, argo: $argo, now: $now);
+		$fields = $this->degraded(request: $request, signals: $signals);
 		if (($fields['status'] ?? null) === 'failed') {
 			return $fields;
 		}
 
-		if ($this->since(value: $request['approvedAt'] ?? null, now: $now) >= self::READY_SECONDS) {
+		if ($signals->since(value: $request['approvedAt'] ?? null) >= self::READY_SECONDS) {
 			return ['status' => 'failed', 'reason' => 'not ready within 2 hours'];
 		}
 
-		if (is_array($argo) === true) {
-			$fields['status'] = 'syncing';
+		return array_merge($fields, $this->syncing(signals: $signals));
+	}//end fromDeployment()
+
+	/**
+	 * Syncing once Argo has the application; nothing while it does not.
+	 *
+	 * @param ProvisioningSignals $signals The reading.
+	 *
+	 * @return array<string, string>
+	 */
+	private function syncing(ProvisioningSignals $signals): array {
+		if ($signals->argoKnows() === false) {
+			return [];
 		}
 
-		return $fields;
-	}//end fromDeployment()
+		return ['status' => 'syncing'];
+	}//end syncing()
 
 	/**
 	 * Track since when Argo reports Degraded, and fail after 30 minutes of it.
 	 *
 	 * @param array<string, mixed> $request The request.
-	 * @param mixed                $argo    The Argo signal.
-	 * @param DateTimeImmutable    $now     The time.
+	 * @param ProvisioningSignals  $signals The reading.
 	 *
-	 * @return array<string, mixed> The fields.
+	 * @return array<string, mixed>
 	 */
-	private function degraded(array $request, mixed $argo, DateTimeImmutable $now): array {
-		if (is_array($argo) === false || ($argo['health'] ?? null) !== 'Degraded') {
+	private function degraded(array $request, ProvisioningSignals $signals): array {
+		if ($signals->isDegraded() === false) {
 			return ['degradedSince' => null];
 		}
 
-		$since = ($request['degradedSince'] ?? null);
-		if (is_string($since) === false || $since === '') {
-			return ['degradedSince' => $now->format(DATE_ATOM)];
+		$since = $this->text(value: $request['degradedSince'] ?? null);
+		if ($since === '') {
+			return ['degradedSince' => $signals->stamp()];
 		}
 
-		if ($this->since(value: $since, now: $now) >= self::DEGRADED_SECONDS) {
+		if ($signals->since(value: $since) >= self::DEGRADED_SECONDS) {
 			return ['status' => 'failed', 'reason' => 'Argo reports the application Degraded for 30 minutes'];
 		}
 
@@ -175,26 +181,19 @@ class ProvisioningStatus {
 	}//end degraded()
 
 	/**
-	 * Seconds from a stored time until now; 0 when the value is not a time.
+	 * A stored text, or '' when it is not one.
 	 *
-	 * @param mixed             $value The stored time.
-	 * @param DateTimeImmutable $now   The time.
+	 * @param mixed $value The stored value.
 	 *
-	 * @return integer
+	 * @return string
 	 */
-	private function since(mixed $value, DateTimeImmutable $now): int {
-		if (is_string($value) === false || $value === '') {
-			return 0;
+	private function text(mixed $value): string {
+		if (is_string($value) === false) {
+			return '';
 		}
 
-		try {
-			$then = new DateTimeImmutable($value);
-		} catch (Exception) {
-			return 0;
-		}
-
-		return ($now->getTimestamp() - $then->getTimestamp());
-	}//end since()
+		return $value;
+	}//end text()
 
 	/**
 	 * The fields of $after that differ from $before; a null clears a field only when it was set.

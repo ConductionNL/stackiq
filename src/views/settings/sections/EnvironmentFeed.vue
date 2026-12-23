@@ -140,22 +140,8 @@ export default defineComponent({
 		 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 		 */
 		kindHelp() {
-			if (this.kind && this.kind.id === 'platform') {
-				return t(
-					'stackiq',
-					'Reads every environment on the platform, with its version and apps, from the platform portal every hour.',
-				)
-			}
-			if (this.kind && this.kind.id === 'self-hosted') {
-				return t(
-					'stackiq',
-					'Reads the public version once a day. Nothing is installed on the client.',
-				)
-			}
-			return t(
-				'stackiq',
-				'Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.',
-			)
+			const helps = this.kindHelps()
+			return helps[this.kind && this.kind.id] || helps.instance
 		},
 
 		/**
@@ -194,6 +180,29 @@ export default defineComponent({
 				'self-hosted': t('stackiq', 'Self-hosted by the client'),
 			}
 			return labels[kind] || t('stackiq', 'Instance we run')
+		},
+
+		/**
+		 * @return {{[kind: string]: string}} What each kind reads, and how often.
+		 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
+		 */
+		kindHelps() {
+			return {
+				platform: t(
+					'stackiq',
+					'Reads every environment on the platform, with its version and apps, from the platform portal every hour.',
+				),
+
+				'self-hosted': t(
+					'stackiq',
+					'Reads the public version once a day. Nothing is installed on the client.',
+				),
+
+				instance: t(
+					'stackiq',
+					'Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.',
+				),
+			}
 		},
 
 		/**

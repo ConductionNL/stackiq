@@ -50,19 +50,30 @@ class ProvisioningRequestService {
 
 	public const ENVIRONMENT = 'clientEnvironment';
 
-	private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+	/**
+	 * The pattern each checked text field must match.
+	 *
+	 * @var array<string, string>
+	 */
+	private const PATTERNS = [
+		'client'           => '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',
+		'contact'          => '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',
+		'uuid'             => '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',
+		'organisationSlug' => '/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/',
+		'host'             => '/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/',
+		'appId'            => '/^[a-z0-9_\-]{1,64}$/',
+		'version'          => '/^\d{1,4}(\.\d{1,6}){0,3}([-+][0-9A-Za-z.\-]{1,40})?$/',
+	];
 
-	private const SLUG = '/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/';
-
-	private const HOST = '/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/';
-
-	private const APP_ID = '/^[a-z0-9_\-]{1,64}$/';
-
-	private const VERSION = '/^\d{1,4}(\.\d{1,6}){0,3}([-+][0-9A-Za-z.\-]{1,40})?$/';
-
-	private const STAGES = ['accept', 'production'];
-
-	private const SIZES = ['s', 'm', 'l'];
+	/**
+	 * The values each choice field allows.
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private const CHOICES = [
+		'stage' => ['accept', 'production'],
+		'size'  => ['s', 'm', 'l'],
+	];
 
 	/**
 	 * Constructor.
@@ -95,42 +106,34 @@ class ProvisioningRequestService {
 		}
 
 		if ($this->hostTaken(host: $request['host']) === true) {
-			return [
-				'status' => Http::STATUS_UNPROCESSABLE_ENTITY,
-				'body'   => ['error' => 'This address is already an environment or an open order'],
-			];
+			$error = 'This address is already an environment or an open order';
+			return ['status' => Http::STATUS_UNPROCESSABLE_ENTITY, 'body' => ['error' => $error]];
 		}
 
-		$request['status']      = 'requested';
-		$request['requestedAt'] = $now->format(DATE_ATOM);
-		$saved = $this->objects()->saveObject(
-			object: $request,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)),
-			_rbac: true,
-			_multitenancy: false
-		);
+		$request = array_merge($request, ['status' => 'requested', 'requestedAt' => $now->format(DATE_ATOM)]);
+		$options = new ObjectSaveOptions(target: $this->target(schema: self::SCHEMA));
+		$saved   = $this->objects()->saveObject(object: $request, options: $options, _rbac: true, _multitenancy: false);
 
 		return ['status' => Http::STATUS_CREATED, 'body' => array_merge($request, ['id' => $saved->getUuid()])];
 	}//end order()
 
 	/**
-	 * Apply what the portal and the probe report for one request.
+	 * Apply one reading of the portal and the probe to one request.
 	 *
-	 * @param string               $uuid    The request uuid.
-	 * @param array<string, mixed> $signals The signals: pr, argo, installed (see ProvisioningStatus).
-	 * @param DateTimeImmutable    $now     The time of the reading.
+	 * @param string              $uuid    The request uuid.
+	 * @param ProvisioningSignals $signals The reading (see ProvisioningSignals).
 	 *
 	 * @return array<string, mixed>|null The fields that changed; null when the request does not exist.
 	 *
 	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
 	 */
-	public function advance(string $uuid, array $signals, DateTimeImmutable $now): ?array {
+	public function advance(string $uuid, ProvisioningSignals $signals): ?array {
 		$request = $this->find(uuid: $uuid);
 		if ($request === null) {
 			return null;
 		}
 
-		$patch = $this->status->decide(request: $request, signals: $signals, now: $now);
+		$patch = $this->status->decide(request: $request, signals: $signals);
 		if ($patch === []) {
 			return [];
 		}
@@ -139,10 +142,23 @@ class ProvisioningRequestService {
 			$patch['environment'] = $this->recordEnvironment(request: $request);
 		}
 
-		$this->save(row: array_merge($request, $patch), schema: self::SCHEMA, uuid: $uuid);
+		$this->persist(row: array_merge($request, $patch), options: $this->saveOptions(schema: self::SCHEMA, uuid: $uuid));
 
 		return $patch;
 	}//end advance()
+
+	/**
+	 * Whether an address is already an environment (main or other address) or an order that has not failed.
+	 *
+	 * @param string $host The address.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-001-staff-order-a-new-environment-in-stackiq
+	 */
+	public function hostTaken(string $host): bool {
+		return $this->environmentAnswersOn(host: $host) === true || $this->openOrderFor(host: $host) === true;
+	}//end hostTaken()
 
 	/**
 	 * Check an order and keep only the fields of a request.
@@ -154,30 +170,45 @@ class ProvisioningRequestService {
 	 * @throws InvalidArgumentException When a field is missing or malformed.
 	 */
 	private function clean(array $order): array {
-		$request = [
-			'client'           => $this->match(value: $order['client'] ?? null, pattern: self::UUID, field: 'client'),
-			'organisationSlug' => $this->match(value: $order['organisationSlug'] ?? null, pattern: self::SLUG, field: 'organisationSlug'),
-			'stage'            => $this->oneOf(value: $order['stage'] ?? null, allowed: self::STAGES, field: 'stage'),
-			'host'             => $this->match(value: strtolower(trim((string) ($order['host'] ?? ''))), pattern: self::HOST, field: 'host'),
-			'apps'             => $this->apps(apps: $order['apps'] ?? null),
-			'outgoingMail'     => (($order['outgoingMail'] ?? false) === true),
-		];
+		$order['host'] = strtolower(trim((string) ($order['host'] ?? '')));
 
-		$size = ($order['size'] ?? '');
-		if ($size !== '') {
-			$request['size'] = $this->oneOf(value: $size, allowed: self::SIZES, field: 'size');
-		}
-
-		$contact = ($order['contact'] ?? '');
-		if ($contact !== '') {
-			$request['contact'] = $this->match(value: $contact, pattern: self::UUID, field: 'contact');
-		}
-
-		return $request;
+		return array_merge(
+			[
+				'client'           => $this->match(value: $order['client'] ?? null, field: 'client'),
+				'organisationSlug' => $this->match(value: $order['organisationSlug'] ?? null, field: 'organisationSlug'),
+				'stage'            => $this->oneOf(value: $order['stage'] ?? null, field: 'stage'),
+				'host'             => $this->match(value: $order['host'], field: 'host'),
+				'apps'             => $this->apps(apps: $order['apps'] ?? null),
+				'outgoingMail'     => (($order['outgoingMail'] ?? false) === true),
+			],
+			$this->optional(order: $order)
+		);
 	}//end clean()
 
 	/**
-	 * The apps of an order: at least one, each an app id with an optional version pin.
+	 * The optional fields of an order that are filled in: size and contact.
+	 *
+	 * @param array<string, mixed> $order The order form.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @throws InvalidArgumentException When a filled-in field is malformed.
+	 */
+	private function optional(array $order): array {
+		$fields = [];
+		if (($order['size'] ?? '') !== '') {
+			$fields['size'] = $this->oneOf(value: $order['size'], field: 'size');
+		}
+
+		if (($order['contact'] ?? '') !== '') {
+			$fields['contact'] = $this->match(value: $order['contact'], field: 'contact');
+		}
+
+		return $fields;
+	}//end optional()
+
+	/**
+	 * The apps of an order: at least one, each an app id with an optional version pin, each kept once.
 	 *
 	 * @param mixed $apps The apps as posted.
 	 *
@@ -192,12 +223,7 @@ class ProvisioningRequestService {
 
 		$clean = [];
 		foreach ($apps as $app) {
-			$app   = (array) $app;
-			$entry = ['appId' => $this->match(value: $app['appId'] ?? null, pattern: self::APP_ID, field: 'apps.appId')];
-			if (($app['version'] ?? '') !== '') {
-				$entry['version'] = $this->match(value: $app['version'], pattern: self::VERSION, field: 'apps.version');
-			}
-
+			$entry = $this->app(app: (array) $app);
 			$clean[$entry['appId']] = $entry;
 		}
 
@@ -205,18 +231,35 @@ class ProvisioningRequestService {
 	}//end apps()
 
 	/**
-	 * A string that matches a pattern.
+	 * One app of an order.
 	 *
-	 * @param mixed  $value   The value.
-	 * @param string $pattern The pattern.
-	 * @param string $field   The field name for the error.
+	 * @param array<string, mixed> $app The app as posted.
+	 *
+	 * @return array{appId: string, version?: string}
+	 *
+	 * @throws InvalidArgumentException When it is malformed.
+	 */
+	private function app(array $app): array {
+		$entry = ['appId' => $this->match(value: $app['appId'] ?? null, field: 'appId')];
+		if (($app['version'] ?? '') !== '') {
+			$entry['version'] = $this->match(value: $app['version'], field: 'version');
+		}
+
+		return $entry;
+	}//end app()
+
+	/**
+	 * A string that matches the field's pattern.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $field The field, a key of PATTERNS.
 	 *
 	 * @return string
 	 *
 	 * @throws InvalidArgumentException When it does not match.
 	 */
-	private function match(mixed $value, string $pattern, string $field): string {
-		if (is_string($value) === false || preg_match($pattern, $value) !== 1) {
+	private function match(mixed $value, string $field): string {
+		if (is_string($value) === false || preg_match(self::PATTERNS[$field], $value) !== 1) {
 			throw new InvalidArgumentException($field.' is missing or malformed');
 		}
 
@@ -224,45 +267,53 @@ class ProvisioningRequestService {
 	}//end match()
 
 	/**
-	 * A string out of a fixed list.
+	 * One of the field's allowed values.
 	 *
-	 * @param mixed        $value   The value.
-	 * @param list<string> $allowed The allowed values.
-	 * @param string       $field   The field name for the error.
+	 * @param mixed  $value The value.
+	 * @param string $field The field, a key of CHOICES.
 	 *
 	 * @return string
 	 *
-	 * @throws InvalidArgumentException When it is not in the list.
+	 * @throws InvalidArgumentException When it is not allowed.
 	 */
-	private function oneOf(mixed $value, array $allowed, string $field): string {
-		if (in_array($value, $allowed, true) === false) {
-			throw new InvalidArgumentException($field.' must be one of '.implode(', ', $allowed));
+	private function oneOf(mixed $value, string $field): string {
+		if (in_array($value, self::CHOICES[$field], true) === false) {
+			throw new InvalidArgumentException($field.' must be one of '.implode(', ', self::CHOICES[$field]));
 		}
 
 		return (string) $value;
 	}//end oneOf()
 
 	/**
-	 * Whether an address is already an environment (main or other address) or an order that has not failed.
+	 * Whether an environment answers on the address, as its main or another address.
 	 *
 	 * @param string $host The address.
 	 *
 	 * @return boolean
-	 *
-	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-001-staff-order-a-new-environment-in-stackiq
 	 */
-	public function hostTaken(string $host): bool {
-		$environments = array_merge(
+	private function environmentAnswersOn(string $host): bool {
+		$rows = array_merge(
 			$this->rows(schema: self::ENVIRONMENT, filter: ['host' => $host]),
 			$this->rows(schema: self::ENVIRONMENT, filter: ['otherHosts' => $host])
 		);
-		foreach ($environments as $row) {
-			$hosts = array_merge([(string) ($row['host'] ?? '')], array_map('strval', (array) ($row['otherHosts'] ?? [])));
-			if (in_array($host, array_map('strtolower', $hosts), true) === true) {
+		foreach ($rows as $row) {
+			$hosts = array_merge([$row['host'] ?? ''], (array) ($row['otherHosts'] ?? []));
+			if (in_array($host, array_map('strtolower', array_map('strval', $hosts)), true) === true) {
 				return true;
 			}
 		}
 
+		return false;
+	}//end environmentAnswersOn()
+
+	/**
+	 * Whether an order for the address exists that has not failed.
+	 *
+	 * @param string $host The address.
+	 *
+	 * @return boolean
+	 */
+	private function openOrderFor(string $host): bool {
 		foreach ($this->rows(schema: self::SCHEMA, filter: ['host' => $host]) as $row) {
 			if (strtolower((string) ($row['host'] ?? '')) === $host && ($row['status'] ?? null) !== 'failed') {
 				return true;
@@ -270,7 +321,7 @@ class ProvisioningRequestService {
 		}
 
 		return false;
-	}//end hostTaken()
+	}//end openOrderFor()
 
 	/**
 	 * Record the environment of a ready request as an active platform environment.
@@ -293,28 +344,43 @@ class ProvisioningRequestService {
 			$uuid = $request['environment'];
 		}
 
-		return $this->save(row: $environment, schema: self::ENVIRONMENT, uuid: $uuid);
+		return $this->persist(row: $environment, options: $this->saveOptions(schema: self::ENVIRONMENT, uuid: $uuid));
 	}//end recordEnvironment()
+
+	/**
+	 * Where an object of a schema is saved.
+	 *
+	 * @param string      $schema The schema slug.
+	 * @param string|null $uuid   The uuid of an existing object.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptions(string $schema, ?string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: $this->target(schema: $schema), uuid: $uuid);
+	}//end saveOptions()
+
+	/**
+	 * The target of a schema in stackiq's register.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return ObjectFindTarget
+	 */
+	private function target(string $schema): ObjectFindTarget {
+		return new ObjectFindTarget(register: self::REGISTER, schema: $schema);
+	}//end target()
 
 	/**
 	 * Save one object as the system and return its uuid.
 	 *
-	 * @param array<string, mixed> $row    The object.
-	 * @param string               $schema The schema slug.
-	 * @param string|null          $uuid   The uuid of an existing object.
+	 * @param array<string, mixed> $row     The object.
+	 * @param ObjectSaveOptions    $options Where it is saved.
 	 *
 	 * @return string
 	 */
-	private function save(array $row, string $schema, ?string $uuid): string {
-		$saved = $this->objects()->saveObject(
-			object: $row,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: $schema), uuid: $uuid),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return (string) $saved->getUuid();
-	}//end save()
+	private function persist(array $row, ObjectSaveOptions $options): string {
+		return (string) $this->objects()->saveObject(object: $row, options: $options, _rbac: false, _multitenancy: false)->getUuid();
+	}//end persist()
 
 	/**
 	 * One stored request, read as the system.
@@ -324,17 +390,12 @@ class ProvisioningRequestService {
 	 * @return array<string, mixed>|null
 	 */
 	private function find(string $uuid): ?array {
-		if (preg_match(self::UUID, $uuid) !== 1) {
+		if (preg_match(self::PATTERNS['uuid'], $uuid) !== 1) {
 			return null;
 		}
 
-		$entity = $this->objects()->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-			_rbac: false,
-			_multitenancy: false
-		);
-
+		$options = new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA);
+		$entity  = $this->objects()->find(id: $uuid, options: $options, _rbac: false, _multitenancy: false);
 		if ($entity === null) {
 			return null;
 		}
@@ -351,11 +412,8 @@ class ProvisioningRequestService {
 	 * @return list<array<string, mixed>>
 	 */
 	private function rows(string $schema, array $filter): array {
-		$result = $this->objects()->searchObjects(
-			query: array_merge(['@self' => ['register' => self::REGISTER, 'schema' => $schema], '_limit' => 50], $filter),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query  = array_merge(['@self' => ['register' => self::REGISTER, 'schema' => $schema], '_limit' => 50], $filter);
+		$result = $this->objects()->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		if (is_array($result) === false) {
 			return [];
 		}

@@ -25,6 +25,7 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Environment\ProvisioningRequestService;
+use OCA\Stackiq\Service\Environment\ProvisioningSignals;
 use OCA\Stackiq\Service\Environment\ProvisioningStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -38,6 +39,7 @@ use Psr\Container\ContainerInterface;
  */
 #[CoversClass(ProvisioningRequestService::class)]
 #[UsesClass(ProvisioningStatus::class)]
+#[UsesClass(ProvisioningSignals::class)]
 class ProvisioningRequestServiceTest extends TestCase {
 
 	private const CLIENT = '0b9a7c3e-1f2d-4e5a-8b6c-7d8e9f0a1b2c';
@@ -103,6 +105,18 @@ class ProvisioningRequestServiceTest extends TestCase {
 		$container->method('get')->willReturn($objects);
 
 		return new ProvisioningRequestService(container: $container, status: new ProvisioningStatus());
+	}
+
+	/**
+	 * One reading.
+	 *
+	 * @param array<string, mixed> $signals The pr, argo and installed signals.
+	 * @param DateTimeImmutable    $now     The time.
+	 *
+	 * @return ProvisioningSignals
+	 */
+	private function signals(array $signals, DateTimeImmutable $now): ProvisioningSignals {
+		return new ProvisioningSignals(pr: (array) ($signals['pr'] ?? []), argo: ($signals['argo'] ?? null), installed: ($signals['installed'] ?? null), now: $now);
 	}
 
 	/**
@@ -253,9 +267,7 @@ class ProvisioningRequestServiceTest extends TestCase {
 
 		$patch = $service->advance(
 			uuid: self::REQUEST,
-			signals: ['argo' => ['health' => 'Healthy', 'sync' => 'Synced'], 'installed' => true],
-			now: new DateTimeImmutable('2026-12-23T12:00:00+00:00')
-		);
+			signals: $this->signals(signals: ['argo' => ['health' => 'Healthy', 'sync' => 'Synced'], 'installed' => true], now: new DateTimeImmutable('2026-12-23T12:00:00+00:00')));
 
 		self::assertSame('ready', $patch['status']);
 		self::assertCount(2, $this->saved);
@@ -279,7 +291,7 @@ class ProvisioningRequestServiceTest extends TestCase {
 	public function testAClosedPullRequestIsStoredAsFailed(): void {
 		$service = $this->service(found: ['status' => 'pr-open', 'pullRequest' => 812, 'host' => 'x.example.nl', 'client' => self::CLIENT]);
 
-		$service->advance(uuid: self::REQUEST, signals: ['pr' => ['state' => 'closed', 'number' => 812]], now: new DateTimeImmutable());
+		$service->advance(uuid: self::REQUEST, signals: $this->signals(signals: ['pr' => ['state' => 'closed', 'number' => 812]], now: new DateTimeImmutable()));
 
 		self::assertCount(1, $this->saved);
 		self::assertSame('failed', $this->saved[0]['object']['status']);
@@ -293,10 +305,10 @@ class ProvisioningRequestServiceTest extends TestCase {
 	 */
 	public function testNoChangeWritesNothingAndAnUnknownRequestIsNull(): void {
 		$service = $this->service(found: ['status' => 'pr-open', 'pullRequest' => 812]);
-		self::assertSame([], $service->advance(uuid: self::REQUEST, signals: ['pr' => ['state' => 'open', 'number' => 812]], now: new DateTimeImmutable()));
+		self::assertSame([], $service->advance(uuid: self::REQUEST, signals: $this->signals(signals: ['pr' => ['state' => 'open', 'number' => 812]], now: new DateTimeImmutable())));
 		self::assertSame([], $this->saved);
 
-		self::assertNull($this->service()->advance(uuid: self::REQUEST, signals: [], now: new DateTimeImmutable()));
-		self::assertNull($this->service(found: ['status' => 'requested'])->advance(uuid: 'nope', signals: [], now: new DateTimeImmutable()));
+		self::assertNull($this->service()->advance(uuid: self::REQUEST, signals: $this->signals(signals: [], now: new DateTimeImmutable())));
+		self::assertNull($this->service(found: ['status' => 'requested'])->advance(uuid: 'nope', signals: $this->signals(signals: [], now: new DateTimeImmutable())));
 	}
 }

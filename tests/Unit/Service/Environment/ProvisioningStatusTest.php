@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Environment;
 
 use DateTimeImmutable;
+use OCA\Stackiq\Service\Environment\ProvisioningSignals;
 use OCA\Stackiq\Service\Environment\ProvisioningStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
  */
 #[CoversClass(ProvisioningStatus::class)]
+#[CoversClass(ProvisioningSignals::class)]
 class ProvisioningStatusTest extends TestCase {
 
 	private const NOW = '2026-12-23T12:00:00+00:00';
@@ -46,7 +48,13 @@ class ProvisioningStatusTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function decide(array $request, array $signals, string $now=self::NOW): array {
-		return (new ProvisioningStatus())->decide(request: $request, signals: $signals, now: new DateTimeImmutable($now));
+		$reading = new ProvisioningSignals(
+			pr: (array) ($signals['pr'] ?? []),
+			argo: ($signals['argo'] ?? null),
+			installed: ($signals['installed'] ?? null),
+			now: new DateTimeImmutable($now)
+		);
+		return (new ProvisioningStatus())->decide(request: $request, signals: $reading);
 	}
 
 	/**

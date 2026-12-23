@@ -23,7 +23,7 @@
                 "x-schema-org": "schema:Order",
                 "description": "One order for a new client environment, from the order form to a ready environment.",
                 "version": "0.1.0",
-                "icon": "ServerPlus",
+                "icon": "Server",
                 "required": [
                     "client",
                     "organisationSlug",
