@@ -1,5 +1,10 @@
 {
     "translations": {
+        "Use": "Use",
+        "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.": "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.",
+        "A state the portal shows instead of the app store state: planned (an update is planned) or trial.": "A state the portal shows instead of the app store state: planned (an update is planned) or trial.",
+        "Planned for": "Planned for",
+        "The day a planned update takes place.": "The day a planned update takes place.",
         "Uptime probe": "Uptime probe",
         "The public URL stackiq calls on an interval; each answer becomes the environment's workplace check.": "The public URL stackiq calls on an interval; each answer becomes the environment's workplace check.",
         "The https address to call, for example https://<tenant>.commonground.nu/status.php.": "The https address to call, for example https://<tenant>.commonground.nu/status.php.",
