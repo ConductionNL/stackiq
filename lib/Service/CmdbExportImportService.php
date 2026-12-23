@@ -2600,9 +2600,29 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private function archiveSheet(array $workbook): array {
 		$archive = ($workbook['archive'] ?? []);
+
+		return [
+			'sheet' => (string)($archive['sheet'] ?? ($this->profile->archiveSheetName() ?? '')),
+			'present' => (($archive['present'] ?? false) === true),
+			'keyColumnMissing' => (($archive['keyColumnMissing'] ?? false) === true),
+			'uncachedRows' => array_values(array_map('intval', (array)($archive['uncachedRows'] ?? []))),
+			'keys' => $this->archiveKeys(appIds: (array)($archive['appIds'] ?? [])),
+		];
+	}//end archiveSheet()
+
+	/**
+	 * The archive sheet's APPIDs as a set of match keys.
+	 *
+	 * @param array<int, mixed> $appIds The raw APPID cells.
+	 *
+	 * @return array<string, true>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private function archiveKeys(array $appIds): array {
 		$key = $this->profile->keyColumn();
 		$keys = [];
-		foreach (($archive['appIds'] ?? []) as $appId) {
+		foreach ($appIds as $appId) {
 			$values = $this->normaliser->normalise(cells: [$key => $appId], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey !== '') {
@@ -2610,14 +2630,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 		}
 
-		return [
-			'sheet' => (string)($archive['sheet'] ?? ($this->profile->archiveSheetName() ?? '')),
-			'present' => (($archive['present'] ?? false) === true),
-			'keyColumnMissing' => (($archive['keyColumnMissing'] ?? false) === true),
-			'uncachedRows' => array_values(array_map('intval', (array)($archive['uncachedRows'] ?? []))),
-			'keys' => $keys,
-		];
-	}//end archiveSheet()
+		return $keys;
+	}//end archiveKeys()
 
 	/**
 	 * The report warning of an archiving import whose archive sheet is absent or has no key column, or has unreadable keys.
@@ -3114,24 +3128,54 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private static function onePerKey(array $scope): array {
 		$preferred = [];
-		$ranks = [];
-		$entries = [];
-		foreach ($scope as $application) {
-			$rank = ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
-			$key = $application['key'];
-			$entries[$key][] = $application;
-			if (isset($ranks[$key]) === false || $rank < $ranks[$key]) {
-				$ranks[$key] = $rank;
-				$preferred[$key] = $application;
-			}
-		}
-
-		foreach ($preferred as $key => $application) {
-			$preferred[$key]['extras'] = self::extrasOf(application: $application, entries: $entries[$key]);
+		foreach (self::groupedByKey(scope: $scope) as $key => $group) {
+			$preferred[$key] = self::mostVisible(entries: $group);
+			$preferred[$key]['extras'] = self::extrasOf(application: $preferred[$key], entries: $group);
 		}
 
 		return array_values($preferred);
 	}//end onePerKey()
+
+	/**
+	 * The entries of a scope grouped by their key.
+	 *
+	 * @param array<int, ScopeEntry> $scope The entries.
+	 *
+	 * @return array<string, array<int, ScopeEntry>>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private static function groupedByKey(array $scope): array {
+		$groups = [];
+		foreach ($scope as $application) {
+			$groups[$application['key']][] = $application;
+		}
+
+		return $groups;
+	}//end groupedByKey()
+
+	/**
+	 * The entry of a key whose module and usage states rank first (the first one on a tie).
+	 *
+	 * @param array<int, ScopeEntry> $entries The entries of one key.
+	 *
+	 * @return ScopeEntry
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private static function mostVisible(array $entries): array {
+		$best = null;
+		$bestRank = 0;
+		foreach ($entries as $application) {
+			$rank = ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
+			if ($best === null || $rank < $bestRank) {
+				$best = $application;
+				$bestRank = $rank;
+			}
+		}
+
+		return $best;
+	}//end mostVisible()
 
 	/**
 	 * The usages and modules of the other entries of a key that the reconciliation brings to the same state.
