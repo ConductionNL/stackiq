@@ -175,18 +175,24 @@ class SeedNaturalKeys {
 			return [];
 		}
 
-		$rows = $objectService->searchObjects(
-			query: [
-				'@self'  => ['register' => $registerId, 'schema' => $schemaId],
-				'_limit' => self::MAX_HELD,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $registerId, 'schema' => $schemaId], '_limit' => self::MAX_HELD];
+		$rows  = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		if (is_array($rows) === false) {
 			return [];
 		}
 
+		return self::keysOf(rows: $rows, schema: $schema);
+	}//end heldKeys()
+
+	/**
+	 * The first object slug that holds each key value in the rows.
+	 *
+	 * @param array<mixed> $rows   The search rows.
+	 * @param string       $schema The schema slug.
+	 *
+	 * @return array<string, string> The slug by key value.
+	 */
+	private static function keysOf(array $rows, string $schema): array {
 		$held = [];
 		foreach ($rows as $row) {
 			$data  = self::rowData(row: $row);
@@ -197,7 +203,7 @@ class SeedNaturalKeys {
 		}
 
 		return $held;
-	}//end heldKeys()
+	}//end keysOf()
 
 	/**
 	 * A search row as an array, whether OpenRegister returned an array or an entity.
