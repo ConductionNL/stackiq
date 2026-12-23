@@ -121,40 +121,96 @@ class AvailabilityDayWriter {
 
 		$written = 0;
 		foreach ($this->entities(schema: self::CHECK, filters: ['service' => IncidentTransition::SERVICE]) as $entity) {
-			$check  = (array) ($entity->getObject() ?? []);
-			$closed = (new AvailabilityRollup())->stale(check: $check, today: $today);
-			$env    = ($check['environment'] ?? null);
-			if ($closed === null || is_string($env) === false || $env === '') {
-				continue;
-			}
-
-			$client = null;
-			if (is_string($check['client'] ?? null) === true) {
-				$client = $check['client'];
-			}
-
-			try {
-				$this->write(environment: $env, client: $client, closed: $closed);
-				$service->saveObject(
-					object: array_merge($check, AvailabilityRollup::EMPTY_COUNTERS),
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $entity->getRegister(), schema: $entity->getSchema()),
-						uuid: $entity->getUuid()
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->closeOne(entity: $entity, today: $today) === true) {
 				$written++;
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'AvailabilityDayWriter: could not close the day of a check',
-					['check' => $entity->getUuid(), 'date' => $closed['date'], 'error' => $e->getMessage()]
-				);
 			}
-		}//end foreach
+		}
 
 		return $written;
 	}//end closeStale()
+
+	/**
+	 * Close the counted day of one workplace check and reset its counters.
+	 *
+	 * @param object $entity The check entity.
+	 * @param string $today  Today's date (Y-m-d, UTC).
+	 *
+	 * @return boolean True when a day was written.
+	 */
+	private function closeOne(object $entity, string $today): bool {
+		$check  = (array) ($entity->getObject() ?? []);
+		$closed = (new AvailabilityRollup())->stale(check: $check, today: $today);
+		$env    = ($check['environment'] ?? null);
+		if ($closed === null || is_string($env) === false || $env === '') {
+			return false;
+		}
+
+		try {
+			$this->write(environment: $env, client: $this->clientOf(check: $check), closed: $closed);
+			return $this->resetCounters(entity: $entity, check: $check);
+		} catch (Throwable $e) {
+			$this->logCloseFailure(uuid: (string) $entity->getUuid(), date: (string) $closed['date'], error: $e);
+			return false;
+		}
+	}//end closeOne()
+
+	/**
+	 * Log that the day of a check could not be closed.
+	 *
+	 * @param string    $uuid  The check's uuid.
+	 * @param string    $date  The day that was being closed.
+	 * @param Throwable $error What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logCloseFailure(string $uuid, string $date, Throwable $error): void {
+		$this->logger->error(
+			'AvailabilityDayWriter: could not close the day of a check',
+			['check' => $uuid, 'date' => $date, 'error' => $error->getMessage()]
+		);
+	}//end logCloseFailure()
+
+	/**
+	 * The client a check belongs to, when it names one.
+	 *
+	 * @param array<string, mixed> $check The check's data.
+	 *
+	 * @return string|null The client, or null.
+	 */
+	private function clientOf(array $check): ?string {
+		if (is_string($check['client'] ?? null) === true) {
+			return $check['client'];
+		}
+
+		return null;
+	}//end clientOf()
+
+	/**
+	 * Save a check back with its counters emptied.
+	 *
+	 * @param object               $entity The check entity.
+	 * @param array<string, mixed> $check  The check's data.
+	 *
+	 * @return boolean True when the check was saved.
+	 */
+	private function resetCounters(object $entity, array $check): bool {
+		$service = $this->objectService();
+		if ($service === null) {
+			return false;
+		}
+
+		$service->saveObject(
+			object: array_merge($check, AvailabilityRollup::EMPTY_COUNTERS),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $entity->getRegister(), schema: $entity->getSchema()),
+				uuid: $entity->getUuid()
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return true;
+	}//end resetCounters()
 
 	/**
 	 * Rows of one schema matching the filters, each with its uuid as id.
