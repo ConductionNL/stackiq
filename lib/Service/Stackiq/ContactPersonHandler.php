@@ -1412,18 +1412,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					]
 				);
 
-				// Add user to beheerder group.
-				$maintainerGroup = $this->_groupManager->get('maintainer');
-				if ($maintainerGroup === null) {
-					$maintainerGroup = $this->_groupManager->createGroup('maintainer');
-				}
-
-				if (empty($maintainerGroup) === false) {
-					$user = $this->_userManager->get($username);
-					if ($user !== null && $maintainerGroup->inGroup($user) === false) {
-						$maintainerGroup->addUser($user);
-					}
-				}
+				$this->addUserToMaintainerGroup(username: $username);
 
 				$this->_logger->info(
 					'Assigned beheerder role to first user in organization',
@@ -1445,6 +1434,29 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end assignBeheerderRole()
+
+	/**
+	 * Add a user to the maintainer (beheerder) group, creating the group when it is missing.
+	 *
+	 * @param string $username The username.
+	 *
+	 * @return void
+	 */
+	private function addUserToMaintainerGroup(string $username): void {
+		$maintainerGroup = $this->_groupManager->get('maintainer');
+		if ($maintainerGroup === null) {
+			$maintainerGroup = $this->_groupManager->createGroup('maintainer');
+		}
+
+		if (empty($maintainerGroup) === true) {
+			return;
+		}
+
+		$user = $this->_userManager->get($username);
+		if ($user !== null && $maintainerGroup->inGroup($user) === false) {
+			$maintainerGroup->addUser($user);
+		}
+	}//end addUserToMaintainerGroup()
 
 	/**
 	 * Sets a user's manager in Nextcloud
