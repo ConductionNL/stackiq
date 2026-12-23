@@ -1537,58 +1537,62 @@ XML;
 	 * @return void
 	 */
 	private function addOrganizationItemToXml(\SimpleXMLElement $itemNode, array $itemData): void {
-		// Add identifierRef attribute if present.
-		if (isset($itemData['_identifierRef']) === true) {
-			$itemNode->addAttribute('identifierRef', (string)$itemData['_identifierRef']);
-		} elseif (isset($itemData['_attributes']['identifierRef']) === true) {
-			$itemNode->addAttribute('identifierRef', (string)$itemData['_attributes']['identifierRef']);
+		$identifierRef = $itemData['_identifierRef'] ?? ($itemData['_attributes']['identifierRef'] ?? null);
+		if ($identifierRef !== null) {
+			$itemNode->addAttribute('identifierRef', (string)$identifierRef);
 		}
 
 		// XSD order: label → documentation → item.
-		// Labels first.
-		if (isset($itemData['label']) === true) {
-			$labels = $itemData['label'];
-			if (is_array($labels) === true && $this->isList(arr: $labels) === false) {
-				$labels = [$labels];
-				// Single label → list.
-			}
+		$this->addOrganizationLabels(itemNode: $itemNode, labels: $itemData['label'] ?? null);
 
-			if (is_array($labels) === true) {
-				foreach ($labels as $labelData) {
-					if (is_array($labelData) === true) {
-						$labelElement = $itemNode->addChild('label');
-						$this->arrayToXml(data: $labelData, xml: $labelElement);
-					} elseif (is_string($labelData) === true) {
-						$labelElement = $itemNode->addChild('label');
-						$labelElement[0] = $labelData;
-					}
-				}
-			} elseif (is_string($labels) === true) {
-				$labelElement = $itemNode->addChild('label');
-				$labelElement[0] = $labels;
-			}
-		}//end if
-
-		// Documentation.
 		$this->addLongTextChild(parent: $itemNode, tagName: 'documentation', data: $itemData['documentation'] ?? null);
 
-		// Nested items.
-		if (isset($itemData['item']) === true) {
-			$items = $itemData['item'];
-			if (is_array($items) === true && $this->isList(arr: $items) === false) {
-				$items = [$items];
-			}
-
-			if (is_array($items) === true) {
-				foreach ($items as $childItemData) {
-					if (is_array($childItemData) === true) {
-						$childNode = $itemNode->addChild('item');
-						$this->addOrganizationItemToXml(itemNode: $childNode, itemData: $childItemData);
-					}
-				}
+		foreach ($this->asList(value: $itemData['item'] ?? null) as $childItemData) {
+			if (is_array($childItemData) === true) {
+				$childNode = $itemNode->addChild('item');
+				$this->addOrganizationItemToXml(itemNode: $childNode, itemData: $childItemData);
 			}
 		}
 	}//end addOrganizationItemToXml()
+
+	/**
+	 * Add the label children of an organization item (a string, one label array or a list of either).
+	 *
+	 * @param \SimpleXMLElement $itemNode The item XML node.
+	 * @param mixed $labels The label data as found on the item.
+	 *
+	 * @return void
+	 */
+	private function addOrganizationLabels(\SimpleXMLElement $itemNode, mixed $labels): void {
+		foreach ($this->asList(value: $labels) as $labelData) {
+			if (is_array($labelData) === true) {
+				$labelElement = $itemNode->addChild('label');
+				$this->arrayToXml(data: $labelData, xml: $labelElement);
+			} elseif (is_string($labelData) === true) {
+				$labelElement = $itemNode->addChild('label');
+				$labelElement[0] = $labelData;
+			}
+		}
+	}//end addOrganizationLabels()
+
+	/**
+	 * Normalise a value that may be absent, a single entry or a list into a list.
+	 *
+	 * @param mixed $value The value to normalise.
+	 *
+	 * @return array The entries (empty when the value is null).
+	 */
+	private function asList(mixed $value): array {
+		if ($value === null) {
+			return [];
+		}
+
+		if (is_array($value) === true && $this->isList(arr: $value) === true) {
+			return $value;
+		}
+
+		return [$value];
+	}//end asList()
 
 	/**
 	 * Format XML output with proper indentation and line breaks.
