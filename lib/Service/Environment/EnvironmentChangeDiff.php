@@ -64,28 +64,40 @@ class EnvironmentChangeDiff {
 		$events = [];
 		foreach ($after as $appId => $app) {
 			if (array_key_exists($appId, $before) === false) {
-				$events[] = $this->appEvent(
-					type: 'app-installed',
-					label: $app['name'].' '.$app['version'].' installed',
-					occurredAt: $occurredAt,
-					change: ['appId' => $appId, 'fromVersion' => null, 'toVersion' => $app['version']],
-				);
-				continue;
-			}
-
-			if ($before[$appId]['version'] !== $app['version']) {
-				$from     = $before[$appId]['version'];
-				$events[] = $this->appEvent(
-					type: 'app-updated',
-					label: $app['name'].' updated from '.$from.' to '.$app['version'],
-					occurredAt: $occurredAt,
-					change: ['appId' => $appId, 'fromVersion' => $from, 'toVersion' => $app['version']],
-				);
+				$events[] = $this->versionEvent(appId: $appId, app: $app, from: null, occurredAt: $occurredAt);
+			} else if ($before[$appId]['version'] !== $app['version']) {
+				$events[] = $this->versionEvent(appId: $appId, app: $app, from: $before[$appId]['version'], occurredAt: $occurredAt);
 			}
 		}
 
 		return $events;
 	}//end addedOrUpdated()
+
+	/**
+	 * The event of one app that appeared (from is null) or changed version.
+	 *
+	 * @param string                           $appId      The app id.
+	 * @param array{name: string, version: string} $app        The app after the change.
+	 * @param string|null                      $from       The version before, null when the app is new.
+	 * @param string                           $occurredAt When the change was seen.
+	 *
+	 * @return array<string, mixed> The event.
+	 */
+	private function versionEvent(string $appId, array $app, ?string $from, string $occurredAt): array {
+		$type  = 'app-installed';
+		$label = $app['name'].' '.$app['version'].' installed';
+		if ($from !== null) {
+			$type  = 'app-updated';
+			$label = $app['name'].' updated from '.$from.' to '.$app['version'];
+		}
+
+		return $this->appEvent(
+			type: $type,
+			label: $label,
+			occurredAt: $occurredAt,
+			change: ['appId' => $appId, 'fromVersion' => $from, 'toVersion' => $app['version']],
+		);
+	}//end versionEvent()
 
 	/**
 	 * Events for apps that disappeared.
@@ -172,23 +184,38 @@ class EnvironmentChangeDiff {
 
 		$byId = [];
 		foreach ($apps as $app) {
-			if (is_array($app) === false) {
-				continue;
+			$entry = $this->appEntry(app: $app);
+			if ($entry !== null) {
+				$byId[$entry['appId']] = ['name' => $entry['name'], 'version' => $entry['version']];
 			}
-
-			$appId = $this->text(value: ($app['appId'] ?? null));
-			if ($appId === null) {
-				continue;
-			}
-
-			$byId[$appId] = [
-				'name'    => ($this->text(value: ($app['name'] ?? null)) ?? $appId),
-				'version' => ($this->text(value: ($app['installedVersion'] ?? null)) ?? ''),
-			];
 		}
 
 		return $byId;
 	}//end appVersions()
+
+	/**
+	 * One app row read as id, name and version, or null when it names no app id.
+	 *
+	 * @param mixed $app One row of the apps list.
+	 *
+	 * @return array{appId: string, name: string, version: string}|null The entry.
+	 */
+	private function appEntry(mixed $app): ?array {
+		if (is_array($app) === false) {
+			return null;
+		}
+
+		$appId = $this->text(value: ($app['appId'] ?? null));
+		if ($appId === null) {
+			return null;
+		}
+
+		return [
+			'appId'   => $appId,
+			'name'    => ($this->text(value: ($app['name'] ?? null)) ?? $appId),
+			'version' => ($this->text(value: ($app['installedVersion'] ?? null)) ?? ''),
+		];
+	}//end appEntry()
 
 	/**
 	 * A trimmed non-empty string, or null.
