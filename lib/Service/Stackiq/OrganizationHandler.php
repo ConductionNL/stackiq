@@ -177,44 +177,7 @@ class OrganizationHandler {
 				$objectData['group'] = $group->getGID();
 				$organizationObject->setObject($objectData);
 
-				// Save the updated organization with correct register/schema IDs.
-				$objectService = $this->getObjectService();
-				$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-				$registerId = $settingsService->getRegisterIdForObjectType('organization');
-				$organizationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-				if ($registerId === null || $organizationSchemaId === null) {
-					$this->_logger->warning(
-						'Missing register or schema ID for organization, using fallback save method',
-						[
-							'registerId' => $registerId,
-							'organizationSchemaId' => $organizationSchemaId,
-						]
-					);
-					// Fall back to the entity's OWN coordinates. Handing the entity
-					// itself relied on an OpenRegister-only widening of the first
-					// parameter (`array|ObjectEntity`) that ADR-084's published
-					// contract does not carry, and supplying no register/schema at
-					// all left the write to whatever the service happened to be
-					// scoped to at that moment.
-					(new ObjectSaver())->save(
-						objectService: $objectService,
-						object: $objectData,
-						register: $organizationObject->getRegister(),
-						schema: $organizationObject->getSchema(),
-						uuid: $organizationObject->getUuid()
-					);
-				}
-
-				if ($registerId !== null && $organizationSchemaId !== null) {
-					(new ObjectSaver())->save(
-						objectService: $objectService,
-						object: $objectData,
-						register: (int)$registerId,
-						schema: (int)$organizationSchemaId,
-						uuid: $organizationObject->getUuid()
-					);
-				}
+				$this->saveOrganizationWithGroup(organizationObject: $organizationObject, objectData: $objectData);
 
 				$this->_logger->info(
 					'Created and assigned unique group to organization',
@@ -235,6 +198,55 @@ class OrganizationHandler {
 
 		return null;
 	}//end ensureOrganizationGroup()
+
+	/**
+	 * Save an organisation whose group was just assigned, under its register and schema.
+	 *
+	 * @param object               $organizationObject The organisation entity.
+	 * @param array<string, mixed> $objectData         The organisation data, group included.
+	 *
+	 * @return void
+	 */
+	private function saveOrganizationWithGroup(object $organizationObject, array $objectData): void {
+		// Save the updated organization with correct register/schema IDs.
+		$objectService = $this->getObjectService();
+		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
+		$registerId = $settingsService->getRegisterIdForObjectType('organization');
+		$organizationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
+
+		if ($registerId === null || $organizationSchemaId === null) {
+			$this->_logger->warning(
+				'Missing register or schema ID for organization, using fallback save method',
+				[
+					'registerId' => $registerId,
+					'organizationSchemaId' => $organizationSchemaId,
+				]
+			);
+			// Fall back to the entity's OWN coordinates. Handing the entity
+			// itself relied on an OpenRegister-only widening of the first
+			// parameter (`array|ObjectEntity`) that ADR-084's published
+			// contract does not carry, and supplying no register/schema at
+			// all left the write to whatever the service happened to be
+			// scoped to at that moment.
+			(new ObjectSaver())->save(
+				objectService: $objectService,
+				object: $objectData,
+				register: $organizationObject->getRegister(),
+				schema: $organizationObject->getSchema(),
+				uuid: $organizationObject->getUuid()
+			);
+		}
+
+		if ($registerId !== null && $organizationSchemaId !== null) {
+			(new ObjectSaver())->save(
+				objectService: $objectService,
+				object: $objectData,
+				register: (int)$registerId,
+				schema: (int)$organizationSchemaId,
+				uuid: $organizationObject->getUuid()
+			);
+		}
+	}//end saveOrganizationWithGroup()
 
 	/**
 	 * Ensures a group name is unique by appending a counter if necessary.
