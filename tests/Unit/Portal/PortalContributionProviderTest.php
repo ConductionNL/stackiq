@@ -535,6 +535,7 @@ class PortalContributionProviderTest extends TestCase {
 				'record' => ['collection' => 'clientEnvironments', 'titleFields' => ['host'], 'heading' => 'record'],
 				'blocks' => [
 					['type' => 'detail', 'collection' => 'clientEnvironments'],
+					['type' => 'collection', 'collection' => 'clientEnvironmentAvailability', 'recordField' => 'environment', 'label' => 'Beschikbaarheid, laatste 30 dagen', 'display' => 'availability', 'days' => 30],
 					['type' => 'collection', 'collection' => 'clientMaintenance', 'recordField' => 'environment', 'label' => 'Onderhoudsvenster', 'limit' => 1],
 					['type' => 'collection', 'collection' => 'clientEnvironmentBackups', 'recordField' => 'environment', 'label' => 'Back-ups', 'limit' => 3],
 					['type' => 'collection', 'collection' => 'clientEnvironmentEvents', 'recordField' => 'environment', 'label' => 'Laatste wijzigingen', 'limit' => 5],
