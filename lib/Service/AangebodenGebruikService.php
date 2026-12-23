@@ -740,37 +740,12 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				];
 			}
 
-			// Update the @self.organisation and @self.owner properties.
-			// Both must be set so the accepting user has permission to read/update the object.
-			$currentUser = $this->userSession->getUser();
-			$selfData = ['organisation' => $currentOrg];
-			if ($currentUser !== null) {
-				$selfData['owner'] = $currentUser->getUID();
-			}
-
-			$gebruikData['@self'] = $selfData;
-
-			// Update registeredBy based on the accepting organisation's type.
-			$gebruikData = $this->withRegisteredBy(objectService: $objectService, objectData: $gebruikData, organisationUuid: $currentOrg);
-
-			// Save the updated object with RBAC and multitenancy disabled.
-			// Use register/schema from the found entity for correct table routing.
-			// The PAYLOAD is what is sent — `setObject()` is not on the published
-			// ObjectEntityInterface (ADR-084), and `saveObject()` is PUT-semantic,
-			// so $gebruikData already carries every unchanged field forward.
-			$updatedGebruik = $this->saveOverAsSystem(objectService: $objectService, existing: $existingGebruik, object: $gebruikData, uuid: $gebruikId);
-
-			$this->logger->info(
-				'Successfully updated gebruik @self property',
-				[
-					'gebruik_id' => $gebruikId,
-					'organisation' => $currentOrg,
-					'owner' => $currentUser?->getUID(),
-					'is_afnemer' => $isConsumer,
-					'is_aanbieder' => $isProvider,
-					'afnemer_id' => $consumerId,
-					'aanbieder_id' => $providerId,
-				]
+			$updatedGebruik = $this->claimSelfForOrg(
+				objectService: $objectService,
+				existing: $existingGebruik,
+				gebruikId: $gebruikId,
+				currentOrg: $currentOrg,
+				parties: $parties
 			);
 
 			return [
@@ -796,6 +771,55 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			];
 		}//end try
 	}//end setGebruikSelfToActiveOrg()
+
+	/**
+	 * Point the gebruik's @self at the active organisation and the accepting user, and save it.
+	 *
+	 * Both must be set so the accepting user may read and update the object. RBAC and multitenancy
+	 * are bypassed, and the PAYLOAD is sent (`setObject()` is not on ObjectEntityInterface, ADR-084):
+	 * saveObject() is PUT-semantic, so the data already carries every unchanged field.
+	 *
+	 * @param object              $objectService OpenRegister's object service.
+	 * @param object              $existing      The found gebruik or koppeling.
+	 * @param string              $gebruikId     The id the caller asked for, which the save targets.
+	 * @param string              $currentOrg    The active organisation.
+	 * @param array<string,mixed> $parties       Consumer and provider of the gebruik, as partiesOf() returns them.
+	 *
+	 * @return object The saved object.
+	 *
+	 * @throws Exception When the save fails.
+	 */
+	private function claimSelfForOrg(object $objectService, object $existing, string $gebruikId, string $currentOrg, array $parties): object {
+		$currentUser = $this->userSession->getUser();
+		$selfData    = ['organisation' => $currentOrg];
+		if ($currentUser !== null) {
+			$selfData['owner'] = $currentUser->getUID();
+		}
+
+		$gebruikData          = $existing->getObject();
+		$gebruikData['@self'] = $selfData;
+
+		// The registeredBy follows the accepting organisation's type.
+		$gebruikData = $this->withRegisteredBy(objectService: $objectService, objectData: $gebruikData, organisationUuid: $currentOrg);
+
+		$saved = $this->saveOverAsSystem(objectService: $objectService, existing: $existing, object: $gebruikData, uuid: $gebruikId);
+
+		$this->logger->info(
+			'Successfully updated gebruik @self property',
+			[
+				'gebruik_id' => $gebruikId,
+				'organisation' => $currentOrg,
+				'owner' => $currentUser?->getUID(),
+				'is_afnemer' => $parties['isConsumer'],
+				'is_aanbieder' => $parties['isProvider'],
+				'afnemer_id' => $parties['consumerId'],
+				'aanbieder_id' => $parties['providerId'],
+			]
+		);
+
+		return $saved;
+
+	}//end claimSelfForOrg()
 
 	/**
 	 * Find a gebruik or koppeling object by UUID across possible schemas
