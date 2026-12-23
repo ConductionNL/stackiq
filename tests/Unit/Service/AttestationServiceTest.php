@@ -134,7 +134,7 @@ final class AttestationServiceTest extends TestCase {
 		];
 		$this->users = ['c-anna' => 'anna', 'c-bob' => 'bob', 'c-carl' => 'carl'];
 
-		$result = $this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo');
+		$result = $this->service()->start(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'ivo']);
 
 		self::assertSame(['register' => 5, 'schema' => 21, '_limit' => 1000, 'consumer' => 'org-1'], $this->searches[0]['query']);
 		self::assertFalse($this->searches[0]['rbac']);
@@ -171,7 +171,7 @@ final class AttestationServiceTest extends TestCase {
 		$this->entries = [$this->entity('u1', ['name' => 'Zaaksysteem', 'businessOwner' => 'c-anna', 'technicalOwner' => 'c-anna'])];
 		$this->users = ['c-anna' => 'anna'];
 
-		self::assertSame(1, $this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo')['requestCount']);
+		self::assertSame(1, $this->service()->start(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'ivo'])['requestCount']);
 	}//end testOneOwnerInBothRolesGetsOneRequest()
 
 	/**
@@ -185,7 +185,7 @@ final class AttestationServiceTest extends TestCase {
 			$this->entity('u8', ['module' => 'mod-uuid']),
 		];
 
-		$result = $this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo');
+		$result = $this->service()->start(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'ivo']);
 
 		self::assertSame(0, $result['requestCount']);
 		self::assertSame([['entryId' => 'u7', 'entryName' => 'u7'], ['entryId' => 'u8', 'entryName' => 'u8']], $result['unassigned']);
@@ -203,7 +203,7 @@ final class AttestationServiceTest extends TestCase {
 		];
 		$this->users = ['c-dina' => 'dina', 'c-anna' => 'anna'];
 
-		$result = $this->service()->start('module', 'org-2', '2026-12-01', '', 'ivo');
+		$result = $this->service()->start(['scopeSchema' => 'module', 'organisationId' => 'org-2', 'deadline' => '2026-12-01', 'name' => '', 'startedBy' => 'ivo']);
 
 		self::assertSame('org-2', $this->searches[0]['query']['provider']);
 		self::assertSame(22, $this->searches[0]['query']['schema']);
@@ -222,7 +222,7 @@ final class AttestationServiceTest extends TestCase {
 		$service = $this->service();
 		foreach ([['contract', 'org-1', '2026-12-01'], ['usage', '', '2026-12-01'], ['usage', 'org-1', '01-12-2026'], ['usage', 'org-1', '2026-02-30']] as [$scope, $organisation, $deadline]) {
 			try {
-				$service->start($scope, $organisation, $deadline, 'Q4', 'ivo');
+				$service->start(['scopeSchema' => $scope, 'organisationId' => $organisation, 'deadline' => $deadline, 'name' => 'Q4', 'startedBy' => 'ivo']);
 				self::fail('accepted ' . $scope . ' ' . $organisation . ' ' . $deadline);
 			} catch (InvalidArgumentException) {
 				self::assertSame([], $this->searches);
@@ -240,7 +240,7 @@ final class AttestationServiceTest extends TestCase {
 	public function testNothingIsWrittenWhenOpenRegisterOrASchemaIsMissing(): void {
 		$this->openRegister = false;
 		try {
-			$this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo');
+			$this->service()->start(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'ivo']);
 			self::fail('started without OpenRegister');
 		} catch (RuntimeException $e) {
 			self::assertSame('OpenRegister is not available', $e->getMessage());
@@ -251,7 +251,7 @@ final class AttestationServiceTest extends TestCase {
 		$this->entries = [$this->entity('u1', ['name' => 'Zaaksysteem', 'businessOwner' => 'c-anna'])];
 		$this->users = ['c-anna' => 'anna'];
 		try {
-			$this->service()->start('usage', 'org-1', '2026-12-01', 'Q4', 'ivo');
+			$this->service()->start(['scopeSchema' => 'usage', 'organisationId' => 'org-1', 'deadline' => '2026-12-01', 'name' => 'Q4', 'startedBy' => 'ivo']);
 			self::fail('started without the round schema');
 		} catch (RuntimeException $e) {
 			self::assertSame('attestationRound is not configured', $e->getMessage());

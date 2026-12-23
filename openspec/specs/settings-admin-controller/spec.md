@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Exposes the REST endpoints for administering the app's configuration: paired get/update endpoints for each configuration domain (general, sync, voorzieningen, AMEF, email, ArchiMate, user-groups, cronjob) plus configuration status, auto-configuration, import, synchronisation, heartbeat, statistics, and email-template management. Each endpoint delegates to SettingsService and returns the current or updated state as JSON, with exports returned as downloadable responses and progress streamed over SSE.
 
-@e2e exclude PHP SettingsController REST endpoints (load/save/test config, auto-configure) — HTTP contract; covered by Newman REST collections and PHPUnit controller tests. The settings UI render is covered by the manifest settings-page test under fe-settings-ui.
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php::testUpdateSyncConfigStoresTimeWindowAsString, ::testUpdateGeneralConfigStoresCatalogLocation, ::testClearCacheClearsAndReportsSuccess, ::testStatsWrapsStatistics and tests/Unit/Controller/SettingsControllerStatusContractTest.php::testStatusComposesTheConfigurationSnapshot (phpunit) — the endpoints are an HTTP contract and the settings page render is covered by fe-settings-ui; the tests assert the stored config values, the cache clear, the statistics wrapper and the status snapshot, and go red when the cache clear is dropped -->
 
 ## Requirements
 ### Requirement: The system SHALL expose read/write endpoints for app configuration (REQ-001)

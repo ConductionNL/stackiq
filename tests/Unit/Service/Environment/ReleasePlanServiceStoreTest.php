@@ -33,6 +33,7 @@ use Psr\Container\ContainerInterface;
  *
  * @covers \OCA\Stackiq\Service\Environment\ReleasePlanService
  * @uses   \OCA\Stackiq\Service\SearchSelection
+ * @uses   \OCA\Stackiq\Service\SearchRows
  */
 class ReleasePlanServiceStoreTest extends TestCase {
 

@@ -181,7 +181,7 @@ the fragment MUST carry a `create`, `update`, or `delete` verb, and
 - THEN no `contract.*`, `usage.*`, `organization.*`, `moduleVersion.*`,
   or `connection.*` tool with scope `create`, `update`, or `delete` MUST
   exist
-- @e2e exclude Tool-listing assertion; import check in CI
+- @e2e exclude Tool-listing assertion; PHPUnit McpFragmentTest::testVulnerabilityIsTheOnlySchemaWithWriteVerbs (only vulnerability carries create/update; contract, usage, organization, moduleVersion, connection get search and get only)
 
 ### Requirement: This change supersedes stackiq-mcp-adoption
 The change SHALL be applied instead of, never after or alongside, the
@@ -196,4 +196,4 @@ change MUST be archived as superseded with a pointer to
 - WHEN `lib/Settings/register.d/` is listed
 - THEN it MUST contain `mcp-full-action-surface.json`
 - AND it MUST NOT contain `stackiq-mcp-adoption.json`
-- @e2e exclude File-presence assertion; checked in review/CI
+- @e2e exclude File-presence assertion; PHPUnit McpFragmentTest::testTheSupersededFragmentIsAbsent (mcp-full-action-surface.json exists, stackiq-mcp-adoption.json absent)

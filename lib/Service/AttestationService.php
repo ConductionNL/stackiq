@@ -76,11 +76,9 @@ class AttestationService implements AttestationServiceInterface {
 	/**
 	 * Start a round and create its requests.
 	 *
-	 * @param string $scopeSchema    `usage` or `module`.
-	 * @param string $organisationId The organisation whose entries the round covers.
-	 * @param string $deadline       The deadline, as YYYY-MM-DD.
-	 * @param string $name           The round's name.
-	 * @param string $startedBy      The user who starts it.
+	 * @param array{scopeSchema: string, organisationId: string, deadline: string, name: string, startedBy: string} $request The scope
+	 *        (`usage` or `module`), the organisation whose entries the round covers, the deadline as YYYY-MM-DD, the round's
+	 *        name and the user who starts it.
 	 *
 	 * @return array{round: array<string, mixed>, requestCount: int, unassigned: array<int, array{entryId: string, entryName: string}>}
 	 *
@@ -90,13 +88,13 @@ class AttestationService implements AttestationServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
 	#[Override]
-	public function start(string $scopeSchema, string $organisationId, string $deadline, string $name, string $startedBy): array {
+	public function start(array $request): array {
 		$round = [
-			'name'              => $name,
-			'deadline'          => $deadline,
-			'scopeSchema'       => $scopeSchema,
-			'scopeOrganisation' => $organisationId,
-			'startedBy'         => $startedBy,
+			'name'              => $request['name'],
+			'deadline'          => $request['deadline'],
+			'scopeSchema'       => $request['scopeSchema'],
+			'scopeOrganisation' => $request['organisationId'],
+			'startedBy'         => $request['startedBy'],
 			'status'            => 'open',
 			'requestCount'      => 0,
 			'answeredCount'     => 0,

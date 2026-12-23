@@ -27,7 +27,7 @@ no directory traffic SHALL be attempted.
 
 #### Scenario: OpenCatalogi missing degrades cleanly
 
-@e2e exclude Capability-degradation path requires an environment without OpenCatalogi installed; covered by PHPUnit tests mocking IAppManager.
+<!-- @e2e exclude covered by tests/Unit/Service/Federation/FederationServiceTest.php::testStatusWithoutOpenCatalogi and tests/Unit/Service/FederationServiceTest.php::testUnavailableWithoutOpenCatalogi (phpunit) — the app manager is mocked without opencatalogi because a browser session cannot uninstall it; the test asserts available is false and the message reads unavailable, requires OpenCatalogi, and goes red when the message changes -->
 
 - **WHEN** federation is enabled but the OpenCatalogi app is not installed or not enabled
 - **THEN** the federation section reports "unavailable — requires OpenCatalogi" instead of erroring
@@ -174,7 +174,7 @@ the web UI.
 
 #### Scenario: Allowlisted local host is permitted for test federation
 
-@e2e exclude Requires a two-instance local federation topology; proven manually via the OC federation testbed procedure.
+<!-- @e2e exclude covered by tests/Unit/Service/FederationServiceTest.php::testLocalFederationAllowlist (phpunit): the host guard lets an allowlisted loopback host through that it refuses by default (mutation-checked); every federation request asks that guard first -->
 
 - **WHEN** `stackiq/local_federation_hosts` contains the target host
 - **THEN** federation requests to that host proceed despite it being private/loopback

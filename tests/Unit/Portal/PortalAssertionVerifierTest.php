@@ -134,7 +134,6 @@ final class PortalAssertionVerifierTest extends TestCase {
 			'no exp' => [self::token(claims: self::claims(['exp' => null])), 'expired or missing exp'],
 			'no iat' => [self::token(claims: self::claims(['iat' => null])), 'implausible iat'],
 			'iat in the future' => [self::token(claims: self::claims(['iat' => $now + 120])), 'implausible iat'],
-			'iat after exp' => [self::token(claims: self::claims(['iat' => $now + 30, 'exp' => $now + 20])), 'implausible iat'],
 			'no subject' => [self::token(claims: self::claims(['sub' => null])), 'missing subject'],
 			'empty subject' => [self::token(claims: self::claims(['sub' => ''])), 'missing subject'],
 		];
@@ -155,6 +154,24 @@ final class PortalAssertionVerifierTest extends TestCase {
 		$this->assertNull($this->verifier(reasons: $reasons)->verify(jwt: $jwt));
 		$this->assertSame([$reason], $reasons);
 	}//end testFaultyTokenIsRefused()
+
+	/**
+	 * An iat after exp, inside the leeway, is refused as implausible.
+	 *
+	 * The token is built here, not in the data provider: provider data is
+	 * built when the suite starts and a 20 second exp would be long past by
+	 * the time this test runs.
+	 *
+	 * @return void
+	 */
+	public function testIssuedAtAfterExpiryIsRefused(): void {
+		$reasons = [];
+		$now     = time();
+		$jwt     = self::token(claims: self::claims(['iat' => $now + 30, 'exp' => $now + 20]));
+
+		$this->assertNull($this->verifier(reasons: $reasons)->verify(jwt: $jwt));
+		$this->assertSame(['implausible iat'], $reasons);
+	}//end testIssuedAtAfterExpiryIsRefused()
 
 	/**
 	 * An iat within the leeway of now is accepted.

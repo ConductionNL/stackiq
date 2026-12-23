@@ -120,6 +120,11 @@ class PortalContributionProvider {
 			'filter' => ['status' => ['active', 'suspended']],
 			'label' => 'My environments',
 			'listable' => true,
+			// The portal marks each installed app against the Nextcloud app
+			// store for the environment's Nextcloud version, so the apps card
+			// draws its state pill (board conduction/PtHome 'Je omgeving':
+			// Actueel, Update klaar; client-environment-status REQ-CES-005).
+			'appStore' => ['field' => 'apps', 'platformField' => 'nextcloudVersion'],
 			'fields' => [
 				'host',
 				'otherHosts',

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -330,6 +331,7 @@ class RoleGrantSync {
 	 * @param array<string, mixed> $contactPerson The contact person's data.
 	 *
 	 * @return string The stored type, or '' when there is no organisation or it has none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function organisationType(array $contactPerson): string {
 		$organisation = $contactPerson['organisation'] ?? $contactPerson['organization'] ?? '';
@@ -342,16 +344,11 @@ class RoleGrantSync {
 			return '';
 		}
 
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('organization');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('organization');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The organisation register or schema is not configured.');
-		}
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
 
-		$entity = $objectService->find(
+		$entity = $source['objectService']->find(
 			id: $organisation,
-			options: new ObjectFindOptions(register: $registerId, schema: $schemaId, extend: [], files: false),
+			options: new ObjectFindOptions(register: $source['register'], schema: $source['schema'], extend: [], files: false),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -394,18 +391,14 @@ class RoleGrantSync {
 	 * @param IUser $user The person's account.
 	 *
 	 * @return array<string, mixed>|null The contact person's data, or null when they have none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function findContactPerson(IUser $user): ?array {
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('contactPerson');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('contactPerson');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The contact person register or schema is not configured.');
-		}
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 
-		$results = $objectService->searchObjects(
+		$results = $source['objectService']->searchObjects(
 			query: [
-				'@self' => ['register' => $registerId, 'schema' => $schemaId],
+				'@self' => ['register' => $source['register'], 'schema' => $source['schema']],
 				'username' => $user->getUID(),
 				'_limit' => 1,
 			],

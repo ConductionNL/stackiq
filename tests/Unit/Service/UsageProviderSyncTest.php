@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\Service\RelationRefs
  * @uses   \OCA\Stackiq\Service\SearchBounds
  * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
+ * @uses   \OCA\Stackiq\Service\Settings\ObjectTypeTarget
  */
 final class UsageProviderSyncTest extends TestCase {
 

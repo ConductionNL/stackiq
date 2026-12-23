@@ -173,13 +173,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	#[Override]
 	public function updateCronjobConfig(array $data): array {
 		try {
-			// Get existing config.
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
-
-			if (is_array($config) === false) {
-				$config = [];
-			}
+			$config = $this->storedCronjobConfig();
 
 			// Update configuration for the specified cronjob.
 			$jobId = $data['jobId'] ?? null;
@@ -206,21 +200,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 				'enabled' => $data['enabled'] ?? true,
 			];
 
-			// Save the updated config.
-			$this->config->setValueString(
-				AppIdentity::APP_ID,
-				'cronjob_config',
-				json_encode($config, JSON_PRETTY_PRINT)
-			);
-
-			$this->logger->info(
-				'Cronjob configuration updated',
-				[
-					'jobId' => $jobId,
-					'userId' => $config[$jobId]['userId'],
-					'organisationUuid' => $config[$jobId]['organisationUuid'],
-				]
-			);
+			$this->storeCronjobConfig(config: $config, jobId: $jobId);
 
 			return [
 				'success' => true,
@@ -240,6 +220,47 @@ class CronjobSettings implements CronjobSettingsInterface {
 			];
 		}//end try
 	}//end updateCronjobConfig()
+
+	/**
+	 * The stored cronjob configuration, an empty array when none or unreadable.
+	 *
+	 * @return array The configuration per job id.
+	 */
+	private function storedCronjobConfig(): array {
+		$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
+		$config = json_decode($configJson, true);
+
+		if (is_array($config) === false) {
+			return [];
+		}
+
+		return $config;
+	}//end storedCronjobConfig()
+
+	/**
+	 * Saves the cronjob configuration and logs the update of one job.
+	 *
+	 * @param array  $config The configuration per job id.
+	 * @param string|int $jobId The job that was updated.
+	 *
+	 * @return void
+	 */
+	private function storeCronjobConfig(array $config, string|int $jobId): void {
+		$this->config->setValueString(
+			AppIdentity::APP_ID,
+			'cronjob_config',
+			json_encode($config, JSON_PRETTY_PRINT)
+		);
+
+		$this->logger->info(
+			'Cronjob configuration updated',
+			[
+				'jobId' => $jobId,
+				'userId' => $config[$jobId]['userId'],
+				'organisationUuid' => $config[$jobId]['organisationUuid'],
+			]
+		);
+	}//end storeCronjobConfig()
 
 	/**
 	 * Get cronjob context for a specific job.

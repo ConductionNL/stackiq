@@ -86,11 +86,13 @@ class AttestationController extends Controller {
 
 		try {
 			$result = $this->attestation->start(
-				scopeSchema: (string) $this->request->getParam('scopeSchema', ''),
-				organisationId: $organisation,
-				deadline: (string) $this->request->getParam('deadline', ''),
-				name: trim((string) $this->request->getParam('name', '')),
-				startedBy: $user->getUID()
+				request: [
+					'scopeSchema'    => (string) $this->request->getParam('scopeSchema', ''),
+					'organisationId' => $organisation,
+					'deadline'       => (string) $this->request->getParam('deadline', ''),
+					'name'           => trim((string) $this->request->getParam('name', '')),
+					'startedBy'      => $user->getUID(),
+				]
 			);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);

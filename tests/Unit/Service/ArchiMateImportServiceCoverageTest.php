@@ -409,6 +409,30 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 	}//end testUnknownPatternTypeYieldsNull()
 
 	/**
+	 * A pattern whose path is missing, ends on a non-string, or holds no identifierRef yields no identifier; a found one is returned.
+	 *
+	 * @return void
+	 */
+	public function testPatternsFollowTheirPathAndYieldNullWhenItIsMissing(): void {
+		$service = $this->service();
+		$item    = [
+			'a' => ['b' => 'id-direct'],
+			'w' => ['_value' => 'id-wrapped'],
+			'r' => [['_attributes' => ['other' => 'x']], ['_attributes' => ['identifierRef' => 'id-ref']]],
+			'n' => 5,
+		];
+
+		$this->assertSame('id-direct', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['a', 'b'], 'type' => 'direct']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['a', 'missing'], 'type' => 'direct']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['n'], 'type' => 'direct']]));
+		$this->assertSame('id-wrapped', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['w'], 'type' => 'value']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['x', 'w'], 'type' => 'value']]));
+		$this->assertSame('id-ref', $this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['r'], 'type' => 'array_search']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['n'], 'type' => 'array_search']]));
+		$this->assertNull($this->call($service, 'extractIdentifierByPattern', ['item' => $item, 'pattern' => ['path' => ['q'], 'type' => 'array_search']]));
+	}//end testPatternsFollowTheirPathAndYieldNullWhenItIsMissing()
+
+	/**
 	 * Element properties keep the property mapping and drop nested arrays.
 	 *
 	 * @return void
@@ -484,4 +508,34 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 
 		$this->assertSame(['id-1' => $item], $lookups['elements']);
 	}//end testItemsFallbackAndLookupsSkipNonArrays()
+
+	/**
+	 * A model that names its sections the way another export does is normalised all the same, and the root metadata is kept.
+	 *
+	 * @return void
+	 */
+	public function testSectionsUnderAlternativeNamesAreNormalised(): void {
+		$service = $this->service();
+
+		$normalized = $this->call(
+			$service,
+			'normalizeArchiMateData',
+			[
+				'data' => [
+					'_attributes' => ['identifier' => 'id-model'],
+					'name' => 'Model',
+					'organisation' => ['item' => ['label' => 'Map']],
+					'diagrams' => ['view' => ['_attributes' => ['identifier' => 'id-view']]],
+					'propertydefinitions' => ['propertyDefinition' => ['_attributes' => ['identifier' => 'propid-1'], 'name' => 'Status']],
+				],
+				'modelIdentifier' => 'id-model',
+			]
+		);
+
+		$this->assertSame('Model', $normalized['model_metadata']['name']);
+		$this->assertSame(['org-model'], array_keys($normalized['organizations']));
+		$this->assertSame(['item' => ['label' => 'Map']], $normalized['organizations']['org-model']['xml']);
+		$this->assertArrayHasKey('id-view', $normalized['views']);
+		$this->assertNotEmpty($normalized['property_definitions']);
+	}//end testSectionsUnderAlternativeNamesAreNormalised()
 }//end class

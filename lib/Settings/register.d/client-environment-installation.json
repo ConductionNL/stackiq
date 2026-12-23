@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.5",
+        "version": "0.1.6",
         "icon": "Server",
         "required": [
           "host",
@@ -338,6 +338,26 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "When its version last changed."
+                },
+                "usage": {
+                  "title": "Use",
+                  "type": "string",
+                  "description": "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal."
+                },
+                "state": {
+                  "title": "State",
+                  "type": "string",
+                  "enum": [
+                    "planned",
+                    "trial"
+                  ],
+                  "description": "A state the portal shows instead of the app store state: planned (an update is planned) or trial."
+                },
+                "plannedFor": {
+                  "title": "Planned for",
+                  "type": "string",
+                  "format": "date",
+                  "description": "The day a planned update takes place."
                 }
               },
               "required": [

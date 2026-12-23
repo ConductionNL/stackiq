@@ -99,6 +99,139 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testAViewNodeKeepsExtraAttributesATextLabelAndAViewReference()
 
 	/**
+	 * The style children come out in the XSD order, a label array becomes a structure, and a single nested node is written like a list.
+	 *
+	 * @return void
+	 */
+	public function testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten(): void {
+		$node = self::element('node');
+
+		self::call(
+			'addNodeDataToXmlElement',
+			[
+				'nodeElement' => $node,
+				'nodeData' => [
+					'_identifier' => 'n-1',
+					'label' => ['_value' => 'Gemeente'],
+					'style' => [
+						'font' => ['_name' => 'Arial'],
+						'fillColor' => ['_r' => '1'],
+						'lineColor' => ['_r' => '2'],
+						'ignored' => ['_r' => '3'],
+					],
+					'node' => ['_identifier' => 'n-2'],
+				],
+			]
+		);
+
+		$children = [];
+		foreach ($node->style->children(self::NS) as $child) {
+			$children[] = $child->getName();
+		}
+
+		$this->assertSame(['lineColor', 'fillColor', 'font'], $children);
+		$this->assertSame('Gemeente', trim((string) $node->label));
+		$this->assertSame('n-2', (string) $node->node['identifier']);
+	}//end testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten()
+
+	/**
+	 * A view takes its identifier and its xsi:type from the import service's keys, and the declared attributes are not repeated.
+	 *
+	 * @return void
+	 */
+	public function testAViewTakesItsIdentifierAndTypeFromTheImportKeys(): void {
+		$view = self::element('view');
+
+		self::call(
+			'addViewDataToXmlNode',
+			[
+				'viewNode' => $view,
+				'viewData' => [
+					'_attributes' => ['viewpoint' => 'layered', ':skip' => 'x'],
+					'_identifier' => 'v-1',
+					'_xsi__type' => 'Diagram',
+					'name' => 'Overzicht',
+					'connection' => ['_identifier' => 'c-1'],
+				],
+			]
+		);
+
+		$this->assertSame('v-1', (string) $view['identifier']);
+		$this->assertSame('layered', (string) $view['viewpoint']);
+		$this->assertSame('Diagram', (string) $view->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+		$this->assertSame('c-1', (string) $view->connection['identifier']);
+		$this->assertCount(3, iterator_to_array($view->attributes()) + iterator_to_array($view->attributes('http://www.w3.org/2001/XMLSchema-instance')));
+	}//end testAViewTakesItsIdentifierAndTypeFromTheImportKeys()
+
+	/**
+	 * Parsing duplicates leave the data: keys with several underscores, and an underscore key whose clean name exists; the others stay.
+	 *
+	 * @return void
+	 */
+	public function testParsingDuplicatesAreCleanedOutOfAnObject(): void {
+		$clean = self::call(
+			'cleanObjectDataForXml',
+			[
+				'object' => [
+					'section' => 'element',
+					'identifier' => 'id-1',
+					'name' => 'Kopie',
+					'_name' => 'Kopie',
+					'_only' => 'kept',
+					'_attributes' => ['x' => '1'],
+					'_value' => 'v',
+					'___identifier' => 'id-1',
+					'Status' => 'Actief',
+				],
+				'propDefMap' => ['propid-1' => 'Status'],
+			]
+		);
+
+		$this->assertSame(['name' => 'Kopie', '_only' => 'kept', '_attributes' => ['x' => '1'], '_value' => 'v'], $clean);
+	}//end testParsingDuplicatesAreCleanedOutOfAnObject()
+
+	/**
+	 * Applications are stacked from the bottom of a reference component node, below the children it has, never above the top margin.
+	 *
+	 * @return void
+	 */
+	public function testApplicationsAreStackedInsideAReferenceComponentNode(): void {
+		$apps = [
+			['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-1', 'kind' => 'own'],
+			['appIdentifier' => 'id-a2', 'relIdentifier' => 'id-swc-rel-2', 'kind' => 'own'],
+		];
+		$connections = [];
+
+		$nodes = self::call(
+			'processNodesForInjection',
+			[
+				'nodes' => [
+					['_identifier' => 'id-big', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '80'],
+					['_identifier' => 'id-small', '_elementRef' => 'id-rc', '_w' => '50', '_h' => '40'],
+					['_identifier' => 'id-busy', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '80', 'node' => [['_identifier' => 'id-existing']]],
+				],
+				'refCompApps' => ['id-rc' => $apps],
+				'newConnections' => &$connections,
+			]
+		);
+
+		$geometry = static fn (array $node): array => array_map(
+			static fn (array $child): array => [$child['_x'], $child['_y'], $child['_w'], $child['_h']],
+			$node['node']
+		);
+
+		$this->assertSame([['10', '55', '80', '18'], ['10', '35', '80', '18']], $geometry($nodes[0]));
+		$this->assertSame([['10', '20', '40', '18'], ['10', '40', '40', '18']], $geometry($nodes[1]));
+		$this->assertSame('id-existing', $nodes[2]['node'][0]['_identifier']);
+		$busy = $nodes[2];
+		$busy['node'] = array_slice($busy['node'], 1);
+		$this->assertSame([['10', '35', '80', '18'], ['10', '60', '80', '18']], $geometry($busy));
+		$this->assertCount(6, $connections);
+		$this->assertSame('id-swc-conn-1', $connections[0]['_identifier']);
+		$this->assertSame('id-big', $connections[0]['_target']);
+	}//end testApplicationsAreStackedInsideAReferenceComponentNode()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void

@@ -32,6 +32,7 @@ use Psr\Container\ContainerInterface;
  *
  * @covers \OCA\Stackiq\Service\Environment\EnvironmentHealthService
  * @uses   \OCA\Stackiq\Service\SearchSelection
+ * @uses   \OCA\Stackiq\Service\SearchRows
  */
 class EnvironmentHealthServiceStoreTest extends TestCase {
 

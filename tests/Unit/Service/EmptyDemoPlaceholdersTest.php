@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * A list of only empty objects is emptied; every other value is kept.
  *
  * @covers \OCA\Stackiq\Service\EmptyDemoPlaceholders
+ * @uses   \OCA\Stackiq\Service\DemoObjectFields
  */
 class EmptyDemoPlaceholdersTest extends TestCase {
 
@@ -74,6 +75,20 @@ class EmptyDemoPlaceholdersTest extends TestCase {
 			actual: $stripper->strip(data: ['components' => ['objects' => ['not-an-object']]])
 		);
 	}//end testADescriptorWithoutObjectsIsUnchanged()
+
+	/**
+	 * The `@self` metadata of an object is never emptied, even when it reads as a placeholder list.
+	 *
+	 * @return void
+	 */
+	public function testSelfIsKeptAsItIs(): void {
+		$data = ['components' => ['objects' => [['@self' => [[]], 'leveranciers' => [[]]]]]];
+
+		$this->assertSame(
+			expected: ['@self' => [[]], 'leveranciers' => []],
+			actual: (new EmptyDemoPlaceholders())->strip(data: $data)['components']['objects'][0]
+		);
+	}//end testSelfIsKeptAsItIs()
 
 	/**
 	 * The shipped demo modules name two suppliers that are themselves seeded, and their values pass the

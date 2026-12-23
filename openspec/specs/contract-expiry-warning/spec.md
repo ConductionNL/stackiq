@@ -44,7 +44,7 @@ The rule's subject SHALL read the `contractNumber` and `endDate` properties in b
 - **THEN** its subject SHALL read `Contract expiring: CT-2026-014 (end date 2026-12-31)`
 
 #### Scenario: A renamed field breaks the test, not the warning
-@e2e exclude This scenario is the unit test itself.
+<!-- @e2e exclude covered by tests/Unit/Settings/ContractExpiryRuleTest.php::testEveryNameTheRuleReadsIsAContractProperty and ::testTheCheckerNamesAPlaceholderTheSchemaLacks (phpunit) — the scenario is about that unit test; the tests assert every placeholder, filter and dedupe field of the shipped rule is a contract property and that an unknown one is named, and go red when the register rule's placeholder is renamed -->
 
 - **GIVEN** a subject placeholder that is not a property of `catalogContract`
 - **WHEN** `tests/Unit/Settings/ContractExpiryRuleTest.php` runs

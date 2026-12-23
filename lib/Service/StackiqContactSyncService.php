@@ -236,43 +236,20 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	 * which is created with the display name when the user has none, and
 	 * never into the user's own first writable address book.
 	 *
-	 * @param string $objectType The relationship type ('contactPerson'|'organization').
-	 * @param array<string, mixed> $record The relationship record.
-	 * @param string $addressBookUri The address book's URI, stable across languages.
-	 * @param string $displayName The display name for a new address book.
-	 * @param string|null $fixedUid The UID for a new contact, so the caller can find it again by UID; a random one when null.
-	 *                              With a fixed UID the record's e-mail address matches no existing contact: the
-	 *                              caller identifies the contact by that UID, and a shared e-mail address must not
-	 *                              merge two of them.
+	 * The request names the record, the address book (URI and display name)
+	 * and the optional fixed UID for a new contact, so the caller can find it
+	 * again by UID; a random one when null. With a fixed UID the record's
+	 * e-mail address matches no existing contact: the caller identifies the
+	 * contact by that UID, and a shared e-mail address must not merge two of them.
+	 *
+	 * @param NamedAddressBookSync $sync The record, the address book and the optional fixed UID.
 	 *
 	 * @return ?string The contacts UID, or null when it could not be resolved or created.
 	 *
 	 * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
 	 * @spec openspec/changes/archive/2026-10-30-cmdb-import-owner-identity/tasks.md#task-2
 	 */
-	public function syncToNamedAddressBook(
-		string $objectType,
-		array $record,
-		string $addressBookUri,
-		string $displayName,
-		?string $fixedUid = null,
-	): ?string {
-		$sync = new NamedAddressBookSync(objectType: $objectType, record: $record);
-		$sync->addressBookUri = $addressBookUri;
-		$sync->displayName    = $displayName;
-		$sync->fixedUid       = $fixedUid;
-		return $this->syncRecordToNamedAddressBook(sync: $sync);
-	}//end syncToNamedAddressBook()
-
-	/**
-	 * Resolve the contact of a record in a dedicated address book of the
-	 * signed-in user, as syncToNamedAddressBook() describes.
-	 *
-	 * @param NamedAddressBookSync $sync The record, the address book and the optional fixed UID.
-	 *
-	 * @return ?string The contacts UID, or null when it could not be resolved or created.
-	 */
-	private function syncRecordToNamedAddressBook(NamedAddressBookSync $sync): ?string {
+	public function syncToNamedAddressBook(NamedAddressBookSync $sync): ?string {
 		if ($this->isAvailable() === false) {
 			return null;
 		}
@@ -289,7 +266,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		}
 
 		return $this->createNamedAddressBookContact(sync: $sync, properties: $properties);
-	}//end syncRecordToNamedAddressBook()
+	}//end syncToNamedAddressBook()
 
 	/**
 	 * The contact the record already links, else the one its e-mail address

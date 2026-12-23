@@ -34,6 +34,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 require_once __DIR__ . '/../Support/CmdbTestSupport.php';
 require_once __DIR__ . '/../Support/FakeMigrationPackService.php';
 
+use OCA\Stackiq\Service\NamedAddressBookSync;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\Object\ObjectStateRequest;
@@ -998,7 +999,11 @@ class CmdbExportImportServiceTest extends TestCase {
 		);
 		$sync->method('syncToContacts')->willThrowException(new \LogicException('owners go into the named address book, not the first writable one'));
 		$sync->method('syncToNamedAddressBook')->willReturnCallback(
-			function (string $objectType, array $record, string $addressBookUri, string $displayName, ?string $fixedUid = null): ?string {
+			function (NamedAddressBookSync $sync): ?string {
+				$record         = $sync->record;
+				$addressBookUri = $sync->addressBookUri;
+				$displayName    = $sync->displayName;
+				$fixedUid       = $sync->fixedUid;
 				$this->ownerRecords[] = $record;
 				if ($this->ownerSyncAnswer === 'throw') {
 					throw new \RuntimeException('address book unavailable');

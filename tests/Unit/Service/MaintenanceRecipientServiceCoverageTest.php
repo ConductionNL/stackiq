@@ -25,6 +25,7 @@ use RuntimeException;
  *
  * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
  * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
+ * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 

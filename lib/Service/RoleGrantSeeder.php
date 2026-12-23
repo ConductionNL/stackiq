@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -272,15 +273,9 @@ class RoleGrantSeeder {
 	 * @return array{register: int, schema: int, objectService: ObjectServiceInterface}
 	 *
 	 * @throws RuntimeException When any of them is not configured.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function contactPersonTarget(): array {
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('contactPerson');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('contactPerson');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The contact person register or schema is not configured.');
-		}
-
-		return ['register' => $registerId, 'schema' => $schemaId, 'objectService' => $objectService];
+		return ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 	}//end contactPersonTarget()
 }//end class
