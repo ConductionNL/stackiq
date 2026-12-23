@@ -28,7 +28,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\OrganisationService;
-use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
@@ -74,6 +73,8 @@ use Psr\Log\LoggerInterface;
 class ContactpersonenController extends Controller implements ContactpersonenControllerInterface {
 	use ConvertsContactToUser;
 
+
+	use SwitchesContactUser;
 
 	/**
 	 * Settings service for configuration access.
@@ -1291,56 +1292,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */
 	public function disableUser(string $contactPersonId): JSONResponse {
-		$refusal = $this->validateConvertToUserPermission();
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		try {
-			// Delegate to service.
-			$this->contactSvc->disableUserForContactpersoon($contactPersonId);
-
-			$this->logger->info(
-				'User account disabled',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'disabled_by' => $this->userSession->getUser()->getUID(),
-				]
-			);
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'User account disabled successfully',
-				]
-			);
-		} catch (DoesNotExistException $e) {
-			// An unknown id is the caller's mistake, not a server failure.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Contactpersoon not found',
-				],
-				Http::STATUS_NOT_FOUND
-			);
-		} catch (ContactPersonWithoutAccountException $e) {
-			// The contact exists but has no user account: nothing to disable.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'This contact person has no user account',
-				],
-				Http::STATUS_CONFLICT
-			);
-		} catch (\Exception $e) {
-			$this->logger->error('Failed to disable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to disable user account: ' . $e->getMessage(),
-				],
-				500
-			);
-		}//end try
+		return $this->switchUser(contactPersonId: $contactPersonId, enabled: false);
 	}//end disableUser()
 
 	/**
@@ -1358,56 +1310,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */
 	public function enableUser(string $contactPersonId): JSONResponse {
-		$refusal = $this->validateConvertToUserPermission();
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		try {
-			// Delegate to service.
-			$this->contactSvc->enableUserForContactpersoon($contactPersonId);
-
-			$this->logger->info(
-				'User account enabled',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'enabled_by' => $this->userSession->getUser()->getUID(),
-				]
-			);
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'User account enabled successfully',
-				]
-			);
-		} catch (DoesNotExistException $e) {
-			// An unknown id is the caller's mistake, not a server failure.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Contactpersoon not found',
-				],
-				Http::STATUS_NOT_FOUND
-			);
-		} catch (ContactPersonWithoutAccountException $e) {
-			// The contact exists but has no user account: nothing to enable.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'This contact person has no user account',
-				],
-				Http::STATUS_CONFLICT
-			);
-		} catch (\Exception $e) {
-			$this->logger->error('Failed to enable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to enable user account: ' . $e->getMessage(),
-				],
-				500
-			);
-		}//end try
+		return $this->switchUser(contactPersonId: $contactPersonId, enabled: true);
 	}//end enableUser()
 
 	/**
