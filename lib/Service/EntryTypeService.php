@@ -317,16 +317,7 @@ class EntryTypeService {
 		$registerId = $this->catalogue->getRegisterIdForObjectType(objectType: 'module');
 		foreach (['module', 'catalogService'] as $objectType) {
 			$schemaId = $this->catalogue->getSchemaIdForObjectType(objectType: $objectType);
-			if ($registerId === null || $schemaId === null) {
-				continue;
-			}
-
-			try {
-				$entity = $objects->find(id: $uuid, options: new ObjectFindOptions(register: $registerId, schema: $schemaId), _rbac: true);
-			} catch (Throwable $e) {
-				$entity = null;
-			}
-
+			$entity   = $this->findEntry(objects: $objects, uuid: $uuid, registerId: $registerId, schemaId: $schemaId);
 			if ($entity !== null) {
 				$type = $this->shape->typeOf(objectType: $objectType, data: (array)$entity->getObject());
 				return ['entity' => $entity, 'schemaId' => (int)$schemaId, 'type' => $type, 'registerId' => (int)$registerId];
@@ -336,6 +327,29 @@ class EntryTypeService {
 		throw new EntryTypeRefusal(message: 'Entry not found.', status: 404);
 
 	}//end locate()
+
+	/**
+	 * One read of an entry with the caller's own rights; null when it is not there.
+	 *
+	 * @param object          $objects    OpenRegister's ObjectService.
+	 * @param string          $uuid       The entry.
+	 * @param int|string|null $registerId The register, null when not configured.
+	 * @param int|string|null $schemaId   The schema, null when not configured.
+	 *
+	 * @return object|null The entity, or null.
+	 */
+	private function findEntry(object $objects, string $uuid, int|string|null $registerId, int|string|null $schemaId): ?object {
+		if ($registerId === null || $schemaId === null) {
+			return null;
+		}
+
+		try {
+			return $objects->find(id: $uuid, options: new ObjectFindOptions(register: $registerId, schema: $schemaId), _rbac: true);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+	}//end findEntry()
 
 	/**
 	 * The schema id of a type.
