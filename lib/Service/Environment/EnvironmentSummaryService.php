@@ -170,6 +170,28 @@ class EnvironmentSummaryService {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	private static function outages(array $environments, array $checks): array {
+		$failingIds = self::failingIds(checks: $checks);
+		$failing    = 0;
+		$paused     = 0;
+		foreach ($environments as $environment) {
+			if (self::isPaused(environment: $environment) === true) {
+				$paused++;
+			} elseif (self::isFailing(environment: $environment, failingIds: $failingIds) === true) {
+				$failing++;
+			}
+		}
+
+		return ['failing' => $failing, 'paused' => $paused];
+	}//end outages()
+
+	/**
+	 * The environments that have a failed check, keyed by environment id.
+	 *
+	 * @param list<array<string, mixed>> $checks Current checks.
+	 *
+	 * @return array<string, true> The ids.
+	 */
+	private static function failingIds(array $checks): array {
 		$failingIds = [];
 		foreach ($checks as $check) {
 			if (($check['state'] ?? '') === 'failed') {
@@ -177,24 +199,36 @@ class EnvironmentSummaryService {
 			}
 		}
 
-		$failing = 0;
-		$paused  = 0;
-		foreach ($environments as $environment) {
-			$probe = ($environment['probe'] ?? null);
-			if (is_array($probe) === true && ($probe['paused'] ?? false) === true) {
-				$paused++;
-				continue;
-			}
+		return $failingIds;
+	}//end failingIds()
 
-			$id   = (string) ($environment['id'] ?? '');
-			$uuid = (string) ($environment['uuid'] ?? $id);
-			if (isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true) {
-				$failing++;
-			}
-		}
+	/**
+	 * Whether an environment, by its id or uuid, has a failed check.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 * @param array<string, true>  $failingIds  The environments with a failed check.
+	 *
+	 * @return boolean
+	 */
+	private static function isFailing(array $environment, array $failingIds): bool {
+		$id   = (string) ($environment['id'] ?? '');
+		$uuid = (string) ($environment['uuid'] ?? $id);
 
-		return ['failing' => $failing, 'paused' => $paused];
-	}//end outages()
+		return isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true;
+	}//end isFailing()
+
+	/**
+	 * Whether the probe of an environment is paused.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 *
+	 * @return boolean
+	 */
+	private static function isPaused(array $environment): bool {
+		$probe = ($environment['probe'] ?? null);
+
+		return is_array($probe) === true && ($probe['paused'] ?? false) === true;
+	}//end isPaused()
 
 	/**
 	 * Whether an environment is active and hosted by Conduction (not self-hosted).
@@ -462,26 +496,52 @@ class EnvironmentSummaryService {
 			}
 
 			$ofEnv[(string) ($environment['id'] ?? '')] = $client;
-			$row = ($clients[$client] ?? [
-				'client'       => $client,
-				'clientName'   => null,
-				'environments' => [],
-				'apps'         => [],
-				'usersTotal'   => 0,
-				'nextWindow'   => null,
-			]);
+			$row              = ($clients[$client] ?? self::emptyClientRow(client: $client));
 			$clients[$client] = self::withEnvironment(row: $row, environment: $environment);
 		}
 
-		foreach (self::openWindows(windows: $windows, from: $now, until: null) as $window) {
+		$open = self::openWindows(windows: $windows, from: $now, until: null);
+
+		return self::clientRows(clients: self::withNextWindows(clients: $clients, ofEnv: $ofEnv, windows: $open));
+	}//end clients()
+
+	/**
+	 * A client row with nothing folded in yet.
+	 *
+	 * @param string $client The client uuid.
+	 *
+	 * @return array<string, mixed> The row.
+	 */
+	private static function emptyClientRow(string $client): array {
+		return [
+			'client'       => $client,
+			'clientName'   => null,
+			'environments' => [],
+			'apps'         => [],
+			'usersTotal'   => 0,
+			'nextWindow'   => null,
+		];
+	}//end emptyClientRow()
+
+	/**
+	 * The client rows with the earliest open window of one of their environments as nextWindow.
+	 *
+	 * @param array<string, array<string, mixed>> $clients The client rows.
+	 * @param array<string, string>               $ofEnv   The client of each environment id.
+	 * @param list<array<string, mixed>>          $windows The open windows, earliest first.
+	 *
+	 * @return array<string, array<string, mixed>> The client rows.
+	 */
+	private static function withNextWindows(array $clients, array $ofEnv, array $windows): array {
+		foreach ($windows as $window) {
 			$client = ($ofEnv[$window['environment']] ?? null);
 			if ($client !== null && $clients[$client]['nextWindow'] === null) {
 				$clients[$client]['nextWindow'] = self::windowRow(window: $window, environment: null);
 			}
 		}
 
-		return self::clientRows(clients: $clients);
-	}//end clients()
+		return $clients;
+	}//end withNextWindows()
 
 	/**
 	 * A client row with one more of its environments folded in: name, host, enabled apps and users.

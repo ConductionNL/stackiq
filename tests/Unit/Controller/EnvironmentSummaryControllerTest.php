@@ -227,6 +227,9 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['id' => 'env-down', 'status' => 'active', 'kind' => 'instance', 'probe' => ['url' => 'https://a.example/status.php']],
 			['id' => 'env-paused', 'status' => 'active', 'kind' => 'website', 'probe' => ['url' => 'https://b.example/', 'paused' => true]],
 			['id' => 'env-ok', 'status' => 'active', 'kind' => 'instance'],
+			['id' => 'env-ok-too', 'status' => 'active', 'kind' => 'instance', 'probe' => ['url' => 'https://c.example/', 'paused' => false]],
+			['id' => 'env-ok-three', 'status' => 'active', 'kind' => 'instance'],
+			['id' => 'env-by-uuid', 'uuid' => 'uuid-9', 'status' => 'active', 'kind' => 'instance'],
 			['id' => 'env-retired', 'status' => 'retired', 'kind' => 'instance'],
 		];
 		$checks       = [
@@ -234,12 +237,16 @@ class EnvironmentSummaryControllerTest extends TestCase {
 			['environment' => 'env-down', 'service' => 'mail', 'state' => 'failed'],
 			['environment' => 'env-paused', 'service' => 'workplace', 'state' => 'failed'],
 			['environment' => 'env-ok', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'env-ok-too', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'env-ok-three', 'service' => 'workplace', 'state' => 'ok'],
+			['environment' => 'uuid-9', 'service' => 'workplace', 'state' => 'failed'],
 			['environment' => 'env-retired', 'service' => 'workplace', 'state' => 'failed'],
 		];
 
 		$summary = EnvironmentSummaryService::withOutages(summary: EnvironmentSummaryService::compose(environments: $environments, days: [], windows: [], events: [], now: new DateTimeImmutable('2026-12-18T12:00:00+01:00')), environments: $environments, checks: $checks);
 
-		$this->assertSame(['failing' => 1, 'paused' => 1], $summary['outages']);
+		// A check may name the environment by its uuid instead of its id.
+		$this->assertSame(['failing' => 2, 'paused' => 1], $summary['outages']);
 		$this->assertSame(['failing' => 0, 'paused' => 0], EnvironmentSummaryService::withOutages(summary: [], environments: [], checks: [])['outages']);
 	}//end testTheSummaryCountsOutagesAndNeverAPausedProbe()
 }//end class
