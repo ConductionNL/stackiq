@@ -308,6 +308,20 @@ class OrganisationProfileReader {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function profileTarget(): ?array {
+		$ids = $this->profileIds();
+		if ($ids === null || $ids['register'] === 0 || $ids['schema'] === 0) {
+			return null;
+		}
+
+		return $ids;
+	}//end profileTarget()
+
+	/**
+	 * The register and profile schema ids, or null while organisations are local or the lookup fails.
+	 *
+	 * @return array{register: int, schema: int}|null
+	 */
+	private function profileIds(): ?array {
 		try {
 			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
 			$shared       = (int) $schemaMapper->find(self::SHARED_SCHEMA)->getId();
@@ -322,12 +336,12 @@ class OrganisationProfileReader {
 			return null;
 		}
 
-		if ($register === null || $register === 0 || $profile === 0) {
+		if ($register === null) {
 			return null;
 		}
 
 		return ['register' => $register, 'schema' => $profile];
-	}//end profileTarget()
+	}//end profileIds()
 
 	/**
 	 * The profiles referencing the organisations, as arrays.
