@@ -789,30 +789,7 @@ class SettingsController extends Controller {
 		try {
 			$this->logger->debug('SettingsController: Getting configuration status');
 
-			$status = $this->settingsService->getConfigurationStatus();
-			$isFullyConfigured = $this->settingsService->isFullyConfigured();
-			$versionInfo = $this->settingsService->getVersionInfo();
-
-			$responseData = [
-				'status' => $status,
-				'fullyConfigured' => $isFullyConfigured,
-				'versionInfo' => $versionInfo,
-				'timestamp' => time(),
-				'autoConfigCompleted' => $this->config->getValueString(
-					'stackiq',
-					'auto_config_completed',
-					'false'
-				) === 'true',
-			];
-
-			$this->logger->info(
-				'SettingsController: Configuration status compiled',
-				[
-					'fullyConfigured' => $isFullyConfigured,
-					'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
-					'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
-				]
-			);
+			$responseData = $this->configurationStatusPayload();
 
 			return new JSONResponse($responseData);
 		} catch (\Exception $e) {
@@ -832,6 +809,34 @@ class SettingsController extends Controller {
 			);
 		}//end try
 	}//end status()
+
+	/**
+	 * Compile the configuration status response body and log its headline flags.
+	 *
+	 * @return array<string, mixed> The status, version info, timestamp and auto-config flag.
+	 */
+	private function configurationStatusPayload(): array {
+		$status = $this->settingsService->getConfigurationStatus();
+		$isFullyConfigured = $this->settingsService->isFullyConfigured();
+		$versionInfo = $this->settingsService->getVersionInfo();
+
+		$this->logger->info(
+			'SettingsController: Configuration status compiled',
+			[
+				'fullyConfigured' => $isFullyConfigured,
+				'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
+				'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
+			]
+		);
+
+		return [
+			'status' => $status,
+			'fullyConfigured' => $isFullyConfigured,
+			'versionInfo' => $versionInfo,
+			'timestamp' => time(),
+			'autoConfigCompleted' => $this->config->getValueString('stackiq', 'auto_config_completed', 'false') === 'true',
+		];
+	}//end configurationStatusPayload()
 
 	/**
 	 * Auto-configure settings
