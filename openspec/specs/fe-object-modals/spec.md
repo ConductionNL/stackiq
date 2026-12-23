@@ -70,7 +70,6 @@ No literal English prose (headings, table headers, button labels, empty-state te
 
 #### Scenario: A Dutch-locale user opens ArchiMate import/export settings
 
-<!-- @e2e exclude covered by tests/vitest/dutchModalAndArchimateSettings.spec.js (vitest) — the locale is applied by Nextcloud from the catalogue, so the test reads every string the ArchiMate import/export section wraps and asserts it has an English entry and a Dutch entry that differs from the English key, naming the few words that are the same in Dutch -->
 - GIVEN a Nextcloud admin with language set to Dutch (`nl`)
 - WHEN they open the ArchiMate import/export admin settings section
 - THEN every label, button, and status message MUST render in Dutch
