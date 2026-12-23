@@ -221,15 +221,29 @@ class RoleGroupMap {
 				continue;
 			}
 
-			foreach ($groups as $group) {
-				if (is_string($group) === true && trim($group) !== '' && in_array(trim($group), $mapping[$canonical], true) === false) {
-					$mapping[$canonical][] = trim($group);
-				}
-			}
+			$mapping[$canonical] = $this->withGroups(known: $mapping[$canonical], groups: $groups);
 		}
 
 		return $mapping;
 	}//end sourceGroups()
+
+	/**
+	 * Append the non-empty, not yet known group names, trimmed.
+	 *
+	 * @param array $known  The group names already mapped to the role
+	 * @param array $groups The stored group entries
+	 *
+	 * @return array The known names plus the new ones, in stored order
+	 */
+	private function withGroups(array $known, array $groups): array {
+		foreach ($groups as $group) {
+			if (is_string($group) === true && trim($group) !== '' && in_array(trim($group), $known, true) === false) {
+				$known[] = trim($group);
+			}
+		}
+
+		return $known;
+	}//end withGroups()
 
 	/**
 	 * The default role of each organisation type; null when the type grants none.

@@ -183,4 +183,20 @@ class EnvironmentWriteJobsTest extends TestCase {
 		$this->runJob($job, ['environment' => 'env-1', 'closed' => [], 'attempt' => 2]);
 		$this->runJob($job, ['environment' => 'env-1', 'closed' => [], 'attempt' => 7]);
 	}//end testDayJobRetriesThenGivesUp()
+
+	/**
+	 * The attempt that equals the maximum is the last one: it is logged as critical and not queued again.
+	 *
+	 * @return void
+	 */
+	public function testDayJobGivesUpAtExactlyTheMaximumAttempt(): void {
+		$writer = $this->createMock(AvailabilityDayWriter::class);
+		$writer->method('write')->willThrowException(new \RuntimeException('down'));
+		$this->jobList->expects($this->never())->method('scheduleAfter');
+		$this->logger->expects($this->once())->method('critical');
+		$this->logger->expects($this->never())->method('error');
+		$job = new AvailabilityDayJob(time: $this->time, writer: $writer, jobList: $this->jobList, logger: $this->logger);
+
+		$this->runJob($job, ['environment' => 'env-1', 'closed' => [], 'attempt' => AvailabilityDayJob::MAX_ATTEMPTS]);
+	}//end testDayJobGivesUpAtExactlyTheMaximumAttempt()
 }//end class

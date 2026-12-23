@@ -194,10 +194,7 @@ class MigrateRegisterSlug implements IRepairStep {
 	 */
 	private function warnRefused(array $refused): void {
 		foreach ($refused as $old => $why) {
-			$this->logger->warning(
-				'MigrateRegisterSlug: ' . $why . '; renaming neither.',
-				['old' => $old]
-			);
+			$this->logger->warning('MigrateRegisterSlug: ' . $why . '; renaming neither.', ['old' => $old]);
 		}
 	}//end warnRefused()
 
@@ -313,10 +310,7 @@ class MigrateRegisterSlug implements IRepairStep {
 		try {
 			$rows = $this->registerSlugRows();
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateRegisterSlug: could not read register slugs; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('MigrateRegisterSlug: could not read register slugs; skipping.', ['exception' => $e->getMessage()]);
 			return [];
 		}
 
@@ -354,10 +348,7 @@ class MigrateRegisterSlug implements IRepairStep {
 	 */
 	private function renameSlug(string $old, string $new): bool {
 		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_registers` SET slug = ? WHERE slug = ?',
-				[$new, $old]
-			);
+			$this->db->executeStatement('UPDATE `*PREFIX*openregister_registers` SET slug = ? WHERE slug = ?', [$new, $old]);
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: register slug rename failed.',

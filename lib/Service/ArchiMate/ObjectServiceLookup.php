@@ -61,12 +61,7 @@ final class ObjectServiceLookup {
 		try {
 			return $this->container->get(ObjectService::class);
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'Failed to get ObjectService',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('Failed to get ObjectService', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end find()

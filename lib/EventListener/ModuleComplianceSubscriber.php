@@ -73,13 +73,7 @@ class ModuleComplianceSubscriber implements IEventListener {
 	#[Override]
 	public function handle(Event $event): void {
 		$logger = $this->container->get(LoggerInterface::class);
-		$logger->info(
-			'ModuleComplianceSubscriber: SUBSCRIBER CALLED',
-			[
-				'eventType' => get_class($event),
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
-		);
+		$logger->info('ModuleComplianceSubscriber: SUBSCRIBER CALLED', ['eventType' => get_class($event), 'timestamp' => date('Y-m-d H:i:s')]);
 
 		$object = $this->extractObjectFromEvent(event: $event);
 		if ($object === null) {
@@ -145,10 +139,8 @@ class ModuleComplianceSubscriber implements IEventListener {
 			$logger->error(
 				'ModuleComplianceSubscriber: Failed to process module compliance update',
 				[
-					'objectId' => $object->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
+					'objectId' => $object->getId(), 'exception' => $e->getMessage(),
+					'file' => $e->getFile(), 'line' => $e->getLine(),
 					'trace' => $e->getTraceAsString(),
 				]
 			);
@@ -171,10 +163,8 @@ class ModuleComplianceSubscriber implements IEventListener {
 			$logger->error(
 				'ModuleComplianceSubscriber: Failed to ensure default module version',
 				[
-					'objectId' => $object->getId(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
+					'objectId' => $object->getId(), 'exception' => $e->getMessage(),
+					'file' => $e->getFile(), 'line' => $e->getLine(),
 				]
 			);
 		}

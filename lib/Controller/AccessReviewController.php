@@ -465,10 +465,7 @@ class AccessReviewController extends Controller {
 	 * @return array<string, mixed> The row.
 	 */
 	private function row(IUser $reviewer, ReviewedContactPerson $subject, IUser $account, string $organisationType): array {
-		$withType = array_merge(
-			$subject->data,
-			['organisation' => ['id' => $subject->organisationUuid, 'type' => $organisationType]]
-		);
+		$withType = array_merge($subject->data, ['organisation' => ['id' => $subject->organisationUuid, 'type' => $organisationType]]);
 
 		$roles = [];
 		foreach ($this->roleGrantSync->roleSourcesFor(user: $account, contactPerson: $withType) as $role => $sources) {

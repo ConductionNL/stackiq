@@ -68,14 +68,8 @@ final class ServiceRegistrar {
 			ObjectServiceInterface::class,
 			'OCA\OpenRegister\Service\ObjectService'
 		);
-		$context->registerServiceAlias(
-			ObjectTypeLocatorInterface::class,
-			CatalogueLocator::class
-		);
-		$context->registerServiceAlias(
-			RegisterConfigReaderInterface::class,
-			SettingsService::class
-		);
+		$context->registerServiceAlias(ObjectTypeLocatorInterface::class, CatalogueLocator::class);
+		$context->registerServiceAlias(RegisterConfigReaderInterface::class, SettingsService::class);
 
 		(new ContractBindings())->register(context: $context);
 		(new ServiceFactories())->registerHandlerServices(context: $context);

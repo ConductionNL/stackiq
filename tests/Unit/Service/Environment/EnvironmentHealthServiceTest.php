@@ -38,6 +38,12 @@ class EnvironmentHealthServiceTest extends TestCase {
 		$this->assertSame('ok', $read['state'], 'exactly twice the interval is not yet stale');
 	}//end testACheckWithinTwiceItsIntervalKeepsItsState()
 
+	public function testACheckWithoutAPositiveIntervalNeverGoesStale(): void {
+		$check = ['expectedIntervalMinutes' => 0] + $this->workplace(checkedAt: '2026-12-13T09:12:00+01:00');
+		$read  = EnvironmentHealthService::readCheck(check: $check, now: new DateTimeImmutable('2026-12-13T12:00:00+01:00'));
+		$this->assertSame('ok', $read['state'], 'a zero interval says nothing about freshness');
+	}//end testACheckWithoutAPositiveIntervalNeverGoesStale()
+
 	public function testACheckWithoutATimeIsUnknown(): void {
 		$this->assertSame('unknown', EnvironmentHealthService::readCheck(check: ['state' => 'ok'], now: new DateTimeImmutable())['state']);
 	}//end testACheckWithoutATimeIsUnknown()

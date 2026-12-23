@@ -22,13 +22,12 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\BackgroundJob\AvailabilityDayJob;
 use OCA\Stackiq\Service\Environment\AvailabilityRollup;
+use OCA\Stackiq\Service\Environment\SchemaSlugCache;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Keeps the day counters on a workplace check and, when the first result of a
@@ -44,9 +43,9 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	/**
 	 * Schema slugs by schema id, read once per request.
 	 *
-	 * @var array<string, string|null>
+	 * @var SchemaSlugCache|null
 	 */
-	private array $slugs = [];
+	private ?SchemaSlugCache $slugs = null;
 
 	/**
 	 * Constructor.
@@ -139,24 +138,7 @@ class EnvironmentAvailabilityListener implements IEventListener {
 	 * @return string|null
 	 */
 	private function slugOf(mixed $schemaId): ?string {
-		if ($schemaId === null || $schemaId === '') {
-			return null;
-		}
-
-		$key = (string) $schemaId;
-		if (array_key_exists($key, $this->slugs) === false) {
-			$this->slugs[$key] = null;
-			try {
-				$mapper            = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-				$this->slugs[$key] = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
-			} catch (Throwable $exception) {
-				$this->container->get(LoggerInterface::class)->debug(
-					'EnvironmentAvailabilityListener: schema not readable',
-					['schema' => $key, 'exception' => $exception->getMessage()]
-				);
-			}
-		}
-
-		return $this->slugs[$key];
+		$this->slugs ??= new SchemaSlugCache(container: $this->container);
+		return $this->slugs->slugOf(schemaId: $schemaId, owner: 'EnvironmentAvailabilityListener');
 	}//end slugOf()
 }//end class

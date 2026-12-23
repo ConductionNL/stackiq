@@ -184,10 +184,6 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	#[Override]
 	public function status(): array {
 		$config = $this->config();
-		$desks  = [];
-		foreach (self::DESKS as $key => $desk) {
-			$desks[] = ['id' => $key, 'label' => $desk['label']];
-		}
 
 		return [
 			'available'    => $this->gateway->available(),
@@ -196,11 +192,25 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 			'organisation' => ($config['organisation'] ?? null),
 			'flows'        => ($config['flows'] ?? []),
 			'setUpAt'      => ($config['setUpAt'] ?? null),
-			'desks'        => $desks,
+			'desks'        => $this->deskList(),
 			'sendFrom'     => (new ItsmSendFrom(appConfig: $this->appConfig))->current(),
 			'lifecycleStates' => ItsmSendFrom::STATES,
 		];
 	}//end status()
+
+	/**
+	 * The desks a lifecycle can be sent to, as id and label.
+	 *
+	 * @return array<int, array{id: string, label: string}> The desks.
+	 */
+	private function deskList(): array {
+		$desks = [];
+		foreach (self::DESKS as $key => $desk) {
+			$desks[] = ['id' => $key, 'label' => $desk['label']];
+		}
+
+		return $desks;
+	}//end deskList()
 
 	/**
 	 * Fill every template for one desk and one organisation.

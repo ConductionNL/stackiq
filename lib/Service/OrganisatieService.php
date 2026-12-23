@@ -139,10 +139,8 @@ class OrganisatieService {
 			organisationService: $organisationService,
 			creation: new OrganisationCreation(mappedData: $mappedData, organizationUuid: $organizationUuid)
 		);
-		$this->logger->info(
-			'OrganisatieService: Successfully created organization entity',
-			['organizationUuid' => $organizationUuid, 'entityId' => $organisationEntity->getId()]
-		);
+		$context = ['organizationUuid' => $organizationUuid, 'entityId' => $organisationEntity->getId()];
+		$this->logger->info('OrganisatieService: Successfully created organization entity', $context);
 
 		return $organisationEntity;
 	}//end createMappedOrganisation()
@@ -400,10 +398,7 @@ class OrganisatieService {
 			return $organisationEntity;
 		}
 
-		return $this->linkParentOrganisation(
-			organisationEntity: $organisationEntity,
-			parentOrgUuid: $parentOrgUuid
-		);
+		return $this->linkParentOrganisation(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid);
 	}//end linkResolvedParent()
 
 	/**
@@ -516,12 +511,7 @@ class OrganisatieService {
 		try {
 			return $this->activeOrganisationUuidOf(organisationService: $organisationService);
 		} catch (\Exception $e) {
-			$this->logger->debug(
-				'OrganisatieService: Could not get active organisation',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->debug('OrganisatieService: Could not get active organisation', ['error' => $e->getMessage()]);
 		}
 
 		return null;
@@ -571,12 +561,7 @@ class OrganisatieService {
 		try {
 			return $this->adminUsernames();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'OrganisatieService: Failed to get admin users',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('OrganisatieService: Failed to get admin users', ['exception' => $e->getMessage()]);
 			return [];
 		}//end try
 	}//end getAdminGroupUsernames()

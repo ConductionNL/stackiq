@@ -61,6 +61,27 @@ class ViewImageServiceCoverageTest extends TestCase {
 	}//end testNodesWithoutIdAreSkippedAndACentredBendpointStartsAtTheCentre()
 
 	/**
+	 * A node without a size gets the default box, and a zero size is lifted to 1.
+	 *
+	 * @return void
+	 */
+	public function testNodeSizeDefaultsAndHasAMinimumOfOne(): void {
+		$svg = (new ViewImageService())->renderSvg(
+			[
+				'name' => 'v',
+				'nodes' => [
+					['viewNodeId' => 'a'],
+					['viewNodeId' => 'b', 'x' => 0, 'y' => 0, 'width' => 0, 'height' => 0],
+				],
+			],
+			new DateTimeImmutable('2026-12-10')
+		);
+
+		$this->assertStringContainsString('width="100" height="50"', $svg);
+		$this->assertStringContainsString('width="1" height="1"', $svg);
+	}//end testNodeSizeDefaultsAndHasAMinimumOfOne()
+
+	/**
 	 * Connections that are not a list draw no line at all.
 	 *
 	 * @return void

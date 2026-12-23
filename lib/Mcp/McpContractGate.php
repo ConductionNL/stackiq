@@ -79,10 +79,7 @@ class McpContractGate {
 			activeOrgUuid: (string)$this->config->getUserValue($user->getUID(), 'core', 'organisation')
 		);
 		if ($allowed !== true) {
-			return McpArgumentValidator::error(
-				code: 'forbidden',
-				message: 'You do not have permission to submit this contract for approval.'
-			);
+			return McpArgumentValidator::error(code: 'forbidden', message: 'You do not have permission to submit this contract for approval.');
 		}
 
 		return null;

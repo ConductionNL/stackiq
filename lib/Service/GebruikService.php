@@ -68,12 +68,7 @@ class GebruikService implements GebruikServiceInterface {
 		try {
 			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
 
-			$this->logger->debug(
-				'Retrieved voorzieningen configuration',
-				[
-					'config' => $voorzieningenConfig,
-				]
-			);
+			$this->logger->debug('Retrieved voorzieningen configuration', ['config' => $voorzieningenConfig]);
 
 			$registerId = $voorzieningenConfig['register'] ?? null;
 			$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
@@ -88,12 +83,7 @@ class GebruikService implements GebruikServiceInterface {
 				];
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to get voorzieningen configuration from SettingsService',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('Failed to get voorzieningen configuration from SettingsService', ['error' => $e->getMessage()]);
 		}//end try
 
 		// No hardcoded fallback - configuration must be properly set.

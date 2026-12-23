@@ -259,10 +259,7 @@ class RenameDutchCatalogValues implements IRepairStep {
 		try {
 			$rows = $this->listShardTables();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchCatalogValues: could not list tables; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchCatalogValues: could not list tables; skipping.', ['exception' => $e->getMessage()]);
 			return [];
 		}
 
@@ -275,9 +272,7 @@ class RenameDutchCatalogValues implements IRepairStep {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function listShardTables(): array {
-		$stmt = $this->db->prepare(
-			'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-		);
+		$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 		$stmt->bindValue('pattern', '%openregister\_table\_%');
 		$stmt->execute();
 		return $stmt->fetchAll();
@@ -312,9 +307,7 @@ class RenameDutchCatalogValues implements IRepairStep {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function listColumns(string $table): array {
-		$stmt = $this->db->prepare(
-			'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-		);
+		$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 		$stmt->bindValue('table', $table);
 		$stmt->execute();
 		return $stmt->fetchAll();
