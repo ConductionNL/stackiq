@@ -2408,39 +2408,10 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			try {
 				$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
 
-				// Try to find the organisation entity.
-				try {
-					$organisation = $organisationMapper->findByUuid($organizationUuid);
-
-					$this->_logger->info(
-						'ContactPersonHandler: Found existing organization entity',
-						[
-							'organizationUuid' => $organizationUuid,
-							'organizationName' => $organisation->getName(),
-						]
-					);
-				} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-					// Organization entity doesn't exist, create it from the object data.
-					$this->_logger->info(
-						'ContactPersonHandler: Organization entity not found, creating it',
-						[
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-
-					$organisation = $this->ensureOrganizationEntity(organizationUuid: $organizationUuid);
-
-					// The reason there is none is logged by ensureOrganizationEntity().
-					if ($organisation === null) {
-						$this->_logger->info(
-							'ContactPersonHandler: No organization entity, user not added',
-							[
-								'organizationUuid' => $organizationUuid,
-							]
-						);
-						return;
-					}
-				}//end try
+				$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $organisationMapper, organizationUuid: $organizationUuid);
+				if ($organisation === null) {
+					return;
+				}
 
 				// Add user to the organisation entity.
 				$currentUsers = $organisation->getUsers() ?? [];
@@ -2492,6 +2463,49 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end addUserToOrganizationEntity()
+
+	/**
+	 * Find the organisation entity by UUID, creating it from the object data when it does not exist.
+	 *
+	 * @param object $organisationMapper The OpenRegister organisation mapper.
+	 * @param string $organizationUuid   The organisation UUID.
+	 *
+	 * @return object|null The entity, or null when there is none and none could be made.
+	 */
+	private function findOrCreateOrganisationEntity(object $organisationMapper, string $organizationUuid): ?object
+	{
+		try {
+			$organisation = $organisationMapper->findByUuid($organizationUuid);
+
+			$this->_logger->info(
+				'ContactPersonHandler: Found existing organization entity',
+				[
+					'organizationUuid' => $organizationUuid,
+					'organizationName' => $organisation->getName(),
+				]
+			);
+
+			return $organisation;
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			// Organization entity doesn't exist, create it from the object data.
+			$this->_logger->info(
+				'ContactPersonHandler: Organization entity not found, creating it',
+				['organizationUuid' => $organizationUuid]
+			);
+
+			$organisation = $this->ensureOrganizationEntity(organizationUuid: $organizationUuid);
+
+			// The reason there is none is logged by ensureOrganizationEntity().
+			if ($organisation === null) {
+				$this->_logger->info(
+					'ContactPersonHandler: No organization entity, user not added',
+					['organizationUuid' => $organizationUuid]
+				);
+			}
+
+			return $organisation;
+		}//end try
+	}//end findOrCreateOrganisationEntity()
 
 	/**
 	 * Ensures an organization entity exists in OpenRegister
