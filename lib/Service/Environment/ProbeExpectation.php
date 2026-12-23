@@ -91,16 +91,9 @@ class ProbeExpectation {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	public function judge(array $expect, ?int $status, string $body, ?string $error = null): array {
-		if ($status === null) {
-			return ['state' => 'failed', 'text' => ($error ?? 'no answer')];
-		}
-
-		if ($status !== $expect['status']) {
-			return ['state' => 'failed', 'text' => 'HTTP ' . $status];
-		}
-
-		if ($expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false) {
-			return ['state' => 'failed', 'text' => "keyword '" . $expect['keyword'] . "' missing"];
+		$refusal = $this->refusal(expect: $expect, status: $status, body: $body, error: $error);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$verdict = ['state' => 'ok', 'text' => ''];
@@ -116,6 +109,32 @@ class ProbeExpectation {
 
 		return $verdict;
 	}//end judge()
+
+	/**
+	 * The failed verdict when there is no answer, the status is wrong or the keyword is missing.
+	 *
+	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
+	 * @param int|null             $status The HTTP status, null when no answer came.
+	 * @param string               $body   The response body.
+	 * @param string|null          $error  Why no answer came, if so.
+	 *
+	 * @return array{state: string, text: string}|null The failure, or null when the answer passes these checks.
+	 */
+	private function refusal(array $expect, ?int $status, string $body, ?string $error): ?array {
+		if ($status === null) {
+			return ['state' => 'failed', 'text' => ($error ?? 'no answer')];
+		}
+
+		if ($status !== $expect['status']) {
+			return ['state' => 'failed', 'text' => 'HTTP ' . $status];
+		}
+
+		if ($expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false) {
+			return ['state' => 'failed', 'text' => "keyword '" . $expect['keyword'] . "' missing"];
+		}
+
+		return null;
+	}//end refusal()
 
 	/**
 	 * Judge a Nextcloud status.php answer.
