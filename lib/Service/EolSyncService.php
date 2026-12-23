@@ -156,11 +156,6 @@ class EolSyncService implements EolSyncServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.NPathComplexity) NPath 896 (threshold 200) — the combinatorial
 	 * product of those independent graceful-degradation guards, not nested logic.
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) 100 lines, exactly at the threshold. The
-	 * resolve-config → resolve-register/schema → match → stamp → record-status sequence is one
-	 * transaction whose steps all feed the single status array returned at the end; extracting
-	 * the middle steps would mean threading that accumulator through helpers for no real gain.
 	 */
 	#[Override]
 	public function run(): array {
@@ -209,40 +204,26 @@ class EolSyncService implements EolSyncServiceInterface {
 		$totalSkipped = 0;
 
 		foreach ($mappedModules as $module) {
-			$slug = trim((string)($module['eolProductSlug'] ?? ''));
+			$slug       = trim((string)($module['eolProductSlug'] ?? ''));
 			$moduleUuid = (string)($module['id'] ?? '');
 			if ($slug === '' || $moduleUuid === '') {
 				continue;
 			}
 
-			$cycles = $this->fetchCycles(parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]);
-
-			$moduleVersions = $this->fetchModuleVersions(parts: [
-				'objectService'    => $objectService,
-				'moduleRegisterId' => $moduleRegisterId,
-				'versionSchemaId'  => $versionSchemaId,
-				'moduleUuid'       => $moduleUuid,
-			]);
-
-			$result = $this->matcher->matchModuleVersions(
-				moduleVersions: $moduleVersions,
-				cycles: $cycles,
-				source: self::SOURCE,
-				fetchedAt: $fetchedAt
+			$counts        = $this->stampModule(
+				scope: [
+					'objectService'    => $objectService,
+					'config'           => $config,
+					'moduleRegisterId' => $moduleRegisterId,
+					'versionSchemaId'  => $versionSchemaId,
+					'fetchedAt'        => $fetchedAt,
+				],
+				productSlug: $slug,
+				moduleUuid: $moduleUuid
 			);
-
-			foreach ($result['stamped'] as $stampedVersion) {
-				$this->saveStampedVersion(
-					objectService: $objectService,
-					moduleRegisterId: $moduleRegisterId,
-					versionSchemaId: $versionSchemaId,
-					stampedVersion: $stampedVersion
-				);
-				$totalStamped++;
-			}
-
-			$totalSkipped += count($result['skipped']);
-		}//end foreach
+			$totalStamped += $counts['stamped'];
+			$totalSkipped += $counts['skipped'];
+		}
 
 		$status = [
 			'available' => true,
@@ -255,6 +236,49 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		return $status;
 	}//end run()
+
+	/**
+	 * Stamp the versions of one mapped module with their end-of-life dates.
+	 *
+	 * @param array<string,mixed> $scope       The object service, config, register and schema ids, and the fetch time.
+	 * @param string              $productSlug The module's endoflife.date product.
+	 * @param string              $moduleUuid  The module's uuid.
+	 *
+	 * @return array{stamped: int, skipped: int} How many versions were stamped and how many skipped.
+	 */
+	private function stampModule(array $scope, string $productSlug, string $moduleUuid): array {
+		$objectService = $scope['objectService'];
+
+		$cycles = $this->fetchCycles(
+			parts: ['objectService' => $objectService, 'config' => $scope['config'], 'productSlug' => $productSlug]
+		);
+
+		$moduleVersions = $this->fetchModuleVersions(parts: [
+			'objectService'    => $objectService,
+			'moduleRegisterId' => $scope['moduleRegisterId'],
+			'versionSchemaId'  => $scope['versionSchemaId'],
+			'moduleUuid'       => $moduleUuid,
+		]);
+
+		$result = $this->matcher->matchModuleVersions(
+			moduleVersions: $moduleVersions,
+			cycles: $cycles,
+			source: self::SOURCE,
+			fetchedAt: $scope['fetchedAt']
+		);
+
+		foreach ($result['stamped'] as $stampedVersion) {
+			$this->saveStampedVersion(
+				objectService: $objectService,
+				moduleRegisterId: $scope['moduleRegisterId'],
+				versionSchemaId: $scope['versionSchemaId'],
+				stampedVersion: $stampedVersion
+			);
+		}
+
+		return ['stamped' => count($result['stamped']), 'skipped' => count($result['skipped'])];
+
+	}//end stampModule()
 
 	/**
 	 * Resolve the configured EOL register + `eol_product`/`eol_cycle` schemas
