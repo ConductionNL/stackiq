@@ -2574,18 +2574,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$objectData = $organizationObject->getObject();
 			$organizationUuid = $organizationObject->getUuid();
 
-			$this->logger->info(
-				'🏢 ORGANIZATION PROCESSING STARTED',
-				[
-					'app' => 'stackiq',
-					'trigger' => 'ObjectCreatedEvent',
-					'organizationId' => $organizationUuid,
-					'organizationName' => ($objectData['name'] ?? 'Unknown'),
-					'organizationStatus' => ($objectData['status'] ?? 'Unknown'),
-					'timestamp' => date('Y-m-d H:i:s'),
-					'microtime' => microtime(true),
-				]
-			);
+			$this->logOrganizationStarted(organizationObject: $organizationObject);
 
 			// Process organization entity.
 			$this->logger->info(
@@ -2599,87 +2588,154 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$organisationEntity = $this->ensureOrganisationEntity(organisationObject: $organizationObject, run: ['stats' => &$stats, 'sendEmails' => true]);
 
 			if (empty($organisationEntity) === false) {
-				$stats['organizationsProcessed']++;
-
-				$this->logger->info(
-					'✅ ORGANISATION ENTITY CREATED/UPDATED',
-					[
-						'app' => 'stackiq',
-						'organizationUuid' => $organizationUuid,
-						'entityId' => $organisationEntity->getId(),
-						'entityActive' => $organisationEntity->getActive(),
-						'entitiesCreated' => $stats['entitiesCreated'],
-						'entitiesUpdated' => $stats['entitiesUpdated'],
-					]
+				$this->processEntityContacts(
+					parts: ['object' => $organizationObject, 'entity' => $organisationEntity],
+					stats: $stats
 				);
-
-				// Step 1.5: Process nested contact persons (from registration form data).
-				$this->logger->info(
-					'[FLOW] Step 1.5: Processing nested contactpersonen from organization data',
-					[
-						'organizationId' => $organizationUuid,
-						'action' => 'process_nested_contactpersonen',
-					]
-				);
-
-				$this->processNestedContactPersons(parts: ['object' => $organizationObject, 'entity' => $organisationEntity], stats: $stats);
-
-				// Step 2: Find and process related contactpersonen objects (separate objects, not nested).
-				$this->logger->info(
-					'[FLOW] Step 2: Finding related contactpersoon objects',
-					[
-						'organizationId' => $organizationUuid,
-						'action' => 'process_related_contactpersonen',
-					]
-				);
-
-				$this->processRelatedContactPersons(organizationUuid: $organizationUuid, stats: $stats);
 			}//end if
 
 			if (empty($organisationEntity) === true) {
 				$this->logger->error(
 					'❌ ORGANISATION ENTITY FAILED',
-					[
-						'app' => 'stackiq',
-						'organizationUuid' => $organizationUuid,
-						'error' => 'Failed to create/update organisation entity',
-					]
+					['app' => 'stackiq', 'organizationUuid' => $organizationUuid, 'error' => 'Failed to create/update organisation entity']
 				);
 				$stats['errors'][] = 'Failed to create/update organisation entity';
 			}
 
-			$stats['endTime'] = date('Y-m-d H:i:s');
-			$stats['duration'] = round((microtime(true) - $startTime), 3);
-
-			$this->logger->info(
-				'🏁 ORGANIZATION PROCESSING COMPLETED',
-				[
-					'app' => 'stackiq',
-					'organizationId' => $organizationUuid,
-					'stats' => $stats,
-					'processingTime' => (string) $stats['duration'] . 's',
-				]
-			);
+			$this->logOrganizationCompleted(organizationUuid: $organizationUuid, stats: $stats, startTime: $startTime);
 
 			return $stats;
 		} catch (\Exception $e) {
 			$stats['errors'][] = $e->getMessage();
-			$this->logger->error(
-				'💥 ORGANIZATION PROCESSING EXCEPTION',
-				[
-					'app' => 'stackiq',
-					'organizationId' => $organizationObject->getUuid(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logOrganizationException(organizationObject: $organizationObject, exception: $e);
 
 			return $stats;
 		}//end try
 
 	}//end processSpecificOrganization()
+
+	/**
+	 * Stamps the end time and duration on the stats and logs the completion.
+	 *
+	 * @param string $organizationUuid The organisation UUID.
+	 * @param array  $stats            The statistics array to finish.
+	 * @param float  $startTime        The microtime at which processing started.
+	 *
+	 * @return void
+	 */
+	private function logOrganizationCompleted(string $organizationUuid, array &$stats, float $startTime): void {
+		$stats['endTime'] = date('Y-m-d H:i:s');
+		$stats['duration'] = round((microtime(true) - $startTime), 3);
+
+		$this->logger->info(
+			'🏁 ORGANIZATION PROCESSING COMPLETED',
+			[
+				'app' => 'stackiq',
+				'organizationId' => $organizationUuid,
+				'stats' => $stats,
+				'processingTime' => (string) $stats['duration'] . 's',
+			]
+		);
+	}//end logOrganizationCompleted()
+
+	/**
+	 * Logs the start of processing one organisation.
+	 *
+	 * @param object $organizationObject The organisation object.
+	 *
+	 * @return void
+	 */
+	private function logOrganizationStarted(object $organizationObject): void {
+		$objectData       = $organizationObject->getObject();
+		$organizationUuid = $organizationObject->getUuid();
+
+		$this->logger->info(
+			'🏢 ORGANIZATION PROCESSING STARTED',
+			[
+				'app' => 'stackiq',
+				'trigger' => 'ObjectCreatedEvent',
+				'organizationId' => $organizationUuid,
+				'organizationName' => ($objectData['name'] ?? 'Unknown'),
+				'organizationStatus' => ($objectData['status'] ?? 'Unknown'),
+				'timestamp' => date('Y-m-d H:i:s'),
+				'microtime' => microtime(true),
+			]
+		);
+
+	}//end logOrganizationStarted()
+
+	/**
+	 * Logs an exception raised while processing one organisation.
+	 *
+	 * @param object     $organizationObject The organisation object.
+	 * @param \Exception $exception          The exception.
+	 *
+	 * @return void
+	 */
+	private function logOrganizationException(object $organizationObject, \Exception $exception): void {
+		$this->logger->error(
+			'💥 ORGANIZATION PROCESSING EXCEPTION',
+			[
+				'app' => 'stackiq',
+				'organizationId' => $organizationObject->getUuid(),
+				'exception' => $exception->getMessage(),
+				'file' => $exception->getFile(),
+				'line' => $exception->getLine(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+	}//end logOrganizationException()
+
+	/**
+	 * Processes the contact persons of an organisation whose entity was created or updated.
+	 *
+	 * @param array $parts Keyed by object, entity: The organisation object and its OpenRegister entity.
+	 * @param array $stats The statistics array to update.
+	 *
+	 * @return void
+	 */
+	private function processEntityContacts(array $parts, array &$stats): void {
+		$organizationObject = $parts['object'];
+		$organisationEntity = $parts['entity'];
+		$organizationUuid   = $organizationObject->getUuid();
+
+		$stats['organizationsProcessed']++;
+
+		$this->logger->info(
+			'✅ ORGANISATION ENTITY CREATED/UPDATED',
+			[
+				'app' => 'stackiq',
+				'organizationUuid' => $organizationUuid,
+				'entityId' => $organisationEntity->getId(),
+				'entityActive' => $organisationEntity->getActive(),
+				'entitiesCreated' => $stats['entitiesCreated'],
+				'entitiesUpdated' => $stats['entitiesUpdated'],
+			]
+		);
+
+		// Step 1.5: Process nested contact persons (from registration form data).
+		$this->logger->info(
+			'[FLOW] Step 1.5: Processing nested contactpersonen from organization data',
+			[
+				'organizationId' => $organizationUuid,
+				'action' => 'process_nested_contactpersonen',
+			]
+		);
+
+		$this->processNestedContactPersons(parts: $parts, stats: $stats);
+
+		// Step 2: Find and process related contactpersonen objects (separate objects, not nested).
+		$this->logger->info(
+			'[FLOW] Step 2: Finding related contactpersoon objects',
+			[
+				'organizationId' => $organizationUuid,
+				'action' => 'process_related_contactpersonen',
+			]
+		);
+
+		$this->processRelatedContactPersons(organizationUuid: $organizationUuid, stats: $stats);
+	}//end processEntityContacts()
 
 	/**
 	 * Process nested contact persons within an organization object
