@@ -279,4 +279,30 @@ final class OrganizationSyncFailureEdgesTest extends TestCase {
 		$this->assertGreaterThanOrEqual(2.0, $stats['duration']);
 		$this->assertSame(['🏁 ORGANIZATION PROCESSING COMPLETED'], $this->infos);
 	}//end testCompletionStampsTheEndTimeAndDuration()
+
+	/**
+	 * A contact person run reports its whole-second duration and logs completion.
+	 *
+	 * @return void
+	 */
+	public function testAContactRunReportsItsDuration(): void {
+		$contact = new class {
+			/**
+			 * The uuid.
+			 *
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'contact-3';
+			}
+		};
+		$stats = ['startTime' => date('Y-m-d H:i:s', (time() - 5))];
+
+		$this->call($this->service(), 'logContactCompleted', ['contactObject' => $contact, 'stats' => &$stats]);
+
+		$this->assertGreaterThanOrEqual(5, $stats['duration']);
+		$this->assertLessThan(8, $stats['duration']);
+		$this->assertArrayHasKey('endTime', $stats);
+		$this->assertSame(['[EVENT] OrganizationSyncService: Specific contact person processing completed'], $this->infos);
+	}//end testAContactRunReportsItsDuration()
 }//end class
