@@ -275,19 +275,28 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			throw new \InvalidArgumentException('Unknown round-trip mode: ' . $mode);
 		}
 
+		return $check->checkAgainstImported(filePath: $filePath, storedObjects: $this->storedObjects());
+	}//end checkRoundTrip()
+
+	/**
+	 * The ArchiMate objects now in the register, as the exporter reads them.
+	 *
+	 * @return array The stored objects.
+	 *
+	 * @throws \RuntimeException When ObjectService is not available.
+	 */
+	private function storedObjects(): array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			throw new \RuntimeException('ObjectService not available');
 		}
 
-		$stored = $this->exportService->getObjectsFromDatabase(
+		return $this->exportService->getObjectsFromDatabase(
 			objectService: $objectService,
 			registerId: $this->requireAmefRegisterId(),
 			schemaIdMap: $this->createSchemaIdMap()
 		);
-
-		return $check->checkAgainstImported(filePath: $filePath, storedObjects: $stored);
-	}//end checkRoundTrip()
+	}//end storedObjects()
 
 	/**
 	 * Export organization-specific ArchiMate data to XML
