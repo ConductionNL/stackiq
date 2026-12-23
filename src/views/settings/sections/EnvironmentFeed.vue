@@ -140,6 +140,12 @@ export default defineComponent({
 		 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 		 */
 		kindHelp() {
+			if (this.kind && this.kind.id === 'platform') {
+				return t(
+					'stackiq',
+					'Reads every environment on the platform, with its version and apps, from the platform portal every hour.',
+				)
+			}
 			if (this.kind && this.kind.id === 'self-hosted') {
 				return t(
 					'stackiq',
@@ -183,9 +189,11 @@ export default defineComponent({
 		 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
 		 */
 		kindLabel(kind) {
-			return kind === 'self-hosted'
-				? t('stackiq', 'Self-hosted by the client')
-				: t('stackiq', 'Instance we run')
+			const labels = {
+				platform: t('stackiq', 'Platform we run'),
+				'self-hosted': t('stackiq', 'Self-hosted by the client'),
+			}
+			return labels[kind] || t('stackiq', 'Instance we run')
 		},
 
 		/**

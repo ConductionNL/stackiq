@@ -9,5 +9,5 @@
   - [ ] 3b. Read the signals: the integriq flow of task 2 calls `advance()` with the portal's pr-status and argo-status and the S3 probe result.
 - [ ] 4. Named administrator shown on the environment (REQ-EPR-004). Verify: live run in the PR; depends on openwoo-app-config `machine-api-and-deposit`.
 - [ ] 5. keepiq secret request and customer-service task (REQ-EPR-005). Verify: `ProvisioningHandoverTest`; depends on keepiq `client-admin-handover`.
-- [ ] 6. environment-status-feed S1 reads the portal inventory (design D5).
+- [x] 6. environment-status-feed S1 reads the portal inventory (design D5): `lib/Settings/flows/environment-platform-inventory.json`, kind `platform` in the feed set-up.
 - [ ] 7. Nextcloud-base proposal handed to Robert (design.md); not done by an agent.

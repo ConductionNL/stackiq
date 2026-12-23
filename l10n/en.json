@@ -3119,6 +3119,8 @@
         "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.": "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.",
         "Self-hosted by the client": "Self-hosted by the client",
         "Instance we run": "Instance we run",
+        "Platform we run": "Platform we run",
+        "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Reads every environment on the platform, with its version and apps, from the platform portal every hour.",
         "The feed for {host} is set up.": "The feed for {host} is set up."
 }
 }

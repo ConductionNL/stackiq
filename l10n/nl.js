@@ -3073,6 +3073,8 @@ OC.L10N.register(
         "Reads the version, apps and users every hour, and checks that the instance answers every 5 minutes.": "Leest elk uur de versie, apps en gebruikers, en controleert elke 5 minuten of de instantie antwoordt.",
         "Self-hosted by the client": "Door de klant zelf gehost",
         "Instance we run": "Instantie die wij beheren",
+        "Platform we run": "Platform dat wij beheren",
+        "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Leest elk uur alle omgevingen op het platform, met hun versie en apps, uit het platformportaal.",
         "The feed for {host} is set up.": "De feed voor {host} is ingesteld."
     },
     "nplurals=2; plural=(n != 1);"
