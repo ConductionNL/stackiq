@@ -237,13 +237,18 @@ class PortalContributionProvider {
 					'columns' => [
 						['field' => 'name', 'label' => 'App'],
 						['field' => 'installedVersion', 'label' => 'Versie'],
+						// The newest release and its state the portal adds from the
+						// app store (appStore above), and what the client does with
+						// the app (board conduction/PtEnvironment 'Apps').
+						['field' => 'availableVersion', 'label' => 'Beschikbaar'],
 						[
-							'field' => 'enabled',
+							'field' => 'availableVersionState',
 							'label' => 'Status',
 							'render' => 'chip',
-							'valueLabels' => ['true' => 'Actief', 'false' => 'Uit'],
-							'tones' => ['true' => 'success', 'false' => 'neutral'],
+							'valueLabels' => ['current' => 'Actueel', 'update' => 'Update klaar', 'unknown' => 'Onbekend', 'unreadable' => 'Niet bekend'],
+							'tones' => ['current' => 'success', 'update' => 'info', 'unknown' => 'neutral', 'unreadable' => 'neutral'],
 						],
+						['field' => 'usage', 'label' => 'Gebruik'],
 					],
 				],
 			],

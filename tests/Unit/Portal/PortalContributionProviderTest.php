@@ -399,6 +399,14 @@ class PortalContributionProviderTest extends TestCase {
 		}
 
 		$this->assertSame(expected: ['planned', 'trial'], actual: $line['state']['enum']);
+
+		// The apps table reads the store's newest version, its state and the use.
+		$columns = $environment['fieldConfigs']['apps']['columns'];
+		$this->assertSame(
+			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'usage'],
+			actual: array_column($columns, 'field')
+		);
+		$this->assertSame(expected: 'Update klaar', actual: $columns[3]['valueLabels']['update']);
 	}//end testClientEnvironmentMarksItsAppsAgainstTheAppStore()
 
 	/**
