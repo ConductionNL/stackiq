@@ -30,7 +30,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ObjectSaver;
-use OCA\Stackiq\Service\SaveChecks;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -47,10 +46,8 @@ use Psr\Log\AbstractLogger;
  * @spec openspec/specs/contract-decision-delegation/spec.md
  * @covers \OCA\Stackiq\Service\ContractRecordStore
  * @uses   \OCA\Stackiq\Service\ObjectSaver
- * @uses   \OCA\Stackiq\Service\SaveChecks
  */
 #[UsesClass(ObjectSaver::class)]
-#[UsesClass(SaveChecks::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

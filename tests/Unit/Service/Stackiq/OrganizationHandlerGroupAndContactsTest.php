@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\Stackiq\Service\ObjectSaver;
-use OCA\Stackiq\Service\SaveChecks;
 use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -48,7 +47,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @covers \OCA\Stackiq\Service\Stackiq\OrganizationHandler
  */
 #[UsesClass(ObjectSaver::class)]
-#[UsesClass(SaveChecks::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.

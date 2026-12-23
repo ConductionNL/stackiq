@@ -27,7 +27,6 @@ use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\EntryType\EntryTypeRefusal;
 use OCA\Stackiq\Service\EntryTypeService;
 use OCA\Stackiq\Service\ObjectSaver;
-use OCA\Stackiq\Service\SaveChecks;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\OpenRegisterEntityDouble;
 use OCP\App\IAppManager;
@@ -394,11 +393,9 @@ class EntryTypeFakeMove {
  * @covers \OCA\Stackiq\Service\EntryType\EntryShape
  * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
  * @uses   \OCA\Stackiq\Service\ObjectSaver
- * @uses   \OCA\Stackiq\Service\SaveChecks
  */
 #[UsesClass(EntryMove::class)]
 #[UsesClass(ObjectSaver::class)]
-#[UsesClass(SaveChecks::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';

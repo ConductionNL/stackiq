@@ -21,7 +21,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ObjectSaver;
-use OCA\Stackiq\Service\SaveChecks;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +28,6 @@ use PHPUnit\Framework\TestCase;
  * The saver hands the object and its target to the object service and returns what it returns.
  */
 #[CoversClass(ObjectSaver::class)]
-#[CoversClass(SaveChecks::class)]
 final class ObjectSaverTest extends TestCase {
 
 	/**
@@ -78,7 +76,7 @@ final class ObjectSaverTest extends TestCase {
 			register: 3,
 			schema: 4,
 			uuid: 'u-1',
-			checks: new SaveChecks(rbac: false, multitenancy: false)
+			checks: ['rbac' => false, 'multitenancy' => false]
 		);
 
 		$this->assertFalse($service->received['_rbac']);
@@ -108,7 +106,7 @@ final class ObjectSaverTest extends TestCase {
 			register: 3,
 			schema: 4,
 			uuid: 'u-1',
-			checks: new SaveChecks(validation: false)
+			checks: ['validation' => false]
 		);
 
 		$this->assertFalse($service->received['options']->policy->validation);
