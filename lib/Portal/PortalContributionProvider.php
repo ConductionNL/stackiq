@@ -430,6 +430,18 @@ class PortalContributionProvider {
 	];
 
 	/**
+	 * The cards under the facts of the environment page, each reading only the
+	 * rows of the open environment.
+	 *
+	 * @var list<array{collection: string, label: string, limit: int}>
+	 */
+	private const ENVIRONMENT_CARDS = [
+		['collection' => 'clientMaintenance', 'label' => 'Onderhoudsvenster', 'limit' => 1],
+		['collection' => 'clientEnvironmentBackups', 'label' => 'Back-ups', 'limit' => 3],
+		['collection' => 'clientEnvironmentEvents', 'label' => 'Laatste wijzigingen', 'limit' => 5],
+	];
+
+	/**
 	 * Read collections of the `vendor-org` audience; see vendorContribution().
 	 *
 	 * @var list<array<string, mixed>>
@@ -757,30 +769,32 @@ class PortalContributionProvider {
 			// Under the facts, the cards of board conduction/PtEnvironment that
 			// read rows of this environment only: the next maintenance, the
 			// latest back-ups and the latest changes.
-			'blocks' => [
-				['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS],
-				self::environmentCard(collection: 'clientMaintenance', label: 'Onderhoudsvenster', limit: 1),
-				self::environmentCard(collection: 'clientEnvironmentBackups', label: 'Back-ups', limit: 3),
-				self::environmentCard(collection: 'clientEnvironmentEvents', label: 'Laatste wijzigingen', limit: 5),
-			],
+			'blocks' => array_merge([['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]], self::environmentCards()),
 		];
 	}//end environmentPage()
 
 	/**
-	 * A list block on the environment page that reads only the rows of the
-	 * open environment.
+	 * The list blocks under the facts of the environment page, each reading
+	 * only the rows of the open environment.
 	 *
-	 * @param string $collection The collection id.
-	 * @param string $label      The card heading.
-	 * @param int    $limit      The most rows it shows.
-	 *
-	 * @return array<string, mixed> The block.
+	 * @return list<array<string, mixed>> The blocks.
 	 *
 	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
 	 */
-	private static function environmentCard(string $collection, string $label, int $limit): array {
-		return ['type' => 'collection', 'collection' => $collection, 'recordField' => 'environment', 'label' => $label, 'limit' => $limit];
-	}//end environmentCard()
+	private static function environmentCards(): array {
+		$blocks = [];
+		foreach (self::ENVIRONMENT_CARDS as $card) {
+			$blocks[] = [
+				'type'        => 'collection',
+				'collection'  => $card['collection'],
+				'recordField' => 'environment',
+				'label'       => $card['label'],
+				'limit'       => $card['limit'],
+			];
+		}
+
+		return $blocks;
+	}//end environmentCards()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).
