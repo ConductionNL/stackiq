@@ -1023,11 +1023,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		try {
 			// Validate input.
 			if (empty($gebruikId) === true) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik ID is required',
-					'deleted' => false,
-				];
+				return $this->deleteRefused(error: 'Gebruik ID is required');
 			}
 
 			// Get ObjectService from OpenRegister.
@@ -1036,48 +1032,15 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			// Get current organization.
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
-				return [
-					'success' => false,
-					'error' => 'No current organization available',
-					'deleted' => false,
-				];
+				return $this->deleteRefused(error: 'No current organization available');
 			}
 
-			// Find the gebruik or koppeling object across possible schemas.
-			// Register/schema context is required to search magic tables.
-			$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
-
-			if ($existingGebruik === null) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik object not found',
-					'deleted' => false,
-				];
+			$target = $this->deletionTarget(objectService: $objectService, gebruikId: $gebruikId, currentOrg: $currentOrg);
+			if (isset($target['refused']) === true) {
+				return $target['refused'];
 			}
 
-			$gebruikData = $existingGebruik->getObject();
-
-			// SECURITY CHECK: Verify that the active organization is either the afnemer or aanbieder.
-			// This is critical since we're bypassing RBAC.
-			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
-			$consumerId = $parties['consumerId'];
-			$providerId = $parties['providerId'];
-			$isConsumer = $parties['isConsumer'];
-			$isProvider = $parties['isProvider'];
-
-			if ($isConsumer === false && $isProvider === false) {
-				$this->logger->warning(
-					'Unauthorized delete attempt - user is not afnemer or aanbieder',
-					['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
-				);
-
-				return [
-					'success' => false,
-					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
-					'deleted' => false,
-					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
-				];
-			}//end if
+			$existingGebruik = $target['entity'];
 
 			// Delete the object with RBAC and multitenancy disabled.
 			// Use register/schema from the found entity for correct table routing.
@@ -1086,26 +1049,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			$deleteResult = $this->deleteAsSystem(objectService: $objectService, uuid: $gebruikId);
 
-			$this->logger->info(
-				'Successfully deleted gebruik object',
-				[
-					'gebruik_id' => $gebruikId,
-					'organisation' => $currentOrg,
-					'is_afnemer' => $isConsumer,
-					'is_aanbieder' => $isProvider,
-					'afnemer_id' => $consumerId,
-					'aanbieder_id' => $providerId,
-					'delete_result' => $deleteResult,
-				]
-			);
-
-			return [
-				'success' => true,
-				'message' => 'Gebruik object deleted successfully',
-				'deleted' => true,
-				'gebruik_id' => $gebruikId,
-				'organisation' => $currentOrg,
-			];
+			return $this->deleted(gebruikId: $gebruikId, currentOrg: $currentOrg, target: $target, deleteResult: $deleteResult);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Failed to delete gebruik object',
@@ -1116,13 +1060,94 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return [
-				'success' => false,
-				'error' => 'Failed to delete usage: ' . $e->getMessage(),
-				'deleted' => false,
-			];
+			return $this->deleteRefused(error: 'Failed to delete usage: ' . $e->getMessage());
 		}//end try
 	}//end deleteGebruikAsAfnemer()
+
+	/**
+	 * The answer of a refused or failed delete.
+	 *
+	 * @param string     $error The reason.
+	 * @param array|null $debug What the refusal was decided on, when it is worth showing.
+	 *
+	 * @return array The result array.
+	 */
+	private function deleteRefused(string $error, ?array $debug = null): array {
+		$result = ['success' => false, 'error' => $error, 'deleted' => false];
+		if ($debug !== null) {
+			$result['debug'] = $debug;
+		}
+
+		return $result;
+	}//end deleteRefused()
+
+	/**
+	 * Log a deleted gebruik object and build the success answer.
+	 *
+	 * @param string $gebruikId    The UUID of the deleted object.
+	 * @param string $currentOrg   The active organisation.
+	 * @param array  $target       The target {@see self::deletionTarget()} found.
+	 * @param mixed  $deleteResult What the delete returned.
+	 *
+	 * @return array The result array.
+	 */
+	private function deleted(string $gebruikId, string $currentOrg, array $target, mixed $deleteResult): array {
+		$parties = $target['parties'];
+		$this->logger->info(
+			'Successfully deleted gebruik object',
+			[
+				'gebruik_id' => $gebruikId,
+				'organisation' => $currentOrg,
+				'is_afnemer' => $parties['isConsumer'],
+				'is_aanbieder' => $parties['isProvider'],
+				'afnemer_id' => $parties['consumerId'],
+				'aanbieder_id' => $parties['providerId'],
+				'delete_result' => $deleteResult,
+			]
+		);
+
+		return [
+			'success' => true,
+			'message' => 'Gebruik object deleted successfully',
+			'deleted' => true,
+			'gebruik_id' => $gebruikId,
+			'organisation' => $currentOrg,
+		];
+	}//end deleted()
+
+	/**
+	 * Find the object to delete and check that the active organisation is its afnemer or aanbieder.
+	 *
+	 * Security: RBAC is off for the lookup, so this check is the only guard.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param string                 $gebruikId     The UUID of the gebruik or koppeling object.
+	 * @param string                 $currentOrg    The active organisation.
+	 *
+	 * @return array The entity and its parties, or `refused` with the refusal to answer.
+	 */
+	private function deletionTarget(ObjectServiceInterface $objectService, string $gebruikId, string $currentOrg): array {
+		// Register/schema context is required to search magic tables.
+		$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
+		if ($existingGebruik === null) {
+			return ['refused' => $this->deleteRefused(error: 'Gebruik object not found')];
+		}
+
+		$parties = $this->partiesOf(gebruikData: $existingGebruik->getObject(), currentOrg: $currentOrg);
+		if ($parties['isConsumer'] === false && $parties['isProvider'] === false) {
+			$this->logger->warning(
+				'Unauthorized delete attempt - user is not afnemer or aanbieder',
+				['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
+			);
+
+			return ['refused' => $this->deleteRefused(
+				error: 'Operation not allowed: active organization is not the afnemer or aanbieder',
+				debug: $parties['trace'] + ['current_org' => $currentOrg]
+			)];
+		}
+
+		return ['entity' => $existingGebruik, 'parties' => $parties];
+	}//end deletionTarget()
 
 	/**
 	 * Who the afnemer (consumer) and the aanbieder (provider) of a usage are, and which of them the current organisation is.
