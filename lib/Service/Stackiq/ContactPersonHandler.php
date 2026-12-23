@@ -2420,55 +2420,53 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	private function addUserToOrganisationEntityOf(array $log): void {
 		try {
-			$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-			$organisation = $this->organisationEntityFor(organizationUuid: $log['organizationUuid'], organisationMapper: $organisationMapper);
-			if ($organisation === null) {
-				return;
+			$organisation = $this->organisationEntityFor(organizationUuid: $log['organizationUuid']);
+			if ($organisation !== null) {
+				$this->addUserTo(organisation: $organisation, log: $log);
 			}
-
-			$currentUsers = $organisation->getUsers() ?? [];
-			if (in_array($log['username'], $currentUsers) === true) {
-				$this->_logger->info('ContactPersonHandler: User already in organization entity', $log);
-				return;
-			}
-
-			$currentUsers[] = $log['username'];
-			$organisation->setUsers($currentUsers);
-			$organisationMapper->update($organisation);
-
-			$this->_logger->info(
-				'ContactPersonHandler: Successfully added user to organization entity',
-				[...$log, 'totalUsers' => count($currentUsers)]
-			);
 		} catch (\Exception $e) {
-			$this->_logger->error(
-				'ContactPersonHandler: Failed to add user to organization entity',
-				[...$log, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
-			);
-		}//end try
+			$context = [...$log, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->_logger->error('ContactPersonHandler: Failed to add user to organization entity', $context);
+		}
 	}//end addUserToOrganisationEntityOf()
+
+	/**
+	 * Adds the username of the log context to an organisation entity's users, once.
+	 *
+	 * @param object                                                            $organisation The organisation entity.
+	 * @param array{objectId: mixed, username: string, organizationUuid: string} $log          The log context of the contact person.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
+	 */
+	private function addUserTo(object $organisation, array $log): void {
+		$currentUsers = $organisation->getUsers() ?? [];
+		if (in_array($log['username'], $currentUsers) === true) {
+			$this->_logger->info('ContactPersonHandler: User already in organization entity', $log);
+			return;
+		}
+
+		$currentUsers[] = $log['username'];
+		$organisation->setUsers($currentUsers);
+		$this->organisationMapper()->update($organisation);
+		$this->_logger->info('ContactPersonHandler: Successfully added user to organization entity', [...$log, 'totalUsers' => count($currentUsers)]);
+	}//end addUserTo()
 
 	/**
 	 * The organisation entity of a uuid, created from the organisation object when it does not exist yet.
 	 *
-	 * @param string $organizationUuid   The organisation uuid.
-	 * @param object $organisationMapper OpenRegister's organisation mapper.
+	 * @param string $organizationUuid The organisation uuid.
 	 *
 	 * @return object|null The organisation entity, or null when none could be created.
 	 *
 	 * @spec openspec/specs/sc-handlers/spec.md
 	 */
-	private function organisationEntityFor(string $organizationUuid, object $organisationMapper): ?object {
+	private function organisationEntityFor(string $organizationUuid): ?object {
 		try {
-			$organisation = $organisationMapper->findByUuid($organizationUuid);
-			$this->_logger->info(
-				'ContactPersonHandler: Found existing organization entity',
-				[
-					'organizationUuid' => $organizationUuid,
-					'organizationName' => $organisation->getName(),
-				]
-			);
-
+			$organisation = $this->organisationMapper()->findByUuid($organizationUuid);
+			$context = ['organizationUuid' => $organizationUuid, 'organizationName' => $organisation->getName()];
+			$this->_logger->info('ContactPersonHandler: Found existing organization entity', $context);
 			return $organisation;
 		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
 			$this->_logger->info('ContactPersonHandler: Organization entity not found, creating it', ['organizationUuid' => $organizationUuid]);
@@ -2482,6 +2480,17 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 		return $organisation;
 	}//end organisationEntityFor()
+
+	/**
+	 * OpenRegister's organisation mapper.
+	 *
+	 * @return object The mapper.
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
+	 */
+	private function organisationMapper(): object {
+		return $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+	}//end organisationMapper()
 
 	/**
 	 * Ensures an organization entity exists in OpenRegister
