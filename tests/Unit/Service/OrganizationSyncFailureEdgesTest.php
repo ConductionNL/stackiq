@@ -53,6 +53,13 @@ final class OrganizationSyncFailureEdgesTest extends TestCase {
 	private array $errors = [];
 
 	/**
+	 * Every info log message.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $infos = [];
+
+	/**
 	 * Build the service.
 	 *
 	 * @param ObjectServiceInterface|null $objectService The object service.
@@ -64,6 +71,12 @@ final class OrganizationSyncFailureEdgesTest extends TestCase {
 		$logger->method('error')->willReturnCallback(
 			function (string|\Stringable $message, array $context = []): void {
 				$this->errors[] = [(string) $message, $context];
+			}
+		);
+
+		$logger->method('info')->willReturnCallback(
+			function (string|\Stringable $message, array $context = []): void {
+				$this->infos[] = (string) $message;
 			}
 		);
 
@@ -183,4 +196,113 @@ final class OrganizationSyncFailureEdgesTest extends TestCase {
 		$this->assertSame('💥 ORGANIZATION PROCESSING EXCEPTION', $this->errors[0][0]);
 		$this->assertSame('org-7', $this->errors[0][1]['organizationId']);
 	}//end testAnUnreadableOrganisationIsReportedNotThrown()
+
+	/**
+	 * An organisation whose entity exists is counted and its nested then related contacts are processed in order.
+	 *
+	 * @return void
+	 */
+	public function testAnOrganisationEntityIsCountedAndItsContactsAreProcessed(): void {
+		$organisation = new class {
+			/**
+			 * The payload, without nested contacts.
+			 *
+			 * @return array
+			 */
+			public function getObject(): array {
+				return [];
+			}
+
+			/**
+			 * The uuid.
+			 *
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'org-7';
+			}
+		};
+		$entity = new class {
+			/**
+			 * The id.
+			 *
+			 * @return int
+			 */
+			public function getId(): int {
+				return 9;
+			}
+
+			/**
+			 * The active flag.
+			 *
+			 * @return bool
+			 */
+			public function getActive(): bool {
+				return true;
+			}
+		};
+		$stats = ['organizationsProcessed' => 0, 'entitiesCreated' => 1, 'entitiesUpdated' => 2, 'errors' => []];
+
+		$this->call(
+			$this->service(),
+			'processEntityContacts',
+			['parts' => ['object' => $organisation, 'entity' => $entity], 'stats' => &$stats]
+		);
+
+		$this->assertSame(1, $stats['organizationsProcessed']);
+		$this->assertSame(
+			[
+				'✅ ORGANISATION ENTITY CREATED/UPDATED',
+				'[FLOW] Step 1.5: Processing nested contactpersonen from organization data',
+				'[FLOW] No nested contact persons found in organization',
+				'[FLOW] Step 2: Finding related contactpersoon objects',
+			],
+			array_slice($this->infos, 0, 4)
+		);
+	}//end testAnOrganisationEntityIsCountedAndItsContactsAreProcessed()
+
+	/**
+	 * The completion step stamps the end time and a duration on the stats and logs them.
+	 *
+	 * @return void
+	 */
+	public function testCompletionStampsTheEndTimeAndDuration(): void {
+		$stats = ['errors' => []];
+
+		$this->call(
+			$this->service(),
+			'logOrganizationCompleted',
+			['organizationUuid' => 'org-7', 'stats' => &$stats, 'startTime' => microtime(true) - 2.0]
+		);
+
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $stats['endTime']);
+		$this->assertGreaterThanOrEqual(2.0, $stats['duration']);
+		$this->assertSame(['🏁 ORGANIZATION PROCESSING COMPLETED'], $this->infos);
+	}//end testCompletionStampsTheEndTimeAndDuration()
+
+	/**
+	 * A contact person run reports its whole-second duration and logs completion.
+	 *
+	 * @return void
+	 */
+	public function testAContactRunReportsItsDuration(): void {
+		$contact = new class {
+			/**
+			 * The uuid.
+			 *
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'contact-3';
+			}
+		};
+		$stats = ['startTime' => date('Y-m-d H:i:s', (time() - 5))];
+
+		$this->call($this->service(), 'logContactCompleted', ['contactObject' => $contact, 'stats' => &$stats]);
+
+		$this->assertGreaterThanOrEqual(5, $stats['duration']);
+		$this->assertLessThan(8, $stats['duration']);
+		$this->assertArrayHasKey('endTime', $stats);
+		$this->assertSame(['[EVENT] OrganizationSyncService: Specific contact person processing completed'], $this->infos);
+	}//end testAContactRunReportsItsDuration()
 }//end class
