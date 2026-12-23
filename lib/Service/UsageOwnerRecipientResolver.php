@@ -90,14 +90,10 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 
 		$userIds = [];
 		foreach ($moduleIds as $moduleId) {
-			foreach ($this->owners->ownerUserIds(objectService: $objectService, moduleId: $moduleId) as $uid) {
-				if (in_array($uid, $userIds, true) === false) {
-					$userIds[] = $uid;
-				}
-			}
+			$userIds = array_merge($userIds, $this->owners->ownerUserIds(objectService: $objectService, moduleId: $moduleId));
 		}
 
-		return $userIds;
+		return array_values(array_unique($userIds));
 	}//end resolve()
 
 	/**
