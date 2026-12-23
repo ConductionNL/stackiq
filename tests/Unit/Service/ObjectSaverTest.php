@@ -76,11 +76,42 @@ final class ObjectSaverTest extends TestCase {
 			register: 3,
 			schema: 4,
 			uuid: 'u-1',
-			rbac: false,
-			multitenancy: false
+			checks: ['rbac' => false, 'multitenancy' => false]
 		);
 
 		$this->assertFalse($service->received['_rbac']);
 		$this->assertFalse($service->received['_multitenancy']);
+		$this->assertTrue($service->received['options']->policy->validation);
 	}//end testSavePassesExplicitAccessFlags()
+
+	/**
+	 * An explicit validation choice reaches the save options as its policy.
+	 *
+	 * @return void
+	 */
+	public function testSavePassesAnExplicitValidationChoice(): void {
+		$service = new class {
+			/** @var array<string,mixed> */
+			public array $received = [];
+
+			public function saveObject(...$arguments): string {
+				$this->received = $arguments;
+				return 'saved';
+			}
+		};
+
+		(new ObjectSaver())->save(
+			objectService: $service,
+			object: [],
+			register: 3,
+			schema: 4,
+			uuid: 'u-1',
+			checks: ['validation' => false]
+		);
+
+		$this->assertFalse($service->received['options']->policy->validation);
+		$this->assertSame('u-1', $service->received['options']->uuid);
+		$this->assertArrayNotHasKey('_rbac', $service->received);
+		$this->assertArrayNotHasKey('_multitenancy', $service->received);
+	}//end testSavePassesAnExplicitValidationChoice()
 }//end class

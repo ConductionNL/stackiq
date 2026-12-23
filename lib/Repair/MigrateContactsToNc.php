@@ -368,8 +368,7 @@ class MigrateContactsToNc implements IRepairStep {
 					register: $registerId,
 					schema: $schemaId,
 					uuid: $uuid,
-					rbac: false,
-					multitenancy: false
+					checks: ['rbac' => false, 'multitenancy' => false]
 				);
 			};
 
