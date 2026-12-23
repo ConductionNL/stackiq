@@ -241,50 +241,69 @@ class EnvironmentSummaryService {
 	private static function uptime(array $environments, array $days, DateTimeImmutable $now): array {
 		$to      = $now->setTime(0, 0)->sub(new DateInterval('P1D'));
 		$from    = $to->sub(new DateInterval('P'.(self::PERIOD_DAYS - 1).'D'));
-		$known   = 0;
-		$down    = 0;
-		$hosted  = 0;
-		$counted = 0;
-		$stale   = 0;
+		$context = ['days' => $days, 'from' => $from, 'to' => $to, 'now' => $now];
+		$tally   = ['known' => 0, 'down' => 0, 'hosted' => 0, 'counted' => 0, 'stale' => 0];
 		foreach ($environments as $environment) {
-			if (self::isActiveHosted(environment: $environment) === false) {
-				continue;
+			if (self::isActiveHosted(environment: $environment) === true) {
+				$tally = self::tallyEnvironment(tally: $tally, environment: $environment, context: $context);
 			}
-
-			$hosted++;
-			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
-				$stale++;
-			}
-
-			$period = EnvironmentHealthService::period(
-				days: ($days[(string) ($environment['id'] ?? '')] ?? []),
-				from: $from,
-				to: $to
-			);
-			if ($period['knownDays'] === 0) {
-				continue;
-			}
-
-			$counted++;
-			$known += ($period['knownDays'] * EnvironmentHealthService::DAY_MINUTES);
-			$down  += $period['downMinutes'];
 		}
 
+		return self::uptimeReport(window: $context, tally: $tally);
+	}//end uptime()
+
+	/**
+	 * The uptime block of the summary, from the tally of the window.
+	 *
+	 * @param array<string, mixed> $window The reading {from, to}.
+	 * @param array<string, int>   $tally  The tally {known, down, hosted, counted, stale}.
+	 *
+	 * @return array<string, mixed> {from, to, uptimePercent, downMinutes, environments, counted, stale}
+	 */
+	private static function uptimeReport(array $window, array $tally): array {
 		$percent = null;
-		if ($known > 0) {
-			$percent = round(((($known - $down) / $known) * 100), 2);
+		if ($tally['known'] > 0) {
+			$percent = round(((($tally['known'] - $tally['down']) / $tally['known']) * 100), 2);
 		}
 
 		return [
-			'from'          => $from->format('Y-m-d'),
-			'to'            => $to->format('Y-m-d'),
+			'from'          => $window['from']->format('Y-m-d'),
+			'to'            => $window['to']->format('Y-m-d'),
 			'uptimePercent' => $percent,
-			'downMinutes'   => $down,
-			'environments'  => $hosted,
-			'counted'       => $counted,
-			'stale'         => $stale,
+			'downMinutes'   => $tally['down'],
+			'environments'  => $tally['hosted'],
+			'counted'       => $tally['counted'],
+			'stale'         => $tally['stale'],
 		];
-	}//end uptime()
+	}//end uptimeReport()
+
+	/**
+	 * Add one active hosted environment to the uptime tally.
+	 *
+	 * @param array<string, int>   $tally       The running tally {known, down, hosted, counted, stale}.
+	 * @param array<string, mixed> $environment The environment.
+	 * @param array<string, mixed> $context     The reading {days, from, to, now}.
+	 *
+	 * @return array<string, int> The tally with this environment added.
+	 */
+	private static function tallyEnvironment(array $tally, array $environment, array $context): array {
+		$tally['hosted']++;
+		if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $context['now'])['stale'] === true) {
+			$tally['stale']++;
+		}
+
+		$days   = ($context['days'][(string) ($environment['id'] ?? '')] ?? []);
+		$period = EnvironmentHealthService::period(days: $days, from: $context['from'], to: $context['to']);
+		if ($period['knownDays'] === 0) {
+			return $tally;
+		}
+
+		return [
+			'counted' => ($tally['counted'] + 1),
+			'known'   => ($tally['known'] + ($period['knownDays'] * EnvironmentHealthService::DAY_MINUTES)),
+			'down'    => ($tally['down'] + $period['downMinutes']),
+		] + $tally;
+	}//end tallyEnvironment()
 
 	/**
 	 * Per open release (one with a planned or running environment window): planned against total.
