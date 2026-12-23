@@ -349,6 +349,22 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 			return [];
 		}
 
+		return $this->searchContacts(objectService: $objectService, register: $register, schema: $schema, contactIds: $contactIds);
+	}//end contactPeople()
+
+	/**
+	 * Search the contact person objects with the given ids.
+	 *
+	 * @param ObjectServiceInterface $objectService OpenRegister's object service.
+	 * @param mixed                  $register      The register id.
+	 * @param mixed                  $schema        The contact person schema id.
+	 * @param array<int, string>     $contactIds    The ids to fetch.
+	 *
+	 * @return array The matching objects.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
+	 */
+	private function searchContacts(ObjectServiceInterface $objectService, mixed $register, mixed $schema, array $contactIds): array {
 		return (array) $objectService->searchObjects(
 			...array_merge(
 				[
@@ -359,7 +375,7 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 				(new SearchSelection())->ids(service: $objectService, method: 'searchObjects', ids: $contactIds)
 			)
 		);
-	}//end contactPeople()
+	}//end searchContacts()
 
 	/**
 	 * The contact person ids named as owner on the usages of a product.
