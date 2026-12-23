@@ -223,28 +223,19 @@ class CatalogueSchemaIds {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function logSchemaLookup(string $objectType, ?int $result, float $startTime): void {
-		$lookupTime = round((microtime(true) - $startTime) * 1000.0, 2);
-
+		$context = ['objectType' => $objectType];
 		if ($result !== null) {
-			$this->logger->info(
-				'SettingsService: Found schema ID and cached result',
-				[
-					'objectType' => $objectType,
-					'schemaId' => $result,
-					'lookupTime' => (string) $lookupTime . 'ms',
-					'fromCache' => false,
-				]
-			);
+			$context['schemaId'] = $result;
+		}
+
+		$context['lookupTime'] = (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms';
+		$context['fromCache']  = false;
+
+		if ($result === null) {
+			$this->logger->debug('SettingsService: No schema ID found, cached null result', $context);
 			return;
 		}
 
-		$this->logger->debug(
-			'SettingsService: No schema ID found, cached null result',
-			[
-				'objectType' => $objectType,
-				'lookupTime' => (string) $lookupTime . 'ms',
-				'fromCache' => false,
-			]
-		);
+		$this->logger->info('SettingsService: Found schema ID and cached result', $context);
 	}//end logSchemaLookup()
 }//end class
