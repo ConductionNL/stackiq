@@ -240,10 +240,7 @@ class SetupController extends Controller {
 			return $this->skipDataset();
 		}
 
-		return new JSONResponse(
-			data: ['success' => false, 'message' => 'Unknown setup action: ' . $actionId],
-			statusCode: Http::STATUS_NOT_FOUND,
-		);
+		return new JSONResponse(data: ['success' => false, 'message' => 'Unknown setup action: ' . $actionId], statusCode: Http::STATUS_NOT_FOUND);
 
 	}//end runAction()
 
@@ -322,10 +319,7 @@ class SetupController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function noDatasetResponse(): JSONResponse {
-		return new JSONResponse(
-			data: ['success' => false, 'message' => 'Pick a dataset first.'],
-			statusCode: Http::STATUS_BAD_REQUEST,
-		);
+		return new JSONResponse(data: ['success' => false, 'message' => 'Pick a dataset first.'], statusCode: Http::STATUS_BAD_REQUEST);
 	}//end noDatasetResponse()
 
 	/**
@@ -444,10 +438,7 @@ class SetupController extends Controller {
 	 * @return JSONResponse
 	 */
 	private static function datasetRefusal(string $message): JSONResponse {
-		return new JSONResponse(
-			data: ['success' => false, 'message' => $message],
-			statusCode: Http::STATUS_BAD_REQUEST,
-		);
+		return new JSONResponse(data: ['success' => false, 'message' => $message], statusCode: Http::STATUS_BAD_REQUEST);
 
 	}//end datasetRefusal()
 }//end class

@@ -113,6 +113,31 @@ class BackupReportTest extends TestCase {
 	}
 
 	/**
+	 * The environment is read by its id from the environment schema, without RBAC or multitenancy.
+	 *
+	 * @return void
+	 */
+	public function testTheEnvironmentIsReadByIdWithoutRbacOrMultitenancy(): void {
+		$seen = [];
+		$report = $this->report(
+			find: static function (mixed $id, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) use (&$seen) {
+				$seen = [$id, $options->register, $options->schema, $_rbac, $_multitenancy];
+				return null;
+			},
+			saves: 0,
+			stamps: 0
+		);
+
+		try {
+			$report->accept(environment: self::ENV, backup: self::BACKUP, now: self::now());
+		} catch (RuntimeException) {
+			// The environment is gone: only what was asked for matters here.
+		}
+
+		$this->assertSame([self::ENV, 'stackiq', 'clientEnvironment', false, false], $seen);
+	}
+
+	/**
 	 * A deleted environment (find returns null) takes no report.
 	 *
 	 * @return void

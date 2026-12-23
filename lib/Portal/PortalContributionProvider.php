@@ -677,16 +677,25 @@ class PortalContributionProvider {
 			$pages[] = ['id' => $collection['id'], 'label' => $collection['label'], 'blocks' => $blocks];
 		}
 
-		$pages[] = [
+		$pages[] = self::environmentPage();
+
+		return $pages;
+	}//end clientPages()
+
+	/**
+	 * The hidden page that shows one environment record.
+	 *
+	 * @return array<string, mixed> The page.
+	 */
+	private static function environmentPage(): array {
+		return [
 			'id' => 'environment',
 			'label' => 'Environment',
 			'menu' => false,
 			'record' => ['collection' => self::CLIENT_ENVIRONMENTS, 'titleFields' => ['host'], 'heading' => 'record'],
 			'blocks' => [['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]],
 		];
-
-		return $pages;
-	}//end clientPages()
+	}//end environmentPage()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).

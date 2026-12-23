@@ -47,18 +47,28 @@ final class DemoObjectFields {
 		}
 
 		foreach ($objects as $index => $object) {
-			if (is_array($object) === false) {
-				continue;
+			if (is_array($object) === true) {
+				$objects[$index] = self::rewriteFields(object: $object, rewrite: $rewrite);
 			}
-
-			foreach ($object as $key => $value) {
-				$object[$key] = $rewrite((string)$key, $value);
-			}
-
-			$objects[$index] = $object;
 		}
 
 		$data['components']['objects'] = $objects;
 		return $data;
 	}//end map()
+
+	/**
+	 * Run the rewrite callback over every field of one object.
+	 *
+	 * @param array    $object  The object
+	 * @param callable $rewrite The rewrite callback (field name, value) returning the new value
+	 *
+	 * @return array The object with every field rewritten
+	 */
+	private static function rewriteFields(array $object, callable $rewrite): array {
+		foreach ($object as $key => $value) {
+			$object[$key] = $rewrite((string)$key, $value);
+		}
+
+		return $object;
+	}//end rewriteFields()
 }//end class

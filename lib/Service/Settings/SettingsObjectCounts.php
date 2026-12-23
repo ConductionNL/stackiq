@@ -225,12 +225,7 @@ final class SettingsObjectCounts {
 		try {
 			return $this->collectStatistics();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to get object counts statistics',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('SettingsService: Failed to get object counts statistics', ['exception' => $e->getMessage()]);
 			return self::failedStatistics(error: $e);
 		}//end try
 

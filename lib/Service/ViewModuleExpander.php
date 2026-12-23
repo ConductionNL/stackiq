@@ -159,11 +159,7 @@ class ViewModuleExpander {
 
 		// Process each module for expansion.
 		foreach ($modulesData as $module) {
-			$expandedNodes = $this->expandModuleToNodes(
-				module: $module,
-				existingNodes: $expandedNodes,
-				nodesByModelId: $nodesByModelId
-			);
+			$expandedNodes = $this->expandModuleToNodes(module: $module, existingNodes: $expandedNodes, nodesByModelId: $nodesByModelId);
 		}
 
 		return $expandedNodes;

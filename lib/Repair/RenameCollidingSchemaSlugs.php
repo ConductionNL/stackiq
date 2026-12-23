@@ -237,10 +237,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 			return false;
 		}
 
-		$this->logger->warning(
-			'RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.',
-			['from' => $rename->from, 'ids' => $rename->old]
-		);
+		$this->logger->warning('RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.', ['from' => $rename->from, 'ids' => $rename->old]);
 		$output->warning('RenameCollidingSchemaSlugs: duplicate `' . $rename->from . '` schemas; refusing to guess.');
 		return true;
 	}//end refuseDuplicateRename()
@@ -255,18 +252,14 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 */
 	private function writeRename(IOutput $output, SchemaSlugRename $rename): bool {
 		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?',
-				[$rename->to, $rename->old[0]]
-			);
+			$sql = 'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?';
+			$this->db->executeStatement($sql, [$rename->to, $rename->old[0]]);
 		} catch (Exception $e) {
 			// Safe to fail: the import then creates a new schema rather than
 			// updating this one, which is the pre-existing behaviour. Loud,
 			// because the objects on the old schema stop being reachable.
-			$this->logger->error(
-				'RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.',
-				['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()]
-			);
+			$context = ['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()];
+			$this->logger->error('RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.', $context);
 			$output->warning('RenameCollidingSchemaSlugs: renaming `' . $rename->from . '` failed; see the log.');
 			return false;
 		}

@@ -165,15 +165,9 @@ class FacetController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function unavailableResponse(string $schema, \RuntimeException $error): JSONResponse {
-		$this->logger->error(
-			message: 'FacetController: ObjectService unavailable',
-			context: ['schema' => $schema, 'error' => $error->getMessage()]
-		);
+		$this->logger->error(message: 'FacetController: ObjectService unavailable', context: ['schema' => $schema, 'error' => $error->getMessage()]);
 
-		return new JSONResponse(
-			['message' => 'Facet aggregation is temporarily unavailable: ' . $error->getMessage()],
-			503
-		);
+		return new JSONResponse(['message' => 'Facet aggregation is temporarily unavailable: ' . $error->getMessage()], 503);
 	}//end unavailableResponse()
 
 	/**
@@ -194,10 +188,7 @@ class FacetController extends Controller {
 			]
 		);
 
-		return new JSONResponse(
-			['message' => 'Internal server error: ' . $error->getMessage()],
-			500
-		);
+		return new JSONResponse(['message' => 'Internal server error: ' . $error->getMessage()], 500);
 	}//end unexpectedFailureResponse()
 
 	/**

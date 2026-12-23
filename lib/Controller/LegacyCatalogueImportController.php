@@ -110,12 +110,23 @@ class LegacyCatalogueImportController extends Controller {
 		} catch (CmdbImportException $e) {
 			return self::error(code: $e->getErrorCode(), status: $e->getHttpStatus(), details: $e->getDetails());
 		} catch (Throwable $e) {
-			$this->logger->error('LegacyCatalogueImportController: preview failed', ['exception' => get_class($e), 'line' => $e->getLine()]);
-			return self::error(code: 'PREVIEW_FAILED', status: Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->previewFailure(error: $e);
 		}
 
 		return new JSONResponse(data: $preview, statusCode: Http::STATUS_OK);
 	}//end preview()
+
+	/**
+	 * Log an unexpected preview failure and answer with a generic error.
+	 *
+	 * @param Throwable $error The failure
+	 *
+	 * @return JSONResponse The error response
+	 */
+	private function previewFailure(Throwable $error): JSONResponse {
+		$this->logger->error('LegacyCatalogueImportController: preview failed', ['exception' => get_class($error), 'line' => $error->getLine()]);
+		return self::error(code: 'PREVIEW_FAILED', status: Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end previewFailure()
 
 	/**
 	 * Bring over an export: create or update the organisation's usages and count created, updated and skipped rows.

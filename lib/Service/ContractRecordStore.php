@@ -127,10 +127,7 @@ final class ContractRecordStore {
 			// its contract; no field of the contract goes back to a caller.
 			return $objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractApprovalService: failed to query contract by decision id',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractApprovalService: failed to query contract by decision id', ['error' => $e->getMessage()]);
 			return [];
 		}//end try
 	}//end searchContracts()
@@ -187,10 +184,7 @@ final class ContractRecordStore {
 				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'ContractApprovalService: contract lookup failed',
-				['contractUuid' => $contractUuid, 'error' => $e->getMessage()]
-			);
+			$this->logger->debug('ContractApprovalService: contract lookup failed', ['contractUuid' => $contractUuid, 'error' => $e->getMessage()]);
 			return null;
 		}//end try
 

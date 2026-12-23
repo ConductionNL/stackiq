@@ -932,13 +932,24 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 		}
 
+		return self::sortedRows(found: $found);
+	}//end unreadableKeyRows()
+
+	/**
+	 * The row numbers per sheet, each sheet's in ascending order.
+	 *
+	 * @param array<string, array<int, int>> $found The row numbers per sheet.
+	 *
+	 * @return array<string, array<int, int>>
+	 */
+	private static function sortedRows(array $found): array {
 		foreach ($found as $sheet => $rowNumbers) {
 			sort($rowNumbers);
 			$found[$sheet] = $rowNumbers;
 		}
 
 		return $found;
-	}//end unreadableKeyRows()
+	}//end sortedRows()
 
 	/**
 	 * Process one row in its own error boundary and add its outcome.
@@ -1230,8 +1241,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		$key = $this->profile->keyColumn();
 		$winners = [];
 		foreach ($rows as $row) {
-			$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
-			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
+			$matchKey = $this->rowMatchKey(row: $row, key: $key);
 			if ($matchKey === '') {
 				continue;
 			}
@@ -1244,6 +1254,19 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		return $winners;
 	}//end winningSheets()
+
+	/**
+	 * The normalised match key of a sheet row, or an empty string.
+	 *
+	 * @param array  $row The sheet row
+	 * @param string $key The key column
+	 *
+	 * @return string The match key
+	 */
+	private function rowMatchKey(array $row, string $key): string {
+		$values = $this->normaliser->normalise(cells: [$key => ($row['cells'][$key] ?? null)], kinds: $this->idColumnKinds());
+		return self::matchKey(appId: ($values[$key] ?? ''));
+	}//end rowMatchKey()
 
 	/**
 	 * Why a row is skipped before mapping, or null when it is imported.
@@ -1402,15 +1425,13 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 		}
 
 		$key = self::normaliseName(name: $name);
-		$suppliers = $this->suppliers();
-		if (isset($suppliers[$key]) === true) {
-			return $suppliers[$key];
+		$known = $this->suppliers()[$key] ?? null;
+		if ($known !== null) {
+			return $known;
 		}
 
-		$data = $mapped['data'];
-		$data['name'] = (string)preg_replace('/\s+/u', ' ', $name);
-		$uuid = $this->save(schemaKey: 'organization', data: $data, uuid: null);
-		$this->suppliers[$key] = $uuid;
+		$data = array_merge($mapped['data'], ['name' => (string)preg_replace('/\s+/u', ' ', $name)]);
+		$uuid = $this->suppliers[$key] = $this->save(schemaKey: 'organization', data: $data, uuid: null);
 
 		return $uuid;
 	}//end resolveManufacturer()
@@ -2484,12 +2505,10 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private function save(string $schemaKey, array $data, ?string $uuid): string {
 		$coordinates = $this->coordinates();
+		$target = new ObjectFindTarget(register: $coordinates['register'], schema: $coordinates[$schemaKey]);
 		$write = static fn (): object => $coordinates['objectService']->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $coordinates['register'], schema: $coordinates[$schemaKey]),
-				uuid: $uuid
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -2581,9 +2600,29 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private function archiveSheet(array $workbook): array {
 		$archive = ($workbook['archive'] ?? []);
+
+		return [
+			'sheet' => (string)($archive['sheet'] ?? ($this->profile->archiveSheetName() ?? '')),
+			'present' => (($archive['present'] ?? false) === true),
+			'keyColumnMissing' => (($archive['keyColumnMissing'] ?? false) === true),
+			'uncachedRows' => array_values(array_map('intval', (array)($archive['uncachedRows'] ?? []))),
+			'keys' => $this->archiveKeys(appIds: (array)($archive['appIds'] ?? [])),
+		];
+	}//end archiveSheet()
+
+	/**
+	 * The archive sheet's APPIDs as a set of match keys.
+	 *
+	 * @param array<int, mixed> $appIds The raw APPID cells.
+	 *
+	 * @return array<string, true>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private function archiveKeys(array $appIds): array {
 		$key = $this->profile->keyColumn();
 		$keys = [];
-		foreach (($archive['appIds'] ?? []) as $appId) {
+		foreach ($appIds as $appId) {
 			$values = $this->normaliser->normalise(cells: [$key => $appId], kinds: $this->idColumnKinds());
 			$matchKey = self::matchKey(appId: ($values[$key] ?? ''));
 			if ($matchKey !== '') {
@@ -2591,14 +2630,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 			}
 		}
 
-		return [
-			'sheet' => (string)($archive['sheet'] ?? ($this->profile->archiveSheetName() ?? '')),
-			'present' => (($archive['present'] ?? false) === true),
-			'keyColumnMissing' => (($archive['keyColumnMissing'] ?? false) === true),
-			'uncachedRows' => array_values(array_map('intval', (array)($archive['uncachedRows'] ?? []))),
-			'keys' => $keys,
-		];
-	}//end archiveSheet()
+		return $keys;
+	}//end archiveKeys()
 
 	/**
 	 * The report warning of an archiving import whose archive sheet is absent or has no key column, or has unreadable keys.
@@ -2868,9 +2901,8 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		// Cached only once the listing was read: a listing that fails fails its row, and the
 		// next row reads it again instead of matching against an empty trash and duplicating.
-		$coordinates = $this->coordinates();
 		$deleted = $services['mapper']->findDeletedAcrossAllMagicTables(limit: null, offset: null, _rbac: false, _multitenancy: false);
-		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $coordinates);
+		$this->trash = self::registerTrash(deleted: $deleted, coordinates: $this->coordinates());
 
 		return $this->trash;
 	}//end trash()
@@ -3096,24 +3128,54 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 */
 	private static function onePerKey(array $scope): array {
 		$preferred = [];
-		$ranks = [];
-		$entries = [];
-		foreach ($scope as $application) {
-			$rank = ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
-			$key = $application['key'];
-			$entries[$key][] = $application;
-			if (isset($ranks[$key]) === false || $rank < $ranks[$key]) {
-				$ranks[$key] = $rank;
-				$preferred[$key] = $application;
-			}
-		}
-
-		foreach ($preferred as $key => $application) {
-			$preferred[$key]['extras'] = self::extrasOf(application: $application, entries: $entries[$key]);
+		foreach (self::groupedByKey(scope: $scope) as $key => $group) {
+			$preferred[$key] = self::mostVisible(entries: $group);
+			$preferred[$key]['extras'] = self::extrasOf(application: $preferred[$key], entries: $group);
 		}
 
 		return array_values($preferred);
 	}//end onePerKey()
+
+	/**
+	 * The entries of a scope grouped by their key.
+	 *
+	 * @param array<int, ScopeEntry> $scope The entries.
+	 *
+	 * @return array<string, array<int, ScopeEntry>>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private static function groupedByKey(array $scope): array {
+		$groups = [];
+		foreach ($scope as $application) {
+			$groups[$application['key']][] = $application;
+		}
+
+		return $groups;
+	}//end groupedByKey()
+
+	/**
+	 * The entry of a key whose module and usage states rank first (the first one on a tie).
+	 *
+	 * @param array<int, ScopeEntry> $entries The entries of one key.
+	 *
+	 * @return ScopeEntry
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private static function mostVisible(array $entries): array {
+		$best = null;
+		$bestRank = 0;
+		foreach ($entries as $application) {
+			$rank = ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
+			if ($best === null || $rank < $bestRank) {
+				$best = $application;
+				$bestRank = $rank;
+			}
+		}
+
+		return $best;
+	}//end mostVisible()
 
 	/**
 	 * The usages and modules of the other entries of a key that the reconciliation brings to the same state.
@@ -3427,15 +3489,30 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 				'state' => $application['states'][$schemaKey],
 				'restore' => $restoreDeleted,
 			];
-			foreach (($application['extras'] ?? []) as $extra) {
-				if ($extra['schemaKey'] === $schemaKey) {
-					$items[] = $extra + ['restore' => false];
-				}
-			}
+			array_push($items, ...self::extrasForSchema(application: $application, schemaKey: $schemaKey));
 		}
 
 		return $items;
 	}//end itemsOf()
+
+	/**
+	 * The extra objects an application carries for a schema, none of them restored.
+	 *
+	 * @param array<string, mixed> $application The application with its objects and states.
+	 * @param string               $schemaKey   The schema key.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function extrasForSchema(array $application, string $schemaKey): array {
+		$extras = [];
+		foreach (($application['extras'] ?? []) as $extra) {
+			if ($extra['schemaKey'] === $schemaKey) {
+				$extras[] = $extra + ['restore' => false];
+			}
+		}
+
+		return $extras;
+	}//end extrasForSchema()
 
 	/**
 	 * The steps that bring one module or usage to the state the export asks for (design D5).

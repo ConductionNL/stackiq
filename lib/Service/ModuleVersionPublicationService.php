@@ -290,23 +290,16 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return array{written: int, failed: int} The versions written and the writes that failed.
 	 */
 	private function writeVersions(ObjectServiceInterface $objects, array $versions, array $mirror): array {
-		$result = ['written' => 0, 'failed' => 0];
-		foreach ($versions as $version) {
-			if (($version instanceof ObjectEntityInterface) === false) {
-				continue;
-			}
+		$entities = array_filter(array: $versions, callback: static fn (mixed $version): bool => ($version instanceof ObjectEntityInterface));
+		$outcomes = array_map(
+			callback: fn (mixed $version): ?bool => $this->writer()->write(objects: $objects, version: $version, mirror: $mirror),
+			array: $entities
+		);
 
-			$outcome = $this->writer()->write(objects: $objects, version: $version, mirror: $mirror);
-			if ($outcome === true) {
-				$result['written']++;
-			}
-
-			if ($outcome === null) {
-				$result['failed']++;
-			}
-		}
-
-		return $result;
+		return [
+			'written' => count(array_keys(array: $outcomes, filter_value: true, strict: true)),
+			'failed' => count(array_keys(array: $outcomes, filter_value: null, strict: true)),
+		];
 	}//end writeVersions()
 
 

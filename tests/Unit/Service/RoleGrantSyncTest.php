@@ -71,6 +71,13 @@ final class RoleGrantSyncTest extends TestCase {
 	private array $changes = [];
 
 	/**
+	 * The logger double of the last sync().
+	 *
+	 * @var LoggerInterface
+	 */
+	private LoggerInterface $logger;
+
+	/**
 	 * The type of the organisation in OpenRegister.
 	 *
 	 * @var string
@@ -158,7 +165,7 @@ final class RoleGrantSyncTest extends TestCase {
 			roleGroupMap: new RoleGroupMap(appConfig: $config),
 			groupManager: $groupManager,
 			registerConfig: $registerConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->logger = $this->createMock(originalClassName: LoggerInterface::class)
 		);
 	}//end sync()
 
@@ -323,6 +330,29 @@ final class RoleGrantSyncTest extends TestCase {
 		);
 		$this->assertSame(expected: ['remove gebruik-beheerder'], actual: $this->changes);
 	}//end testLeavingTheMappedGroupEndsTheRoleAndKeepsOtherGroups()
+
+	/**
+	 * Adding and removing a role group both log who, which group and which role.
+	 *
+	 * @return void
+	 */
+	public function testMembershipChangesAreLoggedWithTheirContext(): void {
+		$this->stored['role_mapping'] = json_encode(['Gebruik-beheerder' => ['Inkoop']]);
+		$this->stored['organisation_type_roles'] = json_encode(['Municipality' => null]);
+		$this->roleGroupsExist();
+		$this->groups['gebruik-beheerder'] = ['ann'];
+		$sync = $this->sync();
+		$logged = [];
+		$this->logger->method('info')->willReturnCallback(
+			function (string $message, array $context = []) use (&$logged): void {
+				$logged[] = [$message, $context['username'] ?? null, $context['group'] ?? null];
+			}
+		);
+
+		$sync->sync(user: $this->user(), contactPerson: ['roles' => [], 'organisation' => self::ORG]);
+
+		$this->assertSame(expected: [['RoleGrantSync: removed user from role group', 'ann', 'gebruik-beheerder']], actual: $logged);
+	}//end testMembershipChangesAreLoggedWithTheirContext()
 
 	/**
 	 * Staying in the mapped group keeps the role and changes nothing.

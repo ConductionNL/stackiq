@@ -25,6 +25,7 @@ use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\FederationConfigInterface;
 use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -55,24 +56,50 @@ final class JobRegistrar {
 		$context->registerService(
 			FederationSyncJob::class,
 			function ($container) {
-				return new FederationSyncJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					federation: $container->get(FederationServiceInterface::class),
-					config: $container->get(FederationConfigInterface::class),
-					logger: $container->get(LoggerInterface::class)
-				);
+				return self::federationSyncJob(container: $container);
 			}
 		);
 
 		$context->registerService(
 			EolSyncJob::class,
 			function ($container) {
-				return new EolSyncJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					eolSyncService: $container->get(EolSyncServiceInterface::class),
-					logger: $container->get(LoggerInterface::class)
-				);
+				return self::eolSyncJob(container: $container);
 			}
 		);
 	}//end register()
+
+	/**
+	 * Build the federation sync job.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return FederationSyncJob The job.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function federationSyncJob(ContainerInterface $container): FederationSyncJob {
+		return new FederationSyncJob(
+			timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
+			federation: $container->get(FederationServiceInterface::class),
+			config: $container->get(FederationConfigInterface::class),
+			logger: $container->get(LoggerInterface::class)
+		);
+	}//end federationSyncJob()
+
+	/**
+	 * Build the end-of-life sync job.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return EolSyncJob The job.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function eolSyncJob(ContainerInterface $container): EolSyncJob {
+		return new EolSyncJob(
+			timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
+			eolSyncService: $container->get(EolSyncServiceInterface::class),
+			logger: $container->get(LoggerInterface::class)
+		);
+	}//end eolSyncJob()
 }//end class

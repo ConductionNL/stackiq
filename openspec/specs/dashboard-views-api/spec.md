@@ -15,10 +15,14 @@ Serves the app shell page and the dashboard's aggregate data feed, exposes saved
 `DashboardController::page(getParameter)` MUST return the app's main TemplateResponse; `DashboardController::index()` MUST return the dashboard's aggregate data as a JSON response.
 
 #### Scenario: REQ-001 case 1
+
+<!-- @e2e exclude covered by tests/Unit/Controller/DashboardControllerContractTest.php::testPageRendersTheAppIndexTemplate (phpunit) — controller endpoint with no UI surface of its own; the test ran green and renders the app shell TemplateResponse -->
 - WHEN `page()` is requested
 - THEN it MUST return the app shell TemplateResponse
 
 #### Scenario: REQ-001 case 2
+
+<!-- @e2e exclude covered by tests/Unit/Controller/DashboardControllerContractTest.php::testIndexReturnsTheResultsEnvelopeForAnAuthenticatedCaller (phpunit) — controller endpoint with no UI surface of its own; the test ran green and returns the dashboard data as a JSON results envelope -->
 - WHEN `index()` is called
 - THEN it MUST return dashboard data as JSON
 
@@ -27,10 +31,14 @@ Serves the app shell page and the dashboard's aggregate data feed, exposes saved
 `ViewController::getAllViews()` / `ViewService::getAllViews(options)` MUST list saved views; `ViewController::getView(viewId)` / `ViewService::getView(viewId,options)` MUST return a single view; `ViewController::getApiDocumentation()` MUST return the views API documentation.
 
 #### Scenario: REQ-002 case 1
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerContractTest.php::testGetAllViewsReturns200AndTheServiceEnvelopeOnSuccess (phpunit) — controller endpoint with no UI surface of its own; the test ran green and returns the saved views with a 200 -->
 - WHEN `getAllViews()` is called
 - THEN it MUST return the list of saved views
 
 #### Scenario: REQ-002 case 2
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewPassesTheIdThroughAndReturns200OnSuccess (phpunit) — controller endpoint with no UI surface of its own; the test ran green and returns the requested view with a 200 -->
 - WHEN `getView(viewId)` is called with an existing id
 - THEN it MUST return that view
 
@@ -39,6 +47,8 @@ Serves the app shell page and the dashboard's aggregate data feed, exposes saved
 `PreferencesController::getPreference(key)` MUST return the current user's stored value for the key; `setPreference(key,value)` MUST persist a value for the current user. Values are scoped per user.
 
 #### Scenario: REQ-003 case 1
+
+<!-- @e2e exclude covered by tests/Unit/Controller/PreferencesControllerContractTest.php::testSetPreferenceWritesToTheNamespacedKeyAndEchoesTheValue (phpunit) — controller endpoint with no UI surface of its own; the test ran green and writes the value under the signed-in user namespaced key; testGetPreferenceReturnsTheStoredValueOrNull in the same file reads it back -->
 - WHEN `setPreference('listColumns', json)` then `getPreference('listColumns')` is called
 - THEN the stored value MUST be returned for the same user
 

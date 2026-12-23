@@ -86,6 +86,20 @@ class EntryReferences {
 			return [['schema' => '', 'field' => '', 'count' => -1]];
 		}
 
+		return $this->blockersAmong(fields: $fields, objects: $objects, registerId: $registerId, uuid: $uuid);
+	}//end blockers()
+
+	/**
+	 * The referencing fields that still hold objects pointing at the entry.
+	 *
+	 * @param array  $fields     The fields that can reference the entry
+	 * @param object $objects    The object service
+	 * @param int    $registerId The register of the entry
+	 * @param string $uuid       The entry uuid
+	 *
+	 * @return array The blockers: schema, field and count of each field that still references the entry
+	 */
+	private function blockersAmong(array $fields, object $objects, int $registerId, string $uuid): array {
 		$blockers = [];
 		foreach ($fields as $field) {
 			$count = $this->count(objects: $objects, registerId: $registerId, field: $field, uuid: $uuid);
@@ -95,8 +109,7 @@ class EntryReferences {
 		}
 
 		return $blockers;
-
-	}//end blockers()
+	}//end blockersAmong()
 
 	/**
 	 * Every single-object property in the register whose `$ref` names the schema.
@@ -116,17 +129,31 @@ class EntryReferences {
 
 		$fields = [];
 		foreach ((array)$register->getSchemas() as $candidateId) {
-			$candidate = $schemas->find($candidateId);
-			foreach ((array)$candidate->getProperties() as $property => $definition) {
-				if (self::refersTo(definition: $definition, names: $names) === true) {
-					$fields[] = ['schemaId' => (int)$candidate->getId(), 'slug' => (string)$candidate->getSlug(), 'property' => (string)$property];
-				}
-			}
+			$fields = array_merge($fields, self::fieldsReferring(candidate: $schemas->find($candidateId), names: $names));
 		}
 
 		return $fields;
 
 	}//end referencingFields()
+
+	/**
+	 * The properties of one schema whose `$ref` names the entry's schema.
+	 *
+	 * @param object $candidate The schema to look through.
+	 * @param array  $names     The ways the entry's schema can be named in a `$ref`.
+	 *
+	 * @return array<int, array{schemaId: int, slug: string, property: string}> The referencing fields.
+	 */
+	private static function fieldsReferring(object $candidate, array $names): array {
+		$fields = [];
+		foreach ((array)$candidate->getProperties() as $property => $definition) {
+			if (self::refersTo(definition: $definition, names: $names) === true) {
+				$fields[] = ['schemaId' => (int)$candidate->getId(), 'slug' => (string)$candidate->getSlug(), 'property' => (string)$property];
+			}
+		}
+
+		return $fields;
+	}//end fieldsReferring()
 
 	/**
 	 * The ways a `$ref` can name a schema: its slug, its id, its uuid.
