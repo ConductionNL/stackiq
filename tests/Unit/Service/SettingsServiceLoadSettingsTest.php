@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
  * Pins the register import loadSettings() performs.
  *
  * @covers \OCA\Stackiq\Service\SettingsService
+ * @uses \OCA\Stackiq\Service\OpenRegisterAppImport
  * @uses   \OCA\Stackiq\Service\Settings\SeedNaturalKeys
  */
 final class SettingsServiceLoadSettingsTest extends TestCase {

@@ -123,11 +123,11 @@ class EnvironmentFeedService {
 	/**
 	 * Fill the templates of one kind for one source.
 	 *
-	 * @param string $kind      The environment kind: instance or self-hosted.
-	 * @param string $source    The integriq source slug the flows call.
-	 * @param string $sourceRef The match key every write carries.
-	 * @param string $host      The instance's host name.
-	 * @param string $runAs     The user the scheduled runs run as.
+	 * @param string                                         $kind   The environment kind: instance or self-hosted.
+	 * @param array{slug: string, ref: string, host: string} $source The integriq source: its slug (the flows call it),
+	 *                                                              its match key (every write carries it) and the
+	 *                                                              instance's host name.
+	 * @param string                                         $runAs  The user the scheduled runs run as.
 	 *
 	 * @return array<string, array<string, mixed>> The filled flow documents, by flow key.
 	 *
@@ -135,7 +135,7 @@ class EnvironmentFeedService {
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
 	 */
-	public function buildFlows(string $kind, string $source, string $sourceRef, string $host, string $runAs): array {
+	public function buildFlows(string $kind, array $source, string $runAs): array {
 		if (isset(self::KINDS[$kind]) === false) {
 			throw new InvalidArgumentException('Unknown environment kind "' . $kind . '". Choose one of: ' . implode(', ', array_keys(self::KINDS)) . '.');
 		}
@@ -148,9 +148,9 @@ class EnvironmentFeedService {
 					'REGISTER'   => self::REGISTER,
 					'RUN_AS'     => $runAs,
 					'CRON'       => $flow['cron'],
-					'SOURCE'     => $source,
-					'SOURCE_REF' => $sourceRef,
-					'HOST'       => $host,
+					'SOURCE'     => $source['slug'],
+					'SOURCE_REF' => $source['ref'],
+					'HOST'       => $source['host'],
 				]
 			);
 		}
@@ -179,7 +179,7 @@ class EnvironmentFeedService {
 		}
 
 		try {
-			$flows    = $this->buildFlows(kind: $kind, source: $found['slug'], sourceRef: $found['ref'], host: $found['host'], runAs: $runAs);
+			$flows    = $this->buildFlows(kind: $kind, source: $found, runAs: $runAs);
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
 			$this->logger->error('[EnvironmentFeedService] Checking the environment flows failed', ['exception' => $e]);

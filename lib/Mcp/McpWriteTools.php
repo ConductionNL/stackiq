@@ -127,7 +127,7 @@ class McpWriteTools {
 		}
 
 		return $this->guarded(
-			step: fn (): array => self::okOrError(result: $this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when))
+			step: fn (): array => McpArgumentValidator::okOrError($this->publications->publish((string)$args['objectType'], (string)$args['uuid'], $when))
 		);
 	}//end publishObject()
 
@@ -148,7 +148,7 @@ class McpWriteTools {
 		}
 
 		return $this->guarded(
-			step: fn (): array => self::okOrError(result: $this->publications->depublish((string)$args['objectType'], (string)$args['uuid']))
+			step: fn (): array => McpArgumentValidator::okOrError(result: $this->publications->depublish((string)$args['objectType'], (string)$args['uuid']))
 		);
 	}//end depublishObject()
 
@@ -196,17 +196,24 @@ class McpWriteTools {
 			return $refusal;
 		}
 
-		return $this->guarded(
-			step: function () use ($args): array {
-				$result = $this->reviews->submit(payload: $args['review'], subjectType: (string)$args['subjectType'], subjectId: (string)$args['subjectId']);
-				if (($result['ok'] ?? false) === false) {
-					return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The review was refused.'));
-				}
-
-				return ['uuid' => $result['uuid'], 'status' => $result['status'], 'message' => 'Review received and queued for moderation'];
-			}
-		);
+		return $this->guarded(step: fn (): array => $this->reviewReceipt(args: $args));
 	}//end submitReview()
+
+	/**
+	 * Submit the review of a validated request and describe the outcome.
+	 *
+	 * @param array<string, mixed> $args The validated arguments.
+	 *
+	 * @return array<string, mixed> The receipt, or a validation error.
+	 */
+	private function reviewReceipt(array $args): array {
+		$result = $this->reviews->submit(payload: $args['review'], subjectType: (string)$args['subjectType'], subjectId: (string)$args['subjectId']);
+		if (($result['ok'] ?? false) === false) {
+			return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The review was refused.'));
+		}
+
+		return ['uuid' => $result['uuid'], 'status' => $result['status'], 'message' => 'Review received and queued for moderation'];
+	}//end reviewReceipt()
 
 	/**
 	 * Register an organisation; the registration waits for moderation.
@@ -322,7 +329,7 @@ class McpWriteTools {
 
 		$actorUid = $this->session->currentUser()?->getUID();
 		return $this->guarded(
-			step: fn (): array => self::okOrError(
+			step: fn (): array => McpArgumentValidator::okOrError(
 				result: $this->merges->execute(sourceUuid: (string)$args['sourceUuid'], targetUuid: (string)$args['targetUuid'], actorUid: $actorUid)
 			)
 		);
@@ -341,27 +348,47 @@ class McpWriteTools {
 		$refusal = ($this->validator->uuid(args: $args, name: 'moduleVersionUuid')
 			?? $this->validator->string(args: $args, name: 'content', max: self::MAX_SBOM_BYTES)
 			?? $this->validator->oneOf(args: $args, name: 'format', allowed: SbomImportServiceInterface::SUPPORTED_FORMATS, required: false)
-			?? $this->validator->string(args: $args, name: 'fileName', max: 255, required: false));
+			?? $this->validator->string(args: $args, name: 'fileName', max: 255, required: false)
+			?? $this->sbomContentRefusal(content: (string)$args['content']));
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$uuid = (string)$args['moduleVersionUuid'];
-		$content = (string)$args['content'];
+		return $this->guarded(step: fn (): array => $this->sbomImport(args: $args));
+	}//end importSbom()
+
+	/**
+	 * The refusal for SBOM content that is too large or not JSON; null when it is acceptable.
+	 *
+	 * @param string $content The SBOM content.
+	 *
+	 * @return array<string, mixed>|null The refusal, or null.
+	 */
+	private function sbomContentRefusal(string $content): ?array {
 		if (strlen($content) > self::MAX_SBOM_BYTES || json_validate($content) === false) {
 			return McpArgumentValidator::error(code: 'validation_error', message: 'Argument content must be SBOM JSON of at most 10 MB.');
 		}
 
-		return $this->guarded(
-			step: fn (): array => ($this->sbomGate->authoriseImport(moduleVersionUuid: $uuid)
-				?? $this->sbom->importForModuleVersie(
-					moduleVersieUuid: $uuid,
-					rawJson: $content,
-					format: (string)($args['format'] ?? SbomImportServiceInterface::SUPPORTED_FORMATS[0]),
-					fileName: (string)($args['fileName'] ?? 'sbom.json')
-				))
-		);
-	}//end importSbom()
+		return null;
+	}//end sbomContentRefusal()
+
+	/**
+	 * Authorise and run the SBOM import of a validated request.
+	 *
+	 * @param array<string, mixed> $args The validated arguments.
+	 *
+	 * @return array<string, mixed> The import result, or the gate's refusal.
+	 */
+	private function sbomImport(array $args): array {
+		$uuid = (string)$args['moduleVersionUuid'];
+		return ($this->sbomGate->authoriseImport(moduleVersionUuid: $uuid)
+			?? $this->sbom->importForModuleVersie(
+				moduleVersieUuid: $uuid,
+				rawJson: (string)$args['content'],
+				format: (string)($args['format'] ?? SbomImportServiceInterface::SUPPORTED_FORMATS[0]),
+				fileName: (string)($args['fileName'] ?? 'sbom.json')
+			));
+	}//end sbomImport()
 
 	/**
 	 * Run the end-of-life sync now (administrators, as its REST twin); it calls endoflife.date.
@@ -414,10 +441,10 @@ class McpWriteTools {
 		$uuid = (string)$args['uuid'];
 		$type = (string)($args['type'] ?? ModerationServiceInterface::MODERATED_TYPE);
 		if ($approve === true) {
-			return $this->guarded(step: fn (): array => self::okOrError(result: $this->moderation->approve($uuid, type: $type)));
+			return $this->guarded(step: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->approve($uuid, type: $type)));
 		}
 
-		return $this->guarded(step: fn (): array => self::okOrError(result: $this->moderation->reject($uuid, type: $type)));
+		return $this->guarded(step: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->reject($uuid, type: $type)));
 	}//end moderate()
 
 	/**
@@ -437,38 +464,29 @@ class McpWriteTools {
 			return $refusal;
 		}
 
-		return $this->guarded(
-			step: function () use ($args, $name, $perform): array {
-				$result = $perform((string)$args[$name]);
-				if (($result['success'] ?? false) === true) {
-					return $result;
-				}
-
-				$message = (string)($result['error'] ?? 'The action failed.');
-				$code = 'failed';
-				if (str_contains($message, 'Operation not allowed') === true) {
-					$code = 'forbidden';
-				}
-
-				return McpArgumentValidator::error(code: $code, message: $message);
-			}
-		);
+		return $this->guarded(step: fn (): array => $this->actionOutcome(result: $perform((string)$args[$name])));
 	}//end objectAction()
 
 	/**
-	 * A service result with `ok: false` as a structured error.
+	 * The tool answer for the result of an object action: the result itself, or a coded error.
 	 *
-	 * @param array<string, mixed> $result The service result.
+	 * @param array<string, mixed> $result The action's result.
 	 *
-	 * @return array<string, mixed>
+	 * @return array<string, mixed> The answer.
 	 */
-	private static function okOrError(array $result): array {
-		if (($result['ok'] ?? true) === false) {
-			return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The request was refused.'));
+	private function actionOutcome(array $result): array {
+		if (($result['success'] ?? false) === true) {
+			return $result;
 		}
 
-		return $result;
-	}//end okOrError()
+		$message = (string)($result['error'] ?? 'The action failed.');
+		$code = 'failed';
+		if (str_contains($message, 'Operation not allowed') === true) {
+			$code = 'forbidden';
+		}
+
+		return McpArgumentValidator::error(code: $code, message: $message);
+	}//end actionOutcome()
 
 	/**
 	 * Run a step, answering a failure as a structured error.

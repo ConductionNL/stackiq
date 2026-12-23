@@ -77,17 +77,33 @@ class ModuleComponentGuard {
 			return 'An application cannot be part of itself.';
 		}
 
+		if ($this->isAncestorOf(moduleUuid: $moduleUuid, parent: $parent) === true) {
+			return 'An application cannot be part of one of its own components.';
+		}
+
+		return null;
+	}//end refusal()
+
+	/**
+	 * Whether walking up from $parent, at most MAX_DEPTH steps and without looping, reaches the module.
+	 *
+	 * @param string $moduleUuid The module's own uuid.
+	 * @param string $parent     The uuid to start from.
+	 *
+	 * @return bool
+	 */
+	private function isAncestorOf(string $moduleUuid, string $parent): bool {
 		$seen = [];
 		for ($depth = 0; $depth < self::MAX_DEPTH && $parent !== null && isset($seen[$parent]) === false; $depth++) {
 			$seen[$parent] = true;
 			$parent = $this->parentOf(moduleUuid: $parent);
 			if ($parent === $moduleUuid) {
-				return 'An application cannot be part of one of its own components.';
+				return true;
 			}
 		}
 
-		return null;
-	}//end refusal()
+		return false;
+	}//end isAncestorOf()
 
 	/**
 	 * The uuid a `partOf` value names: a plain uuid, or an object carrying `id` or `uuid`.

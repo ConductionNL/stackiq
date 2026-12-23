@@ -128,15 +128,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				]
 			);
 
-			// Step 1: Process gebruiktVoorReferentiecomponenten for AMEF elements.
-			$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
-			$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
-			$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
-
-			// Step 2: Auto-update status based on dates.
-			$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
-			$stats['statusUpdated'] = $statusStats['statusUpdated'];
-			$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+			$this->runGebruikSteps(gebruikObject: $gebruikObject, stats: $stats);
 
 			$stats['endTime'] = date('Y-m-d H:i:s');
 			$stats['duration'] = round(microtime(true) - $startTime, 3);
@@ -171,6 +163,28 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return $stats;
 		}//end try
 	}//end processSpecificGebruik()
+
+	/**
+	 * The two steps of processSpecificGebruik: AMEF elements from
+	 * gebruiktVoorReferentiecomponenten, then the status from the dates.
+	 * Their counts and errors are added to the run's statistics.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object to process.
+	 * @param array        $stats         The run's statistics, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function runGebruikSteps(ObjectEntity $gebruikObject, array &$stats): void {
+		$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
+		$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
+		$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
+
+		$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
+		$stats['statusUpdated'] = $statusStats['statusUpdated'];
+		$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+	}//end runGebruikSteps()
 
 	/**
 	 * Process AMEF elements from gebruiktVoorReferentiecomponenten.
@@ -253,12 +267,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		$referenceComponents = $gebruikData['usedForReferenceComponents'] ?? [];
 
 		if (empty($referenceComponents) === true) {
-			$this->logger->info(
-				'No referentiecomponenten found for gebruik object',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
+			$this->logger->info('No referentiecomponenten found for gebruik object', ['gebruikId' => $gebruikUuid]);
 			return [];
 		}
 
@@ -291,12 +300,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		}
 
 		if (empty($referenceIds) === true) {
-			$this->logger->warning(
-				'No valid IDs found in referentiecomponenten',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
+			$this->logger->warning('No valid IDs found in referentiecomponenten', ['gebruikId' => $gebruikUuid]);
 		}
 
 		return $referenceIds;
@@ -365,12 +369,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 */
 	private function storeAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		if (empty($amefSlugs) === true) {
-			$this->logger->info(
-				'No AMEF elements with slugs found',
-				[
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('No AMEF elements with slugs found', ['gebruikId' => $gebruikObject->getUuid()]);
 			return;
 		}
 
@@ -390,10 +389,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	private function saveAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		$gebruikData = $gebruikObject->getObject();
 		$gebruikData['amefElements'] = array_unique($amefSlugs);
-		$this->updateGebruikObject(
-			gebruikObject: $gebruikObject,
-			updatedData: $gebruikData
-		);
+		$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 
 		$this->logger->critical(
 			'AMEF ELEMENTS UPDATED',
@@ -458,14 +454,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				);
 				$foundElements = array_merge($foundElements, $elements);
 			} catch (Exception $e) {
-				$this->logger->warning(
-					'Failed to search for AMEF element',
-					[
-						'app' => 'stackiq',
-						'id' => $id,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('Failed to search for AMEF element', ['app' => 'stackiq', 'id' => $id, 'error' => $e->getMessage()]);
 			}//end try
 		}//end foreach
 
@@ -517,10 +506,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 
 			if ($targetStatus !== null && $targetStatus !== $currentStatus) {
 				$gebruikData['status'] = $targetStatus;
-				$this->updateGebruikObject(
-					gebruikObject: $gebruikObject,
-					updatedData: $gebruikData
-				);
+				$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 				$stats['statusUpdated'] = true;
 
 				$this->logger->critical(
@@ -628,10 +614,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		try {
 			return new DateTime($entry['dateString']);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Invalid date format',
-				['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Invalid date format', ['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end parsedStatusDate()
@@ -666,13 +649,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				)
 			);
 
-			$this->logger->info(
-				'Gebruik object updated successfully',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('Gebruik object updated successfully', ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Failed to update gebruik object',

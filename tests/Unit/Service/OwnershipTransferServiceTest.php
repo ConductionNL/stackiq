@@ -185,6 +185,18 @@ class OwnershipTransferServiceTest extends TestCase {
 	}//end testMovedToLeavesAFieldNamingAThirdOrganisation()
 
 	/**
+	 * An owning field that names no one belongs to the source, so it moves with the object.
+	 *
+	 * @return void
+	 */
+	public function testMovedToFillsAnOwningFieldThatNamesNoOne(): void {
+		$this->assertSame(
+			['consumer' => 'org-b', '@self' => ['organisation' => 'org-b']],
+			OwnershipTransferService::movedTo(data: ['consumer' => '', '@self' => []], schema: 'usage', source: 'org-a', target: 'org-b')
+		);
+	}//end testMovedToFillsAnOwningFieldThatNamesNoOne()
+
+	/**
 	 * The shared map names each movable schema and its owning field.
 	 *
 	 * @return void

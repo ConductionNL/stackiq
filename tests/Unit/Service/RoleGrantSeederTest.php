@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\Stackiq\Service\RoleGrantSeeder;
 use OCA\Stackiq\Service\RoleGroupMap;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IAppConfig;
 use OCP\IGroup;
@@ -42,6 +43,7 @@ use RuntimeException;
  */
 #[CoversClass(RoleGrantSeeder::class)]
 #[UsesClass(RoleGroupMap::class)]
+#[UsesClass(ConfiguredObjectSource::class)]
 final class RoleGrantSeederTest extends TestCase {
 
 	/**

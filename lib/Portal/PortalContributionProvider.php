@@ -120,6 +120,11 @@ class PortalContributionProvider {
 			'filter' => ['status' => ['active', 'suspended']],
 			'label' => 'My environments',
 			'listable' => true,
+			// The portal marks each installed app against the Nextcloud app
+			// store for the environment's Nextcloud version, so the apps card
+			// draws its state pill (board conduction/PtHome 'Je omgeving':
+			// Actueel, Update klaar; client-environment-status REQ-CES-005).
+			'appStore' => ['field' => 'apps', 'platformField' => 'nextcloudVersion'],
 			'fields' => [
 				'host',
 				'otherHosts',
@@ -672,16 +677,25 @@ class PortalContributionProvider {
 			$pages[] = ['id' => $collection['id'], 'label' => $collection['label'], 'blocks' => $blocks];
 		}
 
-		$pages[] = [
+		$pages[] = self::environmentPage();
+
+		return $pages;
+	}//end clientPages()
+
+	/**
+	 * The hidden page that shows one environment record.
+	 *
+	 * @return array<string, mixed> The page.
+	 */
+	private static function environmentPage(): array {
+		return [
 			'id' => 'environment',
 			'label' => 'Environment',
 			'menu' => false,
 			'record' => ['collection' => self::CLIENT_ENVIRONMENTS, 'titleFields' => ['host'], 'heading' => 'record'],
 			'blocks' => [['type' => 'detail', 'collection' => self::CLIENT_ENVIRONMENTS]],
 		];
-
-		return $pages;
-	}//end clientPages()
+	}//end environmentPage()
 
 	/**
 	 * Manifest for the `vendor-org` audience (software supplier / Leverancier).

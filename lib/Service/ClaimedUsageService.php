@@ -374,6 +374,18 @@ class ClaimedUsageService {
 			return null;
 		}
 
+		return $this->entry(data: $data, self: $self);
+	}//end claim()
+
+	/**
+	 * The claim row of an unanswered usage.
+	 *
+	 * @param array<string, mixed> $data The usage data.
+	 * @param array<string, mixed> $self The usage's @self block.
+	 *
+	 * @return array<string, string> The row.
+	 */
+	private function entry(array $data, array $self): array {
 		return [
 			'id'            => (string)($self['id'] ?? $data['id'] ?? ''),
 			'organisation'  => $this->label(value: ($data['consumer'] ?? null)),
@@ -381,7 +393,7 @@ class ClaimedUsageService {
 			'moduleVersion' => $this->label(value: ($data['moduleVersion'] ?? null)),
 			'claimedAt'     => (string)($self['created'] ?? ''),
 		];
-	}//end claim()
+	}//end entry()
 
 	/**
 	 * The data and @self of a found row.

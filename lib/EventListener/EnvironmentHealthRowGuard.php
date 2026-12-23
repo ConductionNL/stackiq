@@ -23,6 +23,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\Stackiq\Service\Environment\SchemaSlugCache;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
@@ -59,9 +60,9 @@ class EnvironmentHealthRowGuard implements IEventListener {
 	/**
 	 * Schema slugs by schema id, read once per request.
 	 *
-	 * @var array<string, string|null>
+	 * @var SchemaSlugCache|null
 	 */
-	private array $slugs = [];
+	private ?SchemaSlugCache $slugs = null;
 
 	/**
 	 * Constructor.
@@ -161,26 +162,10 @@ class EnvironmentHealthRowGuard implements IEventListener {
 	 * @return bool
 	 */
 	private function isGuarded(ObjectEntity $object): bool {
-		$schemaId = $object->getSchema();
-		if ($schemaId === null || $schemaId === '') {
-			return false;
-		}
+		$this->slugs ??= new SchemaSlugCache(container: $this->container);
+		$slug = $this->slugs->slugOf(schemaId: $object->getSchema(), owner: 'EnvironmentHealthRowGuard');
 
-		$key = (string) $schemaId;
-		if (array_key_exists($key, $this->slugs) === false) {
-			$this->slugs[$key] = null;
-			try {
-				$mapper            = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-				$this->slugs[$key] = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
-			} catch (Throwable $exception) {
-				$this->container->get(LoggerInterface::class)->debug(
-					'EnvironmentHealthRowGuard: schema not readable',
-					['schema' => $key, 'exception' => $exception->getMessage()]
-				);
-			}
-		}
-
-		return in_array($this->slugs[$key], self::SCHEMAS, true);
+		return in_array($slug, self::SCHEMAS, true);
 	}//end isGuarded()
 
 	/**

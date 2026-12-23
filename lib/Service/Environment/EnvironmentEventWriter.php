@@ -22,6 +22,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\OptionalObjectService;
 use Psr\Log\LoggerInterface;
 use Psr\Container\ContainerInterface;
 
@@ -226,17 +227,29 @@ class EnvironmentEventWriter {
 			return $this->slugs[$key];
 		}
 
-		$this->slugs[$key] = null;
+		$this->slugs[$key] = $this->lookupSlug(schemaId: $schemaId, key: $key);
+
+		return $this->slugs[$key];
+	}//end slugOf()
+
+	/**
+	 * Read a schema slug from OpenRegister; null when the schema is not readable.
+	 *
+	 * @param mixed  $schemaId The schema id.
+	 * @param string $key      The schema id as a string, for the log.
+	 *
+	 * @return string|null
+	 */
+	private function lookupSlug(mixed $schemaId, string $key): ?string {
 		try {
 			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
-			$this->slugs[$key] = $schema->getSlug();
+			return $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
 		} catch (\Throwable $e) {
 			$this->logger->debug('EnvironmentEventWriter: schema not readable', ['schema' => $key, 'error' => $e->getMessage()]);
 		}
 
-		return $this->slugs[$key];
-	}//end slugOf()
+		return null;
+	}//end lookupSlug()
 
 	/**
 	 * OpenRegister's object service, or null when OpenRegister is not there.
@@ -244,15 +257,6 @@ class EnvironmentEventWriter {
 	 * @return ObjectServiceInterface|null The service.
 	 */
 	private function objectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->debug('EnvironmentEventWriter: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'EnvironmentEventWriter');
 	}//end objectService()
 }//end class

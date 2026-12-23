@@ -181,12 +181,7 @@ class FacetService implements FacetServiceInterface {
 			$normalizedSearch = trim($search);
 		}
 
-		$cacheKey = $this->buildCacheKey(
-			schema: $schema,
-			filters: $normalizedFilters,
-			search: $normalizedSearch,
-			organization: $organization
-		);
+		$cacheKey = $this->buildCacheKey(schema: $schema, filters: $normalizedFilters, search: $normalizedSearch, organization: $organization);
 
 		$cached = $this->facetsCache->get(key: $cacheKey);
 		if (is_array($cached) === true) {
@@ -264,53 +259,24 @@ class FacetService implements FacetServiceInterface {
 
 		[$dimValsByObjId, $definitions] = $this->dimensionValuesAndDefinitions(modulesByObjectId: $modulesByObjectId);
 
-		// Supplier (insight-supplier-facet D3): the base object's OWN provider,
-		// for a service too, keyed by organisation id and labelled by name (D2).
-		$supplierIds = [];
-		foreach ($baseObjects as $object) {
-			$objectId = $this->objectIdentifier(object: $object);
-			$ids = self::relatedIdentifier(value: ($object['provider'] ?? null));
-			$dimValsByObjId[$objectId]['supplier'] = $ids;
-			$supplierIds = array_merge($supplierIds, $ids);
-		}
+		$supplierIds = $this->addSupplierDimension(baseObjects: $baseObjects, dimValsByObjId: $dimValsByObjId);
 
 		$facets = $this->computeFacets(
 			dimValsByObjId: $dimValsByObjId,
 			selectedFilters: $request['filters'],
-			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: array_values(array_unique($supplierIds)))]
+			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $supplierIds)]
 		);
 		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $definitions);
 
-		$matchedObjectIds = $this->filterObjectIds(
-			dimValsByObjId: $dimValsByObjId,
-			selectedFilters: $request['filters'],
-			excludeDimension: null
-		);
+		$matchedObjectIds = $this->filterObjectIds(dimValsByObjId: $dimValsByObjId, selectedFilters: $request['filters'], excludeDimension: null);
 
 		$processingTimeMs = round((microtime(true) - $startTime) * 1000.0, 2);
 
-		// `matchedObjectIds` — the RBAC/filter/search-scoped object id set this
-		// response's counts describe (proposal.md's Approach: "the RBAC-filtered
-		// object IDs needed to drive the index page's existing list query").
-		// Several dimensions (`domain`, `applicationService`, and `referenceComponent`/
-		// `standard` by display NAME) are not directly filterable on the
-		// `module`/`dienst` schema itself, so the frontend narrows its own object
-		// list via `{ id: matchedObjectIds }` rather than re-deriving an
-		// equivalent filter from the facet selection. Already bounded — this id
-		// list can never exceed BASE_OBJECT_LIMIT * MAX_BASE_PAGES entries.
-		$result = array_merge(
-			$facets,
-			[
-				'_meta' => [
-					'totalMatched' => count($matchedObjectIds),
-					'processingTimeMs' => $processingTimeMs,
-					'cached' => false,
-					'matchedObjectIds' => array_values($matchedObjectIds),
-					// The base set stopped at the paging ceiling, so the ids may be incomplete
-					// (insight-exports-and-custom-reports: an export says so in its last row).
-					'truncated' => $fetched['truncated'],
-				],
-			]
+		$result          = $facets;
+		$result['_meta'] = $this->facetMeta(
+			matchedObjectIds: $matchedObjectIds,
+			processingTimeMs: $processingTimeMs,
+			truncated: $fetched['truncated']
 		);
 
 		$this->logger->debug(
@@ -325,6 +291,63 @@ class FacetService implements FacetServiceInterface {
 
 		return $result;
 	}//end computeFacetsForRequest()
+
+	/**
+	 * The `_meta` block of a computed facet response.
+	 *
+	 * `matchedObjectIds` — the RBAC/filter/search-scoped object id set the
+	 * response's counts describe (proposal.md's Approach: "the RBAC-filtered
+	 * object IDs needed to drive the index page's existing list query").
+	 * Several dimensions (`domain`, `applicationService`, and
+	 * `referenceComponent`/`standard` by display NAME) are not directly
+	 * filterable on the `module`/`dienst` schema itself, so the frontend
+	 * narrows its own object list via `{ id: matchedObjectIds }` rather than
+	 * re-deriving an equivalent filter from the facet selection. Already
+	 * bounded — this id list can never exceed BASE_OBJECT_LIMIT * MAX_BASE_PAGES
+	 * entries. `truncated`: the base set stopped at the paging ceiling, so the
+	 * ids may be incomplete (insight-exports-and-custom-reports: an export
+	 * says so in its last row).
+	 *
+	 * @param array $matchedObjectIds The matched object ids.
+	 * @param float $processingTimeMs The computation time.
+	 * @param mixed $truncated        Whether the base set hit the paging ceiling.
+	 *
+	 * @return array{totalMatched: int, processingTimeMs: float, cached: bool, matchedObjectIds: array, truncated: mixed}
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
+	 */
+	private function facetMeta(array $matchedObjectIds, float $processingTimeMs, $truncated): array {
+		return [
+			'totalMatched' => count($matchedObjectIds),
+			'processingTimeMs' => $processingTimeMs,
+			'cached' => false,
+			'matchedObjectIds' => array_values($matchedObjectIds),
+			'truncated' => $truncated,
+		];
+	}//end facetMeta()
+
+	/**
+	 * Supplier (insight-supplier-facet D3): each base object's OWN provider,
+	 * for a service too, keyed by organisation id (labelled by name, D2).
+	 *
+	 * @param array $baseObjects    The base object set.
+	 * @param array $dimValsByObjId Dimension values per object id, the supplier added in place.
+	 *
+	 * @return string[] The distinct supplier organisation ids, to label.
+	 *
+	 * @spec openspec/specs/supplier-facet/spec.md
+	 */
+	private function addSupplierDimension(array $baseObjects, array &$dimValsByObjId): array {
+		$supplierIds = [];
+		foreach ($baseObjects as $object) {
+			$objectId = $this->objectIdentifier(object: $object);
+			$ids = self::relatedIdentifier(value: ($object['provider'] ?? null));
+			$dimValsByObjId[$objectId]['supplier'] = $ids;
+			$supplierIds = array_merge($supplierIds, $ids);
+		}
+
+		return array_values(array_unique($supplierIds));
+	}//end addSupplierDimension()
 
 	/**
 	 * Normalize the incoming filters array to `dimension => string[]`, dropping
@@ -511,10 +534,7 @@ class FacetService implements FacetServiceInterface {
 		$schemaId = ($voorzieningenConfig[$schemaKey] ?? null);
 
 		if (empty($registerId) === true || empty($schemaId) === true) {
-			$this->logger->warning(
-				message: 'FacetService: voorzieningen register/schema not configured',
-				context: ['schema' => $schema]
-			);
+			$this->logger->warning(message: 'FacetService: voorzieningen register/schema not configured', context: ['schema' => $schema]);
 			return null;
 		}
 
@@ -720,10 +740,7 @@ class FacetService implements FacetServiceInterface {
 		try {
 			$results = $objectService->searchObjects(...(new SearchSelection())->fromQuery(service: $objectService, method: 'searchObjects', query: $query));
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'FacetService: failed to batch-resolve linked modules',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'FacetService: failed to batch-resolve linked modules', context: ['error' => $e->getMessage()]);
 			return [];
 		}
 
@@ -886,20 +903,34 @@ class FacetService implements FacetServiceInterface {
 			$direct['refCompIds']
 		);
 
-		$domeinValues = [];
-		$appSvcValues = [];
-		foreach ($direct['refCompIds'] as $refCompId) {
-			$domeinValues = array_merge($domeinValues, self::elementDomain(element: ($resolution->elementsById[$refCompId] ?? null)));
-			$appSvcValues = array_merge($appSvcValues, array_values($resolution->applicationServices[$refCompId] ?? []));
-		}
+		$reached = $this->domainsAndServices(resolution: $resolution, refCompIds: $direct['refCompIds']);
 
 		return [
 			'referenceComponent' => array_values(array_unique($refCompNames)),
 			'standard' => $direct['standards'],
-			'domain' => array_values(array_unique($domeinValues)),
-			'applicationService' => array_values(array_unique($appSvcValues)),
+			'domain' => array_values(array_unique($reached['domain'])),
+			'applicationService' => array_values(array_unique($reached['applicationService'])),
 		];
 	}//end objectDimensions()
+
+	/**
+	 * The domains and application services the given reference components reach.
+	 *
+	 * @param DimensionResolution $resolution The resolved elements and application services.
+	 * @param array<int, string>  $refCompIds The reference component identifiers.
+	 *
+	 * @return array{domain: array<int, string>, applicationService: array<int, string>}
+	 */
+	private function domainsAndServices(DimensionResolution $resolution, array $refCompIds): array {
+		$domeinValues = [];
+		$appSvcValues = [];
+		foreach ($refCompIds as $refCompId) {
+			$domeinValues = array_merge($domeinValues, self::elementDomain(element: ($resolution->elementsById[$refCompId] ?? null)));
+			$appSvcValues = array_merge($appSvcValues, array_values($resolution->applicationServices[$refCompId] ?? []));
+		}
+
+		return ['domain' => $domeinValues, 'applicationService' => $appSvcValues];
+	}//end domainsAndServices()
 
 	/**
 	 * An object as the array its properties make. ArchiMateService answers
@@ -991,13 +1022,23 @@ class FacetService implements FacetServiceInterface {
 				);
 			}
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'FacetService: failed to resolve linked elements',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'FacetService: failed to resolve linked elements', context: ['error' => $e->getMessage()]);
 			return [];
 		}
 
+		return $this->elementsByIdentifier(elements: $elements);
+	}//end resolveElementsByIdentifier()
+
+	/**
+	 * Keys each element by its uuid (when it has one) and by its ArchiMate identifier.
+	 *
+	 * @param array $elements The element objects.
+	 *
+	 * @return array<string,array> Element uuid or identifier => element object.
+	 *
+	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
+	 */
+	private function elementsByIdentifier(array $elements): array {
 		$byIdentifier = [];
 		foreach ($elements as $element) {
 			$element = self::asArray(object: $element);
@@ -1011,7 +1052,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		return $byIdentifier;
-	}//end resolveElementsByIdentifier()
+	}//end elementsByIdentifier()
 
 	/**
 	 * Resolve, for each referenceComponent identifier, the distinct display
@@ -1047,10 +1088,7 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
-		$otherEpsByRefComp = $this->collectRelationEndpoints(
-			relations: $relations,
-			refCompIds: $refCompIds
-		);
+		$otherEpsByRefComp = $this->collectRelationEndpoints(relations: $relations, refCompIds: $refCompIds);
 
 		if (empty($otherEpsByRefComp) === true) {
 			return [];
@@ -1059,10 +1097,7 @@ class FacetService implements FacetServiceInterface {
 		$allOtherIds = array_values(array_unique(array_merge(...array_values($otherEpsByRefComp))));
 		$elementsById = $this->resolveElementsByIdentifier(identifiers: $allOtherIds);
 
-		return $this->mapEndpointsToApplicatieserviceNames(
-			otherEpsByRefComp: $otherEpsByRefComp,
-			elementsById: $elementsById
-		);
+		return $this->mapEndpointsToApplicatieserviceNames(otherEpsByRefComp: $otherEpsByRefComp, elementsById: $elementsById);
 
 	}//end resolveApplicatieservicesForReferentiecomponenten()
 
@@ -1459,10 +1494,7 @@ class FacetService implements FacetServiceInterface {
 		try {
 			return $this->container->get(ObjectService::class);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				message: 'FacetService: failed to get ObjectService',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error(message: 'FacetService: failed to get ObjectService', context: ['error' => $e->getMessage()]);
 			return null;
 		}
 

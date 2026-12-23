@@ -110,13 +110,7 @@ final class LandscapeScenarioReader {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
 	public function openChanges(string $scenarioId): array {
-		$objectService = $this->objectService();
-		$found         = $objectService->searchObjectsBySlug(
-			...(new SearchSelection())->bySlug(service: $objectService, register: LandscapeComparisonService::REGISTER, schema: 'scenarioChange'),
-			filters: ['scenario' => $scenarioId, '_limit' => LandscapeComparisonService::CHANGE_LIMIT],
-			_rbac: true,
-			_multitenancy: true
-		);
+		$found = $this->searchChanges(scenarioId: $scenarioId);
 		if (is_array($found) === false) {
 			return [];
 		}
@@ -128,6 +122,24 @@ final class LandscapeScenarioReader {
 			fn (array $change): bool => $this->relations->resolveRelationId(value: ($change['appliedTo'] ?? null)) === ''
 		));
 	}//end openChanges()
+
+	/**
+	 * Search the change rows of one scenario.
+	 *
+	 * @param string $scenarioId The scenario id.
+	 *
+	 * @return mixed The raw search result.
+	 */
+	private function searchChanges(string $scenarioId): mixed {
+		$objectService = $this->objectService();
+
+		return $objectService->searchObjectsBySlug(
+			...(new SearchSelection())->bySlug(service: $objectService, register: LandscapeComparisonService::REGISTER, schema: 'scenarioChange'),
+			filters: ['scenario' => $scenarioId, '_limit' => LandscapeComparisonService::CHANGE_LIMIT],
+			_rbac: true,
+			_multitenancy: true
+		);
+	}//end searchChanges()
 
 	/**
 	 * OpenRegister's object service.

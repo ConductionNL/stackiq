@@ -51,10 +51,9 @@ class CmdbPartReferences {
 	/**
 	 * Refuse the first part beyond the limit that the import may parse, and list the ones to blank.
 	 *
-	 * @param string $path The xlsx file.
-	 * @param array<string, int> $oversized Part name => unpacked size, for the parts beyond the limit.
-	 * @param array<int, string> $sourceSheets The sheet names the import reads.
-	 * @param int $limit The profile's `maxPartBytes`.
+	 * @param array{path: string, oversized: array<string, int>, sourceSheets: array<int, string>, limit: int} $workbook The xlsx
+	 *        file, its parts beyond the limit (part name => unpacked size), the sheet names the import reads and the
+	 *        profile's `maxPartBytes`.
 	 * @param object $scanner PhpSpreadsheet's XmlScanner, which every part passes before it is read.
 	 *
 	 * @return array<int, string> The names of the parts beyond the limit that only unread sheets refer to.
@@ -64,12 +63,13 @@ class CmdbPartReferences {
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function assertPartSizes(string $path, array $oversized, array $sourceSheets, int $limit, object $scanner): array {
+	public function assertPartSizes(array $workbook, object $scanner): array {
+		$oversized = $workbook['oversized'];
 		if ($oversized === []) {
 			return [];
 		}
 
-		$references = self::references(path: $path, scanner: $scanner, sourceSheets: $sourceSheets);
+		$references = self::references(path: $workbook['path'], scanner: $scanner, sourceSheets: $workbook['sourceSheets']);
 		$blank = [];
 		foreach ($oversized as $part => $size) {
 			$verdict = self::verdict(part: (string)$part, references: $references);
@@ -78,7 +78,7 @@ class CmdbPartReferences {
 				continue;
 			}
 
-			$details = ['maxPartBytes' => $limit, 'part' => $part, 'size' => $size];
+			$details = ['maxPartBytes' => $workbook['limit'], 'part' => $part, 'size' => $size];
 			if ($verdict['sheet'] !== null) {
 				$details['sheet'] = $verdict['sheet'];
 			}
@@ -209,17 +209,29 @@ class CmdbPartReferences {
 			}
 
 			if ($xml->localName === 'Relationship') {
-				$relationships[] = [
-					'owner'     => $owner,
-					'id'        => (string)$xml->getAttribute('Id'),
-					'target'    => (string)$xml->getAttribute('Target'),
-					'worksheet' => str_ends_with(mb_strtolower((string)$xml->getAttribute('Type')), '/worksheet'),
-				];
+				$relationships[] = self::relationship(xml: $xml, owner: $owner);
 			} elseif ($xml->localName === 'sheet' && $xml->getAttribute('name') !== null) {
 				$sheets[$self][self::idAttribute(xml: $xml)][] = (string)$xml->getAttribute('name');
 			}
 		}
 	}//end collect()
+
+	/**
+	 * Read the Relationship element the reader is positioned on.
+	 *
+	 * @param XMLReader $xml   The reader, on a Relationship element.
+	 * @param string    $owner The part that owns the relationships.
+	 *
+	 * @return array{owner: string, id: string, target: string, worksheet: bool}
+	 */
+	private static function relationship(XMLReader $xml, string $owner): array {
+		return [
+			'owner'     => $owner,
+			'id'        => (string)$xml->getAttribute('Id'),
+			'target'    => (string)$xml->getAttribute('Target'),
+			'worksheet' => str_ends_with(mb_strtolower((string)$xml->getAttribute('Type')), '/worksheet'),
+		];
+	}//end relationship()
 
 	/**
 	 * The value of the element's `id` attribute in any namespace (PhpSpreadsheet reads `r:id`).

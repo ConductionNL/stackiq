@@ -104,6 +104,13 @@ class MigrateContactsToNcTest extends TestCase {
 	private array $installed = ['openregister'];
 
 	/**
+	 * Every findAll: [schema, rbac, multitenancy].
+	 *
+	 * @var array<int, array{0: int, 1: bool, 2: bool}>
+	 */
+	private array $readScopes = [];
+
+	/**
 	 * Set up the shared doubles with a configured register and both schemas.
 	 *
 	 * @return void
@@ -142,7 +149,8 @@ class MigrateContactsToNcTest extends TestCase {
 			}
 		);
 		$service->method('findAll')->willReturnCallback(
-			function () use (&$schema, $bySchema): array {
+			function (array $config=[], bool $rbac=true, bool $multitenancy=true) use (&$schema, $bySchema): array {
+				$this->readScopes[] = [$schema, $rbac, $multitenancy];
 				return ($bySchema[$schema] ?? []);
 			}
 		);
@@ -294,6 +302,8 @@ class MigrateContactsToNcTest extends TestCase {
 		);
 		$this->assertSame(expected: [['stackiq', 'contacts_migration_done', '1']], actual: $this->configWrites);
 		$this->assertSame(expected: ['info', 'Contacts migration converged — future runs will skip.'], actual: end($said));
+		// The user-less repair reads every organisation's records: RBAC and multitenancy off.
+		$this->assertSame(expected: [[11, false, false], [12, false, false]], actual: $this->readScopes);
 	}//end testACleanPassConverges()
 
 	/**

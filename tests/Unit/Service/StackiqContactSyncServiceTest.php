@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\NamedAddressBookSync;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\Contacts\IManager;
 use OCP\IUser;
@@ -192,8 +193,8 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$backend = $this->backend();
 		$service = $this->service(backend: $backend);
 
-		$first = $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'role' => 'Hoofd; ICT, beheer'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners');
-		$second = $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['achternaam' => 'Functioneel Beheer'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners');
+		$first = $service->syncToNamedAddressBook(sync: self::namedSync(objectType: 'contactPerson', record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'role' => 'Hoofd; ICT, beheer'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
+		$second = $service->syncToNamedAddressBook(sync: self::namedSync(objectType: 'contactPerson', record: ['achternaam' => 'Functioneel Beheer'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
 
 		$this->assertSame(['principals/users/admin|stackiq-cmdb-owners' => ['id' => 7, 'displayname' => 'Stackiq CMDB owners']], $backend->books);
 		$this->assertCount(2, $backend->cards);
@@ -221,13 +222,13 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$backend = $this->backend();
 		$service = $this->service(backend: $backend);
 
-		$uid = $service->syncToNamedAddressBook(
+		$uid = $service->syncToNamedAddressBook(sync: self::namedSync(
 			objectType: 'contactPerson',
 			record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'email' => 'owner@example.org'],
 			addressBookUri: 'stackiq-cmdb-owners',
 			displayName: 'Stackiq CMDB owners',
 			fixedUid: 'stackiq-cmdb-owner-abc'
-		);
+		));
 
 		$this->assertSame('stackiq-cmdb-owner-abc', $uid);
 		$this->assertSame('stackiq-cmdb-owner-abc.vcf', $backend->cards[0][1]);
@@ -248,13 +249,13 @@ class StackiqContactSyncServiceTest extends TestCase {
 	public function testAnExistingCardWithTheGivenUidIsReused(): void {
 		$backend = $this->backend();
 		$service = $this->service(backend: $backend);
-		$call = fn (): ?string => $service->syncToNamedAddressBook(
+		$call = fn (): ?string => $service->syncToNamedAddressBook(sync: self::namedSync(
 			objectType: 'contactPerson',
 			record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam'],
 			addressBookUri: 'stackiq-cmdb-owners',
 			displayName: 'Stackiq CMDB owners',
 			fixedUid: 'stackiq-cmdb-owner-abc'
-		);
+		));
 
 		$this->assertSame('stackiq-cmdb-owner-abc', $call());
 		$this->assertSame('stackiq-cmdb-owner-abc', $call());
@@ -274,13 +275,13 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$contacts = [['UID' => 'owners-1', 'FN' => 'Voornaam Achternaam', 'EMAIL' => 'team@example.org', 'addressbook-key' => '7']];
 		$service = $this->service(backend: $backend, contacts: $contacts);
 
-		$uid = $service->syncToNamedAddressBook(
+		$uid = $service->syncToNamedAddressBook(sync: self::namedSync(
 			objectType: 'contactPerson',
 			record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'email' => 'team@example.org'],
 			addressBookUri: 'stackiq-cmdb-owners',
 			displayName: 'Stackiq CMDB owners',
 			fixedUid: 'stackiq-cmdb-owner-def'
-		);
+		));
 
 		$this->assertSame('stackiq-cmdb-owner-def', $uid);
 		$this->assertCount(1, $backend->cards, 'a new contact, not the one with the same e-mail address');
@@ -296,12 +297,12 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$contacts = [['UID' => 'owners-1', 'FN' => 'Voornaam Achternaam', 'addressbook-key' => '7']];
 		$service = $this->service(backend: $backend, contacts: $contacts);
 
-		$uid = $service->syncToNamedAddressBook(
+		$uid = $service->syncToNamedAddressBook(sync: self::namedSync(
 			objectType: 'contactPerson',
 			record: ['voornaam' => 'Ander', 'achternaam' => 'Persoon', 'contactsUid' => 'owners-1'],
 			addressBookUri: 'stackiq-cmdb-owners',
 			displayName: 'Stackiq CMDB owners'
-		);
+		));
 
 		$this->assertSame('owners-1', $uid);
 		$this->assertSame([], $backend->cards);
@@ -322,11 +323,11 @@ class StackiqContactSyncServiceTest extends TestCase {
 		];
 		$service = $this->service(backend: $backend, contacts: $contacts);
 
-		$matched = $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['achternaam' => 'Functioneel Beheer', 'email' => 'beheer@example.org'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners');
+		$matched = $service->syncToNamedAddressBook(sync: self::namedSync(objectType: 'contactPerson', record: ['achternaam' => 'Functioneel Beheer', 'email' => 'beheer@example.org'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
 		$this->assertSame('owners-1', $matched);
 		$this->assertSame([], $backend->cards, 'a match creates nothing');
 
-		$created = $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'email' => 'owner@example.org'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners');
+		$created = $service->syncToNamedAddressBook(sync: self::namedSync(objectType: 'contactPerson', record: ['voornaam' => 'Voornaam', 'achternaam' => 'Achternaam', 'email' => 'owner@example.org'], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
 		$this->assertNotSame('personal-1', $created, 'the personal contact with that address is not linked');
 		$this->assertCount(1, $backend->cards);
 		$this->assertSame(7, $backend->cards[0][0], 'the new contact goes into the named address book');
@@ -373,7 +374,7 @@ class StackiqContactSyncServiceTest extends TestCase {
 			[['uid' => 'owners-1', 'name' => 'Eigen Boek', 'email' => 'a@example.org', 'emails' => ['a@example.org'], 'addressBookKey' => '7']],
 			$service->searchNamedAddressBook(query: 'a@example.org', addressBookUri: 'stackiq-cmdb-owners', properties: ['EMAIL'])
 		);
-		$this->assertSame('owners-1', $service->syncToNamedAddressBook(objectType: 'contactPerson', record: ['achternaam' => 'X', 'e-mailadres' => ' a@example.org '], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners'));
+		$this->assertSame('owners-1', $service->syncToNamedAddressBook(sync: self::namedSync(objectType: 'contactPerson', record: ['achternaam' => 'X', 'e-mailadres' => ' a@example.org '], addressBookUri: 'stackiq-cmdb-owners', displayName: 'Stackiq CMDB owners')));
 	}//end testANamedSearchKeepsOnlyCardsOfTheNamedBook()
 
 	/**
@@ -407,4 +408,23 @@ class StackiqContactSyncServiceTest extends TestCase {
 		$unfolded = str_replace("\r\n ", '', $card);
 		$this->assertStringContainsString('FN:' . str_repeat('é', 60), $unfolded);
 	}//end testLongLinesAreFolded()
+
+	/**
+	 * A named address book request, as the callers build it.
+	 *
+	 * @param string               $objectType     The relationship type.
+	 * @param array<string, mixed> $record         The relationship record.
+	 * @param string               $addressBookUri The address book's URI.
+	 * @param string               $displayName    The display name for a new address book.
+	 * @param string|null          $fixedUid       The UID for a new contact.
+	 *
+	 * @return NamedAddressBookSync The request.
+	 */
+	private static function namedSync(string $objectType, array $record, string $addressBookUri, string $displayName, ?string $fixedUid = null): NamedAddressBookSync {
+		$sync = new NamedAddressBookSync(objectType: $objectType, record: $record);
+		$sync->addressBookUri = $addressBookUri;
+		$sync->displayName    = $displayName;
+		$sync->fixedUid       = $fixedUid;
+		return $sync;
+	}
 }//end class

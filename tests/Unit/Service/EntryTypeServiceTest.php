@@ -614,6 +614,14 @@ class EntryTypeServiceTest extends TestCase {
 		$this->assertSame([], $this->objects->saves, 'a preview writes nothing');
 	}//end testThePreviewNamesTheDroppedLicenceWithItsValue()
 
+	public function testThePreviewNeverCountsRegisterMetadataAsADroppedField(): void {
+		$this->objects->stored[1][self::APP]['@self'] = ['id' => 'row-1'];
+
+		$preview = $this->service()->preview(uuid: self::APP, targetType: 'service');
+
+		$this->assertSame(['licence' => 'EUPL', 'type' => 'Application'], $preview['dropped']);
+	}//end testThePreviewNeverCountsRegisterMetadataAsADroppedField()
+
 	public function testAServiceNeedsAValidServiceType(): void {
 		$this->assertSame(422, $this->refusalOf(fn () => $this->service()->change(uuid: self::APP, targetType: 'service'))->status);
 		$this->assertSame(422, $this->refusalOf(fn () => $this->service()->change(uuid: self::APP, targetType: 'service', serviceTypes: ['Hosting']))->status);

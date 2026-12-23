@@ -250,11 +250,22 @@ class CmdbImportProfile implements CmdbImportProfileInterface {
 			$this->loadTarget(run: $run, target: $target);
 		}
 
+		$this->adopt(run: $run);
+	}//end loadPacks()
+
+	/**
+	 * Take over what a finished pack load read.
+	 *
+	 * @param CmdbPackLoadRun $run The finished run.
+	 *
+	 * @return void
+	 */
+	private function adopt(CmdbPackLoadRun $run): void {
 		$this->profile = $run->profile;
 		$this->packs = $run->packs;
 		$this->sources = $run->sources;
 		$this->storeAvailable = ($run->readStored !== null);
-	}//end loadPacks()
+	}//end adopt()
 
 	/**
 	 * The reader of the stored pack for a shipped one, or null when the store is not available.

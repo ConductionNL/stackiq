@@ -31,6 +31,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
+use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
@@ -206,182 +207,26 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 
 				if (empty($organizationUuid) === false) {
-					// Look up organization entity, creating backup if missing.
-					$organisationEntity = null;
-					try {
-						$organisationMapper = $this->container->get('OCA\OpenRegister\Db\OrganisationMapper');
-						$organisationEntity = $organisationMapper->findByUuid($organizationUuid);
-					} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-						// Org entity missing — try backup creation from org object.
-						$this->logger->info(
-							'ContactpersoonService: Organisation entity missing, attempting backup creation',
-							[
-								'contactId' => $contactId,
-								'organizationUuid' => $organizationUuid,
-							]
-						);
-						try {
-							$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-							$settingsService = $this->container->get(RegisterConfigReaderInterface::class);
-							$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
-							$orgObject = $objectService->find(
-								id: $organizationUuid,
-								options: new ObjectFindOptions(
-									register: $voorzieningenConfig['register'] ?? '',
-									schema: $voorzieningenConfig['organisatie_schema'] ?? ''
-								),
-								_rbac: false,
-								_multitenancy: false
-							);
-							if ($orgObject !== null) {
-								$orgData = $orgObject->getObject();
-								$orgStatus = strtolower(($orgData['status'] ?? ''));
-								if (in_array(needle: $orgStatus, haystack: ['actief', 'active']) === true) {
-									$syncServiceClass = 'OCA\Stackiq\Service\OrganizationSyncService';
-									$organizationSyncService = $this->container->get($syncServiceClass);
-									$backupStats = [
-										'entitiesCreated' => 0,
-										'entitiesUpdated' => 0,
-									];
-									$organisationEntity = $organizationSyncService->ensureOrganisationEntityPublic(
-										organisationObject: $orgObject,
-										stats: $backupStats
-									);
-									$this->logger->info(
-										'ContactpersoonService: Backup entity created',
-										[
-											'contactId' => $contactId,
-											'organizationUuid' => $organizationUuid,
-											'entityCreated' => $organisationEntity !== null,
-										]
-									);
-								}
-							}//end if
-						} catch (\Exception $backupEx) {
-							$this->logger->error(
-								'ContactpersoonService: Backup entity creation failed',
-								[
-									'contactId' => $contactId,
-									'organizationUuid' => $organizationUuid,
-									'error' => $backupEx->getMessage(),
-								]
-							);
-						}//end try
-					}//end try
-
-					try {
-						if ($organisationEntity !== null && $organisationEntity->getActive() === true) {
-							// Determine if this is the first contact for the organization.
-							$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(
-								contactObject: $contactPersonObject,
-								objectData: $contactData
-							);
-
-							// Create user account - organization is active.
-							$this->logger->info(
-								'ContactpersoonService: Creating user account for contactpersoon (org is active)',
-								[
-									'contactId' => $contactId,
-									'username' => $username,
-									'organizationUuid' => $organizationUuid,
-									'isFirstContact' => $isFirstContact,
-								]
-							);
-
-							$success = $this->contactPersonHandler->createUserAccount(
-								contactPersonObject: $contactPersonObject,
-								isFirstContact: $isFirstContact
-							);
-							if ($success === null) {
-								throw new \Exception('Failed to create user account');
-							}
-
-							// Link user to organization entity.
-							$this->contactPersonHandler->addUserToOrganizationEntity(
-								contactPersonObject: $contactPersonObject,
-								username: $username,
-								orgUuidOverride: $organizationUuid
-							);
-
-							// Update contactpersoon object owner to user UID.
-							$this->updateContactPersonObjectOwner(
-								contactObject: $contactPersonObject,
-								userUID: $username
-							);
-
-							$this->logger->info(
-								'ContactpersoonService: Successfully created user account',
-								[
-									'contactId' => $contactId,
-									'username' => $username,
-								]
-							);
-						}//end if
-
-						if ($organisationEntity === null || $organisationEntity->getActive() !== true) {
-							$orgActive = false;
-							if ($organisationEntity !== null) {
-								$orgActive = $organisationEntity->getActive() === true;
-							}
-
-							$this->logger->info(
-								// phpcs:ignore Generic.Files.LineLength.TooLong
-								'ContactpersoonService: Skipping user creation - organization not active or entity not found',
-								[
-									'contactId' => $contactId,
-									'organizationUuid' => $organizationUuid,
-									'organizationFound' => $organisationEntity !== null,
-									'organizationActive' => $orgActive,
-								]
-							);
-							return false;
-						}
-					} catch (\Exception $e) {
-						$this->logger->error(
-							'ContactpersoonService: User creation failed',
-							[
-								'contactId' => $contactId,
-								'organizationUuid' => $organizationUuid,
-								'error' => $e->getMessage(),
-							]
-						);
-						return false;
-					}//end try
-
-					$this->logger->warning(
-						'ContactpersoonService: Contactpersoon has no organization reference, skipping user creation',
-						['contactId' => $contactId]
+					return $this->createUserForOrganisation(
+						contactPersonObject: $contactPersonObject,
+						contactData: $contactData,
+						username: $username,
+						organizationUuid: $organizationUuid
 					);
-					return false;
-				}//end if
+				}
 
-				$this->logger->info(
-					'ContactpersoonService: User account already exists',
-					[
-						'contactId' => $contactId,
-						'username' => $username,
-					]
-				);
+				$this->logger->info('ContactpersoonService: User account already exists', ['contactId' => $contactId, 'username' => $username]);
 			}//end if
 
 			// Update user groups based on contactpersoon data.
-			$this->updateUserGroups(
-				contactPersonObject: $contactPersonObject,
-				username: $username
-			);
+			$this->updateUserGroups(contactPersonObject: $contactPersonObject, username: $username);
 
 			// Ensure organization has at least one beheerder.
-			$this->ensureOrganizationBeheerder(
-				contactPersonObject: $contactPersonObject,
-				username: $username
-			);
+			$this->ensureOrganizationBeheerder(contactPersonObject: $contactPersonObject, username: $username);
 
 			// Update the contactpersoon object with username if not set.
 			if (empty($contactData['username']) === true) {
-				$this->updateContactPersonUsername(
-					contactPersonObject: $contactPersonObject,
-					username: $username
-				);
+				$this->updateContactPersonUsername(contactPersonObject: $contactPersonObject, username: $username);
 			}
 
 			$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
@@ -415,6 +260,204 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	}//end processContactpersoon()
 
 	/**
+	 * Create the user of a contact person whose organisation is active, and link it to that organisation.
+	 *
+	 * Always answers false: the caller treats the contact as handled once a user is created or refused.
+	 *
+	 * @param object $contactPersonObject The contact person object.
+	 * @param array<string, mixed> $contactData The contact person data.
+	 * @param string $username The username.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 *
+	 * @return bool False.
+	 */
+	private function createUserForOrganisation(
+		object $contactPersonObject,
+		array $contactData,
+		string $username,
+		mixed $organizationUuid,
+	): bool {
+		$contactId = $contactPersonObject->getId();
+		$organisationEntity = $this->findOrganisationEntity(contactId: $contactId, organizationUuid: $organizationUuid);
+
+		try {
+			if ($organisationEntity !== null && $organisationEntity->getActive() === true) {
+				$this->createAccountForActiveOrganisation(
+					contactPersonObject: $contactPersonObject,
+					contactData: $contactData,
+					username: $username,
+					organizationUuid: $organizationUuid
+				);
+			}
+
+			if ($organisationEntity === null || $organisationEntity->getActive() !== true) {
+				$orgActive = false;
+				if ($organisationEntity !== null) {
+					$orgActive = $organisationEntity->getActive() === true;
+				}
+
+				$this->logger->info(
+					// phpcs:ignore Generic.Files.LineLength.TooLong
+					'ContactpersoonService: Skipping user creation - organization not active or entity not found',
+					[
+						'contactId' => $contactId,
+						'organizationUuid' => $organizationUuid,
+						'organizationFound' => $organisationEntity !== null,
+						'organizationActive' => $orgActive,
+					]
+				);
+				return false;
+			}
+		} catch (\Exception $e) {
+			$this->logger->error(
+				'ContactpersoonService: User creation failed',
+				[
+					'contactId' => $contactId,
+					'organizationUuid' => $organizationUuid,
+					'error' => $e->getMessage(),
+				]
+			);
+			return false;
+		}//end try
+
+		$this->logger->warning(
+			'ContactpersoonService: Contactpersoon has no organization reference, skipping user creation',
+			['contactId' => $contactId]
+		);
+		return false;
+	}//end createUserForOrganisation()
+
+	/**
+	 * Look up the organisation entity; when it is missing, try to create it from its organisation object.
+	 *
+	 * @param mixed $contactId The contact person id.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 *
+	 * @return object|null The entity, or null.
+	 */
+	private function findOrganisationEntity(mixed $contactId, mixed $organizationUuid): ?object {
+		try {
+			$organisationMapper = $this->container->get('OCA\OpenRegister\Db\OrganisationMapper');
+			return $organisationMapper->findByUuid($organizationUuid);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
+			$this->logger->info(
+				'ContactpersoonService: Organisation entity missing, attempting backup creation',
+				[
+					'contactId' => $contactId,
+					'organizationUuid' => $organizationUuid,
+				]
+			);
+			return $this->createBackupOrganisationEntity(contactId: $contactId, organizationUuid: $organizationUuid);
+		}
+	}//end findOrganisationEntity()
+
+	/**
+	 * Create the organisation entity from its organisation object when that object is active; failures are logged.
+	 *
+	 * @param mixed $contactId The contact person id.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 *
+	 * @return object|null The created entity, or null.
+	 */
+	private function createBackupOrganisationEntity(mixed $contactId, mixed $organizationUuid): ?object {
+		$organisationEntity = null;
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$settingsService = $this->container->get(RegisterConfigReaderInterface::class);
+			$voorzieningenConfig = $settingsService->getVoorzieningenConfig();
+			$orgObject = $objectService->find(
+				id: $organizationUuid,
+				options: new ObjectFindOptions(
+					register: $voorzieningenConfig['register'] ?? '',
+					schema: $voorzieningenConfig['organisatie_schema'] ?? ''
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+			if ($orgObject !== null) {
+				$orgStatus = strtolower(($orgObject->getObject()['status'] ?? ''));
+				if (in_array(needle: $orgStatus, haystack: ['actief', 'active']) === true) {
+					$organizationSyncService = $this->container->get('OCA\Stackiq\Service\OrganizationSyncService');
+					$backupStats = [
+						'entitiesCreated' => 0,
+						'entitiesUpdated' => 0,
+					];
+					$organisationEntity = $organizationSyncService->ensureOrganisationEntityPublic(
+						organisationObject: $orgObject,
+						stats: $backupStats
+					);
+					$this->logger->info(
+						'ContactpersoonService: Backup entity created',
+						[
+							'contactId' => $contactId,
+							'organizationUuid' => $organizationUuid,
+							'entityCreated' => $organisationEntity !== null,
+						]
+					);
+				}
+			}
+		} catch (\Exception $backupEx) {
+			$this->logger->error(
+				'ContactpersoonService: Backup entity creation failed',
+				[
+					'contactId' => $contactId,
+					'organizationUuid' => $organizationUuid,
+					'error' => $backupEx->getMessage(),
+				]
+			);
+		}//end try
+
+		return $organisationEntity;
+	}//end createBackupOrganisationEntity()
+
+	/**
+	 * Create the user account of a contact person of an active organisation, link it to the organisation and make the user the contact's owner.
+	 *
+	 * @param object $contactPersonObject The contact person object.
+	 * @param array<string, mixed> $contactData The contact person data.
+	 * @param string $username The username.
+	 * @param mixed $organizationUuid The organisation uuid.
+	 *
+	 * @return void
+	 *
+	 * @throws \Exception When no user account could be created.
+	 */
+	private function createAccountForActiveOrganisation(
+		object $contactPersonObject,
+		array $contactData,
+		string $username,
+		mixed $organizationUuid,
+	): void {
+		$contactId = $contactPersonObject->getId();
+		$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $contactData);
+
+		$this->logger->info(
+			'ContactpersoonService: Creating user account for contactpersoon (org is active)',
+			[
+				'contactId' => $contactId,
+				'username' => $username,
+				'organizationUuid' => $organizationUuid,
+				'isFirstContact' => $isFirstContact,
+			]
+		);
+
+		$success = $this->contactPersonHandler->createUserAccount(contactPersonObject: $contactPersonObject, isFirstContact: $isFirstContact);
+		if ($success === null) {
+			throw new \Exception('Failed to create user account');
+		}
+
+		$this->contactPersonHandler->addUserToOrganizationEntity(
+			contactPersonObject: $contactPersonObject,
+			username: $username,
+			orgUuidOverride: $organizationUuid
+		);
+
+		$this->updateContactPersonObjectOwner(contactObject: $contactPersonObject, userUID: $username);
+
+		$this->logger->info('ContactpersoonService: Successfully created user account', ['contactId' => $contactId, 'username' => $username]);
+	}//end createAccountForActiveOrganisation()
+
+	/**
 	 * Updates user groups based on contactpersoon data
 	 *
 	 * @param object $contactPersonObject The contactpersoon object
@@ -433,10 +476,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}
 
 		$contactData = $contactPersonObject->getObject();
-		$this->contactPersonHandler->updateUserGroupsFromContactData(
-			user: $user,
-			contactData: $contactData
-		);
+		$this->contactPersonHandler->updateUserGroupsFromContactData(user: $user, contactData: $contactData);
 
 	}//end updateUserGroups()
 
@@ -450,10 +490,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * @spec   openspec/specs/contactpersoon-sync/spec.md
 	 */
 	public function ensureOrganizationBeheerder(object $contactPersonObject, string $username): void {
-		$this->hierarchyHandler->ensureOrganizationBeheerder(
-			contactgegevensObject: $contactPersonObject,
-			username: $username
-		);
+		$this->hierarchyHandler->ensureOrganizationBeheerder(contactgegevensObject: $contactPersonObject, username: $username);
 
 	}//end ensureOrganizationBeheerder()
 
@@ -478,14 +515,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function normalizeContactDataTypes(array $data): array {
 		// Fields that should always be strings according to the contactpersoon schema.
-		$stringFields = [
-			'voornaam',
-			'tussenvoegsel',
-			'achternaam',
-			'role',
-			'telefoonnummer',
-			'username',
-		];
+		$stringFields = ['voornaam', 'tussenvoegsel', 'achternaam', 'role', 'telefoonnummer', 'username'];
 
 		foreach ($stringFields as $field) {
 			if (isset($data[$field]) === true && (is_int($data[$field]) === true || is_float($data[$field]) === true)) {
@@ -590,29 +620,17 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			);
 
 			// Process the contactpersoon (this will handle user creation/updates).
-			$this->processContactpersoon(
-				contactPersonObject: $contactPersonObject,
-				isUpdate: true
-			);
+			$this->processContactpersoon(contactPersonObject: $contactPersonObject, isUpdate: true);
 
 			// If we have old object, check for role changes.
 			if ($oldContactPersonObject !== null) {
-				$this->handleRoleChanges(
-					newContactPersonObject: $contactPersonObject,
-					oldContactPersonObject: $oldContactPersonObject
-				);
+				$this->handleRoleChanges(newContactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 			}
 
 			// Sync name/functie fields back to the Nextcloud user when changed.
-			$this->syncNameFieldsToUser(
-				contactPersonObject: $contactPersonObject,
-				oldContactPersonObject: $oldContactPersonObject
-			);
+			$this->syncNameFieldsToUser(contactPersonObject: $contactPersonObject, oldContactPersonObject: $oldContactPersonObject);
 
-			$this->logger->info(
-				'ContactpersoonService: Successfully handled contactpersoon update',
-				['contactId' => $contactId]
-			);
+			$this->logger->info('ContactpersoonService: Successfully handled contactpersoon update', ['contactId' => $contactId]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to handle contactpersoon update',
@@ -647,10 +665,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}
 
 		$this->logNameSync(contactPersonObject: $contactPersonObject, newData: $newData);
-		$this->contactPersonHandler->storeContactNameFields(
-			user: $user,
-			contactData: $newData
-		);
+		$this->contactPersonHandler->storeContactNameFields(user: $user, contactData: $newData);
 
 	}//end syncNameFieldsToUser()
 
@@ -704,10 +719,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		$userManager = $this->container->get('OCP\IUserManager');
 		$user = $userManager->get($username);
 		if ($user === null) {
-			$this->logger->debug(
-				'ContactpersoonService: No Nextcloud user found for name sync',
-				['username' => $username]
-			);
+			$this->logger->debug('ContactpersoonService: No Nextcloud user found for name sync', ['username' => $username]);
 		}
 
 		return $user;
@@ -765,10 +777,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				);
 
 				// Update user groups based on new roles.
-				$this->updateUserGroups(
-					contactPersonObject: $newContactPersonObject,
-					username: $username
-				);
+				$this->updateUserGroups(contactPersonObject: $newContactPersonObject, username: $username);
 			}
 		}
 
@@ -808,12 +817,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$username = ($contactData['email'] ?? $contactData['e-mailadres'] ?? $contactData['username'] ?? '');
 
 			if (empty($username) === true) {
-				$this->logger->warning(
-					'ContactpersoonService: Contact deletion - no username found',
-					[
-						'contactId' => $contactObject->getId(),
-					]
-				);
+				$this->logger->warning('ContactpersoonService: Contact deletion - no username found', ['contactId' => $contactObject->getId()]);
 				return;
 			}
 
@@ -986,10 +990,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function hasContactPersonsToEnhance(string $organizationUuid, array $contactPersons): bool {
 		if (empty($contactPersons) === true) {
-			$this->logger->info(
-				'ContactpersoonService: No contact persons found for organization',
-				['organizationUuid' => $organizationUuid]
-			);
+			$this->logger->info('ContactpersoonService: No contact persons found for organization', ['organizationUuid' => $organizationUuid]);
 			return false;
 		}
 
@@ -1069,138 +1070,21 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function getBulkUserInfo(array $contactPersonIds): array {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Getting bulk user info',
-				[
-					'contactpersoonCount' => count($contactPersonIds),
-				]
+			$this->logger->info('ContactpersoonService: Getting bulk user info', ['contactpersoonCount' => count($contactPersonIds)]);
+
+			$reader       = new BulkUserInfo(
+				logger: $this->logger,
+				container: $this->container,
+				settingsService: $this->settingsService,
+				objectService: fn () => $this->getObjectService()
 			);
-
-			$bulkUserInfo = [];
-			$userManager = $this->container->get('OCP\IUserManager');
-
-			// Get contact person register and schema from settings.
-			$contactRegister = null;
-			$contactSchema = null;
-			try {
-				$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-				$contactRegister = (int)($voorzieningenConfig['register'] ?? 2);
-				$contactSchema = (int)($voorzieningenConfig['contactpersoon_schema'] ?? 25);
-			} catch (\Exception $e) {
-				$this->logger->warning(
-					'Could not get contact person schema config, using defaults',
-					[
-						'error' => $e->getMessage(),
-					]
-				);
-				$contactRegister = 2;
-				$contactSchema = 25;
-			}
-
-			foreach ($contactPersonIds as $contactPersonId) {
-				try {
-					// Get contactpersoon from OpenRegister.
-					$objectService = $this->getObjectService();
-					if ($objectService === null) {
-						$this->logger->warning(
-							'ContactpersoonService: ObjectService not available for bulk user info',
-							['contactpersoonId' => $contactPersonId]
-						);
-						continue;
-					}
-
-					// Find the contactpersoon object with register and schema specified.
-					//
-					// A MISS RAISES, it does not return null: `findSilent()` is
-					// declared `ObjectEntityInterface` (non-nullable) on the
-					// published contract and OpenRegister lets the mapper's
-					// DoesNotExistException out. The `=== null` test this replaces
-					// could therefore never be true — the distinct "not found"
-					// entry below was unreachable, and every missing contactpersoon
-					// fell through to the generic error arm and came back carrying
-					// an `error` key instead.
-					try {
-						$contactObject = $objectService->findSilent(
-							id: $contactPersonId,
-							options: new ObjectFindOptions(register: $contactRegister, schema: $contactSchema)
-						);
-					} catch (DoesNotExistException $e) {
-						$this->logger->warning(
-							'ContactpersoonService: Contactpersoon not found for bulk user info',
-							['contactpersoonId' => $contactPersonId]
-						);
-						$bulkUserInfo[$contactPersonId] = [
-							'hasUser' => false,
-							'username' => null,
-							'groups' => [],
-						];
-						continue;
-					}//end try
-
-					$contactData = $contactObject->getObject();
-					$username = $contactData['username'] ?? null;
-
-					$userInfo = [
-						'hasUser' => empty($username) === false,
-						'username' => $username,
-						'groups' => [],
-					];
-
-					// If user exists, get their current groups.
-					if (empty($username) === false) {
-						$user = $userManager->get($username);
-						if ($user === null) {
-							$this->logger->warning(
-								'ContactpersoonService: User not found for bulk user info',
-								[
-									'contactpersoonId' => $contactPersonId,
-									'username' => $username,
-								]
-							);
-						}
-
-						if ($user !== null) {
-							$groupManager = $this->container->get('OCP\IGroupManager');
-							$userGroups = $groupManager->getUserGroups($user);
-							$userInfo['groups'] = array_keys($userGroups);
-							$userInfo['enabled'] = $user->isEnabled();
-							$userInfo['displayName'] = $user->getDisplayName();
-							$userInfo['lastLogin'] = $user->getLastLogin();
-						}
-					}//end if
-
-					$bulkUserInfo[$contactPersonId] = $userInfo;
-				} catch (\Exception $e) {
-					$this->logger->error(
-						'ContactpersoonService: Failed to get user info for contactpersoon in bulk operation',
-						[
-							'contactpersoonId' => $contactPersonId,
-							'error' => $e->getMessage(),
-						]
-					);
-
-					// Add error entry for this contactpersoon.
-					$bulkUserInfo[$contactPersonId] = [
-						'hasUser' => false,
-						'username' => null,
-						'groups' => [],
-						'error' => $e->getMessage(),
-					];
-				}//end try
-			}//end foreach
+			$bulkUserInfo = $reader->read(contactPersonIds: $contactPersonIds);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully retrieved bulk user info',
 				[
 					'totalContactpersonen' => count($contactPersonIds),
-					'successfulRetrievals' => count(
-						array_filter(
-							$bulkUserInfo,
-							function ($info) {
-								return isset($info['error']) === false;
-							}
-						)
-					),
+					'successfulRetrievals' => count(array_filter($bulkUserInfo, static fn ($info) => isset($info['error']) === false)),
 				]
 			);
 
@@ -1208,15 +1092,10 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to get bulk user info',
-				[
-					'contactpersoonIds' => $contactPersonIds,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['contactpersoonIds' => $contactPersonIds, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 			throw $e;
 		}//end try
-
 	}//end getBulkUserInfo()
 
 	/**
@@ -1372,10 +1251,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function enableUserForContactpersoon(string $contactPersonId): void {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Enabling user for contactpersoon',
-				['contactpersoonId' => $contactPersonId]
-			);
+			$this->logger->info('ContactpersoonService: Enabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
 
 			$objectService = $this->getObjectService();
 			if ($objectService === null) {
@@ -1443,10 +1319,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	#[Override]
 	public function disableUserForContactpersoon(string $contactPersonId): void {
 		try {
-			$this->logger->info(
-				'ContactpersoonService: Disabling user for contactpersoon',
-				['contactpersoonId' => $contactPersonId]
-			);
+			$this->logger->info('ContactpersoonService: Disabling user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
 
 			$objectService = $this->getObjectService();
 			if ($objectService === null) {
@@ -1517,21 +1390,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function isContactPersonEmailUsable(string $email, string $contactId): bool {
 		if (empty($email) === true) {
-			$this->logger->warning(
-				'ContactpersoonService: Contactpersoon has no email, skipping processing',
-				['contactId' => $contactId]
-			);
+			$this->logger->warning('ContactpersoonService: Contactpersoon has no email, skipping processing', ['contactId' => $contactId]);
 			return false;
 		}
 
 		if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-			$this->logger->warning(
-				'ContactpersoonService: Contactpersoon has invalid email, skipping user creation',
-				[
-					'contactId' => $contactId,
-					'email' => $email,
-				]
-			);
+			$context = ['contactId' => $contactId, 'email' => $email];
+			$this->logger->warning('ContactpersoonService: Contactpersoon has invalid email, skipping user creation', $context);
 			return false;
 		}
 

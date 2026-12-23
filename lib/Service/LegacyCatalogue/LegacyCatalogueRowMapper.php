@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\LegacyCatalogue;
 
+use OCA\Stackiq\Service\Cmdb\CmdbColumnKinds;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbRowNormaliser;
 
@@ -60,18 +61,28 @@ final class LegacyCatalogueRowMapper {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
 	public function map(array $row): array {
-		$cells = (new CmdbRowNormaliser())->normalise(
-			cells: ($row['cells'] ?? []),
-			dateColumns: $this->profile->dateColumns(),
-			idColumns: $this->profile->idColumns(),
-			emptyValues: $this->profile->emptyValues()
-		);
+		$cells = (new CmdbRowNormaliser())->normalise(cells: ($row['cells'] ?? []), kinds: $this->columnKinds());
+		['records' => $records, 'errors' => $errors, 'skipped' => $skipped] = $this->mapTargets(cells: $cells, rowNumber: (int)($row['row'] ?? 0));
 
+		$legacyId = trim((string)($cells[$this->profile->keyColumn()] ?? ''));
+		$head = ['sheet' => (string)($row['sheet'] ?? ''), 'row' => (int)($row['row'] ?? 0), 'legacyId' => $legacyId];
+		return $head + ['records' => $records, 'match' => $this->matchValues(records: $records), 'errors' => $errors, 'skipped' => $skipped];
+	}//end map()
+
+	/**
+	 * Maps the normalised cells onto every target of the profile.
+	 *
+	 * @param array<string, mixed> $cells     The normalised cells of the row.
+	 * @param int                  $rowNumber The sheet row number.
+	 *
+	 * @return array{records: array<string, mixed>, errors: array<int, string>, skipped: bool}
+	 */
+	private function mapTargets(array $cells, int $rowNumber): array {
 		$records = [];
 		$errors = [];
 		$skipped = false;
 		foreach ($this->profile->targets() as $target) {
-			$result = $this->engine->mapRow($this->profile->pack(target: $target), $cells, (int)($row['row'] ?? 0));
+			$result = $this->engine->mapRow($this->profile->pack(target: $target), $cells, $rowNumber);
 			$records[$target] = ($result['data'] ?? []);
 			foreach (($result['errors'] ?? []) as $error) {
 				$errors[] = (string)($error['message'] ?? '');
@@ -79,19 +90,34 @@ final class LegacyCatalogueRowMapper {
 			}
 		}
 
+		return ['records' => $records, 'errors' => $errors, 'skipped' => $skipped];
+	}//end mapTargets()
+
+	/**
+	 * The supplier, product and version values the matcher compares against the catalogue.
+	 *
+	 * @param array<string, mixed> $records The mapped records per target.
+	 *
+	 * @return array<string, string>
+	 */
+	private function matchValues(array $records): array {
 		return [
-			'sheet' => (string)($row['sheet'] ?? ''),
-			'row' => (int)($row['row'] ?? 0),
-			'legacyId' => trim((string)($cells[$this->profile->keyColumn()] ?? '')),
-			'records' => $records,
-			'match' => [
-				'supplierKvk' => (string)($records['manufacturer']['registrationNumber'] ?? ''),
-				'supplierName' => (string)($records['manufacturer']['name'] ?? ''),
-				'product' => (string)($records['module']['name'] ?? ''),
-				'version' => (string)($records['version']['version'] ?? ''),
-			],
-			'errors' => $errors,
-			'skipped' => $skipped,
+			'supplierKvk' => (string)($records['manufacturer']['registrationNumber'] ?? ''),
+			'supplierName' => (string)($records['manufacturer']['name'] ?? ''),
+			'product' => (string)($records['module']['name'] ?? ''),
+			'version' => (string)($records['version']['version'] ?? ''),
 		];
-	}//end map()
+	}//end matchValues()
+
+	/**
+	 * The date, id and empty-value columns the profile names.
+	 *
+	 * @return CmdbColumnKinds
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private function columnKinds(): CmdbColumnKinds {
+		$kinds = new CmdbColumnKinds(dateColumns: $this->profile->dateColumns(), idColumns: $this->profile->idColumns());
+		return $kinds->withEmptyValues(emptyValues: $this->profile->emptyValues());
+	}//end columnKinds()
 }//end class

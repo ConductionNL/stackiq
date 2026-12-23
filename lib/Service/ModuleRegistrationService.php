@@ -82,12 +82,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 		$organisationUuid = $moduleObject->getOrganisation();
 
 		if (empty($organisationUuid) === true) {
-			$this->logger->debug(
-				'ModuleRegistrationService: Module has no organisation, skipping',
-				[
-					'moduleId' => $moduleId,
-				]
-			);
+			$this->logger->debug('ModuleRegistrationService: Module has no organisation, skipping', ['moduleId' => $moduleId]);
 			return;
 		}
 
@@ -170,43 +165,51 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 				options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$organisationSchemaId)
 			);
 		} catch (\Exception $e) {
-			$this->logger->debug(
-				'ModuleRegistrationService: Organisatie not found for organisation UUID',
-				[
-					'moduleId' => $moduleId,
-					'organisationUuid' => $organisationUuid,
-				]
-			);
-			return null;
+			$organisationObject = null;
 		}
 
 		if ($organisationObject === null) {
-			$this->logger->debug(
-				'ModuleRegistrationService: Organisatie not found for organisation UUID',
-				[
-					'moduleId' => $moduleId,
-					'organisationUuid' => $organisationUuid,
-				]
+			$this->logOrganisationSkip(
+				message: 'ModuleRegistrationService: Organisatie not found for organisation UUID',
+				moduleId: $moduleId,
+				organisationUuid: $organisationUuid
 			);
 			return null;
 		}
 
-		$organisationData = $organisationObject->getObject();
-		$orgType = $organisationData['type'] ?? null;
-
+		$orgType = $organisationObject->getObject()['type'] ?? null;
 		if (empty($orgType) === true) {
-			$this->logger->debug(
-				'ModuleRegistrationService: Organisatie has no type, skipping',
-				[
-					'moduleId' => $moduleId,
-					'organisationUuid' => $organisationUuid,
-				]
+			$this->logOrganisationSkip(
+				message: 'ModuleRegistrationService: Organisatie has no type, skipping',
+				moduleId: $moduleId,
+				organisationUuid: $organisationUuid
 			);
 			return null;
 		}
 
 		return (string)$orgType;
 	}//end resolveOrganisationType()
+
+	/**
+	 * Logs, at debug level, why a module's organisation type was not resolved.
+	 *
+	 * @param string $message          The log message.
+	 * @param mixed  $moduleId         The module identifier.
+	 * @param string $organisationUuid The organisation UUID looked up.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 */
+	private function logOrganisationSkip(string $message, $moduleId, string $organisationUuid): void {
+		$this->logger->debug(
+			$message,
+			[
+				'moduleId' => $moduleId,
+				'organisationUuid' => $organisationUuid,
+			]
+		);
+	}//end logOrganisationSkip()
 
 	/**
 	 * Map an organisation type to the registeredBy enum value.
@@ -296,12 +299,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleRegistrationService: Failed to get ObjectService',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('ModuleRegistrationService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()

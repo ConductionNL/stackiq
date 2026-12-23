@@ -124,12 +124,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function getGebruiksWhereAfnemer(array $options = []): array {
-		$this->logger->info(
-			'Getting gebruiks objects where active org is afnemer',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting gebruiks objects where active org is afnemer', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -147,35 +142,21 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			$schemaId = $this->firstGebruikSchema(gebruiksConfig: $gebruiksConfig);
 
-			// Build query for afnemer filtering - search for objects where current org is afnemer.
-			// Note: We don't filter by organisation in @self since the objects are owned by leveranciers.
+			// Search for objects where the current org is afnemer; they are owned by leveranciers, so there is no @self.organisation filter.
 			$query = [
 				'@self' => [
 					'register' => $gebruiksConfig['register_id'],
 					'schema' => $schemaId,
 				],
-				// Filter by afnemer field instead of ownership.
 				'consumer' => $currentOrg,
 			];
 
-			// Store original pagination parameters.
-			$requestedLimit = $options['_limit'] ?? 20;
-			$requestedPage = $options['_page'] ?? 1;
+			$window = $this->requestedWindow(options: $options);
 
-			// Calculate offset from page or use explicit offset.
-			$requestedOffset = ($requestedPage - 1) * $requestedLimit;
-			if (isset($options['_offset']) === true) {
-				$requestedOffset = $options['_offset'];
-			}
-
-			// Fetch a large batch for filtering (since we filter post-fetch).
-			// We need to fetch more than requested because some will be filtered out.
+			// Fetch a large batch from the start, because some of it is filtered out afterwards and the page is cut from the rest.
 			$fetchOptions = $options;
-			// Fetch a large batch.
 			$fetchOptions['_limit'] = 1000;
-			// Always start from beginning for now.
 			$fetchOptions['_offset'] = 0;
-			// Remove page parameter.
 			unset($fetchOptions['_page']);
 			// Add additional filters from options (search, extend, etc.).
 			$query = $this->addQueryFilters(baseQuery: $query, options: $fetchOptions);
@@ -187,20 +168,13 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 					'schema_id' => $schemaId,
 					'current_org' => $currentOrg,
 					'fetch_limit' => 1000,
-					'requested_limit' => $requestedLimit,
-					'requested_offset' => $requestedOffset,
+					'requested_limit' => $window['limit'],
+					'requested_offset' => $window['offset'],
 				]
 			);
 
-			// Execute search with RBAC and multitenancy disabled to find cross-organisation objects.
-			// Fetch a large batch that we'll filter and paginate afterward.
-			$searchResult = $objectService->searchObjectsPaginated(
-				query: $query,
-				// Disable RBAC to find cross-organisation objects.
-				_rbac: false,
-				// Disable multitenancy to find objects from other organisations.
-				_multitenancy: false
-			);
+			// RBAC and multitenancy are off to find cross-organisation objects.
+			$searchResult = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 			$this->logger->debug(
 				'AangebodenGebruikService: Search completed before filtering',
@@ -211,26 +185,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			// Filter out objects where @self.organisation equals the currently active organisation.
-			// Only return objects that are offered TO this org but not yet claimed/accepted BY this org.
-			// This excludes gebruiks, koppelingen, and other objects that have already been accepted (overnomen).
-			// Note: @self.organisation is never empty, so we check if it equals the current org.
-			$filteredResults = [];
-			foreach ($searchResult['results'] ?? [] as $result) {
-				// Convert ObjectEntity to array if needed.
-				$resultData = $result;
-				if (is_array(value: $result) === false) {
-					$resultData = $result->getObject();
-				}
-
-				$selfOrg = $resultData['@self']['organisation'] ?? null;
-
-				// Only include if @self.organisation is NOT set to the current organisation.
-				// (meaning it hasn't been accepted by this organisation yet).
-				if ($selfOrg !== $currentOrg) {
-					$filteredResults[] = $result;
-				}
-			}
+			$filteredResults = $this->offeredNotYetAccepted(results: ($searchResult['results'] ?? []), currentOrg: $currentOrg);
 
 			$this->logger->debug(
 				'AangebodenGebruikService: Filtering completed',
@@ -241,76 +196,117 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			// Apply pagination to filtered results.
-			$totalFiltered = count($filteredResults);
-			$paginatedResults = array_slice(array: $filteredResults, offset: $requestedOffset, length: $requestedLimit);
-
-			// Calculate pagination metadata.
-			$totalPages = 1;
-			if ($requestedLimit > 0) {
-				$totalPages = (int)ceil($totalFiltered / $requestedLimit);
-			}
-
-			$currentPage = $requestedPage;
-			if ($requestedOffset > 0) {
-				$currentPage = (int)floor($requestedOffset / max($requestedLimit, 1)) + 1;
-			}
-
-			// Build next/previous links.
-			$nextLink = null;
-			$prevLink = null;
-			$consumerPath = '/index.php/apps/stackiq/api/aangeboden-gebruik/afnemer';
-			if ($currentPage < $totalPages) {
-				$nextPage = $currentPage + 1;
-				$nextLink = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page={$nextPage}";
-			}
-
-			if ($currentPage > 1) {
-				$prevPage = $currentPage - 1;
-				$prevLink = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page={$prevPage}";
-			}
-
-			$this->logger->debug(
-				'AangebodenGebruikService: Pagination applied',
-				[
-					'total_filtered' => $totalFiltered,
-					'requested_limit' => $requestedLimit,
-					'requested_offset' => $requestedOffset,
-					'current_page' => $currentPage,
-					'total_pages' => $totalPages,
-					'returned_count' => count($paginatedResults),
-				]
-			);
-
-			// Update the result with paginated filtered data.
-			$searchResult['results'] = $paginatedResults;
-			$searchResult['total'] = $totalFiltered;
-			$searchResult['pages'] = $totalPages;
-			$searchResult['page'] = $currentPage;
-			$searchResult['limit'] = $requestedLimit;
-			$searchResult['offset'] = $requestedOffset;
-			unset($searchResult['next']);
-			if ($nextLink !== null) {
-				$searchResult['next'] = $nextLink;
-			}
-
-			if ($prevLink !== null) {
-				$searchResult['previous'] = $prevLink;
-			}
-
-			return $searchResult;
+			return $this->paginateAfnemerResult(searchResult: $searchResult, filteredResults: $filteredResults, window: $window);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get afnemer gebruiks',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get afnemer gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyKoppelingenPage(error: 'Failed to retrieve gebruiks: ' . $e->getMessage());
 		}//end try
 	}//end getGebruiksWhereAfnemer()
+
+	/**
+	 * The page window an afnemer listing asked for: limit, page and offset (an explicit offset wins over the page).
+	 *
+	 * @param array $options The listing options.
+	 *
+	 * @return array{limit: int, page: int, offset: int} The window.
+	 */
+	private function requestedWindow(array $options): array {
+		$limit = $options['_limit'] ?? 20;
+		$page = $options['_page'] ?? 1;
+
+		$offset = ($page - 1) * $limit;
+		if (isset($options['_offset']) === true) {
+			$offset = $options['_offset'];
+		}
+
+		return ['limit' => $limit, 'page' => $page, 'offset' => $offset];
+	}//end requestedWindow()
+
+	/**
+	 * Keep the objects offered to the current organisation that it has not accepted yet.
+	 *
+	 * An object whose @self.organisation is the current organisation was accepted (overnomen) by it already:
+	 * that holds for gebruiks, koppelingen and the other objects alike.
+	 *
+	 * @param array $results The search results, as arrays or object entities.
+	 * @param mixed $currentOrg The current organisation.
+	 *
+	 * @return array The results not yet accepted.
+	 */
+	private function offeredNotYetAccepted(array $results, mixed $currentOrg): array {
+		$filteredResults = [];
+		foreach ($results as $result) {
+			$resultData = $result;
+			if (is_array(value: $result) === false) {
+				$resultData = $result->getObject();
+			}
+
+			if (($resultData['@self']['organisation'] ?? null) !== $currentOrg) {
+				$filteredResults[] = $result;
+			}
+		}
+
+		return $filteredResults;
+	}//end offeredNotYetAccepted()
+
+	/**
+	 * Cut the filtered results to the requested page and add the paging metadata and the next and previous links.
+	 *
+	 * @param array $searchResult The search result.
+	 * @param array $filteredResults The results left after filtering.
+	 * @param array{limit: int, page: int, offset: int} $window The requested window.
+	 *
+	 * @return array The search result with the page and its metadata.
+	 */
+	private function paginateAfnemerResult(array $searchResult, array $filteredResults, array $window): array {
+		$requestedLimit = $window['limit'];
+		$requestedOffset = $window['offset'];
+
+		$totalFiltered = count($filteredResults);
+		$paginatedResults = array_slice(array: $filteredResults, offset: $requestedOffset, length: $requestedLimit);
+
+		$totalPages = 1;
+		if ($requestedLimit > 0) {
+			$totalPages = (int)ceil($totalFiltered / $requestedLimit);
+		}
+
+		$currentPage = $window['page'];
+		if ($requestedOffset > 0) {
+			$currentPage = (int)floor($requestedOffset / max($requestedLimit, 1)) + 1;
+		}
+
+		$consumerPath = '/index.php/apps/stackiq/api/aangeboden-gebruik/afnemer';
+
+		$this->logger->debug(
+			'AangebodenGebruikService: Pagination applied',
+			[
+				'total_filtered' => $totalFiltered,
+				'requested_limit' => $requestedLimit,
+				'requested_offset' => $requestedOffset,
+				'current_page' => $currentPage,
+				'total_pages' => $totalPages,
+				'returned_count' => count($paginatedResults),
+			]
+		);
+
+		$searchResult['results'] = $paginatedResults;
+		$searchResult['total'] = $totalFiltered;
+		$searchResult['pages'] = $totalPages;
+		$searchResult['page'] = $currentPage;
+		$searchResult['limit'] = $requestedLimit;
+		$searchResult['offset'] = $requestedOffset;
+		unset($searchResult['next']);
+		if ($currentPage < $totalPages) {
+			$searchResult['next'] = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page=" . ($currentPage + 1);
+		}
+
+		if ($currentPage > 1) {
+			$searchResult['previous'] = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page=" . ($currentPage - 1);
+		}
+
+		return $searchResult;
+	}//end paginateAfnemerResult()
 
 	/**
 	 * Get koppelingen and gebruiks for a specific organisation, application, or module UUID
@@ -384,9 +380,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		$koppeligenSchema = $request['config']['koppeling_schema'] ?? null;
 
 		if ($registerId === null || $gebruikSchema === null || $koppeligenSchema === null) {
-			throw new Exception(
-				'Voorzieningen configuration not found. Please configure the schemas in the admin panel.'
-			);
+			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
 		// Check access permissions.
@@ -445,13 +439,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				return $ownerOrg === $currentOrg;
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to check ownership for UUID',
-				[
-					'uuid' => $request['uuid'],
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('Failed to check ownership for UUID', ['uuid' => $request['uuid'], 'error' => $e->getMessage()]);
 		}
 
 		return false;
@@ -531,12 +519,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				return $uuidSchema === $organisationSchemaId;
 			}
 		} catch (Exception $e) {
-			$this->logger->debug(
-				'Could not fetch UUID object, assuming it is not an organisation',
-				[
-					'uuid' => $request['uuid'],
-				]
-			);
+			$this->logger->debug('Could not fetch UUID object, assuming it is not an organisation', ['uuid' => $request['uuid']]);
 		}
 
 		return false;
@@ -592,12 +575,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function getGebruiksWhereDeelnemers(array $options = []): array {
-		$this->logger->info(
-			'Getting gebruiks objects where active org is in deelnemers',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting gebruiks objects where active org is in deelnemers', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -668,13 +646,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 						]
 					);
 				} catch (Exception $e) {
-					$this->logger->warning(
-						'Failed to get deelnemers gebruiks from schema',
-						[
-							'schema_id' => $schemaId,
-							'error' => $e->getMessage(),
-						]
-					);
+					$this->logger->warning('Failed to get deelnemers gebruiks from schema', ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
 				}//end try
 			}//end foreach
 
@@ -686,13 +658,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				'organisation' => $currentOrg,
 			];
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get deelnemers gebruiks',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get deelnemers gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return [
 				'success' => false,
@@ -720,13 +686,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function setGebruikSelfToActiveOrg(string $gebruikId, array $options = []): array {
-		$this->logger->info(
-			'Setting gebruik @self property to active organisation',
-			[
-				'gebruik_id' => $gebruikId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Setting gebruik @self property to active organisation', ['gebruik_id' => $gebruikId, 'options' => $options]);
 
 		try {
 			// Validate input.
@@ -765,41 +725,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			// Verify that the active organization is either the afnemer or aanbieder.
 			$gebruikData = $existingGebruik->getObject();
-			$consumerInfo = $gebruikData['consumer'] ?? null;
-			$providerInfo = $gebruikData['provider'] ?? null;
-
-			// Check various ways the afnemer might be stored (UUID, object, or string).
-			$consumerId = null;
-			if (is_array(value: $consumerInfo) === true && isset($consumerInfo['id']) === true) {
-				$consumerId = $consumerInfo['id'];
-			} elseif (is_string(value: $consumerInfo) === true) {
-				$consumerId = $consumerInfo;
-			}
-
-			// Check various ways the aanbieder might be stored (UUID, object, or string).
-			$providerId = null;
-			if (is_array(value: $providerInfo) === true && isset($providerInfo['id']) === true) {
-				$providerId = $providerInfo['id'];
-			} elseif (is_string(value: $providerInfo) === true) {
-				$providerId = $providerInfo;
-			}
-
-			// Allow operation if current org is either afnemer or aanbieder.
-			$isConsumer = ($consumerId !== null && $consumerId === $currentOrg);
-			$isProvider = ($providerId !== null && $providerId === $currentOrg);
+			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
+			$consumerId = $parties['consumerId'];
+			$providerId = $parties['providerId'];
+			$isConsumer = $parties['isConsumer'];
+			$isProvider = $parties['isProvider'];
 
 			if ($isConsumer === false && $isProvider === false) {
 				return [
 					'success' => false,
 					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
 					'usage' => null,
-					'debug' => [
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-						'current_org' => $currentOrg,
-					],
+					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
 				];
 			}
 
@@ -904,13 +841,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			}
 		}
 
-		$this->logger->warning(
-			'Object not found in any gebruik/koppeling schema',
-			[
-				'object_id' => $objectId,
-				'schemas_tried' => $schemasToTry,
-			]
-		);
+		$this->logger->warning('Object not found in any gebruik/koppeling schema', ['object_id' => $objectId, 'schemas_tried' => $schemasToTry]);
 
 		return null;
 	}//end findGebruikOrKoppeling()
@@ -941,10 +872,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @throws Exception When configuration is not available
 	 */
 	private function getGebruiksConfiguration(): array {
-		return $this->resolveVoorzieningenSchemaConfig(
-			schemaKey: 'gebruik_schema',
-			labelForLogs: 'voorzieningen'
-		);
+		return $this->resolveVoorzieningenSchemaConfig(schemaKey: 'gebruik_schema', labelForLogs: 'voorzieningen');
 	}//end getGebruiksConfiguration()
 
 	/**
@@ -972,10 +900,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		$schemaId = null;
 		try {
 			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$this->logger->debug(
-				'Retrieved voorzieningen configuration for ' . $labelForLogs,
-				['config' => $voorzieningenConfig]
-			);
+			$this->logger->debug('Retrieved voorzieningen configuration for ' . $labelForLogs, ['config' => $voorzieningenConfig]);
 
 			$registerId = $voorzieningenConfig['register'] ?? null;
 			$schemaId = $voorzieningenConfig[$schemaKey] ?? null;
@@ -987,10 +912,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				];
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to get ' . $labelForLogs . ' configuration from SettingsService',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Failed to get ' . $labelForLogs . ' configuration from SettingsService', ['error' => $e->getMessage()]);
 		}//end try
 
 		$this->logger->error(
@@ -1072,13 +994,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	#[Override]
 	public function deleteGebruikAsAfnemer(string $gebruikId, array $options = []): array {
-		$this->logger->info(
-			'Deleting gebruik object as afnemer or aanbieder',
-			[
-				'gebruik_id' => $gebruikId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Deleting gebruik object as afnemer or aanbieder', ['gebruik_id' => $gebruikId, 'options' => $options]);
 
 		try {
 			// Validate input.
@@ -1119,53 +1035,23 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			// SECURITY CHECK: Verify that the active organization is either the afnemer or aanbieder.
 			// This is critical since we're bypassing RBAC.
-			$consumerInfo = $gebruikData['consumer'] ?? null;
-			$providerInfo = $gebruikData['provider'] ?? null;
-
-			// Check various ways the afnemer might be stored (UUID, object, or string).
-			$consumerId = null;
-			if (is_array(value: $consumerInfo) === true && isset($consumerInfo['id']) === true) {
-				$consumerId = $consumerInfo['id'];
-			} elseif (is_string(value: $consumerInfo) === true) {
-				$consumerId = $consumerInfo;
-			}
-
-			// Check various ways the aanbieder might be stored (UUID, object, or string).
-			$providerId = null;
-			if (is_array(value: $providerInfo) === true && isset($providerInfo['id']) === true) {
-				$providerId = $providerInfo['id'];
-			} elseif (is_string(value: $providerInfo) === true) {
-				$providerId = $providerInfo;
-			}
-
-			// Allow operation if current org is either afnemer or aanbieder.
-			$isConsumer = ($consumerId !== null && $consumerId === $currentOrg);
-			$isProvider = ($providerId !== null && $providerId === $currentOrg);
+			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
+			$consumerId = $parties['consumerId'];
+			$providerId = $parties['providerId'];
+			$isConsumer = $parties['isConsumer'];
+			$isProvider = $parties['isProvider'];
 
 			if ($isConsumer === false && $isProvider === false) {
 				$this->logger->warning(
 					'Unauthorized delete attempt - user is not afnemer or aanbieder',
-					[
-						'gebruik_id' => $gebruikId,
-						'current_org' => $currentOrg,
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-					]
+					['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
 				);
 
 				return [
 					'success' => false,
 					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
 					'deleted' => false,
-					'debug' => [
-						'afnemer_in_object' => $consumerInfo,
-						'resolved_afnemer_id' => $consumerId,
-						'aanbieder_in_object' => $providerInfo,
-						'resolved_aanbieder_id' => $providerId,
-						'current_org' => $currentOrg,
-					],
+					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
 				];
 			}//end if
 
@@ -1213,4 +1099,49 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			];
 		}//end try
 	}//end deleteGebruikAsAfnemer()
+
+	/**
+	 * Who the afnemer (consumer) and the aanbieder (provider) of a usage are, and which of them the current organisation is.
+	 *
+	 * @param array $gebruikData The usage object data.
+	 * @param mixed $currentOrg The current organisation.
+	 *
+	 * @return array{consumerId: mixed, providerId: mixed, isConsumer: bool, isProvider: bool, trace: array}
+	 *     The parties; `trace` is what a refusal reports.
+	 */
+	private function partiesOf(array $gebruikData, mixed $currentOrg): array {
+		$consumerInfo = $gebruikData['consumer'] ?? null;
+		$providerInfo = $gebruikData['provider'] ?? null;
+		$consumerId = $this->organisationIdOf(info: $consumerInfo);
+		$providerId = $this->organisationIdOf(info: $providerInfo);
+
+		return [
+			'consumerId' => $consumerId, 'providerId' => $providerId,
+			'isConsumer' => ($consumerId !== null && $consumerId === $currentOrg),
+			'isProvider' => ($providerId !== null && $providerId === $currentOrg),
+			'trace' => [
+				'afnemer_in_object' => $consumerInfo, 'resolved_afnemer_id' => $consumerId,
+				'aanbieder_in_object' => $providerInfo, 'resolved_aanbieder_id' => $providerId,
+			],
+		];
+	}//end partiesOf()
+
+	/**
+	 * The organisation id of a party stored as an object with an id, or as a plain id string.
+	 *
+	 * @param mixed $info The stored party.
+	 *
+	 * @return mixed The id, or null when the party holds none.
+	 */
+	private function organisationIdOf(mixed $info): mixed {
+		if (is_array(value: $info) === true && isset($info['id']) === true) {
+			return $info['id'];
+		}
+
+		if (is_string(value: $info) === true) {
+			return $info;
+		}
+
+		return null;
+	}//end organisationIdOf()
 }//end class

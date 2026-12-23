@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -116,24 +117,38 @@ class RoleGrantSeeder {
 	 */
 	private function rolesPerMember(): array {
 		$members = [];
-		foreach (RoleGroupMap::ROLES as $role => $groupId) {
-			$group = $this->groupManager->get($groupId);
-			if ($group === null) {
-				continue;
-			}
-
-			foreach ($group->getUsers() as $user) {
-				$uid = $user->getUID();
-				if (isset($members[$uid]) === false) {
-					$members[$uid] = ['user' => $user, 'roles' => []];
-				}
-
-				$members[$uid]['roles'][] = $role;
-			}
+		foreach (array_keys(RoleGroupMap::ROLES) as $role) {
+			$members = $this->withRole(members: $members, role: $role);
 		}
 
 		return $members;
 	}//end rolesPerMember()
+
+	/**
+	 * Add one role to every member of its group.
+	 *
+	 * @param array<string, array{user: object, roles: array<int, string>}> $members The members so far.
+	 * @param string                                                        $role    The role.
+	 *
+	 * @return array<string, array{user: object, roles: array<int, string>}> The members with the role added.
+	 */
+	private function withRole(array $members, string $role): array {
+		$group = $this->groupManager->get(RoleGroupMap::ROLES[$role]);
+		if ($group === null) {
+			return $members;
+		}
+
+		foreach ($group->getUsers() as $user) {
+			$uid = $user->getUID();
+			if (isset($members[$uid]) === false) {
+				$members[$uid] = ['user' => $user, 'roles' => []];
+			}
+
+			$members[$uid]['roles'][] = $role;
+		}
+
+		return $members;
+	}//end withRole()
 
 	/**
 	 * Write the missing roles onto one member's contact person.
@@ -272,15 +287,9 @@ class RoleGrantSeeder {
 	 * @return array{register: int, schema: int, objectService: ObjectServiceInterface}
 	 *
 	 * @throws RuntimeException When any of them is not configured.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function contactPersonTarget(): array {
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('contactPerson');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('contactPerson');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The contact person register or schema is not configured.');
-		}
-
-		return ['register' => $registerId, 'schema' => $schemaId, 'objectService' => $objectService];
+		return ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 	}//end contactPersonTarget()
 }//end class

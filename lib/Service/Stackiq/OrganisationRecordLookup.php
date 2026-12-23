@@ -76,18 +76,14 @@ class OrganisationRecordLookup {
 	 */
 	public function find(string $organisationUuid): ?array {
 		$objectService = $this->objectService();
-		$settingsService = $this->container->get(RegisterConfigReaderInterface::class);
-		$registerId = $settingsService->getRegisterIdForObjectType('organization');
-		$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-		if ($registerId === null || $organisationSchemaId === null) {
+		$ids           = $this->organisationIds();
+		if ($ids === null) {
 			$this->logger->warning('Register or schema ID not configured for organisatie.');
 			return null;
 		}
 
 		$organizationObject = $objectService->find(
-			id: $organisationUuid,
-			options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
+			id: $organisationUuid, options: new ObjectFindOptions(register: $ids['register'], schema: $ids['schema'])
 		);
 		if ($organizationObject === null) {
 			return null;
@@ -95,6 +91,22 @@ class OrganisationRecordLookup {
 
 		return $organizationObject->getObject();
 	}//end find()
+
+	/**
+	 * The register and schema ids of the organisation type, or null when either is not configured.
+	 *
+	 * @return array{register: int, schema: int}|null The ids.
+	 */
+	private function organisationIds(): ?array {
+		$settingsService = $this->container->get(RegisterConfigReaderInterface::class);
+		$registerId      = $settingsService->getRegisterIdForObjectType('organization');
+		$schemaId        = $settingsService->getSchemaIdForObjectType('organization');
+		if ($registerId === null || $schemaId === null) {
+			return null;
+		}
+
+		return ['register' => $registerId, 'schema' => $schemaId];
+	}//end organisationIds()
 
 	/**
 	 * The OpenRegister ObjectService.

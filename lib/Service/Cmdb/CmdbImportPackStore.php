@@ -253,11 +253,9 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 			return null;
 		}
 
-		$answer = $this->describe(entity: $entity, slug: $slug, shipped: $shipped, outcome: self::FOUND);
+		$answer = $this->describe(entity: $entity, shipped: $shipped);
 		if ($this->updateWouldRun(entity: $entity, shipped: $shipped) === true) {
-			$answer['pack'] = $shipped;
-			$answer['version'] = (string)($shipped['version'] ?? '');
-			$answer['updatePending'] = true;
+			$answer = array_merge($answer, ['pack' => $shipped, 'version' => (string)($shipped['version'] ?? ''), 'updatePending' => true]);
 		}
 
 		return $answer;
@@ -324,11 +322,13 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 				}
 			}
 		} elseif ($this->updateWouldRun(entity: $entity, shipped: $shipped) === true) {
-			[$entity, $outcome] = $this->updateUnedited(service: $service, entity: $entity, slug: $slug, shipped: $shipped);
+			[$entity, $outcome] = $this->updateUnedited(service: $service, entity: $entity, shipped: $shipped);
 		}
 
 		$this->record(slug: $slug, id: (int)$entity->getId());
-		return $this->describe(entity: $entity, slug: $slug, shipped: $shipped, outcome: $outcome);
+		$answer            = $this->describe(entity: $entity, shipped: $shipped);
+		$answer['outcome'] = $outcome;
+		return $answer;
 	}//end resolve()
 
 	/**
@@ -341,8 +341,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @param object $service OpenRegister's service.
 	 * @param object $entity The stored pack as read.
-	 * @param string $slug The pack slug.
-	 * @param array<string, mixed> $shipped The shipped pack.
+	 * @param array<string, mixed> $shipped The shipped pack (its id is the pack slug).
 	 *
 	 * @return array{0: object, 1: string} The stored entity and the outcome (updated, or found when an edit came in between).
 	 *
@@ -350,7 +349,8 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function updateUnedited(object $service, object $entity, string $slug, array $shipped): array {
+	private function updateUnedited(object $service, object $entity, array $shipped): array {
+		$slug = (string)($shipped['id'] ?? '');
 		$id = (int)$entity->getId();
 		$readAt = $entity->getUpdatedAt()?->getTimestamp();
 		try {
@@ -375,29 +375,27 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	}//end updateUnedited()
 
 	/**
-	 * What resolve() and find() answer for a stored pack.
+	 * What resolve() and find() answer for a stored pack, with outcome found (resolve() sets seeded or updated).
 	 *
 	 * @param object $entity The MigrationPack entity.
-	 * @param string $slug The pack slug.
-	 * @param array<string, mixed> $shipped The shipped pack.
-	 * @param string $outcome found, seeded or updated.
+	 * @param array<string, mixed> $shipped The shipped pack (its id is the pack slug).
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function describe(object $entity, string $slug, array $shipped, string $outcome): array {
+	private function describe(object $entity, array $shipped): array {
 		$definition = self::definitionOf(entity: $entity);
 		return [
 			'id' => (int)$entity->getId(),
-			'slug' => $slug,
+			'slug' => (string)($shipped['id'] ?? ''),
 			'version' => (string)($definition['version'] ?? ''),
 			'storedVersion' => (string)($definition['version'] ?? ''),
 			'definition' => $definition,
 			'pack' => $this->marker->strip(definition: $definition),
 			'edited' => $this->marker->isEdited(definition: $definition),
 			'newerShipped' => $this->marker->isNewerShipped(definition: $definition, shipped: $shipped),
-			'outcome' => $outcome,
+			'outcome' => self::FOUND,
 			'updatePending' => false,
 		];
 	}//end describe()

@@ -33,6 +33,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\Environment\EnvironmentEventWriter
  * @covers \OCA\Stackiq\Service\Environment\EnvironmentModuleLinker
+ * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
 class EnvironmentEventWriterTest extends TestCase {
 

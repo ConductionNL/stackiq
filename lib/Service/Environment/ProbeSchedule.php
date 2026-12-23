@@ -70,11 +70,7 @@ class ProbeSchedule {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	public function due(DateTimeImmutable $now): array {
-		$last = [];
-		foreach ($this->rows(schema: 'environmentCheck', filters: ['service' => IncidentTransition::SERVICE]) as $check) {
-			$last[(string) ($check['environment'] ?? '')] = $check['checkedAt'] ?? null;
-		}
-
+		$last = $this->lastChecks();
 		$due = [];
 		foreach ($this->rows(schema: 'clientEnvironment', filters: []) as $environment) {
 			$checkedAt = $last[$environment['uuid']] ?? null;
@@ -91,6 +87,20 @@ class ProbeSchedule {
 
 		return array_column(array_slice($due, 0, self::PER_RUN), 'environment');
 	}//end due()
+
+	/**
+	 * When each environment was last probed, keyed by environment uuid.
+	 *
+	 * @return array<string, mixed> The last check time per environment.
+	 */
+	private function lastChecks(): array {
+		$last = [];
+		foreach ($this->rows(schema: 'environmentCheck', filters: ['service' => IncidentTransition::SERVICE]) as $check) {
+			$last[(string) ($check['environment'] ?? '')] = $check['checkedAt'] ?? null;
+		}
+
+		return $last;
+	}//end lastChecks()
 
 	/**
 	 * Whether an integriq feed already produces this environment's workplace results.
@@ -125,6 +135,17 @@ class ProbeSchedule {
 			return [];
 		}
 
+		return $this->entityRows(result: $result);
+	}//end rows()
+
+	/**
+	 * Turn a search result into rows keyed by their uuid.
+	 *
+	 * @param mixed $result The search result.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function entityRows(mixed $result): array {
 		$rows = [];
 		foreach ((array) ($result['results'] ?? $result) as $entity) {
 			if ($entity instanceof ObjectEntityInterface) {
@@ -133,5 +154,5 @@ class ProbeSchedule {
 		}
 
 		return $rows;
-	}//end rows()
+	}//end entityRows()
 }//end class

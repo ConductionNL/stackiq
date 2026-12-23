@@ -31,6 +31,7 @@ use OCA\Stackiq\Service\RoleGrantSync;
 use OCA\Stackiq\Service\RoleGroupMap;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use OCP\IGroup;
 use OCP\IGroupManager;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -130,12 +131,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'generic_user_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated generic user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated generic user groups configuration', ['groups' => $groups]);
 	}//end setGenericUserGroups()
 
 	/**
@@ -181,12 +177,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'organization_admin_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated organization admin groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated organization admin groups configuration', ['groups' => $groups]);
 	}//end setOrganizationAdminGroups()
 
 	/**
@@ -228,12 +219,7 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->config->setValueString(AppIdentity::APP_ID, 'super_user_groups', $groupsJson);
 
-		$this->logger->info(
-			'Updated super user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->logger->info('Updated super user groups configuration', ['groups' => $groups]);
 	}//end setSuperUserGroups()
 
 	/**
@@ -246,23 +232,13 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	 */
 	#[Override]
 	public function validateGroups(array $groups): array {
-		$results = [
-			'valid' => [],
-			'invalid' => [],
-			'errors' => [],
-		];
+		$results = ['valid' => [], 'invalid' => [], 'errors' => []];
 
 		foreach ($groups as $groupName) {
-			if (empty($groupName) === true || is_string($groupName) === false) {
+			$error = $this->groupNameError(groupName: $groupName);
+			if ($error !== null) {
 				$results['invalid'][] = $groupName;
-				$results['errors'][] = 'Group name cannot be empty';
-				continue;
-			}
-
-			// Check for invalid characters.
-			if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
-				$results['invalid'][] = $groupName;
-				$results['errors'][] = "Group name '{$groupName}' contains invalid characters";
+				$results['errors'][] = $error;
 				continue;
 			}
 
@@ -271,6 +247,26 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 
 		return $results;
 	}//end validateGroups()
+
+	/**
+	 * Why a group name is not acceptable, or null when it is.
+	 *
+	 * @param mixed $groupName The group name to check.
+	 *
+	 * @return string|null The error message
+	 */
+	private function groupNameError(mixed $groupName): ?string {
+		if (empty($groupName) === true || is_string($groupName) === false) {
+			return 'Group name cannot be empty';
+		}
+
+		// Check for invalid characters.
+		if (preg_match('/[^a-zA-Z0-9._-]/', $groupName) === 1) {
+			return "Group name '{$groupName}' contains invalid characters";
+		}
+
+		return null;
+	}//end groupNameError()
 
 	/**
 	 * Gets all available groups with their information
@@ -285,16 +281,8 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 		// Get group manager if possible.
 		if ($this->appManager->isInstalled('user_management') === true) {
 			try {
-				$groupManager = $this->groupManager;
-				$allGroups = $groupManager->search('');
-
-				foreach ($allGroups as $group) {
-					$groups[] = [
-						'id' => $group->getGID(),
-						'displayName' => $group->getDisplayName(),
-						'memberCount' => count($group->getUsers()),
-						'isGeneric' => in_array($group->getGID(), $this->getGenericUserGroups()) === true,
-					];
+				foreach ($this->groupManager->search('') as $group) {
+					$groups[] = $this->groupInfo(group: $group);
 				}
 			} catch (\Exception $e) {
 				$this->logger->error('Failed to get all groups: ' . $e->getMessage());
@@ -303,6 +291,20 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 
 		return $groups;
 	}//end getAllGroups()
+
+	/**
+	 * The listing entry of one group: id, display name, member count and whether it is a generic group.
+	 *
+	 * @param IGroup $group The group.
+	 *
+	 * @return array{id: string, displayName: string, memberCount: int, isGeneric: bool}
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function groupInfo(IGroup $group): array {
+		$isGeneric = in_array($group->getGID(), $this->getGenericUserGroups()) === true;
+		return ['id' => $group->getGID(), 'displayName' => $group->getDisplayName(), 'memberCount' => count($group->getUsers()), 'isGeneric' => $isGeneric];
+	}//end groupInfo()
 
 	/**
 	 * Update generic user groups with validation
@@ -357,35 +359,38 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	private function updateRoleGroups(array $groups, string $role): array {
 		$label = self::ROLE_GROUP_LABELS[$role];
 		try {
-			$validation = $this->validateGroups(groups: $groups);
-
-			if (empty($validation['invalid']) === false) {
-				return [
-					'success' => false,
-					'message' => 'Invalid group names provided',
-					'validation' => $validation,
-				];
-			}
-
-			match ($role) {
-				'generic' => $this->setGenericUserGroups(groups: $validation['valid']),
-				'organizationAdmin' => $this->setOrganizationAdminGroups(groups: $validation['valid']),
-				'superUser' => $this->setSuperUserGroups(groups: $validation['valid']),
-			};
-
-			return [
-				'success' => true,
-				'message' => ucfirst($label) . ' updated successfully',
-				'groups' => $validation['valid'],
-			];
+			return $this->storeRoleGroups(groups: $groups, role: $role);
 		} catch (\Exception $e) {
 			$this->logger->error('SettingsService: Failed to update ' . $label, ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to update ' . $label . ': ' . $e->getMessage(),
-			];
-		}//end try
+			return ['success' => false, 'message' => 'Failed to update ' . $label . ': ' . $e->getMessage()];
+		}
 	}//end updateRoleGroups()
+
+	/**
+	 * Validate a role's group list and store it when every name is valid.
+	 *
+	 * @param array  $groups Groups to set.
+	 * @param string $role   The role: generic, organizationAdmin or superUser.
+	 *
+	 * @psalm-param 'generic'|'organizationAdmin'|'superUser' $role
+	 *
+	 * @return array Update result with validation.
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function storeRoleGroups(array $groups, string $role): array {
+		$validation = $this->validateGroups(groups: $groups);
+		if (empty($validation['invalid']) === false) {
+			return ['success' => false, 'message' => 'Invalid group names provided', 'validation' => $validation];
+		}
+
+		match ($role) {
+			'generic' => $this->setGenericUserGroups(groups: $validation['valid']),
+			'organizationAdmin' => $this->setOrganizationAdminGroups(groups: $validation['valid']),
+			'superUser' => $this->setSuperUserGroups(groups: $validation['valid']),
+		};
+
+		return ['success' => true, 'message' => ucfirst(self::ROLE_GROUP_LABELS[$role]) . ' updated successfully', 'groups' => $validation['valid']];
+	}//end storeRoleGroups()
 
 	/**
 	 * Get user groups configuration only
@@ -400,34 +405,23 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	#[Override]
 	public function getUserGroupsConfig(): array {
 		try {
-			$config = array_merge(
-				[
-					'generic' => $this->getGenericUserGroups(),
-					'organizationAdmin' => $this->getOrganizationAdminGroups(),
-					'superUser' => $this->getSuperUserGroups(),
-					'allGroups' => $this->getAllGroups(),
-				],
-				$this->roleGroupMap->toArray()
-			);
-
-			return [
-				'success' => true,
-				'config' => $config,
-				'timestamp' => time(),
-			];
+			return ['success' => true, 'config' => $this->userGroupLists(), 'timestamp' => time()];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get user groups config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to get user groups config: ' . $e->getMessage(),
-			];
-		}//end try
+			$this->logger->error('Failed to get user groups config', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to get user groups config: ' . $e->getMessage()];
+		}
 	}//end getUserGroupsConfig()
+
+	/**
+	 * The three group lists, all groups and the catalogue role mapping.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function userGroupLists(): array {
+		$lists = ['generic' => $this->getGenericUserGroups(), 'organizationAdmin' => $this->getOrganizationAdminGroups()];
+		$lists += ['superUser' => $this->getSuperUserGroups(), 'allGroups' => $this->getAllGroups()];
+		return array_merge($lists, $this->roleGroupMap->toArray());
+	}//end userGroupLists()
 
 	/**
 	 * Sync the members of every group whose mapped roles changed.
@@ -452,38 +446,73 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 			return;
 		}
 
-		$rolesBefore = self::rolesPerGroup(sourceGroups: $before);
-		$rolesAfter = self::rolesPerGroup(sourceGroups: $after);
-		$groups = array_unique(array_merge(array_keys($rolesBefore), array_keys($rolesAfter)));
+		foreach ($this->remappedMembers(before: $before, after: $after) as $member) {
+			$this->syncMember(roleGrantSync: $roleGrantSync, member: $member);
+		}
+	}//end syncRemappedGroups()
 
-		$synced = [];
-		foreach ($groups as $groupId) {
-			if (($rolesBefore[$groupId] ?? []) === ($rolesAfter[$groupId] ?? [])) {
-				continue;
-			}
+	/**
+	 * Sync one member of a remapped group; a failed sync is logged without failing the save.
+	 *
+	 * @param RoleGrantSync                                $roleGrantSync The role grant sync.
+	 * @param array{user: \OCP\IUser, group: string} $member        The member and the changed group that holds them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function syncMember(RoleGrantSync $roleGrantSync, array $member): void {
+		try {
+			$roleGrantSync->syncCatalogueUser(user: $member['user']);
+		} catch (\Throwable $e) {
+			$context = ['username' => $member['user']->getUID(), 'group' => $member['group'], 'error' => $e->getMessage()];
+			$this->logger->warning('Role groups of a remapped group member not synced', $context);
+		}
+	}//end syncMember()
 
-			$group = $this->groupManager->get((string) $groupId);
+	/**
+	 * The members of every group whose mapped roles changed, once each, keyed by user id.
+	 *
+	 * @param array<string, list<string>> $before The source groups per role before the save.
+	 * @param array<string, list<string>> $after  The source groups per role after the save.
+	 *
+	 * @return array<string, array{user: \OCP\IUser, group: string}> The member and the first changed group that holds them.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function remappedMembers(array $before, array $after): array {
+		$members = [];
+		foreach ($this->changedGroupIds(before: $before, after: $after) as $groupId) {
+			$group = $this->groupManager->get($groupId);
 			if ($group === null) {
 				continue;
 			}
 
 			foreach ($group->getUsers() as $user) {
-				if (isset($synced[$user->getUID()]) === true) {
-					continue;
-				}
-
-				$synced[$user->getUID()] = true;
-				try {
-					$roleGrantSync->syncCatalogueUser(user: $user);
-				} catch (\Throwable $e) {
-					$this->logger->warning(
-						'Role groups of a remapped group member not synced',
-						['username' => $user->getUID(), 'group' => $groupId, 'error' => $e->getMessage()]
-					);
-				}
+				$members[$user->getUID()] ??= ['user' => $user, 'group' => $groupId];
 			}
-		}//end foreach
-	}//end syncRemappedGroups()
+		}
+
+		return $members;
+	}//end remappedMembers()
+
+	/**
+	 * The ids of the groups whose mapped roles differ between two saves.
+	 *
+	 * @param array<string, list<string>> $before The source groups per role before the save.
+	 * @param array<string, list<string>> $after  The source groups per role after the save.
+	 *
+	 * @return list<string> The changed group ids.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function changedGroupIds(array $before, array $after): array {
+		$rolesBefore = self::rolesPerGroup(sourceGroups: $before);
+		$rolesAfter = self::rolesPerGroup(sourceGroups: $after);
+		$groups = array_unique(array_merge(array_keys($rolesBefore), array_keys($rolesAfter)));
+		$changed = array_filter($groups, static fn($groupId) => ($rolesBefore[$groupId] ?? []) !== ($rolesAfter[$groupId] ?? []));
+		return array_map('strval', array_values($changed));
+	}//end changedGroupIds()
 
 	/**
 	 * The role grant sync, resolved on use so the constructors do not form a cycle.
@@ -545,62 +574,88 @@ class RoleGroupSettings implements RoleGroupSettingsInterface {
 	#[Override]
 	public function updateUserGroupsConfig(array $config): array {
 		try {
-			$results = [];
+			$results = $this->updateRoleLists(config: $config);
 
-			if (isset($config['generic']) === true) {
-				$results['generic'] = $this->updateGenericUserGroups(groups: $config['generic']);
+			$roleMapping = $this->updateRoleMapping(config: $config);
+			if ($roleMapping !== null) {
+				$results['roleMapping'] = $roleMapping;
 			}
 
-			if (isset($config['organizationAdmin']) === true) {
-				$results['organizationAdmin'] = $this->updateOrganizationAdminGroups(groups: $config['organizationAdmin']);
-			}
-
-			if (isset($config['superUser']) === true) {
-				$results['superUser'] = $this->updateSuperUserGroups(groups: $config['superUser']);
-			}
-
-			$roleMapKeys = array_intersect_key($config, array_flip(['roleMapping', 'organisationTypeRoles', 'accessReviewIntervalDays']));
-			if ($roleMapKeys !== []) {
-				$before = $this->roleGroupMap->sourceGroups();
-				$results['roleMapping'] = $this->roleGroupMap->update(config: $roleMapKeys);
-				if ($results['roleMapping']['success'] === true) {
-					$this->syncRemappedGroups(before: $before, after: $this->roleGroupMap->sourceGroups());
-				}
-			}
-
-			// Check if any updates failed.
-			$failed = array_filter(
-				$results,
-				function ($result) {
-					return $result['success'] === false;
-				}
-			);
-
-			if (empty($failed) === false) {
-				return [
-					'success' => false,
-					'message' => 'Some user group updates failed',
-					'results' => $results,
-				];
-			}
-
-			return [
-				'success' => true,
-				'message' => 'User groups configuration updated successfully',
-				'config' => $this->getUserGroupsConfig(),
-			];
+			return $this->userGroupsUpdateResult(results: $results);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update user groups config',
-				[
-					'exception' => $e->getMessage(),
-					'config' => $config,
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to update user groups config: ' . $e->getMessage(),
-			];
-		}//end try
+			$this->logger->error('Failed to update user groups config', ['exception' => $e->getMessage(), 'config' => $config]);
+			return ['success' => false, 'message' => 'Failed to update user groups config: ' . $e->getMessage()];
+		}
 	}//end updateUserGroupsConfig()
+
+	/**
+	 * Saves the generic, organization admin and super user group lists the config holds.
+	 *
+	 * @param array $config User groups configuration data.
+	 *
+	 * @return array The update result per list that was in the config.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function updateRoleLists(array $config): array {
+		$results = [];
+
+		if (isset($config['generic']) === true) {
+			$results['generic'] = $this->updateGenericUserGroups(groups: $config['generic']);
+		}
+
+		if (isset($config['organizationAdmin']) === true) {
+			$results['organizationAdmin'] = $this->updateOrganizationAdminGroups(groups: $config['organizationAdmin']);
+		}
+
+		if (isset($config['superUser']) === true) {
+			$results['superUser'] = $this->updateSuperUserGroups(groups: $config['superUser']);
+		}
+
+		return $results;
+	}//end updateRoleLists()
+
+	/**
+	 * Saves the role mapping parts of the config together (RoleGroupMap, all
+	 * or nothing) and, when that succeeds, moves members of remapped groups.
+	 *
+	 * @param array $config User groups configuration data.
+	 *
+	 * @return array|null RoleGroupMap's result, or null when the config holds no role mapping part.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function updateRoleMapping(array $config): ?array {
+		$roleMapKeys = array_intersect_key($config, array_flip(['roleMapping', 'organisationTypeRoles', 'accessReviewIntervalDays']));
+		if ($roleMapKeys === []) {
+			return null;
+		}
+
+		$before = $this->roleGroupMap->sourceGroups();
+		$result = $this->roleGroupMap->update(config: $roleMapKeys);
+		if ($result['success'] === true) {
+			$this->syncRemappedGroups(before: $before, after: $this->roleGroupMap->sourceGroups());
+		}
+
+		return $result;
+	}//end updateRoleMapping()
+
+	/**
+	 * The answer to a user groups update: the failed parts, or the new config.
+	 *
+	 * @param array $results The result per updated part.
+	 *
+	 * @return array The update result.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function userGroupsUpdateResult(array $results): array {
+		$failed = array_filter($results, static fn($result) => $result['success'] === false);
+
+		if (empty($failed) === false) {
+			return ['success' => false, 'message' => 'Some user group updates failed', 'results' => $results];
+		}
+
+		return ['success' => true, 'message' => 'User groups configuration updated successfully', 'config' => $this->getUserGroupsConfig()];
+	}//end userGroupsUpdateResult()
 }//end class

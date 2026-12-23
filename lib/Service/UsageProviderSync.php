@@ -25,6 +25,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use OCA\Stackiq\Service\Settings\ObjectTypeTarget;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -96,7 +97,7 @@ class UsageProviderSync {
 	 */
 	public function supplierFor(array $usage): ?string {
 		$moduleId = RelationRefs::ref(value: ($usage['module'] ?? null));
-		$target   = $this->target(objectType: 'module');
+		$target   = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'module');
 		if ($moduleId === null || $target === null) {
 			return null;
 		}
@@ -116,7 +117,7 @@ class UsageProviderSync {
 	 * @spec openspec/specs/application-page/spec.md#requirement-req-apg-002-the-application-page-lists-the-usages-of-the-application
 	 */
 	public function backfill(): int {
-		$target = $this->target(objectType: 'usage');
+		$target = ObjectTypeTarget::forObjectType(types: $this->types, objectType: 'usage');
 		if ($target === null) {
 			return 0;
 		}
@@ -188,8 +189,25 @@ class UsageProviderSync {
 	 * @return string|null
 	 */
 	private function readSupplier(string $moduleId, array $target): ?string {
+		$module = $this->findModule(moduleId: $moduleId, target: $target);
+		if ($module === null) {
+			return null;
+		}
+
+		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
+	}//end readSupplier()
+
+	/**
+	 * Read one module object, or null when it is missing or cannot be read.
+	 *
+	 * @param string               $moduleId The module id.
+	 * @param array<string, mixed> $target   The module register and schema.
+	 *
+	 * @return object|null The module object.
+	 */
+	private function findModule(string $moduleId, array $target): ?object {
 		try {
-			$module = $this->lookup->objectService()->find(
+			return $this->lookup->objectService()->find(
 				id: $moduleId,
 				options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
 				_rbac: false,
@@ -199,28 +217,5 @@ class UsageProviderSync {
 			$this->logger->warning('UsageProviderSync: could not read the module', ['module' => $moduleId, 'exception' => $exception->getMessage()]);
 			return null;
 		}
-
-		if ($module === null) {
-			return null;
-		}
-
-		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
-	}//end readSupplier()
-
-	/**
-	 * The configured register and schema of an object type, or null when either is missing.
-	 *
-	 * @param string $objectType The object type.
-	 *
-	 * @return array{register: int, schema: int}|null
-	 */
-	private function target(string $objectType): ?array {
-		$register = $this->types->getRegisterIdForObjectType($objectType);
-		$schema   = $this->types->getSchemaIdForObjectType($objectType);
-		if ($register === null || $schema === null) {
-			return null;
-		}
-
-		return ['register' => $register, 'schema' => $schema];
-	}//end target()
+	}//end findModule()
 }//end class

@@ -135,6 +135,27 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private const ORIGIN_SECTIONS = ['view', 'element', 'relationship'];
 
 	/**
+	 * XML section => other element names the same section can be written under.
+	 */
+	private const SECTION_ALTERNATIVES = [
+		'views' => ['diagrams'],
+		'organizations' => ['organisation'],
+		'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
+	];
+
+	/**
+	 * AMEF schema type => XML section it is imported from, in lookup order.
+	 */
+	private const SECTION_OF_TYPE = [
+		'model' => 'elements',
+		'element' => 'elements',
+		'relationship' => 'relationships',
+		'view' => 'views',
+		'organization' => 'organizations',
+		'property_definition' => 'property_definitions',
+	];
+
+	/**
 	 * The progress operation of the running import, or null when it is not tracked.
 	 *
 	 * @var string|null
@@ -375,12 +396,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Parsed and transformed all objects.
 			// STEP 4: Single saveObjects() call (like CSV import).
 			$saveStartTime = microtime(true);
-			$this->logger->info(
-				'GEMMA IMPORT DEBUG: About to save objects to database',
-				[
-					'object_count' => count($allObjects),
-				]
-			);
+			$this->logger->info('GEMMA IMPORT DEBUG: About to save objects to database', ['object_count' => count($allObjects)]);
 			$savedObjects = $this->saveObjectsToDatabase(objects: $allObjects);
 			$saveTime = microtime(true) - $saveStartTime;
 
@@ -494,10 +510,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		$this->trackPhase(phase: 'analyzing');
 		$transformStartTime = microtime(true);
-		$objects = $this->transformArchiMateXmlToObjectsBatch(
-			xmlData: $xmlData,
-			modelIdentifier: $modelIdentifier
-		);
+		$objects = $this->transformArchiMateXmlToObjectsBatch(xmlData: $xmlData, modelIdentifier: $modelIdentifier);
 		$transformTime = microtime(true) - $transformStartTime;
 
 		if ($this->cancelRequested() === true) {
@@ -581,10 +594,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Each object must have @self with register, schema, and id for ObjectService::saveObjects.
 			$this->logger->info('Step 4: Converting to OpenRegister objects with @self structure');
 			$convertStartTime = microtime(true);
-			$objects = $this->convertToOpenRegisterObjects(
-				normalizedData: $normalizedData,
-				modelIdentifier: $modelIdentifier
-			);
+			$objects = $this->convertToOpenRegisterObjects(normalizedData: $normalizedData, modelIdentifier: $modelIdentifier);
 			$convertTime = microtime(true) - $convertStartTime;
 
 			// STEP 5: Save objects using ObjectService::saveObjects.
@@ -730,22 +740,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return string Model identifier for tracking and storage
 	 */
 	private function extractModelIdentifier(array $xmlData): string {
-		$this->logger->debug(
-			'Extracting model identifier from XML data',
-			[
-				'xml_keys' => array_keys($xmlData),
-			]
-		);
+		$this->logger->debug('Extracting model identifier from XML data', ['xml_keys' => array_keys($xmlData)]);
 
 		// STEP 1: Try to find identifier in root attributes (most common location).
 		if (isset($xmlData['_attributes']['identifier']) === true) {
 			$modelId = $xmlData['_attributes']['identifier'];
-			$this->logger->info(
-				'Found model identifier in root attributes',
-				[
-					'identifier' => $modelId,
-				]
-			);
+			$this->logger->info('Found model identifier in root attributes', ['identifier' => $modelId]);
 			return $modelId;
 		}
 
@@ -753,12 +753,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		if (isset($xmlData['model']) === true && is_array($xmlData['model']) === true) {
 			if (isset($xmlData['model']['_attributes']['identifier']) === true) {
 				$modelId = $xmlData['model']['_attributes']['identifier'];
-				$this->logger->info(
-					'Found model identifier in model element attributes',
-					[
-						'identifier' => $modelId,
-					]
-				);
+				$this->logger->info('Found model identifier in model element attributes', ['identifier' => $modelId]);
 				return $modelId;
 			}
 		}
@@ -767,24 +762,14 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		if (isset($xmlData['archimate:model']) === true && is_array($xmlData['archimate:model']) === true) {
 			if (isset($xmlData['archimate:model']['_attributes']['identifier']) === true) {
 				$modelId = $xmlData['archimate:model']['_attributes']['identifier'];
-				$this->logger->info(
-					'Found model identifier in archimate:model namespace',
-					[
-						'identifier' => $modelId,
-					]
-				);
+				$this->logger->info('Found model identifier in archimate:model namespace', ['identifier' => $modelId]);
 				return $modelId;
 			}
 		}
 
 		// STEP 4: Generate fallback identifier if none found.
 		$fallbackId = 'model-' . uniqid() . '-' . time();
-		$this->logger->warning(
-			'No model identifier found, generating fallback',
-			[
-				'fallback_id' => $fallbackId,
-			]
-		);
+		$this->logger->warning('No model identifier found, generating fallback', ['fallback_id' => $fallbackId]);
 
 		return $fallbackId;
 	}//end extractModelIdentifier()
@@ -797,12 +782,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return bool True if model exists, false otherwise
 	 */
 	private function checkIfModelExists(string $modelIdentifier): bool {
-		$this->logger->debug(
-			'Checking if model already exists',
-			[
-				'model_identifier' => $modelIdentifier,
-			]
-		);
+		$this->logger->debug('Checking if model already exists', ['model_identifier' => $modelIdentifier]);
 
 		try {
 			// Get ObjectService to query existing objects.
@@ -856,13 +836,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			return $exists;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Error checking model existence',
-				[
-					'model_identifier' => $modelIdentifier,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error checking model existence', ['model_identifier' => $modelIdentifier, 'error' => $e->getMessage()]);
 			// If we can't check, assume new model to avoid data loss.
 			return false;
 		}//end try
@@ -883,12 +857,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Normalized data structure ready for database storage
 	 */
 	private function normalizeArchiMateData(array $data, string $modelIdentifier): array {
-		$this->logger->info(
-			'Normalizing ArchiMate data structure for JSON blob storage',
-			[
-				'model_identifier' => $modelIdentifier,
-			]
-		);
+		$this->logger->info('Normalizing ArchiMate data structure for JSON blob storage', ['model_identifier' => $modelIdentifier]);
 
 		// STEP 0: Extract propertyDefinition map and store in model metadata.
 		$propDefMap = $this->extractPropertyDefinitionMap(data: $data);
@@ -917,25 +886,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		];
 
 		// STEP 1: Extract and store model metadata.
-		if (isset($data['_attributes']) === true) {
-			$normalized['model_metadata'] = $data['_attributes'];
-		}
-
-		// Also extract name and documentation from root level.
-		if (isset($data['name']) === true) {
-			$normalized['model_metadata']['name'] = $data['name'];
-		}
-
-		if (isset($data['documentation']) === true) {
-			$normalized['model_metadata']['documentation'] = $data['documentation'];
-		}
-
-		if (isset($data['properties']) === true) {
-			$normalized['model_metadata']['properties'] = $data['properties'];
-		}
-
-		// Store propertyDefinitionMap in model_metadata.
-		$normalized['model_metadata']['propertyDefinitionMap'] = $propDefMap;
+		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -949,28 +900,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 2: Process each section and store complete raw XML data.
 		$scope = new ArchiMateImportScope(modelIdentifier: $modelIdentifier, propDefMap: $propDefMap);
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
-		$alternativeNames = [
-			'views' => ['views', 'diagrams'],
-			'organizations' => ['organizations', 'organisation'],
-			'property_definitions' => ['propertyDefinitions', 'property_definitions', 'propertydefinitions'],
-		];
 		foreach ($sections as $section) {
-			$sectionData = null;
-			$actualSectionName = null;
-			if (isset($data[$section]) === true) {
-				$sectionData = $data[$section];
-				$actualSectionName = $section;
-			} else {
-				if (isset($alternativeNames[$section]) === true) {
-					foreach ($alternativeNames[$section] as $altName) {
-						if (isset($data[$altName]) === true) {
-							$sectionData = $data[$altName];
-							$actualSectionName = $altName;
-							break;
-						}
-					}
-				}
-			}
+			$sectionData = $this->sectionDataOf(data: $data, section: $section);
 
 			if ($sectionData !== null) {
 				// Organizations are hierarchical folder trees, not flat objects with identifiers.
@@ -1004,6 +935,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		);
 		return $normalized;
 	}//end normalizeArchiMateData()
+
+	/**
+	 * The model metadata of an import: its attributes, then the name, documentation and properties of the root, then the property definition map.
+	 *
+	 * @param array $data The parsed model.
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return array The model metadata.
+	 */
+	private function modelMetadataOf(array $data, array $propDefMap): array {
+		$metadata = [];
+		if (isset($data['_attributes']) === true) {
+			$metadata = $data['_attributes'];
+		}
+
+		foreach (['name', 'documentation', 'properties'] as $rootKey) {
+			if (isset($data[$rootKey]) === true) {
+				$metadata[$rootKey] = $data[$rootKey];
+			}
+		}
+
+		$metadata['propertyDefinitionMap'] = $propDefMap;
+
+		return $metadata;
+	}//end modelMetadataOf()
+
+	/**
+	 * The data of a section, under its own name or the alternative one an export may use; null when the model has none.
+	 *
+	 * @param array $data The parsed model.
+	 * @param string $section The section.
+	 *
+	 * @return mixed The section data, or null.
+	 */
+	private function sectionDataOf(array $data, string $section): mixed {
+		$alternativeNames = [
+			'views' => ['diagrams'],
+			'organizations' => ['organisation'],
+			'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
+		];
+
+		foreach ([$section, ...($alternativeNames[$section] ?? [])] as $name) {
+			if (isset($data[$name]) === true) {
+				return $data[$name];
+			}
+		}
+
+		return null;
+	}//end sectionDataOf()
 
 	/**
 	 * Extract data from a specific section, flatten properties, and store xml
@@ -1143,12 +1123,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Array of OpenRegister objects with proper @self structure
 	 */
 	private function convertToOpenRegisterObjects(array $normalizedData, string $modelIdentifier): array {
-		$this->logger->info(
-			'Converting to OpenRegister objects with @self structure',
-			[
-				'model_identifier' => $modelIdentifier,
-			]
-		);
+		$this->logger->info('Converting to OpenRegister objects with @self structure', ['model_identifier' => $modelIdentifier]);
 
 		$objects = [];
 
@@ -1205,9 +1180,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$registerId = $this->registerId();
 		$modelSchemaIds = $this->cachedConfig['schemaIds']['model'] ?? null;
 		if ($modelSchemaIds === null) {
-			throw new \RuntimeException(
-				"Schema ID for 'model' not found."
-			);
+			throw new \RuntimeException("Schema ID for 'model' not found.");
 		}
 
 		$schemaId = $modelSchemaIds;
@@ -1342,13 +1315,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$objects,
 			fn ($o) => ($o['section'] ?? '') === 'element' && empty($o['gemmaType']) === false
 		);
-		$this->logger->debug(
-			'Objects before save',
-			[
-				'total_objects_to_save' => count($objects),
-				'elements_with_gemmaType' => count($gemmaElements),
-			]
-		);
+		$this->logger->debug('Objects before save', ['total_objects_to_save' => count($objects), 'elements_with_gemmaType' => count($gemmaElements)]);
 
 		$serviceInitStartTime = microtime(true);
 		$objectService = $this->getObjectService();
@@ -1620,12 +1587,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 */
 	private function cancelledResult(): array {
 		$stats  = $this->lastSaveResult ?? [];
-		$counts = [
-			'saved'     => count($stats['saved'] ?? []),
-			'updated'   => count($stats['updated'] ?? []),
-			'unchanged' => count($stats['unchanged'] ?? []),
-			'invalid'   => count($stats['invalid'] ?? []),
-		];
+		$keys   = ['saved', 'updated', 'unchanged', 'invalid'];
+		$counts = array_combine($keys, array_map(static fn (string $key): int => count($stats[$key] ?? []), $keys));
 
 		return [
 			'success'       => false,
@@ -1678,12 +1641,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				}
 			}
 
-			$this->logger->info(
-				'fixStandaardVersieUuids: Built identifier->uuid mapping',
-				[
-					'standaard_count' => count($identifierToUuid),
-				]
-			);
+			$this->logger->info('fixStandaardVersieUuids: Built identifier->uuid mapping', ['standaard_count' => count($identifierToUuid)]);
 
 			if (empty($identifierToUuid) === true) {
 				$this->logger->warning('fixStandaardVersieUuids: No Standaarden found to map');
@@ -1711,13 +1669,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'fixStandaardVersieUuids: Error fixing UUIDs',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('fixStandaardVersieUuids: Error fixing UUIDs', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 		}//end try
 	}//end fixStandaardVersieUuids()
 
@@ -1745,16 +1697,11 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			'userId' => $this->userSession->getUser()?->getUID(),
 			'organisation' => 'default',
 			'registerId' => $this->getAmefRegisterId(),
-			'schemaIds' => [
-				'model' => $this->getAmefSchemaIdForType(archiMateType: 'model'),
-				'element' => $this->getAmefSchemaIdForType(archiMateType: 'element'),
-				'relationship' => $this->getAmefSchemaIdForType(archiMateType: 'relationship'),
-				'view' => $this->getAmefSchemaIdForType(archiMateType: 'view'),
-				'organization' => $this->getAmefSchemaIdForType(archiMateType: 'organization'),
-				'property_definition' => $this->getAmefSchemaIdForType(archiMateType: 'property_definition'),
-				// NOTE: 'property' removed - properties are never root-level
-				// AMEF objects, only nested within other elements.
-			],
+			// NOTE: 'property' is left out - properties are never root-level AMEF objects, only nested.
+			'schemaIds' => array_combine(
+				array_keys(self::SECTION_OF_TYPE),
+				array_map(fn (string $type): mixed => $this->getAmefSchemaIdForType(archiMateType: $type), array_keys(self::SECTION_OF_TYPE))
+			),
 		];
 	}//end initializeCache()
 
@@ -1767,12 +1714,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		if (function_exists('gc_collect_cycles') === true) {
 			$cycles = gc_collect_cycles();
 			// Use PSR-3 standard logging instead of isDebug() check.
-			$this->logger->debug(
-				'Garbage collection completed',
-				[
-					'cycles_collected' => $cycles,
-				]
-			);
+			$this->logger->debug('Garbage collection completed', ['cycles_collected' => $cycles]);
 		}
 	}//end cleanupMemory()
 
@@ -1926,6 +1868,19 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end legacyAmefSchemaValue()
 
 	/**
+	 * The object type the object type locator knows each section of the file by.
+	 *
+	 * @var array<string, string>
+	 */
+	private const SECTION_OBJECT_TYPES = [
+		'elements'             => 'element',
+		'relationships'        => 'relationship',
+		'views'                => 'view',
+		'organizations'        => 'organization',
+		'property_definitions' => 'property_definition',
+	];
+
+	/**
 	 * Get schema ID for a section using the object type locator (no hardcoded fallbacks)
 	 *
 	 * @param string $section Section name
@@ -1934,23 +1889,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @throws \RuntimeException If schema ID is not configured
 	 */
 	private function getSchemaIdForSection(string $section): int {
-		// Map section names to object types for the object type locator.
-		$objectTypeMapping = [
-			'elements' => 'element',
-			'relationships' => 'relationship',
-			'views' => 'view',
-			'organizations' => 'organization',
-			'property_definitions' => 'property_definition',
-		];
-
-		$objectType = $objectTypeMapping[$section] ?? $section;
+		$objectType = self::SECTION_OBJECT_TYPES[$section] ?? $section;
 		$schemaId = $this->settingsService->getSchemaIdForObjectType($objectType);
 
 		// Ensure schema ID is configured - no hardcoded fallbacks.
 		if ($schemaId === null) {
-			throw new \RuntimeException(
-				"Schema ID for section '{$section}' is not configured. Expected object type: '{$objectType}'"
-			);
+			throw new \RuntimeException("Schema ID for section '{$section}' is not configured. Expected object type: '{$objectType}'");
 		}
 
 		return $schemaId;
@@ -2393,10 +2337,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return string|null The extracted identifier or null
 	 */
 	private function extractIdentifierByPattern(array $item, array $pattern): ?string {
-		$path = $pattern['path'];
-		$type = $pattern['type'];
+		$current = $this->valueAtPath(item: $item, path: $pattern['path']);
 
-		// Navigate to the target location.
+		return match ($pattern['type']) {
+			'direct' => $this->stringOrNull(value: $current),
+			'value' => $this->wrappedValue(current: $current),
+			'array_search' => $this->firstIdentifierRef(children: $current),
+			default => null,
+		};
+	}//end extractIdentifierByPattern()
+
+	/**
+	 * The value when it is a string, else null.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null The string, or null.
+	 */
+	private function stringOrNull(mixed $value): ?string {
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return null;
+	}//end stringOrNull()
+
+	/**
+	 * The `_value` of a wrapped element, else null.
+	 *
+	 * @param mixed $current The element.
+	 *
+	 * @return string|null The wrapped value, or null.
+	 */
+	private function wrappedValue(mixed $current): ?string {
+		if (is_array($current) === true && isset($current['_value']) === true) {
+			return $current['_value'];
+		}
+
+		return null;
+	}//end wrappedValue()
+
+	/**
+	 * The value at a path of keys in an item, or null when any step is missing.
+	 *
+	 * @param array             $item The item to navigate.
+	 * @param array<int, mixed> $path The keys to follow.
+	 *
+	 * @return mixed The value, or null.
+	 */
+	private function valueAtPath(array $item, array $path): mixed {
 		$current = $item;
 		foreach ($path as $key) {
 			if (isset($current[$key]) === false) {
@@ -2406,31 +2395,29 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$current = $current[$key];
 		}
 
-		// Extract based on type.
-		switch ($type) {
-			case 'direct':
-				if (is_string($current) === true) {
-					return $current;
-				}
-				return null;
-			case 'value':
-				if (is_array($current) === true && isset($current['_value']) === true) {
-					return $current['_value'];
-				}
-				return null;
-			case 'array_search':
-				if (is_array($current) === true) {
-					foreach ($current as $childItem) {
-						if (isset($childItem['_attributes']['identifierRef']) === true) {
-							return (string)$childItem['_attributes']['identifierRef'];
-						}
-					}
-				}
-				return null;
-			default:
-				return null;
-		}//end switch
-	}//end extractIdentifierByPattern()
+		return $current;
+	}//end valueAtPath()
+
+	/**
+	 * The first identifierRef attribute among the children, as a string.
+	 *
+	 * @param mixed $children The children to search.
+	 *
+	 * @return string|null The identifierRef, or null when there is none.
+	 */
+	private function firstIdentifierRef(mixed $children): ?string {
+		if (is_array($children) === false) {
+			return null;
+		}
+
+		foreach ($children as $childItem) {
+			if (isset($childItem['_attributes']['identifierRef']) === true) {
+				return (string)$childItem['_attributes']['identifierRef'];
+			}
+		}
+
+		return null;
+	}//end firstIdentifierRef()
 
 	/**
 	 * OPTIMIZATION: Build identifier extraction patterns for a section type
@@ -2968,10 +2955,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$points = [];
 		foreach ($bendpoints as $point) {
 			if (isset($point['_attributes']) === true) {
-				$points[] = [
-					'x' => (int)($point['_attributes']['x'] ?? 0),
-					'y' => (int)($point['_attributes']['y'] ?? 0),
-				];
+				$points[] = ['x' => (int)($point['_attributes']['x'] ?? 0), 'y' => (int)($point['_attributes']['y'] ?? 0)];
 			}
 		}
 
@@ -3312,13 +3296,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 		}
 
-		$this->logger->debug(
-			'Built elements lookup for view processing',
-			[
-				'total_elements' => count($lookup),
-				'sample_identifiers' => array_slice(array_keys($lookup), 0, 5),
-			]
-		);
+		$sample = array_slice(array_keys($lookup), 0, 5);
+		$this->logger->debug('Built elements lookup for view processing', ['total_elements' => count($lookup), 'sample_identifiers' => $sample]);
 
 		return $lookup;
 	}//end buildElementsLookup()
@@ -3512,17 +3491,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		}
 
 		// Alternative names lookup.
-		$alternatives = [
-			'views' => ['diagrams'],
-			'organizations' => ['organisation'],
-			'property_definitions' => ['propertyDefinitions', 'propertydefinitions'],
-		];
-
-		if (isset($alternatives[$sectionName]) === true) {
-			foreach ($alternatives[$sectionName] as $altName) {
-				if (isset($xmlData[$altName]) === true) {
-					return $xmlData[$altName];
-				}
+		foreach ((self::SECTION_ALTERNATIVES[$sectionName] ?? []) as $altName) {
+			if (isset($xmlData[$altName]) === true) {
+				return $xmlData[$altName];
 			}
 		}
 
@@ -3821,9 +3792,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			return false;
 		}
 
-		$this->logger->warning(
-			'ArchiMate import: no organisation schema in the AMEF configuration, the organizations folder tree is not stored'
-		);
+		$this->logger->warning('ArchiMate import: no organisation schema in the AMEF configuration, the organizations folder tree is not stored');
 		return true;
 	}//end organisationTreeSkipped()
 
@@ -3860,13 +3829,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function importObject(array $head, ArchiMateImportScope $scope): array {
 		$object = [
 			'@self' => $head + [
-				'owner' => $this->cachedConfig['userId'],
-				'organisation' => $this->getCurrentOrganisation(),
+				'owner' => $this->cachedConfig['userId'], 'organisation' => $this->getCurrentOrganisation(),
 				'published' => date('Y-m-d\TH:i:s\Z'),
 			],
-			'identifier' => $head['id'],
-			'section' => $scope->section(),
-			'model_identifier' => $scope->modelIdentifier(),
+			'identifier' => $head['id'], 'section' => $scope->section(), 'model_identifier' => $scope->modelIdentifier(),
 		];
 
 		// A view, element or relation the import writes is GEMMA content; one drawn in the view editor says `drawn`.
@@ -3979,12 +3945,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		}
 
 		$elementsLookup = $scope->elementsLookup();
-		$this->logger->info(
-			'SPEED MODE: Processing views with maximum optimizations',
-			[
-				'elements_available' => count($elementsLookup),
-			]
-		);
+		$this->logger->info('SPEED MODE: Processing views with maximum optimizations', ['elements_available' => count($elementsLookup)]);
 
 		// SPEED OPTIMIZATION: Pre-extract all referenced elements.
 		$items = $this->findItemsSimplified(sectionData: $viewsData, sectionType: 'view');
@@ -4187,11 +4148,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			// Determine if this object was created, updated, or had errors.
 			$objectId = $object['@self']['id'] ?? $object['identifier'] ?? null;
 
-			$this->countSaveOutcome(
-				sectionStats: $statistics[$sectionKey],
-				saveResult: $saveResult,
-				objectId: $objectId
-			);
+			$this->countSaveOutcome(sectionStats: $statistics[$sectionKey], saveResult: $saveResult, objectId: $objectId);
 		}//end foreach
 	}//end countSaveResult()
 
@@ -4235,17 +4192,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			return null;
 		}
 
-		$singularToPlural = [
-			'element' => 'elements',
-			'relationship' => 'relationships',
-			'organization' => 'organizations',
-			'view' => 'views',
-			'property_definition' => 'property_definitions',
-			'model' => 'elements',
-		];
 		foreach ($this->cachedConfig['schemaIds'] as $type => $configuredSchemaId) {
 			if ((int)$configuredSchemaId === (int)$schemaId) {
-				return $singularToPlural[$type] ?? 'elements';
+				return self::SECTION_OF_TYPE[$type] ?? 'elements';
 			}
 		}
 

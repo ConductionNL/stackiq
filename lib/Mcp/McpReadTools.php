@@ -206,7 +206,7 @@ class McpReadTools {
 		}
 
 		$type = (string)($args['type'] ?? ModerationServiceInterface::MODERATED_TYPE);
-		return $this->guarded(read: fn (): array => self::okOrError(result: $this->moderation->listPending(type: $type)));
+		return $this->guarded(read: fn (): array => McpArgumentValidator::okOrError(result: $this->moderation->listPending(type: $type)));
 	}//end listPendingModerations()
 
 	/**
@@ -219,9 +219,7 @@ class McpReadTools {
 	 * @spec openspec/changes/archive/2026-11-25-mcp-full-action-surface/tasks.md#4.1
 	 */
 	public function getReviewAggregate(array $args): array {
-		$refusal = ($this->validator->oneOf(args: $args, name: 'subjectType', allowed: McpWriteTools::REVIEW_SUBJECTS)
-			?? $this->validator->string(args: $args, name: 'subjectId', max: 255)
-			?? $this->session->requireUser());
+		$refusal = $this->aggregateRefusal(args: $args);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -237,6 +235,19 @@ class McpReadTools {
 			}
 		);
 	}//end getReviewAggregate()
+
+	/**
+	 * The refusal for a review aggregate whose arguments or caller are not acceptable, or null.
+	 *
+	 * @param array<string, mixed> $args The tool arguments.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function aggregateRefusal(array $args): ?array {
+		return ($this->validator->oneOf(args: $args, name: 'subjectType', allowed: McpWriteTools::REVIEW_SUBJECTS)
+			?? $this->validator->string(args: $args, name: 'subjectId', max: 255)
+			?? $this->session->requireUser());
+	}//end aggregateRefusal()
 
 	/**
 	 * The SBOM import status of an application version.
@@ -255,10 +266,7 @@ class McpReadTools {
 		}
 
 		$uuid = (string)$args['moduleVersionUuid'];
-		$operationId = null;
-		if (isset($args['operationId']) === true) {
-			$operationId = (string)$args['operationId'];
-		}
+		$operationId = $args['operationId'] ?? null;
 
 		return $this->guarded(
 			read: fn (): array => ($this->sbomGate->authoriseRead(moduleVersionUuid: $uuid)
@@ -378,21 +386,6 @@ class McpReadTools {
 
 		return $options;
 	}//end pagingOptions()
-
-	/**
-	 * A service result with `ok: false` as a structured error.
-	 *
-	 * @param array<string, mixed> $result The service result.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function okOrError(array $result): array {
-		if (($result['ok'] ?? true) === false) {
-			return McpArgumentValidator::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The request was refused.'));
-		}
-
-		return $result;
-	}//end okOrError()
 
 	/**
 	 * Run a read, answering a failure as a structured error.

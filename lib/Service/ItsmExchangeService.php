@@ -184,10 +184,6 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	#[Override]
 	public function status(): array {
 		$config = $this->config();
-		$desks  = [];
-		foreach (self::DESKS as $key => $desk) {
-			$desks[] = ['id' => $key, 'label' => $desk['label']];
-		}
 
 		return [
 			'available'    => $this->gateway->available(),
@@ -196,11 +192,25 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 			'organisation' => ($config['organisation'] ?? null),
 			'flows'        => ($config['flows'] ?? []),
 			'setUpAt'      => ($config['setUpAt'] ?? null),
-			'desks'        => $desks,
+			'desks'        => $this->deskList(),
 			'sendFrom'     => (new ItsmSendFrom(appConfig: $this->appConfig))->current(),
 			'lifecycleStates' => ItsmSendFrom::STATES,
 		];
 	}//end status()
+
+	/**
+	 * The desks a lifecycle can be sent to, as id and label.
+	 *
+	 * @return array<int, array{id: string, label: string}> The desks.
+	 */
+	private function deskList(): array {
+		$desks = [];
+		foreach (self::DESKS as $key => $desk) {
+			$desks[] = ['id' => $key, 'label' => $desk['label']];
+		}
+
+		return $desks;
+	}//end deskList()
 
 	/**
 	 * Fill every template for one desk and one organisation.
@@ -329,13 +339,7 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		}
 
 		if ($blocking !== []) {
-			$first = (array) reset($blocking);
-			$entry = (array) ($first[0] ?? []);
-			return $this->refuse(
-				message: 'Nothing was created. OpenRegister refused flow "' . (string) array_key_first($blocking) . '": step '
-					. (string) ($entry['step'] ?? '?') . ', ' . (string) ($entry['reason'] ?? 'unknown reason') . '.',
-				blocking: $blocking
-			);
+			return $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking);
 		}
 
 		$stored = (array) ($this->config()['flows'] ?? []);
@@ -359,6 +363,23 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 
 		return ['created' => true, 'desk' => $desk, 'flows' => $saved];
 	}//end setUp()
+
+	/**
+	 * The refusal text for flows OpenRegister's preflight refused: the first flow and its first finding.
+	 *
+	 * @param array<string, mixed> $blocking The blocking findings per flow key.
+	 *
+	 * @return string The message.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private static function blockingMessage(array $blocking): string {
+		$first = (array) reset($blocking);
+		$entry = (array) ($first[0] ?? []);
+
+		return 'Nothing was created. OpenRegister refused flow "' . (string) array_key_first($blocking) . '": step '
+			. (string) ($entry['step'] ?? '?') . ', ' . (string) ($entry['reason'] ?? 'unknown reason') . '.';
+	}//end blockingMessage()
 
 	/**
 	 * What must be there before any flow is built: the engine, the desk, the organisation and integriq's source.

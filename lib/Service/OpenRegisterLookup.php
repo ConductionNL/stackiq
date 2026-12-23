@@ -82,10 +82,7 @@ final class OpenRegisterLookup implements OpenRegisterLookupInterface {
 			$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
 			return $organisationService->getActiveOrganisation()?->getUuid();
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get current organisation from OpenRegister',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('Failed to get current organisation from OpenRegister', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end activeOrganisationUuid()

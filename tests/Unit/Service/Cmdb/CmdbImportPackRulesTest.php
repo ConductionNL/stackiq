@@ -85,6 +85,26 @@ class CmdbImportPackRulesTest extends TestCase {
 	}//end testEveryBrokenRuleIsNamedOnce()
 
 	/**
+	 * The key column check reads the profile's own keyColumn: a module pack that maps
+	 * externalNumber from APPID breaks a profile whose key column is another one, and is named with it.
+	 *
+	 * @return void
+	 */
+	public function testTheKeyColumnComesFromTheProfile(): void {
+		$profile = $this->shipped(file: 'topdesk-profile.json');
+		$pack    = $this->shipped(file: 'topdesk-module.json');
+		$rules   = new CmdbImportPackRules();
+
+		$this->assertSame([], $rules->violations(target: 'module', pack: $pack, profile: $profile));
+
+		$profile['keyColumn'] = 'OBJECTCODE';
+		$this->assertSame(
+			['the key column "OBJECTCODE" must be mapped to "externalNumber" as required'],
+			$rules->violations(target: 'module', pack: $pack, profile: $profile)
+		);
+	}//end testTheKeyColumnComesFromTheProfile()
+
+	/**
 	 * Fields an edited pack may not map: relations, the publication dates and the admin fields.
 	 *
 	 * @return array<string, array{0: string, 1: string, 2: string}>

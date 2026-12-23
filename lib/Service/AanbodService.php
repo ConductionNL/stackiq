@@ -107,12 +107,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function getAanbod(array $options = []): array {
-		$this->logger->info(
-			'Getting aanbod objects for active organisation',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting aanbod objects for active organisation', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -128,33 +123,9 @@ class AanbodService implements AanbodServiceInterface {
 			// Get voorzieningen configuration.
 			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
 			$registerId = $voorzieningenConfig['register'] ?? null;
-			$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
-			$integrationSchema = $voorzieningenConfig['koppeling_schema'] ?? null;
-			$moduleSchema = $voorzieningenConfig['module_schema'] ?? null;
-			$dienstSchema = $voorzieningenConfig['dienst_schema'] ?? null;
 
 			if ($registerId === null) {
 				throw new Exception('Voorzieningen register not configured');
-			}
-
-			$allResults = [];
-			$schemasToSearch = [];
-
-			// Collect all schemas we need to search.
-			if ($gebruikSchema !== null) {
-				$schemasToSearch[] = ['schema' => $gebruikSchema, 'type' => 'usage', 'filter_field' => 'consumer'];
-			}
-
-			if ($integrationSchema !== null) {
-				$schemasToSearch[] = ['schema' => $integrationSchema, 'type' => 'connection', 'filter_field' => 'provider'];
-			}
-
-			if ($moduleSchema !== null) {
-				$schemasToSearch[] = ['schema' => $moduleSchema, 'type' => 'module', 'filter_field' => 'provider'];
-			}
-
-			if ($dienstSchema !== null) {
-				$schemasToSearch[] = ['schema' => $dienstSchema, 'type' => 'catalogService', 'filter_field' => 'provider'];
 			}
 
 			// The requested page of the combined results.
@@ -173,75 +144,14 @@ class AanbodService implements AanbodServiceInterface {
 			$schemaOptions = array_diff_key($options, ['_offset' => true, 'offset' => true, '_page' => true, 'limit' => true]);
 			$schemaOptions['_limit'] = ((int)$requestedOffset + (int)$requestedLimit);
 
-			// Search each schema type.
-			foreach ($schemasToSearch as $schemaConfig) {
-				try {
-					$query = [
-						'@self' => [
-							'register' => $registerId,
-							'schema' => $schemaConfig['schema'],
-						],
-						$schemaConfig['filter_field'] => $currentOrg,
-					];
-
-					// Add pagination and other filters from options.
-					$query = $this->addQueryFilters(baseQuery: $query, options: $schemaOptions);
-
-					$this->logger->debug(
-						'Searching aanbod objects',
-						[
-							'schema' => $schemaConfig['schema'],
-							'type' => $schemaConfig['type'],
-							'filter_field' => $schemaConfig['filter_field'],
-							'current_org' => $currentOrg,
-						]
-					);
-
-					// Execute search with RBAC and multitenancy disabled to find cross-organisation objects.
-					$searchResult = $objectService->searchObjectsPaginated(
-						query: $query,
-						_rbac: false,
-						_multitenancy: false
-					);
-
-					// Filter out objects where @self.organisation equals current org.
-					foreach ($searchResult['results'] ?? [] as $result) {
-						// Use jsonSerialize() instead of getObject() to include @self metadata.
-						// GetObject() only returns raw object data without @self.organisation.
-						$resultData = $result;
-						if (is_array($result) === false) {
-							$resultData = $result->jsonSerialize();
-						}
-
-						$selfOrg = $resultData['@self']['organisation'] ?? null;
-
-						// Only include if @self.organisation is NOT set to the current organisation.
-						if ($selfOrg !== $currentOrg) {
-							// Add type information to result.
-							$resultData['_aanbod_type'] = $schemaConfig['type'];
-							$allResults[] = $resultData;
-						}
-					}
-
-					$this->logger->debug(
-						'Found aanbod objects for schema',
-						[
-							'schema' => $schemaConfig['schema'],
-							'type' => $schemaConfig['type'],
-							'count' => count($searchResult['results'] ?? []),
-						]
-					);
-				} catch (Exception $e) {
-					$this->logger->warning(
-						'Failed to get aanbod objects from schema',
-						[
-							'schema' => $schemaConfig['schema'],
-							'type' => $schemaConfig['type'],
-							'error' => $e->getMessage(),
-						]
-					);
-				}//end try
-			}//end foreach
+			$allResults = [];
+			foreach ($this->aanbodSchemas(voorzieningenConfig: $voorzieningenConfig) as $schemaConfig) {
+				$found = $this->searchAanbodSchema(
+					objectService: $objectService,
+					search: ['schemaConfig' => $schemaConfig, 'registerId' => $registerId, 'currentOrg' => $currentOrg, 'options' => $schemaOptions]
+				);
+				$allResults = array_merge($allResults, $found);
+			}
 
 			// Apply pagination to combined results.
 			$totalFiltered = count($allResults);
@@ -261,17 +171,101 @@ class AanbodService implements AanbodServiceInterface {
 				'offset' => $requestedOffset,
 			];
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get aanbod objects',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get aanbod objects', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyPage() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
 		}//end try
 	}//end getAanbod()
+
+	/**
+	 * The schemas an offering is searched in, each with its type and the field that names the current organisation.
+	 *
+	 * @param array $voorzieningenConfig The voorzieningen configuration.
+	 *
+	 * @return array<int, array{schema: mixed, type: string, filter_field: string}> The schemas that are configured.
+	 */
+	private function aanbodSchemas(array $voorzieningenConfig): array {
+		$candidates = [
+			['schema' => ($voorzieningenConfig['gebruik_schema'] ?? null), 'type' => 'usage', 'filter_field' => 'consumer'],
+			['schema' => ($voorzieningenConfig['koppeling_schema'] ?? null), 'type' => 'connection', 'filter_field' => 'provider'],
+			['schema' => ($voorzieningenConfig['module_schema'] ?? null), 'type' => 'module', 'filter_field' => 'provider'],
+			['schema' => ($voorzieningenConfig['dienst_schema'] ?? null), 'type' => 'catalogService', 'filter_field' => 'provider'],
+		];
+
+		return array_values(array_filter($candidates, static fn (array $candidate): bool => $candidate['schema'] !== null));
+	}//end aanbodSchemas()
+
+	/**
+	 * Search one schema for objects offered to the current organisation that it has not accepted yet; a failure is logged and gives none.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $search The schemaConfig to search, the registerId, the currentOrg and the query options.
+	 *
+	 * @return array<int, array> The objects, each with its `_aanbod_type`.
+	 */
+	private function searchAanbodSchema(object $objectService, array $search): array {
+		$found = [];
+		$currentOrg = $search['currentOrg'];
+
+		try {
+			$query = [
+				'@self' => [
+					'register' => $search['registerId'],
+					'schema' => $search['schemaConfig']['schema'],
+				],
+				$search['schemaConfig']['filter_field'] => $currentOrg,
+			];
+
+			$query = $this->addQueryFilters(baseQuery: $query, options: $search['options']);
+
+			$this->logger->debug(
+				'Searching aanbod objects',
+				[
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
+					'filter_field' => $search['schemaConfig']['filter_field'],
+					'current_org' => $currentOrg,
+				]
+			);
+
+			// RBAC and multitenancy are off to find cross-organisation objects.
+			$searchResult = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
+
+			foreach ($searchResult['results'] ?? [] as $result) {
+				// The serialised object keeps the @self metadata, which getObject() drops.
+				$resultData = $result;
+				if (is_array($result) === false) {
+					$resultData = $result->jsonSerialize();
+				}
+
+				// Only objects whose @self.organisation is not the current organisation: not accepted by it yet.
+				if (($resultData['@self']['organisation'] ?? null) !== $currentOrg) {
+					$resultData['_aanbod_type'] = $search['schemaConfig']['type'];
+					$found[] = $resultData;
+				}
+			}
+
+			$this->logger->debug(
+				'Found aanbod objects for schema',
+				[
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
+					'count' => count($searchResult['results'] ?? []),
+				]
+			);
+		} catch (Exception $e) {
+			$this->logger->warning(
+				'Failed to get aanbod objects from schema',
+				[
+					'schema' => $search['schemaConfig']['schema'],
+					'type' => $search['schemaConfig']['type'],
+					'error' => $e->getMessage(),
+				]
+			);
+		}//end try
+
+		return $found;
+	}//end searchAanbodSchema()
 
 	/**
 	 * Accept an aanbod object (set @self.organisation to current organisation).
@@ -291,13 +285,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function acceptAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Accepting aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Accepting aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['aanbod' => null];
 
@@ -357,13 +345,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function denyAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Denying aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Denying aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['deleted' => false];
 
@@ -439,10 +421,7 @@ class AanbodService implements AanbodServiceInterface {
 		}
 
 		// Find the aanbod object across all possible schemas (gebruik, koppeling, module, dienst).
-		$existingAanbod = $this->findAanbodObject(
-			objectService: $objectService,
-			aanbodId: $aanbodId
-		);
+		$existingAanbod = $this->findAanbodObject(objectService: $objectService, aanbodId: $aanbodId);
 
 		if ($existingAanbod === null) {
 			return ['refusal' => $this->refusal(error: 'Aanbod object not found', failure: $failure)];
@@ -503,10 +482,7 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function notAllowed(array $roles, string $currentOrg, array $failure): array {
-		$result = $this->refusal(
-			error: 'Operation not allowed: active organization is not the afnemer or aanbieder',
-			failure: $failure
-		);
+		$result = $this->refusal(error: 'Operation not allowed: active organization is not the afnemer or aanbieder', failure: $failure);
 		$result['debug'] = [
 			'afnemer_in_object' => $roles['consumerInfo'],
 			'resolved_afnemer_id' => $roles['consumerId'],
@@ -610,7 +586,18 @@ class AanbodService implements AanbodServiceInterface {
 		$objectService->setSchema(schema: $existingAanbod->getSchema());
 
 		$this->deleteAsSystem(objectService: $objectService, uuid: $aanbodId);
+		$this->logDeniedAanbod(aanbodId: $aanbodId, roles: $roles);
+	}//end removeAanbod()
 
+	/**
+	 * Log that an aanbod object was denied and removed.
+	 *
+	 * @param string $aanbodId The removed aanbod id
+	 * @param array  $roles    The caller's organisation and role flags
+	 *
+	 * @return void
+	 */
+	private function logDeniedAanbod(string $aanbodId, array $roles): void {
 		$this->logger->info(
 			'Successfully denied aanbod object',
 			[
@@ -620,7 +607,7 @@ class AanbodService implements AanbodServiceInterface {
 				'is_aanbieder' => $roles['isProvider'],
 			]
 		);
-	}//end removeAanbod()
+	}//end logDeniedAanbod()
 
 	/**
 	 * Resolve an afnemer / aanbieder party id from its polymorphic shape.
@@ -691,13 +678,7 @@ class AanbodService implements AanbodServiceInterface {
 			}
 		}
 
-		$this->logger->warning(
-			'Aanbod object not found in any schema',
-			[
-				'aanbod_id' => $aanbodId,
-				'schemas_tried' => $schemasToTry,
-			]
-		);
+		$this->logger->warning('Aanbod object not found in any schema', ['aanbod_id' => $aanbodId, 'schemas_tried' => $schemasToTry]);
 
 		return null;
 	}//end findAanbodObject()
@@ -731,21 +712,14 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array Extended query with additional filters
 	 */
 	private function addQueryFilters(array $baseQuery, array $options): array {
-		// Add limit if specified.
-		$limit = $options['_limit'] ?? $options['limit'] ?? null;
-		if ($limit !== null && is_numeric($limit) === true) {
-			$baseQuery['_limit'] = (int)$limit;
-		}
-
-		// Add offset if specified.
-		$offset = $options['_offset'] ?? $options['offset'] ?? null;
-		if ($offset !== null && is_numeric($offset) === true) {
-			$baseQuery['_offset'] = (int)$offset;
-		}
-
-		// Add page if specified.
-		if (isset($options['_page']) === true && is_numeric($options['_page']) === true) {
-			$baseQuery['_page'] = (int)$options['_page'];
+		// Add limit, offset and page when numeric.
+		$paging = [
+			'_limit'  => ($options['_limit'] ?? $options['limit'] ?? null),
+			'_offset' => ($options['_offset'] ?? $options['offset'] ?? null),
+			'_page'   => ($options['_page'] ?? null),
+		];
+		foreach (array_filter($paging, 'is_numeric') as $key => $value) {
+			$baseQuery[$key] = (int)$value;
 		}
 
 		// Add source parameter if specified.

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\NamedAddressBookSync;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\Contacts\IManager;
 use OCP\IUser;
@@ -186,12 +187,12 @@ class StackiqContactSyncGoldenTest extends TestCase {
 		];
 		$out    = [];
 		foreach ($cases as $name => [$options, $data]) {
-			$uid        = $this->service(contacts: [], options: $options)->syncToNamedAddressBook(
+			$uid        = $this->service(contacts: [], options: $options)->syncToNamedAddressBook(sync: self::namedSync(
 				objectType: 'contactPerson',
 				record: $data,
 				addressBookUri: 'stackiq-cmdb-owners',
 				displayName: 'Stackiq CMDB owners'
-			);
+			));
 			$out[$name] = [$uid, $this->searches, $this->log->records];
 		}
 
@@ -205,5 +206,24 @@ class StackiqContactSyncGoldenTest extends TestCase {
 			],
 			$out
 		);
+	}
+
+	/**
+	 * A named address book request, as the callers build it.
+	 *
+	 * @param string               $objectType     The relationship type.
+	 * @param array<string, mixed> $record         The relationship record.
+	 * @param string               $addressBookUri The address book's URI.
+	 * @param string               $displayName    The display name for a new address book.
+	 * @param string|null          $fixedUid       The UID for a new contact.
+	 *
+	 * @return NamedAddressBookSync The request.
+	 */
+	private static function namedSync(string $objectType, array $record, string $addressBookUri, string $displayName, ?string $fixedUid = null): NamedAddressBookSync {
+		$sync = new NamedAddressBookSync(objectType: $objectType, record: $record);
+		$sync->addressBookUri = $addressBookUri;
+		$sync->displayName    = $displayName;
+		$sync->fixedUid       = $fixedUid;
+		return $sync;
 	}
 }
