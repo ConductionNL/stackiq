@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * Tests that health, availability and back-up rows need a hosted environment and take its client, on the event.
  *
  * @covers \OCA\Stackiq\EventListener\EnvironmentHealthRowGuard
+ * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
 class EnvironmentHealthRowGuardEventTest extends TestCase {
 
