@@ -605,46 +605,8 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				}
 
 				try {
-					// Build query for deelnemers filtering. Default-bounded —
-					// addQueryFilters() below only sets `_limit` when the
-					// caller's $options carries one; without a caller-supplied
-					// limit this was previously unbounded.
-					$query = [
-						'@self' => [
-							'register' => $gebruiksConfig['register_id'],
-							'schema' => $schemaId,
-						],
-						'participants' => $currentOrg,
-						// Search where current org is in deelnemers.
-						'_limit' => 500,
-					];
-
-					// Add additional filters from options (may override the default limit above).
-					$query = $this->addQueryFilters(baseQuery: $query, options: $options);
-
-					// Execute search with RBAC disabled to find deelnemers.
-					$gebruikItems = $objectService->searchObjects($query, _rbac: false);
-
-					// Process and add to results.
-					foreach ($gebruikItems as $usage) {
-						$gebruikData = $usage;
-						if (is_array(value: $usage) === false) {
-							$gebruikData = $usage->jsonSerialize();
-						}
-
-						$gebruikData['_filter_type'] = 'participants';
-						$gebruikData['_schema_id'] = $schemaId;
-						$allGebruiks[] = $gebruikData;
-					}
-
-					$this->logger->debug(
-						'Retrieved deelnemers gebruiks from schema',
-						[
-							'schema_id' => $schemaId,
-							'count' => count($gebruikItems),
-							'organisation_in_deelnemers' => $currentOrg,
-						]
-					);
+					$scope       = ['config' => $gebruiksConfig, 'schemaId' => $schemaId, 'currentOrg' => $currentOrg];
+					$allGebruiks = array_merge($allGebruiks, $this->participantsInSchema(objectService: $objectService, scope: $scope, options: $options));
 				} catch (Exception $e) {
 					$this->logger->warning('Failed to get deelnemers gebruiks from schema', ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
 				}//end try
@@ -668,6 +630,65 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			];
 		}//end try
 	}//end getGebruiksWhereDeelnemers()
+
+	/**
+	 * The gebruik objects of one schema that list the active organisation among their deelnemers.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param array                  $scope         The gebruiks `config`, the `schemaId` to search and the `currentOrg`.
+	 * @param array                  $options       The caller's filters (may carry a `_limit`).
+	 *
+	 * @return array The gebruik rows, tagged with the filter type and schema.
+	 */
+	private function participantsInSchema(ObjectServiceInterface $objectService, array $scope, array $options): array {
+		$gebruiksConfig = $scope['config'];
+		$schemaId       = $scope['schemaId'];
+		$currentOrg     = $scope['currentOrg'];
+		$rows           = [];
+
+		// Build query for deelnemers filtering. Default-bounded —
+		// addQueryFilters() below only sets `_limit` when the
+		// caller's $options carries one; without a caller-supplied
+		// limit this was previously unbounded.
+		$query = [
+			'@self' => [
+				'register' => $gebruiksConfig['register_id'],
+				'schema' => $schemaId,
+			],
+			'participants' => $currentOrg,
+			// Search where current org is in deelnemers.
+			'_limit' => 500,
+		];
+
+		// Add additional filters from options (may override the default limit above).
+		$query = $this->addQueryFilters(baseQuery: $query, options: $options);
+
+		// Execute search with RBAC disabled to find deelnemers.
+		$gebruikItems = $objectService->searchObjects($query, _rbac: false);
+
+		// Process and add to results.
+		foreach ($gebruikItems as $usage) {
+			$gebruikData = $usage;
+			if (is_array(value: $usage) === false) {
+				$gebruikData = $usage->jsonSerialize();
+			}
+
+			$gebruikData['_filter_type'] = 'participants';
+			$gebruikData['_schema_id'] = $schemaId;
+			$rows[] = $gebruikData;
+		}
+
+		$this->logger->debug(
+			'Retrieved deelnemers gebruiks from schema',
+			[
+				'schema_id' => $schemaId,
+				'count' => count($gebruikItems),
+				'organisation_in_deelnemers' => $currentOrg,
+			]
+		);
+
+		return $rows;
+	}//end participantsInSchema()
 
 	/**
 	 * Set the @self property of a gebruik to the active organization
