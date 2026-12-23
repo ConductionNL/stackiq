@@ -135,7 +135,7 @@ class EnvironmentSummaryControllerTest extends TestCase {
 
 		$events = [
 			['type' => 'app-installed', 'appId' => 'dossiq', 'environment' => 'env-1', 'occurredAt' => '2026-12-11T10:00:00+01:00'],
-			['type' => 'app-installed', 'appId' => 'dossiq', 'environment' => 'env-3', 'occurredAt' => '2026-12-16T08:00:00+01:00'],
+			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-3', 'occurredAt' => '2026-12-16T08:00:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'pipelinq', 'environment' => 'env-4', 'occurredAt' => '2026-12-16T08:30:00+01:00'],
 			['type' => 'app-installed', 'appId' => 'x', 'environment' => 'env-5', 'occurredAt' => '2026-12-01T08:30:00+01:00'],
 			// Not counted: another event type, and installs without a readable time.
@@ -164,7 +164,8 @@ class EnvironmentSummaryControllerTest extends TestCase {
 		$this->assertSame(['date' => '2026-12-11', 'count' => 1], $installs['days'][1]);
 		$this->assertSame(['date' => '2026-12-16', 'count' => 2], $installs['days'][6]);
 		$this->assertSame(3, $installs['total']);
-		$this->assertSame('dossiq', $installs['topApp']);
+		// The first app seen (dossiq) is not the most installed: pipelinq has two.
+		$this->assertSame('pipelinq', $installs['topApp']);
 
 		$this->assertCount(1, $summary['upcomingWindows']);
 		$this->assertSame('w-1', $summary['upcomingWindows'][0]['id']);

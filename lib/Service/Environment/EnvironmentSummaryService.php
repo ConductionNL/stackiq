@@ -346,50 +346,102 @@ class EnvironmentSummaryService {
 	 * @return array{days: list<array{date: string, count: int}>, total: int, topApp: string|null}
 	 */
 	private static function installs(array $events, DateTimeImmutable $now): array {
+		$tally = self::installTally(events: $events, now: $now);
+		$days  = [];
+		foreach ($tally['counts'] as $date => $count) {
+			$days[] = ['date' => (string) $date, 'count' => $count];
+		}
+
+		return ['days' => $days, 'total' => $tally['total'], 'topApp' => self::mostFrequent(counts: $tally['apps'])];
+	}//end installs()
+
+	/**
+	 * Count the app installations per day of the week and per app.
+	 *
+	 * @param list<array<string, mixed>> $events The events.
+	 * @param DateTimeImmutable          $now    The time of reading.
+	 *
+	 * @return array{counts: array<string, int>, apps: array<string, int>, total: int}
+	 */
+	private static function installTally(array $events, DateTimeImmutable $now): array {
+		$tally = ['counts' => self::emptyWeek(now: $now), 'apps' => [], 'total' => 0];
+		foreach ($events as $event) {
+			$hit = self::installInWeek(event: $event, now: $now, counts: $tally['counts']);
+			if ($hit === null) {
+				continue;
+			}
+
+			$tally['counts'][$hit['date']]++;
+			$tally['total']++;
+			if ($hit['app'] !== null) {
+				$tally['apps'][$hit['app']] = (($tally['apps'][$hit['app']] ?? 0) + 1);
+			}
+		}
+
+		return $tally;
+	}//end installTally()
+
+	/**
+	 * A zero count for each of the last 7 days, today included, keyed by date.
+	 *
+	 * @param DateTimeImmutable $now The time of reading.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private static function emptyWeek(DateTimeImmutable $now): array {
 		$counts = [];
 		$today  = $now->setTime(0, 0);
 		for ($i = (self::WEEK_DAYS - 1); $i >= 0; $i--) {
 			$counts[$today->sub(new DateInterval('P'.$i.'D'))->format('Y-m-d')] = 0;
 		}
 
-		$apps  = [];
-		$total = 0;
-		foreach ($events as $event) {
-			if (($event['type'] ?? null) !== 'app-installed') {
-				continue;
-			}
+		return $counts;
+	}//end emptyWeek()
 
-			$time = self::time(value: $event['occurredAt'] ?? null);
-			if ($time === null) {
-				continue;
-			}
-
-			$date = $time->setTimezone($now->getTimezone())->format('Y-m-d');
-			if (isset($counts[$date]) === false) {
-				continue;
-			}
-
-			$counts[$date]++;
-			$total++;
-			$app = ($event['appId'] ?? null);
-			if (is_string($app) === true && $app !== '') {
-				$apps[$app] = (($apps[$app] ?? 0) + 1);
-			}
+	/**
+	 * The date and app of an app-installed event that falls in the week, or null.
+	 *
+	 * @param array<string, mixed> $event  The event.
+	 * @param DateTimeImmutable    $now    The time of reading.
+	 * @param array<string, int>   $counts The week's dates.
+	 *
+	 * @return array{date: string, app: string|null}|null The hit.
+	 */
+	private static function installInWeek(array $event, DateTimeImmutable $now, array $counts): ?array {
+		$time = self::time(value: $event['occurredAt'] ?? null);
+		if (($event['type'] ?? null) !== 'app-installed' || $time === null) {
+			return null;
 		}
 
-		$top = null;
-		if ($apps !== []) {
-			arsort($apps);
-			$top = (string) array_key_first($apps);
+		$date = $time->setTimezone($now->getTimezone())->format('Y-m-d');
+		if (isset($counts[$date]) === false) {
+			return null;
 		}
 
-		$days = [];
-		foreach ($counts as $date => $count) {
-			$days[] = ['date' => (string) $date, 'count' => $count];
+		$app = null;
+		if (is_string($event['appId'] ?? null) === true && $event['appId'] !== '') {
+			$app = $event['appId'];
 		}
 
-		return ['days' => $days, 'total' => $total, 'topApp' => $top];
-	}//end installs()
+		return ['date' => $date, 'app' => $app];
+	}//end installInWeek()
+
+	/**
+	 * The key with the highest count, or null for none.
+	 *
+	 * @param array<string, int> $counts The counts.
+	 *
+	 * @return string|null The key.
+	 */
+	private static function mostFrequent(array $counts): ?string {
+		if ($counts === []) {
+			return null;
+		}
+
+		arsort($counts);
+
+		return (string) array_key_first($counts);
+	}//end mostFrequent()
 
 	/**
 	 * Per client of an active environment: its environments, apps, users and next window.
