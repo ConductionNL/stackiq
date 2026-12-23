@@ -1620,23 +1620,29 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function unresolvedSchemaSlugs(array $slugs, object $schemaMapper): array {
 		$missing = [];
 		foreach ($slugs as $slug) {
-			if (is_string($slug) === false || $slug === '') {
-				continue;
-			}
-
-			try {
-				$matches = $schemaMapper->findBySlug(slug: $slug, limit: 1);
-			} catch (\Throwable $e) {
-				$matches = [];
-			}
-
-			if (empty($matches) === true) {
+			if (is_string($slug) === true && $slug !== '' && $this->schemaSlugExists(slug: $slug, schemaMapper: $schemaMapper) === false) {
 				$missing[] = $slug;
 			}
 		}
 
 		return $missing;
 	}//end unresolvedSchemaSlugs()
+
+	/**
+	 * Whether the schema mapper finds a schema for the slug.
+	 *
+	 * @param string $slug         The schema slug.
+	 * @param object $schemaMapper The OpenRegister schema mapper.
+	 *
+	 * @return bool True when a schema exists.
+	 */
+	private function schemaSlugExists(string $slug, object $schemaMapper): bool {
+		try {
+			return empty($schemaMapper->findBySlug(slug: $slug, limit: 1)) === false;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}//end schemaSlugExists()
 
 	/**
 	 * Persists the most recent register-verification result to app config
@@ -2091,12 +2097,25 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		);
 		$mailer->send($message);
 
+		return $this->testEmailSent(recipient: $recipient, transportType: $transportType, senderEmail: $senderEmail);
+	}//end mailTestEmail()
+
+	/**
+	 * Log a sent test email and build the success answer.
+	 *
+	 * @param string $recipient     The address the mail went to.
+	 * @param string $transportType The transport used.
+	 * @param string $senderEmail   The sender address.
+	 *
+	 * @return array The success answer.
+	 */
+	private function testEmailSent(string $recipient, string $transportType, string $senderEmail): array {
 		$this->logger->info(
 			'Stackiq: Email sent successfully via Symfony Mailer',
 			['recipient' => $recipient, 'transport' => $transportType, 'sender' => $senderEmail]
 		);
 		return ['success' => true, 'message' => "Test email sent successfully to {$recipient} via {$transportType}"];
-	}//end mailTestEmail()
+	}//end testEmailSent()
 
 	/**
 	 * Logs the email configuration of a test email, without the secrets.
@@ -4115,22 +4134,25 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function getObjectsCounts(): array {
 		try {
-			return [
-				'success' => true,
-				'counts' => [
-					'voorzieningen' => $this->objectCounts()->voorzieningenCounts(),
-					'amef' => $this->objectCounts()->amefCounts(),
-					'timestamp' => time(),
-				],
-			];
+			return ['success' => true, 'counts' => $this->countsSnapshot()];
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get object counts', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to get object counts: ' . $e->getMessage(),
-			];
+			return ['success' => false, 'message' => 'Failed to get object counts: ' . $e->getMessage()];
 		}//end try
 	}//end getObjectsCounts()
+
+	/**
+	 * The lightweight object counts with a timestamp.
+	 *
+	 * @return array The counts per register family.
+	 */
+	private function countsSnapshot(): array {
+		return [
+			'voorzieningen' => $this->objectCounts()->voorzieningenCounts(),
+			'amef'          => $this->objectCounts()->amefCounts(),
+			'timestamp'     => time(),
+		];
+	}//end countsSnapshot()
 
 	/**
 	 * Get object statistics (full statistics with configuration)
