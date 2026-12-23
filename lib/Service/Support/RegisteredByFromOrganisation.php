@@ -89,15 +89,7 @@ final class RegisteredByFromOrganisation {
 
 			if ($orgType !== null && isset(self::TYPE_MAP[$orgType]) === true) {
 				$objectData['registeredBy'] = self::TYPE_MAP[$orgType];
-
-				$this->logger->info(
-					'Updated registeredBy during transfer',
-					[
-						'organisationUuid' => $organisationUuid,
-						'orgType' => $orgType,
-						'registeredBy' => self::TYPE_MAP[$orgType],
-					]
-				);
+				$this->logApplied(organisationUuid: $organisationUuid, orgType: $orgType);
 			}
 		} catch (Exception $e) {
 			$this->logger->warning(
@@ -111,6 +103,25 @@ final class RegisteredByFromOrganisation {
 
 		return $objectData;
 	}//end apply()
+
+	/**
+	 * Log that registeredBy was set from the organisation type.
+	 *
+	 * @param string $organisationUuid The organisation UUID
+	 * @param mixed  $orgType          The organisation type (a TYPE_MAP key)
+	 *
+	 * @return void
+	 */
+	private function logApplied(string $organisationUuid, mixed $orgType): void {
+		$this->logger->info(
+			'Updated registeredBy during transfer',
+			[
+				'organisationUuid' => $organisationUuid,
+				'orgType' => $orgType,
+				'registeredBy' => self::TYPE_MAP[$orgType],
+			]
+		);
+	}//end logApplied()
 
 	/**
 	 * The type of the organisation, or null when it or its register cannot be found.
