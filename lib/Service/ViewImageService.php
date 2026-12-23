@@ -196,15 +196,27 @@ class ViewImageService {
 				continue;
 			}
 
-			$node['x'] = (float)($node['x'] ?? 0);
-			$node['y'] = (float)($node['y'] ?? 0);
-			$node['width'] = max(1.0, (float)($node['width'] ?? 100));
-			$node['height'] = max(1.0, (float)($node['height'] ?? 50));
-			$nodes[] = $node;
+			$nodes[] = $this->withGeometry(node: $node);
 		}
 
 		return $nodes;
 	}//end nodesOf()
+
+	/**
+	 * A node with numeric geometry and a minimum size.
+	 *
+	 * @param array<string, mixed> $node The node.
+	 *
+	 * @return array<string, mixed> The node with x, y, width and height as floats.
+	 */
+	private function withGeometry(array $node): array {
+		$node['x'] = (float)($node['x'] ?? 0);
+		$node['y'] = (float)($node['y'] ?? 0);
+		$node['width'] = max(1.0, (float)($node['width'] ?? 100));
+		$node['height'] = max(1.0, (float)($node['height'] ?? 50));
+
+		return $node;
+	}//end withGeometry()
 
 	/**
 	 * The connections of the view.
