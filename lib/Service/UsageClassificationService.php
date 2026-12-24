@@ -106,16 +106,16 @@ class UsageClassificationService {
 			return null;
 		}
 
-		$components = $this->componentsOf(usage: $usage);
+		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
+		if ($components === [] && is_string($usage['module'] ?? null) === true && $usage['module'] !== '') {
+			$components = self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
+		}
+
 		$highest = array_fill_keys(array_keys(self::ASPECTS), 0);
 		$scored  = 0;
 		foreach ($components as $componentId) {
-			$scores = self::scoresOf(element: $this->find(type: 'element', id: $componentId) ?? []);
-			if ($scores === []) {
-				continue;
-			}
-
-			$scored++;
+			$scores  = self::scoresOf(element: $this->find(type: 'element', id: $componentId) ?? []);
+			$scored += (int) ($scores !== []);
 			foreach ($scores as $aspect => $score) {
 				$highest[$aspect] = max($highest[$aspect], $score);
 			}
@@ -127,24 +127,6 @@ class UsageClassificationService {
 			'components' => count($components),
 		];
 	}//end suggestion()
-
-	/**
-	 * The reference components of a usage: its own, or else those of its application.
-	 *
-	 * @param array $usage The usage.
-	 *
-	 * @return list<string> The reference component ids.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-003-stackiq-shall-suggest-the-levels-from-gemmas-reference-components
-	 */
-	private function componentsOf(array $usage): array {
-		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
-		if ($components !== [] || is_string($usage['module'] ?? null) === false || $usage['module'] === '') {
-			return $components;
-		}
-
-		return self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
-	}//end componentsOf()
 
 	/**
 	 * How many organisations classified an application, and at three or more, per level.
