@@ -53,16 +53,18 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 The frontend filter toggle state MUST be translated to the correct backend query parameters on each view fetch.
 
 #### Scenario: Gebruik filter is enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the gebruik toggle alone sends include_gebruik' (vitest) - the store builds the request before it leaves the page; the test turns only the Gebruik toggle on and asserts the fetch carries include_gebruik and no other enrichment parameter.
 - GIVEN the user enables the "Gebruik" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_gebruik=true`
-- AND the request MUST include `include_modules=true`
+- AND the request MUST NOT include any other enrichment parameter
 
 #### Scenario: Deelnames filter is enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the deelnames toggle alone sends include_deelnames_gebruik' (vitest) - the test turns only the Deelnames toggle on and asserts the fetch carries include_deelnames_gebruik and no other enrichment parameter.
 - GIVEN the user enables the "Deelnames" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_deelnames_gebruik=true`
-- AND the request MUST include `include_modules=true`
+- AND the request MUST NOT include any other enrichment parameter
 
 #### Scenario: Product filter is enabled
 
@@ -80,9 +82,10 @@ The frontend filter toggle state MUST be translated to the correct backend query
 - AND the response MUST contain only the base GEMMA view (viewNodes and viewRelationships from the ArchiMate import)
 
 #### Scenario: Multiple filters enabled simultaneously
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the gebruik and deelnames toggles together send both parameters' (vitest) - the test turns both toggles on and asserts the fetch carries both parameters and no others; the overlay nodes of the response are covered by ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames (phpunit).
 - GIVEN the user enables both "Gebruik" and "Deelnames" toggles
 - WHEN the view is fetched
-- THEN the request MUST include `include_gebruik=true`, `include_deelnames_gebruik=true`, and `include_modules=true`
+- THEN the request MUST include `include_gebruik=true` and `include_deelnames_gebruik=true`
 - AND the response MUST contain base GEMMA nodes plus both owned and deelnames module overlay nodes
 
 ### Requirement: Enrichment API MUST return standard viewNode format
@@ -115,6 +118,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND module width MUST match R1's width minus padding
 
 #### Scenario: Deelnames module nodes include type marker
+<!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
 - GIVEN a view is requested with `include_deelnames_gebruik=true`
 - WHEN deelnames gebruiksobjecten match referentiecomponenten on this view
 - THEN each deelnames module node MUST have `_type: "deelnames"`
