@@ -144,12 +144,15 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - AND module mappings MUST be fetched for that organization
 
 #### Scenario: Organization parameter overrides active organization
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testTheOrganizationParameterOverridesTheActiveOrganisation (phpunit) and tests/Unit/Service/ViewOpenRegisterAccessTest.php::testUseOrganisationOverridesTheActiveOneOnlyWithAccess (phpunit) — the controller hands the parameter to ViewOpenRegisterAccess::useOrganisation, which every enrichment reads through currentOrganisation() for the rest of the request -->
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&organization={uuid}` is called
 - WHEN the `organization` parameter is provided
 - THEN the enrichment MUST use the specified organization UUID
 - AND the active organization setting MUST be ignored for this request
+- AND the organization MUST be one the current user has access to; any other answers 403 without the view
 
 #### Scenario: No organization available returns base view only
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testNoOrganisationAnswersTheBaseViewWithAWarningHeader (phpunit) — the enrichment options are dropped before the service is called and the header is set on the response -->
 - GIVEN no active organization is configured AND no `organization` parameter is provided
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called
 - THEN the response MUST return the base GEMMA view without any module enrichment
@@ -273,6 +276,7 @@ The API MUST validate all input parameters and return clear error messages for i
 - AND the error message MUST indicate the view ID format is invalid
 
 #### Scenario: Invalid organization UUID
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnInvalidOrganizationUuidAnswers400 (phpunit) — validated in the controller before any view is read -->
 - GIVEN `GET /stackiq/api/views/{viewId}?organization=invalid`
 - WHEN the request is processed
 - THEN the response MUST have status 400

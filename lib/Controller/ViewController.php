@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Controller;
 
 use OCA\Stackiq\Kernel\Contracts\ViewServiceInterface;
 use OCA\Stackiq\Service\ViewImageService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -55,6 +56,13 @@ use Psr\Log\LoggerInterface;
  */
 class ViewController extends Controller {
 	/**
+	 * A UUID, any case.
+	 *
+	 * @var string
+	 */
+	private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+
+	/**
 	 * The boolean enrichment query parameters, in the order they are read.
 	 *
 	 * @var array<int, string>
@@ -70,6 +78,7 @@ class ViewController extends Controller {
 	 * @param LoggerInterface $logger The logger service
 	 * @param IUserSession $userSession The user session service
 	 * @param ViewImageService|null $imageService Draws a view as SVG (architecture-views-to-office-documents).
+	 * @param ViewOpenRegisterAccess|null $organisations Resolves the organisation a view is enriched for.
 	 */
 	public function __construct(
 		string $appName,
@@ -78,6 +87,7 @@ class ViewController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IUserSession $userSession,
 		private readonly ?ViewImageService $imageService = null,
+		private readonly ?ViewOpenRegisterAccess $organisations = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -301,15 +311,20 @@ class ViewController extends Controller {
 	 * - include_modules (bool): Include module data in view nodes (linked via elementRef)
 	 * - include_gebruik (bool): Include usage data in view nodes
 	 * - include_deelnames_gebruik (bool): Include participation usage data in view nodes
+	 * - organization (uuid): Enrich for this organisation instead of the active one; it must be one the user has access to
+	 *
+	 * Without any organisation an enrichment request answers the base view with
+	 * the header `X-Enrichment-Warning: no-organization`.
 	 *
 	 * @param string $viewId The view identifier
 	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @return JSONResponse JSON response with view object
+	 * @return JSONResponse JSON response with view object; 400 for an organization that is not a UUID, 403 for one the user has no access to
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
 	 * @no-admin-idor-exempt ViewService reads the view through OpenRegister's ObjectService::find, which
 	 *                        applies the caller's RBAC; a view the caller may not read answers as not found.
 	 */
@@ -342,16 +357,71 @@ class ViewController extends Controller {
 			return $this->missingViewIdResponse();
 		}
 
+		$refusal = $this->applyOrganisationParam();
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		// Parse query parameters for enrichment options.
 		$options = $this->parseEnrichmentOptions();
+		$withoutOrganisation = $this->enrichesWithoutOrganisation(options: $options);
+		if ($withoutOrganisation === true) {
+			$options = [];
+		}
 
 		// Get view from service with enrichments.
 		$result = $this->viewService->getView(viewId: $viewId, options: $options);
 
 		$this->logViewCompleted(viewId: $viewId, result: $result);
 
-		return new JSONResponse($result, $this->determineViewStatusCode(result: $result));
+		$response = new JSONResponse($result, $this->determineViewStatusCode(result: $result));
+		if ($withoutOrganisation === true) {
+			$response->addHeader('X-Enrichment-Warning', 'no-organization');
+		}
+
+		return $response;
 	}//end viewResponse()
+
+	/**
+	 * Use the `organization` query parameter for this request, when sent.
+	 *
+	 * @return JSONResponse|null 400 for a value that is not a UUID, 403 for an organisation the user has no access to, null otherwise.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-validate-input-parameters
+	 */
+	private function applyOrganisationParam(): ?JSONResponse {
+		$organisation = $this->request->getParam('organization');
+		if ($organisation === null || $organisation === '') {
+			return null;
+		}
+
+		if (preg_match(self::UUID_PATTERN, (string) $organisation) !== 1) {
+			return new JSONResponse(['success' => false, 'error' => 'Invalid organization UUID', 'view' => null], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($this->organisations?->useOrganisation(uuid: strtolower((string) $organisation)) !== true) {
+			return new JSONResponse(['success' => false, 'error' => 'No access to this organization', 'view' => null], Http::STATUS_FORBIDDEN);
+		}
+
+		return null;
+	}//end applyOrganisationParam()
+
+	/**
+	 * Whether an enrichment is asked for while there is no organisation to enrich for.
+	 *
+	 * @param array<string, bool> $options The parsed enrichment options.
+	 *
+	 * @return bool True when the view must be answered without enrichment.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	private function enrichesWithoutOrganisation(array $options): bool {
+		if ($this->organisations === null || in_array(true, $options, true) === false) {
+			return false;
+		}
+
+		return $this->organisations->currentOrganisation() === null;
+	}//end enrichesWithoutOrganisation()
 
 	/**
 	 * The 400 for a view request without a view id.
