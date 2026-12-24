@@ -108,6 +108,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	}//end __construct()
 
 	/**
+	 * The app manager and container for the OpenRegister lookups of OfferObjectAccess.
+	 *
+	 * @return array{0: IAppManager, 1: ContainerInterface}
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	#[Override]
+	private function lookupServices(): array {
+		return [$this->appManager, $this->container];
+	}//end lookupServices()
+
+	/**
 	 * Get all gebruiks, koppelingen, and other objects where the active organization is the afnemer (consumer)
 	 *
 	 * This method retrieves all objects (gebruiks, koppelingen, modules, etc.) where the active organization
