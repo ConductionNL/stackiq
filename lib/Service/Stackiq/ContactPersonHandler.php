@@ -2422,7 +2422,13 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				return;
 			}
 
-			$this->attachUserToOrganisation(contactPersonObject: $contactPersonObject, username: $username, organizationUuid: $organizationUuid);
+			$this->attachUserToOrganisation(
+				context: [
+					'objectId'         => $contactPersonObject->getId(),
+					'username'         => $username,
+					'organizationUuid' => $organizationUuid,
+				]
+			);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'ContactPersonHandler: Exception in addUserToOrganizationEntity',
@@ -2473,60 +2479,59 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	/**
 	 * Add a user to the organisation entity's user list, logging instead of throwing.
 	 *
-	 * @param object $contactPersonObject The contact person object
-	 * @param string $username            The username to add
-	 * @param string $organizationUuid    The organisation UUID
+	 * @param array $context The log context: objectId, username and organizationUuid
 	 *
 	 * @return void
 	 */
-	private function attachUserToOrganisation(object $contactPersonObject, string $username, string $organizationUuid): void
+	private function attachUserToOrganisation(array $context): void
 	{
-		$context = [
-			'objectId'         => $contactPersonObject->getId(),
-			'username'         => $username,
-			'organizationUuid' => $organizationUuid,
-		];
 		$this->_logger->info('ContactPersonHandler: Adding user to organization entity', $context);
 
 		try {
-			$mapper       = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-			$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $mapper, organizationUuid: $organizationUuid);
-			if ($organisation === null) {
-				return;
+			$organisation = $this->findOrCreateOrganisationEntity(
+				organisationMapper: $this->organisationMapper(),
+				organizationUuid: $context['organizationUuid']
+			);
+			if ($organisation !== null) {
+				$this->appendUser(organisation: $organisation, context: $context);
 			}
-
-			$this->appendUser(mapper: $mapper, organisation: $organisation, username: $username, context: $context);
 		} catch (\Exception $e) {
-			$context['error'] = $e->getMessage();
-			$context['trace'] = $e->getTraceAsString();
-			$this->_logger->error('ContactPersonHandler: Failed to add user to organization entity', $context);
+			$failure = ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->_logger->error('ContactPersonHandler: Failed to add user to organization entity', $context + $failure);
 		}
 	}//end attachUserToOrganisation()
 
 	/**
-	 * Append a username to an organisation entity unless it is already listed.
+	 * The OpenRegister organisation mapper.
 	 *
-	 * @param object $mapper       The organisation mapper
+	 * @return object The mapper
+	 */
+	private function organisationMapper(): object
+	{
+		return $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+	}//end organisationMapper()
+
+	/**
+	 * Append the context's username to an organisation entity unless it is already listed.
+	 *
 	 * @param object $organisation The organisation entity
-	 * @param string $username     The username to add
-	 * @param array  $context      The log context
+	 * @param array  $context      The log context: objectId, username and organizationUuid
 	 *
 	 * @return void
 	 */
-	private function appendUser(object $mapper, object $organisation, string $username, array $context): void
+	private function appendUser(object $organisation, array $context): void
 	{
-		$currentUsers = $organisation->getUsers() ?? [];
-		if (in_array($username, $currentUsers) === true) {
+		$users = $organisation->getUsers() ?? [];
+		if (in_array($context['username'], $users) === true) {
 			$this->_logger->info('ContactPersonHandler: User already in organization entity', $context);
 			return;
 		}
 
-		$currentUsers[] = $username;
-		$organisation->setUsers($currentUsers);
-		$mapper->update($organisation);
+		$users[] = $context['username'];
+		$organisation->setUsers($users);
+		$this->organisationMapper()->update($organisation);
 
-		$context['totalUsers'] = count($currentUsers);
-		$this->_logger->info('ContactPersonHandler: Successfully added user to organization entity', $context);
+		$this->_logger->info('ContactPersonHandler: Successfully added user to organization entity', $context + ['totalUsers' => count($users)]);
 	}//end appendUser()
 
 	/**
