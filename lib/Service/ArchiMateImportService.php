@@ -2797,14 +2797,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// Extract all flattened properties (camelCase converted properties).
 		$excludedKeys = ['@self', 'xml', '_propertyMapping', '_slug', '_essential_data'];
 		foreach ($element as $key => $value) {
-			if (in_array($key, $excludedKeys) === false && in_array($key, $basicProperties) === false) {
-				// Only include non-object values or simple arrays.
-				$isSimple = is_scalar($value) === true
-					|| (is_array($value) === true
-					&& $this->isComplexArray(array: $value) === false);
-				if ($isSimple === true) {
-					$properties[$key] = $value;
-				}
+			if (in_array($key, $excludedKeys) === false && in_array($key, $basicProperties) === false
+				&& $this->isSimpleValue(value: $value) === true
+			) {
+				$properties[$key] = $value;
 			}
 		}
 
@@ -2815,6 +2811,21 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		return $properties;
 	}//end extractElementProperties()
+
+	/**
+	 * Whether a value is a scalar or a simple array, and so can be copied onto a view node.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool True for a scalar or an array without nested structures.
+	 */
+	private function isSimpleValue(mixed $value): bool {
+		if (is_scalar($value) === true) {
+			return true;
+		}
+
+		return is_array($value) === true && $this->isComplexArray(array: $value) === false;
+	}//end isSimpleValue()
 
 	/**
 	 * Check if an array contains complex nested structures
