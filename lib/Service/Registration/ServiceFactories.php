@@ -253,7 +253,21 @@ final class ServiceFactories {
 	private function registerOrganisationServices(IRegistrationContext $context): void {
 		// Organization event listeners removed - now using cron job for organization synchronization.
 		// Contact person event listeners are still active for real-time processing.
-		// Register new focused services.
+		$this->registerOrganisatieService(context: $context);
+		$this->registerMergeService(context: $context);
+		$this->registerContactpersoonService(context: $context);
+	}//end registerOrganisationServices()
+
+	/**
+	 * Register the organisation service.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerOrganisatieService(IRegistrationContext $context): void {
 		$context->registerService(
 			OrganisatieService::class,
 			function ($container) {
@@ -270,9 +284,19 @@ final class ServiceFactories {
 				);
 			}
 		);
+	}//end registerOrganisatieService()
 
-		// Register the organisation-merge service (VNG Softwarecatalogus #141 —
-		// gemeentelijke herindeling / leveranciersovername).
+	// Register the organisation-merge service (VNG Softwarecatalogus #141, gemeentelijke herindeling / leveranciersovername).
+	/**
+	 * Register the organisation-merge service.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerMergeService(IRegistrationContext $context): void {
 		$context->registerService(
 			MergeOrganisatieService::class,
 			function ($container) {
@@ -289,7 +313,18 @@ final class ServiceFactories {
 				);
 			}
 		);
+	}//end registerMergeService()
 
+	/**
+	 * Register the contact person service.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function registerContactpersoonService(IRegistrationContext $context): void {
 		$context->registerService(
 			ContactpersoonService::class,
 			function ($container) {
@@ -312,7 +347,7 @@ final class ServiceFactories {
 				);
 			}
 		);
-	}//end registerOrganisationServices()
+	}//end registerContactpersoonService()
 
 	/**
 	 * Register the email and settings services.
