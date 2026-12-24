@@ -1718,76 +1718,18 @@ XML;
 		?string $sectionName = null,
 		array $propertyDefinitionMap = [],
 	): void {
-		// Extract attributes from various possible locations.
-		$attributes = [];
-		if (isset($data['identifier']) === true) {
-			$attributes['identifier'] = (string)$data['identifier'];
-		}
-
-		if (isset($data['_attributes']) === true && is_array($data['_attributes']) === true) {
-			foreach ($data['_attributes'] as $attrKey => $attrValue) {
-				// Skip colon-prefixed duplicate keys.
-				if (str_starts_with($attrKey, ':') === true) {
-					continue;
-				}
-
-				$isPropertyDefinition = ($sectionName === 'property_definitions');
-				if ($attrKey === 'xsi:type') {
-					if ($isPropertyDefinition === true) {
-						$attributes['type'] = (string)$attrValue;
-					} else {
-						$attributes['xsi:type'] = (string)$attrValue;
-					}
-				} elseif (in_array(
-					$attrKey,
-					['identifier', 'source', 'target', 'accessType', 'isDirected', 'type']
-				) === true
-				) {
-					if ($attrKey === 'type' && $isPropertyDefinition === false) {
-						$attributes['xsi:type'] = (string)$attrValue;
-					} else {
-						$attributes[$attrKey] = (string)$attrValue;
-					}
-				}
-			}//end foreach
-		}//end if
-
-		foreach (['xsi:type', 'xsi_type', '_xsi:type', '_xsi__type', '_type'] as $typeKey) {
-			if (isset($data[$typeKey]) === true) {
-				$isPropertyDefinition = ($sectionName === 'property_definitions');
-				$isTypeKey = ($typeKey === '_type');
-				if ($isTypeKey === true
-					&& $isPropertyDefinition === true
-					&& isset($attributes['type']) === false
-				) {
-					$attributes['type'] = (string)$data[$typeKey];
-					break;
-				}
-
-				$xsiTypes = ['xsi:type', 'xsi_type', '_xsi:type', '_xsi__type'];
-				if (in_array($typeKey, $xsiTypes) === true
-					&& isset($attributes['xsi:type']) === false
-				) {
-					$attributes['xsi:type'] = (string)$data[$typeKey];
-					break;
-				}
-			}
-		}//end foreach
-
-		foreach (['source', 'target', 'accessType', 'isDirected', 'type'] as $attrName) {
-			if (isset($data[$attrName]) === true && isset($attributes[$attrName]) === false) {
-				$isPropertyDefinition = ($sectionName === 'property_definitions');
-				if ($attrName === 'type') {
-					if ($isPropertyDefinition === true) {
-						$attributes['type'] = (string)$data[$attrName];
-					} elseif (isset($attributes['xsi:type']) === false) {
-						$attributes['xsi:type'] = (string)$data[$attrName];
-					}
-				} else {
-					$attributes[$attrName] = (string)$data[$attrName];
-				}
-			}
-		}
+		$isPropertyDefinition = ($sectionName === 'property_definitions');
+		$attributes = $this->declaredAttributes(data: $data, isPropertyDefinition: $isPropertyDefinition);
+		$attributes = $this->typeKeyAttributes(
+			data: $data,
+			attributes: $attributes,
+			isPropertyDefinition: $isPropertyDefinition
+		);
+		$attributes = $this->rootFieldAttributes(
+			data: $data,
+			attributes: $attributes,
+			isPropertyDefinition: $isPropertyDefinition
+		);
 
 		foreach ($attributes as $attrName => $attrValue) {
 			if ($attrName === 'xsi:type') {
@@ -1797,19 +1739,123 @@ XML;
 			}
 		}
 
-		// Handle child elements in XSD-required order (xs:sequence):.
-		// NamedReferenceableType: name → documentation → properties.
+		$this->addCleanDataChildren(node: $node, data: $data, propertyDefinitionMap: $propertyDefinitionMap);
+	}//end addCleanDataToXmlNode()
+
+	/**
+	 * Collect the identifier and the `_attributes` entries of a data array.
+	 *
+	 * @param array $data The data array.
+	 * @param bool $isPropertyDefinition Whether the node is a property definition.
+	 *
+	 * @return array<string,string> The attributes to write.
+	 */
+	private function declaredAttributes(array $data, bool $isPropertyDefinition): array {
+		$attributes = [];
+		if (isset($data['identifier']) === true) {
+			$attributes['identifier'] = (string)$data['identifier'];
+		}
+
+		if (isset($data['_attributes']) === false || is_array($data['_attributes']) === false) {
+			return $attributes;
+		}
+
+		foreach ($data['_attributes'] as $attrKey => $attrValue) {
+			// Skip colon-prefixed duplicate keys.
+			if (str_starts_with($attrKey, ':') === true) {
+				continue;
+			}
+
+			if ($attrKey === 'xsi:type') {
+				$attributes[$isPropertyDefinition === true ? 'type' : 'xsi:type'] = (string)$attrValue;
+			} elseif (in_array($attrKey, ['identifier', 'source', 'target', 'accessType', 'isDirected', 'type']) === true) {
+				$name = ($attrKey === 'type' && $isPropertyDefinition === false) ? 'xsi:type' : $attrKey;
+				$attributes[$name] = (string)$attrValue;
+			}
+		}
+
+		return $attributes;
+	}//end declaredAttributes()
+
+	/**
+	 * Add the first usable type key of a data array to the attributes.
+	 *
+	 * @param array $data The data array.
+	 * @param array<string,string> $attributes Attributes collected so far.
+	 * @param bool $isPropertyDefinition Whether the node is a property definition.
+	 *
+	 * @return array<string,string> The attributes including the type key.
+	 */
+	private function typeKeyAttributes(array $data, array $attributes, bool $isPropertyDefinition): array {
+		$xsiTypes = ['xsi:type', 'xsi_type', '_xsi:type', '_xsi__type'];
+		foreach (['xsi:type', 'xsi_type', '_xsi:type', '_xsi__type', '_type'] as $typeKey) {
+			if (isset($data[$typeKey]) === false) {
+				continue;
+			}
+
+			if ($typeKey === '_type' && $isPropertyDefinition === true && isset($attributes['type']) === false) {
+				$attributes['type'] = (string)$data[$typeKey];
+				break;
+			}
+
+			if (in_array($typeKey, $xsiTypes) === true && isset($attributes['xsi:type']) === false) {
+				$attributes['xsi:type'] = (string)$data[$typeKey];
+				break;
+			}
+		}
+
+		return $attributes;
+	}//end typeKeyAttributes()
+
+	/**
+	 * Add root-level relationship attributes of a data array that are not yet set.
+	 *
+	 * @param array $data The data array.
+	 * @param array<string,string> $attributes Attributes collected so far.
+	 * @param bool $isPropertyDefinition Whether the node is a property definition.
+	 *
+	 * @return array<string,string> The attributes including root fields.
+	 */
+	private function rootFieldAttributes(array $data, array $attributes, bool $isPropertyDefinition): array {
+		foreach (['source', 'target', 'accessType', 'isDirected', 'type'] as $attrName) {
+			if (isset($data[$attrName]) === false || isset($attributes[$attrName]) === true) {
+				continue;
+			}
+
+			if ($attrName !== 'type') {
+				$attributes[$attrName] = (string)$data[$attrName];
+			} elseif ($isPropertyDefinition === true) {
+				$attributes['type'] = (string)$data[$attrName];
+			} elseif (isset($attributes['xsi:type']) === false) {
+				$attributes['xsi:type'] = (string)$data[$attrName];
+			}
+		}
+
+		return $attributes;
+	}//end rootFieldAttributes()
+
+	/**
+	 * Add name, documentation and properties children in XSD-required order.
+	 *
+	 * @param \SimpleXMLElement $node The XML node.
+	 * @param array $data The data array.
+	 * @param array $propertyDefinitionMap Property definition map.
+	 *
+	 * @return void
+	 */
+	private function addCleanDataChildren(\SimpleXMLElement $node, array $data, array $propertyDefinitionMap): void {
+		// NamedReferenceableType: name, documentation, properties.
 		$this->addLongTextChild(parent: $node, tagName: 'name', data: $data['name'] ?? null);
 		$this->addLongTextChild(parent: $node, tagName: 'documentation', data: $data['documentation'] ?? null);
 		if (isset($data['properties']) === true && is_array($data['properties']) === true) {
 			$this->addPropertiesToXml(node: $node, properties: $data['properties']);
 		}
 
-		// Add properties from root fields using propertyDefinitionMap ONLY if no properties were already processed.
+		// Root-field properties only when no properties were processed.
 		if (empty($propertyDefinitionMap) === false && isset($data['properties']) === false) {
 			$this->addPropertiesFromRootFields(node: $node, object: $data, propDefMap: $propertyDefinitionMap);
 		}
-	}//end addCleanDataToXmlNode()
+	}//end addCleanDataChildren()
 
 	/**
 	 * Add properties to XML node using propertyDefinitionMap from model.
