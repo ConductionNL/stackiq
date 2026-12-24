@@ -109,32 +109,12 @@ class OrganizationHandler {
 
 			$objectData = $organizationObject->getObject();
 
-			// Check if organization is active (beoordeling = "actief" or "Active").
-			$assessment = strtolower($objectData['beoordeling'] ?? '');
-			if ($assessment !== 'actief') {
-				$this->_logger->info(
-					'Organization not active, skipping processing',
-					[
-						'organizationId' => $organizationObject->getId(),
-						'beoordeling' => $assessment,
-					]
-				);
+			if ($this->isActiveOrganization(organizationObject: $organizationObject, objectData: $objectData) === false) {
 				// Not an error, just not ready for processing.
 				return true;
 			}
 
-			// Ensure organization has a unique group.
-			$groupId = $this->ensureOrganizationGroup(organizationObject: $organizationObject, objectData: $objectData);
-
-			if ($groupId !== null) {
-				$this->_logger->info(
-					'Successfully processed organization group',
-					[
-						'organizationId' => $organizationObject->getId(),
-						'groupId' => $groupId,
-					]
-				);
-			}
+			$this->ensureAndLogOrganizationGroup(organizationObject: $organizationObject, objectData: $objectData);
 
 			return true;
 		} catch (\Exception $e) {
@@ -148,6 +128,53 @@ class OrganizationHandler {
 			throw $e;
 		}//end try
 	}//end processOrganization()
+
+	/**
+	 * Whether the organization is active (beoordeling "actief"); logs when it is not.
+	 *
+	 * @param object $organizationObject The organization object
+	 * @param array  $objectData         The organization data
+	 *
+	 * @return bool True when the organization is active
+	 */
+	private function isActiveOrganization(object $organizationObject, array $objectData): bool {
+		$assessment = strtolower($objectData['beoordeling'] ?? '');
+		if ($assessment === 'actief') {
+			return true;
+		}
+
+		$this->_logger->info(
+			'Organization not active, skipping processing',
+			[
+				'organizationId' => $organizationObject->getId(),
+				'beoordeling' => $assessment,
+			]
+		);
+		return false;
+	}//end isActiveOrganization()
+
+	/**
+	 * Ensure the organization has its group and log the outcome.
+	 *
+	 * @param object $organizationObject The organization object
+	 * @param array  $objectData         The organization data
+	 *
+	 * @return void
+	 */
+	private function ensureAndLogOrganizationGroup(object $organizationObject, array $objectData): void {
+		$groupId = $this->ensureOrganizationGroup(organizationObject: $organizationObject, objectData: $objectData);
+		if ($groupId === null) {
+			return;
+		}
+
+		$this->_logger->info(
+			'Successfully processed organization group',
+			[
+				'organizationId' => $organizationObject->getId(),
+				'groupId' => $groupId,
+			]
+		);
+	}//end ensureAndLogOrganizationGroup()
 
 	/**
 	 * Ensures an organization has a unique group and returns the group ID.
