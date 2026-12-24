@@ -680,24 +680,14 @@ XML;
 	}//end addOrganizationsToXml()
 
 	/**
-	 * Specialized method to add a view to the views folder with custom node handling.
+	 * Log debug diagnostics for a view that is about to be exported.
 	 *
-	 * @param \SimpleXMLElement $folder The folder XML element.
-	 * @param array $view The view data to add.
+	 * @param array $view     The raw view data.
+	 * @param array $viewData The extracted view data.
 	 *
 	 * @return void
 	 */
-	private function addViewToFolder(\SimpleXMLElement $folder, array $view): void {
-		$viewNode = $folder->addChild('view');
-
-		// Extract view data from different formats.
-		$viewData = $this->extractViewData(view: $view);
-
-		if ($viewData === null) {
-			$this->logger->warning('No valid view data found', ['view_keys' => array_keys($view), 'view_structure' => $view]);
-			return;
-		}
-
+	private function logViewDiagnostics(array $view, array $viewData): void {
 		// DEBUG: Check if this is our target view with nodes.
 		$targetId = 'id-1c197dc3-71e5-40dc-8f5d-a96e983b41af';
 		if (isset($viewData['_identifier']) === true && $viewData['_identifier'] === $targetId) {
@@ -745,6 +735,28 @@ XML;
 				'connection_count' => $connectionCountValue,
 			]
 		);
+	}//end logViewDiagnostics()
+
+	/**
+	 * Specialized method to add a view to the views folder with custom node handling.
+	 *
+	 * @param \SimpleXMLElement $folder The folder XML element.
+	 * @param array $view The view data to add.
+	 *
+	 * @return void
+	 */
+	private function addViewToFolder(\SimpleXMLElement $folder, array $view): void {
+		$viewNode = $folder->addChild('view');
+
+		// Extract view data from different formats.
+		$viewData = $this->extractViewData(view: $view);
+
+		if ($viewData === null) {
+			$this->logger->warning('No valid view data found', ['view_keys' => array_keys($view), 'view_structure' => $view]);
+			return;
+		}
+
+		$this->logViewDiagnostics(view: $view, viewData: $viewData);
 
 		// Process view attributes and basic properties.
 		$this->addViewBasicData(viewNode: $viewNode, viewData: $viewData);
