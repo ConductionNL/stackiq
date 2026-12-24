@@ -2488,10 +2488,8 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		$this->_logger->info('ContactPersonHandler: Adding user to organization entity', $context);
 
 		try {
-			$organisation = $this->findOrCreateOrganisationEntity(
-				organisationMapper: $this->organisationMapper(),
-				organizationUuid: $context['organizationUuid']
-			);
+			$uuid         = $context['organizationUuid'];
+			$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $this->organisationMapper(), organizationUuid: $uuid);
 			if ($organisation !== null) {
 				$this->appendUser(organisation: $organisation, context: $context);
 			}
