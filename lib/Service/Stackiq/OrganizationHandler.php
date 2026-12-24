@@ -57,6 +57,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.Superglobals)
  * @SuppressWarnings(PHPMD.CamelCaseVariableName)
  * @SuppressWarnings(PHPMD.CamelCaseParameterName)
+ * @SuppressWarnings(PHPMD.TooManyMethods) The contactgegevens split (#3006) turned long methods into small private helpers.
  */
 class OrganizationHandler {
 	/**

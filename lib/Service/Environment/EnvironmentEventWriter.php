@@ -261,6 +261,8 @@ class EnvironmentEventWriter {
 	 * The catalogue applications as OpenRegister answers them, or null when they cannot be read.
 	 *
 	 * @return mixed The search result.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function searchModules(): mixed {
 		$objectService = $this->objectService();
