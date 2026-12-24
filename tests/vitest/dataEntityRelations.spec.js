@@ -270,11 +270,10 @@ describe('entityRelations', () => {
 			source: 'id-a',
 			target: 'id-a',
 		}
-		const kept = entityRelations(
-			'id-a',
-			[gedaanDoor, flow, self, { ...self }],
-			[elsewhere, self],
-		)
+		const kept = entityRelations('id-a', {
+			asSource: [gedaanDoor, flow, self, { ...self }],
+			asTarget: [elsewhere, self],
+		})
 		expect(kept.map((r) => r['@self'].id)).toEqual(['s'])
 	})
 })

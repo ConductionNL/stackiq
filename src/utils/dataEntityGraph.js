@@ -93,13 +93,12 @@ export function edgeLabel(relation, t) {
  * model type, each once, in the order the two queries returned them.
  *
  * @param {string} identifier The entity's ArchiMate identifier.
- * @param {Array<object>} asSource Relations whose source is the entity.
- * @param {Array<object>} asTarget Relations whose target is the entity.
+ * @param {{asSource: Array<object>, asTarget: Array<object>}} queried Relations whose source is the entity, and relations whose target is.
  * @return {Array<object>}
  *
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
  */
-export function entityRelations(identifier, asSource, asTarget) {
+export function entityRelations(identifier, { asSource, asTarget }) {
 	const seen = new Set()
 	const out = []
 	for (const relation of [...asSource, ...asTarget]) {
@@ -318,7 +317,7 @@ export function createDataEntityApi({ http, register }) {
 				list('relation', { target: identifier, _limit: RELATION_LIMIT }),
 			])
 			return {
-				relations: entityRelations(identifier, asSource, asTarget),
+				relations: entityRelations(identifier, { asSource, asTarget }),
 				limited:
 					asSource.length >= RELATION_LIMIT
 					|| asTarget.length >= RELATION_LIMIT,

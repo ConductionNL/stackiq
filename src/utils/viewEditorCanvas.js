@@ -84,12 +84,12 @@ export function freshId(prefix, taken) {
  * on save).
  *
  * @param {Array<object>} nodes The canvas nodes, unchanged.
- * @param {{name: string, type: string, elementRef?: string|null}} element What to place.
- * @param {{x: number, y: number}} [position] Where; next to the last node when absent.
+ * @param {{name: string, type: string, elementRef?: string|null, position?: {x: number, y: number}|null}} element What to place, and where; next to the last node when `position` is absent.
  * @return {Array<object>} The nodes with the new one appended.
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
  */
-export function placeElement(nodes, element, position = null) {
+export function placeElement(nodes, element) {
+	const position = element.position ?? null
 	const last = nodes.filter((node) => !node.parentNode).at(-1)
 	const at =
 		position
@@ -122,12 +122,12 @@ export function placeElement(nodes, element, position = null) {
  * same type between the same nodes is refused and the edges come back unchanged.
  *
  * @param {Array<object>} edges The canvas edges, unchanged.
- * @param {{source: string, target: string}} connection The two node ids.
- * @param {string} type The ArchiMate relation type.
+ * @param {{source: string, target: string, type: string}} connection The two node ids and the ArchiMate relation type.
  * @return {Array<object>}
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-003-a-drawn-connection-shall-reference-a-relation-object
  */
-export function connect(edges, connection, type) {
+export function connect(edges, connection) {
+	const type = connection?.type
 	const source = String(connection?.source ?? '')
 	const target = String(connection?.target ?? '')
 	if (!source || !target || source === target) return edges
