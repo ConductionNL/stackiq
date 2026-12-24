@@ -1735,44 +1735,20 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'total' => 0,
 			];
 
-			// Get the group manager.
-			$groupManager = $this->groupManager;
-
 			$requiredGroups = self::REQUIRED_USER_GROUPS;
 
-			foreach ($requiredGroups as $groupId => $description) {
-				$this->logger->debug("SettingsService: Processing group: {$groupId}");
-
-				// Check if group already exists.
-				if ($groupManager->groupExists($groupId) === true) {
-					$result['existing'][] = $groupId;
-					$this->logger->debug("SettingsService: Group {$groupId} already exists");
-					continue;
-				}
-
-				// Create the group.
-				$group = $groupManager->createGroup($groupId);
-				if ($group !== null) {
-					$result['created'][] = $groupId;
-					$this->logger->info("SettingsService: Created user group: {$groupId}");
-				} else {
-					$this->logger->warning("SettingsService: Failed to create user group: {$groupId}");
-					$result['success'] = false;
-				}
+			foreach (array_keys($requiredGroups) as $groupId) {
+				$this->ensureRequiredGroup(groupId: $groupId, result: $result);
 			}
 
 			$result['total'] = count($requiredGroups);
 
 			$this->applyDefaultRoleGroups();
 
-			$createdCount = count($result['created']);
-			$existingCount = count($result['existing']);
-
-			if ($createdCount > 0) {
-				$result['message'] = "Created {$createdCount} new groups, {$existingCount} already existed";
-			} else {
-				$result['message'] = "All {$existingCount} required groups already exist";
-			}
+			$result['message'] = $this->describeGroupCreation(
+				createdCount: count($result['created']),
+				existingCount: count($result['existing'])
+			);
 
 			$this->logger->info(
 				'SettingsService: User group creation and configuration completed',
@@ -1797,6 +1773,49 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end createAndConfigureUserGroups()
+
+	/**
+	 * Create one required group unless it exists, recording the outcome in the result.
+	 *
+	 * @param string $groupId The group id
+	 * @param array  $result  The running result, extended in place
+	 *
+	 * @return void
+	 */
+	private function ensureRequiredGroup(string $groupId, array &$result): void {
+		$this->logger->debug("SettingsService: Processing group: {$groupId}");
+
+		if ($this->groupManager->groupExists($groupId) === true) {
+			$result['existing'][] = $groupId;
+			$this->logger->debug("SettingsService: Group {$groupId} already exists");
+			return;
+		}
+
+		if ($this->groupManager->createGroup($groupId) !== null) {
+			$result['created'][] = $groupId;
+			$this->logger->info("SettingsService: Created user group: {$groupId}");
+			return;
+		}
+
+		$this->logger->warning("SettingsService: Failed to create user group: {$groupId}");
+		$result['success'] = false;
+	}//end ensureRequiredGroup()
+
+	/**
+	 * Describe how many groups were created and how many already existed.
+	 *
+	 * @param int $createdCount  Groups created in this run
+	 * @param int $existingCount Groups that already existed
+	 *
+	 * @return string The summary message
+	 */
+	private function describeGroupCreation(int $createdCount, int $existingCount): string {
+		if ($createdCount > 0) {
+			return "Created {$createdCount} new groups, {$existingCount} already existed";
+		}
+
+		return "All {$existingCount} required groups already exist";
+	}//end describeGroupCreation()
 
 	/**
 	 * Store the default role groups: only the generic catalogue users group,
@@ -1901,36 +1920,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$debugInfo = [];
 
 		try {
-			// Get current configuration values.
-			$debugInfo['configuration'] = [];
-			$configKeys = [
-				'amef_organization_source',
-				'amef_organization_register',
-				'amef_organization_schema',
-				'voorzieningen_organisatie_source',
-				'voorzieningen_organisatie_register',
-				'voorzieningen_organisatie_schema',
-				'voorzieningen_contactpersoon_source',
-				'voorzieningen_contactpersoon_register',
-				'voorzieningen_contactpersoon_schema',
-				'voorzieningen_register',
-				// Sync service expects this key.
-				'organization_source',
-				'organization_register',
-				'organization_schema',
-				'contact_source',
-				'contact_register',
-				'contact_schema',
-			];
-
-			foreach ($configKeys as $key) {
-				$value = $this->config->getValueString($this->appName, $key, '');
-				if (empty($value) === true) {
-					$debugInfo['configuration'][$key] = '';
-				} else {
-					$debugInfo['configuration'][$key] = $value;
-				}
-			}
+			$debugInfo['configuration'] = $this->debugConfiguration();
 
 			// Get group configurations.
 			$debugInfo['userGroups'] = [
@@ -1939,37 +1929,86 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'superUser' => $this->roleGroupSettings->getSuperUserGroups(),
 			];
 
-			// Get email settings (without sensitive data).
-			$emailSettings = $this->emailSettings->getEmailSettings();
-			unset($emailSettings['smtpPassword']);
-			unset($emailSettings['sendgridApiKey']);
-			unset($emailSettings['mailgunApiKey']);
-			unset($emailSettings['postmarkApiKey']);
-			unset($emailSettings['sesSecretKey']);
-			unset($emailSettings['mailjetSecretKey']);
-			$debugInfo['emailSettings'] = $emailSettings;
-
-			// Get OpenRegister status.
-			$debugInfo['openRegister'] = [
-				'installed' => $this->catalogue->isOpenRegisterInstalled(),
-				'enabled' => $this->catalogue->isOpenRegisterEnabled(),
-				'availableRegisters' => [],
-			];
-
-			if ($debugInfo['openRegister']['installed'] === true && $debugInfo['openRegister']['enabled'] === true) {
-				try {
-					$registerService = $this->catalogue->getRegisterService();
-					$debugInfo['openRegister']['availableRegisters'] = $registerService->findAll();
-				} catch (\Exception $e) {
-					$debugInfo['openRegister']['error'] = $e->getMessage();
-				}
-			}
+			$debugInfo['emailSettings'] = $this->debugEmailSettings();
+			$debugInfo['openRegister'] = $this->debugOpenRegister();
 		} catch (\Exception $e) {
 			$debugInfo['error'] = $e->getMessage();
 		}//end try
 
 		return $debugInfo;
 	}//end getDebugInfo()
+
+	/**
+	 * Read every settings key the debug view reports, empty string when unset.
+	 *
+	 * @return array<string, string> The current configuration values
+	 */
+	private function debugConfiguration(): array {
+		$configKeys = [
+			'amef_organization_source',
+			'amef_organization_register',
+			'amef_organization_schema',
+			'voorzieningen_organisatie_source',
+			'voorzieningen_organisatie_register',
+			'voorzieningen_organisatie_schema',
+			'voorzieningen_contactpersoon_source',
+			'voorzieningen_contactpersoon_register',
+			'voorzieningen_contactpersoon_schema',
+			'voorzieningen_register',
+			// Sync service expects this key.
+			'organization_source',
+			'organization_register',
+			'organization_schema',
+			'contact_source',
+			'contact_register',
+			'contact_schema',
+		];
+
+		$configuration = [];
+		foreach ($configKeys as $key) {
+			$value = $this->config->getValueString($this->appName, $key, '');
+			$configuration[$key] = (empty($value) === true) ? '' : $value;
+		}
+
+		return $configuration;
+	}//end debugConfiguration()
+
+	/**
+	 * The email settings with every secret removed.
+	 *
+	 * @return array The email settings safe to show
+	 */
+	private function debugEmailSettings(): array {
+		$emailSettings = $this->emailSettings->getEmailSettings();
+		foreach (['smtpPassword', 'sendgridApiKey', 'mailgunApiKey', 'postmarkApiKey', 'sesSecretKey', 'mailjetSecretKey'] as $secret) {
+			unset($emailSettings[$secret]);
+		}
+
+		return $emailSettings;
+	}//end debugEmailSettings()
+
+	/**
+	 * The OpenRegister install state and, when usable, its registers.
+	 *
+	 * @return array The OpenRegister status
+	 */
+	private function debugOpenRegister(): array {
+		$status = [
+			'installed' => $this->catalogue->isOpenRegisterInstalled(),
+			'enabled' => $this->catalogue->isOpenRegisterEnabled(),
+			'availableRegisters' => [],
+		];
+
+		if ($status['installed'] === true && $status['enabled'] === true) {
+			try {
+				$status['availableRegisters'] = $this->catalogue->getRegisterService()->findAll();
+			} catch (\Exception $e) {
+				$status['error'] = $e->getMessage();
+			}
+		}
+
+		return $status;
+	}//end debugOpenRegister()
 
 	/**
 	 * Sends a test email
@@ -2191,25 +2230,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			include_once __DIR__ . '/../../vendor/autoload.php';
 			$this->logger->debug('Stackiq: Vendor autoloader loaded');
 
-			// Use provided settings or fall back to stored settings.
-			if (empty($emailSettings) === true) {
-				$emailSettings = $this->emailSettings->getEmailSettings();
-				$this->logger->info('Stackiq: Loaded email settings from storage');
-			} else {
-				$this->logger->info('Stackiq: Using provided email settings');
-			}
-
-			// Log the email configuration (without sensitive data).
-			$this->logger->info(
-				'Stackiq: Email configuration for connection test',
-				[
-					'enabled' => $emailSettings['enabled'] ?? false,
-					'transport_type' => $emailSettings['transportType'] ?? 'unknown',
-					'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
-					'sender_name' => $emailSettings['senderName'] ?? 'not set',
-					'has_credentials' => $this->hasValidCredentials(emailSettings: $emailSettings),
-				]
-			);
+			$emailSettings = $this->resolveConnectionTestSettings(emailSettings: $emailSettings);
 
 			// Check if email is enabled.
 			if (($emailSettings['enabled'] ?? false) === false) {
@@ -2266,6 +2287,35 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end testEmailConnection()
+
+	/**
+	 * Use the provided email settings or fall back to the stored ones, logging the choice and a secret-free summary.
+	 *
+	 * @param array $emailSettings The provided settings, empty to use the stored ones
+	 *
+	 * @return array The settings to test
+	 */
+	private function resolveConnectionTestSettings(array $emailSettings): array {
+		if (empty($emailSettings) === true) {
+			$emailSettings = $this->emailSettings->getEmailSettings();
+			$this->logger->info('Stackiq: Loaded email settings from storage');
+		} else {
+			$this->logger->info('Stackiq: Using provided email settings');
+		}
+
+		$this->logger->info(
+			'Stackiq: Email configuration for connection test',
+			[
+				'enabled' => $emailSettings['enabled'] ?? false,
+				'transport_type' => $emailSettings['transportType'] ?? 'unknown',
+				'sender_email' => $emailSettings['senderEmail'] ?? 'not set',
+				'sender_name' => $emailSettings['senderName'] ?? 'not set',
+				'has_credentials' => $this->hasValidCredentials(emailSettings: $emailSettings),
+			]
+		);
+
+		return $emailSettings;
+	}//end resolveConnectionTestSettings()
 
 	/**
 	 * Check if email settings have valid credentials for the transport type
