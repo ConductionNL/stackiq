@@ -938,7 +938,8 @@ XML;
 			$allObjects = $this->objectsOfRegister(objectService: $objectService, registerId: $registerId);
 		}
 
-		$this->logger->info('Objects retrieved successfully from AMEF register', ['total_retrieved_count' => count($allObjects), 'register_id' => $registerId]);
+		$summary = ['total_retrieved_count' => count($allObjects), 'register_id' => $registerId];
+		$this->logger->info('Objects retrieved successfully from AMEF register', $summary);
 
 		return $allObjects;
 	}//end getObjectsFromDatabase()
