@@ -1967,7 +1967,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$configuration = [];
 		foreach ($configKeys as $key) {
 			$value = $this->config->getValueString($this->appName, $key, '');
-			$configuration[$key] = (empty($value) === true) ? '' : $value;
+			$configuration[$key] = $value;
 		}
 
 		return $configuration;
