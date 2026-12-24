@@ -108,34 +108,32 @@ export function refusalMessage(error) {
 /**
  * Publish one entry: now, or at `when` (an ISO-8601 moment).
  *
- * @param {string} objectType The catalogue object type.
- * @param {string} uuid The entry uuid.
+ * @param {{objectType: string, uuid: string}} target The catalogue object type and the entry uuid.
  * @param {object} [options] Options.
  * @param {?string} [options.when] The publication moment; now when empty.
  * @param {object} [options.client] An axios-like client (tests).
  * @return {Promise<object>} The endpoint's result (`publicationDate`).
  * @spec openspec/changes/archive/2026-11-24-publish-and-lock-from-the-list/specs/open-data-publishing/spec.md#requirement-an-entrys-page-publishes-or-withdraws-that-entry-req-odp-011
  */
-export async function publishEntry(objectType, uuid, options = {}) {
+export async function publishEntry(target, options = {}) {
 	const client = options.client || axios
 	const body = options.when ? { when: options.when } : {}
-	const response = await client.put(endpointUrl({ objectType, uuid }, 'publish'), body)
+	const response = await client.put(endpointUrl(target, 'publish'), body)
 	return (response && response.data) || {}
 }
 
 /**
  * Withdraw one entry (set its depublication date to now).
  *
- * @param {string} objectType The catalogue object type.
- * @param {string} uuid The entry uuid.
+ * @param {{objectType: string, uuid: string}} target The catalogue object type and the entry uuid.
  * @param {object} [options] Options.
  * @param {object} [options.client] An axios-like client (tests).
  * @return {Promise<object>} The endpoint's result.
  * @spec openspec/changes/archive/2026-11-24-publish-and-lock-from-the-list/specs/open-data-publishing/spec.md#requirement-an-entrys-page-publishes-or-withdraws-that-entry-req-odp-011
  */
-export async function withdrawEntry(objectType, uuid, options = {}) {
+export async function withdrawEntry(target, options = {}) {
 	const client = options.client || axios
-	const response = await client.delete(endpointUrl({ objectType, uuid }, 'depublish'))
+	const response = await client.delete(endpointUrl(target, 'depublish'))
 	return (response && response.data) || {}
 }
 
@@ -161,7 +159,7 @@ export async function runPublication(kind, objectType, entries, options = {}) {
 			continue
 		}
 		try {
-			await run(objectType, uuid, options)
+			await run({ objectType, uuid }, options)
 			successful.push(entry)
 		} catch (error) {
 			failed.push({ entry, message: refusalMessage(error) })
