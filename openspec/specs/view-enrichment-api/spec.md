@@ -189,6 +189,7 @@ The frontend endpoint configuration MUST point to the stackiq enrichment API.
 The enrichment API MUST implement caching to avoid recomputing enrichment for unchanged data.
 
 #### Scenario: Repeated request returns cached response
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a view was fetched with the same parameters 30 seconds ago
 - AND no relevant data has changed
 - WHEN the same request is made again
@@ -196,18 +197,21 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - AND the response time MUST be significantly faster than the first request
 
 #### Scenario: Cache is invalidated when module mappings change
+<!-- @e2e exclude covered by tests/Unit/EventListener/FacetCacheInvalidationListenerTest.php::testAnUpdateInTheVoorzieningenRegisterClearsTheFacetCache (phpunit) — any change in the voorzieningen register (where gebruik and module mappings live) clears the whole enriched-view cache, a superset of organisation A's entries -->
 - GIVEN a cached enriched view for organization A
 - WHEN a module mapping is added or removed for organization A
 - THEN the cache for all views of organization A MUST be invalidated
 - AND the next request MUST recompute the enrichment
 
 #### Scenario: Cache key includes all relevant parameters
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testTheKeyHoldsViewFlagsOrganisationAndUser (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN enrichment requests with different parameter combinations
 - WHEN caching responses
 - THEN the cache key MUST include: viewId, organization UUID, include_modules, include_gebruik, include_deelnames_gebruik, include_products
 - AND different parameter combinations MUST NOT share cache entries
 
 #### Scenario: Cache respects TTL
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a cached enriched view
 - WHEN the cache TTL (default 5 minutes) expires
 - THEN the next request MUST recompute the enrichment
