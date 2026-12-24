@@ -3141,7 +3141,7 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	 *
 	 * @param array<int, ScopeEntry> $scope The entries.
 	 *
-	 * @return array<string, array<int, ScopeEntry>>
+	 * @return array<string, non-empty-list<ScopeEntry>>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
@@ -3157,18 +3157,18 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	/**
 	 * The entry of a key whose module and usage states rank first (the first one on a tie).
 	 *
-	 * @param array<int, ScopeEntry> $entries The entries of one key.
+	 * @param non-empty-list<ScopeEntry> $entries The entries of one key.
 	 *
 	 * @return ScopeEntry
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
 	private static function mostVisible(array $entries): array {
-		$best = null;
-		$bestRank = 0;
+		$best = $entries[0];
+		$bestRank = self::visibilityRank(application: $best);
 		foreach ($entries as $application) {
-			$rank = ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
-			if ($best === null || $rank < $bestRank) {
+			$rank = self::visibilityRank(application: $application);
+			if ($rank < $bestRank) {
 				$best = $application;
 				$bestRank = $rank;
 			}
@@ -3176,6 +3176,19 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 
 		return $best;
 	}//end mostVisible()
+
+	/**
+	 * The visibility rank of an entry: its module state weighs three times its usage state; lower is more visible.
+	 *
+	 * @param ScopeEntry $application The entry.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
+	 */
+	private static function visibilityRank(array $application): int {
+		return ((self::stateRank(state: $application['states']['module']) * 3) + self::stateRank(state: $application['states']['usage']));
+	}//end visibilityRank()
 
 	/**
 	 * The usages and modules of the other entries of a key that the reconciliation brings to the same state.

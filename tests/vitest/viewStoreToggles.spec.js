@@ -100,4 +100,33 @@ describe('view store toggles', () => {
 		await store.fetchView('v1')
 		expect(get.mock.calls[0][1]).toEqual({ params: { include_products: true } })
 	})
+
+	// @spec openspec/specs/view-enrichment-api/spec.md#gebruik-filter-is-enabled
+	it('the gebruik toggle alone sends include_gebruik', async () => {
+		const store = useViewStore()
+		store.setIncludeGebruik(true)
+		await store.fetchView('v1')
+		expect(get.mock.calls[0][1]).toEqual({ params: { include_gebruik: true } })
+	})
+
+	// @spec openspec/specs/view-enrichment-api/spec.md#deelnames-filter-is-enabled
+	it('the deelnames toggle alone sends include_deelnames_gebruik', async () => {
+		const store = useViewStore()
+		store.setIncludeDeelnamesGebruik(true)
+		await store.fetchView('v1')
+		expect(get.mock.calls[0][1]).toEqual({
+			params: { include_deelnames_gebruik: true },
+		})
+	})
+
+	// @spec openspec/specs/view-enrichment-api/spec.md#multiple-filters-enabled-simultaneously
+	it('the gebruik and deelnames toggles together send both parameters', async () => {
+		const store = useViewStore()
+		store.setIncludeGebruik(true)
+		store.setIncludeDeelnamesGebruik(true)
+		await store.fetchView('v1')
+		expect(get.mock.calls[0][1]).toEqual({
+			params: { include_gebruik: true, include_deelnames_gebruik: true },
+		})
+	})
 })

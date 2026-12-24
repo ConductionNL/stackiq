@@ -299,6 +299,8 @@ A user of an organisation listed in a usage's `participants` SHALL be able to re
 The Connections page SHALL show a column "Shared with" listing the participant organisations of the usages that hold the connection, or "nobody". A participant SHALL see the shared connections in its own list.
 
 #### Scenario: A shared connection
+<!-- @e2e exclude covered by tests/vitest/sharedWithCell.spec.js 'lists the organisations a connection is shared with, by name' (vitest) and tests/Unit/Service/SharedUsageScopeTest.php::testConnectionsListWithWhomEachIsShared (phpunit) — the cell lists the participant names the endpoint returns, joined by commas; the tests assert 'Alblasserdam, Papendrecht' and the per-connection sharedWith lists; mutation-checked -->
+
 - GIVEN the Mozard usage lists the connection "Mozard naar iBurgerzaken" and has participants Alblasserdam and Papendrecht
 - WHEN the owner opens Connections
 - THEN that connection shows "Alblasserdam, Papendrecht" under Shared with
@@ -314,6 +316,8 @@ The Connections page SHALL show a column "Shared with" listing the participant o
 An organisation of type cooperation SHALL show its number of participants on the Organisations page and list them on its own page, each linked to its organisation.
 
 #### Scenario: The cooperation row
+<!-- @e2e exclude covered by tests/vitest/organisatieCardParticipants.spec.js 'reads "Cooperation · 4 participants" for a cooperation' (vitest) — the row text is the card's own render of the participant count, plural-aware; the test mounts the card with four participants and asserts the line; mutation-checked -->
+
 - GIVEN Samenwerking Drechtsteden-Zuid with four participant organisations
 - WHEN a user opens Organisations
 - THEN its row reads "Samenwerking · 4 deelnemers"
