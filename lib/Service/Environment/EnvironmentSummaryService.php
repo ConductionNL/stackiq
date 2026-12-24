@@ -626,7 +626,8 @@ class EnvironmentSummaryService {
 		$open = [];
 		foreach ($windows as $window) {
 			$start = self::openStart(window: $window);
-			if ($start === null || $start < $from || ($until !== null && $start >= $until)) {
+			// Without $until there is no upper bound: a start is always before the day after it.
+			if ($start === null || $start < $from || $start >= ($until ?? $start->modify('+1 day'))) {
 				continue;
 			}
 
