@@ -207,7 +207,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 
 			if ($user === null) {
 				// Check if organization is active before creating user account.
-				$organizationUuid = $this->organisationReferenceOf(contactData: $contactData);
+				$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 
 				if (empty($organizationUuid) === false) {
 					return $this->createUserForOrganisation(contactPersonObject: $contactPersonObject, username: $username);
@@ -269,7 +269,8 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 */
 	private function createUserForOrganisation(object $contactPersonObject, string $username): bool {
 		$contactId = $contactPersonObject->getId();
-		$organizationUuid = $this->organisationReferenceOf(contactData: $contactPersonObject->getObject());
+		$contactData = $contactPersonObject->getObject();
+		$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 		$organisationEntity = $this->findOrganisationEntity(contactId: $contactId, organizationUuid: $organizationUuid);
 
 		try {
@@ -313,17 +314,6 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		);
 		return false;
 	}//end createUserForOrganisation()
-
-	/**
-	 * The organisation a contact person refers to, under either spelling of the key.
-	 *
-	 * @param array<string, mixed> $contactData The contact person data.
-	 *
-	 * @return mixed The organisation uuid, or '' when there is none.
-	 */
-	private function organisationReferenceOf(array $contactData): mixed {
-		return ($contactData['organisation'] ?? $contactData['organization'] ?? '');
-	}//end organisationReferenceOf()
 
 	/**
 	 * Look up the organisation entity; when it is missing, try to create it from its organisation object.
@@ -421,7 +411,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	private function createAccountForActiveOrganisation(object $contactPersonObject, string $username): void {
 		$contactId = $contactPersonObject->getId();
 		$contactData = $contactPersonObject->getObject();
-		$organizationUuid = $this->organisationReferenceOf(contactData: $contactData);
+		$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 		$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $contactData);
 
 		$this->logger->info(
