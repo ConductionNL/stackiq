@@ -52,6 +52,7 @@ A functional administrator finds applications, services and organisations that w
 On `ObjectsMergedEvent` for `module` or `catalogService`, stackiq SHALL replace the merged uuid by the survivor's uuid in every reference the catalogue reference map lists for that schema, in scalar and array fields, without leaving the survivor twice in one array. It SHALL set `mergedInto` on the merged record and SHALL write one audit entry per moved reference with the merge operation id.
 
 #### Scenario: Usages and connections follow the survivor
+@e2e exclude covered by tests/Unit/EventListener/CatalogueMergeRelinkerTest.php::testUsagesAndConnectionsFollowTheSurvivor (phpunit) - the merge event is OpenRegister's, so the test fires it and asserts the usage and the connection are saved pointing at the survivor and the merged record names it; the detail page lists whatever points at the original (mutation: a wrong survivor id fails it).
 @e2e tests/e2e/spec-coverage/record-reconciliation.spec.ts
 
 - **GIVEN** an application in use by Gemeente Voorbeeld and a connection, both on the duplicate application
