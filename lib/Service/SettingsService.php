@@ -628,32 +628,20 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Step 3: Configure AMEF using the consolidated method.
 			$this->logger->info('Running AMEF auto-configuration');
 			$amefResult = $this->configureAmef();
-
-			if ($amefResult['success'] === false) {
-				$this->logger->info('AMEF auto-configuration not completed', ['message' => $amefResult['message'] ?? 'No AMEF register found']);
-			} else {
-				$this->logger->info('AMEF auto-configuration completed successfully', ['configured' => $amefResult['configured'] ?? []]);
-			}
+			$this->logOptionalStepOutcome(
+				result: $amefResult,
+				label: 'AMEF',
+				fallback: 'No AMEF register found'
+			);
 
 			// Step 4: Configure OpenCatalogi app settings for pages/menus/themes.
 			$this->logger->info('Running OpenCatalogi auto-configuration');
 			$openCatalogiResult = $this->configureOpenCatalogi();
-
-			if ($openCatalogiResult['success'] === true) {
-				$this->logger->info(
-					'OpenCatalogi auto-configuration completed successfully',
-					[
-						'configured' => $openCatalogiResult['configured'] ?? [],
-					]
-				);
-			} else {
-				$this->logger->info(
-					'OpenCatalogi auto-configuration skipped',
-					[
-						'message' => $openCatalogiResult['message'] ?? 'OpenCatalogi not installed or not needed',
-					]
-				);
-			}
+			$this->logOptionalStepOutcome(
+				result: $openCatalogiResult,
+				label: 'OpenCatalogi',
+				fallback: 'OpenCatalogi not installed or not needed'
+			);
 
 			// Mark auto-configuration as completed.
 			$this->config->setValueString($this->appName, 'auto_config_completed', 'true');
@@ -670,6 +658,24 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to auto-configure after import: ' . $e->getMessage());
 		}//end try
 	}//end autoConfigureAfterImport()
+
+	/**
+	 * Log the outcome of an optional auto-configuration step.
+	 *
+	 * @param array  $result   The step result with a success flag
+	 * @param string $label    The step name used in the log line
+	 * @param string $fallback Message used when the step gave none
+	 *
+	 * @return void
+	 */
+	private function logOptionalStepOutcome(array $result, string $label, string $fallback): void {
+		if (($result['success'] ?? false) === true) {
+			$this->logger->info($label.' auto-configuration completed successfully', ['configured' => $result['configured'] ?? []]);
+			return;
+		}
+
+		$this->logger->info($label.' auto-configuration not completed', ['message' => $result['message'] ?? $fallback]);
+	}//end logOptionalStepOutcome()
 
 	/**
 	 * Configure OpenCatalogi app settings for pages, menus, and themes
