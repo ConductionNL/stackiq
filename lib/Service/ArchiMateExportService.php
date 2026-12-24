@@ -1365,44 +1365,9 @@ XML;
 	 * @return void
 	 */
 	private function addViewDataToXmlNode(\SimpleXMLElement $viewNode, array $viewData): void {
-		// Add attributes first.
-		if (isset($viewData['_attributes']) === true) {
-			foreach ($viewData['_attributes'] as $attrKey => $attrValue) {
-				if (str_starts_with($attrKey, ':') === true) {
-					continue;
-					// Skip duplicate attributes with colon prefix.
-				}
-
-				// Handle namespaced attributes (e.g., xsi:type).
-				[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attrKey);
-				if ($nsPrefix !== null) {
-					$nsUri = $this->getNamespaceUri(xml: $viewNode, prefix: $nsPrefix);
-					if (empty($nsUri) === false) {
-						$viewNode->addAttribute($nsPrefix . ':' . $local, (string)$attrValue, $nsUri);
-						continue;
-					}
-				}
-
-				$viewNode->addAttribute($attrKey, (string)$attrValue);
-			}
-		}
-
-		// Add identifier directly if present, unless the attributes above already set it.
-		if ((isset($viewData['_identifier']) === true || isset($viewData['identifier']) === true)
-			&& isset($viewNode['identifier']) === false
-		) {
-			$identifier = $viewData['_identifier'] ?? $viewData['identifier'];
-			$viewNode->addAttribute('identifier', (string)$identifier);
-		}
-
-		// Add xsi:type if present.
-		foreach (['_xsi__type', 'xsi:type', '_xsi:type'] as $typeKey) {
-			if (isset($viewData[$typeKey]) === true) {
-				$xsiNs = 'http://www.w3.org/2001/XMLSchema-instance';
-				$viewNode->addAttribute('xsi:type', (string)$viewData[$typeKey], $xsiNs);
-				break;
-			}
-		}
+		$this->addViewAttributes(viewNode: $viewNode, attributes: $viewData['_attributes'] ?? []);
+		$this->addViewIdentifier(viewNode: $viewNode, viewData: $viewData);
+		$this->addViewXsiType(viewNode: $viewNode, viewData: $viewData);
 
 		// XSD-required order for ViewType (Diagram): name → documentation → properties → node → connection.
 		$this->addLongTextChild(parent: $viewNode, tagName: 'name', data: $viewData['name'] ?? null);
@@ -1411,36 +1376,126 @@ XML;
 			$this->addPropertiesToXml(node: $viewNode, properties: $viewData['properties']);
 		}
 
-		// Nodes.
-		if (isset($viewData['node']) === true && is_array($viewData['node']) === true) {
-			$nodes = $viewData['node'];
-			if ($this->isList(arr: $nodes) === false) {
-				$nodes = [$nodes];
-			}
-
-			foreach ($nodes as $nodeData) {
-				if (is_array($nodeData) === true) {
-					$nodeElement = $viewNode->addChild('node');
-					$this->addNodeDataToXmlElement(nodeElement: $nodeElement, nodeData: $nodeData);
-				}
-			}
-		}
-
-		// Connections.
-		if (isset($viewData['connection']) === true && is_array($viewData['connection']) === true) {
-			$connections = $viewData['connection'];
-			if ($this->isList(arr: $connections) === false) {
-				$connections = [$connections];
-			}
-
-			foreach ($connections as $connectionData) {
-				if (is_array($connectionData) === true) {
-					$connectionElement = $viewNode->addChild('connection');
-					$this->arrayToXml(data: $connectionData, xml: $connectionElement);
-				}
-			}
-		}
+		$this->addViewChildren(viewNode: $viewNode, items: $viewData['node'] ?? null, tagName: 'node');
+		$this->addViewChildren(viewNode: $viewNode, items: $viewData['connection'] ?? null, tagName: 'connection');
 	}//end addViewDataToXmlNode()
+
+	/**
+	 * Add the view's own attributes, skipping duplicates with a colon prefix.
+	 *
+	 * @param \SimpleXMLElement $viewNode   The view XML node.
+	 * @param array             $attributes The attribute map.
+	 *
+	 * @return void
+	 */
+	private function addViewAttributes(\SimpleXMLElement $viewNode, array $attributes): void {
+		foreach ($attributes as $attrKey => $attrValue) {
+			if (str_starts_with($attrKey, ':') === false) {
+				$this->addViewAttribute(viewNode: $viewNode, attrKey: $attrKey, attrValue: $attrValue);
+			}
+		}
+	}//end addViewAttributes()
+
+	/**
+	 * Add one view attribute, namespaced (e.g. xsi:type) when its prefix resolves.
+	 *
+	 * @param \SimpleXMLElement $viewNode  The view XML node.
+	 * @param string            $attrKey   The attribute key.
+	 * @param mixed             $attrValue The attribute value.
+	 *
+	 * @return void
+	 */
+	private function addViewAttribute(\SimpleXMLElement $viewNode, string $attrKey, mixed $attrValue): void {
+		[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attrKey);
+		$nsUri = null;
+		if ($nsPrefix !== null) {
+			$nsUri = $this->getNamespaceUri(xml: $viewNode, prefix: $nsPrefix);
+		}
+
+		if (empty($nsUri) === false) {
+			$viewNode->addAttribute($nsPrefix . ':' . $local, (string) $attrValue, $nsUri);
+			return;
+		}
+
+		$viewNode->addAttribute($attrKey, (string) $attrValue);
+	}//end addViewAttribute()
+
+	/**
+	 * Add the identifier attribute unless the attributes already set it.
+	 *
+	 * @param \SimpleXMLElement $viewNode The view XML node.
+	 * @param array             $viewData The view data array.
+	 *
+	 * @return void
+	 */
+	private function addViewIdentifier(\SimpleXMLElement $viewNode, array $viewData): void {
+		$identifier = $viewData['_identifier'] ?? $viewData['identifier'] ?? null;
+		if ($identifier !== null && isset($viewNode['identifier']) === false) {
+			$viewNode->addAttribute('identifier', (string) $identifier);
+		}
+	}//end addViewIdentifier()
+
+	/**
+	 * Add the xsi:type attribute from the first type key present.
+	 *
+	 * @param \SimpleXMLElement $viewNode The view XML node.
+	 * @param array             $viewData The view data array.
+	 *
+	 * @return void
+	 */
+	private function addViewXsiType(\SimpleXMLElement $viewNode, array $viewData): void {
+		foreach (['_xsi__type', 'xsi:type', '_xsi:type'] as $typeKey) {
+			if (isset($viewData[$typeKey]) === true) {
+				$xsiNs = 'http://www.w3.org/2001/XMLSchema-instance';
+				$viewNode->addAttribute('xsi:type', (string) $viewData[$typeKey], $xsiNs);
+				return;
+			}
+		}
+	}//end addViewXsiType()
+
+	/**
+	 * Add node or connection children; a single associative entry counts as a list of one.
+	 *
+	 * @param \SimpleXMLElement $viewNode The view XML node.
+	 * @param mixed             $items    The list (or single entry) from the view data.
+	 * @param string            $tagName  'node' or 'connection'.
+	 *
+	 * @return void
+	 */
+	private function addViewChildren(\SimpleXMLElement $viewNode, mixed $items, string $tagName): void {
+		if (is_array($items) === false) {
+			return;
+		}
+
+		if ($this->isList(arr: $items) === false) {
+			$items = [$items];
+		}
+
+		foreach ($items as $itemData) {
+			if (is_array($itemData) === true) {
+				$element = $viewNode->addChild($tagName);
+				$this->fillViewChild(element: $element, itemData: $itemData, tagName: $tagName);
+			}
+		}
+	}//end addViewChildren()
+
+	/**
+	 * Fill a node element with positioning data, or a connection element generically.
+	 *
+	 * @param \SimpleXMLElement $element  The new child element.
+	 * @param array             $itemData The child data.
+	 * @param string            $tagName  'node' or 'connection'.
+	 *
+	 * @return void
+	 */
+	private function fillViewChild(\SimpleXMLElement $element, array $itemData, string $tagName): void {
+		if ($tagName === 'node') {
+			$this->addNodeDataToXmlElement(nodeElement: $element, nodeData: $itemData);
+			return;
+		}
+
+		$this->arrayToXml(data: $itemData, xml: $element);
+	}//end fillViewChild()
 
 	/**
 	 * Add node data to XML element with specialized handling.
