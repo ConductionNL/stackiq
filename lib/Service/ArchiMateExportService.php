@@ -1861,94 +1861,118 @@ XML;
 		}
 
 		$propertiesNode = $node->addChild('properties');
-
-		// Handle the nested structure from import service: properties.property[].
-		$propList = [];
-		if (isset($properties['property']) === true) {
-			// Structure from import: properties.property (single object or array).
-			if ($this->isList(arr: $properties['property']) === true) {
-				// Multiple properties as array.
-				$propList = $properties['property'];
-			} else {
-				// Single property as object - wrap in array.
-				$propList = [$properties['property']];
+		foreach ($this->propertyList(properties: $properties) as $property) {
+			if (is_array($property) === true) {
+				$this->addPropertyToXml(propertiesNode: $propertiesNode, property: $property);
 			}
-		} elseif ($this->isList(arr: $properties) === true) {
-			// Direct array of properties.
-			$propList = $properties;
-		} else {
-			// Single property object.
-			$propList = [$properties];
+		}
+	}//end addPropertiesToXml()
+
+	/**
+	 * The list of property arrays in any of the shapes the import and the register produce.
+	 *
+	 * @param array $properties The properties: properties.property (one or many), a list, or a single property.
+	 *
+	 * @return array The properties as a list.
+	 */
+	private function propertyList(array $properties): array {
+		// Structure from import: properties.property (single object or array).
+		if (isset($properties['property']) === true) {
+			$inner = $properties['property'];
+			if ($this->isList(arr: $inner) === true) {
+				return $inner;
+			}
+
+			return [$inner];
 		}
 
-		foreach ($propList as $property) {
-			if (is_array($property) === false) {
-				continue;
+		if ($this->isList(arr: $properties) === true) {
+			return $properties;
+		}
+
+		return [$properties];
+	}//end propertyList()
+
+	/**
+	 * Add one property element with its definition reference and value.
+	 *
+	 * @param \SimpleXMLElement $propertiesNode The properties element.
+	 * @param array $property The property.
+	 *
+	 * @return void
+	 */
+	private function addPropertyToXml(\SimpleXMLElement $propertiesNode, array $property): void {
+		$propertyNode = $propertiesNode->addChild('property');
+		$propDefRef   = $this->propertyDefinitionRef(property: $property);
+		if (empty($propDefRef) === false) {
+			$propertyNode->addAttribute('propertyDefinitionRef', $propDefRef);
+		}
+
+		if (isset($property['value']) === true) {
+			$this->addPropertyValue(propertyNode: $propertyNode, value: $property['value']);
+		}
+	}//end addPropertyToXml()
+
+	/**
+	 * The property definition reference, in any of its forms (including double underscore from the import service).
+	 *
+	 * @param array $property The property.
+	 *
+	 * @return string|null The reference, null when there is none.
+	 */
+	private function propertyDefinitionRef(array $property): ?string {
+		foreach (['propertyDefinitionRef', '_propertyDefinitionRef', '___propertyDefinitionRef'] as $refKey) {
+			if (isset($property[$refKey]) === true) {
+				return (string)$property[$refKey];
 			}
+		}
 
-			$propertyNode = $propertiesNode->addChild('property');
+		if (isset($property['_attributes']['propertyDefinitionRef']) === true) {
+			return (string)$property['_attributes']['propertyDefinitionRef'];
+		}
 
-			// Look for propertyDefinitionRef in various forms (including double underscore from import service).
-			$propDefRef = null;
-			foreach (['propertyDefinitionRef', '_propertyDefinitionRef', '___propertyDefinitionRef'] as $refKey) {
-				if (isset($property[$refKey]) === true) {
-					$propDefRef = (string)$property[$refKey];
-					break;
-				}
+		return null;
+	}//end propertyDefinitionRef()
+
+	/**
+	 * Add the value element of a property: a plain value, or an array with _value / value and an optional xml:lang.
+	 *
+	 * @param \SimpleXMLElement $propertyNode The property element.
+	 * @param mixed $value The property value.
+	 *
+	 * @return void
+	 */
+	private function addPropertyValue(\SimpleXMLElement $propertyNode, mixed $value): void {
+		$valueNode = $propertyNode->addChild('value');
+		if (is_array($value) === false) {
+			$valueNode[0] = (string)$value;
+			return;
+		}
+
+		$text = $value['_value'] ?? $value['value'] ?? null;
+		if ($text !== null) {
+			$valueNode[0] = (string)$text;
+		}
+
+		$this->addValueLang(valueNode: $valueNode, value: $value);
+	}//end addPropertyValue()
+
+	/**
+	 * Add xml:lang to a value element when present, in any of its forms (including double underscore from the import service).
+	 *
+	 * @param \SimpleXMLElement $valueNode The value element.
+	 * @param array $value The value array.
+	 *
+	 * @return void
+	 */
+	private function addValueLang(\SimpleXMLElement $valueNode, array $value): void {
+		foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
+			if (isset($value[$longKey]) === true) {
+				$valueNode->addAttribute('xml:lang', $value[$longKey], 'http://www.w3.org/XML/1998/namespace');
+				return;
 			}
-
-			// Also check in _attributes, but avoid duplicate if we already found one.
-			if ($propDefRef === null && isset($property['_attributes']['propertyDefinitionRef']) === true) {
-				$propDefRef = (string)$property['_attributes']['propertyDefinitionRef'];
-			}
-
-			// Skip and clean up malformed attributes that would create invalid XML.
-			if (isset($property['_attributes'][':propertyDefinitionRef']) === true) {
-				unset($property['_attributes'][':propertyDefinitionRef']);
-			}
-
-			// Also check for other malformed attribute patterns.
-			$badAttrs = [];
-			foreach ($property['_attributes'] ?? [] as $attrName => $attrValue) {
-				if (str_starts_with($attrName, ':') === true) {
-					$badAttrs[] = $attrName;
-				}
-			}
-
-			foreach ($badAttrs as $badAttr) {
-				unset($property['_attributes'][$badAttr]);
-			}
-
-			if (empty($propDefRef) === false) {
-				$propertyNode->addAttribute('propertyDefinitionRef', $propDefRef);
-			}
-
-			// Handle value in various forms.
-			if (isset($property['value']) === true) {
-				if (is_array($property['value']) === true) {
-					$valueNode = $propertyNode->addChild('value');
-					if (isset($property['value']['_value']) === true) {
-						$valueNode[0] = (string)$property['value']['_value'];
-					} elseif (isset($property['value']['value']) === true) {
-						$valueNode[0] = (string)$property['value']['value'];
-					}
-
-					// Add xml:lang if present in various forms (including double underscore from import service).
-					foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-						if (isset($property['value'][$longKey]) === true) {
-							$xmlNs = 'http://www.w3.org/XML/1998/namespace';
-							$valueNode->addAttribute('xml:lang', $property['value'][$longKey], $xmlNs);
-							break;
-						}
-					}
-				} else {
-					// Simple string value.
-					$valueNode = $propertyNode->addChild('value');
-					$valueNode[0] = (string)$property['value'];
-				}//end if
-			}//end if
-		}//end foreach
-	}//end addPropertiesToXml()
+		}
+	}//end addValueLang()
 
 	/**
 	 * Add a child element with text content and optional xml:lang attribute.
