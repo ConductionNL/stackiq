@@ -116,42 +116,44 @@ final class PortalAssertionVerifierTest extends TestCase {
 	/**
 	 * The tokens refused and the reason logged for each.
 	 *
-	 * @return array<string, array{0: string, 1: string}>
+	 * Each row builds its token when the test runs, not when the suite
+	 * starts: provider data is created before any test runs, and a token
+	 * timed against that moment no longer means the same thing on a slow run.
+	 *
+	 * @return array<string, array{0: callable(): string, 1: string}>
 	 */
 	public static function refusals(): array {
-		$now = time();
-
 		return [
-			'two parts' => ['a.b', 'malformed structure'],
-			'empty part' => ['a..c', 'malformed structure'],
-			'other algorithm' => [self::token(claims: self::claims(), header: ['alg' => 'none']), 'unexpected algorithm'],
-			'header not json' => [self::b64('x') . '.' . self::b64('{}') . '.' . self::b64('s'), 'unexpected algorithm'],
-			'wrong secret' => [self::token(claims: self::claims(), secret: 'another-secret-of-enough-length'), 'signature mismatch'],
-			'claims not json' => [self::token(claims: 'not json'), 'malformed claims'],
-			'not an assertion' => [self::token(claims: self::claims(['use' => 'session'])), 'not an assertion'],
-			'other issuer' => [self::token(claims: self::claims(['iss' => 'someone'])), 'unexpected issuer'],
-			'expired' => [self::token(claims: self::claims(['exp' => $now - 1])), 'expired or missing exp'],
-			'no exp' => [self::token(claims: self::claims(['exp' => null])), 'expired or missing exp'],
-			'no iat' => [self::token(claims: self::claims(['iat' => null])), 'implausible iat'],
-			'iat in the future' => [self::token(claims: self::claims(['iat' => $now + 120])), 'implausible iat'],
-			'no subject' => [self::token(claims: self::claims(['sub' => null])), 'missing subject'],
-			'empty subject' => [self::token(claims: self::claims(['sub' => ''])), 'missing subject'],
+			'two parts' => [static fn (): string => 'a.b', 'malformed structure'],
+			'empty part' => [static fn (): string => 'a..c', 'malformed structure'],
+			'other algorithm' => [static fn (): string => self::token(claims: self::claims(), header: ['alg' => 'none']), 'unexpected algorithm'],
+			'header not json' => [static fn (): string => self::b64('x') . '.' . self::b64('{}') . '.' . self::b64('s'), 'unexpected algorithm'],
+			'wrong secret' => [static fn (): string => self::token(claims: self::claims(), secret: 'another-secret-of-enough-length'), 'signature mismatch'],
+			'claims not json' => [static fn (): string => self::token(claims: 'not json'), 'malformed claims'],
+			'not an assertion' => [static fn (): string => self::token(claims: self::claims(['use' => 'session'])), 'not an assertion'],
+			'other issuer' => [static fn (): string => self::token(claims: self::claims(['iss' => 'someone'])), 'unexpected issuer'],
+			'expired' => [static fn (): string => self::token(claims: self::claims(['exp' => time() - 1])), 'expired or missing exp'],
+			'no exp' => [static fn (): string => self::token(claims: self::claims(['exp' => null])), 'expired or missing exp'],
+			'no iat' => [static fn (): string => self::token(claims: self::claims(['iat' => null])), 'implausible iat'],
+			'iat in the future' => [static fn (): string => self::token(claims: self::claims(['iat' => time() + 120])), 'implausible iat'],
+			'no subject' => [static fn (): string => self::token(claims: self::claims(['sub' => null])), 'missing subject'],
+			'empty subject' => [static fn (): string => self::token(claims: self::claims(['sub' => ''])), 'missing subject'],
 		];
 	}//end refusals()
 
 	/**
 	 * Each faulty token is refused with its own reason.
 	 *
-	 * @param string $jwt    The token.
-	 * @param string $reason The logged reason.
+	 * @param callable(): string $jwt    Builds the token.
+	 * @param string             $reason The logged reason.
 	 *
 	 * @return void
 	 */
 	#[DataProvider('refusals')]
-	public function testFaultyTokenIsRefused(string $jwt, string $reason): void {
+	public function testFaultyTokenIsRefused(callable $jwt, string $reason): void {
 		$reasons = [];
 
-		$this->assertNull($this->verifier(reasons: $reasons)->verify(jwt: $jwt));
+		$this->assertNull($this->verifier(reasons: $reasons)->verify(jwt: $jwt()));
 		$this->assertSame([$reason], $reasons);
 	}//end testFaultyTokenIsRefused()
 

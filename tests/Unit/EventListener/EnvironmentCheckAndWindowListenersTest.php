@@ -41,6 +41,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\EventListener\EnvironmentIncidentListener
  * @covers \OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener
  * @covers \OCA\Stackiq\Service\Environment\IncidentTransition
+ * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
 class EnvironmentCheckAndWindowListenersTest extends TestCase {
 
