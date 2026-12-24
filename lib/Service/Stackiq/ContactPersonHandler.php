@@ -2440,53 +2440,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 				]
 			);
 
-			try {
-				$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-
-				$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $organisationMapper, organizationUuid: $organizationUuid);
-				if ($organisation === null) {
-					return;
-				}
-
-				// Add user to the organisation entity.
-				$currentUsers = $organisation->getUsers() ?? [];
-				if (in_array($username, $currentUsers) === true) {
-					$this->_logger->info(
-						'ContactPersonHandler: User already in organization entity',
-						[
-							'objectId' => $contactPersonObject->getId(),
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-					return;
-				}
-
-				$currentUsers[] = $username;
-				$organisation->setUsers($currentUsers);
-				$organisationMapper->update($organisation);
-
-				$this->_logger->info(
-					'ContactPersonHandler: Successfully added user to organization entity',
-					[
-						'objectId' => $contactPersonObject->getId(),
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-						'totalUsers' => count($currentUsers),
-					]
-				);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'ContactPersonHandler: Failed to add user to organization entity',
-					[
-						'objectId' => $contactPersonObject->getId(),
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-						'error' => $e->getMessage(),
-						'trace' => $e->getTraceAsString(),
-					]
-				);
-			}//end try
+			$this->addUsernameToOrganisation(contactPersonObject: $contactPersonObject, username: $username, organizationUuid: (string) $organizationUuid);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'ContactPersonHandler: Exception in addUserToOrganizationEntity',
@@ -2498,6 +2452,65 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end addUserToOrganizationEntity()
+
+	/**
+	 * Add the username to the organisation entity's users, logging instead of throwing on failure.
+	 *
+	 * @param object $contactPersonObject The contactpersoon object (for log context).
+	 * @param string $username            The username to add.
+	 * @param string $organizationUuid    The organisation UUID.
+	 *
+	 * @return void
+	 */
+	private function addUsernameToOrganisation(object $contactPersonObject, string $username, string $organizationUuid): void {
+		try {
+			$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+
+			$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $organisationMapper, organizationUuid: $organizationUuid);
+			if ($organisation === null) {
+				return;
+			}
+
+			// Add user to the organisation entity.
+			$currentUsers = $organisation->getUsers() ?? [];
+			if (in_array($username, $currentUsers) === true) {
+				$this->_logger->info(
+					'ContactPersonHandler: User already in organization entity',
+					[
+						'objectId' => $contactPersonObject->getId(),
+						'username' => $username,
+						'organizationUuid' => $organizationUuid,
+					]
+				);
+				return;
+			}
+
+			$currentUsers[] = $username;
+			$organisation->setUsers($currentUsers);
+			$organisationMapper->update($organisation);
+
+			$this->_logger->info(
+				'ContactPersonHandler: Successfully added user to organization entity',
+				[
+					'objectId' => $contactPersonObject->getId(),
+					'username' => $username,
+					'organizationUuid' => $organizationUuid,
+					'totalUsers' => count($currentUsers),
+				]
+			);
+		} catch (\Exception $e) {
+			$this->_logger->error(
+				'ContactPersonHandler: Failed to add user to organization entity',
+				[
+					'objectId' => $contactPersonObject->getId(),
+					'username' => $username,
+					'organizationUuid' => $organizationUuid,
+					'error' => $e->getMessage(),
+					'trace' => $e->getTraceAsString(),
+				]
+			);
+		}//end try
+	}//end addUsernameToOrganisation()
 
 	/**
 	 * Find the organisation entity by UUID, creating it from the object data when it does not exist.
