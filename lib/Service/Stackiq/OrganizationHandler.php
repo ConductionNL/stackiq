@@ -347,30 +347,7 @@ class OrganizationHandler {
 				return $processedContacts;
 			}
 
-			$objectService = $this->getObjectService();
-
-			foreach ($contactpersonen as $index => $contactPerson) {
-				try {
-					$processedContacts[] = $this->upsertContactgegevens(
-						contactPerson: $contactPerson,
-						index: $index,
-						organizationUuid: $organizationUuid,
-						objectService: $objectService
-					);
-				} catch (\Exception $e) {
-					$this->_logger->error(
-						'Failed to process contactPerson: ' . $e->getMessage(),
-						[
-							'organizationId' => $organizationUuid,
-							'contactpersoonIndex' => $index,
-							'contactPerson' => $contactPerson,
-							'exception' => $e,
-						]
-					);
-				}//end try
-			}//end foreach
-
-			return $processedContacts;
+			return $this->upsertEachContact(contactpersonen: $contactpersonen, organizationUuid: $organizationUuid);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'Failed to process contactpersonen: ' . $e->getMessage(),
@@ -382,6 +359,42 @@ class OrganizationHandler {
 			return [];
 		}//end try
 	}//end processContactpersonen()
+
+	/**
+	 * Upsert the contactgegevens of every listed contact person, skipping (and logging) a failing one.
+	 *
+	 * @param array<int|string,mixed> $contactpersonen The contact persons listed on the organisation.
+	 * @param string|int              $organizationUuid The organisation UUID.
+	 *
+	 * @return array The created or updated contactgegevens objects.
+	 */
+	private function upsertEachContact(array $contactpersonen, string|int $organizationUuid): array {
+		$processedContacts = [];
+		$objectService     = $this->getObjectService();
+
+		foreach ($contactpersonen as $index => $contactPerson) {
+			try {
+				$processedContacts[] = $this->upsertContactgegevens(
+					contactPerson: $contactPerson,
+					index: $index,
+					organizationUuid: $organizationUuid,
+					objectService: $objectService
+				);
+			} catch (\Exception $e) {
+				$this->_logger->error(
+					'Failed to process contactPerson: ' . $e->getMessage(),
+					[
+						'organizationId' => $organizationUuid,
+						'contactpersoonIndex' => $index,
+						'contactPerson' => $contactPerson,
+						'exception' => $e,
+					]
+				);
+			}//end try
+		}//end foreach
+
+		return $processedContacts;
+	}//end upsertEachContact()
 
 	/**
 	 * Create or update the contactgegevens record of one contact person of an organisation.
@@ -396,14 +409,7 @@ class OrganizationHandler {
 	 * @throws \Exception When the register is not configured or the save fails.
 	 */
 	private function upsertContactgegevens(array $contactPerson, int|string $index, string $organizationUuid, object $objectService): object {
-		// Get the contactgegevens schema ID from settings.
-		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-		$contactgegevensSchemaId = $settingsService->getSchemaIdForObjectType('contactgegevens');
-		$registerId = $settingsService->getVoorzieningenRegisterId();
-
-		if ($registerId === null) {
-			throw new \Exception('Voorzieningen register ID not configured');
-		}
+		[$registerId, $contactgegevensSchemaId] = $this->contactgegevensTarget();
 
 		$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
 
@@ -426,37 +432,74 @@ class OrganizationHandler {
 			]
 		);
 
+		return $this->saveContactgegevens(
+			parts: [
+				'contactPerson'    => $contactPerson,
+				'index'            => $index,
+				'organizationUuid' => $organizationUuid,
+				'existing'         => $existingContactgegevens,
+				'objectService'    => $objectService,
+				'registerId'       => $registerId,
+				'schemaId'         => $contactgegevensSchemaId,
+			]
+		);
+	}//end upsertContactgegevens()
+
+	/**
+	 * Save the contactgegevens payload of one contact person and log the outcome.
+	 *
+	 * @param array $parts Keyed by contactPerson, index, organizationUuid, existing, objectService, registerId, schemaId.
+	 *
+	 * @return object The saved contactgegevens object.
+	 */
+	private function saveContactgegevens(array $parts): object {
 		$contactgegevensData = $this->contactgegevensPayload(
-			contactPerson: $contactPerson,
-			index: $index,
-			organizationUuid: $organizationUuid,
-			existing: $existingContactgegevens
+			contactPerson: $parts['contactPerson'],
+			index: $parts['index'],
+			organizationUuid: $parts['organizationUuid'],
+			existing: $parts['existing']
 		);
 
 		$contactgegevensObject = (new ObjectSaver())->save(
-			objectService: $objectService,
+			objectService: $parts['objectService'],
 			object: $contactgegevensData,
-			register: $registerId,
-			schema: $contactgegevensSchemaId,
-			uuid: $existingContactgegevens?->getUuid()
+			register: $parts['registerId'],
+			schema: $parts['schemaId'],
+			uuid: $parts['existing']?->getUuid()
 		);
 
-		// No null guard: saveObject() returns a non-nullable
-		// ObjectEntityInterface and throws on failure, which the
-		// catch below handles.
+		// SaveObject() returns a non-nullable entity and throws on failure; no null guard needed.
 		$this->logUpserted(
-			existing: $existingContactgegevens,
+			existing: $parts['existing'],
 			saved: $contactgegevensObject,
 			context: [
-				'organizationId' => $organizationUuid,
-				'contactpersoonIndex' => $index,
+				'organizationId' => $parts['organizationUuid'],
+				'contactpersoonIndex' => $parts['index'],
 				'email' => $contactgegevensData['email'],
 			]
 		);
 
 		return $contactgegevensObject;
+	}//end saveContactgegevens()
 
-	}//end upsertContactgegevens()
+	/**
+	 * Resolve the register and schema that hold the contactgegevens.
+	 *
+	 * @return array{0: mixed, 1: mixed} The register ID and the contactgegevens schema ID.
+	 *
+	 * @throws \Exception When the register is not configured.
+	 */
+	private function contactgegevensTarget(): array {
+		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
+		$schemaId        = $settingsService->getSchemaIdForObjectType('contactgegevens');
+		$registerId      = $settingsService->getVoorzieningenRegisterId();
+
+		if ($registerId === null) {
+			throw new \Exception('Voorzieningen register ID not configured');
+		}
+
+		return [$registerId, $schemaId];
+	}//end contactgegevensTarget()
 
 	/**
 	 * Log that a contactgegevens record is about to be created or updated.
@@ -551,19 +594,7 @@ class OrganizationHandler {
 				return null;
 			}
 
-			// Search for existing contactgegevens with this email and organization.
-			$searchFilters = [
-				'email' => $parts['email'],
-				'organisation' => $parts['organizationUuid'],
-			];
-
-			$existingObjects = $parts['objectService']->findAll(
-				config: [
-					'filters' => $searchFilters,
-					'_register' => $parts['registerId'],
-					'_schema' => $parts['contactgegevensSchemaId'],
-				]
-			);
+			$existingObjects = $this->searchContactgegevens(parts: $parts);
 
 			if (empty($existingObjects) === false) {
 				$this->_logger->info(
@@ -592,6 +623,26 @@ class OrganizationHandler {
 			return null;
 		}//end try
 	}//end findExistingContactgegevens()
+
+	/**
+	 * Search the contactgegevens of one email address within one organisation.
+	 *
+	 * @param array $parts The same keyed parts as findExistingContactgegevens.
+	 *
+	 * @return array The matching objects.
+	 */
+	private function searchContactgegevens(array $parts): array {
+		return $parts['objectService']->findAll(
+			config: [
+				'filters' => [
+					'email' => $parts['email'],
+					'organisation' => $parts['organizationUuid'],
+				],
+				'_register' => $parts['registerId'],
+				'_schema' => $parts['contactgegevensSchemaId'],
+			]
+		);
+	}//end searchContactgegevens()
 
 	/**
 	 * Gets all available roles in the system.
