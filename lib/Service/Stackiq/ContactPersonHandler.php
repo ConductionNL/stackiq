@@ -1385,23 +1385,9 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function assignBeheerderRole(object $contactPersonObject, string $username, string $organizationUuid): void {
 		try {
-			$objectData = $contactPersonObject->getObject();
-			$currentRoles = $objectData['roles'] ?? [];
+			$currentRoles = $this->addMaintainerRoleToObject(contactPersonObject: $contactPersonObject);
 
-			if (is_array($currentRoles) === false) {
-				$currentRoles = [];
-			}
-
-			// Add beheerder role if not already present.
-			if (in_array('maintainer', array_map('strtolower', $currentRoles)) === false) {
-				$currentRoles[] = 'maintainer';
-
-				// Update the contactpersoon object (but don't save to prevent event loops).
-				$objectData['roles'] = $currentRoles;
-				$contactPersonObject->setObject($objectData);
-
-				// Note: NOT saving the object here to prevent infinite event loops.
-				// The original API call/operation will handle persistence.
+			if ($currentRoles !== null) {
 				$this->_logger->info(
 					'Beheerder role added to contactpersoon object, but not saved to prevent event loops',
 					[
@@ -1434,6 +1420,32 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end assignBeheerderRole()
+
+	/**
+	 * Add the maintainer role to the object's roles without saving (saving would loop events).
+	 *
+	 * @param object $contactPersonObject The contactpersoon object
+	 *
+	 * @return array<int, mixed>|null The new roles, or null when the role was already present
+	 */
+	private function addMaintainerRoleToObject(object $contactPersonObject): ?array {
+		$objectData = $contactPersonObject->getObject();
+		$currentRoles = $objectData['roles'] ?? [];
+
+		if (is_array($currentRoles) === false) {
+			$currentRoles = [];
+		}
+
+		if (in_array('maintainer', array_map('strtolower', $currentRoles)) === true) {
+			return null;
+		}
+
+		$currentRoles[] = 'maintainer';
+		$objectData['roles'] = $currentRoles;
+		$contactPersonObject->setObject($objectData);
+
+		return $currentRoles;
+	}//end addMaintainerRoleToObject()
 
 	/**
 	 * Add a user to the maintainer (beheerder) group, creating the group when it is missing.
@@ -2416,19 +2428,31 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		?string $orgUuidOverride = null,
 	): void {
 		try {
-			$organizationUuid = $this->organizationUuidOf(contactPersonObject: $contactPersonObject, override: $orgUuidOverride);
-			if ($organizationUuid === '') {
-				$this->logNoOrganisation(contactPersonObject: $contactPersonObject, username: $username);
+			$objectData = $contactPersonObject->getObject();
+			// Use override if provided (useful when organisatie field was removed from object).
+			$organizationUuid = $orgUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
+
+			if (empty($organizationUuid) === true) {
+				$this->_logger->warning(
+					'ContactPersonHandler: No organization reference found for contact person',
+					[
+						'objectId' => $contactPersonObject->getId(),
+						'username' => $username,
+					]
+				);
 				return;
 			}
 
-			$this->attachUserToOrganisation(
-				context: [
-					'objectId'         => $contactPersonObject->getId(),
-					'username'         => $username,
+			$this->_logger->info(
+				'ContactPersonHandler: Adding user to organization entity',
+				[
+					'objectId' => $contactPersonObject->getId(),
+					'username' => $username,
 					'organizationUuid' => $organizationUuid,
 				]
 			);
+
+			$this->addUsernameToOrganisation(contactPersonObject: $contactPersonObject, username: $username, organizationUuid: (string) $organizationUuid);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'ContactPersonHandler: Exception in addUserToOrganizationEntity',
@@ -2442,95 +2466,63 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end addUserToOrganizationEntity()
 
 	/**
-	 * The organisation UUID of a contact person: the override when given, else the object's own reference.
+	 * Add the username to the organisation entity's users, logging instead of throwing on failure.
 	 *
-	 * @param object      $contactPersonObject The contact person object
-	 * @param string|null $override            UUID to use instead of the object's (the field may have been removed)
-	 *
-	 * @return string The UUID, empty when there is none
-	 */
-	private function organizationUuidOf(object $contactPersonObject, ?string $override): string
-	{
-		$objectData = $contactPersonObject->getObject();
-		$uuid       = $override ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
-		if (empty($uuid) === true) {
-			return '';
-		}
-
-		return $uuid;
-	}//end organizationUuidOf()
-
-	/**
-	 * Warn that a contact person names no organisation.
-	 *
-	 * @param object $contactPersonObject The contact person object
-	 * @param string $username            The username that could not be added
+	 * @param object $contactPersonObject The contactpersoon object (for log context).
+	 * @param string $username            The username to add.
+	 * @param string $organizationUuid    The organisation UUID.
 	 *
 	 * @return void
 	 */
-	private function logNoOrganisation(object $contactPersonObject, string $username): void
-	{
-		$this->_logger->warning(
-			'ContactPersonHandler: No organization reference found for contact person',
-			['objectId' => $contactPersonObject->getId(), 'username' => $username]
-		);
-	}//end logNoOrganisation()
-
-	/**
-	 * Add a user to the organisation entity's user list, logging instead of throwing.
-	 *
-	 * @param array $context The log context: objectId, username and organizationUuid
-	 *
-	 * @return void
-	 */
-	private function attachUserToOrganisation(array $context): void
-	{
-		$this->_logger->info('ContactPersonHandler: Adding user to organization entity', $context);
-
+	private function addUsernameToOrganisation(object $contactPersonObject, string $username, string $organizationUuid): void {
 		try {
-			$uuid         = $context['organizationUuid'];
-			$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $this->organisationMapper(), organizationUuid: $uuid);
-			if ($organisation !== null) {
-				$this->appendUser(organisation: $organisation, context: $context);
+			$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+
+			$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $organisationMapper, organizationUuid: $organizationUuid);
+			if ($organisation === null) {
+				return;
 			}
+
+			// Add user to the organisation entity.
+			$currentUsers = $organisation->getUsers() ?? [];
+			if (in_array($username, $currentUsers) === true) {
+				$this->_logger->info(
+					'ContactPersonHandler: User already in organization entity',
+					[
+						'objectId' => $contactPersonObject->getId(),
+						'username' => $username,
+						'organizationUuid' => $organizationUuid,
+					]
+				);
+				return;
+			}
+
+			$currentUsers[] = $username;
+			$organisation->setUsers($currentUsers);
+			$organisationMapper->update($organisation);
+
+			$this->_logger->info(
+				'ContactPersonHandler: Successfully added user to organization entity',
+				[
+					'objectId' => $contactPersonObject->getId(),
+					'username' => $username,
+					'organizationUuid' => $organizationUuid,
+					'totalUsers' => count($currentUsers),
+				]
+			);
 		} catch (\Exception $e) {
-			$failure = ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
-			$this->_logger->error('ContactPersonHandler: Failed to add user to organization entity', $context + $failure);
-		}
-	}//end attachUserToOrganisation()
-
-	/**
-	 * The OpenRegister organisation mapper.
-	 *
-	 * @return object The mapper
-	 */
-	private function organisationMapper(): object
-	{
-		return $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-	}//end organisationMapper()
-
-	/**
-	 * Append the context's username to an organisation entity unless it is already listed.
-	 *
-	 * @param object $organisation The organisation entity
-	 * @param array  $context      The log context: objectId, username and organizationUuid
-	 *
-	 * @return void
-	 */
-	private function appendUser(object $organisation, array $context): void
-	{
-		$users = $organisation->getUsers() ?? [];
-		if (in_array($context['username'], $users) === true) {
-			$this->_logger->info('ContactPersonHandler: User already in organization entity', $context);
-			return;
-		}
-
-		$users[] = $context['username'];
-		$organisation->setUsers($users);
-		$this->organisationMapper()->update($organisation);
-
-		$this->_logger->info('ContactPersonHandler: Successfully added user to organization entity', $context + ['totalUsers' => count($users)]);
-	}//end appendUser()
+			$this->_logger->error(
+				'ContactPersonHandler: Failed to add user to organization entity',
+				[
+					'objectId' => $contactPersonObject->getId(),
+					'username' => $username,
+					'organizationUuid' => $organizationUuid,
+					'error' => $e->getMessage(),
+					'trace' => $e->getTraceAsString(),
+				]
+			);
+		}//end try
+	}//end addUsernameToOrganisation()
 
 	/**
 	 * Find the organisation entity by UUID, creating it from the object data when it does not exist.

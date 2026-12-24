@@ -373,6 +373,34 @@ class RoleGroupMap {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
 	public function update(array $config): array {
+		[$errors, $writes] = $this->validatedWrites(config: $config);
+
+		if ($errors !== []) {
+			return [
+				'success' => false,
+				'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
+				'errors' => $errors,
+			];
+		}
+
+		foreach ($writes as $key => $value) {
+			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $value);
+		}
+
+		return [
+			'success' => true,
+			'message' => $this->translate(text: 'The role mapping was saved.', parameters: []),
+		];
+	}//end update()
+
+	/**
+	 * Validate every submitted part of the map and collect what would be written.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
+	 */
+	private function validatedWrites(array $config): array {
 		$errors = [];
 		$writes = [];
 
@@ -400,23 +428,8 @@ class RoleGroupMap {
 			$writes[self::KEY_REVIEW_INTERVAL] = (string) $days;
 		}
 
-		if ($errors !== []) {
-			return [
-				'success' => false,
-				'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
-				'errors' => $errors,
-			];
-		}
-
-		foreach ($writes as $key => $value) {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $value);
-		}
-
-		return [
-			'success' => true,
-			'message' => $this->translate(text: 'The role mapping was saved.', parameters: []),
-		];
-	}//end update()
+		return [$errors, $writes];
+	}//end validatedWrites()
 
 	/**
 	 * Validate the submitted source groups per role.
