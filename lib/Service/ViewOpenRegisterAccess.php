@@ -91,6 +91,32 @@ class ViewOpenRegisterAccess {
 	}//end currentOrganisation()
 
 	/**
+	 * The uuid and name of the current organisation, null without one.
+	 *
+	 * @return array{uuid: string, name: string}|null
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	public function currentOrganisationSummary(): ?array {
+		if ($this->userSession->getUser() === null) {
+			return null;
+		}
+
+		try {
+			$activeOrg = $this->container->get('OCA\OpenRegister\Service\OrganisationService')->getActiveOrganisation();
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
+			return null;
+		}
+
+		if ($activeOrg === null) {
+			return null;
+		}
+
+		return ['uuid' => (string) $activeOrg->getUuid(), 'name' => (string) $activeOrg->getName()];
+	}//end currentOrganisationSummary()
+
+	/**
 	 * The uuid of the organisation OpenRegister reports as active.
 	 *
 	 * @return string|null The uuid, or null when no organisation is active

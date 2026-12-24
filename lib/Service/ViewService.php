@@ -186,11 +186,23 @@ class ViewService implements ViewServiceInterface {
 			];
 		}
 
-		return [
-			'success' => true,
-			'view' => $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options),
-			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-		];
+		$started = hrtime(true);
+		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
+		$elapsedMs = intdiv(hrtime(true) - $started, 1000000);
+
+		return array_merge(
+			[
+				'success' => true,
+				'view' => $enriched,
+				'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
+			],
+			(new ViewResponseMeta())->describe(
+				view: $enriched,
+				processingTimeMs: $elapsedMs,
+				organisation: $this->reader->access()->currentOrganisationSummary(),
+				timestamp: gmdate('Y-m-d\TH:i:s\Z')
+			)
+		);
 	}//end viewResponse()
 
 	/**
