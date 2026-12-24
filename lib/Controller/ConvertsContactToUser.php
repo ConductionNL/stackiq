@@ -105,6 +105,8 @@ trait ConvertsContactToUser {
 	 * @param string $contactPersonId     The contactpersoon id, for logging.
 	 *
 	 * @return void
+	 *
+	 * @throws \Exception When the save fails; ContactpersonenController::convertToUser catches it and answers a failure response.
 	 */
 	private function saveConvertedContact(object $contactPersonObject, array $contactData, string $contactPersonId): void {
 		$registerId = $contactPersonObject->getRegister();
