@@ -2543,102 +2543,151 @@ XML;
 	 */
 	private function exportOrganization(array $parts): string
 	{
-		$objectService   = $parts['objectService'];
-		$registerId      = $parts['registerId'];
-		$schemaIdMap     = $parts['schemaIdMap'];
-		$orgName         = $parts['orgName'];
-		$gebruikData     = $parts['gebruikData'];
-		$modulesData     = $parts['modulesData'];
-		$deelnamesData   = $parts['deelnamesData'];
-		$options         = $parts['options'];
-		$connectionsData = $parts['connectionsData'];
-
 		$startTime = microtime(true);
 		$this->lastSkippedConnections = 0;
-		$this->logger->info(
-			'Starting organization ArchiMate export',
-			[
-				'organization' => $orgName,
-				'gebruik_count' => count($gebruikData),
-				'modules_count' => count($modulesData),
-				'deelnames_count' => count($deelnamesData),
-				'options' => $options,
-			]
+		$this->logExportStart(parts: $parts);
+
+		// Steps 1 and 2: the base GEMMA objects and the Bron property definition.
+		$baseObjects     = $this->getObjectsFromDatabase(
+			objectService: $parts['objectService'],
+			registerId: $parts['registerId'],
+			schemaIdMap: $parts['schemaIdMap']
 		);
-
-		// Step 1: Get all base GEMMA objects.
-		$baseObjects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
-
-		// Step 2: Ensure Bron property definition.
 		$sourcePropDefId = $this->ensureSourcePropertyDefinition(baseObjects: $baseObjects);
 
-		// Step 3: Build lookup maps and generate elements per data type.
-		[$gebruiktAppElements, $gebruiktRelationships] = $this->ownUsageElements(
-			parts: ['options' => $options, 'gebruikData' => $gebruikData, 'modulesData' => $modulesData, 'sourcePropDefId' => $sourcePropDefId]
-		);
-		[$deelnamesAppElements, $deelnamesRelationships] = $this->sharedUsageElements(
-			parts: ['options' => $options, 'deelnamesData' => $deelnamesData, 'modulesData' => $modulesData, 'sourcePropDefId' => $sourcePropDefId]
-		);
+		// Step 3: elements and relationships per usage kind.
+		$usage = $this->organizationUsage(parts: $parts, sourcePropDefId: $sourcePropDefId);
 
-		// Merge all elements and relationships for view enrichment.
-		$allAppElements = array_merge($gebruiktAppElements, $deelnamesAppElements);
-		$allRelationships = array_merge($gebruiktRelationships, $deelnamesRelationships);
-
-		// Step 4: Copy and enrich views with all elements.
+		// Step 4: copy and enrich views with all elements.
 		$viewCopies = $this->copyAndEnrichViews(parts: [
 			'baseObjects'     => $baseObjects,
-			'orgName'         => $orgName,
-			'appElements'     => $allAppElements,
-			'relationships'   => $allRelationships,
+			'orgName'         => $parts['orgName'],
+			'appElements'     => $usage['appElements'],
+			'relationships'   => $usage['relationships'],
 			'sourcePropDefId' => $sourcePropDefId,
 		]);
 
-		// Step 4b: The organisation's connections as flows (REQ-CDX-004), in the model only.
-		$flows = [];
-		if (($options['connections'] ?? false) === true) {
-			$written = (new ConnectionFlows())->flows(
-				connections: $connectionsData,
-				elements: array_merge(self::elementIdentifiers(baseObjects: $baseObjects), self::applicationIdentifiers(appElements: $allAppElements)),
-				sourcePropDefId: $sourcePropDefId
-			);
-			$flows = $written['relationships'];
-			$this->lastSkippedConnections = $written['skipped'];
-		}
+		// Step 4b: the organisation's connections as flows (REQ-CDX-004), in the model only.
+		$flows = $this->connectionFlowsFor(parts: $parts, baseObjects: $baseObjects, appElements: $usage['appElements'], sourcePropDefId: $sourcePropDefId);
 
-		// Step 5: Build SWC organization folders with typed structure.
+		// Step 5: SWC organization folders with typed structure.
 		$swcFolders = $this->buildSwcOrganizationFolders(parts: [
-			'gebruiktAppElements'  => $gebruiktAppElements,
-			'deelnamesAppElements' => $deelnamesAppElements,
-			'relationships'        => $allRelationships,
+			'gebruiktAppElements'  => $usage['gebruiktAppElements'],
+			'deelnamesAppElements' => $usage['deelnamesAppElements'],
+			'relationships'        => $usage['relationships'],
 			'viewCopies'           => $viewCopies,
 		]);
 
-		// Step 6: Assemble into XML.
+		// Step 6: assemble into XML.
 		$xml = $this->assembleOrganizationXml(parts: [
 			'baseObjects'     => $baseObjects,
-			'orgName'         => $orgName,
-			'appElements'     => $allAppElements,
-			'relationships'   => array_merge($allRelationships, $flows),
+			'orgName'         => $parts['orgName'],
+			'appElements'     => $usage['appElements'],
+			'relationships'   => array_merge($usage['relationships'], $flows),
 			'viewCopies'      => $viewCopies,
 			'swcFolders'      => $swcFolders,
 			'sourcePropDefId' => $sourcePropDefId,
 		]);
 
-		$totalTime = microtime(true) - $startTime;
+		$this->logExportDone(orgName: $parts['orgName'], usage: $usage, viewCopies: $viewCopies, startTime: $startTime);
+
+		return $xml;
+	}//end exportOrganization()
+
+	/**
+	 * Log the counts an organization export starts from.
+	 *
+	 * @param array $parts The export inputs.
+	 *
+	 * @return void
+	 */
+	private function logExportStart(array $parts): void
+	{
+		$this->logger->info(
+			'Starting organization ArchiMate export',
+			[
+				'organization' => $parts['orgName'],
+				'gebruik_count' => count($parts['gebruikData']),
+				'modules_count' => count($parts['modulesData']),
+				'deelnames_count' => count($parts['deelnamesData']),
+				'options' => $parts['options'],
+			]
+		);
+	}//end logExportStart()
+
+	/**
+	 * Build the own-usage and shared-usage elements and relationships.
+	 *
+	 * @param array  $parts           The export inputs.
+	 * @param string $sourcePropDefId The Bron property definition id.
+	 *
+	 * @return array The per-kind elements plus the merged appElements and relationships.
+	 */
+	private function organizationUsage(array $parts, string $sourcePropDefId): array
+	{
+		$shared = ['options' => $parts['options'], 'modulesData' => $parts['modulesData'], 'sourcePropDefId' => $sourcePropDefId];
+
+		[$gebruiktAppElements, $gebruiktRelationships] = $this->ownUsageElements(parts: $shared + ['gebruikData' => $parts['gebruikData']]);
+		[$deelnamesAppElements, $deelnamesRelationships] = $this->sharedUsageElements(parts: $shared + ['deelnamesData' => $parts['deelnamesData']]);
+
+		return [
+			'gebruiktAppElements'  => $gebruiktAppElements,
+			'deelnamesAppElements' => $deelnamesAppElements,
+			'appElements'          => array_merge($gebruiktAppElements, $deelnamesAppElements),
+			'relationships'        => array_merge($gebruiktRelationships, $deelnamesRelationships),
+		];
+	}//end organizationUsage()
+
+	/**
+	 * The organisation's connections as flow relationships, when the export asks for them.
+	 *
+	 * @param array  $parts           The export inputs.
+	 * @param array  $baseObjects     The base GEMMA objects.
+	 * @param array  $appElements     The application elements.
+	 * @param string $sourcePropDefId The Bron property definition id.
+	 *
+	 * @return array The flow relationships.
+	 */
+	private function connectionFlowsFor(array $parts, array $baseObjects, array $appElements, string $sourcePropDefId): array
+	{
+		if (($parts['options']['connections'] ?? false) !== true) {
+			return [];
+		}
+
+		$written = (new ConnectionFlows())->flows(
+			connections: $parts['connectionsData'],
+			elements: array_merge(self::elementIdentifiers(baseObjects: $baseObjects), self::applicationIdentifiers(appElements: $appElements)),
+			sourcePropDefId: $sourcePropDefId
+		);
+		$this->lastSkippedConnections = $written['skipped'];
+
+		return $written['relationships'];
+	}//end connectionFlowsFor()
+
+	/**
+	 * Log the result of an organization export.
+	 *
+	 * @param string $orgName    The organization name.
+	 * @param array  $usage      The result of organizationUsage().
+	 * @param array  $viewCopies The enriched view copies.
+	 * @param float  $startTime  The microtime the export started.
+	 *
+	 * @return void
+	 */
+	private function logExportDone(string $orgName, array $usage, array $viewCopies, float $startTime): void
+	{
 		$this->logger->info(
 			'Organization ArchiMate export completed',
 			[
 				'organization' => $orgName,
-				'gebruikt_elements' => count($gebruiktAppElements),
-				'deelnames_elements' => count($deelnamesAppElements),
-				'relationships' => count($allRelationships),
+				'gebruikt_elements' => count($usage['gebruiktAppElements']),
+				'deelnames_elements' => count($usage['deelnamesAppElements']),
+				'relationships' => count($usage['relationships']),
 				'view_copies' => count($viewCopies),
-				'total_time_seconds' => round($totalTime, 3),
+				'total_time_seconds' => round(microtime(true) - $startTime, 3),
 			]
 		);
-
-		return $xml;
-	}//end exportOrganization()
+	}//end logExportDone()
 
 	/**
 	 * Build lookup maps from gebruik and modules data.
