@@ -108,32 +108,38 @@ final class LegacyCatalogueCandidates {
 	 */
 	private function find(string $schemaKey, array $filters): array {
 		$found = [];
-		foreach ($filters as [$field, $value]) {
-			$results = $this->objectService->searchObjects(
-				query: SearchBounds::bounded(
-					query: [
-						'@self' => ['register' => $this->register, 'schema' => ($this->schemas[$schemaKey] ?? 0)],
-						$field => $value,
-						'_limit' => self::LIMIT,
-					]
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if (is_array($results) === false) {
-				continue;
-			}
-
-			foreach ($results as $entity) {
-				$object = self::data(entity: $entity);
-				if ($object !== null && self::reference(value: $object[$field] ?? null) === $value) {
-					$found[$object['id']] ??= $object;
-				}
+		foreach ($filters as $filter) {
+			foreach ($this->matching(schemaKey: $schemaKey, filter: $filter) as $object) {
+				$found[$object['id']] ??= $object;
 			}
 		}
 
 		return array_values($found);
 	}//end find()
+
+	/**
+	 * The objects of a schema whose field holds the value, one search.
+	 *
+	 * @param string $schemaKey The schema key.
+	 * @param array{0: string, 1: string} $filter Field and value.
+	 *
+	 * @return array<int, array<string, mixed>> Each matching object's data with its uuid as `id`.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private function matching(string $schemaKey, array $filter): array {
+		[$field, $value] = $filter;
+		$query = ['@self' => ['register' => $this->register, 'schema' => ($this->schemas[$schemaKey] ?? 0)], $field => $value, '_limit' => self::LIMIT];
+		$results = $this->objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		$objects = array_filter(array_map(static fn($entity) => self::data(entity: $entity), $results));
+		return array_values(array_filter($objects, static fn($object) => self::reference(value: $object[$field] ?? null) === $value));
+	}//end matching()
 
 	/**
 	 * An entity's data with its uuid as `id`, or null when it has neither.
@@ -146,30 +152,39 @@ final class LegacyCatalogueCandidates {
 	 */
 	private static function data(mixed $entity): ?array {
 		$data = $entity;
-		$uuid = null;
 		if (is_object($entity) === true) {
-			$data = null;
-			if (method_exists($entity, 'getObject') === true) {
-				$data = $entity->getObject();
-			}
-
-			if (method_exists($entity, 'getUuid') === true) {
-				$uuid = $entity->getUuid();
-			}
+			$data = self::call(entity: $entity, method: 'getObject');
 		}
 
 		if (is_array($data) === false) {
 			return null;
 		}
 
-		$uuid = ($uuid ?? $data['id'] ?? ($data['@self']['id'] ?? null));
+		$uuid = self::call(entity: $entity, method: 'getUuid') ?? $data['id'] ?? ($data['@self']['id'] ?? null);
 		if (is_string($uuid) === false || $uuid === '') {
 			return null;
 		}
 
-		$data['id'] = $uuid;
-		return $data;
+		return array_replace($data, ['id' => $uuid]);
 	}//end data()
+
+	/**
+	 * What an entity answers to a method, or null when it is no object or has no such method.
+	 *
+	 * @param mixed  $entity The entity.
+	 * @param string $method The method name.
+	 *
+	 * @return mixed The answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private static function call(mixed $entity, string $method): mixed {
+		if (is_object($entity) === true && method_exists($entity, $method) === true) {
+			return $entity->{$method}();
+		}
+
+		return null;
+	}//end call()
 
 	/**
 	 * A reference or scalar as a trimmed string; a nested object by its `id`.

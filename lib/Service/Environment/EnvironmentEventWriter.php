@@ -227,17 +227,29 @@ class EnvironmentEventWriter {
 			return $this->slugs[$key];
 		}
 
-		$this->slugs[$key] = null;
+		$this->slugs[$key] = $this->lookupSlug(schemaId: $schemaId, key: $key);
+
+		return $this->slugs[$key];
+	}//end slugOf()
+
+	/**
+	 * Read a schema slug from OpenRegister; null when the schema is not readable.
+	 *
+	 * @param mixed  $schemaId The schema id.
+	 * @param string $key      The schema id as a string, for the log.
+	 *
+	 * @return string|null
+	 */
+	private function lookupSlug(mixed $schemaId, string $key): ?string {
 		try {
 			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
-			$this->slugs[$key] = $schema->getSlug();
+			return $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
 		} catch (\Throwable $e) {
 			$this->logger->debug('EnvironmentEventWriter: schema not readable', ['schema' => $key, 'error' => $e->getMessage()]);
 		}
 
-		return $this->slugs[$key];
-	}//end slugOf()
+		return null;
+	}//end lookupSlug()
 
 	/**
 	 * OpenRegister's object service, or null when OpenRegister is not there.

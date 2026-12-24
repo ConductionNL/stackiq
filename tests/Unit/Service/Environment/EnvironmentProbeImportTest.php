@@ -98,6 +98,13 @@ class EnvironmentProbeImportTest extends TestCase {
 		$this->assertSame(120, $this->saves[0]['object']['probe']['intervalSeconds']);
 	}//end testAChangedIntervalUpdatesTheFoundEnvironmentAndKeepsItsFields()
 
+	public function testAnUpdateKeepsTheProbeSettingsTheImportDoesNotCarry(): void {
+		$this->store = ['env-a' => ['name' => 'Zuiddrecht', 'host' => 'zuiddrecht.commonground.nu', 'kind' => 'instance', 'status' => 'active', 'probe' => ['url' => 'https://zuiddrecht.commonground.nu/status.php', 'intervalSeconds' => 60, 'allowHttp' => true]]];
+		$this->importer()->import(monitors: [['name' => 'Zuiddrecht', 'url' => 'https://zuiddrecht.commonground.nu/status.php', 'interval' => 120]]);
+		$this->assertTrue($this->saves[0]['object']['probe']['allowHttp']);
+		$this->assertSame(120, $this->saves[0]['object']['probe']['intervalSeconds']);
+	}//end testAnUpdateKeepsTheProbeSettingsTheImportDoesNotCarry()
+
 	public function testARunningProbeIsActiveAndAPausedOneIsPlanned(): void {
 		$this->importer()->import(monitors: $this->list());
 		$created = array_column($this->saves, 'object');

@@ -142,15 +142,25 @@ class EnvironmentHealthService {
 			return $read;
 		}
 
-		$interval = $check['expectedIntervalMinutes'] ?? null;
-		if (is_int($interval) === true && $interval > 0
-			&& ($now->getTimestamp() - $checked->getTimestamp()) > (self::STALE_FACTOR * $interval * 60)
-		) {
+		if (self::isStale(interval: ($check['expectedIntervalMinutes'] ?? null), ageSeconds: ($now->getTimestamp() - $checked->getTimestamp())) === true) {
 			$read['state'] = 'stale';
 		}
 
 		return $read;
 	}//end readCheck()
+
+	/**
+	 * Whether a result of this age is older than the stale factor allows.
+	 *
+	 * @param mixed $interval   The expected interval in minutes.
+	 * @param int   $ageSeconds The age of the last result.
+	 *
+	 * @return bool
+	 */
+	private static function isStale(mixed $interval, int $ageSeconds): bool {
+		return is_int($interval) === true && $interval > 0
+			&& $ageSeconds > (self::STALE_FACTOR * $interval * 60);
+	}//end isStale()
 
 	/**
 	 * The availability over a period: the time-weighted mean of its known days.

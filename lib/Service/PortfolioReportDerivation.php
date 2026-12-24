@@ -46,6 +46,19 @@ class PortfolioReportDerivation {
 	public const EOL_WINDOW_DAYS = 180;
 
 	/**
+	 * The lifecycle phases, most advanced first, with the usage field that holds the date each starts.
+	 *
+	 * @var array<string, string>
+	 */
+	private const LIFECYCLE_STEPS = [
+		'Phased out'       => 'startDateOutPhased',
+		'To be phased out' => 'startDateOutPhasing',
+		'In production'    => 'startDateInProduction',
+		'Planned'          => 'startDatePlanned',
+		'Acquisition'      => 'startDateAcquisition',
+	];
+
+	/**
 	 * The TIME class per business value band and technical fit band.
 	 */
 	private const TIME_CLASSIFICATION = [
@@ -72,15 +85,7 @@ class PortfolioReportDerivation {
 	 * @spec openspec/specs/application-lifecycle-tracking/spec.md
 	 */
 	public function deriveLifecyclePhase(array $usage, DateTimeImmutable $now): string {
-		$steps = [
-			'Phased out' => 'startDateOutPhased',
-			'To be phased out' => 'startDateOutPhasing',
-			'In production' => 'startDateInProduction',
-			'Planned' => 'startDatePlanned',
-			'Acquisition' => 'startDateAcquisition',
-		];
-
-		foreach ($steps as $phase => $field) {
+		foreach (self::LIFECYCLE_STEPS as $phase => $field) {
 			$date = $this->parseDate(value: $usage[$field] ?? null);
 			if ($date !== null && $date <= $now) {
 				return $phase;

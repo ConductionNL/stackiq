@@ -95,16 +95,9 @@ class CatalogueRegisterIds {
 	public function forObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->registerIdCache) === true) {
-			$cachedValue = $this->registerIdCache[$objectType];
-			$this->logger->debug(
-				'SettingsService: Register ID retrieved from cache',
-				[
-					'objectType' => $objectType,
-					'cachedValue' => $cachedValue,
-					'fromCache' => true,
-				]
-			);
-			return $cachedValue;
+			$context = ['objectType' => $objectType, 'cachedValue' => $this->registerIdCache[$objectType], 'fromCache' => true];
+			$this->logger->debug('SettingsService: Register ID retrieved from cache', $context);
+			return $this->registerIdCache[$objectType];
 		}
 
 		$result = $this->sharedOrganisationRegisterIdFor(objectType: $objectType);
@@ -115,14 +108,7 @@ class CatalogueRegisterIds {
 		// Cache the result (even if null) to avoid repeated lookups.
 		$this->registerIdCache[$objectType] = $result;
 
-		$this->logger->debug(
-			'SettingsService: Register ID looked up and cached',
-			[
-				'objectType' => $objectType,
-				'result' => $result,
-				'fromCache' => false,
-			]
-		);
+		$this->logger->debug('SettingsService: Register ID looked up and cached', ['objectType' => $objectType, 'result' => $result, 'fromCache' => false]);
 
 		return $result;
 	}//end forObjectType()
@@ -214,19 +200,28 @@ class CatalogueRegisterIds {
 			return null;
 		}
 
-		try {
-			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
-			$register = $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
-		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation register is unavailable',
-				['error' => $e->getMessage()]
-			);
+		$register = $this->findSharedRegister();
+		if ($register === null) {
 			return null;
 		}
 
 		return (int)$register->getId();
 	}//end sharedOrganisationRegisterId()
+
+	/**
+	 * The shared organisation register, or null when OpenRegister cannot give it.
+	 *
+	 * @return object|null The register.
+	 */
+	private function findSharedRegister(): ?object {
+		try {
+			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
+			return $registerMapper->find(self::SHARED_ORGANISATION_REGISTER);
+		} catch (\Throwable $e) {
+			$this->logger->debug('SettingsService: the shared organisation register is unavailable', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end findSharedRegister()
 
 	/**
 	 * The voorzieningen register id for a catalog object type, or null.

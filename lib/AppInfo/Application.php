@@ -136,46 +136,87 @@ class Application extends App implements IBootstrap {
 	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
 	 */
 	private function registerObservabilityControllers(IRegistrationContext $context): void {
-		$appId = self::APP_ID;
-
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\HealthController',
-			static function (ContainerInterface $container) use ($appId) {
-				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController';
-				if (class_exists($class) === false) {
-					return new HealthController(
-						appName: $appId,
-						request: $container->get('OCP\\IRequest'),
-						appManager: $container->get('OCP\\App\\IAppManager'),
-						db: $container->get('OCP\\IDBConnection')
-					);
-				}
-
-				return new $class(
-					appName: $appId,
-					request: $container->get('OCP\\IRequest'),
-					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					executor: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
-				);
+			static function (ContainerInterface $container) {
+				return self::healthController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController');
 			}
 		);
 
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\MetricsController',
-			static function (ContainerInterface $container) use ($appId) {
-				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController';
-				return new $class(
-					appName: $appId,
-					request: $container->get('OCP\\IRequest'),
-					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
-					// Without the guard the controller refuses every caller
-					// (403), the admin included: it fails closed by design.
-					accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
-				);
+			static function (ContainerInterface $container) {
+				return self::metricsController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController');
 			}
 		);
 	}//end registerObservabilityControllers()
+
+	/**
+	 * Build the health controller, preferring OpenRegister's generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
+	 *
+	 * @return object The health controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private static function healthController(ContainerInterface $container, string $class): object {
+		if (class_exists($class) === false) {
+			return self::ownHealthController(container: $container);
+		}
+
+		return new $class(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			executor: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
+		);
+	}//end healthController()
+
+	/**
+	 * Build the app's own health controller, for when OpenRegister has no generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return HealthController The health controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 */
+	private static function ownHealthController(ContainerInterface $container): HealthController {
+		return new HealthController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			appManager: $container->get('OCP\\App\\IAppManager'),
+			db: $container->get('OCP\\IDBConnection')
+		);
+	}//end ownHealthController()
+
+	/**
+	 * Build the metrics controller from OpenRegister's generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
+	 *
+	 * @return object The metrics controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private static function metricsController(ContainerInterface $container, string $class): object {
+		return new $class(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+			// Without the guard the controller refuses every caller
+			// (403), the admin included: it fails closed by design.
+			accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
+		);
+	}//end metricsController()
 
 	/**
 	 * Point the store routes at OpenRegister's generic store controller.

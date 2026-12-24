@@ -222,12 +222,7 @@ class OrganisationProfilesCommand extends Command {
 	 * @return string The summary.
 	 */
 	private function summary(int $read, array $counts, bool $apply): string {
-		$summary = sprintf(
-			'%d organisations read, %d profiles to create, %d to fill',
-			$read,
-			$counts['create'],
-			$counts['fill']
-		);
+		$summary = sprintf('%d organisations read, %d profiles to create, %d to fill', $read, $counts['create'], $counts['fill']);
 		if ($apply === false) {
 			return $summary . ' (dry run: pass --apply to write)';
 		}

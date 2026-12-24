@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
  * Pins how ContactpersoonService behaves when its collaborators fail.
  *
  * @covers \OCA\Stackiq\Service\ContactpersoonService
+ * @covers \OCA\Stackiq\Service\Contactpersoon\BulkUserInfo
  */
 final class ContactpersoonFailurePathsTest extends TestCase {
 

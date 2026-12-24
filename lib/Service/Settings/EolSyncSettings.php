@@ -142,29 +142,52 @@ class EolSyncSettings {
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
 	public function updateEolSyncConfig(array $data): array {
-		$current = $this->getEolSyncConfig();
+		$current = $this->withEolSyncChanges(current: $this->getEolSyncConfig(), data: $data);
 
+		$this->config->setValueString(AppIdentity::APP_ID, self::EOL_SYNC_CONFIG_KEY, json_encode($current));
+
+		return ['success' => true, 'config' => $current];
+	}//end updateEolSyncConfig()
+
+	/**
+	 * Apply the recognised, valid keys of a settings change onto the current config.
+	 *
+	 * @param array $current The stored config
+	 * @param array $data    The submitted change
+	 *
+	 * @return array The config with the valid changes applied
+	 */
+	private function withEolSyncChanges(array $current, array $data): array {
 		if (array_key_exists('enabled', $data) === true) {
 			$current['enabled'] = ($data['enabled'] === true || $data['enabled'] === 'true');
 		}
 
+		$current = $this->withTextKeys(current: $current, data: $data);
+
+		if (array_key_exists('intervalSeconds', $data) === true && (int)$data['intervalSeconds'] > 0) {
+			$current['intervalSeconds'] = (int)$data['intervalSeconds'];
+		}
+
+		return $current;
+	}//end withEolSyncChanges()
+
+	/**
+	 * Copy the non-empty register and schema settings from the request.
+	 *
+	 * @param array $current The current configuration
+	 * @param array $data    The request data
+	 *
+	 * @return array The configuration with the text keys applied
+	 */
+	private function withTextKeys(array $current, array $data): array {
 		foreach (['register', 'productSchema', 'cycleSchema'] as $key) {
 			if (array_key_exists($key, $data) === true && trim((string)$data[$key]) !== '') {
 				$current[$key] = trim((string)$data[$key]);
 			}
 		}
 
-		if (array_key_exists('intervalSeconds', $data) === true && (int)$data['intervalSeconds'] > 0) {
-			$current['intervalSeconds'] = (int)$data['intervalSeconds'];
-		}
-
-		$this->config->setValueString(AppIdentity::APP_ID, self::EOL_SYNC_CONFIG_KEY, json_encode($current));
-
-		return [
-			'success' => true,
-			'config' => $current,
-		];
-	}//end updateEolSyncConfig()
+		return $current;
+	}//end withTextKeys()
 
 	/**
 	 * Get the last-recorded EOL sync status: whether the feed is currently

@@ -511,10 +511,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 		try {
 			return $this->dispatchBuilt(build: $build);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Stackiq: could not send a connection event to integriq',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('Stackiq: could not send a connection event to integriq', ['key' => $key, 'exception' => $e->getMessage()]);
 			return false;
 		}
 	}//end send()
