@@ -619,41 +619,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec           openspec/specs/organization-sync/spec.md
 	 */
 	public function performUserSync(): array {
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$register = ($voorzieningenConfig['register'] ?? '');
-		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
-
-		if (empty($register) === true || empty($contactSchema) === true) {
-			$this->logger->warning('UserSync: voorzieningen config missing register or contactpersoon_schema');
+		$contactTableName = $this->userSyncTable();
+		if ($contactTableName === null) {
 			return [];
 		}
 
-		// Cast to int and validate before using in a table name to prevent injection.
-		$registerId = (int)$register;
-		$schemaId = (int)$contactSchema;
-		if ($registerId <= 0 || $schemaId <= 0) {
-			$this->logger->warning(
-				'UserSync: register or contactpersoon_schema is not a valid positive integer',
-				[
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
-			return [];
-		}
-
-		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
-		$contactTableName = 'openregister_table_' . $registerId . '_' . $schemaId;
-
-		// Build JSON contains check - platform-specific.
-		$platform = $this->db->getDatabasePlatform();
-		$isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-
-		if ($isPostgres === true) {
-			$jsonContainsCheck = 'NOT (oo.users::jsonb @> to_jsonb(o.username::text))';
-		} else {
-			$jsonContainsCheck = "JSON_CONTAINS(oo.users, CONCAT('\"', o.username, '\"')) = 0";
-		}
+		$jsonContainsCheck = $this->usernameMissingCheck();
 
 		// Find contacts with a username whose username is NOT in their org's users array.
 		$qb = $this->db->getQueryBuilder();
@@ -689,6 +660,57 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return [];
 	}//end performUserSync()
+
+	/**
+	 * The per-schema contact table for the user sync, or null when the configuration cannot name one.
+	 *
+	 * @return string|null The table name, null after a logged warning.
+	 *
+	 * @spec openspec/specs/organization-sync/spec.md
+	 */
+	private function userSyncTable(): ?string {
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+		$register = ($voorzieningenConfig['register'] ?? '');
+		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+
+		if (empty($register) === true || empty($contactSchema) === true) {
+			$this->logger->warning('UserSync: voorzieningen config missing register or contactpersoon_schema');
+			return null;
+		}
+
+		// Cast to int and validate before using in a table name to prevent injection.
+		$registerId = (int)$register;
+		$schemaId = (int)$contactSchema;
+		if ($registerId <= 0 || $schemaId <= 0) {
+			$this->logger->warning(
+				'UserSync: register or contactpersoon_schema is not a valid positive integer',
+				[
+					'register' => $register,
+					'contactSchema' => $contactSchema,
+				]
+			);
+			return null;
+		}
+
+		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
+		return 'openregister_table_' . $registerId . '_' . $schemaId;
+	}//end userSyncTable()
+
+	/**
+	 * The platform-specific condition that holds when a contact's username is not in its organisation's users.
+	 *
+	 * @return string The SQL fragment.
+	 *
+	 * @spec openspec/specs/organization-sync/spec.md
+	 */
+	private function usernameMissingCheck(): string {
+		$platform = $this->db->getDatabasePlatform();
+		if ($platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform) {
+			return 'NOT (oo.users::jsonb @> to_jsonb(o.username::text))';
+		}
+
+		return "JSON_CONTAINS(oo.users, CONCAT('\"', o.username, '\"')) = 0";
+	}//end usernameMissingCheck()
 
 	/**
 	 * Performs comprehensive organization and contact person synchronization
