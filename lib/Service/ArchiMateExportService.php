@@ -1113,18 +1113,11 @@ XML;
 	public function generateXmlFromObjects(array $objects): string {
 		$this->logger->info('Starting section-based XML generation from objects', ['object_count' => count($objects)]);
 
-		// Create base XML structure with model metadata.
-		$modelMetadata = $this->extractModelMetadata(objects: $objects);
-		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
-		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
-
-		// Add model name and properties if available.
-		if (empty($modelMetadata) === false) {
-			$this->addModelMetadataToXml(xml: $xml, modelMetadata: $modelMetadata);
-		}
+		['xml' => $xml, 'propertyDefinitionMap' => $propDefMap] = $this->startModelXml(objects: $objects);
 
 		// Step 1: Organize objects by section in single pass.
-		['sections' => $objectsBySection, 'unmatched' => $unmatchedCount] = $this->groupObjectsBySection(objects: $objects);
+		$grouped = $this->groupObjectsBySection(objects: $objects);
+		$objectsBySection = $grouped['sections'];
 
 		// Step 2: Generate XML sections directly.
 		$validSections = ['elements', 'relationships', 'organizations', 'property_definitions', 'views'];
@@ -1163,20 +1156,50 @@ XML;
 			);
 		}//end foreach
 
-		// Debug logging.
-		$this->logger->info(
-			'Section-based XML generation completed',
-			[
-				'sections_found' => array_keys($objectsBySection),
-				'section_counts' => $sectionCounts,
-				'unmatched_objects' => $unmatchedCount,
-				'total_objects_processed' => count($objects),
-				'sections_with_data' => array_keys($sectionCounts),
-			]
-		);
+		$this->logGenerationSummary(grouped: $grouped, sectionCounts: $sectionCounts);
 
 		return $this->formatXmlOutput(xmlString: $xml->asXML());
 	}//end generateXmlFromObjects()
+
+	/**
+	 * Create the base XML with the model name and properties when the objects carry them.
+	 *
+	 * @param array $objects Raw objects from database, or converted from a file.
+	 *
+	 * @return array{xml: \SimpleXMLElement, propertyDefinitionMap: array} The document and its property definitions.
+	 */
+	private function startModelXml(array $objects): array {
+		$modelMetadata = $this->extractModelMetadata(objects: $objects);
+		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
+
+		// Add model name and properties if available.
+		if (empty($modelMetadata) === false) {
+			$this->addModelMetadataToXml(xml: $xml, modelMetadata: $modelMetadata);
+		}
+
+		return ['xml' => $xml, 'propertyDefinitionMap' => ($modelMetadata['propertyDefinitionMap'] ?? [])];
+	}//end startModelXml()
+
+	/**
+	 * Log what the section-based generation produced.
+	 *
+	 * @param array $grouped       The result of groupObjectsBySection.
+	 * @param array $sectionCounts The object count of every written section.
+	 *
+	 * @return void
+	 */
+	private function logGenerationSummary(array $grouped, array $sectionCounts): void {
+		$this->logger->info(
+			'Section-based XML generation completed',
+			[
+				'sections_found' => array_keys($grouped['sections']),
+				'section_counts' => $sectionCounts,
+				'unmatched_objects' => $grouped['unmatched'],
+				'total_objects_processed' => (array_sum(array_map('count', $grouped['sections'])) + $grouped['unmatched']),
+				'sections_with_data' => array_keys($sectionCounts),
+			]
+		);
+	}//end logGenerationSummary()
 
 	/**
 	 * Group the objects by their stored section, counting the ones that name none.
