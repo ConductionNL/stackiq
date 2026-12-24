@@ -398,8 +398,7 @@ export default {
 		async patchOrganisation(changes) {
 			// Update existing organisation using PATCH - only send changed properties
 			await objectStore.patchObject(
-				'organization',
-				this.organisation.id,
+				{ type: 'organization', id: this.organisation.id },
 				changes,
 			)
 			this.successMessage = this.t(

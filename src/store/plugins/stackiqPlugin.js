@@ -949,11 +949,8 @@ export function stackiqPlugin() {
 					const fetchPromises = dataTypes.map((dataType) => {
 						const defaultLimit = dataType === 'files' ? 500 : 20
 						return this.fetchRelatedData(
-							type,
-							object.id,
-							dataType,
+							{ type, id: object.id, dataType, organisatieData },
 							{ _limit: defaultLimit, _page: 1 },
-							organisatieData,
 						)
 					})
 					await Promise.all(fetchPromises)
@@ -1021,21 +1018,17 @@ export function stackiqPlugin() {
 			/**
 			 * Fetch related data for an object (logs, uses, used, files).
 			 *
-			 * @param {string} type Object type
-			 * @param {string} id Object ID
-			 * @param {string} dataType Type of related data
-			 * @param {object} params Query parameters
-			 * @param {object|null} organisatieData Optional org-specific config
+			 * @param {object} target What to fetch
+			 * @param {string} target.type Object type
+			 * @param {string} target.id Object ID
+			 * @param {string} target.dataType Type of related data
+			 * @param {object|null} [target.organisatieData] Optional org-specific config
+			 * @param {object} [params] Query parameters
 			 * @return {Promise<void>}
 			 * @spec openspec/specs/fe-stores/spec.md
 			 */
-			async fetchRelatedData(
-				type,
-				id,
-				dataType,
-				params = {},
-				organisatieData = null,
-			) {
+			async fetchRelatedData(target, params = {}) {
+				const { type, id, dataType, organisatieData = null } = target
 				const loadingKey = `${type}_${id}_${dataType}`
 				this.loading = { ...this.loading, [loadingKey]: true }
 
@@ -1125,14 +1118,16 @@ export function stackiqPlugin() {
 			 * request carries `X-Translation-Target-Language` and OpenRegister
 			 * writes into the correct language slot (ADR-025).
 			 *
-			 * @param {string} type Object type
-			 * @param {string} id Object ID
+			 * @param {object} target The object to patch
+			 * @param {string} target.type Object type
+			 * @param {string} target.id Object ID
+			 * @param {string|null} [target.targetLang] Target translation language. Defaults to null.
 			 * @param {object} changes Object with changed properties
-			 * @param {string|null} [targetLang] Target translation language. Defaults to null.
 			 * @return {Promise<object>} Updated object
 			 * @spec openspec/specs/fe-stores/spec.md
 			 */
-			async patchObject(type, id, changes, targetLang = null) {
+			async patchObject(target, changes) {
+				const { type, id, targetLang = null } = target
 				this.loading = { ...this.loading, [`${type}_${id}`]: true }
 
 				try {

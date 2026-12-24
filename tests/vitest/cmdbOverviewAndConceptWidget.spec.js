@@ -257,9 +257,12 @@ describe('ConceptOrganisatiesWidget', () => {
 		expect(wrapper.vm.processingIds).toEqual(['o-1'])
 		await pending
 
-		expect(store.patchObject).toHaveBeenCalledWith('organization', 'o-1', {
-			status: 'Active',
-		})
+		expect(store.patchObject).toHaveBeenCalledWith(
+			{ type: 'organization', id: 'o-1' },
+			{
+				status: 'Active',
+			},
+		)
 		expect(store.fetchCollection).toHaveBeenCalledTimes(1)
 		expect(wrapper.vm.processingIds).toEqual([])
 	})
@@ -272,9 +275,12 @@ describe('ConceptOrganisatiesWidget', () => {
 
 		wrapper.findAllComponents({ name: 'NcActionButton' })[1].vm.$emit('click')
 		await flushPromises()
-		expect(store.patchObject).toHaveBeenCalledWith('organization', 'o-2', {
-			status: 'Active',
-		})
+		expect(store.patchObject).toHaveBeenCalledWith(
+			{ type: 'organization', id: 'o-2' },
+			{
+				status: 'Active',
+			},
+		)
 
 		store.fetchCollection.mockClear()
 		wrapper.findAllComponents({ name: 'NcButton' })[0].vm.$emit('click')
