@@ -38,23 +38,31 @@ const LAYER_OF = {
 export function layerOf(type) {
 	if (LAYER_OF[type]) return LAYER_OF[type]
 	const name = String(type ?? '')
-	if (name.startsWith('Business') || name === 'Contract' || name === 'Product')
-		return 'business'
-	if (name.startsWith('Application') || name === 'DataObject') return 'application'
-	if (
-		name.startsWith('Technology')
-		|| [
+	const rule = LAYER_BY_NAME.find(
+		({ prefix, names }) => name.startsWith(prefix) || names.includes(name),
+	)
+	return rule ? rule.layer : 'other'
+}
+
+/**
+ * Layer rules for types outside the palette, checked in order: a name prefix or one of the listed names.
+ */
+const LAYER_BY_NAME = [
+	{ prefix: 'Business', names: ['Contract', 'Product'], layer: 'business' },
+	{ prefix: 'Application', names: ['DataObject'], layer: 'application' },
+	{
+		prefix: 'Technology',
+		names: [
 			'Node',
 			'Device',
 			'SystemSoftware',
 			'Artifact',
 			'CommunicationNetwork',
 			'Path',
-		].includes(name)
-	)
-		return 'technology'
-	return 'other'
-}
+		],
+		layer: 'technology',
+	},
+]
 
 /**
  * A fresh node or connection id, unique on this canvas.
