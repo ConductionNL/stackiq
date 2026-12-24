@@ -208,7 +208,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return $this->paginateAfnemerResult(searchResult: $searchResult, filteredResults: $filteredResults, window: $window);
+			return $this->paginateAfnemerResult(searchResult: array_merge($searchResult, ['results' => $filteredResults]), window: $window);
 		} catch (Exception $e) {
 			$this->logger->error('Failed to get afnemer gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -265,13 +265,13 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	/**
 	 * Cut the filtered results to the requested page and add the paging metadata and the next and previous links.
 	 *
-	 * @param array $searchResult The search result.
-	 * @param array $filteredResults The results left after filtering.
+	 * @param array $searchResult The search result, its `results` already filtered.
 	 * @param array{limit: int, page: int, offset: int} $window The requested window.
 	 *
 	 * @return array The search result with the page and its metadata.
 	 */
-	private function paginateAfnemerResult(array $searchResult, array $filteredResults, array $window): array {
+	private function paginateAfnemerResult(array $searchResult, array $window): array {
+		$filteredResults = $searchResult['results'];
 		$requestedLimit = $window['limit'];
 		$requestedOffset = $window['offset'];
 
