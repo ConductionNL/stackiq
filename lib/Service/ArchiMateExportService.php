@@ -1451,7 +1451,55 @@ XML;
 	 * @return void
 	 */
 	private function addNodeDataToXmlElement(\SimpleXMLElement $nodeElement, array $nodeData): void {
-		// Add node attributes first - these are the positioning and identification attributes.
+		$addedNodeAttrs = $this->addNodePositionAttributes(nodeElement: $nodeElement, nodeData: $nodeData);
+
+		// Also check regular attributes array.
+		if (isset($nodeData['_attributes']) === true) {
+			$this->addNodeExtraAttributes(
+				nodeElement: $nodeElement,
+				attributes: $nodeData['_attributes'],
+				addedNodeAttrs: $addedNodeAttrs
+			);
+		}
+
+		// XSD-required order for ViewNodeType: label → style → viewRef → node (nested).
+		$this->addNodeLabel(nodeElement: $nodeElement, nodeData: $nodeData);
+		$this->addNodeStyle(nodeElement: $nodeElement, nodeData: $nodeData);
+		$this->addNodeViewRef(nodeElement: $nodeElement, nodeData: $nodeData);
+		$this->addNestedNodes(nodeElement: $nodeElement, nodeData: $nodeData);
+	}//end addNodeDataToXmlElement()
+
+	/**
+	 * Add one attribute, namespaced when its prefix resolves to a known namespace URI.
+	 *
+	 * @param \SimpleXMLElement $element The element receiving the attribute.
+	 * @param string $name The attribute name, possibly prefixed (xsi:type).
+	 * @param mixed $value The attribute value.
+	 *
+	 * @return void
+	 */
+	private function addPossiblyNamespacedAttribute(\SimpleXMLElement $element, string $name, mixed $value): void {
+		[$nsPrefix, $local] = $this->splitNamespacedKey(key: $name);
+		if ($nsPrefix !== null) {
+			$nsUri = $this->getNamespaceUri(xml: $element, prefix: $nsPrefix);
+			if (empty($nsUri) === false) {
+				$element->addAttribute($nsPrefix . ':' . $local, (string)$value, $nsUri);
+				return;
+			}
+		}
+
+		$element->addAttribute($name, (string)$value);
+	}//end addPossiblyNamespacedAttribute()
+
+	/**
+	 * Add the positioning and identification attributes of a node.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return string[] The attribute names that were added.
+	 */
+	private function addNodePositionAttributes(\SimpleXMLElement $nodeElement, array $nodeData): array {
 		$nodeAttributes = [
 			'_identifier' => 'identifier',
 			'_x' => 'x',
@@ -1462,105 +1510,127 @@ XML;
 			'_xsi__type' => 'xsi:type',
 		];
 
-		$addedNodeAttrs = [];
+		$added = [];
 		foreach ($nodeAttributes as $dataKey => $xmlAttr) {
 			if (isset($nodeData[$dataKey]) === true) {
-				// Handle namespaced attributes like xsi:type.
-				[$nsPrefix, $local] = $this->splitNamespacedKey(key: $xmlAttr);
-				if ($nsPrefix !== null) {
-					$nsUri = $this->getNamespaceUri(xml: $nodeElement, prefix: $nsPrefix);
-					if (empty($nsUri) === false) {
-						$nodeElement->addAttribute($nsPrefix . ':' . $local, (string)$nodeData[$dataKey], $nsUri);
-						$addedNodeAttrs[] = $nsPrefix . ':' . $local;
-						continue;
-					}
-				}
-
-				$nodeElement->addAttribute($xmlAttr, (string)$nodeData[$dataKey]);
-				$addedNodeAttrs[] = $xmlAttr;
+				$this->addPossiblyNamespacedAttribute(element: $nodeElement, name: $xmlAttr, value: $nodeData[$dataKey]);
+				$added[] = $xmlAttr;
 			}
 		}
 
-		// Also check regular attributes array.
-		if (isset($nodeData['_attributes']) === true) {
-			foreach ($nodeData['_attributes'] as $attrKey => $attrValue) {
-				if (str_starts_with($attrKey, ':') === true) {
-					continue;
-					// Skip duplicate attributes with colon prefix.
-				}
+		return $added;
+	}//end addNodePositionAttributes()
 
-				// Skip if we already added this attribute from the direct keys.
-				$knownAttrs = ['identifier', 'x', 'y', 'w', 'h', 'elementRef', 'xsi:type'];
-				if (in_array($attrKey, $knownAttrs) === true
-					|| in_array($attrKey, $addedNodeAttrs) === true
-				) {
-					continue;
-				}
-
-				// Handle namespaced attributes.
-				[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attrKey);
-				if ($nsPrefix !== null) {
-					$nsUri = $this->getNamespaceUri(xml: $nodeElement, prefix: $nsPrefix);
-					if (empty($nsUri) === false) {
-						$nodeElement->addAttribute($nsPrefix . ':' . $local, (string)$attrValue, $nsUri);
-						continue;
-					}
-				}
-
-				$nodeElement->addAttribute($attrKey, (string)$attrValue);
-			}//end foreach
-		}//end if
-
-		// XSD-required order for ViewNodeType: label → style → viewRef → node (nested).
-		// Label (used in Label nodes).
-		if (isset($nodeData['label']) === true) {
-			$labelData = $nodeData['label'];
-			if (is_array($labelData) === true) {
-				$labelElement = $nodeElement->addChild('label');
-				$this->arrayToXml(data: $labelData, xml: $labelElement);
-			} else {
-				$labelElement = $nodeElement->addChild('label');
-				$labelElement[0] = (string)$labelData;
+	/**
+	 * Add the remaining node attributes from the regular attributes array.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $attributes The attributes array of the node.
+	 * @param string[] $addedNodeAttrs Attribute names already written.
+	 *
+	 * @return void
+	 */
+	private function addNodeExtraAttributes(\SimpleXMLElement $nodeElement, array $attributes, array $addedNodeAttrs): void {
+		$knownAttrs = ['identifier', 'x', 'y', 'w', 'h', 'elementRef', 'xsi:type'];
+		foreach ($attributes as $attrKey => $attrValue) {
+			// Skip duplicate attributes with colon prefix, and ones already written from the direct keys.
+			if (str_starts_with($attrKey, ':') === true
+				|| in_array($attrKey, $knownAttrs) === true
+				|| in_array($attrKey, $addedNodeAttrs) === true
+			) {
+				continue;
 			}
+
+			$this->addPossiblyNamespacedAttribute(element: $nodeElement, name: $attrKey, value: $attrValue);
+		}
+	}//end addNodeExtraAttributes()
+
+	/**
+	 * Add the label child of a node (used in Label nodes).
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNodeLabel(\SimpleXMLElement $nodeElement, array $nodeData): void {
+		if (isset($nodeData['label']) === false) {
+			return;
 		}
 
-		// Style (lineColor → fillColor → font per XSD StyleType order).
-		if (isset($nodeData['style']) === true && is_array($nodeData['style']) === true) {
-			$styleElement = $nodeElement->addChild('style');
-			$styleData = $nodeData['style'];
-			// Enforce StyleType order: lineColor → fillColor → font.
-			foreach (['lineColor', 'fillColor', 'font'] as $styleKey) {
-				if (isset($styleData[$styleKey]) === true && is_array($styleData[$styleKey]) === true) {
-					$child = $styleElement->addChild($styleKey);
-					$this->arrayToXml(data: $styleData[$styleKey], xml: $child);
-				}
-			}
+		$labelData = $nodeData['label'];
+		$labelElement = $nodeElement->addChild('label');
+		if (is_array($labelData) === true) {
+			$this->arrayToXml(data: $labelData, xml: $labelElement);
+			return;
 		}
 
-		// ViewRef handling.
-		if (isset($nodeData['viewRef']) === true) {
-			$viewRefData = $nodeData['viewRef'];
-			if (is_array($viewRefData) === true) {
-				$vrElement = $nodeElement->addChild('viewRef');
-				$this->arrayToXml(data: $viewRefData, xml: $vrElement);
-			}
+		$labelElement[0] = (string)$labelData;
+	}//end addNodeLabel()
+
+	/**
+	 * Add the style child of a node in StyleType order: lineColor, fillColor, font.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNodeStyle(\SimpleXMLElement $nodeElement, array $nodeData): void {
+		if (isset($nodeData['style']) === false || is_array($nodeData['style']) === false) {
+			return;
 		}
 
-		// Nested nodes (Container/Element type).
-		if (isset($nodeData['node']) === true && is_array($nodeData['node']) === true) {
-			$nestedNodes = $nodeData['node'];
-			if ($this->isList(arr: $nestedNodes) === false) {
-				$nestedNodes = [$nestedNodes];
-			}
-
-			foreach ($nestedNodes as $nestedNodeData) {
-				if (is_array($nestedNodeData) === true) {
-					$nestedNodeElement = $nodeElement->addChild('node');
-					$this->addNodeDataToXmlElement(nodeElement: $nestedNodeElement, nodeData: $nestedNodeData);
-				}
+		$styleElement = $nodeElement->addChild('style');
+		$styleData = $nodeData['style'];
+		foreach (['lineColor', 'fillColor', 'font'] as $styleKey) {
+			if (isset($styleData[$styleKey]) === true && is_array($styleData[$styleKey]) === true) {
+				$child = $styleElement->addChild($styleKey);
+				$this->arrayToXml(data: $styleData[$styleKey], xml: $child);
 			}
 		}
-	}//end addNodeDataToXmlElement()
+	}//end addNodeStyle()
+
+	/**
+	 * Add the viewRef child of a node.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNodeViewRef(\SimpleXMLElement $nodeElement, array $nodeData): void {
+		if (isset($nodeData['viewRef']) === true && is_array($nodeData['viewRef']) === true) {
+			$vrElement = $nodeElement->addChild('viewRef');
+			$this->arrayToXml(data: $nodeData['viewRef'], xml: $vrElement);
+		}
+	}//end addNodeViewRef()
+
+	/**
+	 * Add the nested nodes (Container/Element type) of a node.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNestedNodes(\SimpleXMLElement $nodeElement, array $nodeData): void {
+		if (isset($nodeData['node']) === false || is_array($nodeData['node']) === false) {
+			return;
+		}
+
+		$nestedNodes = $nodeData['node'];
+		if ($this->isList(arr: $nestedNodes) === false) {
+			$nestedNodes = [$nestedNodes];
+		}
+
+		foreach ($nestedNodes as $nestedNodeData) {
+			if (is_array($nestedNodeData) === true) {
+				$nestedNodeElement = $nodeElement->addChild('node');
+				$this->addNodeDataToXmlElement(nodeElement: $nestedNodeElement, nodeData: $nestedNodeData);
+			}
+		}
+	}//end addNestedNodes()
 
 	/**
 	 * Add organization item to XML with XSD-required child order.
