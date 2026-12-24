@@ -253,66 +253,95 @@ final class ServiceFactories {
 	private function registerOrganisationServices(IRegistrationContext $context): void {
 		// Organization event listeners removed - now using cron job for organization synchronization.
 		// Contact person event listeners are still active for real-time processing.
-		// Register new focused services.
-		$context->registerService(
-			OrganisatieService::class,
-			function ($container) {
-				return new OrganisatieService(
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					memberAdder: new OrganisationMemberAdder(
-						logger: $container->get('Psr\Log\LoggerInterface'),
-						container: $container,
-						userManager: $container->get(IUserManager::class),
-						emailService: $container->get(SymfonyEmailService::class),
-					),
-				);
-			}
-		);
+		$context->registerService(OrganisatieService::class, static fn ($container) => self::makeOrganisatieService(container: $container));
 
-		// Register the organisation-merge service (VNG Softwarecatalogus #141 —
-		// gemeentelijke herindeling / leveranciersovername).
-		$context->registerService(
-			MergeOrganisatieService::class,
-			function ($container) {
-				return new MergeOrganisatieService(
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					groupManager: $container->get(IGroupManager::class),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					eventDispatcher: $container->get(IEventDispatcher::class),
-					settingsService: $container->get(SettingsService::class),
-					organisationService: $container->get(OrganisatieService::class),
-					progressTracker: $container->get(ProgressTracker::class),
-					organizationHandler: $container->get(OrganizationHandler::class),
-				);
-			}
-		);
+		// The organisation-merge service (VNG Softwarecatalogus #141, gemeentelijke herindeling / leveranciersovername).
+		$context->registerService(MergeOrganisatieService::class, static fn ($container) => self::makeMergeService(container: $container));
 
-		$context->registerService(
-			ContactpersoonService::class,
-			function ($container) {
-				return new ContactpersoonService(
-					contactPersonHandler: $container->get(
-						ContactPersonHandler::class
-					),
-					groupHandler: $container->get(
-						GroupHandler::class
-					),
-					hierarchyHandler: $container->get(
-						HierarchyHandler::class
-					),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					config: $container->get(IAppConfig::class),
-					settingsService: $container->get(SettingsService::class),
-					contactPersonEmail: $container->get(ContactPersonEmail::class)
-				);
-			}
-		);
+		$context->registerService(ContactpersoonService::class, static fn ($container) => self::makeContactpersoonService(container: $container));
 	}//end registerOrganisationServices()
+
+	/**
+	 * Build the organisation service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return OrganisatieService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeOrganisatieService(object $container): OrganisatieService {
+		return new OrganisatieService(
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			memberAdder: self::makeMemberAdder(container: $container),
+		);
+	}//end makeOrganisatieService()
+
+	/**
+	 * Build the organisation member adder.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return OrganisationMemberAdder
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeMemberAdder(object $container): OrganisationMemberAdder {
+		return new OrganisationMemberAdder(
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			userManager: $container->get(IUserManager::class),
+			emailService: $container->get(SymfonyEmailService::class),
+		);
+	}//end makeMemberAdder()
+
+	/**
+	 * Build the organisation-merge service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return MergeOrganisatieService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeMergeService(object $container): MergeOrganisatieService {
+		return new MergeOrganisatieService(
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			groupManager: $container->get(IGroupManager::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			eventDispatcher: $container->get(IEventDispatcher::class),
+			settingsService: $container->get(SettingsService::class),
+			organisationService: $container->get(OrganisatieService::class),
+			progressTracker: $container->get(ProgressTracker::class),
+			organizationHandler: $container->get(OrganizationHandler::class),
+		);
+	}//end makeMergeService()
+
+	/**
+	 * Build the contact person service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return ContactpersoonService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContactpersoonService(object $container): ContactpersoonService {
+		return new ContactpersoonService(
+			contactPersonHandler: $container->get(ContactPersonHandler::class),
+			groupHandler: $container->get(GroupHandler::class),
+			hierarchyHandler: $container->get(HierarchyHandler::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			config: $container->get(IAppConfig::class),
+			settingsService: $container->get(SettingsService::class),
+			contactPersonEmail: $container->get(ContactPersonEmail::class),
+		);
+	}//end makeContactpersoonService()
 
 	/**
 	 * Register the email and settings services.
