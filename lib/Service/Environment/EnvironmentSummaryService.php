@@ -625,21 +625,53 @@ class EnvironmentSummaryService {
 	private static function openWindows(array $windows, DateTimeImmutable $from, ?DateTimeImmutable $until): array {
 		$open = [];
 		foreach ($windows as $window) {
-			$start = self::time(value: $window['startsAt'] ?? null);
-			if ($start === null || is_string($window['environment'] ?? null) === false || $window['environment'] === ''
-				|| in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true) === false
-				|| $start < $from || ($until !== null && $start >= $until)
-			) {
-				continue;
+			$start = self::openStart(window: $window, from: $from, until: $until);
+			if ($start !== null) {
+				$open[] = $window + ['startsAtTime' => $start->getTimestamp()];
 			}
-
-			$open[] = $window + ['startsAtTime' => $start->getTimestamp()];
 		}
 
 		usort($open, static fn (array $a, array $b): int => ($a['startsAtTime'] <=> $b['startsAtTime']));
 
 		return $open;
 	}//end openWindows()
+
+	/**
+	 * The start of a window that is planned or running and starts in the range, or null when it is not.
+	 *
+	 * @param array<string, mixed>   $window The window.
+	 * @param DateTimeImmutable      $from   The earliest start.
+	 * @param DateTimeImmutable|null $until  The latest start, exclusive, or null.
+	 *
+	 * @return DateTimeImmutable|null The start, or null.
+	 */
+	private static function openStart(array $window, DateTimeImmutable $from, ?DateTimeImmutable $until): ?DateTimeImmutable {
+		$start = self::time(value: $window['startsAt'] ?? null);
+		$named = (is_string($window['environment'] ?? null) === true && $window['environment'] !== '');
+		$open  = in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true);
+		if ($start === null || $named === false || $open === false) {
+			return null;
+		}
+
+		return (self::startsWithin(start: $start, from: $from, until: $until) === true) ? $start : null;
+	}//end openStart()
+
+	/**
+	 * Whether a start is at or after $from and before $until (no upper bound when null).
+	 *
+	 * @param DateTimeImmutable      $start The start.
+	 * @param DateTimeImmutable      $from  The earliest start.
+	 * @param DateTimeImmutable|null $until The latest start, exclusive, or null.
+	 *
+	 * @return bool True when inside the range.
+	 */
+	private static function startsWithin(DateTimeImmutable $start, DateTimeImmutable $from, ?DateTimeImmutable $until): bool {
+		if ($start < $from) {
+			return false;
+		}
+
+		return ($until === null || $start < $until);
+	}//end startsWithin()
 
 	/**
 	 * The fields of a window as the summary answers it.
