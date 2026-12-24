@@ -31,6 +31,41 @@ use OCP\AppFramework\Db\DoesNotExistException;
 trait TogglesContactUser {
 
 	/**
+	 * Find the username stored on a contactpersoon.
+	 *
+	 * @param string $contactPersonId The UUID of the contactpersoon.
+	 *
+	 * @return string The username.
+	 *
+	 * @throws \Exception If the contactpersoon or its username is missing.
+	 */
+	private function findContactpersoonUsername(string $contactPersonId): string {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			throw new Exception('ObjectService not available');
+		}
+
+		$contactObject = $objectService->find(
+			id: $contactPersonId,
+			options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
+			_rbac: false,
+			_multitenancy: false
+		);
+		if ($contactObject === null) {
+			throw new DoesNotExistException('Contactpersoon not found');
+		}
+
+		$contactData = $contactObject->getObject();
+		$username = ($contactData['username'] ?? null);
+
+		if (empty($username) === true) {
+			throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
+		}
+
+		return $username;
+	}//end findContactpersoonUsername()
+
+	/**
 	 * Enable or disable the user account of a contactpersoon.
 	 *
 	 * @param string $contactPersonId The UUID of the contactpersoon.
@@ -50,27 +85,7 @@ trait TogglesContactUser {
 		try {
 			$this->logger->info('ContactpersoonService: '.$gerund.' user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
 
-			$objectService = $this->getObjectService();
-			if ($objectService === null) {
-				throw new Exception('ObjectService not available');
-			}
-
-			$contactObject = $objectService->find(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if ($contactObject === null) {
-				throw new DoesNotExistException('Contactpersoon not found');
-			}
-
-			$contactData = $contactObject->getObject();
-			$username = ($contactData['username'] ?? null);
-
-			if (empty($username) === true) {
-				throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
-			}
+			$username = $this->findContactpersoonUsername(contactPersonId: $contactPersonId);
 
 			$userManager = $this->container->get('OCP\IUserManager');
 			$user = $userManager->get($username);

@@ -442,13 +442,6 @@ class CmdbWorkbookReader {
 		$profile        = $parts['profile'];
 
 		$archiveSheet = (string)$profile->archiveSheetName();
-		$archive = [
-			'sheet' => $archiveSheet,
-			'present' => false,
-			'keyColumnMissing' => false,
-			'appIds' => [],
-			'uncachedRows' => [],
-		];
 		$letters = array_map(static fn (array $columns): array => array_keys($columns), $resolved['columns']);
 		$loaded = $present;
 		if ($archiveColumns !== []) {
@@ -469,20 +462,7 @@ class CmdbWorkbookReader {
 				keyColumn: $profile->keyColumn(),
 				uncachedKeyRows: $uncachedKeyRows
 			);
-			if ($archiveColumns !== []) {
-				$unseen = [];
-				$archiveRows = $this->readRows(
-					worksheet: $spreadsheet->getSheetByName($archiveSheet),
-					columns: $archiveColumns,
-					sheetName: $archiveSheet,
-					limit: $limit,
-					unseen: $unseen
-				);
-				$archive['present'] = true;
-				$archive['uncachedRows'] = $unseen;
-				$archive['appIds'] = array_column(array_column($archiveRows, 'cells'), $profile->keyColumn());
-			}
-
+			$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $archiveSheet, archiveColumns: $archiveColumns, profile: $profile);
 			$date1904 = self::usesDate1904(spreadsheet: $spreadsheet);
 		} finally {
 			$spreadsheet->disconnectWorksheets();
@@ -490,6 +470,47 @@ class CmdbWorkbookReader {
 
 		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => $date1904];
 	}//end readValues()
+
+	/**
+	 * Read the archive sheet's key column; the sheet is only read when it has columns.
+	 *
+	 * @param object                                 $spreadsheet    The loaded workbook.
+	 * @param string                                 $archiveSheet   The archive sheet name.
+	 * @param array<string, mixed>                   $archiveColumns The resolved archive columns.
+	 * @param CmdbImportProfile                      $profile        The import profile.
+	 *
+	 * @return array<string, mixed> The sheet, whether it was present and its app ids and uncached rows.
+	 */
+	private function readArchiveSheet(
+		object $spreadsheet,
+		string $archiveSheet,
+		array $archiveColumns,
+		CmdbImportProfile $profile,
+	): array {
+		$archive = [
+			'sheet' => $archiveSheet,
+			'present' => false,
+			'keyColumnMissing' => false,
+			'appIds' => [],
+			'uncachedRows' => [],
+		];
+		if ($archiveColumns === []) {
+			return $archive;
+		}
+
+		$unseen = [];
+		$archiveRows = $this->readRows(
+			worksheet: $spreadsheet->getSheetByName($archiveSheet),
+			columns: $archiveColumns,
+			sheetName: $archiveSheet,
+			limit: $profile->maxRowsPerSheet(),
+			unseen: $unseen
+		);
+		$archive['present'] = true;
+		$archive['uncachedRows'] = $unseen;
+		$archive['appIds'] = array_column(array_column($archiveRows, 'cells'), $profile->keyColumn());
+		return $archive;
+	}//end readArchiveSheet()
 
 	/**
 	 * The profile's source sheets that the workbook has, the ones it lacks, and every sheet it has.

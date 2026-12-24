@@ -213,6 +213,26 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 	}//end testGenerationSummaryCountsUnmatchedAndTotal()
 
 	/**
+	 * The sections are written in schema order, each once, with the organisations as one tree.
+	 *
+	 * @return void
+	 */
+	public function testSectionsAreWrittenOnceInSchemaOrder(): void {
+		$service = new ArchiMateExportService(logger: new NullLogger());
+		$doc = new SimpleXMLElement($service->generateXmlFromObjects(objects: array_merge(...array_values($this->stored))));
+
+		$names = [];
+		foreach ($doc->children() as $child) {
+			$names[] = $child->getName();
+		}
+
+		$sections = array_values(array_intersect($names, ['elements', 'relationships', 'organizations', 'propertyDefinitions', 'views']));
+		$this->assertSame(array_values(array_unique($sections)), $sections);
+		$this->assertLessThan(array_search('relationships', $sections, true), array_search('elements', $sections, true));
+		$this->assertLessThan(array_search('views', $sections, true), array_search('relationships', $sections, true));
+	}//end testSectionsAreWrittenOnceInSchemaOrder()
+
+	/**
 	 * Converting entities reads them through jsonSerialize(), like arrays.
 	 *
 	 * @return void
