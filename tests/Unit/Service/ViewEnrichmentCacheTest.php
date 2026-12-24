@@ -86,8 +86,8 @@ final class ViewEnrichmentCacheTest extends TestCase {
 			return ['success' => true, 'view' => ['id' => 'v1', 'n' => $calls]];
 		};
 
-		$first  = $cache->remember('v1', ['include_modules' => true], $compute);
-		$second = $cache->remember('v1', ['include_modules' => true], $compute);
+		$first  = $cache->remember(['viewId' => 'v1', 'options' => ['include_modules' => true]], $compute);
+		$second = $cache->remember(['viewId' => 'v1', 'options' => ['include_modules' => true]], $compute);
 
 		$this->assertSame(1, $calls);
 		$this->assertSame($first, $second);
@@ -118,9 +118,9 @@ final class ViewEnrichmentCacheTest extends TestCase {
 	 */
 	public function testFailuresAndPlainRequestsAreNotKept(): void {
 		$cache = $this->cache();
-		$cache->remember('v1', ['include_modules' => true], fn (): array => ['success' => false, 'view' => null]);
-		$cache->remember('v1', [], fn (): array => ['success' => true, 'view' => []]);
-		$cache->remember('v1', ['include_modules' => false], fn (): array => ['success' => true, 'view' => []]);
+		$cache->remember(['viewId' => 'v1', 'options' => ['include_modules' => true]], fn (): array => ['success' => false, 'view' => null]);
+		$cache->remember(['viewId' => 'v1', 'options' => []], fn (): array => ['success' => true, 'view' => []]);
+		$cache->remember(['viewId' => 'v1', 'options' => ['include_modules' => false]], fn (): array => ['success' => true, 'view' => []]);
 
 		$this->assertSame([], $this->stored);
 	}

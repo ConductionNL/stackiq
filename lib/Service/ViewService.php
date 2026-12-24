@@ -146,8 +146,7 @@ class ViewService implements ViewServiceInterface {
 			}
 
 			return $this->cache->remember(
-				viewId: $viewId,
-				options: $options,
+				request: ['viewId' => $viewId, 'options' => $options],
 				compute: fn (): array => $this->viewResponse(viewId: $viewId, options: $options)
 			);
 		} catch (\Exception $e) {

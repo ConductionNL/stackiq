@@ -79,20 +79,19 @@ class ViewEnrichmentCache {
 	/**
 	 * The cached answer for this view and these options, or the computed one, kept when it is an enriched success.
 	 *
-	 * @param string               $viewId  The view identifier.
-	 * @param array<string, mixed> $options The enrichment options.
-	 * @param callable(): array    $compute Computes the answer on a miss.
+	 * @param array{viewId: string, options: array<string, mixed>} $request The view identifier and its enrichment options.
+	 * @param callable(): array                                    $compute Computes the answer on a miss.
 	 *
 	 * @return array The view answer.
 	 *
 	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-caching
 	 */
-	public function remember(string $viewId, array $options, callable $compute): array {
-		if (in_array(true, $options, true) === false) {
+	public function remember(array $request, callable $compute): array {
+		if (in_array(true, $request['options'], true) === false) {
 			return $compute();
 		}
 
-		$key    = $this->key(viewId: $viewId, options: $options);
+		$key    = $this->key(viewId: $request['viewId'], options: $request['options']);
 		$cached = $this->cache()->get($key);
 		if (is_array($cached) === true) {
 			return $cached;

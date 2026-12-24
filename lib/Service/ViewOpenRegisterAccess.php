@@ -114,23 +114,30 @@ class ViewOpenRegisterAccess {
 	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
 	 */
 	public function useOrganisation(string $uuid): bool {
-		if ($this->userSession->getUser() === null) {
-			return false;
-		}
-
-		try {
-			$organisations = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
-			if ($organisations->hasAccessToOrganisation($uuid) !== true) {
-				return false;
-			}
-		} catch (\Exception $e) {
-			$this->logger->warning(message: 'Failed to resolve the requested organisation', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+		if ($this->userSession->getUser() === null || $this->mayAccessOrganisation(uuid: $uuid) === false) {
 			return false;
 		}
 
 		$this->organisationOverride = $uuid;
 		return true;
 	}//end useOrganisation()
+
+	/**
+	 * Whether OpenRegister lets the current user access the organisation; false when it cannot tell.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool True when the user has access.
+	 */
+	private function mayAccessOrganisation(string $uuid): bool {
+		try {
+			$organisations = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
+			return $organisations->hasAccessToOrganisation($uuid) === true;
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to resolve the requested organisation', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+			return false;
+		}
+	}//end mayAccessOrganisation()
 
 	/**
 	 * The uuid of the organisation OpenRegister reports as active.

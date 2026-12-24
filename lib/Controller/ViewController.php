@@ -357,30 +357,28 @@ class ViewController extends Controller {
 			return $this->missingViewIdResponse();
 		}
 
-		$refusal = $this->applyOrganisationParam();
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return $this->applyOrganisationParam() ?? $this->answerView(viewId: $viewId);
+	}//end viewResponse()
 
-		// Parse query parameters for enrichment options.
-		$options = $this->parseEnrichmentOptions();
-		$withoutOrganisation = $this->enrichesWithoutOrganisation(options: $options);
-		if ($withoutOrganisation === true) {
-			$options = [];
-		}
-
-		// Get view from service with enrichments.
-		$result = $this->viewService->getView(viewId: $viewId, options: $options);
+	/**
+	 * The view with the requested enrichments; without any organisation the base view and a warning header.
+	 *
+	 * @param string $viewId The view ID.
+	 *
+	 * @return JSONResponse 200 with the view, 404 when it is missing, 500 for a failed envelope.
+	 *
+	 * @throws \Exception When the service fails.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	private function answerView(string $viewId): JSONResponse {
+		$answer = $this->enrichmentFor(options: $this->parseEnrichmentOptions());
+		$result = $this->viewService->getView(viewId: $viewId, options: $answer['options']);
 
 		$this->logViewCompleted(viewId: $viewId, result: $result);
 
-		$response = new JSONResponse($result, $this->determineViewStatusCode(result: $result));
-		if ($withoutOrganisation === true) {
-			$response->addHeader('X-Enrichment-Warning', 'no-organization');
-		}
-
-		return $response;
-	}//end viewResponse()
+		return new JSONResponse($result, $this->determineViewStatusCode(result: $result), $answer['headers']);
+	}//end answerView()
 
 	/**
 	 * Use the `organization` query parameter for this request, when sent.
@@ -391,7 +389,7 @@ class ViewController extends Controller {
 	 */
 	private function applyOrganisationParam(): ?JSONResponse {
 		$organisation = $this->request->getParam('organization');
-		if ($organisation === null || $organisation === '') {
+		if ((string) $organisation === '') {
 			return null;
 		}
 
@@ -407,21 +405,21 @@ class ViewController extends Controller {
 	}//end applyOrganisationParam()
 
 	/**
-	 * Whether an enrichment is asked for while there is no organisation to enrich for.
+	 * The enrichment options to apply and the headers to send: without any organisation no enrichment and a warning.
 	 *
 	 * @param array<string, bool> $options The parsed enrichment options.
 	 *
-	 * @return bool True when the view must be answered without enrichment.
+	 * @return array{options: array<string, bool>, headers: array<string, string>}
 	 *
 	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
 	 */
-	private function enrichesWithoutOrganisation(array $options): bool {
-		if ($this->organisations === null || in_array(true, $options, true) === false) {
-			return false;
+	private function enrichmentFor(array $options): array {
+		if ($this->organisations === null || in_array(true, $options, true) === false || $this->organisations->currentOrganisation() !== null) {
+			return ['options' => $options, 'headers' => []];
 		}
 
-		return $this->organisations->currentOrganisation() === null;
-	}//end enrichesWithoutOrganisation()
+		return ['options' => [], 'headers' => ['X-Enrichment-Warning' => 'no-organization']];
+	}//end enrichmentFor()
 
 	/**
 	 * The 400 for a view request without a view id.
