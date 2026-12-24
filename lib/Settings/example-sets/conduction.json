@@ -37,6 +37,8 @@
 						"name": "Dossiq",
 						"installedVersion": "2.4.1",
 						"usage": "Zaakgericht werken, 48 zaaktypen",
+						"state": "planned",
+						"plannedFor": "{{date:1@thu}}",
 						"enabled": true
 					},
 					{
@@ -44,6 +46,8 @@
 						"name": "OpenRegister",
 						"installedVersion": "3.1.0",
 						"usage": "14 registers, 1,2 miljoen objecten",
+						"state": "planned",
+						"plannedFor": "{{date:1@thu}}",
 						"enabled": true
 					},
 					{
@@ -80,7 +84,7 @@
 						"name": "Portaliq",
 						"installedVersion": "1.3.0",
 						"usage": "Mijn Zuiddrecht, 9.140 inwoners",
-						"state": "planned",
+						"state": "trial",
 						"enabled": true,
 						"firstSeenAt": "{{datetime:-28 10:00}}"
 					}
