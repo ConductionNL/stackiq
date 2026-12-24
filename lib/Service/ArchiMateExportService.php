@@ -1767,9 +1767,18 @@ XML;
 			}
 
 			if ($attrKey === 'xsi:type') {
-				$attributes[$isPropertyDefinition === true ? 'type' : 'xsi:type'] = (string)$attrValue;
+				$name = 'xsi:type';
+				if ($isPropertyDefinition === true) {
+					$name = 'type';
+				}
+
+				$attributes[$name] = (string)$attrValue;
 			} elseif (in_array($attrKey, ['identifier', 'source', 'target', 'accessType', 'isDirected', 'type']) === true) {
-				$name = ($attrKey === 'type' && $isPropertyDefinition === false) ? 'xsi:type' : $attrKey;
+				$name = $attrKey;
+				if ($attrKey === 'type' && $isPropertyDefinition === false) {
+					$name = 'xsi:type';
+				}
+
 				$attributes[$name] = (string)$attrValue;
 			}
 		}
