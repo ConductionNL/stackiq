@@ -236,8 +236,8 @@ class ContractStatusService implements ContractStatusServiceInterface {
 		}
 
 		foreach ([self::STATUS_ACTIVE, self::STATUS_EXPIRING] as $status) {
-			$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status, '_limit' => 5000];
-			foreach ($this->moveContracts(objectService: $objectService, query: $query, now: $now) as $moved) {
+			$moves = $this->moveContracts(objects: $objectService, registerId: $registerId, schemaId: $schemaId, status: $status, now: $now);
+			foreach ($moves as $moved) {
 				$counts[$moved]++;
 			}
 		}
@@ -246,21 +246,24 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	}//end updateContractStatuses()
 
 	/**
-	 * Move every contract one query finds to its next status.
+	 * Move every contract with one status to its next status.
 	 *
-	 * @param ObjectServiceInterface $objectService The object service.
-	 * @param array                  $query         The search query for one status.
-	 * @param DateTimeImmutable      $now           Logical "now".
+	 * @param ObjectServiceInterface $objects    The object service.
+	 * @param int                    $registerId The contract register.
+	 * @param int                    $schemaId   The contract schema.
+	 * @param string                 $status     The status to fetch.
+	 * @param DateTimeImmutable      $now        Logical "now".
 	 *
 	 * @return list<string> The lowercase status of each contract that moved.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
 	 */
-	private function moveContracts(ObjectServiceInterface $objectService, array $query, DateTimeImmutable $now): array {
+	private function moveContracts(ObjectServiceInterface $objects, int $registerId, int $schemaId, string $status, DateTimeImmutable $now): array {
+		$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status, '_limit' => 5000];
 		try {
-			$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+			$contracts = $objects->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $query['status'], 'error' => $e->getMessage()]);
+			$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $status, 'error' => $e->getMessage()]);
 			return [];
 		}
 
