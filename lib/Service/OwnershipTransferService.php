@@ -279,7 +279,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 				}
 
 				$linked = $this->find(schema: $links['schema'], id: $linkedId);
-				if ($this->ownedBy(entity: $linked, source: $source) === true) {
+				if ($linked !== null && $this->ownerOf(entity: $linked) === $source) {
 					$stays[$key] = [
 						'schema' => $links['schema'],
 						'id' => $linkedId,
@@ -319,20 +319,6 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 
 		return ['schema' => $link['schema'], 'ids' => array_values(array_filter($ids, static fn (string $id): bool => $id !== ''))];
 	}//end linksOf()
-
-	/**
-	 * Whether an entity exists and the given organisation owns it.
-	 *
-	 * @param object|null $entity The object entity, or null when it was not found
-	 * @param string      $source The organisation
-	 *
-	 * @return bool
-	 *
-	 * @psalm-assert-if-true object $entity
-	 */
-	private function ownedBy(?object $entity, string $source): bool {
-		return $entity !== null && $this->ownerOf(entity: $entity) === $source;
-	}//end ownedBy()
 
 	/**
 	 * The organisation that owns an entity, or null when it cannot be read.

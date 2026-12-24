@@ -76,14 +76,13 @@ final class ContactCardChange {
 	 */
 	private function emails(mixed $current, string $value, string $previous): ?array {
 		$entries = $this->entries(current: $current);
-		$result  = $entries;
+		$result  = self::withNew(entries: $entries, value: $value);
 		$index   = self::indexOf(entries: $entries, address: $previous);
-		if ($index === null) {
-			$result = self::withNew(entries: $entries, value: $value);
-		} elseif ($value === '') {
-			array_splice($result, $index, 1);
-		} else {
+		if ($index !== null) {
+			// Replace in place; an empty new value drops the entry, as entries() never holds empty ones.
+			$result         = $entries;
 			$result[$index] = ['type' => $entries[$index]['type'], 'value' => $value];
+			$result         = array_values(array_filter($result, static fn (array $entry): bool => $entry['value'] !== ''));
 		}
 
 		$result = $this->distinct(entries: $result);
