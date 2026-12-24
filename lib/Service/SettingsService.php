@@ -1223,7 +1223,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 					$results = array_merge(
 						$results,
-						$this->importRegisterSettings(settings: $softwareCatalogSettings, content: $softwareCatalogContent, fragmentSig: $fragmentSig, force: $force)
+						$this->importRegisterSettings(
+							settings: $softwareCatalogSettings,
+							source: ['content' => $softwareCatalogContent, 'fragmentSig' => $fragmentSig, 'force' => $force]
+						)
 					);
 				}//end if
 			}//end if
@@ -1241,135 +1244,140 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Imports the merged register through OpenRegister and verifies the result.
 	 *
-	 * The import is forced when the content-derived version differs from the stored one
-	 * (register-import-reliability, https://github.com/ConductionNL/openregister/issues/2075):
-	 * OpenRegister's importFromApp(force: false) records the new version without applying
-	 * property or authorization changes to schemas that already exist.
-	 *
-	 * @param array<string, mixed> $settings    The merged register (monolith plus fragments).
-	 * @param string               $content     The raw monolith content, folded into the version.
-	 * @param string               $fragmentSig The fragment-file signature.
-	 * @param boolean              $force       Whether the caller forces the import.
+	 * @param array<string, mixed> $settings The merged register (monolith plus fragments).
+	 * @param array<string, mixed> $source   The raw `content`, the `fragmentSig` and the caller's `force` flag.
 	 *
 	 * @return array<string, mixed> The import outcome keys to merge into the load results.
 	 *
 	 * @throws \RuntimeException When a forced import fails.
 	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $force is a simple re-import toggle
-	 * @spec                                        openspec/specs/settings-service/spec.md
+	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	private function importRegisterSettings(array $settings, string $content, string $fragmentSig, bool $force): array {
-		// Default to the caller-supplied $force so the catch block has a value if
-		// getConfigurationService() throws before resolveImportForce() runs.
-		$effectiveForce = $force;
+	private function importRegisterSettings(array $settings, array $source): array {
+		// Default to the caller's flag so the catch block has a value if planning throws first.
+		$effectiveForce = $source['force'];
 		try {
-			$configurationService = $this->catalogue->getConfigurationService();
-			$configVersion        = self::computeConfigVersion(
-				baseVersion: (string)($settings['info']['version'] ?? '0.0.0'),
-				monolithContent: $content,
-				fragmentSig: $fragmentSig
-			);
-			$effectiveForce       = $this->resolveImportForce(
-				configurationService: $configurationService,
-				appId: \OCA\Stackiq\Kernel\AppIdentity::APP_ID,
-				configVersion: $configVersion,
-				force: $force
-			);
+			$plan           = $this->planRegisterImport(settings: $settings, source: $source);
+			$effectiveForce = $plan['force'];
 
-			return $this->runRegisterImport(
-				settings: $settings,
-				configurationService: $configurationService,
-				configVersion: $configVersion,
-				force: $effectiveForce
-			);
+			return $this->runRegisterImport(settings: $settings, plan: $plan);
 		} catch (\Exception $e) {
-			$this->logImportFailure(exception: $e, force: $force, effectiveForce: $effectiveForce);
-
-			// Forced imports surface the failure; the effective flag covers a version-mismatch force.
-			if ($effectiveForce === true) {
-				throw new \RuntimeException('Force import failed: ' . $e->getMessage(), 0, $e);
-			}
-
-			return ['stackiq_import_error' => $e->getMessage()];
-		}//end try
+			return $this->failRegisterImport(exception: $e, flags: [$source['force'], $effectiveForce]);
+		}
 	}//end importRegisterSettings()
 
 	/**
-	 * Runs the OpenRegister import and the post-import verification.
+	 * Works out the service, content-derived version and effective force of an import.
 	 *
-	 * Post-import verification (register-import-reliability) walks the effective merged
-	 * register and confirms every declared schema slug resolves in OpenRegister, because a
-	 * version-gate skip or a partial import can look successful while nothing changed.
+	 * The import is forced when the content-derived version differs from the stored one
+	 * (register-import-reliability, https://github.com/ConductionNL/openregister/issues/2075):
+	 * OpenRegister's importFromApp(force: false) records the new version without applying
+	 * property or authorization changes to schemas that already exist.
 	 *
-	 * @param array<string, mixed> $settings             The merged register.
-	 * @param \OCA\OpenRegister\Service\ConfigurationService $configurationService OpenRegister's configuration service.
-	 * @param string               $configVersion        The content-derived version.
-	 * @param boolean              $force                Whether to force the import.
+	 * @param array<string, mixed> $settings The merged register.
+	 * @param array<string, mixed> $source   The raw `content`, the `fragmentSig` and the caller's `force` flag.
+	 *
+	 * @return array{service: \OCA\OpenRegister\Service\ConfigurationService, version: string, force: bool} The plan.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function planRegisterImport(array $settings, array $source): array {
+		$service = $this->catalogue->getConfigurationService();
+		$version = self::computeConfigVersion(
+			baseVersion: (string)($settings['info']['version'] ?? '0.0.0'),
+			monolithContent: $source['content'],
+			fragmentSig: $source['fragmentSig']
+		);
+		$force   = $this->resolveImportForce(
+			configurationService: $service,
+			appId: \OCA\Stackiq\Kernel\AppIdentity::APP_ID,
+			configVersion: $version,
+			force: $source['force']
+		);
+
+		return ['service' => $service, 'version' => $version, 'force' => $force];
+	}//end planRegisterImport()
+
+	/**
+	 * Runs the OpenRegister import, then verifies the result.
+	 *
+	 * @param array<string, mixed>                   $settings The merged register.
+	 * @param array{service: object, version: string, force: bool} $plan The import plan.
 	 *
 	 * @return array<string, mixed> The import outcome keys.
 	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $force is a simple re-import toggle
-	 * @spec                                        openspec/specs/settings-service/spec.md
+	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	private function runRegisterImport(
-		array $settings,
-		\OCA\OpenRegister\Service\ConfigurationService $configurationService,
-		string $configVersion,
-		bool $force
-	): array {
+	private function runRegisterImport(array $settings, array $plan): array {
 		$appId = \OCA\Stackiq\Kernel\AppIdentity::APP_ID;
 		$this->logger->info(
 			'SettingsService: Attempting to import softwarecatalogus_register.json',
-			[
-				'effective_force' => $force,
-				'app_id' => $appId,
-				'config_version' => $configVersion,
-				'data_size' => strlen(json_encode($settings)),
-			]
+			['effective_force' => $plan['force'], 'app_id' => $appId, 'config_version' => $plan['version']]
 		);
 
 		// The importFromApp call creates the Configuration entity itself. Duplicate Configuration rows
 		// come from OpenRegister's organisation-scoped lookup, not from this call
 		// (https://github.com/ConductionNL/openregister/issues/2072): do not de-duplicate here.
 		$importResult = (new OpenRegisterAppImport())->run(
-			importer: $configurationService,
-			import: ['appId' => $appId, 'data' => $this->importData(settings: $settings), 'version' => $configVersion, 'force' => $force]
+			importer: $plan['service'],
+			import: ['appId' => $appId, 'data' => $this->importData(settings: $settings), 'version' => $plan['version'], 'force' => $plan['force']]
 		);
 		$this->logger->info('SettingsService: Import completed successfully', ['import_result' => $importResult]);
 
-		$verification = $this->verifyRegisterAgainstEffectiveConfig(effectiveRegister: $settings);
-		$this->persistRegisterVerificationStatus(verification: $verification);
-
-		return [
-			'stackiq_imported' => true,
-			'import_result' => $importResult,
-			'registerVerification' => $verification,
-		];
+		return ['stackiq_imported' => true, 'import_result' => $importResult] + $this->verifyImportedRegister(settings: $settings);
 	}//end runRegisterImport()
 
 	/**
-	 * Logs a failed register import.
+	 * Confirms every declared schema slug resolves in OpenRegister and records the outcome.
 	 *
-	 * @param \Exception $exception      The failure.
-	 * @param boolean    $force          The caller-supplied force flag.
-	 * @param boolean    $effectiveForce The force flag after the version check.
+	 * A version-gate skip or a partial import can look successful while nothing changed
+	 * (register-import-reliability), so the effective merged register is walked after the import.
 	 *
-	 * @return void
+	 * @param array<string, mixed> $settings The merged register.
 	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) both flags are logged as they are
+	 * @return array<string, mixed> The `registerVerification` result.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
 	 */
-	private function logImportFailure(\Exception $exception, bool $force, bool $effectiveForce): void {
+	private function verifyImportedRegister(array $settings): array {
+		$verification = $this->verifyRegisterAgainstEffectiveConfig(effectiveRegister: $settings);
+		$this->persistRegisterVerificationStatus(verification: $verification);
+
+		return ['registerVerification' => $verification];
+	}//end verifyImportedRegister()
+
+	/**
+	 * Logs a failed register import and surfaces it when it was forced.
+	 *
+	 * The effective flag (second entry) covers a force that came from a version mismatch.
+	 *
+	 * @param \Exception $exception The failure.
+	 * @param array<int, bool> $flags The caller's force flag, then the effective one.
+	 *
+	 * @return array<string, string> The error key to merge into the load results.
+	 *
+	 * @throws \RuntimeException When the import was forced.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function failRegisterImport(\Exception $exception, array $flags): array {
 		$this->logger->error(
 			'Failed to import stackiq settings: ' . $exception->getMessage(),
 			[
 				'exception' => $exception,
 				'trace' => $exception->getTraceAsString(),
-				'force_flag' => $force,
-				'effective_force' => $effectiveForce,
+				'force_flag' => $flags[0],
+				'effective_force' => $flags[1],
 				'app_id' => \OCA\Stackiq\Kernel\AppIdentity::APP_ID,
 			]
 		);
-	}//end logImportFailure()
+
+		if ($flags[1] === true) {
+			throw new \RuntimeException('Force import failed: ' . $exception->getMessage(), 0, $exception);
+		}
+
+		return ['stackiq_import_error' => $exception->getMessage()];
+	}//end failRegisterImport()
 
 	/**
 	 * The register as it is imported on this instance.
