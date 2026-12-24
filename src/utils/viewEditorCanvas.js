@@ -30,21 +30,6 @@ const LAYER_OF = {
 }
 
 /**
- * The ArchiMate layer of an element type, by name when it is not in the palette.
- *
- * @param {string} type The ArchiMate type.
- * @return {'business'|'application'|'technology'|'other'}
- */
-export function layerOf(type) {
-	if (LAYER_OF[type]) return LAYER_OF[type]
-	const name = String(type ?? '')
-	const rule = LAYER_BY_NAME.find(
-		({ prefix, names }) => name.startsWith(prefix) || names.includes(name),
-	)
-	return rule ? rule.layer : 'other'
-}
-
-/**
  * Layer rules for types outside the palette, checked in order: a name prefix or one of the listed names.
  */
 const LAYER_BY_NAME = [
@@ -63,6 +48,21 @@ const LAYER_BY_NAME = [
 		layer: 'technology',
 	},
 ]
+
+/**
+ * The ArchiMate layer of an element type, by name when it is not in the palette.
+ *
+ * @param {string} type The ArchiMate type.
+ * @return {'business'|'application'|'technology'|'other'}
+ */
+export function layerOf(type) {
+	if (LAYER_OF[type]) return LAYER_OF[type]
+	const name = String(type ?? '')
+	const rule = LAYER_BY_NAME.find(
+		({ prefix, names }) => name.startsWith(prefix) || names.includes(name),
+	)
+	return rule ? rule.layer : 'other'
+}
 
 /**
  * A fresh node or connection id, unique on this canvas.
