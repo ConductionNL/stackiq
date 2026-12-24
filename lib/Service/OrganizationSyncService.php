@@ -615,8 +615,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception When the user query fails for any other reason.
 	 *
-	 * @psalm-suppress UndefinedClass
-	 * @spec           openspec/specs/organization-sync/spec.md
+	 * @spec openspec/specs/organization-sync/spec.md
 	 */
 	public function performUserSync(): array {
 		$contactTableName = $this->userSyncTable();
@@ -701,7 +700,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * @return string The SQL fragment.
 	 *
-	 * @spec openspec/specs/organization-sync/spec.md
+	 * @psalm-suppress UndefinedClass
+	 * @spec           openspec/specs/organization-sync/spec.md
 	 */
 	private function usernameMissingCheck(): string {
 		$platform = $this->db->getDatabasePlatform();
