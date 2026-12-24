@@ -1366,8 +1366,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			[
 				'exception' => $exception,
 				'trace' => $exception->getTraceAsString(),
-				'force_flag' => $flags[0],
-				'effective_force' => $flags[1],
+				'force_flag' => $flags[0], 'effective_force' => $flags[1],
 				'app_id' => \OCA\Stackiq\Kernel\AppIdentity::APP_ID,
 			]
 		);
