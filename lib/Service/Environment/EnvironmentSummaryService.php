@@ -297,7 +297,7 @@ class EnvironmentSummaryService {
 	private static function uptimeReport(array $window, array $tally): array {
 		$percent = null;
 		if ($tally['known'] > 0) {
-			$percent = round(((($tally['known'] - $tally['down']) / $tally['known']) * 100), 2);
+			$percent = round(((float)($tally['known'] - $tally['down']) / (float)$tally['known']) * 100.0, 2);
 		}
 
 		return [
