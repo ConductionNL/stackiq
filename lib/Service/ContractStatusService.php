@@ -236,24 +236,47 @@ class ContractStatusService implements ContractStatusServiceInterface {
 		}
 
 		foreach ([self::STATUS_ACTIVE, self::STATUS_EXPIRING] as $status) {
-			$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status, '_limit' => 5000];
-			try {
-				$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
-			} catch (\Throwable $e) {
-				$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $status, 'error' => $e->getMessage()]);
-				continue;
-			}
-
-			foreach ($contracts as $contract) {
-				$next = $this->nextStatus(data: $contract->getObject(), now: $now);
-				if ($next !== null && $this->moveTo(contract: $contract, status: $next) === true) {
-					$counts[strtolower($next)]++;
-				}
+			$moves = $this->moveContracts(objects: $objectService, registerId: $registerId, schemaId: $schemaId, status: $status, now: $now);
+			foreach ($moves as $moved) {
+				$counts[$moved]++;
 			}
 		}
 
 		return $counts;
 	}//end updateContractStatuses()
+
+	/**
+	 * Move every contract with one status to its next status.
+	 *
+	 * @param ObjectServiceInterface $objects    The object service.
+	 * @param int                    $registerId The contract register.
+	 * @param int                    $schemaId   The contract schema.
+	 * @param string                 $status     The status to fetch.
+	 * @param DateTimeImmutable      $now        Logical "now".
+	 *
+	 * @return list<string> The lowercase status of each contract that moved.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
+	 */
+	private function moveContracts(ObjectServiceInterface $objects, int $registerId, int $schemaId, string $status, DateTimeImmutable $now): array {
+		$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status, '_limit' => 5000];
+		try {
+			$contracts = $objects->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $status, 'error' => $e->getMessage()]);
+			return [];
+		}
+
+		$moved = [];
+		foreach ($contracts as $contract) {
+			$next = $this->nextStatus(data: $contract->getObject(), now: $now);
+			if ($next !== null && $this->moveTo(contract: $contract, status: $next) === true) {
+				$moved[] = strtolower($next);
+			}
+		}
+
+		return $moved;
+	}//end moveContracts()
 
 	/**
 	 * The status a contract moves to in the daily pass, or null to leave it.

@@ -3227,27 +3227,46 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$details  = [];
 		$failures = [];
 		foreach ($schemas as $schema) {
-			if (is_array($schema) === true && isset($schema['slug']) === true) {
-				$details[] = $schema;
-				continue;
-			}
-
-			if ((is_int($schema) === false && is_numeric($schema) === false) || $schemaMapper === null) {
-				continue;
-			}
-
 			try {
-				$schemaEntity = $schemaMapper->find((int)$schema);
-				if ($schemaEntity !== null) {
-					$details[] = $schemaEntity->jsonSerialize();
+				$detail = $this->schemaDetail(schema: $schema, schemaMapper: $schemaMapper);
+				if ($detail !== null) {
+					$details[] = $detail;
 				}
 			} catch (\Exception $e) {
 				$failures[] = [$schema, $e->getMessage()];
 			}
-		}//end foreach
+		}
 
 		return [$details, $failures];
 	}//end voorzieningenSchemaDetails()
+
+	/**
+	 * One schema object: an inline object with a slug as it is, a numeric id
+	 * fetched through the schema mapper, anything else skipped.
+	 *
+	 * @param mixed       $schema       The schema, as an object or an id.
+	 * @param object|null $schemaMapper The schema mapper, if available.
+	 *
+	 * @return array|null The schema object, or null when it is skipped or not found.
+	 *
+	 * @throws \Exception When the mapper cannot fetch the schema.
+	 */
+	private function schemaDetail(mixed $schema, ?object $schemaMapper): ?array {
+		if (is_array($schema) === true && isset($schema['slug']) === true) {
+			return $schema;
+		}
+
+		if ((is_int($schema) === false && is_numeric($schema) === false) || $schemaMapper === null) {
+			return null;
+		}
+
+		$schemaEntity = $schemaMapper->find((int) $schema);
+		if ($schemaEntity === null) {
+			return null;
+		}
+
+		return $schemaEntity->jsonSerialize();
+	}//end schemaDetail()
 
 	/**
 	 * Map the register's schemas to Voorzieningen configuration keys, trying
