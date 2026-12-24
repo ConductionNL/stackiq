@@ -1451,6 +1451,43 @@ XML;
 	 * @return void
 	 */
 	private function addNodeDataToXmlElement(\SimpleXMLElement $nodeElement, array $nodeData): void {
+		$this->addNodeAttributes(nodeElement: $nodeElement, nodeData: $nodeData);
+		$this->addNodeLabelAndStyle(nodeElement: $nodeElement, nodeData: $nodeData);
+
+		// ViewRef handling.
+		if (isset($nodeData['viewRef']) === true) {
+			$viewRefData = $nodeData['viewRef'];
+			if (is_array($viewRefData) === true) {
+				$vrElement = $nodeElement->addChild('viewRef');
+				$this->arrayToXml(data: $viewRefData, xml: $vrElement);
+			}
+		}
+
+		// Nested nodes (Container/Element type).
+		if (isset($nodeData['node']) === true && is_array($nodeData['node']) === true) {
+			$nestedNodes = $nodeData['node'];
+			if ($this->isList(arr: $nestedNodes) === false) {
+				$nestedNodes = [$nestedNodes];
+			}
+
+			foreach ($nestedNodes as $nestedNodeData) {
+				if (is_array($nestedNodeData) === true) {
+					$nestedNodeElement = $nodeElement->addChild('node');
+					$this->addNodeDataToXmlElement(nodeElement: $nestedNodeElement, nodeData: $nestedNodeData);
+				}
+			}
+		}
+	}//end addNodeDataToXmlElement()
+
+	/**
+	 * Add the positioning, identification and extra attributes of a view node.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNodeAttributes(\SimpleXMLElement $nodeElement, array $nodeData): void {
 		// Add node attributes first - these are the positioning and identification attributes.
 		$nodeAttributes = [
 			'_identifier' => 'identifier',
@@ -1511,6 +1548,17 @@ XML;
 			}//end foreach
 		}//end if
 
+	}//end addNodeAttributes()
+
+	/**
+	 * Add the label and style children of a view node in XSD order.
+	 *
+	 * @param \SimpleXMLElement $nodeElement The node XML element.
+	 * @param array $nodeData The node data array.
+	 *
+	 * @return void
+	 */
+	private function addNodeLabelAndStyle(\SimpleXMLElement $nodeElement, array $nodeData): void {
 		// XSD-required order for ViewNodeType: label → style → viewRef → node (nested).
 		// Label (used in Label nodes).
 		if (isset($nodeData['label']) === true) {
@@ -1537,30 +1585,7 @@ XML;
 			}
 		}
 
-		// ViewRef handling.
-		if (isset($nodeData['viewRef']) === true) {
-			$viewRefData = $nodeData['viewRef'];
-			if (is_array($viewRefData) === true) {
-				$vrElement = $nodeElement->addChild('viewRef');
-				$this->arrayToXml(data: $viewRefData, xml: $vrElement);
-			}
-		}
-
-		// Nested nodes (Container/Element type).
-		if (isset($nodeData['node']) === true && is_array($nodeData['node']) === true) {
-			$nestedNodes = $nodeData['node'];
-			if ($this->isList(arr: $nestedNodes) === false) {
-				$nestedNodes = [$nestedNodes];
-			}
-
-			foreach ($nestedNodes as $nestedNodeData) {
-				if (is_array($nestedNodeData) === true) {
-					$nestedNodeElement = $nodeElement->addChild('node');
-					$this->addNodeDataToXmlElement(nodeElement: $nestedNodeElement, nodeData: $nestedNodeData);
-				}
-			}
-		}
-	}//end addNodeDataToXmlElement()
+	}//end addNodeLabelAndStyle()
 
 	/**
 	 * Add organization item to XML with XSD-required child order.
