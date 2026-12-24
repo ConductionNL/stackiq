@@ -42,7 +42,7 @@ final class ViewResponseMetaTest extends TestCase {
 			array_fill(0, 200, ['viewNodeId' => 'module', '_isModuleExpansion' => true])
 		);
 
-		$meta = (new ViewResponseMeta())->describe(view: ['viewNodes' => $nodes], processingTimeMs: 12, organisation: null, timestamp: 't');
+		$meta = (new ViewResponseMeta(organisation: null, timestamp: 't'))->describe(view: ['viewNodes' => $nodes], processingTimeMs: 12);
 
 		$this->assertSame(['totalNodes' => 700, 'baseNodes' => 500, 'overlayNodes' => 200, 'processingTimeMs' => 12], $meta['_meta']);
 	}//end testALargeViewCountsItsBaseAndOverlayNodes()
@@ -55,8 +55,8 @@ final class ViewResponseMetaTest extends TestCase {
 	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-view-response-includes-timing-metadata
 	 */
 	public function testTheProcessingTimeIsReportedInMilliseconds(): void {
-		$this->assertSame(37, (new ViewResponseMeta())->describe(view: [], processingTimeMs: 37, organisation: null, timestamp: 't')['_meta']['processingTimeMs']);
-		$this->assertSame(0, (new ViewResponseMeta())->describe(view: [], processingTimeMs: -3, organisation: null, timestamp: 't')['_meta']['processingTimeMs']);
+		$this->assertSame(37, (new ViewResponseMeta(organisation: null, timestamp: 't'))->describe(view: [], processingTimeMs: 37)['_meta']['processingTimeMs']);
+		$this->assertSame(0, (new ViewResponseMeta(organisation: null, timestamp: 't'))->describe(view: [], processingTimeMs: -3)['_meta']['processingTimeMs']);
 	}//end testTheProcessingTimeIsReportedInMilliseconds()
 
 	/**
@@ -80,7 +80,7 @@ final class ViewResponseMetaTest extends TestCase {
 		];
 		$organisation = ['uuid' => 'org-zeist', 'name' => 'Zeist'];
 
-		$enrichment = (new ViewResponseMeta())->describe(view: $view, processingTimeMs: 1, organisation: $organisation, timestamp: '2026-12-24T07:00:00Z')['_enrichment'];
+		$enrichment = (new ViewResponseMeta(organisation: $organisation, timestamp: '2026-12-24T07:00:00Z'))->describe(view: $view, processingTimeMs: 1)['_enrichment'];
 
 		$this->assertSame(
 			['modules_count' => 3, 'deelnames_count' => 3, 'organization' => $organisation, 'timestamp' => '2026-12-24T07:00:00Z'],
@@ -94,7 +94,7 @@ final class ViewResponseMetaTest extends TestCase {
 	 * @return void
 	 */
 	public function testAViewWithoutNodesCountsZero(): void {
-		$meta = (new ViewResponseMeta())->describe(view: ['viewNodes' => 'broken'], processingTimeMs: 0, organisation: null, timestamp: 't');
+		$meta = (new ViewResponseMeta(organisation: null, timestamp: 't'))->describe(view: ['viewNodes' => 'broken'], processingTimeMs: 0);
 
 		$this->assertSame(['totalNodes' => 0, 'baseNodes' => 0, 'overlayNodes' => 0, 'processingTimeMs' => 0], $meta['_meta']);
 		$this->assertSame(0, $meta['_enrichment']['deelnames_count']);
