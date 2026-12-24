@@ -147,12 +147,11 @@ export function neighbourIdentifiers(identifier, relations) {
  *
  * @param {object} entity The entity.
  * @param {Array<object>} relations The entity's relations.
- * @param {Map<string, object>} neighbours The elements at the other ends, by identifier.
- * @param {function(string, string, object=): string} t The translate function.
+ * @param {{neighbours: Map<string, object>, t: function(string, string, object=): string}} context The elements at the other ends by identifier, and the translate function.
  * @return {{nodes: Array<object>, edges: Array<object>, rows: Array<object>}}
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
  */
-export function buildEntityGraph(entity, relations, neighbours, t) {
+export function buildEntityGraph(entity, relations, { neighbours, t }) {
 	const identifier = entity.identifier
 	const nodes = [
 		{

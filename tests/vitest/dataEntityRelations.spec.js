@@ -288,7 +288,10 @@ describe('buildEntityGraph', () => {
 			source: 'id-missing',
 			target: melding.identifier,
 		}
-		const graph = buildEntityGraph(melding, [relation], new Map(), tt)
+		const graph = buildEntityGraph(melding, [relation], {
+			neighbours: new Map(),
+			t: tt,
+		})
 		expect(graph.nodes).toEqual([
 			{
 				id: melding.identifier,
@@ -312,12 +315,10 @@ describe('buildEntityGraph', () => {
 			source: werknemer.identifier,
 			target: formatieplaats.identifier,
 		}
-		const graph = buildEntityGraph(
-			werknemer,
-			[relation],
-			new Map([[formatieplaats.identifier, formatieplaats]]),
-			tt,
-		)
+		const graph = buildEntityGraph(werknemer, [relation], {
+			neighbours: new Map([[formatieplaats.identifier, formatieplaats]]),
+			t: tt,
+		})
 		expect(graph.edges).toEqual([
 			{
 				id: 'r',

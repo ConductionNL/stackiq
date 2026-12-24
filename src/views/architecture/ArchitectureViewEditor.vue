@@ -459,11 +459,15 @@ export default {
 			const overlay = this.canvas.nodes.flatMap((node) => {
 				const usage = this.usageByNode[node.id]
 				if (!usage) return []
-				return usageOverlayNodes({ id: node.id, ...usage }, show, {
-					width: node.data?.width ?? 0,
-					height: node.data?.height ?? 0,
-					t,
-				})
+				return usageOverlayNodes(
+					{ id: node.id, ...usage },
+					{
+						show,
+						width: node.data?.width ?? 0,
+						height: node.data?.height ?? 0,
+						t,
+					},
+				)
 			})
 			return [...this.canvas.nodes, ...overlay]
 		},
