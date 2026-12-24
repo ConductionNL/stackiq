@@ -271,27 +271,17 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	private function staysBehind(array $moving, string $source): array {
 		$stays = [];
 		foreach ($moving as $item) {
-			$link = self::LINKED[$item['schema']] ?? null;
-			if ($link === null) {
-				continue;
-			}
-
-			$entity = $this->find(schema: $item['schema'], id: $item['id']);
-			if ($entity === null) {
-				continue;
-			}
-
-			foreach ((array) ($entity->getObject()[$link['field']] ?? []) as $linkedId) {
-				$linkedId = (new OwnershipMap())->referenceId(value: $linkedId);
-				$key = $link['schema'] . ':' . $linkedId;
-				if ($linkedId === '' || isset($moving[$key]) === true || isset($stays[$key]) === true) {
+			$links = $this->linksOf(item: $item);
+			foreach ($links['ids'] as $linkedId) {
+				$key = $links['schema'] . ':' . $linkedId;
+				if (isset(($moving + $stays)[$key]) === true) {
 					continue;
 				}
 
-				$linked = $this->find(schema: $link['schema'], id: $linkedId);
-				if ($linked !== null && $this->ownerOf(entity: $linked) === $source) {
+				$linked = $this->find(schema: $links['schema'], id: $linkedId);
+				if ($this->ownedBy(entity: $linked, source: $source) === true) {
 					$stays[$key] = [
-						'schema' => $link['schema'],
+						'schema' => $links['schema'],
 						'id' => $linkedId,
 						'name' => (new OwnershipMap())->entryName(data: $linked->getObject()),
 						'organisation' => $source,
@@ -303,6 +293,46 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 
 		return array_values($stays);
 	}//end staysBehind()
+
+	/**
+	 * The schema and the non-empty ids an item links to, empty when its schema links nothing.
+	 *
+	 * @param array<string, mixed> $item A moving item with `schema` and `id`
+	 *
+	 * @return array{schema: string, ids: list<string>}
+	 */
+	private function linksOf(array $item): array {
+		$link = self::LINKED[$item['schema']] ?? null;
+		$entity = null;
+		if ($link !== null) {
+			$entity = $this->find(schema: $item['schema'], id: $item['id']);
+		}
+
+		if ($entity === null) {
+			return ['schema' => '', 'ids' => []];
+		}
+
+		$ids = [];
+		foreach ((array) ($entity->getObject()[$link['field']] ?? []) as $value) {
+			$ids[] = (new OwnershipMap())->referenceId(value: $value);
+		}
+
+		return ['schema' => $link['schema'], 'ids' => array_values(array_filter($ids, static fn (string $id): bool => $id !== ''))];
+	}//end linksOf()
+
+	/**
+	 * Whether an entity exists and the given organisation owns it.
+	 *
+	 * @param object|null $entity The object entity, or null when it was not found
+	 * @param string      $source The organisation
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true object $entity
+	 */
+	private function ownedBy(?object $entity, string $source): bool {
+		return $entity !== null && $this->ownerOf(entity: $entity) === $source;
+	}//end ownedBy()
 
 	/**
 	 * The organisation that owns an entity, or null when it cannot be read.
