@@ -80,12 +80,11 @@ export function entryId(entry) {
 /**
  * The endpoint URL for one entry.
  *
- * @param {string} objectType The catalogue object type.
- * @param {string} uuid The entry uuid.
+ * @param {{objectType: string, uuid: string}} entry The catalogue object type and the entry uuid.
  * @param {'publish'|'depublish'} action The endpoint action.
  * @return {string} The URL.
  */
-function endpointUrl(objectType, uuid, action) {
+function endpointUrl({ objectType, uuid }, action) {
 	return generateUrl(
 		`/apps/stackiq/api/publication/${encodeURIComponent(objectType)}/${encodeURIComponent(uuid)}/${action}`,
 	)
@@ -120,7 +119,7 @@ export function refusalMessage(error) {
 export async function publishEntry(objectType, uuid, options = {}) {
 	const client = options.client || axios
 	const body = options.when ? { when: options.when } : {}
-	const response = await client.put(endpointUrl(objectType, uuid, 'publish'), body)
+	const response = await client.put(endpointUrl({ objectType, uuid }, 'publish'), body)
 	return (response && response.data) || {}
 }
 
@@ -136,7 +135,7 @@ export async function publishEntry(objectType, uuid, options = {}) {
  */
 export async function withdrawEntry(objectType, uuid, options = {}) {
 	const client = options.client || axios
-	const response = await client.delete(endpointUrl(objectType, uuid, 'depublish'))
+	const response = await client.delete(endpointUrl({ objectType, uuid }, 'depublish'))
 	return (response && response.data) || {}
 }
 
