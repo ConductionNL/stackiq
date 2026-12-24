@@ -273,11 +273,13 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 ### Requirement: Enrichment API MUST validate input parameters
 The API MUST validate all input parameters and return clear error messages for invalid input.
 
-#### Scenario: Invalid view ID format
-- GIVEN `GET /stackiq/api/views/not-a-uuid?include_modules=true`
-- WHEN the request is processed
-- THEN the response MUST have status 400
-- AND the error message MUST indicate the view ID format is invalid
+#### Scenario: A view id that names no imported view
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAViewThatDoesNotExistAnswers404WithAnErrorMessage (phpunit) — the id is not checked against a UUID pattern: GEMMA view identifiers come from the imported AMEF model (`id-...`), not all of them UUIDs -->
+- GIVEN `GET /stackiq/api/views/not-a-view?include_modules=true`
+- WHEN no imported view has that id
+- THEN the response MUST have status 404
+- AND the error message MUST say the view was not found
+- AND the id MUST NOT be rejected for its format, because imported GEMMA view ids are AMEF identifiers and not all UUIDs
 
 #### Scenario: Invalid organization UUID
 <!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnInvalidOrganizationUuidAnswers400 (phpunit) — validated in the controller before any view is read -->
