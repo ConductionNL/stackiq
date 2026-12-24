@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\OptionalObjectService;
+use OCA\Stackiq\Service\SearchBounds;
 use Psr\Log\LoggerInterface;
 use Psr\Container\ContainerInterface;
 
@@ -268,7 +269,7 @@ class EnvironmentEventWriter {
 		}
 
 		try {
-			return $objectService->searchObjects(query: self::MODULE_QUERY, _rbac: false, _multitenancy: false);
+			return $objectService->searchObjects(query: SearchBounds::bounded(query: self::MODULE_QUERY), _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
 			return null;
