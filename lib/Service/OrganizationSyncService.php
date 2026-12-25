@@ -3896,16 +3896,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logSkippedUserCreation(mixed $organisationEntity, array $run): void {
-		$organizationActiveValue = false;
-		if ($organisationEntity !== null) {
-			$organizationActiveValue = $organisationEntity->getActive();
-		}
-
 		$this->logger->info(
 			'Skipping user creation - organization not active or not found in entity table',
 			[
 				'contactId' => $run['contact']->getUuid(), 'organizationId' => $run['organizationUuid'],
-				'organizationFound' => $organisationEntity !== null, 'organizationActive' => $organizationActiveValue,
+				'organizationFound' => $organisationEntity !== null,
+				'organizationActive' => $this->organisationActiveValue(organisationEntity: $organisationEntity),
 				'email' => $run['email'],
 			]
 		);
@@ -4075,16 +4071,29 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				$this->logUserCreationSkipped(contactObject: $contactObject, organisationEntity: $organisationEntity, payload: $payload);
 			}
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'[EVENT] User creation failed for contact',
-				[
-					'contactId' => $contactObject->getUuid(),
-					'organizationId' => $organizationUuid,
-					'error' => $e->getMessage(),
-				]
-			);
-		}//end try
+			$this->logUserCreationFailed(contactObject: $contactObject, organizationUuid: $organizationUuid, error: $e);
+		}
 	}//end createAccountWhenActive()
+
+	/**
+	 * Logs that creating the user account of a contact person failed.
+	 *
+	 * @param object     $contactObject    The contact person object.
+	 * @param string     $organizationUuid The contact person's organisation.
+	 * @param \Exception $error            The failure.
+	 *
+	 * @return void
+	 */
+	private function logUserCreationFailed(object $contactObject, string $organizationUuid, \Exception $error): void {
+		$this->logger->error(
+			'[EVENT] User creation failed for contact',
+			[
+				'contactId' => $contactObject->getUuid(),
+				'organizationId' => $organizationUuid,
+				'error' => $error->getMessage(),
+			]
+		);
+	}//end logUserCreationFailed()
 
 	/**
 	 * Stamps the end time and duration on the stats of a contact person run and logs the completion.
@@ -4122,8 +4131,38 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function createAccountForActiveContact(object $contactObject, array $payload, array $context): void {
-		$organizationUuid = $context['organizationUuid'];
-		$isFirstContact   = $this->contactpersonHandler->isFirstContactForOrganization($contactObject, $payload);
+		$isFirstContact = $this->announceAccountCreation(contactObject: $contactObject, payload: $payload, organizationUuid: $context['organizationUuid']);
+
+		$user = $this->contactpersonHandler->createUserAccount($contactObject, $isFirstContact);
+		// A null user means creation failed (can happen without an email).
+		if ($user === null) {
+			$this->logAccountNotCreated(contactObject: $contactObject);
+			return;
+		}
+
+		$payload['username'] = $user->getUID();
+
+		// Drop the organisation field for the save: it is stored as a UUID string but the schema expects an object.
+		unset($payload['organization']);
+
+		// The context carries the contact persons' register and schema, all the save reads of it.
+		$this->saveUsernameToContact(contactObject: $contactObject, payload: $payload, user: $user, target: $context);
+		$this->linkAccountToOrganisation(contactObject: $contactObject, userUid: $user->getUID(), context: $context);
+
+		$context['stats']['usersCreated']++;
+	}//end createAccountForActiveContact()
+
+	/**
+	 * Whether the contact person is its organisation's first, after logging that its account is being created.
+	 *
+	 * @param object $contactObject    The contact person object.
+	 * @param array  $payload          The contact person data.
+	 * @param string $organizationUuid The contact person's organisation.
+	 *
+	 * @return bool True for the organisation's first contact person.
+	 */
+	private function announceAccountCreation(object $contactObject, array $payload, string $organizationUuid): bool {
+		$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization($contactObject, $payload);
 
 		$this->logger->info(
 			'[EVENT] OrganizationSyncService: Creating user account for contact person (org is active)',
@@ -4136,39 +4175,43 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			]
 		);
 
-		$user = $this->contactpersonHandler->createUserAccount($contactObject, $isFirstContact);
-		// A null user means creation failed (can happen without an email).
-		if ($user === null) {
-			$this->logger->debug(
-				'[EVENT] Skipping contact - user account creation failed (likely no email)',
-				[
-					'app' => 'stackiq',
-					'contactId' => $contactObject->getUuid(),
-				]
-			);
-			return;
-		}
+		return $isFirstContact;
+	}//end announceAccountCreation()
 
-		$payload['username'] = $user->getUID();
-
-		// Drop the organisation field for the save: it is stored as a UUID string but the schema expects an object.
-		unset($payload['organization']);
-
-		$this->saveUsernameToContact(
-			contactObject: $contactObject,
-			payload: $payload,
-			user: $user,
-			target: ['register' => $context['register'], 'schema' => $context['schema']]
+	/**
+	 * Logs that no user account came back for a contact person (likely no email).
+	 *
+	 * @param object $contactObject The contact person object.
+	 *
+	 * @return void
+	 */
+	private function logAccountNotCreated(object $contactObject): void {
+		$this->logger->debug(
+			'[EVENT] Skipping contact - user account creation failed (likely no email)',
+			[
+				'app' => 'stackiq',
+				'contactId' => $contactObject->getUuid(),
+			]
 		);
+	}//end logAccountNotCreated()
 
-		$this->contactpersonHandler->addUserToOrganizationEntity($contactObject, $user->getUID(), $organizationUuid);
+	/**
+	 * Adds a contact person's new user to its organisation entity and makes the user the contact's owner.
+	 *
+	 * @param object $contactObject The contact person object.
+	 * @param string $userUid       The new user's UID.
+	 * @param array  $context       Keyed by register, schema, organizationUuid.
+	 *
+	 * @return void
+	 */
+	private function linkAccountToOrganisation(object $contactObject, string $userUid, array $context): void {
+		$organizationUuid = $context['organizationUuid'];
+		$this->contactpersonHandler->addUserToOrganizationEntity($contactObject, $userUid, $organizationUuid);
 
-		$owner = ['userUID' => $user->getUID(), 'register' => $context['register'], 'contactSchema' => $context['schema']];
+		$owner = ['userUID' => $userUid, 'register' => $context['register'], 'contactSchema' => $context['schema']];
 		$owner['organizationUuidOverride'] = $organizationUuid;
 		$this->updateContactPersonObjectOwner(contactObject: $contactObject, owner: $owner);
-
-		$context['stats']['usersCreated']++;
-	}//end createAccountForActiveContact()
+	}//end linkAccountToOrganisation()
 
 	/**
 	 * Logs why no user account was created for a contact person.
@@ -4180,22 +4223,32 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logUserCreationSkipped(object $contactObject, ?object $organisationEntity, array $payload): void {
-		$organizationActiveValue = false;
-		if ($organisationEntity !== null) {
-			$organizationActiveValue = $organisationEntity->getActive();
-		}
-
 		$this->logger->info(
 			'[EVENT] OrganizationSyncService: Skipping user creation - org not active or entity not found',
 			[
 				'contactId' => $contactObject->getUuid(),
 				'organizationId' => ($payload['organization'] ?? null),
 				'orgFound' => $organisationEntity !== null,
-				'orgActive' => $organizationActiveValue,
+				'orgActive' => $this->organisationActiveValue(organisationEntity: $organisationEntity),
 				'email' => ($payload['email'] ?? $payload['e-mailadres'] ?? 'unknown'),
 			]
 		);
 	}//end logUserCreationSkipped()
+
+	/**
+	 * The organisation entity's active flag as stored, false when there is no entity.
+	 *
+	 * @param mixed $organisationEntity The organisation entity, or null when there is none.
+	 *
+	 * @return mixed The active flag.
+	 */
+	private function organisationActiveValue(mixed $organisationEntity): mixed {
+		if ($organisationEntity === null) {
+			return false;
+		}
+
+		return $organisationEntity->getActive();
+	}//end organisationActiveValue()
 
 	/**
 	 * Performs optimized manual synchronization for large datasets
