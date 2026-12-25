@@ -775,7 +775,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function importPerformanceMetrics(int|float $totalObjects, float $totalSeconds): array {
 		$itemsPerSec = 0;
 		if ($totalObjects > 0) {
-			$itemsPerSec = round($totalObjects / max($totalSeconds, 0.001), 2);
+			$itemsPerSec = round((float) $totalObjects / max($totalSeconds, 0.001), 2);
 		}
 
 		return [
