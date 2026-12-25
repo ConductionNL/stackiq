@@ -398,15 +398,31 @@ class OrganisationProfileReader {
 
 		$profiles = [];
 		foreach ($found as $profile) {
-			if (is_object($profile) === true && method_exists($profile, 'jsonSerialize') === true) {
-				$profile = $profile->jsonSerialize();
-			}
-
-			if (is_array($profile) === true) {
+			$profile = $this->profileArray(profile: $profile);
+			if ($profile !== null) {
 				$profiles[] = $profile;
 			}
 		}
 
 		return $profiles;
 	}//end profileArrays()
+
+	/**
+	 * One found profile as an array, or null when it is not a profile.
+	 *
+	 * @param mixed $profile One item the search returned.
+	 *
+	 * @return array<string, mixed>|null The profile, or null.
+	 */
+	private function profileArray(mixed $profile): ?array {
+		if (is_object($profile) === true && method_exists($profile, 'jsonSerialize') === true) {
+			$profile = $profile->jsonSerialize();
+		}
+
+		if (is_array($profile) === false) {
+			return null;
+		}
+
+		return $profile;
+	}//end profileArray()
 }//end class

@@ -380,15 +380,11 @@ async function postObjectAction(store, request) {
  * @return {{successful: Array, failed: Array}} Separated results
  */
 function separateResults(results) {
-	const successful = results
-		.filter((r) => r.status === 'fulfilled' && r.value.success)
-		.map((r) => r.value)
+	// A settled result either succeeded, or was rejected or fulfilled without success.
+	const succeeded = (r) => r.status === 'fulfilled' && r.value.success
+	const successful = results.filter(succeeded).map((r) => r.value)
 	const failed = results
-		.filter(
-			(r) =>
-				r.status === 'rejected'
-				|| (r.status === 'fulfilled' && !r.value.success),
-		)
+		.filter((r) => !succeeded(r))
 		.map((r) => r.value || { success: false, error: 'Unknown error' })
 	return { successful, failed }
 }

@@ -272,7 +272,7 @@ final class OrganizationSyncFailureEdgesTest extends TestCase {
 		$this->call(
 			$this->service(),
 			'logOrganizationCompleted',
-			['organizationUuid' => 'org-7', 'stats' => &$stats, 'startTime' => microtime(true) - 2.0]
+			['run' => ['organizationUuid' => 'org-7', 'startTime' => microtime(true) - 2.0], 'stats' => &$stats]
 		);
 
 		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $stats['endTime']);

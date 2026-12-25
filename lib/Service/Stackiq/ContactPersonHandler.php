@@ -723,9 +723,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			// No need to add to organization-specific groups.
 			$this->logGroupAssignment(
 				user: $user,
-				assignment: $assignment,
-				organizationId: $organizationId,
-				isFirstContact: $isFirstContact
+				assignment: $assignment + ['organizationId' => $organizationId, 'isFirstContact' => $isFirstContact]
 			);
 		} catch (\Exception $e) {
 			$this->_logger->error(
@@ -743,31 +741,26 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	/**
 	 * Log the outcome of a user group assignment.
 	 *
-	 * @param \OCP\IUser $user           The user that was assigned.
-	 * @param array       $assignment     The role assignment result.
-	 * @param mixed       $organizationId The organisation the contact belongs to.
-	 * @param bool        $isFirstContact Whether this is the first contact of the organization.
+	 * @param \OCP\IUser $user       The user that was assigned.
+	 * @param array       $assignment The role assignment result, with organizationId (the organisation the contact
+	 *                                belongs to) and isFirstContact (whether this is the first contact of the
+	 *                                organization).
 	 *
 	 * @return void
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
 	 */
-	private function logGroupAssignment(\OCP\IUser $user, array $assignment, mixed $organizationId, bool $isFirstContact): void {
+	private function logGroupAssignment(\OCP\IUser $user, array $assignment): void {
 		// Users are tied to organisation entities in OpenRegister, so only a first contact gets the admin group name logged.
 		$organizationAdminGroupsValue = [];
-		if ($isFirstContact === true) {
+		if ($assignment['isFirstContact'] === true) {
 			$organizationAdminGroupsValue = ['gebruik-beheerder'];
 		}
 
 		$this->_logger->info(
 			'Successfully assigned user groups based on organization type',
 			[
-				'username' => $user->getUID(),
-				'isFirstContact' => $isFirstContact,
-				'organizationAdminGroups' => $organizationAdminGroupsValue,
-				'organizationId' => $organizationId,
-				'roleGroup' => $assignment['roleGroup'] ?? 'none',
-				'organizationType' => $assignment['organizationType'] ?? 'unknown',
+				'username' => $user->getUID(), 'isFirstContact' => $assignment['isFirstContact'],
+				'organizationAdminGroups' => $organizationAdminGroupsValue, 'organizationId' => $assignment['organizationId'],
+				'roleGroup' => $assignment['roleGroup'] ?? 'none', 'organizationType' => $assignment['organizationType'] ?? 'unknown',
 				'assignedRollenEnum' => $assignment['assignedRole'],
 			]
 		);
