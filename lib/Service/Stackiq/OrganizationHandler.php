@@ -236,45 +236,46 @@ class OrganizationHandler {
 	 * @return void
 	 */
 	private function saveOrganizationWithGroup(object $organizationObject, array $objectData): void {
-		// Save the updated organization with correct register/schema IDs.
 		$objectService = $this->getObjectService();
-		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-		$registerId = $settingsService->getRegisterIdForObjectType('organization');
+		[$register, $schema] = $this->organizationCoordinates(organizationObject: $organizationObject);
+
+		(new ObjectSaver())->save(
+			objectService: $objectService,
+			object: $objectData,
+			register: $register,
+			schema: $schema,
+			uuid: $organizationObject->getUuid()
+		);
+	}//end saveOrganizationWithGroup()
+
+	/**
+	 * The register and schema an organisation is saved under: the configured ones, else its own.
+	 *
+	 * @param object $organizationObject The organisation entity.
+	 *
+	 * @return array{0: mixed, 1: mixed} The register and the schema.
+	 */
+	private function organizationCoordinates(object $organizationObject): array {
+		$settingsService      = $this->_container->get(RegisterConfigReaderInterface::class);
+		$registerId           = $settingsService->getRegisterIdForObjectType('organization');
 		$organizationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
 
-		if ($registerId === null || $organizationSchemaId === null) {
-			$this->_logger->warning(
-				'Missing register or schema ID for organization, using fallback save method',
-				[
-					'registerId' => $registerId,
-					'organizationSchemaId' => $organizationSchemaId,
-				]
-			);
-			// Fall back to the entity's OWN coordinates. Handing the entity
-			// itself relied on an OpenRegister-only widening of the first
-			// parameter (`array|ObjectEntity`) that ADR-084's published
-			// contract does not carry, and supplying no register/schema at
-			// all left the write to whatever the service happened to be
-			// scoped to at that moment.
-			(new ObjectSaver())->save(
-				objectService: $objectService,
-				object: $objectData,
-				register: $organizationObject->getRegister(),
-				schema: $organizationObject->getSchema(),
-				uuid: $organizationObject->getUuid()
-			);
+		if ($registerId !== null && $organizationSchemaId !== null) {
+			return [(int) $registerId, (int) $organizationSchemaId];
 		}
 
-		if ($registerId !== null && $organizationSchemaId !== null) {
-			(new ObjectSaver())->save(
-				objectService: $objectService,
-				object: $objectData,
-				register: (int)$registerId,
-				schema: (int)$organizationSchemaId,
-				uuid: $organizationObject->getUuid()
-			);
-		}
-	}//end saveOrganizationWithGroup()
+		$this->_logger->warning(
+			'Missing register or schema ID for organization, using fallback save method',
+			['registerId' => $registerId, 'organizationSchemaId' => $organizationSchemaId]
+		);
+		// Fall back to the entity's OWN coordinates. Handing the entity
+		// itself relied on an OpenRegister-only widening of the first
+		// parameter (`array|ObjectEntity`) that ADR-084's published
+		// contract does not carry, and supplying no register/schema at
+		// all left the write to whatever the service happened to be
+		// scoped to at that moment.
+		return [$organizationObject->getRegister(), $organizationObject->getSchema()];
+	}//end organizationCoordinates()
 
 	/**
 	 * Ensures a group name is unique by appending a counter if necessary.
@@ -401,111 +402,85 @@ class OrganizationHandler {
 		$objectService     = $this->getObjectService();
 
 		foreach ($contactpersonen as $index => $contactPerson) {
+			$contact = ['contactPerson' => $contactPerson, 'index' => $index, 'organizationUuid' => $organizationUuid];
 			try {
-				$processedContacts[] = $this->upsertContactgegevens(
-					contactPerson: $contactPerson,
-					index: $index,
-					organizationUuid: $organizationUuid,
-					objectService: $objectService
-				);
+				$processedContacts[] = $this->upsertContactgegevens(contact: $contact, objectService: $objectService);
 			} catch (\Exception $e) {
-				$this->_logger->error(
-					'Failed to process contactPerson: ' . $e->getMessage(),
-					[
-						'organizationId' => $organizationUuid,
-						'contactpersoonIndex' => $index,
-						'contactPerson' => $contactPerson,
-						'exception' => $e,
-					]
-				);
-			}//end try
-		}//end foreach
+				$this->logContactFailure(exception: $e, contact: $contact);
+			}
+		}
 
 		return $processedContacts;
 	}//end upsertEachContact()
 
 	/**
+	 * Log that one contact person of an organisation could not be processed.
+	 *
+	 * @param \Exception          $exception What went wrong.
+	 * @param array<string,mixed> $contact   Keyed by contactPerson, index and organizationUuid.
+	 *
+	 * @return void
+	 */
+	private function logContactFailure(\Exception $exception, array $contact): void {
+		$this->_logger->error(
+			'Failed to process contactPerson: ' . $exception->getMessage(),
+			[
+				'organizationId' => $contact['organizationUuid'],
+				'contactpersoonIndex' => $contact['index'],
+				'contactPerson' => $contact['contactPerson'],
+				'exception' => $exception,
+			]
+		);
+
+	}//end logContactFailure()
+
+	/**
 	 * Create or update the contactgegevens record of one contact person of an organisation.
 	 *
-	 * @param array<string,mixed> $contactPerson    The contact person as listed on the organisation.
-	 * @param int|string          $index            Its position in the list.
-	 * @param string              $organizationUuid The organisation's uuid.
-	 * @param object              $objectService    OpenRegister's object service.
+	 * @param array<string,mixed> $contact       Keyed by contactPerson (as listed on the organisation), index (its
+	 *                                           position in the list) and organizationUuid.
+	 * @param object              $objectService OpenRegister's object service.
 	 *
 	 * @return object The saved contactgegevens object.
 	 *
 	 * @throws \Exception When the register is not configured or the save fails.
 	 */
-	private function upsertContactgegevens(array $contactPerson, int|string $index, string $organizationUuid, object $objectService): object {
-		[$registerId, $contactgegevensSchemaId] = $this->contactgegevensTarget();
-
-		$contactEmail = $contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '';
-
-		// Check if contactgegevens object already exists for this email + organization.
-		$existingContactgegevens = $this->findExistingContactgegevens(parts: [
-			'email'                   => $contactEmail,
-			'organizationUuid'        => $organizationUuid,
+	private function upsertContactgegevens(array $contact, object $objectService): object {
+		[$registerId, $schemaId] = $this->contactgegevensTarget();
+		$contact                += [
+			'email'                   => $this->contactEmail(contactPerson: $contact['contactPerson']),
 			'objectService'           => $objectService,
 			'registerId'              => $registerId,
-			'contactgegevensSchemaId' => $contactgegevensSchemaId,
-		]);
+			'contactgegevensSchemaId' => $schemaId,
+		];
 
-		$this->logUpsert(
-			existing: $existingContactgegevens,
-			context: [
-				'contactgegevensSchemaId' => $contactgegevensSchemaId,
-				'organizationUuid' => $organizationUuid,
-				'contactpersoonIndex' => $index,
-				'email' => $contactEmail,
-			]
-		);
+		// Check if contactgegevens object already exists for this email + organization.
+		$contact['existing'] = $this->findExistingContactgegevens(parts: $contact);
 
-		return $this->saveContactgegevens(
-			parts: [
-				'contactPerson'    => $contactPerson,
-				'index'            => $index,
-				'organizationUuid' => $organizationUuid,
-				'existing'         => $existingContactgegevens,
-				'objectService'    => $objectService,
-				'registerId'       => $registerId,
-				'schemaId'         => $contactgegevensSchemaId,
-			]
-		);
+		$this->logUpsert(contact: $contact);
+
+		return $this->saveContactgegevens(parts: $contact);
 	}//end upsertContactgegevens()
 
 	/**
 	 * Save the contactgegevens payload of one contact person and log the outcome.
 	 *
-	 * @param array $parts Keyed by contactPerson, index, organizationUuid, existing, objectService, registerId, schemaId.
+	 * @param array $parts Keyed by contactPerson, index, organizationUuid, email, existing, objectService, registerId,
+	 *                     contactgegevensSchemaId.
 	 *
 	 * @return object The saved contactgegevens object.
 	 */
 	private function saveContactgegevens(array $parts): object {
-		$contactgegevensData = $this->contactgegevensPayload(
-			contactPerson: $parts['contactPerson'],
-			index: $parts['index'],
-			organizationUuid: $parts['organizationUuid'],
-			existing: $parts['existing']
-		);
-
 		$contactgegevensObject = (new ObjectSaver())->save(
 			objectService: $parts['objectService'],
-			object: $contactgegevensData,
+			object: $this->contactgegevensPayload(contact: $parts),
 			register: $parts['registerId'],
-			schema: $parts['schemaId'],
+			schema: $parts['contactgegevensSchemaId'],
 			uuid: $parts['existing']?->getUuid()
 		);
 
 		// SaveObject() returns a non-nullable entity and throws on failure; no null guard needed.
-		$this->logUpserted(
-			existing: $parts['existing'],
-			saved: $contactgegevensObject,
-			context: [
-				'organizationId' => $parts['organizationUuid'],
-				'contactpersoonIndex' => $parts['index'],
-				'email' => $contactgegevensData['email'],
-			]
-		);
+		$this->logUpserted(parts: $parts, saved: $contactgegevensObject);
 
 		return $contactgegevensObject;
 	}//end saveContactgegevens()
@@ -532,19 +507,25 @@ class OrganizationHandler {
 	/**
 	 * Log that a contactgegevens record is about to be created or updated.
 	 *
-	 * @param object|null         $existing The record already stored, if any.
-	 * @param array<string,mixed> $context  What the log line carries.
+	 * @param array<string,mixed> $contact Keyed as saveContactgegevens: contactgegevensSchemaId, organizationUuid, index,
+	 *                                     email and the stored `existing` record, if any.
 	 *
 	 * @return void
 	 */
-	private function logUpsert(?object $existing, array $context): void {
-		$message    = 'Creating new contactgegevens object';
-		$existingId = null;
-		if ($existing !== null) {
-			$message    = 'Updating existing contactgegevens object';
-			$existingId = $existing->getId();
+	private function logUpsert(array $contact): void {
+		$existing   = $contact['existing'];
+		$message    = 'Updating existing contactgegevens object';
+		$existingId = $existing?->getId();
+		if ($existing === null) {
+			$message = 'Creating new contactgegevens object';
 		}
 
+		$context = [
+			'contactgegevensSchemaId' => $contact['contactgegevensSchemaId'],
+			'organizationUuid' => $contact['organizationUuid'],
+			'contactpersoonIndex' => $contact['index'],
+			'email' => $contact['email'],
+		];
 		$this->_logger->info($message, ($context + ['existingId' => $existingId]));
 
 	}//end logUpsert()
@@ -552,20 +533,24 @@ class OrganizationHandler {
 	/**
 	 * Log that a contactgegevens record was created or updated.
 	 *
-	 * @param object|null         $existing The record that was stored before, if any.
-	 * @param object              $saved    The saved record.
-	 * @param array<string,mixed> $context  What the log line carries.
+	 * @param array  $parts Keyed as saveContactgegevens: organizationUuid, index, email and the stored `existing` record, if any.
+	 * @param object $saved The saved record.
 	 *
 	 * @return void
 	 */
-	private function logUpserted(?object $existing, object $saved, array $context): void {
-		$message = 'Created new contactgegevens from contactpersoon';
-		$action  = 'create';
-		if ($existing !== null) {
-			$message = 'Updated existing contactgegevens from contactpersoon';
-			$action  = 'update';
+	private function logUpserted(array $parts, object $saved): void {
+		$message = 'Updated existing contactgegevens from contactpersoon';
+		$action  = 'update';
+		if ($parts['existing'] === null) {
+			$message = 'Created new contactgegevens from contactpersoon';
+			$action  = 'create';
 		}
 
+		$context = [
+			'organizationId' => $parts['organizationUuid'],
+			'contactpersoonIndex' => $parts['index'],
+			'email' => $parts['email'],
+		];
 		// UUID, not getId(): getId() is not on ObjectEntityInterface (ADR-084).
 		$this->_logger->info($message, ($context + ['contactgegevensId' => $saved->getUuid(), 'action' => $action]));
 
@@ -576,20 +561,34 @@ class OrganizationHandler {
 	 *
 	 * An existing record keeps its username, which is set when the user is created.
 	 *
-	 * @param array<string,mixed> $contactPerson    The contact person as listed on the organisation.
-	 * @param int|string          $index            Its position in the list (the first one is the first contact).
-	 * @param string              $organizationUuid The organisation's uuid.
-	 * @param object|null         $existing         The contactgegevens record already stored, if any.
+	 * @param array<string,mixed> $contact Keyed by contactPerson (as listed on the organisation), index (its position in
+	 *                                     the list, the first one is the first contact), organizationUuid and the stored
+	 *                                     `existing` contactgegevens record, if any.
 	 *
 	 * @return array<string,mixed> The payload.
 	 */
-	private function contactgegevensPayload(array $contactPerson, int|string $index, string $organizationUuid, ?object $existing): array {
-		$contactRole = ($contactPerson['role'] ?? '');
-		$username    = '';
-		if ($existing !== null) {
-			$username = ($existing->getObject()['username'] ?? '');
-		}
+	private function contactgegevensPayload(array $contact): array {
+		$contactRole = ($contact['contactPerson']['role'] ?? '');
 
+		return $this->contactPersonFields(contactPerson: $contact['contactPerson']) + [
+			'role' => $contactRole,
+			// Link to organization.
+			'organisation' => $contact['organizationUuid'],
+			'roles' => $this->mapRoleToRoles(role: $contactRole, isFirstContact: ($contact['index'] === 0)),
+			// Set when the user is created.
+			'username' => ($contact['existing']?->getObject()['username'] ?? ''),
+		];
+
+	}//end contactgegevensPayload()
+
+	/**
+	 * The name and contact fields of a contact person, as the contactgegevens schema holds them.
+	 *
+	 * @param array<string,mixed> $contactPerson The contact person as listed on the organisation.
+	 *
+	 * @return array<string,mixed> The fields.
+	 */
+	private function contactPersonFields(array $contactPerson): array {
 		return [
 			// Required by OpenRegister.
 			'title' => $this->buildContactPersonTitle(contactPerson: $contactPerson),
@@ -597,16 +596,22 @@ class OrganizationHandler {
 			'tussenvoegsel' => ($contactPerson['tussenvoegsel'] ?? ''),
 			'achternaam' => ($contactPerson['achternaam'] ?? ''),
 			'telefoon' => ($contactPerson['telefoon'] ?? ''),
-			'email' => ($contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? ''),
-			'role' => $contactRole,
-			// Link to organization.
-			'organisation' => $organizationUuid,
-			'roles' => $this->mapRoleToRoles(role: $contactRole, isFirstContact: ($index === 0)),
-			// Set when the user is created.
-			'username' => $username,
+			'email' => $this->contactEmail(contactPerson: $contactPerson),
 		];
 
-	}//end contactgegevensPayload()
+	}//end contactPersonFields()
+
+	/**
+	 * The email address of a contact person, from `email` or else `e-mailadres`.
+	 *
+	 * @param array<string,mixed> $contactPerson The contact person as listed on the organisation.
+	 *
+	 * @return string The address, empty when there is none.
+	 */
+	private function contactEmail(array $contactPerson): string {
+		return ($contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '');
+
+	}//end contactEmail()
 
 	/**
 	 * Finds existing contactgegevens object for a given email and organization.
