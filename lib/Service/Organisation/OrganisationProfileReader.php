@@ -353,6 +353,7 @@ class OrganisationProfileReader {
 	 */
 	private function profilesOf(?array $uuids, array $target): array {
 		try {
+			// The search's `_limit` is set by profileQuery().
 			$found = $this->registerConfig->getObjectService()?->searchObjects(
 				query: $this->profileQuery(uuids: $uuids, target: $target),
 				_rbac: false,
@@ -398,31 +399,13 @@ class OrganisationProfileReader {
 
 		$profiles = [];
 		foreach ($found as $profile) {
-			$profile = $this->profileArray(profile: $profile);
-			if ($profile !== null) {
-				$profiles[] = $profile;
+			if (is_object($profile) === true && method_exists($profile, 'jsonSerialize') === true) {
+				$profile = $profile->jsonSerialize();
 			}
+
+			$profiles[] = $profile;
 		}
 
-		return $profiles;
+		return array_values(array_filter($profiles, 'is_array'));
 	}//end profileArrays()
-
-	/**
-	 * One found profile as an array, or null when it is not a profile.
-	 *
-	 * @param mixed $profile One item the search returned.
-	 *
-	 * @return array<string, mixed>|null The profile, or null.
-	 */
-	private function profileArray(mixed $profile): ?array {
-		if (is_object($profile) === true && method_exists($profile, 'jsonSerialize') === true) {
-			$profile = $profile->jsonSerialize();
-		}
-
-		if (is_array($profile) === false) {
-			return null;
-		}
-
-		return $profile;
-	}//end profileArray()
 }//end class

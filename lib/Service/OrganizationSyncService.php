@@ -668,25 +668,44 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec openspec/specs/organization-sync/spec.md
 	 */
 	private function userSyncTable(): ?string {
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$register = ($voorzieningenConfig['register'] ?? '');
-		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+		$config = $this->settingsService->getVoorzieningenConfig();
+		[$register, $contactSchema] = [($config['register'] ?? ''), ($config['contactpersoon_schema'] ?? '')];
 
 		if (empty($register) === true || empty($contactSchema) === true) {
 			$this->logger->warning('UserSync: voorzieningen config missing register or contactpersoon_schema');
 			return null;
 		}
 
-		// Cast to int and validate before using in a table name to prevent injection.
-		[$registerId, $schemaId] = [(int)$register, (int)$contactSchema];
-		if ($registerId <= 0 || $schemaId <= 0) {
-			$this->logger->warning('UserSync: register or contactpersoon_schema is not a valid positive integer', ['register' => $register, 'contactSchema' => $contactSchema]);
+		$ids = $this->userSyncIds(register: $register, contactSchema: $contactSchema);
+		if ($ids === null) {
 			return null;
 		}
 
 		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
-		return 'openregister_table_' . $registerId . '_' . $schemaId;
+		return 'openregister_table_' . $ids[0] . '_' . $ids[1];
 	}//end userSyncTable()
+
+	/**
+	 * The configured register and contact schema as positive integers, or null after a logged warning.
+	 *
+	 * @param mixed $register      The configured register.
+	 * @param mixed $contactSchema The configured contact person schema.
+	 *
+	 * @return array{0: int, 1: int}|null The register id and the schema id.
+	 */
+	private function userSyncIds(mixed $register, mixed $contactSchema): ?array {
+		// Cast to int and validate before using in a table name to prevent injection.
+		[$registerId, $schemaId] = [(int)$register, (int)$contactSchema];
+		if ($registerId <= 0 || $schemaId <= 0) {
+			$this->logger->warning(
+				'UserSync: register or contactpersoon_schema is not a valid positive integer',
+				['register' => $register, 'contactSchema' => $contactSchema]
+			);
+			return null;
+		}
+
+		return [$registerId, $schemaId];
+	}//end userSyncIds()
 
 	/**
 	 * The platform-specific condition that holds when a contact's username is not in its organisation's users.
@@ -4004,7 +4023,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			if (empty($contactEntityObject['username']) === true) {
 				$this->createAccountWhenActive(
 					contactObject: $contactObject,
-					context: ['payload' => $contactEntityObject, 'register' => $register, 'schema' => $contactSchema, 'organizationUuid' => $organizationUuid, 'stats' => &$stats]
+					context: ['payload' => $contactEntityObject, 'register' => $register, 'schema' => $contactSchema]
+						+ ['organizationUuid' => $organizationUuid, 'stats' => &$stats]
 				);
 			}
 

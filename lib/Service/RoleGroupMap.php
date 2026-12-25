@@ -414,46 +414,35 @@ class RoleGroupMap {
 	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
 	 */
 	private function validatedWrites(array $config): array {
-		$parts = [
-			$this->roleMappingWrite(config: $config),
-			$this->organisationTypeRolesWrite(config: $config),
-			$this->reviewIntervalWrite(config: $config),
-		];
+		$parts = [$this->jsonWrites(config: $config), $this->reviewIntervalWrite(config: $config)];
 
 		return [array_merge(...array_column($parts, 0)), array_merge(...array_column($parts, 1))];
 	}//end validatedWrites()
 
 	/**
-	 * Validate the submitted role mapping, when there is one.
+	 * Validate the submitted role mapping and roles per organisation type, when there are any.
 	 *
 	 * @param array<string, mixed> $config The submitted config.
 	 *
-	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config value to write.
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
 	 */
-	private function roleMappingWrite(array $config): array {
-		if (array_key_exists('roleMapping', $config) === false) {
-			return [[], []];
+	private function jsonWrites(array $config): array {
+		$errors = [];
+		$writes = [];
+
+		if (array_key_exists('roleMapping', $config) === true) {
+			[$mapping, $errors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
+			$writes[self::KEY_ROLE_MAPPING] = json_encode($mapping, JSON_THROW_ON_ERROR);
 		}
 
-		[$mapping, $errors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
-		return [$errors, [self::KEY_ROLE_MAPPING => json_encode($mapping, JSON_THROW_ON_ERROR)]];
-	}//end roleMappingWrite()
-
-	/**
-	 * Validate the submitted roles per organisation type, when there are any.
-	 *
-	 * @param array<string, mixed> $config The submitted config.
-	 *
-	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config value to write.
-	 */
-	private function organisationTypeRolesWrite(array $config): array {
-		if (array_key_exists('organisationTypeRoles', $config) === false) {
-			return [[], []];
+		if (array_key_exists('organisationTypeRoles', $config) === true) {
+			[$typeRoles, $typeErrors] = $this->validateOrganisationTypeRoles(submitted: $config['organisationTypeRoles']);
+			$errors = array_merge($errors, $typeErrors);
+			$writes[self::KEY_ORGANISATION_TYPE_ROLES] = json_encode($typeRoles, JSON_THROW_ON_ERROR);
 		}
 
-		[$typeRoles, $errors] = $this->validateOrganisationTypeRoles(submitted: $config['organisationTypeRoles']);
-		return [$errors, [self::KEY_ORGANISATION_TYPE_ROLES => json_encode($typeRoles, JSON_THROW_ON_ERROR)]];
-	}//end organisationTypeRolesWrite()
+		return [$errors, $writes];
+	}//end jsonWrites()
 
 	/**
 	 * Validate the submitted access review interval, when there is one.
