@@ -32,8 +32,6 @@ use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ContractStatusService;
-use OCA\Stackiq\Service\EolMatcherService;
-use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\FacetService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCA\Stackiq\Service\Federation\FederationMerger;
@@ -60,7 +58,6 @@ use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
-use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
@@ -212,7 +209,7 @@ final class ServiceFactories {
 		$this->registerViewServices(context: $context);
 		$this->registerContractServices(context: $context);
 		$this->registerFederationServices(context: $context);
-		$this->registerEolServices(context: $context);
+		(new EolServiceFactories())->registerEolServices(context: $context);
 		$this->registerProbeServices(context: $context);
 	}//end registerDomainServices()
 
@@ -761,11 +758,11 @@ final class ServiceFactories {
 	private function registerContractServices(IRegistrationContext $context): void {
 		$context->registerService(
 			ContractStatusService::class,
-			static fn ($container): ContractStatusService => self::makeContractStatusService($container)
+			static fn ($container): ContractStatusService => self::makeContractStatusService(container: $container)
 		);
 		$context->registerService(
 			ContractApprovalService::class,
-			static fn ($container): ContractApprovalService => self::makeContractApprovalService($container)
+			static fn ($container): ContractApprovalService => self::makeContractApprovalService(container: $container)
 		);
 	}//end registerContractServices()
 
@@ -824,7 +821,7 @@ final class ServiceFactories {
 		);
 		$context->registerService(
 			PeerCatalogClient::class,
-			static fn ($container): PeerCatalogClient => self::makePeerCatalogClient($container)
+			static fn ($container): PeerCatalogClient => self::makePeerCatalogClient(container: $container)
 		);
 		$context->registerService(
 			FederationMerger::class,
@@ -832,7 +829,7 @@ final class ServiceFactories {
 		);
 		$context->registerService(
 			FederationService::class,
-			static fn ($container): FederationService => self::makeFederationService($container)
+			static fn ($container): FederationService => self::makeFederationService(container: $container)
 		);
 	}//end registerFederationServices()
 
@@ -877,46 +874,4 @@ final class ServiceFactories {
 			connectionReports: $container->get(ConnectionReportService::class)
 		);
 	}//end makeFederationService()
-
-	/**
-	 * Register the EOL matcher and sync services (eol-feed-integration).
-	 *
-	 * EolMatcherService has zero OCP dependencies by design: pure matching logic.
-	 *
-	 * @param IRegistrationContext $context Registration context
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private function registerEolServices(IRegistrationContext $context): void {
-		$context->registerService(
-			EolMatcherService::class,
-			static fn (): EolMatcherService => new EolMatcherService()
-		);
-		$context->registerService(
-			EolSyncService::class,
-			static fn ($container): EolSyncService => self::makeEolSyncService($container)
-		);
-	}//end registerEolServices()
-
-	/**
-	 * Build the EOL sync service (same connection-report reason as the federation service).
-	 *
-	 * @param ContainerInterface $container Service container
-	 *
-	 * @return EolSyncService
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeEolSyncService(ContainerInterface $container): EolSyncService {
-		return new EolSyncService(
-			settingsService: $container->get(SettingsService::class),
-			eolSyncSettings: $container->get(EolSyncSettings::class),
-			matcher: $container->get(EolMatcherService::class),
-			timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-			logger: $container->get(LoggerInterface::class),
-			connectionReports: $container->get(ConnectionReportService::class)
-		);
-	}//end makeEolSyncService()
 }//end class
