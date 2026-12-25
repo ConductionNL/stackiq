@@ -376,11 +376,7 @@ class RoleGroupMap {
 		[$errors, $writes] = $this->validatedWrites(config: $config);
 
 		if ($errors !== []) {
-			return [
-				'success' => false,
-				'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
-				'errors' => $errors,
-			];
+			return $this->notSaved(errors: $errors);
 		}
 
 		foreach ($writes as $key => $value) {
@@ -392,6 +388,23 @@ class RoleGroupMap {
 			'message' => $this->translate(text: 'The role mapping was saved.', parameters: []),
 		];
 	}//end update()
+
+	/**
+	 * The answer for a map that was rejected.
+	 *
+	 * @param list<string> $errors What was wrong with the submitted map.
+	 *
+	 * @return array{success: bool, message: string, errors: list<string>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+	 */
+	private function notSaved(array $errors): array {
+		return [
+			'success' => false,
+			'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
+			'errors' => $errors,
+		];
+	}//end notSaved()
 
 	/**
 	 * Validate every submitted part of the map and collect what would be written.
