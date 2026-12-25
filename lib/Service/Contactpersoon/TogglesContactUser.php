@@ -40,30 +40,37 @@ trait TogglesContactUser {
 	 * @throws \Exception If the contactpersoon or its username is missing.
 	 */
 	private function findContactpersoonUsername(string $contactPersonId): string {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			throw new Exception('ObjectService not available');
-		}
-
-		$contactObject = $objectService->find(
-			id: $contactPersonId,
-			options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if ($contactObject === null) {
-			throw new DoesNotExistException('Contactpersoon not found');
-		}
-
-		$contactData = $contactObject->getObject();
-		$username = ($contactData['username'] ?? null);
-
+		$username = ($this->findContactpersoonData(contactPersonId: $contactPersonId)['username'] ?? null);
 		if (empty($username) === true) {
 			throw new ContactPersonWithoutAccountException(message: 'No username found for contactpersoon');
 		}
 
 		return $username;
 	}//end findContactpersoonUsername()
+
+	/**
+	 * Read a contactpersoon's object data, without RBAC or multitenancy.
+	 *
+	 * @param string $contactPersonId The UUID of the contactpersoon.
+	 *
+	 * @return array The object data.
+	 *
+	 * @throws \Exception If the object service or the contactpersoon is missing.
+	 */
+	private function findContactpersoonData(string $contactPersonId): array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			throw new Exception('ObjectService not available');
+		}
+
+		$options       = new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson');
+		$contactObject = $objectService->find(id: $contactPersonId, options: $options, _rbac: false, _multitenancy: false);
+		if ($contactObject === null) {
+			throw new DoesNotExistException('Contactpersoon not found');
+		}
+
+		return $contactObject->getObject();
+	}//end findContactpersoonData()
 
 	/**
 	 * Enable or disable the user account of a contactpersoon.
@@ -76,40 +83,34 @@ trait TogglesContactUser {
 	 * @throws \Exception If the contactpersoon, its username or its user is missing.
 	 */
 	private function setContactpersoonUserEnabled(string $contactPersonId, bool $enabled): void {
-		$words = [
-			1 => ['Enabling', 'enable', 'enabled'],
-			0 => ['Disabling', 'disable', 'disabled'],
-		];
-		[$gerund, $verb, $past] = $words[(int) $enabled];
-
+		[$gerund, $verb, $past] = $this->toggleWords(enabled: $enabled);
+		$context = ['contactpersoonId' => $contactPersonId];
 		try {
-			$this->logger->info('ContactpersoonService: '.$gerund.' user for contactpersoon', ['contactpersoonId' => $contactPersonId]);
-
-			$username = $this->findContactpersoonUsername(contactPersonId: $contactPersonId);
-
-			$user = $this->requireNextcloudUser(username: $username);
-			$user->setEnabled($enabled);
-
-			$this->logger->info(
-				'ContactpersoonService: User '.$past.' successfully',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'username' => $username,
-				]
-			);
+			$this->logger->info('ContactpersoonService: '.$gerund.' user for contactpersoon', $context);
+			$context['username'] = $this->findContactpersoonUsername(contactPersonId: $contactPersonId);
+			$this->requireNextcloudUser(username: $context['username'])->setEnabled($enabled);
+			$this->logger->info('ContactpersoonService: User '.$past.' successfully', $context);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'ContactpersoonService: Failed to '.$verb.' user for contactpersoon',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$failure = ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->logger->error('ContactpersoonService: Failed to '.$verb.' user for contactpersoon', $failure);
 			throw $e;
-		}//end try
-
+		}
 	}//end setContactpersoonUserEnabled()
+
+	/**
+	 * The words the log lines use for enabling or disabling: gerund, verb, past tense.
+	 *
+	 * @param bool $enabled True when enabling.
+	 *
+	 * @return array{0: string, 1: string, 2: string} The words.
+	 */
+	private function toggleWords(bool $enabled): array {
+		if ($enabled === true) {
+			return ['Enabling', 'enable', 'enabled'];
+		}
+
+		return ['Disabling', 'disable', 'disabled'];
+	}//end toggleWords()
 
 	/**
 	 * Load the Nextcloud user of a contactpersoon.
