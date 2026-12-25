@@ -100,7 +100,7 @@ trait StampsContactOwner {
 	 *
 	 * @param object $contactObject    The contactpersoon object, already stamped.
 	 * @param string $userUID          The user UID acting as owner.
-	 * @param mixed  $organizationUuid The organisation UUID, empty when the contact has none.
+	 * @param string $organizationUuid The organisation UUID, empty when the contact has none.
 	 *
 	 * @return void
 	 */
