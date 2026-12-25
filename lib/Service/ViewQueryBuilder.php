@@ -136,19 +136,11 @@ class ViewQueryBuilder {
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-6
 	 */
 	public function buildQuery(array $baseQuery, array $filterOpts): array {
-		$query = $this->applyDateFilter(
-			baseQuery: $baseQuery,
-			dateFrom: $filterOpts['dateFrom'] ?? null,
-			dateTo: $filterOpts['dateTo'] ?? null
-		);
+		$query = $this->applyDateFilter(baseQuery: $baseQuery, dateFrom: $filterOpts['dateFrom'] ?? null, dateTo: $filterOpts['dateTo'] ?? null);
 
 		$query = $this->applyStatusFilter(baseQuery: $query, status: $filterOpts['status'] ?? null);
 		$query = $this->applySearchFilter(baseQuery: $query, search: $filterOpts['search'] ?? null);
-		$query = $this->applySorting(
-			baseQuery: $query,
-			sortField: $filterOpts['sortField'] ?? null,
-			sortOrder: $filterOpts['sortOrder'] ?? 'asc'
-		);
+		$query = $this->applySorting(baseQuery: $query, sortField: $filterOpts['sortField'] ?? null, sortOrder: $filterOpts['sortOrder'] ?? 'asc');
 
 		return $query;
 	}//end buildQuery()

@@ -112,16 +112,13 @@ class ArchiMateRoundTripService {
 
 		if ($modelObjects === []) {
 			return [
-				'mode' => self::MODE_AGAINST_IMPORTED,
-				'modelIdentifier' => $modelIdentifier,
-				'imported' => false,
-				'message' => 'This model is not imported.',
+				'mode' => self::MODE_AGAINST_IMPORTED, 'modelIdentifier' => $modelIdentifier,
+				'imported' => false, 'message' => 'This model is not imported.',
 			];
 		}
 
 		return $this->report(
-			mode: self::MODE_AGAINST_IMPORTED,
-			modelIdentifier: $modelIdentifier,
+			mode: self::MODE_AGAINST_IMPORTED, modelIdentifier: $modelIdentifier,
 			sourceXml: $this->readFile(filePath: $filePath),
 			resultXml: $this->exportService->generateXmlFromObjects(objects: $modelObjects)
 		);

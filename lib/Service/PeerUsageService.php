@@ -238,26 +238,34 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function modules(array $source, array $usages): array {
-		$ids = array_values(array_unique(array_filter(array_map(
-			fn (array $usage): string => $this->relations->resolveRelationId(value: ($usage['module'] ?? null)),
-			$usages
-		))));
+		$ids = $this->moduleIds(usages: $usages);
 		if ($ids === []) {
 			return [];
 		}
 
-		$byId = [];
-		$modules = $this->lookup(query: [
-			'@self' => ['register' => $source['register'], 'schema' => $source['module']],
-			'id' => $ids,
-			'_limit' => count($ids),
-		]);
-		foreach ($modules as $module) {
+		$byId  = [];
+		$self  = ['register' => $source['register'], 'schema' => $source['module']];
+		$query = ['@self' => $self, 'id' => $ids, '_limit' => count($ids)];
+		foreach ($this->lookup(query: $query) as $module) {
 			$byId[$this->relations->resolveRelationId(value: ($module['id'] ?? ($module['@self']['id'] ?? null)))] = $module;
 		}
 
 		return $byId;
 	}//end modules()
+
+	/**
+	 * The distinct module ids the usages refer to.
+	 *
+	 * @param array $usages The usages
+	 *
+	 * @return array<int, string> The module ids
+	 */
+	private function moduleIds(array $usages): array {
+		return array_values(array_unique(array_filter(array_map(
+			fn (array $usage): string => $this->relations->resolveRelationId(value: ($usage['module'] ?? null)),
+			$usages
+		))));
+	}//end moduleIds()
 
 	/**
 	 * Per reference component, the applications with the number of distinct organisations using them.

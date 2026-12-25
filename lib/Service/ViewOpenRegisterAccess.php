@@ -37,6 +37,13 @@ use Psr\Log\LoggerInterface;
 class ViewOpenRegisterAccess {
 
 	/**
+	 * The organisation this request enriches for instead of the active one, null to use the active one.
+	 *
+	 * @var string|null
+	 */
+	private ?string $organisationOverride = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppManager        $appManager  Tells whether OpenRegister is installed.
@@ -82,22 +89,70 @@ class ViewOpenRegisterAccess {
 			return null;
 		}
 
-		try {
-			$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
-			$activeOrg = $organisationService->getActiveOrganisation();
-			if ($activeOrg !== null) {
-				return $activeOrg->getUuid();
-			}
+		if ($this->organisationOverride !== null) {
+			return $this->organisationOverride;
+		}
 
-			return null;
+		try {
+			return $this->activeOrganisationUuid();
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				message: 'Failed to get current organisation from OpenRegister',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end currentOrganisation()
+
+	/**
+	 * Enrich this request for the given organisation instead of the active one.
+	 *
+	 * Only an organisation the current user has access to is accepted, so the
+	 * parameter cannot read another organisation's modules.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool True when the organisation is now used, false when the user has no access to it.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	public function useOrganisation(string $uuid): bool {
+		if ($this->userSession->getUser() === null || $this->mayAccessOrganisation(uuid: $uuid) === false) {
+			return false;
+		}
+
+		$this->organisationOverride = $uuid;
+		return true;
+	}//end useOrganisation()
+
+	/**
+	 * Whether OpenRegister lets the current user access the organisation; false when it cannot tell.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool True when the user has access.
+	 */
+	private function mayAccessOrganisation(string $uuid): bool {
+		try {
+			$organisations = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
+			return $organisations->hasAccessToOrganisation($uuid) === true;
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to resolve the requested organisation', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+			return false;
+		}
+	}//end mayAccessOrganisation()
+
+	/**
+	 * The uuid of the organisation OpenRegister reports as active.
+	 *
+	 * @return string|null The uuid, or null when no organisation is active
+	 */
+	private function activeOrganisationUuid(): ?string {
+		$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
+		$activeOrg = $organisationService->getActiveOrganisation();
+		if ($activeOrg === null) {
+			return null;
+		}
+
+		return $activeOrg->getUuid();
+	}//end activeOrganisationUuid()
 
 	/**
 	 * Get ObjectService from container.

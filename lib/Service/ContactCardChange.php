@@ -117,19 +117,35 @@ final class ContactCardChange {
 
 		$entries = [];
 		foreach ($current as $entry) {
-			$type = null;
-			if (is_array($entry) === true) {
-				$type  = ($entry['type'] ?? null);
-				$entry = ($entry['value'] ?? '');
-			}
-
-			if (is_string($entry) === true && trim($entry) !== '') {
-				$entries[] = ['type' => $type, 'value' => trim($entry)];
+			$read = $this->entryOf(entry: $entry);
+			if ($read !== null) {
+				$entries[] = $read;
 			}
 		}
 
 		return $entries;
 	}//end entries()
+
+	/**
+	 * One contact entry as a type and a trimmed value, or null when it holds no value.
+	 *
+	 * @param mixed $entry A string or a {type, value} array.
+	 *
+	 * @return array{type: mixed, value: string}|null The entry.
+	 */
+	private function entryOf(mixed $entry): ?array {
+		$type = null;
+		if (is_array($entry) === true) {
+			$type  = ($entry['type'] ?? null);
+			$entry = ($entry['value'] ?? '');
+		}
+
+		if (is_string($entry) === true && trim($entry) !== '') {
+			return ['type' => $type, 'value' => trim($entry)];
+		}
+
+		return null;
+	}//end entryOf()
 
 	/**
 	 * The entries with every address kept once, case-insensitively, first one wins.

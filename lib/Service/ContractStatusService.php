@@ -100,26 +100,33 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			return false;
 		}
 
-		$endDate = $contractData['endDate'] ?? null;
-		if (is_string($endDate) === false || trim($endDate) === '') {
-			return false;
-		}
-
-		try {
-			$end = new DateTimeImmutable($endDate);
-		} catch (\Exception $e) {
-			// Fail-closed: an unparseable end date never triggers a transition.
-			$this->logger->debug(
-				'ContractStatusService: unparseable eindDatum, skipping',
-				['endDate' => $endDate, 'error' => $e->getMessage()]
-			);
-			return false;
-		}
+		$end = $this->endOf(endDate: ($contractData['endDate'] ?? null));
 
 		// REQ-CEO-002: a contract expires AFTER its end date, so the end date
 		// itself still counts as running (compared against the start of today).
-		return $end < $now->setTime(0, 0);
+		return $end !== null && $end < $now->setTime(0, 0);
 	}//end shouldExpire()
+
+	/**
+	 * The end date of a contract; null when it is absent or cannot be parsed.
+	 *
+	 * @param mixed $endDate The stored end date.
+	 *
+	 * @return DateTimeImmutable|null The end date.
+	 */
+	private function endOf(mixed $endDate): ?DateTimeImmutable {
+		if (is_string($endDate) === false || trim($endDate) === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($endDate);
+		} catch (\Exception $e) {
+			// Fail-closed: an unparseable end date never triggers a transition.
+			$this->logger->debug('ContractStatusService: unparseable eindDatum, skipping', ['endDate' => $endDate, 'error' => $e->getMessage()]);
+			return null;
+		}
+	}//end endOf()
 
 	/**
 	 * Pure decision: should this Active contract become Expiring? True when its
@@ -378,10 +385,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			// contracts and returns none of their fields to a caller.
 			$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractStatusService: failed to query active contracts',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
 			return 0;
 		}
 
@@ -425,10 +429,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractStatusService: failed to expire contract',
-				['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractStatusService: failed to expire contract', ['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]);
 			return false;
 		}
 

@@ -134,12 +134,7 @@ final class ContactPersonUserDetails {
 	 */
 	private function userDetails(object $contactPerson, mixed $username): ?array {
 		if ($username === null) {
-			$this->logger->debug(
-				'ContactpersoonService: No username found for contact person',
-				[
-					'contactPersonId' => $contactPerson->getId(),
-				]
-			);
+			$this->logger->debug('ContactpersoonService: No username found for contact person', ['contactPersonId' => $contactPerson->getId()]);
 			return null;
 		}
 

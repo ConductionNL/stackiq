@@ -368,7 +368,6 @@ class EntryTypeService {
 	 */
 	public function fields(array $found, int $targetSchemaId): array {
 		$sourceSchemaId = $found['schemaId'];
-		$data = (array)$found['entity']->getObject();
 		$mapper = $this->container->get(EntryReferences::SCHEMA_MAPPER);
 		$source = (array)$mapper->find($sourceSchemaId)->getProperties();
 		$target = (array)$mapper->find($targetSchemaId)->getProperties();
@@ -378,6 +377,21 @@ class EntryTypeService {
 		}
 
 		$carried = array_values(array_diff(array_keys(array_intersect_key($source, $target)), self::NOT_CARRIED));
+		$dropped = $this->dropped(data: (array)$found['entity']->getObject(), carried: $carried);
+
+		return ['carried' => $carried, 'dropped' => $dropped, 'serviceTypes' => $this->shape->serviceTypesOf(properties: $target)];
+
+	}//end fields()
+
+	/**
+	 * The filled own fields of an entry that the target type does not carry.
+	 *
+	 * @param array<string, mixed> $data    The entry data.
+	 * @param array<int, string>   $carried The fields the target type carries.
+	 *
+	 * @return array<string, mixed> The dropped fields and their values.
+	 */
+	private function dropped(array $data, array $carried): array {
 		$dropped = [];
 		foreach ($data as $field => $value) {
 			$isOwnField = in_array($field, $carried, true) === false && str_starts_with((string)$field, '@') === false;
@@ -386,9 +400,8 @@ class EntryTypeService {
 			}
 		}
 
-		return ['carried' => $carried, 'dropped' => $dropped, 'serviceTypes' => $this->shape->serviceTypesOf(properties: $target)];
-
-	}//end fields()
+		return $dropped;
+	}//end dropped()
 
 	/**
 	 * Refuse unless the caller may update the entry and create in the target schema,
@@ -469,18 +482,11 @@ class EntryTypeService {
 	 * @throws EntryTypeRefusal 422 when OpenRegister refuses the move.
 	 */
 	private function move(array $context, array $overrides): array {
-		$objects = $context['objects'];
 		$uuid = $context['preview']['uuid'];
 		$prepared = array_merge(array_intersect_key($context['data'], array_flip($context['preview']['carried'])), $overrides);
 
 		$this->write(context: $context, data: $prepared);
-		try {
-			$stored = $objects->find(id: $uuid, options: new ObjectFindOptions(register: $context['registerId'], schema: $context['sourceSchemaId']));
-			$outcome = $this->entryMove->perform(context: $context, object: $stored);
-		} catch (Throwable $e) {
-			$this->logger->error('EntryTypeService: the move failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
-			$outcome = ['moved' => false, 'errors' => ['The move could not be performed.']];
-		}
+		$outcome = $this->attemptMove(context: $context);
 
 		if (($outcome['moved'] ?? false) !== true) {
 			$this->write(context: $context, data: $context['data']);
@@ -490,6 +496,25 @@ class EntryTypeService {
 		return ['uuid' => $uuid, 'targetType' => $context['targetType'], 'moved' => true, 'errors' => array_values((array)($outcome['errors'] ?? []))];
 
 	}//end move()
+
+	/**
+	 * Perform the move of the stored entry; a failure is logged and reported as a refused move.
+	 *
+	 * @param array<string, mixed> $context The move context.
+	 *
+	 * @return array<string, mixed> The outcome with moved and errors.
+	 */
+	private function attemptMove(array $context): array {
+		$uuid = $context['preview']['uuid'];
+		try {
+			$options = new ObjectFindOptions(register: $context['registerId'], schema: $context['sourceSchemaId']);
+			$stored = $context['objects']->find(id: $uuid, options: $options);
+			return $this->entryMove->perform(context: $context, object: $stored);
+		} catch (Throwable $e) {
+			$this->logger->error('EntryTypeService: the move failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
+			return ['moved' => false, 'errors' => ['The move could not be performed.']];
+		}
+	}//end attemptMove()
 
 	/**
 	 * Write the entry's data at its current address, unvalidated.
@@ -506,7 +531,7 @@ class EntryTypeService {
 			register: $context['registerId'],
 			schema: $context['sourceSchemaId'],
 			uuid: $context['preview']['uuid'],
-			validation: false
+			checks: ['validation' => false]
 		);
 
 	}//end write()

@@ -88,7 +88,19 @@ final class RecordVCard {
 			'KIND' => 'org',
 		];
 
-		$cbsCode = trim((string)($record['cbsCode'] ?? ''));
+		return $properties + $this->registrationProperties(record: $record);
+	}//end organisationIdentityProperties()
+
+	/**
+	 * The properties an organisation record only has when it names a CBS code or a website.
+	 *
+	 * @param array<string, mixed> $record The organisation record.
+	 *
+	 * @return array<string, string> The properties.
+	 */
+	private function registrationProperties(array $record): array {
+		$properties = [];
+		$cbsCode    = trim((string)($record['cbsCode'] ?? ''));
 		if ($cbsCode !== '') {
 			$properties['X-KVK'] = $cbsCode;
 			$properties['NICKNAME'] = $cbsCode;
@@ -100,7 +112,7 @@ final class RecordVCard {
 		}
 
 		return $properties;
-	}//end organisationIdentityProperties()
+	}//end registrationProperties()
 
 	/**
 	 * Build the person-kind vCard identity properties.

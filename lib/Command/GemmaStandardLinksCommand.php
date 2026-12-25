@@ -209,22 +209,26 @@ class GemmaStandardLinksCommand extends Command {
 	private function write(object $objectService, array $change): bool {
 		try {
 			// Patch, so the properties the read did not return keep their values.
-			$objectService->patchObject(
-				new ObjectPatch(
-					objectId: $change['id'],
-					data: $change['data'],
-					target: new ObjectFindTarget(
-							register: (string) $change['input']->getOption('register'),
-							schema: (string) $change['input']->getOption('element-schema')
-						)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$patch = new ObjectPatch(objectId: $change['id'], data: $change['data'], target: $this->elementTarget(input: $change['input']));
+			$objectService->patchObject($patch, _rbac: false, _multitenancy: false);
 			return true;
 		} catch (Throwable $e) {
 			$this->logger->warning('GEMMA standard link write failed', ['id' => $change['id'], 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end write()
+
+	/**
+	 * The register and element schema the links are patched in.
+	 *
+	 * @param InputInterface $input The command input.
+	 *
+	 * @return ObjectFindTarget The target.
+	 */
+	private function elementTarget(InputInterface $input): ObjectFindTarget {
+		return new ObjectFindTarget(
+			register: (string) $input->getOption('register'),
+			schema: (string) $input->getOption('element-schema')
+		);
+	}//end elementTarget()
 }//end class

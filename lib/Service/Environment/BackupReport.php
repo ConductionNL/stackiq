@@ -131,12 +131,7 @@ class BackupReport {
 	 */
 	private function environment(string $environment): ?array {
 		try {
-			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'clientEnvironment'),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$entity = $this->findEnvironment(environment: $environment);
 		} catch (Throwable) {
 			return null;
 		}
@@ -147,6 +142,22 @@ class BackupReport {
 
 		return (array) ($entity->getObject() ?? []);
 	}//end environment()
+
+	/**
+	 * A client environment, read without RBAC and multitenancy.
+	 *
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return mixed The environment entity, or null when there is none.
+	 */
+	private function findEnvironment(string $environment): mixed {
+		return $this->container->get(ObjectServiceInterface::class)->find(
+			id: $environment,
+			options: new ObjectFindOptions(register: EnvironmentReportService::REGISTER, schema: 'clientEnvironment'),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findEnvironment()
 
 	/**
 	 * Validate a reported back-up and keep only its allowed fields.

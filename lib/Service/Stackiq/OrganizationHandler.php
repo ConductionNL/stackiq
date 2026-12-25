@@ -105,12 +105,7 @@ class OrganizationHandler {
 	 */
 	public function processOrganization(object $organizationObject): bool {
 		try {
-			$this->_logger->info(
-				'Processing organization object',
-				[
-					'objectId' => $organizationObject->getId(),
-				]
-			);
+			$this->_logger->info('Processing organization object', ['objectId' => $organizationObject->getId()]);
 
 			$objectData = $organizationObject->getObject();
 
@@ -129,10 +124,7 @@ class OrganizationHandler {
 			}
 
 			// Ensure organization has a unique group.
-			$groupId = $this->ensureOrganizationGroup(
-				organizationObject: $organizationObject,
-				objectData: $objectData
-			);
+			$groupId = $this->ensureOrganizationGroup(organizationObject: $organizationObject, objectData: $objectData);
 
 			if ($groupId !== null) {
 				$this->_logger->info(
@@ -273,30 +265,30 @@ class OrganizationHandler {
 	 */
 	public function createGroupIfNotExists(string $groupName): ?IGroup {
 		$group = $this->_groupManager->get($groupName);
-
-		if ($group === null) {
-			try {
-				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info(
-					'Created new group',
-					[
-						'groupName' => $groupName,
-					]
-				);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'Failed to create group: ' . $e->getMessage(),
-					[
-						'groupName' => $groupName,
-						'exception' => $e,
-					]
-				);
-				return null;
-			}
+		if ($group !== null) {
+			return $group;
 		}
 
-		return $group;
+		return $this->createGroup(groupName: $groupName);
 	}//end createGroupIfNotExists()
+
+	/**
+	 * Create a group, logging and answering null when Nextcloud refuses.
+	 *
+	 * @param string $groupName The group to create
+	 *
+	 * @return IGroup|null The created group, or null when creation failed
+	 */
+	private function createGroup(string $groupName): ?IGroup {
+		try {
+			$group = $this->_groupManager->createGroup($groupName);
+			$this->_logger->info('Created new group', ['groupName' => $groupName]);
+			return $group;
+		} catch (\Exception $e) {
+			$this->_logger->error('Failed to create group: ' . $e->getMessage(), ['groupName' => $groupName, 'exception' => $e]);
+			return null;
+		}
+	}//end createGroup()
 
 	/**
 	 * Sanitizes a group name for safe usage.
@@ -339,12 +331,7 @@ class OrganizationHandler {
 			$processedContacts = [];
 
 			if (is_array($contactpersonen) === false || empty($contactpersonen) === true) {
-				$this->_logger->info(
-					'No contactpersonen found in organization',
-					[
-						'organizationId' => $organizationUuid,
-					]
-				);
+				$this->_logger->info('No contactpersonen found in organization', ['organizationId' => $organizationUuid]);
 				return $processedContacts;
 			}
 
@@ -620,12 +607,7 @@ class OrganizationHandler {
 	 */
 	public function handleNewOrganization(object $organizationObject): void {
 		try {
-			$this->_logger->info(
-				'Handling new organization',
-				[
-					'objectId' => $organizationObject->getId(),
-				]
-			);
+			$this->_logger->info('Handling new organization', ['objectId' => $organizationObject->getId()]);
 
 			// First process the organization to ensure it has proper group structure.
 			$processed = $this->processOrganization(organizationObject: $organizationObject);
@@ -698,13 +680,7 @@ class OrganizationHandler {
 		// Get all users in beheerder group.
 		$beheerders = $this->beheerdersAmong(users: $maintainerGroup->getUsers(), organizationUuid: $organizationUuid);
 
-		$this->_logger->info(
-			'Found organization beheerders',
-			[
-				'organization' => $organizationUuid,
-				'beheerders' => $beheerders,
-			]
-		);
+		$this->_logger->info('Found organization beheerders', ['organization' => $organizationUuid, 'beheerders' => $beheerders]);
 
 		return $beheerders;
 	}//end listOrganizationBeheerders()

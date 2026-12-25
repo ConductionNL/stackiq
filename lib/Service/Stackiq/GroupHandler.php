@@ -177,12 +177,7 @@ class GroupHandler {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->_appConfig->setValueString(self::APP_NAME, 'generic_user_groups', $groupsJson);
 
-		$this->_logger->info(
-			'Updated generic user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->_logger->info('Updated generic user groups configuration', ['groups' => $groups]);
 	}//end setGenericUserGroups()
 
 	/**
@@ -239,10 +234,7 @@ class GroupHandler {
 			return false;
 		}
 
-		$this->_logger->info(
-			$logMessage,
-			['groupName' => $groupName]
-		);
+		$this->_logger->info($logMessage, ['groupName' => $groupName]);
 		return true;
 	}//end createMissingGroup()
 
@@ -256,30 +248,30 @@ class GroupHandler {
 	 */
 	public function createGroupIfNotExists(string $groupName): ?IGroup {
 		$group = $this->_groupManager->get($groupName);
-
-		if ($group === null) {
-			try {
-				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info(
-					'Created new group',
-					[
-						'groupName' => $groupName,
-					]
-				);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'Failed to create group: ' . $e->getMessage(),
-					[
-						'groupName' => $groupName,
-						'exception' => $e,
-					]
-				);
-				return null;
-			}
+		if ($group !== null) {
+			return $group;
 		}
 
-		return $group;
+		return $this->createGroup(groupName: $groupName);
 	}//end createGroupIfNotExists()
+
+	/**
+	 * Create a group, logging and answering null when Nextcloud refuses.
+	 *
+	 * @param string $groupName The group to create
+	 *
+	 * @return IGroup|null The created group, or null when creation failed
+	 */
+	private function createGroup(string $groupName): ?IGroup {
+		try {
+			$group = $this->_groupManager->createGroup($groupName);
+			$this->_logger->info('Created new group', ['groupName' => $groupName]);
+			return $group;
+		} catch (\Exception $e) {
+			$this->_logger->error('Failed to create group: ' . $e->getMessage(), ['groupName' => $groupName, 'exception' => $e]);
+			return null;
+		}
+	}//end createGroup()
 
 	/**
 	 * Updates user groups based on contactpersoon data
@@ -422,15 +414,8 @@ class GroupHandler {
 		}
 
 		$group->addUser($user);
-		$this->_logger->info(
-			'Added user to organization group',
-			[
-				'username' => $user->getUID(),
-				'group' => $groupId,
-				'organizationUuid' => $actualUuid,
-			]
-		);
-
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'organizationUuid' => $actualUuid];
+		$this->_logger->info('Added user to organization group', $context);
 	}//end assignOrganizationGroup()
 
 	/**

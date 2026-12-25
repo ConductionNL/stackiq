@@ -1,0 +1,119 @@
+{
+  "name": "Environment platform inventory: %HOST%",
+  "app": "stackiq",
+  "description": "Reads the platform portal's tenant inventory (GET /tenant/inventory, change environment-provisioning D5) through its integriq source with the portal's machine login: per tenant its id, host, Nextcloud version and apps ({appId, installedVersion}). Updates the platform environment whose sourceRef is the source and the tenant id, or creates it as planned without a client. Never writes the client, status, package, subscription, support tier or hosting party.",
+  "trigger": "schedule",
+  "cron": "%CRON%",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-schedule",
+      "config": {
+        "cron": "%CRON%",
+        "runAs": "%RUN_AS%"
+      }
+    },
+    {
+      "id": "inventory",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/tenant/inventory",
+        "output": "inventory"
+      }
+    },
+    {
+      "id": "each-tenant",
+      "type": "openregister.explode",
+      "config": {
+        "path": "inventory.body.tenants",
+        "as": "tenant"
+      }
+    },
+    {
+      "id": "stamp",
+      "type": "openregister.set-fields",
+      "config": {
+        "compute": {
+          "reportedAt": {
+            "now": []
+          }
+        }
+      }
+    },
+    {
+      "id": "environment",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "clientEnvironment",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "sourceRef",
+            "value": "%SOURCE_REF%/{{ tenant.id }}"
+          }
+        ],
+        "fields": {
+          "sourceRef": "%SOURCE_REF%/{{ tenant.id }}",
+          "host": "{{ tenant.host }}",
+          "reportSource": "platform inventory",
+          "lastReportedAt": "{{ reportedAt }}",
+          "kind": "platform",
+          "nextcloudVersion": "{{ tenant.nextcloudVersion }}",
+          "apps": "{{ tenant.apps }}",
+          "source": "platform"
+        },
+        "output": "environment"
+      }
+    },
+    {
+      "id": "collect",
+      "type": "openregister.loop",
+      "config": {
+        "batchSize": 2000
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-inventory",
+      "from": "start",
+      "to": "inventory"
+    },
+    {
+      "id": "e-inventory-each-tenant",
+      "from": "inventory",
+      "to": "each-tenant"
+    },
+    {
+      "id": "e-each-tenant-stamp",
+      "from": "each-tenant",
+      "to": "stamp"
+    },
+    {
+      "id": "e-stamp-environment",
+      "from": "stamp",
+      "to": "environment"
+    },
+    {
+      "id": "e-environment-collect",
+      "from": "environment",
+      "to": "collect"
+    },
+    {
+      "id": "e-collect-end",
+      "from": "collect",
+      "to": "end"
+    }
+  ]
+}

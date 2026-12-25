@@ -220,9 +220,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	private function decodeStored(string $raw): ?array {
 		$decoded = json_decode($raw, true);
 		if (is_array($decoded) === false) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: the stored EOL sync configuration is not a JSON object; leaving it alone.'
-			);
+			$this->logger->warning('RepointEolSyncConfig: the stored EOL sync configuration is not a JSON object; leaving it alone.');
 			return null;
 		}
 
@@ -273,10 +271,7 @@ class RepointEolSyncConfig implements IRepairStep {
 		try {
 			$this->appConfig->setValueString(AppIdentity::APP_ID, self::CONFIG_KEY, $encoded);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: could not write the EOL sync configuration.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RepointEolSyncConfig: could not write the EOL sync configuration.', ['exception' => $e->getMessage()]);
 			return false;
 		}
 
@@ -293,9 +288,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	private function encode(array $config): ?string {
 		$encoded = json_encode($config);
 		if (is_string($encoded) === false) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: could not re-encode the EOL sync configuration; leaving it alone.'
-			);
+			$this->logger->warning('RepointEolSyncConfig: could not re-encode the EOL sync configuration; leaving it alone.');
 			return null;
 		}
 

@@ -71,10 +71,7 @@ class ViewGebruikLoader {
 		try {
 			return $this->loadOwnedGebruik();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				message: 'Failed to get gebruik data',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error(message: 'Failed to get gebruik data', context: ['error' => $e->getMessage()]);
 			return [];
 		}//end try
 	}//end ownedData()
@@ -99,8 +96,7 @@ class ViewGebruikLoader {
 		}
 
 		$query = $this->ownedGebruikQuery(target: $target, currentOrg: $currentOrg);
-		$owned = $this->searchOwnedGebruik(objectService: $objectService, query: $query);
-		$allGebruik = $this->expander->extendGebruikWithModules(allGebruik: $owned);
+		$allGebruik = $this->expander->extendGebruikWithModules(allGebruik: $this->searchOwnedGebruik(objectService: $objectService, query: $query));
 		$this->logOwnedGebruikTotal(allGebruik: $allGebruik, currentOrg: $currentOrg);
 		return $allGebruik;
 	}//end loadOwnedGebruik()
@@ -314,10 +310,7 @@ class ViewGebruikLoader {
 		try {
 			return $this->loadDeelnamesGebruik();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				message: 'Failed to get deelnames gebruik data',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error(message: 'Failed to get deelnames gebruik data', context: ['error' => $e->getMessage()]);
 			return [];
 		}//end try
 	}//end deelnamesData()
@@ -395,12 +388,7 @@ class ViewGebruikLoader {
 
 		// Both _rbac and _multitenancy must be false to find objects owned by other organisations.
 		$deelnamesItems = $objectService->searchObjects(SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
-		$this->processGebruikItems(
-			gebruikItems: $deelnamesItems,
-			allGebruik: $allDeelnames,
-			currentOrg: $query['participants'],
-			type: 'deelnames'
-		);
+		$this->processGebruikItems(gebruikItems: $deelnamesItems, allGebruik: $allDeelnames, currentOrg: $query['participants'], type: 'deelnames');
 
 		$this->logDeelnamesGebruikRead(query: $query, deelnamesItems: $deelnamesItems);
 		return $allDeelnames;
@@ -433,9 +421,6 @@ class ViewGebruikLoader {
 	 * @return void
 	 */
 	private function logDeelnamesGebruikTotal(array $allDeelnames): void {
-		$this->logger->debug(
-			message: 'Total deelnames gebruik retrieved',
-			context: ['total_element_refs' => count(value: $allDeelnames)]
-		);
+		$this->logger->debug(message: 'Total deelnames gebruik retrieved', context: ['total_element_refs' => count(value: $allDeelnames)]);
 	}//end logDeelnamesGebruikTotal()
 }//end class

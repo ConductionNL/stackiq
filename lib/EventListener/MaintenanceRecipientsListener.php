@@ -105,13 +105,7 @@ class MaintenanceRecipientsListener implements IEventListener {
 			return;
 		}
 
-		$this->jobList->add(
-			MaintenanceRecipientsJob::class,
-			[
-				'uuid'     => $object->getUuid(),
-				'register' => $object->getRegister(),
-				'schema'   => $object->getSchema(),
-			]
-		);
+		$arguments = ['uuid' => $object->getUuid(), 'register' => $object->getRegister(), 'schema' => $object->getSchema()];
+		$this->jobList->add(MaintenanceRecipientsJob::class, $arguments);
 	}//end queueOwnerResolution()
 }//end class
