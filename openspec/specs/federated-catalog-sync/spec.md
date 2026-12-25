@@ -19,8 +19,6 @@ no directory traffic SHALL be attempted.
 
 #### Scenario: Admin enables federation and the instance announces itself
 
-@e2e exclude The announce path delegates to OpenCatalogi's BroadcastService/DirectoryService and needs a live OpenCatalogi install + a reachable directory (fed-testbed topology); covered by PHPUnit FederationServiceTest (testAnnounceDegradesWithoutOpenCatalogi, testAnnounceNoopWhenDisabled) and the OC-federation-testbed procedure. Federation settings is admin-only (ADR-004), not reachable from the in-app router the e2e suite drives.
-
 - **WHEN** an admin enables federation in the stackiq admin settings with a directory URL configured
 - **THEN** the instance's catalog is announced to the directory via the OpenCatalogi broadcast machinery
 - **AND** the settings UI shows the registration status (registered / failed with reason)
@@ -174,7 +172,7 @@ the web UI.
 
 #### Scenario: Allowlisted local host is permitted for test federation
 
-@e2e exclude Requires a two-instance local federation topology; proven manually via the OC federation testbed procedure.
+<!-- @e2e exclude covered by tests/Unit/Service/FederationServiceTest.php::testLocalFederationAllowlist (phpunit): the host guard lets an allowlisted loopback host through that it refuses by default (mutation-checked); every federation request asks that guard first -->
 
 - **WHEN** `stackiq/local_federation_hosts` contains the target host
 - **THEN** federation requests to that host proceed despite it being private/loopback

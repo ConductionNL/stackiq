@@ -245,7 +245,7 @@ OrganizationSyncService and the `lib/Service/Stackiq/` handlers.
 - THEN `lib/Service/StackiqService.php`, `ApiClient.php`, `DataMapper.php` and `ConflictResolver.php` MUST NOT exist
 - AND the `lib/Service/Stackiq/` handlers MUST keep their constructor DI from `Application.php`
 
-@e2e exclude Code-structure requirement with no runtime behaviour; checked by the file listing and PHPUnit.
+<!-- @e2e exclude covered by tests/Unit/Architecture/RemovedGodClassesTest.php::testTheUnusedGodClassAndItsHelpersAreGone (phpunit) — a code-structure requirement with no runtime behaviour; the test fails when any of the four files returns -->
 
 ### Requirement: REQ-DECOMP-005 SettingsService Decomposition
 

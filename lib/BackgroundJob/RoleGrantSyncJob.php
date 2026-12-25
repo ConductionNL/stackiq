@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
+use OCP\IUser;
 use OCP\IUserManager;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -171,20 +172,8 @@ class RoleGrantSyncJob extends TimedJob {
 	 * @return string|null `synced`, `failed`, or null when it has no account.
 	 */
 	private function syncRow(mixed $row): ?string {
-		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
-			$row = $row->getObject();
-		}
-
-		$username = '';
-		if (is_array($row) === true && is_string($row['username'] ?? null) === true) {
-			$username = trim($row['username']);
-		}
-
-		if ($username === '') {
-			return null;
-		}
-
-		$user = $this->userManager->get($username);
+		$row = $this->rowData(row: $row);
+		$user = $this->userFor(row: $row);
 		if ($user === null) {
 			return null;
 		}
@@ -193,8 +182,43 @@ class RoleGrantSyncJob extends TimedJob {
 			$this->roleGrantSync->sync(user: $user, contactPerson: $row);
 			return 'synced';
 		} catch (Throwable $e) {
-			$this->logger->warning('RoleGrantSyncJob: one account not synced', ['username' => $username, 'error' => $e->getMessage()]);
+			$this->logger->warning('RoleGrantSyncJob: one account not synced', ['username' => trim((string) $row['username']), 'error' => $e->getMessage()]);
 			return 'failed';
 		}
 	}//end syncRow()
+
+	/**
+	 * The stored data of a row: an object entity is unwrapped, anything else is returned as it is.
+	 *
+	 * @param mixed $row The row
+	 *
+	 * @return mixed The row data
+	 */
+	private function rowData(mixed $row): mixed {
+		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
+			return $row->getObject();
+		}
+
+		return $row;
+	}//end rowData()
+
+	/**
+	 * The Nextcloud account of a contact person row, or null when it has none.
+	 *
+	 * @param mixed $row The contact person.
+	 *
+	 * @return IUser|null The account.
+	 */
+	private function userFor(mixed $row): ?IUser {
+		if (is_array($row) === false || is_string($row['username'] ?? null) === false) {
+			return null;
+		}
+
+		$username = trim($row['username']);
+		if ($username === '') {
+			return null;
+		}
+
+		return $this->userManager->get($username);
+	}//end userFor()
 }//end class

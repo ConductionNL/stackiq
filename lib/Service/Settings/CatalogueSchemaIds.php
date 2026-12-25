@@ -99,49 +99,16 @@ class CatalogueSchemaIds {
 	public function forObjectType(string $objectType): ?int {
 		// Check cache first for performance optimization.
 		if (array_key_exists($objectType, $this->schemaIdCache) === true) {
-			$cachedValue = $this->schemaIdCache[$objectType];
-			$this->logger->debug(
-				'SettingsService: Schema ID retrieved from cache',
-				[
-					'objectType' => $objectType,
-					'cachedValue' => $cachedValue,
-					'fromCache' => true,
-				]
-			);
-			return $cachedValue;
+			$context = ['objectType' => $objectType, 'cachedValue' => $this->schemaIdCache[$objectType], 'fromCache' => true];
+			$this->logger->debug('SettingsService: Schema ID retrieved from cache', $context);
+			return $this->schemaIdCache[$objectType];
 		}
 
 		$startTime = microtime(true);
+		$context = ['objectType' => $objectType, 'timestamp' => date('Y-m-d H:i:s')];
+		$this->logger->debug('SettingsService: Starting schema ID lookup (cache miss)', $context);
 
-		$voorzieningenConfig = $this->locator->getVoorzieningenConfig();
-
-		$this->logger->debug(
-			'SettingsService: Starting schema ID lookup (cache miss)',
-			[
-				'objectType' => $objectType,
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
-		);
-
-		// First try register-specific configuration: the AMEF JSON config.
-		$result = $this->configuredSchemaIds()->fromAmef(objectType: $objectType);
-
-		if ($result === null) {
-			$result = $this->configuredSchemaIds()->fromVoorzieningen(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		if ($result === null) {
-			$result = $this->typeSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
-		}
-
-		// Fall back to generic configuration for backward compatibility (see legacyConfiguredId).
-		if ($result === null) {
-			$result = $this->legacyConfiguredId()->find(configKey: "{$objectType}_schema");
-		}
-
-		if ($objectType === 'organization') {
-			$result = $this->sharedOrganisation()->resolve(configured: $result);
-		}
+		$result = $this->resolveSchemaId(objectType: $objectType);
 
 		// Cache the result (even if null) to avoid repeated lookups.
 		$this->schemaIdCache[$objectType] = $result;
@@ -150,6 +117,30 @@ class CatalogueSchemaIds {
 
 		return $result;
 	}//end forObjectType()
+
+	/**
+	 * Resolve a schema id: AMEF config, voorzieningen config, type lookup, legacy key, shared organisation.
+	 *
+	 * @param string $objectType The object type.
+	 *
+	 * @return int|null The schema ID or null if not configured
+	 * @spec   openspec/specs/settings-service/spec.md
+	 */
+	private function resolveSchemaId(string $objectType): ?int {
+		$voorzieningenConfig = $this->locator->getVoorzieningenConfig();
+		$result = $this->configuredSchemaIds()->fromAmef(objectType: $objectType);
+
+		$result ??= $this->configuredSchemaIds()->fromVoorzieningen(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
+		$result ??= $this->typeSchemaId(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig);
+		// Fall back to generic configuration for backward compatibility (see legacyConfiguredId).
+		$result ??= $this->legacyConfiguredId()->find(configKey: "{$objectType}_schema");
+
+		if ($objectType === 'organization') {
+			$result = $this->sharedOrganisation()->resolve(configured: $result);
+		}
+
+		return $result;
+	}//end resolveSchemaId()
 
 	/**
 	 * Whether this instance's organisations moved to the shared projection for good.
@@ -232,28 +223,19 @@ class CatalogueSchemaIds {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	private function logSchemaLookup(string $objectType, ?int $result, float $startTime): void {
-		$lookupTime = round((microtime(true) - $startTime) * 1000.0, 2);
-
+		$context = ['objectType' => $objectType];
 		if ($result !== null) {
-			$this->logger->info(
-				'SettingsService: Found schema ID and cached result',
-				[
-					'objectType' => $objectType,
-					'schemaId' => $result,
-					'lookupTime' => (string) $lookupTime . 'ms',
-					'fromCache' => false,
-				]
-			);
+			$context['schemaId'] = $result;
+		}
+
+		$context['lookupTime'] = (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms';
+		$context['fromCache']  = false;
+
+		if ($result === null) {
+			$this->logger->debug('SettingsService: No schema ID found, cached null result', $context);
 			return;
 		}
 
-		$this->logger->debug(
-			'SettingsService: No schema ID found, cached null result',
-			[
-				'objectType' => $objectType,
-				'lookupTime' => (string) $lookupTime . 'ms',
-				'fromCache' => false,
-			]
-		);
+		$this->logger->info('SettingsService: Found schema ID and cached result', $context);
 	}//end logSchemaLookup()
 }//end class

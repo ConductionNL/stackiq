@@ -85,26 +85,7 @@ final class RegisteredByFromOrganisation {
 		string $organisationUuid,
 	): array {
 		try {
-			$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
-			$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
-
-			if ($organisationSchemaId === null || $registerId === null) {
-				return $objectData;
-			}
-
-			$organisationObject = $objectService->find(
-				id: $organisationUuid,
-				options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$organisationSchemaId),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			if ($organisationObject === null) {
-				return $objectData;
-			}
-
-			$organisationData = $organisationObject->getObject();
-			$orgType = $organisationData['type'] ?? null;
+			$orgType = $this->organisationType(objectService: $objectService, organisationUuid: $organisationUuid);
 
 			if ($orgType !== null && isset(self::TYPE_MAP[$orgType]) === true) {
 				$objectData['registeredBy'] = self::TYPE_MAP[$orgType];
@@ -130,4 +111,30 @@ final class RegisteredByFromOrganisation {
 
 		return $objectData;
 	}//end apply()
+
+	/**
+	 * The type of the organisation, or null when it or its register cannot be found.
+	 *
+	 * @param ObjectServiceInterface $objectService    The OpenRegister object service
+	 * @param string                 $organisationUuid The UUID of the organisation to look up
+	 *
+	 * @return mixed The organisation type, null when not found
+	 */
+	private function organisationType(ObjectServiceInterface $objectService, string $organisationUuid): mixed {
+		$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
+		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
+
+		if ($organisationSchemaId === null || $registerId === null) {
+			return null;
+		}
+
+		$organisationObject = $objectService->find(
+			id: $organisationUuid,
+			options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$organisationSchemaId),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return $organisationObject?->getObject()['type'] ?? null;
+	}//end organisationType()
 }//end class

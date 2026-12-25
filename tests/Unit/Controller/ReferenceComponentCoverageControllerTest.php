@@ -46,6 +46,16 @@ final class ReferenceComponentCoverageControllerTest extends TestCase {
 		self::assertSame(1, $response->getData()['summary']['overlap']);
 	}//end testOwnOrganisationGetsTheReport()
 
+	public function testTheReportCanBeDownloadedAsCsv(): void {
+		$service = $this->createMock(ReferenceComponentCoverageService::class);
+		$service->expects($this->once())->method('buildCsv')->with('zuiddrecht')->willReturn("a,b\n1,2\n");
+		$service->expects($this->never())->method('build');
+
+		$response = $this->controller(groups: ['gebruik-beheerder'], ownOrganisation: 'zuiddrecht', service: $service, format: 'csv')->index();
+
+		self::assertInstanceOf(\OCP\AppFramework\Http\DataDownloadResponse::class, $response);
+	}//end testTheReportCanBeDownloadedAsCsv()
+
 	public function testACivilServantMayReadAnyOrganisation(): void {
 		$service = $this->createMock(ReferenceComponentCoverageService::class);
 		$service->expects($this->once())->method('build')->willReturn([]);
@@ -88,7 +98,7 @@ final class ReferenceComponentCoverageControllerTest extends TestCase {
 	/**
 	 * @param array<int,string> $groups The user's groups.
 	 */
-	private function controller(array $groups, string $ownOrganisation, ReferenceComponentCoverageService $service, ?PeerUsageService $peers = null): ReferenceComponentCoverageController {
+	private function controller(array $groups, string $ownOrganisation, ReferenceComponentCoverageService $service, ?PeerUsageService $peers = null, string $format = 'json'): ReferenceComponentCoverageController {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('pieter');
 		$session = $this->createMock(IUserSession::class);
@@ -104,7 +114,7 @@ final class ReferenceComponentCoverageControllerTest extends TestCase {
 		$config->method('getUserValue')->willReturn($ownOrganisation);
 
 		$request = $this->createMock(IRequest::class);
-		$request->method('getParam')->willReturnCallback(static fn (string $key, $default = null) => ['organisation' => 'zuiddrecht'][$key] ?? $default);
+		$request->method('getParam')->willReturnCallback(static fn (string $key, $default = null) => ['organisation' => 'zuiddrecht', 'format' => $format][$key] ?? $default);
 
 		return new ReferenceComponentCoverageController(
 			appName: 'stackiq',

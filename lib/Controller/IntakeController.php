@@ -107,26 +107,18 @@ class IntakeController extends Controller {
 	#[AnonRateLimit(limit: self::PORTAL_LIMIT, period: 3600)]
 	public function submit(array $organisation = []): JSONResponse {
 		if ($this->withinRateLimit() === false) {
-			return new JSONResponse(
-				data: ['message' => 'Too many registrations, try again later'],
-				statusCode: Http::STATUS_TOO_MANY_REQUESTS
-			);
+			return new JSONResponse(data: ['message' => 'Too many registrations, try again later'], statusCode: Http::STATUS_TOO_MANY_REQUESTS);
 		}
 
 		$result = $this->intake->submit($organisation);
 		if (($result['duplicate'] ?? false) === true) {
 			// 409: a duplicate of a still-pending registration. The portal shows this message to the visitor.
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('This organisation has already registered and is waiting for review')],
-				statusCode: Http::STATUS_CONFLICT
-			);
+			$message = $this->l10n->t('This organisation has already registered and is waiting for review');
+			return new JSONResponse(data: ['message' => $message], statusCode: Http::STATUS_CONFLICT);
 		}
 
 		if ($result['ok'] === false) {
-			return new JSONResponse(
-				data: ['message' => $result['reason']],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['message' => $result['reason']], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		return self::acknowledged(result: $result);
@@ -153,12 +145,7 @@ class IntakeController extends Controller {
 		}
 
 		try {
-			$this->limiter->registerAnonRequest(
-				identifier: $identifier,
-				anonLimit: $limit,
-				anonPeriod: 3600,
-				ip: $address
-			);
+			$this->limiter->registerAnonRequest(identifier: $identifier, anonLimit: $limit, anonPeriod: 3600, ip: $address);
 		} catch (IRateLimitExceededException) {
 			return false;
 		}

@@ -184,14 +184,9 @@ class CmdbImportController extends Controller {
 			return $this->missingUpload(maxBytes: $maxBytes);
 		}
 
-		$rejection = $this->uploadRejection(upload: $upload, maxBytes: $maxBytes);
+		$rejection = $this->uploadRejection(upload: $upload, maxBytes: $maxBytes) ?? $this->xlsxRejection(upload: $upload);
 		if ($rejection !== null) {
 			return $rejection;
-		}
-
-		$notXlsx = $this->xlsxRejection(upload: $upload);
-		if ($notXlsx !== null) {
-			return $notXlsx;
 		}
 
 		return $upload;
@@ -357,11 +352,7 @@ class CmdbImportController extends Controller {
 
 		$accepted = $this->importService->missingRecordsModes();
 		if (in_array($missingRecords, $accepted, true) === false) {
-			return $this->error(
-				code: 'MISSING_RECORDS_UNSUPPORTED',
-				status: Http::STATUS_UNPROCESSABLE_ENTITY,
-				details: ['accepted' => $accepted]
-			);
+			return $this->error(code: 'MISSING_RECORDS_UNSUPPORTED', status: Http::STATUS_UNPROCESSABLE_ENTITY, details: ['accepted' => $accepted]);
 		}
 
 		return ['missingRecords' => $missingRecords];

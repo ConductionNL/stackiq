@@ -126,10 +126,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 
 		$organisationUuid = ($this->values(contactData: $write->contactData, keys: self::ORGANISATION_KEYS)[0] ?? '');
 		$organisation     = $this->findOrganisation(uuid: $organisationUuid);
-		$account          = $this->existingAccount(
-			email: $this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '',
-			caller: $write->caller
-		);
+		$account          = $this->namedAccount(write: $write);
 		// An existing account is named that is not a member of the organisation.
 		if ($account !== null && $organisation?->hasUser($account) !== true) {
 			return false;
@@ -340,6 +337,18 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 		$status = ($object->getObject()['status'] ?? '');
 		return is_string($status) === false || in_array(strtolower(trim($status)), self::ACTIVE_STATUSES, true) === true;
 	}//end mayBeActive()
+
+	/**
+	 * The uid of the existing account the write's e-mail address names, when it is not the caller's own.
+	 *
+	 * @param ContactPersonWrite $write The contact person write.
+	 *
+	 * @return string|null
+	 */
+	private function namedAccount(ContactPersonWrite $write): ?string {
+		$email = ($this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '');
+		return $this->existingAccount(email: $email, caller: $write->caller);
+	}//end namedAccount()
 
 	/**
 	 * The uid of the existing account this e-mail address names, when it is not the caller's own.

@@ -104,10 +104,7 @@ class ViewRegisterReader {
 	private function cachedViews(string $cacheKey): mixed {
 		$cached = $this->viewsCache->get(key: $cacheKey);
 		if ($cached !== null) {
-			$this->logger->debug(
-				message: 'Returning cached views',
-				context: ['views_count' => count(value: $cached)]
-			);
+			$this->logger->debug(message: 'Returning cached views', context: ['views_count' => count(value: $cached)]);
 		}
 
 		return $cached;

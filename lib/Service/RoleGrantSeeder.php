@@ -117,24 +117,38 @@ class RoleGrantSeeder {
 	 */
 	private function rolesPerMember(): array {
 		$members = [];
-		foreach (RoleGroupMap::ROLES as $role => $groupId) {
-			$group = $this->groupManager->get($groupId);
-			if ($group === null) {
-				continue;
-			}
-
-			foreach ($group->getUsers() as $user) {
-				$uid = $user->getUID();
-				if (isset($members[$uid]) === false) {
-					$members[$uid] = ['user' => $user, 'roles' => []];
-				}
-
-				$members[$uid]['roles'][] = $role;
-			}
+		foreach (array_keys(RoleGroupMap::ROLES) as $role) {
+			$members = $this->withRole(members: $members, role: $role);
 		}
 
 		return $members;
 	}//end rolesPerMember()
+
+	/**
+	 * Add one role to every member of its group.
+	 *
+	 * @param array<string, array{user: object, roles: array<int, string>}> $members The members so far.
+	 * @param string                                                        $role    The role.
+	 *
+	 * @return array<string, array{user: object, roles: array<int, string>}> The members with the role added.
+	 */
+	private function withRole(array $members, string $role): array {
+		$group = $this->groupManager->get(RoleGroupMap::ROLES[$role]);
+		if ($group === null) {
+			return $members;
+		}
+
+		foreach ($group->getUsers() as $user) {
+			$uid = $user->getUID();
+			if (isset($members[$uid]) === false) {
+				$members[$uid] = ['user' => $user, 'roles' => []];
+			}
+
+			$members[$uid]['roles'][] = $role;
+		}
+
+		return $members;
+	}//end withRole()
 
 	/**
 	 * Write the missing roles onto one member's contact person.

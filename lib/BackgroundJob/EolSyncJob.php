@@ -87,10 +87,7 @@ class EolSyncJob extends TimedJob {
 	protected function run($argument): void {
 		try {
 			$status = $this->eolSyncService->run();
-			$this->logger->info(
-				'[EolSyncJob] EOL sync run completed',
-				$status
-			);
+			$this->logger->info('[EolSyncJob] EOL sync run completed', $status);
 		} catch (\Throwable $e) {
 			// EolSyncService::run() is designed to never throw (it degrades
 			// to a recorded status instead), but this guard keeps a future

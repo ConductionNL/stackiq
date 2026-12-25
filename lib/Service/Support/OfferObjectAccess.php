@@ -88,12 +88,10 @@ trait OfferObjectAccess {
 		array $object,
 		string $uuid
 	): ObjectEntityInterface {
+		$target = new ObjectFindTarget(register: $existing->getRegister(), schema: $existing->getSchema());
 		return $objectService->saveObject(
 			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $existing->getRegister(), schema: $existing->getSchema()),
-				uuid: $uuid
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);
