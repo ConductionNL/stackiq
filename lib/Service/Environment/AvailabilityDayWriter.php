@@ -83,7 +83,7 @@ class AvailabilityDayWriter {
 		}
 
 		$service->saveObject(
-			object: $this->dayRecord(environment: $environment, client: $client, closed: $closed),
+			object: $this->dayRecord(owner: ['environment' => $environment, 'client' => $client], closed: $closed),
 			options: $this->dayOptions(environment: $environment, date: $date),
 			_rbac: false,
 			_multitenancy: false
@@ -111,13 +111,14 @@ class AvailabilityDayWriter {
 	/**
 	 * The availabilityDay object of one closed day, with the environment's incidents counted in.
 	 *
-	 * @param string               $environment The environment's uuid.
-	 * @param string|null          $client      The environment's client.
-	 * @param array<string, mixed> $closed      The closed day from AvailabilityRollup.
+	 * @param array{environment: string, client: string|null} $owner  The environment's uuid and its client.
+	 * @param array<string, mixed>                            $closed The closed day from AvailabilityRollup.
 	 *
 	 * @return array<string, mixed> The object to save.
 	 */
-	private function dayRecord(string $environment, ?string $client, array $closed): array {
+	private function dayRecord(array $owner, array $closed): array {
+		$environment = $owner['environment'];
+		$client      = $owner['client'];
 		$events = $this->rows(schema: self::EVENT, filters: ['environment' => $environment, 'type' => 'incident']);
 		$day    = (new AvailabilityRollup())->day(closed: $closed, incidents: $events) + ['environment' => $environment];
 		if ($client !== null && $client !== '') {

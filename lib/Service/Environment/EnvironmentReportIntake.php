@@ -72,21 +72,20 @@ final class EnvironmentReportIntake {
 			return $this->answer(status: Http::STATUS_TOO_MANY_REQUESTS, body: ['error' => 'At most one report per hour']);
 		}
 
-		return $this->stored(environment: $environment, param: $param, now: $now);
+		return $this->stored(environment: $environment, report: ['param' => $param, 'now' => $now]);
 	}//end take()
 
 	/**
 	 * Store the report and answer with the status its outcome calls for.
 	 *
-	 * @param string            $environment The environment uuid.
-	 * @param callable          $param       Reads a body parameter by name.
-	 * @param DateTimeImmutable $now         The time of the report.
+	 * @param string                                        $environment The environment uuid.
+	 * @param array{param: callable, now: DateTimeImmutable} $report      How to read a body parameter by name, and the time of the report.
 	 *
 	 * @return array{status: int, body: array<string, mixed>, throttle: bool} The answer.
 	 */
-	private function stored(string $environment, callable $param, DateTimeImmutable $now): array {
+	private function stored(string $environment, array $report): array {
 		try {
-			return $this->answer(status: Http::STATUS_OK, body: $this->store(environment: $environment, param: $param, now: $now));
+			return $this->answer(status: Http::STATUS_OK, body: $this->store(environment: $environment, param: $report['param'], now: $report['now']));
 		} catch (InvalidArgumentException $e) {
 			return $this->answer(status: Http::STATUS_BAD_REQUEST, body: ['error' => $e->getMessage()]);
 		} catch (RuntimeException $e) {

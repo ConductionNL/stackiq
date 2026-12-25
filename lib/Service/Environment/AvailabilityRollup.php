@@ -68,19 +68,19 @@ class AvailabilityRollup {
 			return ['patch' => [], 'closed' => null];
 		}
 
-		return $this->roll(date: $date, old: $old, new: $new);
+		return $this->roll(date: $date, results: ['old' => $old, 'new' => $new]);
 	}//end count()
 
 	/**
 	 * Fold a result of the given day into the counters: open, extend or close the counted day, or ignore a late result.
 	 *
-	 * @param string               $date The UTC date of the result.
-	 * @param array<string, mixed> $old  The stored check.
-	 * @param array<string, mixed> $new  The check as it will be stored.
+	 * @param string                                                        $date    The UTC date of the result.
+	 * @param array{old: array<string, mixed>, new: array<string, mixed>} $results The stored check, and the check as it will be stored.
 	 *
 	 * @return array{patch: array<string, mixed>, closed: array<string, mixed>|null} The counters and the closed day.
 	 */
-	private function roll(string $date, array $old, array $new): array {
+	private function roll(string $date, array $results): array {
+		['old' => $old, 'new' => $new] = $results;
 		$failed  = (int) (($new['state'] ?? null) === 'failed');
 		$counted = $this->counters(check: $old);
 		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0) {
@@ -88,16 +88,14 @@ class AvailabilityRollup {
 		}
 
 		if ($date === $counted['dayDate']) {
-			return ['patch' => self::nextSample(date: $date, counted: $counted, failed: $failed), 'closed' => null];
+			return ['patch' => self::nextSample(counted: $counted, sample: ['date' => $date, 'failed' => $failed]), 'closed' => null];
 		}
 
 		if ($date < $counted['dayDate']) {
 			return ['patch' => [], 'closed' => null];
 		}
 
-		$closed = $this->closed(check: $old + $new, counters: $counted);
-
-		return ['patch' => self::firstSample(date: $date, failed: $failed), 'closed' => $closed];
+		return ['patch' => self::firstSample(date: $date, failed: $failed), 'closed' => $this->closed(check: ($old + $new), counters: $counted)];
 	}//end roll()
 
 	/**
@@ -115,17 +113,16 @@ class AvailabilityRollup {
 	/**
 	 * The counters of one more sample on the counted day.
 	 *
-	 * @param string               $date    The UTC date.
-	 * @param array<string, mixed> $counted The counters so far.
-	 * @param int                  $failed  1 when the sample failed, else 0.
+	 * @param array<string, mixed>              $counted The counters so far.
+	 * @param array{date: string, failed: int} $sample  The UTC date of the sample, and 1 when it failed, else 0.
 	 *
 	 * @return array<string, mixed> The counters to store.
 	 */
-	private static function nextSample(string $date, array $counted, int $failed): array {
+	private static function nextSample(array $counted, array $sample): array {
 		return [
-			'dayDate'          => $date,
+			'dayDate'          => $sample['date'],
 			'daySamples'       => ($counted['daySamples'] + 1),
-			'dayFailedSamples' => ($counted['dayFailedSamples'] + $failed),
+			'dayFailedSamples' => ($counted['dayFailedSamples'] + $sample['failed']),
 		];
 	}//end nextSample()
 
