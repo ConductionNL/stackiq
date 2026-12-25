@@ -630,8 +630,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$amefResult = $this->configureAmef();
 			$this->logOptionalStepOutcome(
 				result: $amefResult,
-				label: 'AMEF',
-				fallback: 'No AMEF register found'
+				step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']
 			);
 
 			// Step 4: Configure OpenCatalogi app settings for pages/menus/themes.
@@ -639,8 +638,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$openCatalogiResult = $this->configureOpenCatalogi();
 			$this->logOptionalStepOutcome(
 				result: $openCatalogiResult,
-				label: 'OpenCatalogi',
-				fallback: 'OpenCatalogi not installed or not needed'
+				step: ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed']
 			);
 
 			// Mark auto-configuration as completed.
@@ -662,19 +660,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Log the outcome of an optional auto-configuration step.
 	 *
-	 * @param array  $result   The step result with a success flag
-	 * @param string $label    The step name used in the log line
-	 * @param string $fallback Message used when the step gave none
+	 * @param array                 $result The step result with a success flag
+	 * @param array{label: string, fallback: string} $step The step name used in the log line, and the message used when the step gave none
 	 *
 	 * @return void
 	 */
-	private function logOptionalStepOutcome(array $result, string $label, string $fallback): void {
+	private function logOptionalStepOutcome(array $result, array $step): void {
 		if (($result['success'] ?? false) === true) {
-			$this->logger->info($label.' auto-configuration completed successfully', ['configured' => $result['configured'] ?? []]);
+			$this->logger->info($step['label'].' auto-configuration completed successfully', ['configured' => $result['configured'] ?? []]);
 			return;
 		}
 
-		$this->logger->info($label.' auto-configuration not completed', ['message' => $result['message'] ?? $fallback]);
+		$this->logger->info($step['label'].' auto-configuration not completed', ['message' => $result['message'] ?? $step['fallback']]);
 	}//end logOptionalStepOutcome()
 
 	/**
@@ -2325,6 +2322,19 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info('Stackiq: Using provided email settings');
 		}
 
+		$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
+
+		return $emailSettings;
+	}//end resolveConnectionTestSettings()
+
+	/**
+	 * Log a secret-free summary of the email settings a connection test runs with.
+	 *
+	 * @param array $emailSettings The settings to test
+	 *
+	 * @return void
+	 */
+	private function logConnectionTestConfiguration(array $emailSettings): void {
 		$this->logger->info(
 			'Stackiq: Email configuration for connection test',
 			[
@@ -2336,8 +2346,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			]
 		);
 
-		return $emailSettings;
-	}//end resolveConnectionTestSettings()
+	}//end logConnectionTestConfiguration()
 
 	/**
 	 * Check if email settings have valid credentials for the transport type

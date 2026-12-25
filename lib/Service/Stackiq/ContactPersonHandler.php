@@ -769,47 +769,44 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *                                                                                type behind it (null without organisation).
 	 */
 	private function assignRoleByOrganizationType(\OCP\IUser $user, mixed $organizationId): array {
-		$result = ['assignedRole' => '', 'roleGroup' => null, 'organizationType' => null];
 		if (empty($organizationId) === true) {
-			return $result;
+			return ['assignedRole' => '', 'roleGroup' => null, 'organizationType' => null];
 		}
 
 		$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
 		$roleGroup        = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
-
-		$result['roleGroup']        = $roleGroup;
-		$result['organizationType'] = $organizationType;
+		$result           = ['assignedRole' => '', 'roleGroup' => $roleGroup, 'organizationType' => $organizationType];
+		$context          = ['username' => $user->getUID(), 'organizationId' => $organizationId, 'organizationType' => $organizationType];
 
 		if (empty($roleGroup) === true) {
-			$this->_logger->warning(
-				'No role mapping found for organization type',
-				[
-					'username' => $user->getUID(),
-					'organizationId' => $organizationId,
-					'organizationType' => $organizationType,
-				]
-			);
+			$this->_logger->warning('No role mapping found for organization type', $context);
 			return $result;
 		}
 
-		$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
-
-		// Map the lowercase group name to the title-case enum value for the rollen field.
-		$result['assignedRole'] = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
-
-		$this->_logger->info(
-			'Assigned role based on organization type',
-			[
-				'username' => $user->getUID(),
-				'organizationId' => $organizationId,
-				'organizationType' => $organizationType,
-				'assignedRole' => $roleGroup,
-				'rollenEnumValue' => $result['assignedRole'],
-			]
-		);
+		$result['assignedRole'] = $this->applyOrganizationTypeRole(user: $user, context: ($context + ['assignedRole' => $roleGroup]));
 
 		return $result;
 	}//end assignRoleByOrganizationType()
+
+	/**
+	 * Add the user to the role group of the organisation's type and log the assignment.
+	 *
+	 * @param \OCP\IUser          $user    The user.
+	 * @param array<string, mixed> $context The log context: username, organizationId, organizationType and the
+	 *                                      `assignedRole` group name.
+	 *
+	 * @return string The roles enum value (title case) of the group.
+	 */
+	private function applyOrganizationTypeRole(\OCP\IUser $user, array $context): string {
+		$roleGroup = $context['assignedRole'];
+		$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
+
+		// Map the lowercase group name to the title-case enum value for the rollen field.
+		$enumValue = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
+		$this->_logger->info('Assigned role based on organization type', ($context + ['rollenEnumValue' => $enumValue]));
+
+		return $enumValue;
+	}//end applyOrganizationTypeRole()
 
 	/**
 	 * Maps a lowercase group name to the title-case rollen enum value
