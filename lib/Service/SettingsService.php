@@ -1688,9 +1688,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end persistRegisterVerificationStatus()
 
 	/**
-	 * The settings keys that must be filled for each email transport type.
-	 */
-	/**
 	 * The settings keys the debug view reports.
 	 *
 	 * @var list<string>
@@ -1715,6 +1712,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		'contact_schema',
 	];
 
+	/**
+	 * The settings keys that must be filled for each email transport type.
+	 */
 	private const TRANSPORT_CREDENTIAL_KEYS = [
 		'smtp' => ['smtpHost', 'smtpPort'],
 		'mailjet' => ['mailjetApiKey', 'mailjetSecretKey'],
@@ -1988,7 +1988,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array<string, string> The current configuration values
 	 */
 	private function debugConfiguration(): array {
-
 		$configuration = [];
 		foreach (self::DEBUG_CONFIG_KEYS as $key) {
 			$value = $this->config->getValueString($this->appName, $key, '');
