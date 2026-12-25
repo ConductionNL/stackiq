@@ -304,7 +304,8 @@ class ModerationService implements ModerationServiceInterface {
 	 * @param string $type        The moderated object type.
 	 * @param string $statusField The type's status field.
 	 *
-	 * @return array{reason?:string, objectService?:object, target?:array{register:int, schema:int}, data?:array<string,mixed>} The entry, or the refusal reason.
+	 * @return array{reason?:string, objectService?:object, target?:array{register:int, schema:int},
+	 *     data?:array<string,mixed>} The entry, or the refusal reason.
 	 */
 	private function loadDecidable(string $uuid, string $type, string $statusField): array {
 		$target = $this->resolveTarget(type: $type);
@@ -351,11 +352,17 @@ class ModerationService implements ModerationServiceInterface {
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error('ModerationService: ' . $context['action'] . ' failed', ['type' => $context['type'], 'uuid' => $context['uuid'], 'error' => $e->getMessage()]);
+			$this->logger->error(
+				'ModerationService: ' . $context['action'] . ' failed',
+				['type' => $context['type'], 'uuid' => $context['uuid'], 'error' => $e->getMessage()]
+			);
 			return self::refusal(reason: 'could not update entry');
 		}
 
-		$this->logger->info('ModerationService: entry ' . $context['action'], ['type' => $context['type'], 'uuid' => $context['uuid'], 'status' => $context['status']]);
+		$this->logger->info(
+			'ModerationService: entry ' . $context['action'],
+			['type' => $context['type'], 'uuid' => $context['uuid'], 'status' => $context['status']]
+		);
 		return ['ok' => true, 'reason' => $context['action'], 'status' => $context['status']];
 	}//end persistDecision()
 
