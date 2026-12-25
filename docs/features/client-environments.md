@@ -93,8 +93,9 @@ Integriq reads the instances; stackiq never holds a source's password. Add each 
 | `instance` (an instance we run) | inventory: version from status.php, enabled apps, users | every hour |
 | | probe: status.php answers, how fast, TLS certificate end | every 5 minutes |
 | `self-hosted` (run by the client) | public version from status.php and capabilities | once a day, 06:30 |
+| `platform` (the platform portal) | inventory: every tenant on the platform with its version and apps, from the portal's `/tenant/inventory` | every hour |
 
-The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. The platform feed (tenants, checks and back-up runs from the hosting platform) waits on its API.
+The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. A platform source lists many environments, so each one's `sourceRef` is the source followed by `/` and the tenant id. The platform's checks and back-up runs are not in the portal's inventory yet.
 
 ## Uptime probes
 
