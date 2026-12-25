@@ -668,32 +668,44 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @spec openspec/specs/organization-sync/spec.md
 	 */
 	private function userSyncTable(): ?string {
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$register = ($voorzieningenConfig['register'] ?? '');
-		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+		$config = $this->settingsService->getVoorzieningenConfig();
+		[$register, $contactSchema] = [($config['register'] ?? ''), ($config['contactpersoon_schema'] ?? '')];
 
 		if (empty($register) === true || empty($contactSchema) === true) {
 			$this->logger->warning('UserSync: voorzieningen config missing register or contactpersoon_schema');
 			return null;
 		}
 
-		// Cast to int and validate before using in a table name to prevent injection.
-		$registerId = (int)$register;
-		$schemaId = (int)$contactSchema;
-		if ($registerId <= 0 || $schemaId <= 0) {
-			$this->logger->warning(
-				'UserSync: register or contactpersoon_schema is not a valid positive integer',
-				[
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
+		$ids = $this->userSyncIds(register: $register, contactSchema: $contactSchema);
+		if ($ids === null) {
 			return null;
 		}
 
 		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
-		return 'openregister_table_' . $registerId . '_' . $schemaId;
+		return 'openregister_table_' . $ids[0] . '_' . $ids[1];
 	}//end userSyncTable()
+
+	/**
+	 * The configured register and contact schema as positive integers, or null after a logged warning.
+	 *
+	 * @param mixed $register      The configured register.
+	 * @param mixed $contactSchema The configured contact person schema.
+	 *
+	 * @return array{0: int, 1: int}|null The register id and the schema id.
+	 */
+	private function userSyncIds(mixed $register, mixed $contactSchema): ?array {
+		// Cast to int and validate before using in a table name to prevent injection.
+		[$registerId, $schemaId] = [(int)$register, (int)$contactSchema];
+		if ($registerId <= 0 || $schemaId <= 0) {
+			$this->logger->warning(
+				'UserSync: register or contactpersoon_schema is not a valid positive integer',
+				['register' => $register, 'contactSchema' => $contactSchema]
+			);
+			return null;
+		}
+
+		return [$registerId, $schemaId];
+	}//end userSyncIds()
 
 	/**
 	 * The platform-specific condition that holds when a contact's username is not in its organisation's users.
@@ -2624,7 +2636,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				$stats['errors'][] = 'Failed to create/update organisation entity';
 			}
 
-			$this->logOrganizationCompleted(organizationUuid: $organizationUuid, stats: $stats, startTime: $startTime);
+			$this->logOrganizationCompleted(run: ['organizationUuid' => $organizationUuid, 'startTime' => $startTime], stats: $stats);
 
 			return $stats;
 		} catch (\Exception $e) {
@@ -2639,15 +2651,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Stamps the end time and duration on the stats and logs the completion.
 	 *
-	 * @param string $organizationUuid The organisation UUID.
-	 * @param array  $stats            The statistics array to finish.
-	 * @param float  $startTime        The microtime at which processing started.
+	 * @param array $run   Keyed by organizationUuid (the organisation UUID) and startTime (the microtime at which
+	 *                     processing started).
+	 * @param array $stats The statistics array to finish.
 	 *
 	 * @return void
 	 */
-	private function logOrganizationCompleted(string $organizationUuid, array &$stats, float $startTime): void {
+	private function logOrganizationCompleted(array $run, array &$stats): void {
+		$organizationUuid = $run['organizationUuid'];
 		$stats['endTime'] = date('Y-m-d H:i:s');
-		$stats['duration'] = round((microtime(true) - $startTime), 3);
+		$stats['duration'] = round((microtime(true) - $run['startTime']), 3);
 
 		$this->logger->info(
 			'🏁 ORGANIZATION PROCESSING COMPLETED',
@@ -2674,13 +2687,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$this->logger->info(
 			'🏢 ORGANIZATION PROCESSING STARTED',
 			[
-				'app' => 'stackiq',
-				'trigger' => 'ObjectCreatedEvent',
-				'organizationId' => $organizationUuid,
+				'app' => 'stackiq', 'trigger' => 'ObjectCreatedEvent', 'organizationId' => $organizationUuid,
 				'organizationName' => ($objectData['name'] ?? 'Unknown'),
 				'organizationStatus' => ($objectData['status'] ?? 'Unknown'),
-				'timestamp' => date('Y-m-d H:i:s'),
-				'microtime' => microtime(true),
+				'timestamp' => date('Y-m-d H:i:s'), 'microtime' => microtime(true),
 			]
 		);
 
@@ -2718,31 +2728,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function processEntityContacts(array $parts, array &$stats): void {
-		$organizationObject = $parts['object'];
-		$organisationEntity = $parts['entity'];
-		$organizationUuid   = $organizationObject->getUuid();
+		$organizationUuid = $parts['object']->getUuid();
 
 		$stats['organizationsProcessed']++;
-
-		$this->logger->info(
-			'✅ ORGANISATION ENTITY CREATED/UPDATED',
-			[
-				'app' => 'stackiq',
-				'organizationUuid' => $organizationUuid,
-				'entityId' => $organisationEntity->getId(),
-				'entityActive' => $organisationEntity->getActive(),
-				'entitiesCreated' => $stats['entitiesCreated'],
-				'entitiesUpdated' => $stats['entitiesUpdated'],
-			]
-		);
+		$this->logEntityReady(parts: $parts, stats: $stats);
 
 		// Step 1.5: Process nested contact persons (from registration form data).
 		$this->logger->info(
 			'[FLOW] Step 1.5: Processing nested contactpersonen from organization data',
-			[
-				'organizationId' => $organizationUuid,
-				'action' => 'process_nested_contactpersonen',
-			]
+			['organizationId' => $organizationUuid, 'action' => 'process_nested_contactpersonen']
 		);
 
 		$this->processNestedContactPersons(parts: $parts, stats: $stats);
@@ -2750,14 +2744,31 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		// Step 2: Find and process related contactpersonen objects (separate objects, not nested).
 		$this->logger->info(
 			'[FLOW] Step 2: Finding related contactpersoon objects',
-			[
-				'organizationId' => $organizationUuid,
-				'action' => 'process_related_contactpersonen',
-			]
+			['organizationId' => $organizationUuid, 'action' => 'process_related_contactpersonen']
 		);
 
 		$this->processRelatedContactPersons(organizationUuid: $organizationUuid, stats: $stats);
 	}//end processEntityContacts()
+
+	/**
+	 * Logs that the OpenRegister entity of an organisation was created or updated.
+	 *
+	 * @param array $parts Keyed by object, entity: The organisation object and its OpenRegister entity.
+	 * @param array $stats The statistics so far.
+	 *
+	 * @return void
+	 */
+	private function logEntityReady(array $parts, array $stats): void {
+		$organisationEntity = $parts['entity'];
+		$this->logger->info(
+			'✅ ORGANISATION ENTITY CREATED/UPDATED',
+			[
+				'app' => 'stackiq', 'organizationUuid' => $parts['object']->getUuid(), 'entityId' => $organisationEntity->getId(),
+				'entityActive' => $organisationEntity->getActive(),
+				'entitiesCreated' => $stats['entitiesCreated'], 'entitiesUpdated' => $stats['entitiesUpdated'],
+			]
+		);
+	}//end logEntityReady()
 
 	/**
 	 * Process nested contact persons within an organization object
@@ -2848,44 +2859,43 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function processNestedEntry(mixed $contactData, array $run): void {
 		$index = $run['index'];
-		$organizationUuid = $run['organizationUuid'];
 		try {
-			$contactData = $this->resolveNestedContact(contactData: $contactData, run: $run);
-			if ($contactData === null) {
-				return;
-			}
-
-			$this->logger->info(
-				'[FLOW] Processing nested contact person',
-				[
-					'organizationId' => $organizationUuid,
-					'contactIndex' => $index,
-					'contactEmail' => ($contactData['email'] ?? $contactData['e-mailadres'] ?? 'unknown'),
-				]
-			);
-
-			// Create contact person object in OpenRegister if it doesn't exist.
-			$this->createOrUpdateContactPersonObject(
-				contactData: $contactData,
-				run: [
-					'organizationUuid' => $organizationUuid,
-					'register' => $run['register'],
-					'contactSchema' => $run['contactSchema'],
-					'stats' => &$run['stats'],
-				]
-			);
+			$this->createNestedEntry(contactData: $contactData, run: $run);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'[FLOW] Failed to process nested contact person',
-				[
-					'organizationId' => $organizationUuid,
-					'contactIndex' => $index,
-					'exception' => $e->getMessage(),
-				]
+				['organizationId' => $run['organizationUuid'], 'contactIndex' => $index, 'exception' => $e->getMessage()]
 			);
 			$run['stats']['errors'][] = "Contact person {$index}: " . $e->getMessage();
 		}//end try
 	}//end processNestedEntry()
+
+	/**
+	 * Creates or updates the contact person object of one nested entry, unless the entry is skipped.
+	 *
+	 * @param mixed $contactData The entry: contact data or the UUID of a contact person.
+	 * @param array $run         Keyed by index (the entry's index, for logging), organizationUuid, register,
+	 *                           contactSchema, entity, stats (by reference).
+	 *
+	 * @return void
+	 */
+	private function createNestedEntry(mixed $contactData, array $run): void {
+		$contactData = $this->resolveNestedContact(contactData: $contactData, run: $run);
+		if ($contactData === null) {
+			return;
+		}
+
+		$email = ($contactData['email'] ?? $contactData['e-mailadres'] ?? 'unknown');
+		$this->logger->info(
+			'[FLOW] Processing nested contact person',
+			['organizationId' => $run['organizationUuid'], 'contactIndex' => $run['index'], 'contactEmail' => $email]
+		);
+
+		// Create contact person object in OpenRegister if it doesn't exist.
+		$create = ['organizationUuid' => $run['organizationUuid'], 'register' => $run['register'], 'contactSchema' => $run['contactSchema']];
+		$create['stats'] = &$run['stats'];
+		$this->createOrUpdateContactPersonObject(contactData: $contactData, run: $create);
+	}//end createNestedEntry()
 
 	/**
 	 * Resolves one nested contact person entry to its data, or null when it must be skipped.
@@ -2900,61 +2910,59 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return mixed The contact data, or null when the entry is skipped.
 	 */
 	private function resolveNestedContact(mixed $contactData, array $run): mixed {
-		$index = $run['index'];
 		// Handle UUID references - if contactData is a string (UUID), fetch the actual object.
 		if (is_string($contactData) === true) {
-			$this->logger->info(
-				'[FLOW] Contact person is a UUID reference, fetching object',
-				[
-					'organizationId' => $run['organizationUuid'],
-					'contactIndex' => $index,
-					'contactUuid' => $contactData,
-				]
-			);
+			return $this->fetchNestedContact(contactUuid: $contactData, run: $run);
+		}
 
-			// Fetch the contact person object using the UUID.
-			$contactObject = $this->objectService->find(
-				id: $contactData,
-				options: new ObjectFindOptions(register: $run['register'], schema: $run['contactSchema']),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			if ($contactObject === null) {
-				$this->logger->warning(
-					'[FLOW] Contact person not found by UUID',
-					[
-						'organizationId' => $run['organizationUuid'],
-						'contactUuid' => $contactData,
-					]
-				);
-				return null;
-			}
-
-			// Read it through the published contract. `find()` returns
-			// an ObjectEntityInterface or null — never a bare array —
-			// so the `is_array()` arm this replaces could not fire, and
-			// the `instanceof Db\ObjectEntity` narrowing was reaching
-			// past the contract at a concrete class this app must not
-			// depend on (ADR-022/ADR-084).
-			$contactData = $contactObject->getObject();
-
-			// Add the UUID if not present.
-			if (isset($contactData['id']) === false) {
-				$contactData['id'] = $contactObject->getUuid();
-			}
-		} else if (is_array($contactData) === true
+		if (is_array($contactData) === true
 			&& $this->namesAccountOutside(contactData: $contactData, organisationEntity: $run['entity']) === true
 		) {
 			$this->logger->warning(
 				'[FLOW] Nested contact person names an account outside the organisation, skipped',
-				['organizationId' => $run['organizationUuid'], 'contactIndex' => $index]
+				['organizationId' => $run['organizationUuid'], 'contactIndex' => $run['index']]
 			);
 			return null;
-		}//end if
+		}
 
 		return $contactData;
 	}//end resolveNestedContact()
+
+	/**
+	 * Fetches the data of a nested contact person given by its UUID, or null when it is not found.
+	 *
+	 * @param string $contactUuid The UUID of the contact person.
+	 * @param array  $run         Keyed by index (the entry's index, for logging), organizationUuid, register,
+	 *                            contactSchema.
+	 *
+	 * @return array|null The contact data with its id, or null when the contact person is not found.
+	 */
+	private function fetchNestedContact(string $contactUuid, array $run): ?array {
+		$this->logger->info(
+			'[FLOW] Contact person is a UUID reference, fetching object',
+			['organizationId' => $run['organizationUuid'], 'contactIndex' => $run['index'], 'contactUuid' => $contactUuid]
+		);
+
+		$options = new ObjectFindOptions(register: $run['register'], schema: $run['contactSchema']);
+		$contactObject = $this->objectService->find(id: $contactUuid, options: $options, _rbac: false, _multitenancy: false);
+		if ($contactObject === null) {
+			$this->logger->warning('[FLOW] Contact person not found by UUID', ['organizationId' => $run['organizationUuid'], 'contactUuid' => $contactUuid]);
+			return null;
+		}
+
+		// Read it through the published contract. `find()` returns
+		// an ObjectEntityInterface or null — never a bare array —
+		// so the `is_array()` arm this replaces could not fire, and
+		// the `instanceof Db\ObjectEntity` narrowing was reaching
+		// past the contract at a concrete class this app must not
+		// depend on (ADR-022/ADR-084).
+		$contactData = $contactObject->getObject();
+
+		// Add the UUID if not present.
+		$contactData['id'] = ($contactData['id'] ?? $contactObject->getUuid());
+
+		return $contactData;
+	}//end fetchNestedContact()
 
 	/**
 	 * Whether this contact data names an existing account that is not a member of the organisation.
@@ -3938,33 +3946,23 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 *
 	 * The user already exists, so a failing save (event listeners may fail) is only logged.
 	 *
-	 * @param object               $contactObject The contact person object.
-	 * @param array<string,mixed>  $payload       The contact person's data, with the username set and the organisation left out.
-	 * @param object               $user          The created user.
-	 * @param array<string,string> $target        The register and schema of the contact persons.
+	 * @param object $contactObject The contact person object.
+	 * @param array  $save          Keyed by payload (the contact person's data, with the username set and the
+	 *                              organisation left out), user (the created user), register and schema (of the
+	 *                              contact persons).
 	 *
 	 * @return void
 	 */
-	private function saveUsernameToContact(object $contactObject, array $payload, object $user, array $target): void {
+	private function saveUsernameToContact(object $contactObject, array $save): void {
+		$target  = new ObjectFindTarget(register: $save['register'], schema: $save['schema']);
+		$options = new ObjectSaveOptions(target: $target, uuid: $contactObject->getUuid());
 		try {
 			// The PAYLOAD is sent: saveObject() is PUT-semantic, so it carries every unchanged field (ADR-084).
-			$this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					uuid: $contactObject->getUuid()
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->objectService->saveObject(object: $save['payload'], options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Exception $saveEx) {
 			$this->logger->warning(
 				'[EVENT] Failed to save username to contact object (user was created)',
-				[
-					'contactId' => $contactObject->getUuid(),
-					'username' => $user->getUID(),
-					'error' => $saveEx->getMessage(),
-				]
+				['contactId' => $contactObject->getUuid(), 'username' => $save['user']->getUID(), 'error' => $saveEx->getMessage()]
 			);
 		}
 
@@ -4025,8 +4023,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			if (empty($contactEntityObject['username']) === true) {
 				$this->createAccountWhenActive(
 					contactObject: $contactObject,
-					payload: $contactEntityObject,
-					context: ['register' => $register, 'schema' => $contactSchema, 'organizationUuid' => $organizationUuid, 'stats' => &$stats]
+					context: ['payload' => $contactEntityObject, 'register' => $register, 'schema' => $contactSchema]
+						+ ['organizationUuid' => $organizationUuid, 'stats' => &$stats]
 				);
 			}
 
@@ -4053,44 +4051,44 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * Creates the user account of a contact person when its organisation is active, else logs why not.
 	 *
 	 * @param object $contactObject The contact person object.
-	 * @param array  $payload       The contact person data.
-	 * @param array  $context       Keyed by register, schema, organizationUuid, stats (by reference).
+	 * @param array  $context       Keyed by payload (the contact person data), register, schema, organizationUuid,
+	 *                              stats (by reference).
 	 *
 	 * @return void
 	 */
-	private function createAccountWhenActive(object $contactObject, array $payload, array $context): void {
+	private function createAccountWhenActive(object $contactObject, array $context): void {
 		$organizationUuid   = $context['organizationUuid'];
 		$organisationEntity = $this->findOrganisationEntityForContact(contactObject: $contactObject, organizationUuid: $organizationUuid);
 
 		try {
 			if ($this->organisationIsActive(organisationEntity: $organisationEntity) === true) {
-				$this->createAccountForActiveContact(contactObject: $contactObject, payload: $payload, context: $context);
+				$this->createAccountForActiveContact(contactObject: $contactObject, context: $context);
 			}
 
 			if ($this->organisationIsActive(organisationEntity: $organisationEntity) === false) {
-				$this->logUserCreationSkipped(contactObject: $contactObject, organisationEntity: $organisationEntity, payload: $payload);
+				$this->logUserCreationSkipped(contactObject: $contactObject, skipped: ['entity' => $organisationEntity, 'payload' => $context['payload']]);
 			}
 		} catch (\Exception $e) {
-			$this->logUserCreationFailed(contactObject: $contactObject, organizationUuid: $organizationUuid, error: $e);
+			$this->logUserCreationFailed(contactObject: $contactObject, failure: ['organizationUuid' => $organizationUuid, 'error' => $e]);
 		}
 	}//end createAccountWhenActive()
 
 	/**
 	 * Logs that creating the user account of a contact person failed.
 	 *
-	 * @param object     $contactObject    The contact person object.
-	 * @param string     $organizationUuid The contact person's organisation.
-	 * @param \Exception $error            The failure.
+	 * @param object $contactObject The contact person object.
+	 * @param array  $failure       Keyed by organizationUuid (the contact person's organisation) and error (the
+	 *                              exception).
 	 *
 	 * @return void
 	 */
-	private function logUserCreationFailed(object $contactObject, string $organizationUuid, \Exception $error): void {
+	private function logUserCreationFailed(object $contactObject, array $failure): void {
 		$this->logger->error(
 			'[EVENT] User creation failed for contact',
 			[
 				'contactId' => $contactObject->getUuid(),
-				'organizationId' => $organizationUuid,
-				'error' => $error->getMessage(),
+				'organizationId' => $failure['organizationUuid'],
+				'error' => $failure['error']->getMessage(),
 			]
 		);
 	}//end logUserCreationFailed()
@@ -4125,13 +4123,14 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * A null user (no email) is logged and skipped.
 	 *
 	 * @param object $contactObject The contact person object.
-	 * @param array  $payload       The contact person data.
-	 * @param array  $context       Keyed by register, schema, organizationUuid, stats (by reference).
+	 * @param array  $context       Keyed by payload (the contact person data), register, schema, organizationUuid,
+	 *                              stats (by reference).
 	 *
 	 * @return void
 	 */
-	private function createAccountForActiveContact(object $contactObject, array $payload, array $context): void {
-		$isFirstContact = $this->announceAccountCreation(contactObject: $contactObject, payload: $payload, organizationUuid: $context['organizationUuid']);
+	private function createAccountForActiveContact(object $contactObject, array $context): void {
+		$payload        = $context['payload'];
+		$isFirstContact = $this->announceAccountCreation(contactObject: $contactObject, context: $context);
 
 		$user = $this->contactpersonHandler->createUserAccount($contactObject, $isFirstContact);
 		// A null user means creation failed (can happen without an email).
@@ -4146,8 +4145,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		unset($payload['organization']);
 
 		// The context carries the contact persons' register and schema, all the save reads of it.
-		$this->saveUsernameToContact(contactObject: $contactObject, payload: $payload, user: $user, target: $context);
-		$this->linkAccountToOrganisation(contactObject: $contactObject, userUid: $user->getUID(), context: $context);
+		$save = ['payload' => $payload, 'user' => $user, 'register' => $context['register'], 'schema' => $context['schema']];
+		$this->saveUsernameToContact(contactObject: $contactObject, save: $save);
+		$this->linkAccountToOrganisation(contactObject: $contactObject, context: ['userUid' => $user->getUID()] + $context);
 
 		$context['stats']['usersCreated']++;
 	}//end createAccountForActiveContact()
@@ -4155,20 +4155,21 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Whether the contact person is its organisation's first, after logging that its account is being created.
 	 *
-	 * @param object $contactObject    The contact person object.
-	 * @param array  $payload          The contact person data.
-	 * @param string $organizationUuid The contact person's organisation.
+	 * @param object $contactObject The contact person object.
+	 * @param array  $context       Keyed by payload (the contact person data) and organizationUuid (the contact
+	 *                              person's organisation).
 	 *
 	 * @return bool True for the organisation's first contact person.
 	 */
-	private function announceAccountCreation(object $contactObject, array $payload, string $organizationUuid): bool {
+	private function announceAccountCreation(object $contactObject, array $context): bool {
+		$payload        = $context['payload'];
 		$isFirstContact = $this->contactpersonHandler->isFirstContactForOrganization($contactObject, $payload);
 
 		$this->logger->info(
 			'[EVENT] OrganizationSyncService: Creating user account for contact person (org is active)',
 			[
 				'contactId' => $contactObject->getUuid(),
-				'organizationId' => $organizationUuid,
+				'organizationId' => $context['organizationUuid'],
 				'orgActive' => true,
 				'email' => ($payload['email'] ?? $payload['e-mailadres'] ?? 'unknown'),
 				'isFirstContact' => $isFirstContact,
@@ -4199,12 +4200,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * Adds a contact person's new user to its organisation entity and makes the user the contact's owner.
 	 *
 	 * @param object $contactObject The contact person object.
-	 * @param string $userUid       The new user's UID.
-	 * @param array  $context       Keyed by register, schema, organizationUuid.
+	 * @param array  $context       Keyed by userUid (the new user's UID), register, schema, organizationUuid.
 	 *
 	 * @return void
 	 */
-	private function linkAccountToOrganisation(object $contactObject, string $userUid, array $context): void {
+	private function linkAccountToOrganisation(object $contactObject, array $context): void {
+		$userUid          = $context['userUid'];
 		$organizationUuid = $context['organizationUuid'];
 		$this->contactpersonHandler->addUserToOrganizationEntity($contactObject, $userUid, $organizationUuid);
 
@@ -4216,13 +4217,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Logs why no user account was created for a contact person.
 	 *
-	 * @param object      $contactObject      The contact person object.
-	 * @param object|null $organisationEntity The organisation entity, when found.
-	 * @param array       $payload            The contact person data.
+	 * @param object $contactObject The contact person object.
+	 * @param array  $skipped       Keyed by entity (the organisation entity, null when not found) and payload (the
+	 *                              contact person data).
 	 *
 	 * @return void
 	 */
-	private function logUserCreationSkipped(object $contactObject, ?object $organisationEntity, array $payload): void {
+	private function logUserCreationSkipped(object $contactObject, array $skipped): void {
+		$organisationEntity = $skipped['entity'];
+		$payload            = $skipped['payload'];
 		$this->logger->info(
 			'[EVENT] OrganizationSyncService: Skipping user creation - org not active or entity not found',
 			[

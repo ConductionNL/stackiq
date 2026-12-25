@@ -353,6 +353,7 @@ class OrganisationProfileReader {
 	 */
 	private function profilesOf(?array $uuids, array $target): array {
 		try {
+			// The search's `_limit` is set by profileQuery().
 			$found = $this->registerConfig->getObjectService()?->searchObjects(
 				query: $this->profileQuery(uuids: $uuids, target: $target),
 				_rbac: false,
@@ -402,11 +403,9 @@ class OrganisationProfileReader {
 				$profile = $profile->jsonSerialize();
 			}
 
-			if (is_array($profile) === true) {
-				$profiles[] = $profile;
-			}
+			$profiles[] = $profile;
 		}
 
-		return $profiles;
+		return array_values(array_filter($profiles, 'is_array'));
 	}//end profileArrays()
 }//end class

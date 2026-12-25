@@ -150,8 +150,7 @@ trait ConvertsContactToUser {
 				'contactpersoonId' => $contactPersonObject->getUuid(),
 				'achternaamValue' => ($contactData['achternaam'] ?? 'not set'),
 				'achternaamType' => $lastNameType,
-				'registerId' => $contactPersonObject->getRegister(),
-				'schemaId' => $contactPersonObject->getSchema(),
+				'registerId' => $contactPersonObject->getRegister(), 'schemaId' => $contactPersonObject->getSchema(),
 			]
 		);
 	}//end logConvertedSave()

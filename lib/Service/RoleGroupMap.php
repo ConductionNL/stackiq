@@ -414,12 +414,24 @@ class RoleGroupMap {
 	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
 	 */
 	private function validatedWrites(array $config): array {
+		$parts = [$this->jsonWrites(config: $config), $this->reviewIntervalWrite(config: $config)];
+
+		return [array_merge(...array_column($parts, 0)), array_merge(...array_column($parts, 1))];
+	}//end validatedWrites()
+
+	/**
+	 * Validate the submitted role mapping and roles per organisation type, when there are any.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
+	 */
+	private function jsonWrites(array $config): array {
 		$errors = [];
 		$writes = [];
 
 		if (array_key_exists('roleMapping', $config) === true) {
-			[$mapping, $mappingErrors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
-			$errors = array_merge($errors, $mappingErrors);
+			[$mapping, $errors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
 			$writes[self::KEY_ROLE_MAPPING] = json_encode($mapping, JSON_THROW_ON_ERROR);
 		}
 
@@ -429,20 +441,32 @@ class RoleGroupMap {
 			$writes[self::KEY_ORGANISATION_TYPE_ROLES] = json_encode($typeRoles, JSON_THROW_ON_ERROR);
 		}
 
-		if (array_key_exists('accessReviewIntervalDays', $config) === true) {
-			$days = self::validInterval(submitted: $config['accessReviewIntervalDays']);
-			if ($days === null) {
-				$errors[] = $this->translate(
-					text: 'The review interval must be a whole number of days from 1 to %s.',
-					parameters: [(string) self::MAX_REVIEW_INTERVAL_DAYS]
-				);
-			}
+		return [$errors, $writes];
+	}//end jsonWrites()
 
-			$writes[self::KEY_REVIEW_INTERVAL] = (string) $days;
+	/**
+	 * Validate the submitted access review interval, when there is one.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config value to write.
+	 */
+	private function reviewIntervalWrite(array $config): array {
+		if (array_key_exists('accessReviewIntervalDays', $config) === false) {
+			return [[], []];
 		}
 
-		return [$errors, $writes];
-	}//end validatedWrites()
+		$errors = [];
+		$days   = self::validInterval(submitted: $config['accessReviewIntervalDays']);
+		if ($days === null) {
+			$errors[] = $this->translate(
+				text: 'The review interval must be a whole number of days from 1 to %s.',
+				parameters: [(string) self::MAX_REVIEW_INTERVAL_DAYS]
+			);
+		}
+
+		return [$errors, [self::KEY_REVIEW_INTERVAL => (string) $days]];
+	}//end reviewIntervalWrite()
 
 	/**
 	 * Validate the submitted source groups per role.
