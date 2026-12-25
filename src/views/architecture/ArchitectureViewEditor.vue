@@ -806,6 +806,7 @@ export default {
 		/**
 		 * @param {{source: string, target: string}} connection The new connection.
 		 * @return {void}
+		 * @spec openspec/specs/architecture-views-editor/spec.md#requirement-req-ave-003-a-drawn-connection-shall-reference-a-relation-object
 		 */
 		onConnect(connection) {
 			if (!this.editing) return
