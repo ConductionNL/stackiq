@@ -203,29 +203,41 @@ class EolSyncService implements EolSyncServiceInterface {
 			return ['reason' => $reason];
 		}
 
+		$scope = $this->moduleScope();
+		if ($scope === null) {
+			return ['reason' => 'module-schema-not-configured'];
+		}
+
+		if ($this->resolveEolContext(objectService: $scope['objectService'], config: $config) === false) {
+			return ['reason' => 'eol-register-or-schema-not-found'];
+		}
+
+		$scope['config'] = $config;
+		return ['moduleSchemaId' => $scope['moduleSchemaId'], 'scope' => $scope];
+	}//end prepareRun()
+
+	/**
+	 * The object service and the module register and schema ids a run needs.
+	 *
+	 * @return array<string,mixed>|null The object service and ids, or null when one id is not configured.
+	 */
+	private function moduleScope(): ?array {
 		$objectService = $this->settingsService->getObjectService();
 		$registerId    = $this->settingsService->getRegisterIdForObjectType('module');
 		$schemaId      = $this->settingsService->getSchemaIdForObjectType('module');
 		$versionId     = $this->settingsService->getSchemaIdForObjectType('moduleVersion');
 
 		if ($registerId === null || $schemaId === null || $versionId === null) {
-			return ['reason' => 'module-schema-not-configured'];
-		}
-
-		if ($this->resolveEolContext(objectService: $objectService, config: $config) === false) {
-			return ['reason' => 'eol-register-or-schema-not-found'];
+			return null;
 		}
 
 		return [
-			'moduleSchemaId' => $schemaId,
-			'scope'          => [
-				'objectService'    => $objectService,
-				'config'           => $config,
-				'moduleRegisterId' => $registerId,
-				'versionSchemaId'  => $versionId,
-			],
+			'objectService'    => $objectService,
+			'moduleRegisterId' => $registerId,
+			'moduleSchemaId'   => $schemaId,
+			'versionSchemaId'  => $versionId,
 		];
-	}//end prepareRun()
+	}//end moduleScope()
 
 	/**
 	 * The reason the feed cannot run (disabled, OpenRegister or its object service absent), or null.
@@ -243,19 +255,26 @@ class EolSyncService implements EolSyncServiceInterface {
 			return 'openregister-not-installed';
 		}
 
-		try {
-			$objectService = $this->settingsService->getObjectService();
-		} catch (\Throwable $e) {
-			$this->logger->info('[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only', ['error' => $e->getMessage()]);
-			return 'object-service-unavailable';
-		}
-
-		if ($objectService === null) {
+		if ($this->objectServiceMissing() === true) {
 			return 'object-service-unavailable';
 		}
 
 		return null;
 	}//end unavailableReason()
+
+	/**
+	 * Whether OpenRegister's object service is absent or fails to load.
+	 *
+	 * @return bool True when there is no object service to run against.
+	 */
+	private function objectServiceMissing(): bool {
+		try {
+			return $this->settingsService->getObjectService() === null;
+		} catch (\Throwable $e) {
+			$this->logger->info('[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only', ['error' => $e->getMessage()]);
+			return true;
+		}
+	}//end objectServiceMissing()
 
 	/**
 	 * Stamp every mapped module that has a product slug and a uuid.
@@ -275,7 +294,7 @@ class EolSyncService implements EolSyncServiceInterface {
 				continue;
 			}
 
-			$counts = $this->stampModule(scope: $scope, productSlug: $slug, moduleUuid: $moduleUuid);
+			$counts = $this->stampModule(scope: $scope, target: ['productSlug' => $slug, 'moduleUuid' => $moduleUuid]);
 			$totals['stamped'] += $counts['stamped'];
 			$totals['skipped'] += $counts['skipped'];
 		}
@@ -286,45 +305,48 @@ class EolSyncService implements EolSyncServiceInterface {
 	/**
 	 * Stamp the versions of one mapped module with their end-of-life dates.
 	 *
-	 * @param array<string,mixed> $scope       The object service, config, register and schema ids, and the fetch time.
-	 * @param string              $productSlug The module's endoflife.date product.
-	 * @param string              $moduleUuid  The module's uuid.
+	 * @param array<string,mixed>                           $scope  The object service, config, register and schema ids, and the fetch time.
+	 * @param array{productSlug: string, moduleUuid: string} $target The module's endoflife.date product and its uuid.
 	 *
 	 * @return array{stamped: int, skipped: int} How many versions were stamped and how many skipped.
 	 */
-	private function stampModule(array $scope, string $productSlug, string $moduleUuid): array {
-		$objectService = $scope['objectService'];
-
+	private function stampModule(array $scope, array $target): array {
 		$cycles = $this->fetchCycles(
-			parts: ['objectService' => $objectService, 'config' => $scope['config'], 'productSlug' => $productSlug]
+			parts: ['objectService' => $scope['objectService'], 'config' => $scope['config'], 'productSlug' => $target['productSlug']]
 		);
 
 		$moduleVersions = $this->fetchModuleVersions(parts: [
-			'objectService'    => $objectService,
+			'objectService'    => $scope['objectService'],
 			'moduleRegisterId' => $scope['moduleRegisterId'],
 			'versionSchemaId'  => $scope['versionSchemaId'],
-			'moduleUuid'       => $moduleUuid,
+			'moduleUuid'       => $target['moduleUuid'],
 		]);
 
-		$result = $this->matcher->matchModuleVersions(
-			moduleVersions: $moduleVersions,
-			cycles: $cycles,
-			source: self::SOURCE,
-			fetchedAt: $scope['fetchedAt']
-		);
+		$result = $this->matcher->matchModuleVersions(moduleVersions: $moduleVersions, cycles: $cycles, source: self::SOURCE, fetchedAt: $scope['fetchedAt']);
+		$this->saveStampedVersions(scope: $scope, stampedVersions: $result['stamped']);
 
-		foreach ($result['stamped'] as $stampedVersion) {
+		return ['stamped' => count($result['stamped']), 'skipped' => count($result['skipped'])];
+
+	}//end stampModule()
+
+	/**
+	 * Save every stamped module version.
+	 *
+	 * @param array<string,mixed>            $scope           The object service and the register and schema ids.
+	 * @param array<int,array<string,mixed>> $stampedVersions The versions the matcher stamped.
+	 *
+	 * @return void
+	 */
+	private function saveStampedVersions(array $scope, array $stampedVersions): void {
+		foreach ($stampedVersions as $stampedVersion) {
 			$this->saveStampedVersion(
-				objectService: $objectService,
+				objectService: $scope['objectService'],
 				moduleRegisterId: $scope['moduleRegisterId'],
 				versionSchemaId: $scope['versionSchemaId'],
 				stampedVersion: $stampedVersion
 			);
 		}
-
-		return ['stamped' => count($result['stamped']), 'skipped' => count($result['skipped'])];
-
-	}//end stampModule()
+	}//end saveStampedVersions()
 
 	/**
 	 * Resolve the configured EOL register + `eol_product`/`eol_cycle` schemas
