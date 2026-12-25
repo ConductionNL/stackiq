@@ -51,28 +51,10 @@ trait StampsContactOwner {
 		// Update the owner field to the user UID.
 		$selfMetadata['owner'] = $userUID;
 
-		// Set the organisation field in @self metadata to the organization UUID.
-		// This ensures the contact person is properly linked to their organization.
 		$organizationUuid = ($currentObject['organisation'] ?? $currentObject['organization'] ?? '');
-		if (empty($organizationUuid) === true) {
-			$this->logger->warning(
-				'ContactpersoonService: No organization UUID found for contact person',
-				[
-					'contactId' => $contactId,
-					'contactData' => $currentObject,
-				]
-			);
-		}
-
+		$this->logOrganisationLink(contactId: $contactId, currentObject: $currentObject, organizationUuid: $organizationUuid);
 		if (empty($organizationUuid) === false) {
 			$selfMetadata['organisation'] = $organizationUuid;
-			$this->logger->info(
-				'ContactpersoonService: Setting @self.organisation metadata',
-				[
-					'contactId' => $contactId,
-					'organizationUuid' => $organizationUuid,
-				]
-			);
 		}
 
 		// Update the object with the new @self metadata.
@@ -88,6 +70,30 @@ trait StampsContactOwner {
 
 		return $selfMetadata;
 	}//end stampOwnerMetadata()
+
+	/**
+	 * Log whether the contact person is linked to an organisation.
+	 *
+	 * @param mixed  $contactId        The contactpersoon UUID.
+	 * @param array  $currentObject    The contactpersoon object data.
+	 * @param string $organizationUuid The organisation UUID, empty when the contact has none.
+	 *
+	 * @return void
+	 */
+	private function logOrganisationLink(mixed $contactId, array $currentObject, mixed $organizationUuid): void {
+		if (empty($organizationUuid) === true) {
+			$this->logger->warning(
+				'ContactpersoonService: No organization UUID found for contact person',
+				['contactId' => $contactId, 'contactData' => $currentObject]
+			);
+			return;
+		}
+
+		$this->logger->info(
+			'ContactpersoonService: Setting @self.organisation metadata',
+			['contactId' => $contactId, 'organizationUuid' => $organizationUuid]
+		);
+	}//end logOrganisationLink()
 
 	/**
 	 * Save the owner and organisation through the published ObjectService contract.

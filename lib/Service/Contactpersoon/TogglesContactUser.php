@@ -87,13 +87,7 @@ trait TogglesContactUser {
 
 			$username = $this->findContactpersoonUsername(contactPersonId: $contactPersonId);
 
-			$userManager = $this->container->get('OCP\IUserManager');
-			$user = $userManager->get($username);
-
-			if ($user === null) {
-				throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
-			}
-
+			$user = $this->requireNextcloudUser(username: $username);
 			$user->setEnabled($enabled);
 
 			$this->logger->info(
@@ -116,4 +110,22 @@ trait TogglesContactUser {
 		}//end try
 
 	}//end setContactpersoonUserEnabled()
+
+	/**
+	 * Load the Nextcloud user of a contactpersoon.
+	 *
+	 * @param string $username The Nextcloud username.
+	 *
+	 * @return \OCP\IUser
+	 *
+	 * @throws ContactPersonWithoutAccountException If the user does not exist.
+	 */
+	private function requireNextcloudUser(string $username): \OCP\IUser {
+		$user = $this->container->get('OCP\IUserManager')->get($username);
+		if ($user === null) {
+			throw new ContactPersonWithoutAccountException(message: 'User not found in Nextcloud');
+		}
+
+		return $user;
+	}//end requireNextcloudUser()
 }//end trait
