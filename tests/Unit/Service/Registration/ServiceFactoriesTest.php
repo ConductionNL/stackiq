@@ -73,6 +73,7 @@ use ReflectionProperty;
 use RuntimeException;
 use OCA\Stackiq\Service\CardDavAddressBookReader;
 use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
+use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewRegisterReader;
 
@@ -126,6 +127,7 @@ use OCA\Stackiq\Service\ViewRegisterReader;
 #[UsesClass(EolVersionWriter::class)]
 #[UsesClass(CardDavAddressBookReader::class)]
 #[UsesClass(ContactPersonCollaborators::class)]
+#[UsesClass(ViewEnrichmentCache::class)]
 #[UsesClass(ViewOpenRegisterAccess::class)]
 #[UsesClass(ViewRegisterReader::class)]
 class ServiceFactoriesTest extends TestCase {
