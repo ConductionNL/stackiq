@@ -199,14 +199,24 @@ class EnvironmentProbeImport {
 	 * @return array<string, mixed> The saved environment with its uuid.
 	 */
 	private function save(?array $found, array $wanted): array {
-		$object = ['source' => 'probe', 'status' => self::statusOf(probe: $wanted['probe'])] + $wanted;
+		$object = $this->objectToSave(found: $found, wanted: $wanted);
 		$uuid   = null;
 		if ($found !== null) {
-			$uuid            = (string) $found['uuid'];
-			$object          = array_diff_key($found, ['uuid' => true]);
-			$object['probe'] = array_merge((array) ($found['probe'] ?? []), $wanted['probe']);
+			$uuid = (string) $found['uuid'];
 		}
 
+		return ['uuid' => $this->persist(object: $object, uuid: $uuid)] + $object;
+	}//end save()
+
+	/**
+	 * Save the environment object and return its uuid.
+	 *
+	 * @param array       $object The object data
+	 * @param string|null $uuid   The existing uuid, or null for a new object
+	 *
+	 * @return string The saved object's uuid
+	 */
+	private function persist(array $object, ?string $uuid): string {
 		$entity = $this->objects()->saveObject(
 			object: $object,
 			options: new ObjectSaveOptions(
@@ -217,8 +227,26 @@ class EnvironmentProbeImport {
 			_multitenancy: false
 		);
 
-		return ['uuid' => (string) ($entity->getUuid() ?? $uuid)] + $object;
-	}//end save()
+		return (string) ($entity->getUuid() ?? $uuid);
+	}//end persist()
+
+	/**
+	 * The object to store: a new one, or the found one with the probe merged in.
+	 *
+	 * @param array<string, mixed>|null $found  The existing environment, if any.
+	 * @param array<string, mixed>      $wanted The imported values.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function objectToSave(?array $found, array $wanted): array {
+		if ($found === null) {
+			return ['source' => 'probe', 'status' => self::statusOf(probe: $wanted['probe'])] + $wanted;
+		}
+
+		$object          = array_diff_key($found, ['uuid' => true]);
+		$object['probe'] = array_merge((array) ($found['probe'] ?? []), $wanted['probe']);
+		return $object;
+	}//end objectToSave()
 
 	/**
 	 * The status a new environment starts with: a probe that runs makes it
@@ -284,17 +312,27 @@ class EnvironmentProbeImport {
 			return $url;
 		}
 
-		$path  = rtrim((string) ($parts['path'] ?? ''), '/');
-		$query = '';
-		if (isset($parts['query']) === true) {
-			$query = '?'.$parts['query'];
-		}
+		$origin = strtolower((string) ($parts['scheme'] ?? 'https')).'://'.strtolower($parts['host']);
+		$port   = self::prefixed(prefix: ':', value: ($parts['port'] ?? null));
+		$path   = rtrim((string) ($parts['path'] ?? ''), '/');
+		$query  = self::prefixed(prefix: '?', value: ($parts['query'] ?? null));
 
-		$port = '';
-		if (isset($parts['port']) === true) {
-			$port = ':'.$parts['port'];
-		}
-
-		return strtolower((string) ($parts['scheme'] ?? 'https')).'://'.strtolower($parts['host']).$port.$path.$query;
+		return $origin.$port.$path.$query;
 	}//end normalise()
+
+	/**
+	 * A URL part with its separator, or an empty string when the URL has none.
+	 *
+	 * @param string          $prefix The separator.
+	 * @param string|int|null $value  The part.
+	 *
+	 * @return string The part with its separator, or an empty string.
+	 */
+	private static function prefixed(string $prefix, string|int|null $value): string {
+		if ($value === null) {
+			return '';
+		}
+
+		return $prefix.$value;
+	}//end prefixed()
 }//end class

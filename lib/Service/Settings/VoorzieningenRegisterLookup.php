@@ -60,12 +60,7 @@ class VoorzieningenRegisterLookup {
 	public function find(Closure $organizationRegister): ?int {
 		$startTime = microtime(true);
 
-		$this->logger->debug(
-			'SettingsService: Starting voorzieningen register ID lookup',
-			[
-				'timestamp' => date('Y-m-d H:i:s'),
-			]
-		);
+		$this->logger->debug('SettingsService: Starting voorzieningen register ID lookup', ['timestamp' => date('Y-m-d H:i:s')]);
 
 		// Try voorzieningen-specific configuration first, then contactpersoon as fallback.
 		foreach (['organisatie', 'contactpersoon'] as $kind) {
@@ -76,12 +71,7 @@ class VoorzieningenRegisterLookup {
 		}
 
 		// Fall back to organization register for backward compatibility.
-		$this->logger->debug(
-			'SettingsService: Checking organization register for backward compatibility',
-			[
-				'configKey' => 'organization_register',
-			]
-		);
+		$this->logger->debug('SettingsService: Checking organization register for backward compatibility', ['configKey' => 'organization_register']);
 
 		// The catalogue register, never the one serving the shared organisation projection.
 		$result = $organizationRegister();

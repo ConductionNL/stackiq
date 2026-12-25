@@ -189,4 +189,38 @@ final class SettingsServiceResetCleanupTest extends TestCase {
 		$this->assertNotContains('sender_name', $result['cleaned']);
 
 	}//end testCleanupCarriesOnPastAFailingKey()
-}//end class
+
+	/**
+	 * The reset says why it happened: a forced import, or an auto-configuration that never completed; a completed one is left alone.
+	 *
+	 * @return void
+	 */
+	public function testTheResetNamesItsReasonAndLeavesACompletedFlagAlone(): void {
+		$logged = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('info')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$logged): void {
+				$logged[] = $context['reason'] ?? null;
+			}
+		);
+		$service = new SettingsService(
+			catalogue: $this->createMock(CatalogueLocator::class),
+			config: $this->config,
+			request: $this->createMock(IRequest::class),
+			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
+			container: $this->createMock(ContainerInterface::class),
+			appManager: $this->createMock(IAppManager::class),
+			logger: $logger,
+			groupManager: $this->createMock(IGroupManager::class),
+			l10n: $this->createMock(IL10N::class),
+			emailSettings: $this->createMock(EmailSettings::class)
+		);
+		$reset = new \ReflectionMethod($service, 'resetAutoConfigFlag');
+
+		$reset->invoke($service, true, ['autoConfigCompleted' => true]);
+		$reset->invoke($service, false, ['autoConfigCompleted' => false]);
+		$reset->invoke($service, false, ['autoConfigCompleted' => true]);
+
+		$this->assertSame(['force_import_requested', 'auto_config_not_completed'], $logged);
+	}//end testTheResetNamesItsReasonAndLeavesACompletedFlagAlone()
+}

@@ -122,10 +122,7 @@ class McpContractTools {
 			return McpArgumentValidator::error(code: 'unavailable', message: $e->getMessage());
 		}
 
-		return [
-			'contractUuid' => $contractUuid,
-			'decisionId' => $decisionId,
-			'approvalState' => ContractApprovalServiceInterface::APPROVAL_PENDING,
-		];
+		$pending = ContractApprovalServiceInterface::APPROVAL_PENDING;
+		return ['contractUuid' => $contractUuid, 'decisionId' => $decisionId, 'approvalState' => $pending];
 	}//end submit()
 }//end class

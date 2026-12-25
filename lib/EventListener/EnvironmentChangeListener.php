@@ -80,38 +80,50 @@ class EnvironmentChangeListener implements IEventListener {
 				return;
 			}
 
-			$old    = $event->getOldObject();
-			$data   = $new->getObject();
-			$before = [];
-			if ($old !== null) {
-				$before = $old->getObject();
-			}
-
-			$client = null;
-			if (is_string($data['client'] ?? null) === true) {
-				$client = $data['client'];
-			}
-
-			$events = $this->diff->events(
-				old: $before,
-				new: $data,
-				occurredAt: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
-			);
-			if ($events !== []) {
-				$this->jobList->add(
-					EnvironmentEventsJob::class,
-					[
-						'environment' => $new->getUuid(),
-						'client'      => $client,
-						'events'      => $events,
-					]
-				);
-			}
-
+			$this->recordEvents(old: $event->getOldObject(), new: $new);
 			$this->writer->linkModules(environment: $new);
 		} catch (Throwable $e) {
 			$context = ['uuid' => $new->getUuid(), 'error' => $e->getMessage()];
 			$this->logger->error('EnvironmentChangeListener: could not record the environment change', $context);
 		}//end try
 	}//end handle()
+
+	/**
+	 * Queue the events the update caused.
+	 *
+	 * @param mixed $old The object before the update, or null.
+	 * @param mixed $new The object after the update.
+	 *
+	 * @return void
+	 */
+	private function recordEvents(mixed $old, mixed $new): void {
+		$data   = $new->getObject();
+		$before = [];
+		if ($old !== null) {
+			$before = $old->getObject();
+		}
+
+		$client = null;
+		if (is_string($data['client'] ?? null) === true) {
+			$client = $data['client'];
+		}
+
+		$events = $this->diff->events(
+			old: $before,
+			new: $data,
+			occurredAt: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
+		);
+		if ($events === []) {
+			return;
+		}
+
+		$this->jobList->add(
+			EnvironmentEventsJob::class,
+			[
+				'environment' => $new->getUuid(),
+				'client'      => $client,
+				'events'      => $events,
+			]
+		);
+	}//end recordEvents()
 }//end class

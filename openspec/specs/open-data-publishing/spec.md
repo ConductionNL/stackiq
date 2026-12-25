@@ -166,6 +166,8 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 
 #### Scenario: A municipality uses the catalogue without paying
 
+<!-- @e2e exclude covered by tests/Unit/NoPaymentRequiredTest.php (phpunit) — no price in the app store listing, no licence check or payment step in the code, no payment page in the manifest -->
+
 - **GIVEN** an instance with stackiq installed from the app store
 - **WHEN** a municipality signs up and its users browse the catalogue
 - **THEN** no step asks for payment, a licence key or a subscription
@@ -188,6 +190,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 - THEN all three get a publication date of now and show the Published badge
 
 #### Scenario: One entry belongs to someone else
+<!-- @e2e exclude covered by tests/vitest/publicationActions.spec.js::runPublication calls the endpoint once per entry and splits succeeded from refused with the reason (vitest) — the ownership refusal is the endpoint's 403; the split into published and refused is the unit under test, and no API this suite can call sets the organisation of a non-admin user -->
 - GIVEN a selection of two own applications and one of another supplier
 - WHEN the user chooses Publish
 - THEN two are published, and the bar says one was refused because the user may not publish it

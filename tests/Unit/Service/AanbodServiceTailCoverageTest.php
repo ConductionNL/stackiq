@@ -71,6 +71,19 @@ final class AanbodServiceTailCoverageTest extends TestCase {
 	}//end testOffsetAndPageAreAddedAsIntegers()
 
 	/**
+	 * The unprefixed limit option is accepted as an integer, the prefixed one wins.
+	 *
+	 * @return void
+	 */
+	public function testLimitAcceptsBothSpellings(): void {
+		$service = $this->service(config: []);
+		$filters = new \ReflectionMethod($service, 'addQueryFilters');
+
+		self::assertSame(['_limit' => 7], $filters->invoke($service, [], ['limit' => '7']));
+		self::assertSame(['_limit' => 9], $filters->invoke($service, [], ['_limit' => 9, 'limit' => 7]));
+	}//end testLimitAcceptsBothSpellings()
+
+	/**
 	 * Without a register the aanbod object is not looked up and the gap is logged.
 	 *
 	 * @return void

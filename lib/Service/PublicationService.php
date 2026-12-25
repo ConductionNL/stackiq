@@ -119,10 +119,7 @@ class PublicationService implements PublicationServiceInterface {
 		$schemaId = $this->settingsService->getSchemaIdForObjectType($objectType);
 		$registerId = $this->settingsService->getRegisterIdForObjectType($objectType);
 		if ($schemaId === null || $registerId === null) {
-			$this->logger->warning(
-				'PublicationService: register/schema not configured',
-				['objectType' => $objectType]
-			);
+			$this->logger->warning('PublicationService: register/schema not configured', ['objectType' => $objectType]);
 			return null;
 		}
 
@@ -132,10 +129,7 @@ class PublicationService implements PublicationServiceInterface {
 				options: new ObjectFindOptions(register: (string)$registerId, schema: (string)$schemaId)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'PublicationService: entry not found',
-				['objectType' => $objectType, 'uuid' => $uuid]
-			);
+			$this->logger->debug('PublicationService: entry not found', ['objectType' => $objectType, 'uuid' => $uuid]);
 			return null;
 		}
 
@@ -270,10 +264,7 @@ class PublicationService implements PublicationServiceInterface {
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'PublicationService: save failed',
-				['objectType' => $objectType, 'uuid' => $uuid, 'error' => $e->getMessage()]
-			);
+			$this->logger->error('PublicationService: save failed', ['objectType' => $objectType, 'uuid' => $uuid, 'error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage(), 'publicationDate' => null];
 		}
 
@@ -292,10 +283,7 @@ class PublicationService implements PublicationServiceInterface {
 	private function saved(string $objectType, string $uuid, array $entry): array {
 		$publicationDate = $entry['publicationDate'];
 		$action          = $entry['action'];
-		$this->logger->info(
-			'PublicationService: ' . $action,
-			['objectType' => $objectType, 'uuid' => $uuid, 'publicationDate' => $publicationDate]
-		);
+		$this->logger->info('PublicationService: ' . $action, ['objectType' => $objectType, 'uuid' => $uuid, 'publicationDate' => $publicationDate]);
 
 		return ['ok' => true, 'reason' => $action, 'publicationDate' => $publicationDate];
 	}//end saved()
@@ -339,10 +327,7 @@ class PublicationService implements PublicationServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'PublicationService: Failed to get ObjectService',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('PublicationService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()

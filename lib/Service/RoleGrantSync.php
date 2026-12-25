@@ -242,14 +242,15 @@ class RoleGrantSync {
 			return null;
 		}
 
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role];
 		if ($holds === true) {
 			$group->addUser($user);
-			$this->logger->info('RoleGrantSync: added user to role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+			$this->logger->info('RoleGrantSync: added user to role group', $context);
 			return 'added';
 		}
 
 		$group->removeUser($user);
-		$this->logger->info('RoleGrantSync: removed user from role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+		$this->logger->info('RoleGrantSync: removed user from role group', $context);
 		return 'removed';
 	}//end syncRoleGroup()
 
@@ -291,11 +292,7 @@ class RoleGrantSync {
 
 		$canonical = [];
 		foreach ($roles as $role) {
-			if (is_string($role) === false) {
-				continue;
-			}
-
-			$name = $this->roleGroupMap->canonicalRole(roleOrGroup: $role);
+			$name = $this->canonicalName(role: $role);
 			if ($name !== null && in_array($name, $canonical, true) === false) {
 				$canonical[] = $name;
 			}
@@ -303,6 +300,21 @@ class RoleGrantSync {
 
 		return $canonical;
 	}//end contactPersonRoles()
+
+	/**
+	 * The canonical role name of a stored role, or null when it is not a known role.
+	 *
+	 * @param mixed $role The stored role.
+	 *
+	 * @return string|null The canonical name.
+	 */
+	private function canonicalName(mixed $role): ?string {
+		if (is_string($role) === false) {
+			return null;
+		}
+
+		return $this->roleGroupMap->canonicalRole(roleOrGroup: $role);
+	}//end canonicalName()
 
 	/**
 	 * The lower-cased ids of the groups the person is in.

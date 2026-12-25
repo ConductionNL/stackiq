@@ -120,6 +120,23 @@ XML;
 	}//end differing()
 
 	/**
+	 * The organisation folders are read with their full path and the identifiers they hold.
+	 *
+	 * @return void
+	 */
+	public function testTheOrganisationFoldersAreReadWithTheirPathAndMembers(): void {
+		$model = (new \OCA\Stackiq\Service\ArchiMateModelReader())->read(self::MODEL);
+
+		$this->assertSame(
+			[
+				'Applicatie' => ['name' => 'Applicatie', 'fields' => ['items' => 'id-a']],
+				'Applicatie / Diensten' => ['name' => 'Applicatie / Diensten', 'fields' => ['items' => 'id-b']],
+			],
+			$model['organizations']
+		);
+	}//end testTheOrganisationFoldersAreReadWithTheirPathAndMembers()
+
+	/**
 	 * A file compared with itself reports every category, with counts and no difference.
 	 *
 	 * @return void

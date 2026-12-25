@@ -66,12 +66,7 @@ final class SyncJobRegistrar {
 		$context->registerService(
 			ContractStatusJob::class,
 			function ($container) {
-				return new ContractStatusJob(
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					statusService: $container->get(ContractStatusServiceInterface::class),
-					appManager: $container->get(IAppManager::class),
-					logger: $container->get(LoggerInterface::class)
-				);
+				return self::contractStatusJob(container: $container);
 			}
 		);
 	}//end register()
@@ -97,4 +92,22 @@ final class SyncJobRegistrar {
 		);
 		return new OrganizationContactSyncJob(timeFactory: $timeFactory, sync: $sync);
 	}//end contactSyncJob()
+
+	/**
+	 * Build the contract status job.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ContractStatusJob The job.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function contractStatusJob(ContainerInterface $container): ContractStatusJob {
+		return new ContractStatusJob(
+			timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
+			statusService: $container->get(ContractStatusServiceInterface::class),
+			appManager: $container->get(IAppManager::class),
+			logger: $container->get(LoggerInterface::class)
+		);
+	}//end contractStatusJob()
 }//end class

@@ -76,10 +76,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to set ArchiMate import status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
@@ -108,10 +105,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to set ArchiMate export status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
@@ -188,10 +182,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to cancel ArchiMate import via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to just clearing config if ArchiMateService is not available.

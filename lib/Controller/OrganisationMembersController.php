@@ -204,10 +204,7 @@ class OrganisationMembersController extends Controller {
 	 * @return JSONResponse
 	 */
 	private static function userNotFound(): JSONResponse {
-		return new JSONResponse(
-			data: ['error' => 'User not found'],
-			statusCode: Http::STATUS_NOT_FOUND
-		);
+		return new JSONResponse(data: ['error' => 'User not found'], statusCode: Http::STATUS_NOT_FOUND);
 	}//end userNotFound()
 
 	/**
@@ -218,10 +215,7 @@ class OrganisationMembersController extends Controller {
 	 * @return JSONResponse
 	 */
 	private static function badRequest(\Exception $error): JSONResponse {
-		return new JSONResponse(
-			data: ['error' => $error->getMessage()],
-			statusCode: Http::STATUS_BAD_REQUEST
-		);
+		return new JSONResponse(data: ['error' => $error->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 	}//end badRequest()
 
 	/**

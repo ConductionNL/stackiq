@@ -68,10 +68,7 @@ class ViewElementSources {
 		try {
 			return $this->loadProductsData();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get products data',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('Failed to get products data', ['error' => $e->getMessage()]);
 			return [];
 		}
 	}//end productsData()
@@ -136,10 +133,7 @@ class ViewElementSources {
 			currentOrg: $query['@self']['organisation'] ?? null
 		);
 
-		$this->logger->debug(
-			'Total products retrieved for enrichment',
-			['total_products' => count($allProducts)]
-		);
+		$this->logger->debug('Total products retrieved for enrichment', ['total_products' => count($allProducts)]);
 
 		return $allProducts;
 	}//end indexProducts()
@@ -221,12 +215,7 @@ class ViewElementSources {
 		try {
 			return $this->loadModulesData();
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get modules data',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get modules data', ['error' => $e->getMessage()]);
 			return [];
 		}
 	}//end modulesData()
@@ -272,9 +261,7 @@ class ViewElementSources {
 		// config fallback resolves unset ids to `''`, and `'' === null` is
 		// false.
 		if (empty($amefConfig['register_id'] ?? null) === true) {
-			$this->logger->warning(
-				'ViewService: AMEF register is not configured; skipping the module lookup rather than issuing an unpinned query'
-			);
+			$this->logger->warning('ViewService: AMEF register is not configured; skipping the module lookup rather than issuing an unpinned query');
 
 			return false;
 		}
@@ -342,12 +329,7 @@ class ViewElementSources {
 			$allModules = array_replace($allModules, $modules);
 		}
 
-		$this->logger->debug(
-			'Total modules retrieved for enrichment',
-			[
-				'total_modules' => count($allModules),
-			]
-		);
+		$this->logger->debug('Total modules retrieved for enrichment', ['total_modules' => count($allModules)]);
 
 		return $allModules;
 	}//end collectModules()
@@ -396,13 +378,7 @@ class ViewElementSources {
 	 * @return void
 	 */
 	private function logModuleSchemaFailure(array $query, \Exception $error): void {
-		$this->logger->warning(
-			'Failed to get modules from schema',
-			[
-				'schema_id' => $query['@self']['schema'],
-				'error' => $error->getMessage(),
-			]
-		);
+		$this->logger->warning('Failed to get modules from schema', ['schema_id' => $query['@self']['schema'], 'error' => $error->getMessage()]);
 	}//end logModuleSchemaFailure()
 
 	/**
@@ -414,12 +390,6 @@ class ViewElementSources {
 	 * @return void
 	 */
 	private function logModuleSchemaRead(array $query, array $modules): void {
-		$this->logger->debug(
-			'Retrieved modules from schema',
-			[
-				'schema_id' => $query['@self']['schema'],
-				'modules_count' => count($modules),
-			]
-		);
+		$this->logger->debug('Retrieved modules from schema', ['schema_id' => $query['@self']['schema'], 'modules_count' => count($modules)]);
 	}//end logModuleSchemaRead()
 }//end class

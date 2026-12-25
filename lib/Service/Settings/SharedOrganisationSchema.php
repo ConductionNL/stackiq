@@ -79,22 +79,27 @@ class SharedOrganisationSchema {
 			return null;
 		}
 
-		try {
-			$schema = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find(self::SLUG);
-		} catch (\Throwable $e) {
-			$this->logger->debug(
-				'SettingsService: the shared organisation projection is unavailable',
-				['error' => $e->getMessage()]
-			);
-			return null;
-		}
-
+		$schema = $this->findSchema();
 		if ($schema === null) {
 			return null;
 		}
 
 		return (int)$schema->getId();
 	}//end schemaId()
+
+	/**
+	 * Read the shared organisation schema, or null when OpenRegister cannot give it.
+	 *
+	 * @return object|null The schema.
+	 */
+	private function findSchema(): ?object {
+		try {
+			return $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find(self::SLUG);
+		} catch (\Throwable $e) {
+			$this->logger->debug('SettingsService: the shared organisation projection is unavailable', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end findSchema()
 
 	/**
 	 * The organisation schema id from the local configuration, else the shared projection.
@@ -160,20 +165,35 @@ class SharedOrganisationSchema {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function resolve(?int $configured): ?int {
-		if ($this->isRetired() === true) {
+		$retired = $this->isRetired();
+		$shared  = null;
+		if ($retired === true) {
 			$shared = $this->schemaId();
-			if ($shared !== null) {
-				return $shared;
-			}
+		}
+
+		if ($shared !== null) {
+			return $shared;
 		}
 
 		if ($configured === null || $this->isGone(schemaId: $configured) === false) {
 			return $configured;
 		}
 
+		return $this->adoptSharedOrganisation(gone: $configured);
+	}//end resolve()
+
+	/**
+	 * Fall back to the shared organisation schema after the configured one is gone.
+	 *
+	 * @param int $gone The configured schema id that no longer exists.
+	 *
+	 * @return int|null The shared schema id.
+	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-the-organisation-is-openregisters-req-sso-101
+	 */
+	private function adoptSharedOrganisation(int $gone): ?int {
 		$this->logger->info(
 			'SettingsService: the configured organisation schema is gone, using the shared organisation',
-			['schemaId' => $configured]
+			['schemaId' => $gone]
 		);
 		$shared = $this->schemaId();
 		if ($shared !== null) {

@@ -261,14 +261,20 @@ class EnvironmentReportService {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public static function clean(mixed $nextcloudVersion, mixed $apps): array {
-		if (is_string($nextcloudVersion) === false || preg_match(self::VERSION, $nextcloudVersion) !== 1) {
-			throw new InvalidArgumentException('nextcloudVersion must be a version such as 31.0.4');
-		}
+		self::assertShape(nextcloudVersion: $nextcloudVersion, apps: $apps);
 
-		if (is_array($apps) === false || array_is_list($apps) === false || count($apps) > self::MAX_APPS) {
-			throw new InvalidArgumentException('apps must be a list of at most '.self::MAX_APPS.' apps');
-		}
+		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => self::cleanApps(apps: $apps)];
+	}//end clean()
 
+	/**
+	 * Validate each app and key the list by app id, so a repeated id keeps the last entry.
+	 *
+	 * @param array $apps The submitted apps
+	 *
+	 * @return array The validated apps in the stored shape
+	 * @throws InvalidArgumentException When an app is not valid
+	 */
+	private static function cleanApps(array $apps): array {
 		$clean = [];
 		foreach ($apps as $app) {
 			if (self::isValidApp(app: $app) === false) {
@@ -278,8 +284,41 @@ class EnvironmentReportService {
 			$clean[$app['id']] = ['appId' => $app['id'], 'installedVersion' => $app['version'], 'enabled' => ($app['enabled'] ?? true)];
 		}
 
-		return ['nextcloudVersion' => $nextcloudVersion, 'apps' => array_values($clean)];
-	}//end clean()
+		return array_values($clean);
+	}//end cleanApps()
+
+	/**
+	 * Refuse a report whose Nextcloud version or app list is malformed.
+	 *
+	 * @param mixed $nextcloudVersion The reported Nextcloud version
+	 * @param mixed $apps             The reported app list
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When either part is malformed
+	 */
+	private static function assertShape(mixed $nextcloudVersion, mixed $apps): void {
+		if (is_string($nextcloudVersion) === false || preg_match(self::VERSION, $nextcloudVersion) !== 1) {
+			throw new InvalidArgumentException('nextcloudVersion must be a version such as 31.0.4');
+		}
+
+		self::assertApps(apps: $apps);
+	}//end assertShape()
+
+	/**
+	 * Refuse a report whose app list is not a list of at most the allowed number of apps.
+	 *
+	 * @param mixed $apps The reported app list
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the list is malformed or too long
+	 */
+	private static function assertApps(mixed $apps): void {
+		if (is_array($apps) === false || array_is_list($apps) === false || count($apps) > self::MAX_APPS) {
+			throw new InvalidArgumentException('apps must be a list of at most '.self::MAX_APPS.' apps');
+		}
+	}//end assertApps()
 
 	/**
 	 * Whether one reported app has a valid id, a valid version and, when given, a boolean enabled.
@@ -342,10 +381,8 @@ class EnvironmentReportService {
 	private function find(string $environment, bool $rbac): ?array {
 		try {
 			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
-				_rbac: $rbac,
-				_multitenancy: false
+				id: $environment, options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
+				_rbac: $rbac, _multitenancy: false
 			);
 		} catch (Throwable) {
 			return null;

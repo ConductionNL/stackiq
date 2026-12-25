@@ -268,6 +268,9 @@ final class RoleGroupMapTest extends TestCase {
 		$this->stored['role_mapping'] = json_encode(['Ambtenaar' => ['x'], 'Gebruik-beheerder' => ['Inkoop', 7, '']]);
 		$this->assertSame(expected: ['Inkoop'], actual: $this->map()->sourceGroups()['Gebruik-beheerder']);
 		$this->assertArrayNotHasKey(key: 'Ambtenaar', array: $this->map()->sourceGroups());
+
+		$this->stored['role_mapping'] = json_encode(['Gebruik-beheerder' => [' Inkoop ', 'Inkoop', 'Zorg ']]);
+		$this->assertSame(expected: ['Inkoop', 'Zorg'], actual: $this->map()->sourceGroups()['Gebruik-beheerder']);
 	}//end testAMalformedStoredMappingReadsAsTheDefaults()
 
 	/**

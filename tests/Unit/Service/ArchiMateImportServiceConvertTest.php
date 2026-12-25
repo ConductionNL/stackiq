@@ -104,6 +104,34 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	}//end sorted()
 
 	/**
+	 * The value with every `published` timestamp replaced by a marker.
+	 *
+	 * Both runs stamp `published` with the clock, so two runs a second apart
+	 * differ there and nowhere else. Each stamp must still be a UTC timestamp.
+	 *
+	 * @param mixed $value The objects, or a part of them.
+	 *
+	 * @return mixed
+	 */
+	private static function withoutPublishTime(mixed $value): mixed {
+		if (is_array(value: $value) === false) {
+			return $value;
+		}
+
+		foreach ($value as $key => $item) {
+			if ($key === 'published' && is_string(value: $item) === true) {
+				self::assertMatchesRegularExpression(pattern: '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', string: $item);
+				$value[$key] = 'published-at';
+				continue;
+			}
+
+			$value[$key] = self::withoutPublishTime(value: $item);
+		}
+
+		return $value;
+	}//end withoutPublishTime()
+
+	/**
 	 * The optimised import saves exactly the objects convertFileToObjects builds.
 	 *
 	 * @return void
@@ -118,7 +146,10 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 
 		$this->assertNotNull(actual: $converted);
 		$this->assertNotSame(expected: [], actual: $converted['objects']);
-		$this->assertSame(expected: self::sorted(objects: $this->saved), actual: self::sorted(objects: $converted['objects']));
+		$this->assertSame(
+			expected: self::sorted(objects: self::withoutPublishTime(value: $this->saved)),
+			actual: self::sorted(objects: self::withoutPublishTime(value: $converted['objects']))
+		);
 		$this->assertSame(
 			expected: ['parse', 'memoryCleanup', 'modelIdentifier', 'transform'],
 			actual: array_keys(array: $converted['timings'])

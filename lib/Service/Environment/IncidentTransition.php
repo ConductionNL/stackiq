@@ -128,16 +128,11 @@ class IncidentTransition {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-004-an-outage-is-logged-as-an-incident-event
 	 */
 	public function event(string $id, ?string $start, ?int $minutes): array {
-		$label = 'Workplace outage';
-		if ($minutes !== null) {
-			$label .= ', '.$minutes.' minutes';
-		}
-
 		$event = [
 			'uuid'       => $id,
 			'type'       => 'incident',
 			'tone'       => 'incident',
-			'label'      => $label,
+			'label'      => self::outageLabel(minutes: $minutes),
 			'occurredAt' => $start,
 		];
 		if ($minutes !== null) {
@@ -146,6 +141,21 @@ class IncidentTransition {
 
 		return $event;
 	}//end event()
+
+	/**
+	 * The label of an outage event, with its duration when it is known.
+	 *
+	 * @param int|null $minutes The outage length in minutes, or null when it is still open
+	 *
+	 * @return string The label
+	 */
+	private static function outageLabel(?int $minutes): string {
+		if ($minutes === null) {
+			return 'Workplace outage';
+		}
+
+		return 'Workplace outage, '.$minutes.' minutes';
+	}//end outageLabel()
 
 	/**
 	 * Whole minutes between two times, or null when either does not parse.

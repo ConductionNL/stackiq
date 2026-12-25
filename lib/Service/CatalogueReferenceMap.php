@@ -132,12 +132,7 @@ final class CatalogueReferenceMap {
 		foreach (self::REFERENCES['organization'] as $reference) {
 			$key = $this->organisationCountKey(reference: $reference);
 			$type = ($types[$key] ?? ['field' => '', 'arrayField' => null]);
-			$slot = 'field';
-			if ($reference['list'] === true) {
-				$slot = 'arrayField';
-			}
-
-			$type[$slot] = $reference['field'];
+			$type[$this->slotOf(reference: $reference)] = $reference['field'];
 
 			if ($reference['schema'] !== $key) {
 				$type['schema'] = $reference['schema'];
@@ -148,6 +143,21 @@ final class CatalogueReferenceMap {
 
 		return $types;
 	}//end organisationRelationTypes()
+
+	/**
+	 * Which slot of a relation type a reference fills: the list field or the single field.
+	 *
+	 * @param array<string, mixed> $reference The reference.
+	 *
+	 * @return string `arrayField` for a list, otherwise `field`.
+	 */
+	private function slotOf(array $reference): string {
+		if ($reference['list'] === true) {
+			return 'arrayField';
+		}
+
+		return 'field';
+	}//end slotOf()
 
 	/**
 	 * The count key of one organisation reference.
