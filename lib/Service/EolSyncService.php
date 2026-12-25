@@ -34,11 +34,10 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\EolSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -55,6 +54,13 @@ class EolSyncService implements EolSyncServiceInterface {
 	private const SOURCE = 'endoflife.date';
 
 	/**
+	 * Saves a stamped version.
+	 *
+	 * @var EolVersionWriter
+	 */
+	private readonly EolVersionWriter $versionWriter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SettingsService $settingsService The settings service (OpenRegister and register/schema resolution).
@@ -64,6 +70,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @param LoggerInterface $logger The logger.
 	 * @param ConnectionReportService|null $connectionReports Tells integriq what a save or a run met.
 	 * @param TechnologyComponentEolStamper|null $componentStamper Stamps a version's end of support on its technology components.
+	 * @param EolVersionWriter|null $versionWriter Saves a stamped version; built from the logger when absent.
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
@@ -75,7 +82,9 @@ class EolSyncService implements EolSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly ?ConnectionReportService $connectionReports = null,
 		private readonly ?TechnologyComponentEolStamper $componentStamper = null,
+		?EolVersionWriter $versionWriter = null,
 	) {
+		$this->versionWriter = ($versionWriter ?? new EolVersionWriter(logger: $logger));
 	}//end __construct()
 
 	/**
@@ -85,6 +94,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
+	#[Override]
 	public function getConfig(): array {
 		return $this->eolSyncSettings->getEolSyncConfig();
 	}//end getConfig()
@@ -102,6 +112,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[Override]
 	public function updateConfig(array $data): array {
 		$result = $this->eolSyncSettings->updateEolSyncConfig($data);
 		$this->connectionReports?->eolSyncConfigSaved();
@@ -116,6 +127,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-the-feature-degrades-gracefully-when-the-feed-is-unavailable
 	 */
+	#[Override]
 	public function getStatus(): array {
 		return $this->eolSyncSettings->getEolSyncStatus();
 	}//end getStatus()
@@ -150,6 +162,7 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * transaction whose steps all feed the single status array returned at the end; extracting
 	 * the middle steps would mean threading that accumulator through helpers for no real gain.
 	 */
+	#[Override]
 	public function run(): array {
 		$config = $this->eolSyncSettings->getEolSyncConfig();
 
@@ -164,10 +177,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		try {
 			$objectService = $this->settingsService->getObjectService();
 		} catch (\Throwable $e) {
-			$this->logger->info(
-				'[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->info('[EolSyncService] OpenRegister ObjectService unavailable — degrading to manual-only', ['error' => $e->getMessage()]);
 			return $this->degrade(reason: 'object-service-unavailable');
 		}
 
@@ -205,18 +215,14 @@ class EolSyncService implements EolSyncServiceInterface {
 				continue;
 			}
 
-			$cycles = $this->fetchCycles(
-				objectService: $objectService,
-				config: $config,
-				productSlug: $slug
-			);
+			$cycles = $this->fetchCycles(parts: ['objectService' => $objectService, 'config' => $config, 'productSlug' => $slug]);
 
-			$moduleVersions = $this->fetchModuleVersions(
-				objectService: $objectService,
-				moduleRegisterId: $moduleRegisterId,
-				versionSchemaId: $versionSchemaId,
-				moduleUuid: $moduleUuid
-			);
+			$moduleVersions = $this->fetchModuleVersions(parts: [
+				'objectService'    => $objectService,
+				'moduleRegisterId' => $moduleRegisterId,
+				'versionSchemaId'  => $versionSchemaId,
+				'moduleUuid'       => $moduleUuid,
+			]);
 
 			$result = $this->matcher->matchModuleVersions(
 				moduleVersions: $moduleVersions,
@@ -268,12 +274,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		} catch (\Throwable $e) {
 			$this->logger->info(
 				'[EolSyncService] EOL register/schema not resolvable — degrading to manual-only',
-				[
-					'register' => $config['register'],
-					'productSchema' => $config['productSchema'],
-					'cycleSchema' => $config['cycleSchema'],
-					'error' => $e->getMessage(),
-				]
+				(array_intersect_key($config, array_flip(['register', 'productSchema', 'cycleSchema'])) + ['error' => $e->getMessage()])
 			);
 			return false;
 		}
@@ -327,19 +328,18 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * match — matching must never cross into another product's cycles
 	 * (design.md Decision 2 mitigation).
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param array $config The EOL sync configuration.
-	 * @param string $productSlug The mapped module's `eolProductSlug`.
+	 * @param array $parts Keyed by objectService, config, productSlug: The OpenRegister object service; The EOL sync configuration; The
+	 *                     mapped module's `eolProductSlug`.
 	 *
 	 * @return array The matching `eol_cycle` rows (normalised arrays).
 	 */
-	private function fetchCycles(ObjectServiceInterface $objectService, array $config, string $productSlug): array {
+	private function fetchCycles(array $parts): array {
 		try {
-			$objectService->setRegister($config['register']);
-			$objectService->setSchema($config['cycleSchema']);
-			$rows = $objectService->findAll(
+			$parts['objectService']->setRegister($parts['config']['register']);
+			$parts['objectService']->setSchema($parts['config']['cycleSchema']);
+			$rows = $parts['objectService']->findAll(
 				config: [
-					'filters' => ['product' => $productSlug],
+					'filters' => ['product' => $parts['productSlug']],
 					'limit' => 500,
 				],
 				_rbac: false,
@@ -348,7 +348,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[EolSyncService] Failed to read eol_cycle rows for product — module skipped this run',
-				['product' => $productSlug, 'error' => $e->getMessage()]
+				['product' => $parts['productSlug'], 'error' => $e->getMessage()]
 			);
 			return [];
 		}
@@ -359,7 +359,7 @@ class EolSyncService implements EolSyncServiceInterface {
 		$cycles = [];
 		foreach ($rows as $row) {
 			$data = $this->normalizeRow(row: $row);
-			if ((string)($data['product'] ?? '') === $productSlug) {
+			if ((string)($data['product'] ?? '') === $parts['productSlug']) {
 				$cycles[] = $data;
 			}
 		}
@@ -370,34 +370,27 @@ class EolSyncService implements EolSyncServiceInterface {
 	/**
 	 * Fetch the `moduleVersie` rows belonging to one module.
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param int $moduleRegisterId The (stackiq) module register id.
-	 * @param int $versionSchemaId The moduleVersie schema id.
-	 * @param string $moduleUuid The owning module's uuid.
+	 * @param array $parts Keyed by objectService, moduleRegisterId, versionSchemaId, moduleUuid: The OpenRegister object service; The
+	 *                     (stackiq) module register id; The moduleVersie schema id; The owning module's uuid.
 	 *
 	 * @return array The module's `moduleVersie` rows (normalised arrays).
 	 */
-	private function fetchModuleVersions(
-		ObjectServiceInterface $objectService,
-		int $moduleRegisterId,
-		int $versionSchemaId,
-		string $moduleUuid,
-	): array {
+	private function fetchModuleVersions(array $parts): array {
 		$query = [
 			'@self' => [
-				'schema' => $versionSchemaId,
-				'register' => $moduleRegisterId,
+				'schema' => $parts['versionSchemaId'],
+				'register' => $parts['moduleRegisterId'],
 			],
-			'module' => $moduleUuid,
+			'module' => $parts['moduleUuid'],
 			'_limit' => 200,
 		];
 
 		try {
-			$rows = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+			$rows = $parts['objectService']->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[EolSyncService] Failed to read moduleVersie rows for module — module skipped this run',
-				['module' => $moduleUuid, 'error' => $e->getMessage()]
+				['module' => $parts['moduleUuid'], 'error' => $e->getMessage()]
 			);
 			return [];
 		}
@@ -431,27 +424,13 @@ class EolSyncService implements EolSyncServiceInterface {
 		int $versionSchemaId,
 		array $stampedVersion,
 	): void {
-		$uuid = (string)($stampedVersion['id'] ?? '');
-		if ($uuid === '') {
-			$this->logger->warning('[EolSyncService] Stamped moduleVersie has no uuid — skipping save');
-			return;
-		}
-
-		try {
-			$objectService->saveObject(
-				object: $stampedVersion,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $moduleRegisterId, schema: $versionSchemaId),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'[EolSyncService] Failed to save a stamped moduleVersie — left untouched',
-				['uuid' => $uuid, 'error' => $e->getMessage()]
-			);
+		$saved = $this->versionWriter->save(
+			objectService: $objectService,
+			moduleRegisterId: $moduleRegisterId,
+			versionSchemaId: $versionSchemaId,
+			stampedVersion: $stampedVersion
+		);
+		if ($saved === false) {
 			return;
 		}
 

@@ -22,7 +22,7 @@ namespace OCA\Stackiq\Controller;
 
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\ReferenceComponentCoverageServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -41,14 +41,14 @@ class ReferenceComponentCoverageController extends Controller {
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param ReferenceComponentCoverageServiceInterface $reportService Builds the report.
+	 * @param ReferenceCoverageServiceInterface $reportService Builds the report.
 	 * @param OrganisationReportRequest $reportRequest The requested organisation and whether the user may read it.
 	 * @param PeerUsageServiceInterface|null $peerUsage What comparable organisations use (REQ-GPL-002).
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly ReferenceComponentCoverageServiceInterface $reportService,
+		private readonly ReferenceCoverageServiceInterface $reportService,
 		private readonly OrganisationReportRequest $reportRequest,
 		private readonly ?PeerUsageServiceInterface $peerUsage = null,
 	) {
@@ -72,16 +72,27 @@ class ReferenceComponentCoverageController extends Controller {
 		$organisation = $this->reportRequest->organisation();
 
 		try {
-			if ((string)$this->request->getParam('format', 'json') === 'csv') {
-				$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
-				return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
-			}
-
-			return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
+			return $this->report(organisation: $organisation);
 		} catch (Exception $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end index()
+
+	/**
+	 * The coverage report of an organisation, as a CSV download or as JSON.
+	 *
+	 * @param string $organisation The organisation uuid
+	 *
+	 * @return JSONResponse|DataDownloadResponse The report in the requested format
+	 */
+	private function report(string $organisation): JSONResponse|DataDownloadResponse {
+		if ((string)$this->request->getParam('format', 'json') === 'csv') {
+			$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
+			return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
+		}
+
+		return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
+	}//end report()
 	/**
 	 * What comparable organisations use per reference component.
 	 *

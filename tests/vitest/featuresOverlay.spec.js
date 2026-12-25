@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,7 +15,9 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const root = resolve(__dirname, '../..')
-const overlay = JSON.parse(readFileSync(resolve(root, 'openspec/features.overlay.json'), 'utf8'))
+const overlay = JSON.parse(
+	readFileSync(resolve(root, 'openspec/features.overlay.json'), 'utf8'),
+)
 const manifest = JSON.parse(readFileSync(resolve(root, 'src/manifest.json'), 'utf8'))
 
 describe('features overlay', () => {
@@ -24,13 +26,22 @@ describe('features overlay', () => {
 		expect(overlay.length).toBeGreaterThan(0)
 	})
 
-	it.each(overlay.map((entry, index) => [entry.slug ?? `#${index}`, entry]))('%s has every field the page renders', (slug, entry) => {
-		for (const field of ['slug', 'title', 'title_nl', 'summary', 'summary_nl']) {
-			expect(typeof entry[field], `${slug}.${field}`).toBe('string')
-			expect(entry[field].trim(), `${slug}.${field}`).not.toBe('')
-		}
-		expect(['stable', 'beta', 'soon']).toContain(entry.status)
-	})
+	it.each(overlay.map((entry, index) => [entry.slug ?? `#${index}`, entry]))(
+		'%s has every field the page renders',
+		(slug, entry) => {
+			for (const field of [
+				'slug',
+				'title',
+				'title_nl',
+				'summary',
+				'summary_nl',
+			]) {
+				expect(typeof entry[field], `${slug}.${field}`).toBe('string')
+				expect(entry[field].trim(), `${slug}.${field}`).not.toBe('')
+			}
+			expect(['stable', 'beta', 'soon']).toContain(entry.status)
+		},
+	)
 
 	it('has unique slugs', () => {
 		const slugs = overlay.map((entry) => entry.slug)
@@ -38,7 +49,9 @@ describe('features overlay', () => {
 	})
 
 	it('the FeaturesRoadmap page note cites REQ-FRM-001', () => {
-		const page = manifest.pages.find((candidate) => candidate.id === 'FeaturesRoadmap')
+		const page = manifest.pages.find(
+			(candidate) => candidate.id === 'FeaturesRoadmap',
+		)
 		expect(page._note).toMatch(/REQ-FRM-001/)
 	})
 })

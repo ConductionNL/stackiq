@@ -40,6 +40,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
+use OCA\Stackiq\Listener\ClientEnvironmentsListener;
 use OCA\Stackiq\Listener\McpToolProvidersListener;
 use OCA\Stackiq\Listener\OrganisationPublicationListener;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
@@ -103,6 +104,7 @@ class Application extends App implements IBootstrap {
 		(new MiddlewareRegistrar())->register(context: $context);
 
 		$this->registerObservabilityControllers(context: $context);
+		$this->registerStoreController(context: $context);
 	}//end register()
 
 	/**
@@ -134,46 +136,120 @@ class Application extends App implements IBootstrap {
 	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
 	 */
 	private function registerObservabilityControllers(IRegistrationContext $context): void {
-		$appId = self::APP_ID;
-
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\HealthController',
-			static function (ContainerInterface $container) use ($appId) {
-				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController';
-				if (class_exists($class) === false) {
-					return new HealthController(
-						appName: $appId,
-						request: $container->get('OCP\\IRequest'),
-						appManager: $container->get('OCP\\App\\IAppManager'),
-						db: $container->get('OCP\\IDBConnection')
-					);
-				}
-
-				return new $class(
-					appName: $appId,
-					request: $container->get('OCP\\IRequest'),
-					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					executor: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
-				);
+			static function (ContainerInterface $container) {
+				return self::healthController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericHealthController');
 			}
 		);
 
 		$context->registerService(
 			'OCA\\Stackiq\\Controller\\MetricsController',
-			static function (ContainerInterface $container) use ($appId) {
-				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController';
-				return new $class(
-					appName: $appId,
-					request: $container->get('OCP\\IRequest'),
-					manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
-					// Without the guard the controller refuses every caller
-					// (403), the admin included: it fails closed by design.
-					accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
-				);
+			static function (ContainerInterface $container) {
+				return self::metricsController(container: $container, class: 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController');
 			}
 		);
 	}//end registerObservabilityControllers()
+
+	/**
+	 * Build the health controller, preferring OpenRegister's generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
+	 *
+	 * @return object The health controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private static function healthController(ContainerInterface $container, string $class): object {
+		if (class_exists($class) === false) {
+			return self::ownHealthController(container: $container);
+		}
+
+		return new $class(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			executor: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
+		);
+	}//end healthController()
+
+	/**
+	 * Build the app's own health controller, for when OpenRegister has no generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return HealthController The health controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 */
+	private static function ownHealthController(ContainerInterface $container): HealthController {
+		return new HealthController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			appManager: $container->get('OCP\\App\\IAppManager'),
+			db: $container->get('OCP\\IDBConnection')
+		);
+	}//end ownHealthController()
+
+	/**
+	 * Build the metrics controller from OpenRegister's generic one.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 * @param string             $class     The OpenRegister generic controller class.
+	 *
+	 * @return object The metrics controller.
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md#requirement-req-aha-001-stackiq-shall-serve-an-adr-006-health-endpoint
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private static function metricsController(ContainerInterface $container, string $class): object {
+		return new $class(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+			// Without the guard the controller refuses every caller
+			// (403), the admin included: it fails closed by design.
+			accessGuard: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
+		);
+	}//end metricsController()
+
+	/**
+	 * Point the store routes at OpenRegister's generic store controller.
+	 *
+	 * The Extensions tab (CnStorePage) reads `/api/store/items`. Without this
+	 * binding the route did not exist, the SPA catch-all answered HTML and the
+	 * tab said the registry did not answer, with no built-in items. ADR-080
+	 * keeps the store plane in OpenRegister: the leaf app aliases its route at
+	 * the engine's controller and writes no store controller of its own.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md
+	 *
+	 * @psalm-suppress UndefinedClass The AppHost generics live in OpenRegister, which is not on the static-analysis path.
+	 */
+	private function registerStoreController(IRegistrationContext $context): void {
+		$appId = self::APP_ID;
+
+		$context->registerService(
+			'OCA\\Stackiq\\Controller\\StoreController',
+			static function (ContainerInterface $container) use ($appId) {
+				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericStoreController';
+				return new $class(
+					appName: $appId,
+					request: $container->get('OCP\\IRequest'),
+					services: $container->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
+				);
+			}
+		);
+	}//end registerStoreController()
 
 	/**
 	 * Wire all domain-level services, the hand-built jobs and controllers, and the widget.
@@ -222,6 +298,22 @@ class Application extends App implements IBootstrap {
 		$initialState = $container->get(IInitialState::class);
 		$appConfig = $container->get(IAppConfig::class);
 
+		$this->provideVoorzieningenRegister(initialState: $initialState, appConfig: $appConfig);
+		$this->provideAmefRegister(initialState: $initialState, appConfig: $appConfig);
+		$this->provideViewDocumentExport(initialState: $initialState, container: $container);
+	}//end boot()
+
+	/**
+	 * Provide `voorzieningen_register` for the manifest sentinel.
+	 *
+	 * @param IInitialState $initialState The initial state service.
+	 * @param IAppConfig    $appConfig    The app config.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function provideVoorzieningenRegister(IInitialState $initialState, IAppConfig $appConfig): void {
 		// Keys must match every distinct `@resolve:<key>` sentinel in
 		// src/manifest.json. Discover with:
 		// grep -oE '@resolve:[a-z_]+' src/manifest.json | sort -u.
@@ -241,7 +333,19 @@ class Application extends App implements IBootstrap {
 		}
 
 		$initialState->provideInitialState('voorzieningen_register', $provisioned);
+	}//end provideVoorzieningenRegister()
 
+	/**
+	 * Provide `amef_register` for the manifest sentinel.
+	 *
+	 * @param IInitialState $initialState The initial state service.
+	 * @param IAppConfig    $appConfig    The app config.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function provideAmefRegister(IInitialState $initialState, IAppConfig $appConfig): void {
 		// The SECOND register this app owns. lib/Settings/softwarecatalogus_register.json
 		// declares two: `voorzieningen` (15 schemas) and `vng-gemma` / AMEF
 		// (element, model, property-definition, relation, view). A schema is only
@@ -267,9 +371,7 @@ class Application extends App implements IBootstrap {
 		}
 
 		$initialState->provideInitialState('amef_register', $amefProvisioned);
-
-		$this->provideViewDocumentExport(initialState: $initialState, container: $container);
-	}//end boot()
+	}//end provideAmefRegister()
 
 	/**
 	 * Provide `view_document_export`: whether filinq's document contract resolves.
@@ -386,6 +488,12 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(
 			event: 'OCA\\OpenRegister\\Event\\OrganisationPublicationRequestedEvent',
 			listener: OrganisationPublicationListener::class
+		);
+		// Keepiq asks the environments of a client (environment-status-feed REQ-ESF-006).
+		// The event class is keepiq's and only named here, so without keepiq this never fires.
+		$context->registerEventListener(
+			event: ClientEnvironmentsListener::EVENT,
+			listener: ClientEnvironmentsListener::class
 		);
 	}//end registerMcpToolProvider()
 }//end class

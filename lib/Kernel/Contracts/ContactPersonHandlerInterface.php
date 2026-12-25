@@ -46,8 +46,8 @@ interface ContactPersonHandlerInterface {
 	 *
 	 * @param object $contactPersonObject The contactpersoon object
 	 * @param string $username The username to add
-	 * @param string|null $organizationUuidOverride Optional organization UUID to use instead of extracting from object
-	 *                                              (useful when organisatie field was removed from object data)
+	 * @param string|null $orgUuidOverride Optional organization UUID to use instead of extracting from object
+	 *                                     (useful when organisatie field was removed from object data)
 	 *
 	 * @return void
 	 * @spec   openspec/specs/sc-handlers/spec.md
@@ -55,7 +55,7 @@ interface ContactPersonHandlerInterface {
 	public function addUserToOrganizationEntity(
 		object $contactPersonObject,
 		string $username,
-		?string $organizationUuidOverride = null,
+		?string $orgUuidOverride = null,
 	): void;
 
 	/**

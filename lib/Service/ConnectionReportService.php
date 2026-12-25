@@ -33,6 +33,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\ConnectionReportServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -90,6 +91,13 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 * @var string
 	 */
 	public const KEY_ITSM = 'itsm';
+
+	/**
+	 * The environment feed connection key in lib/Settings/connections.json.
+	 *
+	 * @var string
+	 */
+	public const KEY_ENVIRONMENTS = 'environments';
 
 	/**
 	 * The pull reason FederationService records for switched-off federation, which is never reported.
@@ -173,6 +181,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[Override]
 	public function emailSettingsSaved(): bool {
 		if ($this->refresh(key: self::KEY_EMAIL) === false) {
 			return false;
@@ -296,7 +305,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
 	public function federationPulled(array $pull): bool {
-		$described = $this->describePull(pull: $pull);
+		$described = (new FederationPullDescription())->describe(pull: $pull);
 		if ($described === null) {
 			return false;
 		}
@@ -305,111 +314,6 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		return $this->report(key: self::KEY_FEDERATION, status: $status, message: $message);
 	}//end federationPulled()
-
-	/**
-	 * What a federation pull says about the connection.
-	 *
-	 * @param array<string, mixed> $pull The result of FederationService::pullAllPeers().
-	 *
-	 * @return array{0: string, 1: string}|null The status and the message, or null when federation is switched off.
-	 *
-	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
-	 */
-	public function describePull(array $pull): ?array {
-		if (($pull['ok'] ?? false) !== true) {
-			return $this->describeFailedPull(reason: (string) ($pull['reason'] ?? ''));
-		}
-
-		return $this->describePeerAnswers(peers: array_values((array) ($pull['peers'] ?? [])));
-	}//end describePull()
-
-	/**
-	 * What a pull that did not run says: nothing when federation is off, else why it was blocked or failed.
-	 *
-	 * @param string $reason The pull's reason.
-	 *
-	 * @return array{0: string, 1: string}|null The status and the message, or null when federation is switched off.
-	 */
-	private function describeFailedPull(string $reason): ?array {
-		if ($reason === self::PULL_REASON_SWITCHED_OFF) {
-			return null;
-		}
-
-		$blocked = $this->federationBlocker(
-			available: $reason !== 'OpenCatalogi unavailable',
-			peerCount: 1
-		);
-
-		return ($blocked ?? ['error', 'The last federation pull failed: ' . $this->shorten(text: $reason)]);
-	}//end describeFailedPull()
-
-	/**
-	 * What the peers of a pull that ran answered.
-	 *
-	 * @param array<int, mixed> $peers The per-peer results.
-	 *
-	 * @return array{0: string, 1: string} The status and the message.
-	 */
-	private function describePeerAnswers(array $peers): array {
-		if ($peers === []) {
-			return ['unconfigured', 'Federation is on, and no peer catalog is added yet.'];
-		}
-
-		$failed = $this->failedPeers(peers: $peers);
-		if ($failed === []) {
-			return $this->allPeersAnswered(peerCount: count($peers));
-		}
-
-		return $this->somePeersFailed(failed: $failed, peerCount: count($peers));
-	}//end describePeerAnswers()
-
-	/**
-	 * The peer results that are arrays and did not answer.
-	 *
-	 * @param array<int, mixed> $peers The per-peer results.
-	 *
-	 * @return array<int, array<string, mixed>> The failed peers, reindexed.
-	 */
-	private function failedPeers(array $peers): array {
-		return array_values(
-			array_filter($peers, static fn (mixed $peer): bool => is_array($peer) === true && ($peer['ok'] ?? false) !== true)
-		);
-	}//end failedPeers()
-
-	/**
-	 * The message for a pull every peer answered.
-	 *
-	 * @param int $peerCount The number of peers.
-	 *
-	 * @return array{0: string, 1: string} The status and the message.
-	 */
-	private function allPeersAnswered(int $peerCount): array {
-		if ($peerCount === 1) {
-			return ['configured', 'The peer catalog answered the last pull.'];
-		}
-
-		return ['configured', 'All ' . $peerCount . ' peer catalogs answered the last pull.'];
-	}//end allPeersAnswered()
-
-	/**
-	 * The message for a pull where at least one peer did not answer, naming the first.
-	 *
-	 * @param array<int, array<string, mixed>> $failed    The failed peers.
-	 * @param int                              $peerCount The number of peers.
-	 *
-	 * @return array{0: string, 1: string} The status and the message.
-	 */
-	private function somePeersFailed(array $failed, int $peerCount): array {
-		$first = $this->peerHost(url: (string) ($failed[0]['peer'] ?? ''))
-			. ' did not: ' . $this->shorten(text: (string) ($failed[0]['reason'] ?? ''));
-		if (count($failed) === $peerCount) {
-			return ['error', 'No peer catalog answered the last pull. ' . $first];
-		}
-
-		$answered = ($peerCount - count($failed));
-
-		return ['limited', $answered . ' of ' . $peerCount . ' peer catalogs answered the last pull. ' . $first];
-	}//end somePeersFailed()
 
 	/**
 	 * After an EOL sync settings save: refresh, and send no report.
@@ -469,7 +373,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 			return null;
 		}
 
-		return (self::EOL_REASONS[$reason] ?? ['error', 'The last end-of-life sync stopped: ' . $this->shorten(text: $reason)]);
+		return (self::EOL_REASONS[$reason] ?? ['error', 'The last end-of-life sync stopped: ' . (new ReportText())->shorten(text: $reason)]);
 	}//end describeEolRun()
 
 	/**
@@ -488,8 +392,27 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 			$status = 'configured';
 		}
 
-		return $this->report(key: self::KEY_ITSM, status: $status, message: $this->shorten(text: $message));
+		return $this->report(key: self::KEY_ITSM, status: $status, message: (new ReportText())->shorten(text: $message));
 	}//end itsmSetUp()
+
+	/**
+	 * After the environment feed was set up for a source: report what the set-up met.
+	 *
+	 * @param bool   $created Whether every flow was created.
+	 * @param string $message What the set-up found.
+	 *
+	 * @return bool True when a report was sent.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
+	 */
+	public function environmentFeedSetUp(bool $created, string $message): bool {
+		$status = 'error';
+		if ($created === true) {
+			$status = 'configured';
+		}
+
+		return $this->report(key: self::KEY_ENVIRONMENTS, status: $status, message: (new ReportText())->shorten(text: $message));
+	}//end environmentFeedSetUp()
 
 	/**
 	 * Ask integriq to resolve one connection again.
@@ -577,38 +500,6 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	}//end federationBlocker()
 
 	/**
-	 * The host of a peer URL, so a message never carries its path, query or credentials.
-	 *
-	 * @param string $url The peer URL.
-	 *
-	 * @return string The host, or "A peer" when the URL has none.
-	 */
-	private function peerHost(string $url): string {
-		$host = parse_url($url, PHP_URL_HOST);
-		if (is_string($host) === false || $host === '') {
-			return 'A peer';
-		}
-
-		return $host;
-	}//end peerHost()
-
-	/**
-	 * A reason cut to REASON_LIMIT characters.
-	 *
-	 * @param string $text The reason.
-	 *
-	 * @return string The reason, cut and trimmed.
-	 */
-	private function shorten(string $text): string {
-		$text = trim($text);
-		if (mb_strlen($text) <= self::REASON_LIMIT) {
-			return $text;
-		}
-
-		return rtrim(mb_substr($text, 0, self::REASON_LIMIT)) . '...';
-	}//end shorten()
-
-	/**
 	 * Build and dispatch one event, swallowing anything a listener throws.
 	 *
 	 * @param string             $key   The connection the event is about, for the log.
@@ -620,10 +511,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 		try {
 			return $this->dispatchBuilt(build: $build);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Stackiq: could not send a connection event to integriq',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('Stackiq: could not send a connection event to integriq', ['key' => $key, 'exception' => $e->getMessage()]);
 			return false;
 		}
 	}//end send()

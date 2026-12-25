@@ -45,6 +45,7 @@ use OCA\OpenRegister\Event\SchemaDeletedEvent;
 use OCA\OpenRegister\Event\SchemaUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -109,6 +110,7 @@ class OpenRegisterEventsDebugListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$eventClass = get_class($event);
 		$eventType = $this->getEventTypeName(eventClass: $eventClass);

@@ -79,6 +79,8 @@ class FacetController extends Controller {
 	 *
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-aggregation-endpoint-returns-gemma-dimension-counts
 	 * @spec openspec/specs/gemma-faceted-search/spec.md#requirement-facet-counts-must-respect-the-callers-rbactenant-context
+	 * @no-admin-idor-exempt Facet counts respect the caller's RBAC and tenant context inside FacetService; the endpoint reads
+	 *      aggregates only and takes no object id.
 	 */
 	public function getFacets(string $schema): JSONResponse {
 		$filters = $this->parseFilters();
@@ -163,15 +165,9 @@ class FacetController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function unavailableResponse(string $schema, \RuntimeException $error): JSONResponse {
-		$this->logger->error(
-			message: 'FacetController: ObjectService unavailable',
-			context: ['schema' => $schema, 'error' => $error->getMessage()]
-		);
+		$this->logger->error(message: 'FacetController: ObjectService unavailable', context: ['schema' => $schema, 'error' => $error->getMessage()]);
 
-		return new JSONResponse(
-			['message' => 'Facet aggregation is temporarily unavailable: ' . $error->getMessage()],
-			503
-		);
+		return new JSONResponse(['message' => 'Facet aggregation is temporarily unavailable: ' . $error->getMessage()], 503);
 	}//end unavailableResponse()
 
 	/**
@@ -192,10 +188,7 @@ class FacetController extends Controller {
 			]
 		);
 
-		return new JSONResponse(
-			['message' => 'Internal server error: ' . $error->getMessage()],
-			500
-		);
+		return new JSONResponse(['message' => 'Internal server error: ' . $error->getMessage()], 500);
 	}//end unexpectedFailureResponse()
 
 	/**

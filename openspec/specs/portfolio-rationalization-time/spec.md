@@ -24,6 +24,8 @@ valid without the new fields, and SHALL be treated as unclassified
 
 #### Scenario: Existing objects are unaffected by the schema addition
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioTimeRegisterShapeTest.php::testGebruikHasOptionalTimeFields (phpunit) — the register import is not driven from a page; the test asserts the three TIME fields are optional, so existing objects without them stay valid, and the report test asserts such usages sit in Unclassified -->
+
 - **WHEN** the updated register definition is imported over existing
   gebruik data
 - **THEN** existing gebruik objects without the new fields load and save
@@ -31,6 +33,8 @@ valid without the new fields, and SHALL be treated as unclassified
 - **AND** they are excluded from every TIME quadrant count until classified
 
 #### Scenario: Clearing the classification returns the gebruik to unclassified
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testAClearedClassificationFallsIntoUnclassified (phpunit) — the test reports usages with a null, empty and absent classification and asserts each lands in Unclassified and in no TIME quadrant count -->
 
 - **WHEN** a user clears a previously set `timeClassification` on a gebruik
 - **THEN** the gebruik has no `timeClassification` value
@@ -103,12 +107,16 @@ rows.
 
 #### Scenario: Report query sets an explicit limit
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testBuildReportGebruikAndContractQueriesCarryLimit (phpunit) — the query shape is not visible from a page; the test captures every OpenRegister query the report issues and asserts a positive _limit on each -->
+
 - **WHEN** the portfolio report endpoint builds its query for an
   organisation's gebruiken
 - **THEN** the query array MUST include an explicit `_limit` value
 - **AND** the value MUST NOT be silently omitted or left to default
 
 #### Scenario: Truncation is disclosed, not silent
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testBuildReportDisclosesTruncation (phpunit) — a page-size ceiling of one cannot be configured from a browser on a seeded install; the test answers 5 of which 1 fits and asserts truncated, the total and the included count -->
 
 - **GIVEN** an organisation's gebruik count exceeds the report's page-size
   ceiling
@@ -129,6 +137,8 @@ empty or narrowed after an initial broader fetch.
 
 #### Scenario: Report request for an unauthorised organisation is denied
 
+<!-- @e2e exclude covered by tests/Unit/Controller/PortfolioReportControllerTest.php::testCrossOrganisationRequestIsDeniedBeforeQuery (phpunit) — the test requests another organisation's report and asserts the 403 and that the report is never built, so none of its data can be in the answer -->
+
 - **GIVEN** a user is not authorised to see organisation B's gebruiken
 - **WHEN** that user requests the portfolio report for organisation B
 - **THEN** the request is denied
@@ -136,6 +146,8 @@ empty or narrowed after an initial broader fetch.
   the response
 
 #### Scenario: Report request for an authorised organisation returns only that organisation's data
+
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testTheReportQueryIsScopedToTheRequestedOrganisation (phpunit) — the authorisation is the controller's and the scoping is the usage query; the test requests the report for organisation A and asserts the one usage query is filtered on A and the report names A -->
 
 - **GIVEN** a user is authorised to see organisation A
 - **WHEN** that user requests the portfolio report for organisation A
@@ -152,6 +164,8 @@ the export SHALL NOT be a separate unbounded or unscoped data path.
 
 #### Scenario: CSV export matches the on-screen report's scope
 
+<!-- @e2e exclude covered by tests/Unit/Service/PortfolioReportServiceTest.php::testTheCsvHoldsOneRowPerReportRowWithTheSameScope (phpunit) — the test builds the report and the CSV over the same usages and asserts one CSV row per report row, the identical queries (organisation scope and page-size bound) and the TIME, rationale, review date and cost columns -->
+
 - **GIVEN** a user views the portfolio report for an organisation
 - **WHEN** the user exports it as CSV
 - **THEN** the CSV contains one row per gebruik shown in the report, with
@@ -160,6 +174,8 @@ the export SHALL NOT be a separate unbounded or unscoped data path.
   lifecycle phase, EOL status, hosting/deployment model, and annualised cost
 
 #### Scenario: CSV export is denied for an unauthorised organisation
+
+<!-- @e2e exclude covered by tests/Unit/Controller/PortfolioReportControllerTest.php::testCsvFormatDeniedForUnauthorisedOrganisation (phpunit) — the test requests another organisation's CSV and asserts the 403 and that no CSV is built -->
 
 - **GIVEN** a user is not authorised to see organisation B's gebruiken
 - **WHEN** that user requests the CSV export for organisation B

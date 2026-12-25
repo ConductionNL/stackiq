@@ -34,6 +34,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\DemoDataServiceInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -109,6 +110,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
+	#[Override]
 	public function listChoices(): array {
 		$choices = [
 			[
@@ -256,6 +258,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @spec exclude Demo-data import; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
+	#[Override]
 	public function install(): array {
 		$data = $this->readDescriptor();
 
@@ -284,24 +287,15 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @return mixed The importer's reply.
 	 *
 	 * @throws RuntimeException When OpenRegister is absent.
-	 * @SuppressWarnings(PHPMD.StaticAccess) RelativeDemoDates::resolveDurations() is a pure function of the data and the clock.
 	*/
 	private function runImport(array $data): mixed {
 		$importer = $this->configurationService();
 
-		// Dates written as `{{today+45d}}` become real dates of the import day, so
-		// a demo contract seeded to read Expiring still does months later.
-		$data = (new RelativeDemoDates())->resolve(data: $data, today: $this->today());
-
-		// Empty relation placeholders ({} and [{}]) would be created as blank
-		// related objects, and the row holding them would not import.
-		$data = (new EmptyDemoPlaceholders())->strip(data: $data);
-
-		return $importer->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $this->pinSchemasToTheirRegisters(data: RelativeDemoDates::resolveDurations(data: $data, now: new DateTimeImmutable())),
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
+		$importData = $this->pinSchemasToTheirRegisters(data: (new DemoDescriptorPreparation())->prepare(data: $data, today: $this->today()));
+		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+		return (new OpenRegisterAppImport())->run(
+			importer: $importer,
+			import: ['appId' => self::CONFIG_APP_ID, 'data' => $importData, 'version' => $importVersion, 'force' => true]
 		);
 
 	}//end runImport()
@@ -313,7 +307,8 @@ class DemoDataService implements DemoDataServiceInterface {
 	 */
 	private function today(): DateTimeImmutable {
 		if ($this->timeFactory !== null) {
-			return DateTimeImmutable::createFromMutable($this->timeFactory->getDateTime());
+			$now = $this->timeFactory->getDateTime();
+			return (new DateTimeImmutable())->setTimezone($now->getTimezone())->setTimestamp($now->getTimestamp());
 		}
 
 		return new DateTimeImmutable();
@@ -416,13 +411,24 @@ class DemoDataService implements DemoDataServiceInterface {
 			return [];
 		}
 
+		return $this->idsBySlug(schemas: $schemas);
+	}//end schemaIdsOfRegister()
+
+	/**
+	 * Map each schema's slug to its numeric id.
+	 *
+	 * @param iterable<object> $schemas The register's schemas.
+	 *
+	 * @return array<string,int> The ids keyed by slug.
+	 */
+	private function idsBySlug(iterable $schemas): array {
 		$ids = [];
 		foreach ($schemas as $schema) {
 			$ids[(string) $schema->getSlug()] = (int) $schema->getId();
 		}
 
 		return $ids;
-	}//end schemaIdsOfRegister()
+	}//end idsBySlug()
 
 	/**
 	 * Absolute path to the shipped descriptor.

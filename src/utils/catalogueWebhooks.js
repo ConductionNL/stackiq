@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -30,8 +30,16 @@ export const OBJECT_EVENTS = Object.freeze([
  */
 export function catalogueEvents() {
 	return [
-		{ id: 'module', label: t('stackiq', 'Application changed'), configKey: 'module_schema' },
-		{ id: 'catalogContract', label: t('stackiq', 'Contract changed'), configKey: 'contract_schema' },
+		{
+			id: 'module',
+			label: t('stackiq', 'Application changed'),
+			configKey: 'module_schema',
+		},
+		{
+			id: 'catalogContract',
+			label: t('stackiq', 'Contract changed'),
+			configKey: 'contract_schema',
+		},
 	]
 }
 
@@ -67,7 +75,11 @@ export function catalogueTarget(config) {
  */
 export function isCatalogueWebhook(webhook, target) {
 	const register = webhook?.filters?.register
-	return register !== undefined && register !== null && String(register) === target.register
+	return (
+		register !== undefined
+		&& register !== null
+		&& String(register) === target.register
+	)
 }
 
 /**
@@ -80,8 +92,12 @@ export function isCatalogueWebhook(webhook, target) {
  */
 export function webhookEvents(webhook, target) {
 	const filter = webhook?.filters?.schema
-	const schemas = (Array.isArray(filter) ? filter : [filter]).filter((id) => id !== undefined && id !== null).map(String)
-	return Object.entries(target.schemas).filter(([, schema]) => schemas.includes(schema)).map(([event]) => event)
+	const schemas = (Array.isArray(filter) ? filter : [filter])
+		.filter((id) => id !== undefined && id !== null)
+		.map(String)
+	return Object.entries(target.schemas)
+		.filter(([, schema]) => schemas.includes(schema))
+		.map(([event]) => event)
 }
 
 /**
@@ -121,7 +137,9 @@ export function webhookBody(form, target) {
 		events: [...OBJECT_EVENTS],
 		filters: {
 			register: target.register,
-			schema: form.events.map((event) => target.schemas[event]).filter(Boolean),
+			schema: form.events
+				.map((event) => target.schemas[event])
+				.filter(Boolean),
 		},
 	}
 }
@@ -149,9 +167,16 @@ export async function listCatalogueWebhooks(target) {
  */
 export async function saveWebhook(body, id = null) {
 	if (id === null || id === undefined) {
-		return (await axios.post(generateUrl('/apps/openregister/api/webhooks'), body)).data
+		return (
+			await axios.post(generateUrl('/apps/openregister/api/webhooks'), body)
+		).data
 	}
-	return (await axios.put(generateUrl('/apps/openregister/api/webhooks/{id}', { id }), body)).data
+	return (
+		await axios.put(
+			generateUrl('/apps/openregister/api/webhooks/{id}', { id }),
+			body,
+		)
+	).data
 }
 
 /**

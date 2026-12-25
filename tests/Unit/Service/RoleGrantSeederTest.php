@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\Stackiq\Service\RoleGrantSeeder;
 use OCA\Stackiq\Service\RoleGroupMap;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IAppConfig;
 use OCP\IGroup;
@@ -42,6 +43,7 @@ use RuntimeException;
  */
 #[CoversClass(RoleGrantSeeder::class)]
 #[UsesClass(RoleGroupMap::class)]
+#[UsesClass(ConfiguredObjectSource::class)]
 final class RoleGrantSeederTest extends TestCase {
 
 	/**
@@ -251,6 +253,37 @@ final class RoleGrantSeederTest extends TestCase {
 		$this->assertFalse(condition: $result['seeded']);
 		$this->assertArrayNotHasKey(key: 'role_grants_seeded', array: $this->stored);
 	}//end testAFailedWriteKeepsTheRoleGroupsUnseeded()
+
+	/**
+	 * Unseeded role groups are seeded on demand, and an already seeded map is left alone.
+	 *
+	 * @return void
+	 */
+	public function testSeedIfNeededSeedsOnceAndThenSkips(): void {
+		$this->groups = ['gebruik-beheerder' => ['ann']];
+		$this->contacts = ['ann' => ['username' => 'ann']];
+		$seeder = $this->seeder();
+
+		$this->assertTrue(condition: $seeder->seedIfNeeded());
+		$this->assertCount(expectedCount: 1, haystack: $this->patches);
+
+		$this->patches = [];
+		$this->assertTrue(condition: $seeder->seedIfNeeded());
+		$this->assertSame(expected: [], actual: $this->patches);
+	}//end testSeedIfNeededSeedsOnceAndThenSkips()
+
+	/**
+	 * A seeding that fails a write reports the role groups as still unseeded.
+	 *
+	 * @return void
+	 */
+	public function testSeedIfNeededReportsAFailedSeeding(): void {
+		$this->groups = ['gebruik-beheerder' => ['ann']];
+		$this->contacts = ['ann' => ['username' => 'ann']];
+		$this->failingPatches = ['ann'];
+
+		$this->assertFalse(condition: $this->seeder()->seedIfNeeded());
+	}//end testSeedIfNeededReportsAFailedSeeding()
 
 	/**
 	 * An unconfigured register stops the seeding before anything is read.

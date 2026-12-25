@@ -24,11 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Stackiq;
 
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\RoleGrantSync;
-use OCA\Stackiq\Service\RoleGroupMap;
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroup;
@@ -37,7 +33,6 @@ use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Handler for group management operations
@@ -109,37 +104,41 @@ class GroupHandler {
 	}//end __construct()
 
 	/**
-	 * The role sync, built from this handler's own collaborators when none was injected.
+	 * Finds organisation records; built on first use.
+	 *
+	 * @var OrganisationRecordLookup|null
+	 */
+	private ?OrganisationRecordLookup $orgLookup = null;
+
+	/**
+	 * The role sync, taken from the container when none was injected.
 	 *
 	 * @return RoleGrantSync The role sync.
 	 */
 	private function roleGrantSync(): RoleGrantSync {
 		if ($this->_roleGrantSync === null) {
-			$this->_roleGrantSync = new RoleGrantSync(
-				roleGroupMap: new RoleGroupMap(appConfig: $this->_appConfig),
-				groupManager: $this->_groupManager,
-				registerConfig: $this->_container->get(RegisterConfigReaderInterface::class),
-				logger: $this->_logger
-			);
+			$this->_roleGrantSync = $this->_container->get(RoleGrantSync::class);
 		}
 
 		return $this->_roleGrantSync;
 	}//end roleGrantSync()
 
 	/**
-	 * Gets the OpenRegister ObjectService if available
+	 * The organisation lookup, built from this handler's own collaborators on first use.
 	 *
-	 * @return ObjectServiceInterface|null ObjectService instance or null
-	 *
-	 * @throws RuntimeException If service is not available
+	 * @return OrganisationRecordLookup The lookup.
 	 */
-	private function getObjectService(): ?ObjectServiceInterface {
-		if (in_array(needle: 'openregister', haystack: $this->_appManager->getInstalledApps()) === true) {
-			return $this->_container->get('OCA\OpenRegister\Service\ObjectService');
+	private function organisationLookup(): OrganisationRecordLookup {
+		if ($this->orgLookup === null) {
+			$this->orgLookup = new OrganisationRecordLookup(
+				container: $this->_container,
+				appManager: $this->_appManager,
+				logger: $this->_logger
+			);
 		}
 
-		throw new RuntimeException('OpenRegister service is not available.');
-	}//end getObjectService()
+		return $this->orgLookup;
+	}//end organisationLookup()
 
 	/**
 	 * Gets the list of generic user groups from configuration
@@ -178,12 +177,7 @@ class GroupHandler {
 		$groupsJson = json_encode($groups, JSON_THROW_ON_ERROR);
 		$this->_appConfig->setValueString(self::APP_NAME, 'generic_user_groups', $groupsJson);
 
-		$this->_logger->info(
-			'Updated generic user groups configuration',
-			[
-				'groups' => $groups,
-			]
-		);
+		$this->_logger->info('Updated generic user groups configuration', ['groups' => $groups]);
 	}//end setGenericUserGroups()
 
 	/**
@@ -240,10 +234,7 @@ class GroupHandler {
 			return false;
 		}
 
-		$this->_logger->info(
-			$logMessage,
-			['groupName' => $groupName]
-		);
+		$this->_logger->info($logMessage, ['groupName' => $groupName]);
 		return true;
 	}//end createMissingGroup()
 
@@ -257,30 +248,30 @@ class GroupHandler {
 	 */
 	public function createGroupIfNotExists(string $groupName): ?IGroup {
 		$group = $this->_groupManager->get($groupName);
-
-		if ($group === null) {
-			try {
-				$group = $this->_groupManager->createGroup($groupName);
-				$this->_logger->info(
-					'Created new group',
-					[
-						'groupName' => $groupName,
-					]
-				);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'Failed to create group: ' . $e->getMessage(),
-					[
-						'groupName' => $groupName,
-						'exception' => $e,
-					]
-				);
-				return null;
-			}
+		if ($group !== null) {
+			return $group;
 		}
 
-		return $group;
+		return $this->createGroup(groupName: $groupName);
 	}//end createGroupIfNotExists()
+
+	/**
+	 * Create a group, logging and answering null when Nextcloud refuses.
+	 *
+	 * @param string $groupName The group to create
+	 *
+	 * @return IGroup|null The created group, or null when creation failed
+	 */
+	private function createGroup(string $groupName): ?IGroup {
+		try {
+			$group = $this->_groupManager->createGroup($groupName);
+			$this->_logger->info('Created new group', ['groupName' => $groupName]);
+			return $group;
+		} catch (\Exception $e) {
+			$this->_logger->error('Failed to create group: ' . $e->getMessage(), ['groupName' => $groupName, 'exception' => $e]);
+			return null;
+		}
+	}//end createGroup()
 
 	/**
 	 * Updates user groups based on contactpersoon data
@@ -372,7 +363,7 @@ class GroupHandler {
 		}
 
 		try {
-			$orgData = $this->resolveOrganisationData(organisationUuid: $organizationUuid);
+			$orgData = $this->organisationLookup()->find(organisationUuid: $organizationUuid);
 			if ($orgData === null) {
 				return;
 			}
@@ -403,40 +394,6 @@ class GroupHandler {
 	}//end updateOrganizationGroups()
 
 	/**
-	 * Resolves the organisation object data for a given organisation UUID.
-	 *
-	 * Returns null when the register/schema configuration is missing, the
-	 * object service is unavailable, or the organisatie can't be found.
-	 *
-	 * @param string $organisationUuid The organisation UUID to resolve
-	 *
-	 * @return array|null The decoded organisatie object data, or null when
-	 *                    not resolvable
-	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function resolveOrganisationData(string $organisationUuid): ?array {
-		$objectService = $this->getObjectService();
-		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-		$registerId = $settingsService->getRegisterIdForObjectType('organization');
-		$organisationSchemaId = $settingsService->getSchemaIdForObjectType('organization');
-
-		if ($registerId === null || $organisationSchemaId === null) {
-			$this->_logger->warning('Register or schema ID not configured for organisatie.');
-			return null;
-		}
-
-		$organizationObject = $objectService->find(
-			id: $organisationUuid,
-			options: new ObjectFindOptions(register: $registerId, schema: $organisationSchemaId)
-		);
-		if ($organizationObject === null) {
-			return null;
-		}
-
-		return $organizationObject->getObject();
-	}//end resolveOrganisationData()
-
-	/**
 	 * Adds a user to the organisation's Nextcloud group when they are not
 	 * already a member.
 	 *
@@ -457,15 +414,8 @@ class GroupHandler {
 		}
 
 		$group->addUser($user);
-		$this->_logger->info(
-			'Added user to organization group',
-			[
-				'username' => $user->getUID(),
-				'group' => $groupId,
-				'organizationUuid' => $actualUuid,
-			]
-		);
-
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'organizationUuid' => $actualUuid];
+		$this->_logger->info('Added user to organization group', $context);
 	}//end assignOrganizationGroup()
 
 	/**

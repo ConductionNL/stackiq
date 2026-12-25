@@ -94,17 +94,29 @@ export function layoutConnections(connections) {
 		if (!a || !b) {
 			continue
 		}
-		nodes.set(a.id, nodes.get(a.id) || { id: a.id, label: a.name, provision: false })
-		nodes.set(b.id, nodes.get(b.id) || { id: b.id, label: b.name, provision: b.provision })
+		nodes.set(
+			a.id,
+			nodes.get(a.id) || { id: a.id, label: a.name, provision: false },
+		)
+		nodes.set(
+			b.id,
+			nodes.get(b.id) || { id: b.id, label: b.name, provision: b.provision },
+		)
 
-		const direction = String(connection.dataExchangeDirection || 'bi-directional')
+		const direction = String(
+			connection.dataExchangeDirection || 'bi-directional',
+		)
 		const { senders, receivers } = roles(direction, a.id, b.id)
 		senders.forEach((id) => sends.add(id))
 		receivers.forEach((id) => receives.add(id))
 
 		const reversed = direction === 'BtoA'
 		edges.push({
-			id: String(connection.id ?? connection.uuid ?? `${a.id}-${b.id}-${edges.length}`),
+			id: String(
+				connection.id
+					?? connection.uuid
+					?? `${a.id}-${b.id}-${edges.length}`,
+			),
 			source: reversed ? b.id : a.id,
 			target: reversed ? a.id : b.id,
 			label: String(connection.type ?? ''),
@@ -125,11 +137,15 @@ export function layoutConnections(connections) {
 		columns[column].push(node)
 	}
 
-	const byName = (x, y) => x.label.localeCompare(y.label) || x.id.localeCompare(y.id)
+	const byName = (x, y) =>
+		x.label.localeCompare(y.label) || x.id.localeCompare(y.id)
 	const placed = []
 	columns.forEach((column, index) => {
 		column.sort(byName).forEach((node, row) => {
-			placed.push({ ...node, position: { x: index * COLUMN_GAP, y: row * ROW_GAP } })
+			placed.push({
+				...node,
+				position: { x: index * COLUMN_GAP, y: row * ROW_GAP },
+			})
 		})
 	})
 
@@ -148,9 +164,17 @@ export function layoutConnections(connections) {
 export function diagramFlow(connections, names = {}) {
 	// An end the row carries as a bare id gets its name first, so the columns
 	// sort by name and the same rows and names always land in the same places.
-	const named = (value) => (typeof value === 'string' && names[value.trim()] ? { id: value.trim(), name: names[value.trim()] } : value)
-	const rows = (Array.isArray(connections) ? connections : [])
-		.map((connection) => ({ ...connection, moduleA: named(connection?.moduleA), moduleB: named(connection?.moduleB) }))
+	const named = (value) =>
+		typeof value === 'string' && names[value.trim()]
+			? { id: value.trim(), name: names[value.trim()] }
+			: value
+	const rows = (Array.isArray(connections) ? connections : []).map(
+		(connection) => ({
+			...connection,
+			moduleA: named(connection?.moduleA),
+			moduleB: named(connection?.moduleB),
+		}),
+	)
 	const { nodes, edges } = layoutConnections(rows)
 	return {
 		nodes: nodes.map((node) => ({
@@ -183,7 +207,10 @@ export function unnamedModuleIds(connections, names) {
 	for (const connection of Array.isArray(connections) ? connections : []) {
 		const { a, b } = connectionEnds(connection)
 		;[a, b]
-			.filter((end) => end && !end.provision && end.name === end.id && !names[end.id])
+			.filter(
+				(end) =>
+					end && !end.provision && end.name === end.id && !names[end.id],
+			)
 			.forEach((end) => ids.add(end.id))
 	}
 	return [...ids]

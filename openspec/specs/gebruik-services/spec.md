@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Provides the backend service that returns usage (gebruik) records for the active voorzieningen register and gebruik schema, resolving configuration through SettingsService and querying OpenRegister with pagination. It normalises the extend options, strips internal annotations from results, and exposes a helper that returns the application UUIDs scoped to the active register.
 
-@e2e exclude PHP gebruik (usage) service backend (usage record assembly/mapping into OpenRegister) — no UI surface; covered by PHPUnit service tests.
+@e2e exclude covered by tests/Unit/Service/GebruikServiceGetGebruikenTest.php::testSearchIsScopedAndAnnotationsAreRemoved and ::testExtendNormalisation (phpunit) — PHP gebruik (usage) service backend, no UI surface.
 
 ## Requirements
 ### Requirement: The system SHALL return paginated gebruik records for the active register/schema configuration (REQ-001)

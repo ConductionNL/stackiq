@@ -116,4 +116,43 @@ class LifecycleRegisterShapeTest extends TestCase {
 		$filter = $rule['trigger']['filter']['dateEndSupport'] ?? [];
 		$this->assertSame('withinNext', $filter['operator'] ?? null);
 	}//end testModuleVersieDeclaresEolRule()
+
+	/**
+	 * Neither lifecycle rule is dispatched imperatively: no PHP under lib/ names them.
+	 *
+	 * @return void
+	 */
+	public function testLifecycleRulesAreNeverDispatchedFromPhp(): void {
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(__DIR__ . '/../../../lib', \FilesystemIterator::SKIP_DOTS));
+		$offenders = [];
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+			$source = (string)file_get_contents($file->getPathname());
+			if (str_contains($source, 'eol-approaching') === true || str_contains($source, 'phaseout-approaching') === true) {
+				$offenders[] = $file->getPathname();
+			}
+		}
+		$this->assertSame([], $offenders, 'lifecycle notifications must come from the OR engine rules, not app code');
+	}//end testLifecycleRulesAreNeverDispatchedFromPhp()
+
+	/**
+	 * Both lifecycle rules carry the group and object-ACL recipients and nl + en subjects.
+	 *
+	 * @return void
+	 */
+	public function testLifecycleRulesCarryRecipientsAndBothLanguages(): void {
+		$rules = [
+			$this->schema('usage')['x-openregister-notifications']['phaseout-approaching'] ?? [],
+			$this->schema('moduleVersion')['x-openregister-notifications']['eol-approaching'] ?? [],
+		];
+		foreach ($rules as $rule) {
+			$kinds = array_column($rule['recipients'] ?? [], 'kind');
+			$this->assertContains('groups', $kinds);
+			$this->assertContains('object-acl', $kinds);
+			$this->assertNotSame('', $rule['subject']['nl'] ?? '');
+			$this->assertNotSame('', $rule['subject']['en'] ?? '');
+		}
+	}//end testLifecycleRulesCarryRecipientsAndBothLanguages()
 }//end class

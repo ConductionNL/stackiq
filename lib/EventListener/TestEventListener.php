@@ -26,6 +26,7 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUser;
 use OCP\User\Events\UserLoggedInEvent;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -64,6 +65,7 @@ class TestEventListener implements IEventListener {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		// Log that we received ANY event first.
 		$this->logger->info(

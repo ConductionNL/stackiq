@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -38,7 +38,14 @@ export const PROFILE_SCHEMA = 'catalogOrganization'
 export const SHARED_INDEX_COLUMNS = ['name', 'type', 'registrationStatus', 'kvk']
 
 /** What the shared organisation carries that the organisation page shows. */
-export const SHARED_DETAIL_FIELDS = ['name', 'description', 'type', 'registrationStatus', 'oin', 'kvk']
+export const SHARED_DETAIL_FIELDS = [
+	'name',
+	'description',
+	'type',
+	'registrationStatus',
+	'oin',
+	'kvk',
+]
 
 /** The profile's catalogue facts the organisation page shows beside the identity. */
 export const PROFILE_COLUMNS = [
@@ -139,7 +146,10 @@ function pointDetail(config, catalogueRegister) {
 		data.content.include = [...SHARED_DETAIL_FIELDS]
 		delete data.content.overrides
 	}
-	if (!catalogueRegister || widgets.some((widget) => widget?.id === 'org-profile')) {
+	if (
+		!catalogueRegister
+		|| widgets.some((widget) => widget?.id === 'org-profile')
+	) {
 		return
 	}
 	widgets.push({
@@ -159,8 +169,18 @@ function pointDetail(config, catalogueRegister) {
 	})
 	config.widgets = widgets
 	if (Array.isArray(config.layout)) {
-		const bottom = config.layout.reduce((max, item) => Math.max(max, (item.gridY ?? 0) + (item.gridHeight ?? 0)), 0)
-		config.layout.push({ id: 'org-profile', widgetId: 'org-profile', gridX: 0, gridY: bottom, gridWidth: 12, gridHeight: 3 })
+		const bottom = config.layout.reduce(
+			(max, item) => Math.max(max, (item.gridY ?? 0) + (item.gridHeight ?? 0)),
+			0,
+		)
+		config.layout.push({
+			id: 'org-profile',
+			widgetId: 'org-profile',
+			gridX: 0,
+			gridY: bottom,
+			gridWidth: 12,
+			gridHeight: 3,
+		})
 	}
 }
 
@@ -182,8 +202,16 @@ export function pointOrganisationPages(manifest, source) {
 
 	const pointed = JSON.parse(JSON.stringify(manifest))
 	const pages = pointed.pages
-	const index = pages.find((page) => page?.id === 'Organisaties' && page?.config?.schema === ORGANISATION_SCHEMA)
-	const detail = pages.find((page) => page?.id === 'OrganisatieDetail' && page?.config?.schema === ORGANISATION_SCHEMA)
+	const index = pages.find(
+		(page) =>
+			page?.id === 'Organisaties'
+			&& page?.config?.schema === ORGANISATION_SCHEMA,
+	)
+	const detail = pages.find(
+		(page) =>
+			page?.id === 'OrganisatieDetail'
+			&& page?.config?.schema === ORGANISATION_SCHEMA,
+	)
 	const catalogueRegister = detail?.config?.register
 
 	pointPairs(pointed, shared)

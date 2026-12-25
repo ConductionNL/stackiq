@@ -12,7 +12,10 @@
   - publication endpoint; a refusal is shown and the state does not change.
   -->
 <template>
-	<div v-if="publicationType" class="publication-action" data-testid="publication-action">
+	<div
+		v-if="publicationType"
+		class="publication-action"
+		data-testid="publication-action">
 		<span
 			class="publication-action__badge"
 			:class="`publication-action__badge--${state}`"
@@ -73,11 +76,7 @@
 <script>
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
-import {
-	NcActionButton,
-	NcActions,
-	NcLoadingIcon,
-} from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcLoadingIcon } from '@nextcloud/vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
 import PublishOff from 'vue-material-design-icons/PublishOff.vue'
@@ -152,8 +151,13 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-publish-and-lock-from-the-list/specs/open-data-publishing/spec.md#requirement-an-entrys-page-publishes-or-withdraws-that-entry-req-odp-011
 		 */
 		publicationType() {
-			const slug = this.schema && typeof this.schema.slug === 'string' ? this.schema.slug : ''
-			const fromType = String(this.objectType || '').split('-').pop()
+			const slug =
+				this.schema && typeof this.schema.slug === 'string'
+					? this.schema.slug
+					: ''
+			const fromType = String(this.objectType || '')
+				.split('-')
+				.pop()
 			const type = isPublishableType(slug) ? slug : fromType
 			return isPublishableType(type) && entryId(this.object) !== '' ? type : ''
 		},
@@ -194,7 +198,11 @@ export default {
 		 */
 		mayPublish() {
 			const source = this.object && this.object._source
-			const peer = Boolean(source && typeof source === 'object' && String(source.instance || '').trim() !== '')
+			const peer = Boolean(
+				source
+				&& typeof source === 'object'
+				&& String(source.instance || '').trim() !== '',
+			)
 			return this.canEditRecord && !peer
 		},
 	},
@@ -211,9 +219,14 @@ export default {
 		 */
 		async publish(when) {
 			await this.run(async () => {
-				const result = await publishEntry(this.publicationType, entryId(this.object), { when })
+				const result = await publishEntry(
+					this.publicationType,
+					entryId(this.object),
+					{ when },
+				)
 				this.override = {
-					publicationDate: result.publicationDate || when || new Date().toISOString(),
+					publicationDate:
+						result.publicationDate || when || new Date().toISOString(),
 					depublicationDate: null,
 				}
 				showSuccess(t('stackiq', 'Entry published'))

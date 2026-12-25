@@ -480,11 +480,11 @@ class SymfonyEmailService {
 	 * @spec openspec/specs/email-delivery/spec.md
 	 */
 	private function getReadyConfigStatus(NoticeEmail $notice, array $extraLogContext): ?array {
-		return $this->ensureEmailDeliveryReady(
-			logPrefix: $notice->notice['readyPrefix'],
-			settingsKey: $notice->notice['settingsKey'],
-			extraLogContext: $extraLogContext
-		);
+		return $this->ensureEmailDeliveryReady(parts: [
+			'logPrefix'       => $notice->notice['readyPrefix'],
+			'settingsKey'     => $notice->notice['settingsKey'],
+			'extraLogContext' => $extraLogContext,
+		]);
 	}//end getReadyConfigStatus()
 
 	/**
@@ -545,17 +545,14 @@ class SymfonyEmailService {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function sendRenderedNotice(NoticeEmail $notice): bool {
-		$htmlBody = $this->renderTemplate(
-			templateName: $notice->notice['template'],
-			templateData: $notice->templateData
-		);
+		$htmlBody = $this->renderTemplate(templateName: $notice->notice['template'], templateData: $notice->templateData);
 
-		return $this->sendEmail(
-			recipientEmail: $notice->recipientEmail,
-			recipientName: $notice->recipientName,
-			subject: $notice->notice['subject'],
-			htmlBody: $htmlBody
-		);
+		return $this->sendEmail(parts: [
+			'recipientEmail' => $notice->recipientEmail,
+			'recipientName'  => $notice->recipientName,
+			'subject'        => $notice->notice['subject'],
+			'htmlBody'       => $htmlBody,
+		]);
 	}//end sendRenderedNotice()
 
 	/**
@@ -578,10 +575,7 @@ class SymfonyEmailService {
 		$templates = ($emailSettings['templates'] ?? []);
 		$templateContent = ($templates[$templateName] ?? $this->getDefaultTemplate(templateName: $templateName));
 
-		return $this->processTemplate(
-			template: $templateContent,
-			templateData: $templateData
-		);
+		return $this->processTemplate(template: $templateContent, templateData: $templateData);
 	}//end renderTemplate()
 
 	/**
@@ -774,31 +768,24 @@ class SymfonyEmailService {
 	/**
 	 * Sends an email using Symfony Mailer.
 	 *
-	 * @param string $recipientEmail The recipient email address.
-	 * @param string $recipientName The recipient name.
-	 * @param string $subject The email subject.
-	 * @param string $htmlBody The HTML email body.
+	 * @param array $parts Keyed by recipientEmail, recipientName, subject, htmlBody: The recipient email address; The recipient name;
+	 *                     The email subject; The HTML email body.
 	 *
 	 * @return bool True if email was sent successfully, false otherwise.
 	 *
 	 * @throws \Exception If email sending fails.
 	 */
-	private function sendEmail(
-		string $recipientEmail,
-		string $recipientName,
-		string $subject,
-		string $htmlBody,
-	): bool {
+	private function sendEmail(array $parts): bool {
 		try {
 			[$senderEmail, $senderName, $transportType] = $this->resolveSender();
 
 			// Create Symfony Email.
 			$email = (new Email())
 				->from(new Address(address: $senderEmail, name: $senderName))
-				->to(new Address(address: $recipientEmail, name: $recipientName))
-				->subject($subject)
-				->html($htmlBody)
-				->text(strip_tags($htmlBody));
+				->to(new Address(address: $parts['recipientEmail'], name: $parts['recipientName']))
+				->subject($parts['subject'])
+				->html($parts['htmlBody'])
+				->text(strip_tags($parts['htmlBody']));
 			// Fallback text version.
 			// Send email using Symfony Mailer.
 			$this->getMailer()->send($email);
@@ -806,8 +793,8 @@ class SymfonyEmailService {
 			$this->logger->info(
 				'Email sent successfully using Symfony Mailer',
 				[
-					'recipient' => $recipientEmail,
-					'subject' => $subject,
+					'recipient' => $parts['recipientEmail'],
+					'subject' => $parts['subject'],
 					'sender' => $senderEmail,
 					'transport' => $transportType,
 				]
@@ -818,8 +805,8 @@ class SymfonyEmailService {
 			$this->logger->error(
 				'Failed to send email using Symfony Mailer',
 				[
-					'recipient' => $recipientEmail,
-					'subject' => $subject,
+					'recipient' => $parts['recipientEmail'],
+					'subject' => $parts['subject'],
 					'error' => $e->getMessage(),
 					'trace' => $e->getTraceAsString(),
 				]
@@ -976,19 +963,10 @@ class SymfonyEmailService {
 
 		try {
 			return $this->sendEmail(
-				recipientEmail: $testEmail,
-				recipientName: 'Test Recipient',
-				subject: $subject,
-				htmlBody: $htmlBody
+				parts: ['recipientEmail' => $testEmail, 'recipientName' => 'Test Recipient', 'subject' => $subject, 'htmlBody' => $htmlBody]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Test email failed',
-				[
-					'testEmail' => $testEmail,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Test email failed', ['testEmail' => $testEmail, 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end sendTestEmail()
@@ -1080,10 +1058,7 @@ class SymfonyEmailService {
 
 		$configured = ($hasCredentials === true && $hasTemplates === true);
 
-		$reason = $this->getConfigurationIssues(
-			hasCredentials: $hasCredentials,
-			hasTemplates: $hasTemplates
-		);
+		$reason = $this->getConfigurationIssues(hasCredentials: $hasCredentials, hasTemplates: $hasTemplates);
 		if ($configured === true) {
 			$reason = 'Email system fully configured';
 		}
@@ -1181,44 +1156,34 @@ class SymfonyEmailService {
 	 * {@see sendUserCreationEmail()}, and {@see sendUserUpdateEmail()} as part
 	 * of task 7.5.
 	 *
-	 * @param string $logPrefix Log-message prefix
-	 *                          (e.g. "OrganizationRegistrationEmail").
-	 * @param string $settingsKey The per-type "enabled" key on
-	 *                            the EmailSettings array.
-	 * @param array<string, mixed> $extraLogContext Extra fields to attach to the
-	 *                                              log payloads.
+	 * @param array $parts Keyed by logPrefix, settingsKey, extraLogContext: the log-message prefix (e.g.
+	 *                     "OrganizationRegistrationEmail"); the per-type "enabled" key on the EmailSettings array;
+	 *                     extra fields to attach to the log payloads.
 	 *
 	 * @return array<string, mixed>|null The configStatus array, or null on skip.
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-7
 	 */
-	private function ensureEmailDeliveryReady(
-		string $logPrefix,
-		string $settingsKey,
-		array $extraLogContext,
-	): ?array {
+	private function ensureEmailDeliveryReady(array $parts): ?array {
 		$configStatus = $this->isEmailSystemConfigured();
 		if ($configStatus['configured'] === false) {
 			$this->logger->info(
-				$logPrefix . ': Email system not configured, skipping',
+				$parts['logPrefix'] . ': Email system not configured, skipping',
 				array_merge(
 					[
 						'reason' => $configStatus['reason'],
 						'hasCredentials' => $configStatus['hasCredentials'],
 						'hasTemplates' => $configStatus['hasTemplates'],
 					],
-					$extraLogContext
+					$parts['extraLogContext']
 				)
 			);
 			return null;
 		}
 
 		$emailSettings = $this->emailSettings->getEmailSettings();
-		if (($emailSettings[$settingsKey] ?? null) === false) {
-			$this->logger->info(
-				$logPrefix . ': Delivery disabled for this message type',
-				$extraLogContext
-			);
+		if (($emailSettings[$parts['settingsKey']] ?? null) === false) {
+			$this->logger->info($parts['logPrefix'] . ': Delivery disabled for this message type', $parts['extraLogContext']);
 			return null;
 		}
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -42,7 +42,11 @@ function dayOf(value) {
 	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) {
 		return null
 	}
-	const time = Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
+	const time = Date.UTC(
+		Number(value.slice(0, 4)),
+		Number(value.slice(5, 7)) - 1,
+		Number(value.slice(8, 10)),
+	)
 	return Number.isNaN(time) ? null : time
 }
 
@@ -169,7 +173,12 @@ function resolveIn(componentsById, reference) {
  */
 function rowOf(resolved, context) {
 	const { id, component } = resolved
-	return { id, name: component?.name ?? id ?? '', state: supportState(component, context.today), through: context.through }
+	return {
+		id,
+		name: component?.name ?? id ?? '',
+		state: supportState(component, context.today),
+		through: context.through,
+	}
 }
 
 /**
@@ -200,7 +209,12 @@ function exposureOf(runsOn, context) {
 		const upper = resolveIn(context.componentsById, reference)
 		rows.push(rowOf(upper, { today: context.today, through: null }))
 		for (const lower of listOf(upper.component?.runsOn)) {
-			rows.push(rowOf(resolveIn(context.componentsById, lower), { today: context.today, through: upper.id }))
+			rows.push(
+				rowOf(resolveIn(context.componentsById, lower), {
+					today: context.today,
+					through: upper.id,
+				}),
+			)
 		}
 	}
 
@@ -208,7 +222,10 @@ function exposureOf(runsOn, context) {
 		return { state: 'unknown', components: [] }
 	}
 
-	return { state: rows.map((row) => row.state).reduce(worse, 'supported'), components: rows }
+	return {
+		state: rows.map((row) => row.state).reduce(worse, 'supported'),
+		components: rows,
+	}
 }
 
 /**
@@ -258,10 +275,15 @@ async function loadExposure(usageId, context) {
 		}
 	}
 
-	const result = exposureOf(runsOn, { componentsById: loader.componentsById, today: context.today })
+	const result = exposureOf(runsOn, {
+		componentsById: loader.componentsById,
+		today: context.today,
+	})
 	return {
 		state: result.state,
-		components: result.components.map((row) => withEndOfSupport(row, loader.componentsById)),
+		components: result.components.map((row) =>
+			withEndOfSupport(row, loader.componentsById),
+		),
 	}
 }
 
@@ -273,7 +295,11 @@ async function loadExposure(usageId, context) {
  * @return {object}
  */
 function withEndOfSupport(row, componentsById) {
-	return { ...row, endOfSupport: (row.id !== null ? componentsById[row.id]?.endOfSupport : null) || null }
+	return {
+		...row,
+		endOfSupport:
+			(row.id !== null ? componentsById[row.id]?.endOfSupport : null) || null,
+	}
 }
 
 /**

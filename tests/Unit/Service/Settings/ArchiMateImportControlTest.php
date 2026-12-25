@@ -82,9 +82,9 @@ class ArchiMateImportControlTest extends TestCase {
 	}//end testTheReadAndTheCancelAreHandedToArchiMateService()
 
 	/**
-	 * ArchiMateService has no status setters and no clear methods, so with
-	 * it resolvable those calls end in an \Error that the relay's
-	 * catch (\Exception) does not catch. Pinned as it is.
+	 * ArchiMateService has no status setters, so with it resolvable those
+	 * calls end in an \Error that the relay's catch (\Exception) does not
+	 * catch. Pinned as it is (no route calls them).
 	 *
 	 * @return void
 	 */
@@ -93,9 +93,6 @@ class ArchiMateImportControlTest extends TestCase {
 		$calls = [
 			'setArchiMateImportStatus' => [['a' => 1]],
 			'setArchiMateExportStatus' => [['b' => 2]],
-			'clearArchiMateImportStatus' => [],
-			'killArchiMateImport' => [],
-			'clearArchiMateExportStatus' => [],
 		];
 
 		$failed = [];
@@ -111,6 +108,35 @@ class ArchiMateImportControlTest extends TestCase {
 		$this->assertSame([], $this->configCalls);
 		$this->assertSame([], $this->errors);
 	}//end testTheMissingArchiMateMethodsEndInAnError()
+
+	/**
+	 * The clear, kill and export-clear routes delete the stored status from the
+	 * app config, with ArchiMateService resolvable (they used to call methods it
+	 * does not have: an \Error, so the three routes answered an HTML 500).
+	 *
+	 * @return void
+	 */
+	public function testTheClearsDeleteTheStoredStatus(): void {
+		$service = $this->service($this->createMock(ArchiMateService::class));
+
+		$cleared = $service->clearArchiMateImportStatus();
+		$killed = $service->killArchiMateImport();
+		$service->clearArchiMateExportStatus();
+
+		$this->assertSame(
+			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared']],
+			$cleared
+		);
+		$this->assertSame(
+			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared; use cancel to stop a running import']],
+			$killed
+		);
+		$this->assertSame(
+			[['delete', 'archimate_import_status'], ['delete', 'archimate_import_status'], ['delete', 'archimate_export_status']],
+			$this->configCalls
+		);
+		$this->assertSame([], $this->errors);
+	}//end testTheClearsDeleteTheStoredStatus()
 
 	/**
 	 * Without ArchiMateService the writes and clears fall back to the app
@@ -129,11 +155,11 @@ class ArchiMateImportControlTest extends TestCase {
 		$service->clearArchiMateExportStatus();
 
 		$this->assertSame(
-			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared via fallback method']],
+			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared']],
 			$cleared
 		);
 		$this->assertSame(
-			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared via fallback method - could not kill process']],
+			['cleared' => true, 'process_killed' => false, 'process_id' => null, 'was_running' => false, 'messages' => ['Import status cleared; use cancel to stop a running import']],
 			$killed
 		);
 		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $cancelled['cancellation_time']);
@@ -164,10 +190,7 @@ class ArchiMateImportControlTest extends TestCase {
 			[
 				['SettingsService: Failed to set ArchiMate import status via ArchiMateService', 'down'],
 				['SettingsService: Failed to set ArchiMate export status via ArchiMateService', 'down'],
-				['SettingsService: Failed to clear ArchiMate import status via ArchiMateService', 'down'],
-				['SettingsService: Failed to kill ArchiMate import process via ArchiMateService', 'down'],
 				['SettingsService: Failed to cancel ArchiMate import via ArchiMateService', 'down'],
-				['SettingsService: Failed to clear ArchiMate export status via ArchiMateService', 'down'],
 			],
 			$this->errors
 		);

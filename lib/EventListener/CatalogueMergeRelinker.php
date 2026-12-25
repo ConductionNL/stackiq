@@ -37,6 +37,7 @@ use OCA\Stackiq\Service\CatalogueReferenceMap;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -88,6 +89,7 @@ class CatalogueMergeRelinker implements IEventListener {
 	 *
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-003-after-openregister-merges-two-applications-or-services-every-catalogue-reference-shall-point-at-the-survivor
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectsMergedEvent === false || $event->isReversal() === true) {
 			return;
@@ -118,7 +120,7 @@ class CatalogueMergeRelinker implements IEventListener {
 	private function relink(array $run, string $schema): void {
 		$event = $run['event'];
 		try {
-			foreach (CatalogueReferenceMap::referencesTo(schema: $schema) as $reference) {
+			foreach ((new CatalogueReferenceMap())->referencesTo(schema: $schema) as $reference) {
 				$this->relinkReference(run: $run, reference: $reference);
 			}
 
@@ -176,12 +178,10 @@ class CatalogueMergeRelinker implements IEventListener {
 				_rbac: false,
 				_multitenancy: false
 			);
-			$this->relinkPage(
-				run: $run,
-				page: ['entities' => $entities, 'register' => $register, 'schema' => $schema, 'reference' => $reference]
-			);
+			$this->relinkPage(run: $run, page: ['entities' => $entities, 'register' => $register, 'schema' => $schema, 'reference' => $reference]);
 			$offset += self::PAGE_SIZE;
-		} while (count($entities) === self::PAGE_SIZE);
+			$pageCount = count($entities);
+		} while ($pageCount === self::PAGE_SIZE);
 	}//end relinkReference()
 
 	/**
@@ -241,11 +241,10 @@ class CatalogueMergeRelinker implements IEventListener {
 	 */
 	public static function repointed(array $data, array $reference, array $merge): ?array {
 		$value = ($data[$reference['field']] ?? null);
-		if ($reference['list'] === true) {
-			$value = self::repointedList(value: $value, merge: $merge);
-		} else {
-			$value = self::repointedScalar(value: $value, merge: $merge);
-		}
+		$value = match ($reference['list']) {
+			true => self::repointedList(value: $value, merge: $merge),
+			default => self::repointedScalar(value: $value, merge: $merge),
+		};
 
 		if ($value === null) {
 			return null;
@@ -437,13 +436,9 @@ class CatalogueMergeRelinker implements IEventListener {
 		$this->logger->info(
 			'CatalogueMerge audit: reference moved to the survivor',
 			[
-				'audit' => true,
-				'mergeOperationId' => $event->getMergeOperationId(),
-				'schema' => $reference['schema'],
-				'field' => $reference['field'],
-				'object' => $objectUuid,
-				'from' => self::losers(event: $event),
-				'to' => $event->getSurvivorUuid(),
+				'audit' => true, 'mergeOperationId' => $event->getMergeOperationId(),
+				'schema' => $reference['schema'], 'field' => $reference['field'], 'object' => $objectUuid,
+				'from' => self::losers(event: $event), 'to' => $event->getSurvivorUuid(),
 			]
 		);
 	}//end audit()

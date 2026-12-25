@@ -198,7 +198,19 @@ class OrganisationProfileReader {
 			return [];
 		}
 
-		$profiles  = $this->profilesOf(uuids: $candidates, target: $target);
+		$profiles = $this->profilesOf(uuids: $candidates, target: $target);
+		return $this->publishedUuids(profiles: $profiles, now: $now);
+	}//end publishedOrganisations()
+
+	/**
+	 * The organisations whose profile is published or belongs to a public party.
+	 *
+	 * @param array<int, mixed> $profiles The profile objects.
+	 * @param string            $now      The current time.
+	 *
+	 * @return array<int, string>
+	 */
+	private function publishedUuids(array $profiles, string $now): array {
 		$published = [];
 		foreach ((new OrganisationProfilePlan())->profilesByOrganisation(profiles: $profiles) as $uuid => $profile) {
 			if (self::isPublished(profile: $profile, now: $now) === true || self::isPublicParty(profile: $profile) === true) {
@@ -207,7 +219,7 @@ class OrganisationProfileReader {
 		}
 
 		return $published;
-	}//end publishedOrganisations()
+	}//end publishedUuids()
 
 	/**
 	 * Whether a profile is published at a moment.
@@ -296,6 +308,20 @@ class OrganisationProfileReader {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function profileTarget(): ?array {
+		$ids = $this->profileIds();
+		if ($ids === null || $ids['register'] === 0 || $ids['schema'] === 0) {
+			return null;
+		}
+
+		return $ids;
+	}//end profileTarget()
+
+	/**
+	 * The register and profile schema ids, or null while organisations are local or the lookup fails.
+	 *
+	 * @return array{register: int, schema: int}|null
+	 */
+	private function profileIds(): ?array {
 		try {
 			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
 			$shared       = (int) $schemaMapper->find(self::SHARED_SCHEMA)->getId();
@@ -310,12 +336,12 @@ class OrganisationProfileReader {
 			return null;
 		}
 
-		if ($register === null || $register === 0 || $profile === 0) {
+		if ($register === null) {
 			return null;
 		}
 
 		return ['register' => $register, 'schema' => $profile];
-	}//end profileTarget()
+	}//end profileIds()
 
 	/**
 	 * The profiles referencing the organisations, as arrays.

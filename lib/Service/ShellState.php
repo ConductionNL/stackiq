@@ -80,7 +80,23 @@ final class ShellState {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public function forUser(?IUser $user): array {
-		$state = ['permissions' => $this->permissions->forUser(user: $user)];
+		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user);
+		if ($this->config !== null && $user !== null) {
+			$state += $this->preferenceState(user: $user);
+		}
+
+		return $state;
+	}//end forUser()
+
+	/**
+	 * The organisations, catalogue and organisation source the page carries, when each is available.
+	 *
+	 * @param IUser|null $user The signed-in user, or null.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function describedState(?IUser $user): array {
+		$state = [];
 		if ($this->organisations !== null) {
 			$state['organisations'] = $this->organisations->forUser(user: $user);
 		}
@@ -94,15 +110,27 @@ final class ShellState {
 			$state['organisation_source'] = $organisationSource;
 		}
 
-		if ($this->config !== null && $user !== null) {
-			$state['walkthrough_preferences'] = [
+		return $state;
+	}//end describedState()
+
+	/**
+	 * The preferences the page carries for a signed-in user: the walkthrough's two and every stored one.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return array<string, mixed> `walkthrough_preferences` and `user_preferences`.
+	 *
+	 * @spec openspec/specs/fe-shell-navigation/spec.md#requirement-the-page-carries-the-reader-s-stored-preferences
+	 */
+	private function preferenceState(IUser $user): array {
+		return [
+			'walkthrough_preferences' => [
 				'seen'     => $this->preference(user: $user, key: self::WALKTHROUGH_KEY),
 				'progress' => $this->preference(user: $user, key: self::WALKTHROUGH_KEY.'-progress'),
-			];
-		}
-
-		return $state;
-	}//end forUser()
+			],
+			'user_preferences'        => $this->userPreferences(user: $user),
+		];
+	}//end preferenceState()
 
 	/**
 	 * The shared organisation's register and schema ids, or null while organisations are local.
@@ -144,4 +172,30 @@ final class ShellState {
 
 		return $value;
 	}//end preference()
+
+	/**
+	 * Every preference the user stored, in the shape nextcloud-vue reads from the page.
+	 *
+	 * `{values: {<stored key>: <value>}}`, each key as `GET /api/preferences/{key}`
+	 * stores it (`pref_` stripped); a key never set is absent, and `values` is
+	 * always a JSON object, an empty one too. nextcloud-vue then answers the
+	 * saved-view menu and list-column reads without asking the endpoint.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return array{values: object} The carried preferences.
+	 *
+	 * @spec openspec/specs/fe-shell-navigation/spec.md#requirement-the-page-carries-the-reader-s-stored-preferences
+	 */
+	private function userPreferences(IUser $user): array {
+		$values = [];
+		foreach ((array)$this->config?->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			$value = (string)$this->config?->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if (str_starts_with($stored, 'pref_') === true && strlen($stored) > 5 && $value !== '') {
+				$values[substr($stored, 5)] = $value;
+			}
+		}
+
+		return ['values' => (object)$values];
+	}//end userPreferences()
 }//end class

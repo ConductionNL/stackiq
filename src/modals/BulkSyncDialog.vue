@@ -3,7 +3,10 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<CnDialog v-if="open" :name="t('stackiq', 'Bulk Sync Module Standards')" @closing="closeBulkSyncDialog">
+	<CnDialog
+		v-if="open"
+		:name="t('stackiq', 'Bulk Sync Module Standards')"
+		@closing="closeBulkSyncDialog">
 		<div class="bulk-sync-dialog">
 			<div class="modal-content">
 				<!-- Preview Section -->
@@ -45,7 +48,14 @@
 								)
 							}}
 						</li>
-						<li>{{ t('stackiq', 'Save modules only if changes are needed') }}</li>
+						<li>
+							{{
+								t(
+									'stackiq',
+									'Save modules only if changes are needed',
+								)
+							}}
+						</li>
 					</ul>
 
 					<div v-if="bulkSyncLoading" class="loading-section">
@@ -54,10 +64,14 @@
 						<div class="progress-info">
 							<p>
 								{{
-									t('stackiq', 'Processed: {processed} / {total}', {
-										processed: syncProgress.processed,
-										total: syncProgress.total,
-									})
+									t(
+										'stackiq',
+										'Processed: {processed} / {total}',
+										{
+											processed: syncProgress.processed,
+											total: syncProgress.total,
+										},
+									)
 								}}
 							</p>
 							<p>
@@ -76,43 +90,49 @@
 					<h3>{{ t('stackiq', 'Sync Results:') }}</h3>
 					<div class="results-stats">
 						<div class="stat-item">
-							<span class="stat-label"
-								>{{ t('stackiq', 'Compliance objects processed:') }}</span
-							>
+							<span class="stat-label">{{
+								t('stackiq', 'Compliance objects processed:')
+							}}</span>
 							<span class="stat-value">{{
 								syncResults.totalProcessed
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">{{ t('stackiq', 'Modules found:') }}</span>
+							<span class="stat-label">{{
+								t('stackiq', 'Modules found:')
+							}}</span>
 							<span class="stat-value">{{
 								syncResults.modulesFound
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">{{ t('stackiq', 'Modules updated:') }}</span>
+							<span class="stat-label">{{
+								t('stackiq', 'Modules updated:')
+							}}</span>
 							<span class="stat-value success-value">{{
 								syncResults.modulesUpdated
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label"
-								>{{ t('stackiq', 'Modules already up-to-date:') }}</span
-							>
+							<span class="stat-label">{{
+								t('stackiq', 'Modules already up-to-date:')
+							}}</span>
 							<span class="stat-value">{{
 								syncResults.modulesAlreadyUpToDate || 0
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label"
-								>{{ t('stackiq', 'Modules with no standards:') }}</span
-							>
+							<span class="stat-label">{{
+								t('stackiq', 'Modules with no standards:')
+							}}</span>
 							<span class="stat-value warning-value">{{
 								syncResults.modulesWithNoStandards || 0
 							}}</span>
 						</div>
 						<div class="stat-item">
-							<span class="stat-label">{{ t('stackiq', 'Standards added:') }}</span>
+							<span class="stat-label">{{
+								t('stackiq', 'Standards added:')
+							}}</span>
 							<span class="stat-value">{{
 								syncResults.standardsAdded
 							}}</span>
@@ -134,11 +154,21 @@
 							<table class="modules-table">
 								<thead>
 									<tr>
-										<th scope="col">{{ t('stackiq', 'Module Name') }}</th>
-										<th scope="col">{{ t('stackiq', 'Status') }}</th>
-										<th scope="col">{{ t('stackiq', 'Reason') }}</th>
-										<th scope="col">{{ t('stackiq', 'Compliance Count') }}</th>
-										<th scope="col">{{ t('stackiq', 'Standards Count') }}</th>
+										<th scope="col">
+											{{ t('stackiq', 'Module Name') }}
+										</th>
+										<th scope="col">
+											{{ t('stackiq', 'Status') }}
+										</th>
+										<th scope="col">
+											{{ t('stackiq', 'Reason') }}
+										</th>
+										<th scope="col">
+											{{ t('stackiq', 'Compliance Count') }}
+										</th>
+										<th scope="col">
+											{{ t('stackiq', 'Standards Count') }}
+										</th>
 									</tr>
 								</thead>
 								<tbody>

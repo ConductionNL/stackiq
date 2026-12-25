@@ -58,6 +58,13 @@ require_once __DIR__ . '/../vendor/autoload.php';
 // RESOLVABLE, not who registered first. Appending a fallback autoloader does
 // NOT work: spl_autoload_register appends relative to registration order, and
 // that order across independently loaded apps is what nobody controls.
+// OpenRegister main's ObjectServiceInterface, as bootstrap-unit.php loads it: hydra-gates still ships the
+// release's copy, which predates the value-object signatures. Loaded first so the hydra-gates loop below
+// skips it, and kept out of the stub glob further down, which would otherwise declare it a second time.
+if (interface_exists('\\OCA\\OpenRegister\\Contract\\ObjectServiceInterface') === false) {
+	require_once __DIR__ . '/Stubs/Contract/ObjectServiceInterface.php';
+}
+
 foreach (['ObjectEntityInterface', 'ObjectServiceInterface'] as $contract) {
 	if (interface_exists('\\OCA\\OpenRegister\\Contract\\' . $contract) === false) {
 		$shipped = __DIR__ . '/../vendor/conduction/hydra-gates/hydra-gates/contracts/' . $contract . '.php';
@@ -77,6 +84,11 @@ foreach (['ObjectEntityInterface', 'ObjectServiceInterface'] as $contract) {
 // OpenRegister classes in any deployment whose vendor/ retains dev autoload
 // entries (breaking every OR-backed app, see PR #232 / issue #230).
 foreach (glob(__DIR__ . '/Stubs/{,**/}*.php', GLOB_BRACE) ?: [] as $stub) {
+	if (str_starts_with($stub, __DIR__ . '/Stubs/Contract/') === true) {
+		// Loaded above, only when the interface was not declared yet.
+		continue;
+	}
+
 	require_once $stub;
 }
 
@@ -124,6 +136,15 @@ function stackiq_nc_root_is_installed(string $ncRoot): bool
 
 	return ($config['installed'] ?? false) === true;
 }//end stackiq_nc_root_is_installed()
+
+// Namespaced pass-through shadows (see bootstrap-unit.php), so the unit tests
+// that switch them behave the same under the full suite. Loaded BEFORE the
+// server boots: loading the apps below runs stackiq's registration
+// (ListenerRegistrar calls class_exists()), and PHP binds an unqualified call
+// to the global function for good the first time it runs, so a shadow
+// declared after the boot is never reached from that call site.
+require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
+require_once __DIR__ . '/Unit/Support/function-shadows.php';
 
 // Bootstrap the installed Nextcloud found above (a tree that is not installed
 // never gets here, see the top of this file). NC's tests/autoload.php requires
@@ -211,7 +232,3 @@ if (class_exists('\\OCP\\EventDispatcher\\Event') === true
 // booted server. After a boot class_exists() finds the real ones.
 require_once __DIR__ . '/bootstrap-stubs.php';
 
-// Namespaced pass-through shadows (see bootstrap-unit.php), so the unit tests
-// that switch them behave the same under the full suite.
-require_once __DIR__ . '/Unit/Support/FunctionShadow.php';
-require_once __DIR__ . '/Unit/Support/function-shadows.php';

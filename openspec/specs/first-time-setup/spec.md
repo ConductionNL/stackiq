@@ -10,6 +10,8 @@ An administrator opening stackiq for the first time gets a short setup wizard th
 Stackiq SHALL NOT import example data when the app is installed or upgraded. Example data SHALL only be imported when an administrator asks for it in the setup wizard. Every setup endpoint SHALL require the stackiq admin setting (`#[AuthorizedAdminSetting(StackiqAdmin::class)]` in `lib/Controller/SetupController.php`).
 
 #### Scenario: A fresh install holds no example objects
+
+<!-- @e2e exclude covered by tests/Unit/Settings/FreshInstallHoldsNoExampleDataTest.php::testNoInstallStepImportsTheExampleDataset and ::testTheWizardOffersTheExampleDataAsAnOptionalStep (phpunit) — an install is not driven from a page; the first test asserts no repair step, migration or app descriptor names the example dataset or its service, the second that the wizard offers it as an optional step with its own load action -->
 - **WHEN** stackiq is installed on a Nextcloud instance with OpenRegister
 - **THEN** no object from `lib/Settings/stackiq_mock_register.json` is imported
 - **AND** the setup wizard offers the example data step
@@ -53,6 +55,8 @@ Choosing `none`, or the `skip-demo-data` action, SHALL store `none` under the ap
 - **WHEN** `/api/setup/action/load-demo-data` is called
 - **THEN** the server answers 400 with "Pick a dataset first."
 - **AND** nothing is imported
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testLoadingWithoutAChoiceRefusesRatherThanGuessing (phpunit)
 
 ### Requirement: Example data is imported through OpenRegister and the outcome is reported
 
@@ -111,6 +115,8 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing (phpunit)
 
 ### Requirement: Setup status reports every manifest step
 

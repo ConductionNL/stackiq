@@ -202,7 +202,7 @@ The request SHALL carry either `municipalityUuid`, the uuid of an existing stack
 - **AND** the section SHALL ask the admin to pick the municipality from the list
 
 #### Scenario: The section sends a typed name to the server and lists only live municipalities
-@e2e exclude Needs two municipalities with the same name in the register; src/views/settings/sections/CmdbImport.spec.js mounts the section with two live "Gemeente Bergen", a merged and an inactive municipality, asserts only the two live ones are offered, and that a typed "gemeente bergen" is posted as municipalityName and shows MUNICIPALITY_AMBIGUOUS; src/utils/cmdbImport.spec.js covers the option list and the typed option.
+<!-- @e2e exclude covered by tests/vitest/CmdbImport.spec.js::posts a typed name that two municipalities share as municipalityName and shows MUNICIPALITY_AMBIGUOUS (vitest) — the chooser lists only the live municipalities with distinct labels, and a typed name posts municipalityName with no municipalityUuid; the test goes red on any other field -->
 
 - **GIVEN** two live municipalities named `Gemeente Bergen`, a merged one and an inactive one
 - **WHEN** the admin opens the section and types `gemeente bergen`
@@ -351,7 +351,7 @@ The request SHALL carry `publish`, `true` by default, parsed like `updateExistin
 - **AND** the module with APPID `2` SHALL keep its `depublicationDate` and SHALL NOT get a new `publicationDate`
 
 #### Scenario: An import with publishing off creates unpublished modules
-@e2e exclude The outcome is the absence of a field on the stored module; tests/Unit/Service/CmdbExportImportServiceTest.php testPublishDecidesThePublicationDateOfCreatedModulesOnly imports with publish false and asserts no publicationDate on the created modules, the unpublished count, and an updated module's publicationDate unchanged, then with publish true and absent asserts it is set, and src/utils/cmdbImport.spec.js asserts the section sends the switch as publish.
+@e2e exclude The outcome is the absence of a field on the stored module; tests/Unit/Service/CmdbExportImportServiceTest.php testPublishDecidesThePublicationDateOfCreatedModulesOnly imports with publish false and asserts no publicationDate on the created modules, the unpublished count, and an updated module's publicationDate unchanged, then with publish true and absent asserts it is set, and tests/vitest/cmdbImport.spec.js asserts the section sends the switch as publish.
 
 - **GIVEN** a module with APPID `1` that was published on 2026-01-01, and an export with APPID `1`, `2` and `3`
 - **WHEN** a Nextcloud admin turns off "Publish the applications this import creates" and imports it
@@ -372,6 +372,8 @@ The request SHALL carry `publish`, `true` by default, parsed like `updateExistin
 The service SHALL map "Vendor" (the maker of the software) through the manufacturer pack to an `organization`. It SHALL match names after trimming, collapsing whitespace and ignoring case, first against the organisations it has already resolved during this import, then against existing organisations of type `Municipality`, then of type `Supplier`, and SHALL create one of type `Supplier` only when none matches. A Vendor that is the municipality's own name SHALL therefore reference the municipality, so one municipality is never also a second, Supplier organisation. The imported module's `provider` and the usage's `provider` SHALL reference that organisation. A row with an empty "Vendor" SHALL be imported without a provider. "Leverancier" and "Hostingpartij" SHALL NOT be read. It SHALL resolve the manufacturer only after the module match has decided the row is created or updated, so a row skipped as a conflict or as `exists` creates no organisation.
 
 #### Scenario: Rows with the same manufacturer share one organisation
+
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorIsOneSupplier (phpunit) — the import is a service run over an export file with a faked object store; the test imports Fabfrikant in three spellings and asserts one Supplier and the same provider on all three modules, and goes red when names are not normalised -->
 
 - **GIVEN** three rows whose "Vendor" is `Fabfrikant`, `Fabfrikant ` and `FABFRIKANT`
 - **WHEN** they are imported
@@ -395,6 +397,8 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 - **AND** the module with APPID `1234` SHALL have `provider` = the existing organisation's uuid
 
 #### Scenario: A municipality that builds its own applications stays one organisation
+
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testAVendorNamedAsTheMunicipalityIsTheMunicipality (phpunit) — the import is a service run over an export file with a faked object store; the test asserts the modules point at the municipality and no organisation is created, and goes red when names are not normalised -->
 
 - **GIVEN** the municipality `Gemeente Voorbeeldstad` and rows whose "Vendor" is `Gemeente Voorbeeldstad`
 - **WHEN** they are imported
@@ -672,6 +676,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** the block SHALL hold no input field
 
 #### Scenario: An edited pack whose newer shipped version was not applied says so
+<!-- @e2e exclude covered by tests/vitest/cmdbImportMapping.spec.js::marks an edited pack and says a newer shipped version was not applied (vitest) — the edited usage pack says version 1.1.0 was not applied, and the unedited row shows no hint; the test goes red when the hint shows on every row -->
 
 - **GIVEN** the mapping endpoint answers an edited usage pack with `newerShipped` `true` and `shippedVersion` `1.1.0`
 - **WHEN** the mapping block renders

@@ -29,7 +29,7 @@ use ZipArchive;
  * Which oversized workbook parts refuse the import and which are left unread.
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
+ * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
 class CmdbPartReferencesTest extends TestCase {
@@ -103,7 +103,7 @@ class CmdbPartReferencesTest extends TestCase {
 	 */
 	private function refusal(array $oversized, array $sourceSheets): CmdbImportException {
 		try {
-			(new CmdbPartReferences())->assertPartSizes($this->path, $oversized, $sourceSheets, 100, $this->scanner());
+			(new CmdbPartReferences())->assertPartSizes(['path' => $this->path, 'oversized' => $oversized, 'sourceSheets' => $sourceSheets, 'limit' => 100], $this->scanner());
 		} catch (CmdbImportException $e) {
 			return $e;
 		}
@@ -117,7 +117,7 @@ class CmdbPartReferencesTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoOversizedPartReturnsNothing(): void {
-		self::assertSame([], (new CmdbPartReferences())->assertPartSizes('/does/not/exist.xlsx', [], ['Apps'], 100, $this->scanner()));
+		self::assertSame([], (new CmdbPartReferences())->assertPartSizes(['path' => '/does/not/exist.xlsx', 'oversized' => [], 'sourceSheets' => ['Apps'], 'limit' => 100], $this->scanner()));
 	}
 
 	/**
@@ -127,10 +127,7 @@ class CmdbPartReferencesTest extends TestCase {
 	 */
 	public function testAnOversizedUnreadSheetIsReturned(): void {
 		$blank = (new CmdbPartReferences())->assertPartSizes(
-			$this->path,
-			['xl/worksheets/sheet 2.xml' => 500],
-			['Apps'],
-			100,
+			['path' => $this->path, 'oversized' => ['xl/worksheets/sheet 2.xml' => 500], 'sourceSheets' => ['Apps'], 'limit' => 100],
 			$this->scanner()
 		);
 

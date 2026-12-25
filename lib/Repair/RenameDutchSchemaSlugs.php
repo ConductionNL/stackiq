@@ -46,6 +46,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -117,6 +118,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Rename Dutch Stackiq schema slugs';
 	}//end getName()
@@ -130,6 +132,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec openspec/specs/english-vocabulary-migration/spec.md#requirement-renaming-a-stored-property-ships-a-data-migration
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$schemaIds = $this->inScopeSchemaIds();
 		if ($schemaIds === []) {
@@ -160,10 +163,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 */
 	private function warnRefused(array $refused): void {
 		foreach ($refused as $old => $why) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: ' . $why . '; renaming neither.',
-				['old' => $old]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: ' . $why . '; renaming neither.', ['old' => $old]);
 		}
 	}//end warnRefused()
 
@@ -303,10 +303,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 				[self::RETIRED_ARCHIMATE_SLUG, (int)$archimate['id']]
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: could not retire the ArchiMate organization schema.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: could not retire the ArchiMate organization schema.', ['exception' => $e->getMessage()]);
 			return;
 		}
 
@@ -362,9 +359,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function listShardTables(int $schemaId): array {
-		$stmt = $this->db->prepare(
-			'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-		);
+		$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 		$stmt->bindValue('pattern', '%openregister\_table\_%\_' . $schemaId);
 		$stmt->execute();
 		return $stmt->fetchAll();
@@ -438,10 +433,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 		try {
 			$rows = $this->selectSchemas(columns: 'id, slug', schemaIds: $schemaIds);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: could not read schemas; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: could not read schemas; skipping.', ['exception' => $e->getMessage()]);
 			return [];
 		}
 
@@ -476,10 +468,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 		try {
 			$rows = $this->registerRows();
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: could not resolve the registers; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: could not resolve the registers; skipping.', ['exception' => $e->getMessage()]);
 			return [];
 		}
 
@@ -513,10 +502,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 		try {
 			$rows = $this->selectSchemas(columns: 'slug', schemaIds: $schemaIds);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: could not read schema slugs; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: could not read schema slugs; skipping.', ['exception' => $e->getMessage()]);
 			return [];
 		}
 
@@ -541,10 +527,7 @@ class RenameDutchSchemaSlugs implements IRepairStep {
 				array_merge([$new, $old], array_map(static fn (int $id): string => (string)$id, $schemaIds))
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchSchemaSlugs: slug rename failed.',
-				['old' => $old, 'new' => $new, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchSchemaSlugs: slug rename failed.', ['old' => $old, 'new' => $new, 'exception' => $e->getMessage()]);
 			return false;
 		}
 

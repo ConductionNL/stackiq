@@ -13,7 +13,9 @@ import { isHeldBack } from '../../utils/peerUsage.js'
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
  */
 export function peerLabel(application) {
-	const name = String(application?.moduleName || t('stackiq', 'Unnamed application'))
+	const name = String(
+		application?.moduleName || t('stackiq', 'Unnamed application'),
+	)
 	if (isHeldBack(application)) {
 		return t('stackiq', '{name} (fewer than {min})', {
 			name,

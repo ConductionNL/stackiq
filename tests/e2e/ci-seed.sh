@@ -458,7 +458,11 @@ fi
 # The specs are the honest signal (the `smoke` project asserts the app actually
 # MOUNTS); this check just makes the cause loud and immediate instead of
 # arriving as a wall of selector timeouts.
-if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
+#
+# The Newman job runs this same seed but builds no frontend (it tests the API
+# only), so its seed command sets CI_SEED_BUNDLE_GATE=off. The Playwright job
+# leaves it on.
+if { [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; } && [ "${CI_SEED_BUNDLE_GATE:-on}" != "off" ]; then
 	case "$BUNDLE_INFO" in
 		*javascript*)
 			echo "[ci-seed] bundle verified as JavaScript."
@@ -470,6 +474,21 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 			exit 1
 			;;
 	esac
+fi
+
+# ── System address book ──────────────────────────────────────────────────────
+# A contact person names its Nextcloud user by `contactsUid`, the user's card in
+# the system address book (owner-attestation, maintenance recipients). On a fresh
+# install the administrator, created before the dav app, has no card there until
+# a sync runs, so every owner resolves to nobody and a confirmation round sends
+# no requests. The sync is idempotent; it needs `occ`, so it only runs where this
+# script runs from the server root (CI) and is skipped elsewhere.
+if [ -f occ ]; then
+	if php occ dav:sync-system-addressbook >/dev/null 2>&1; then
+		echo "[ci-seed] system address book synced."
+	else
+		echo "[ci-seed] WARNING: occ dav:sync-system-addressbook failed; owner lookups by contactsUid may find nobody." >&2
+	fi
 fi
 
 echo "[ci-seed] done."

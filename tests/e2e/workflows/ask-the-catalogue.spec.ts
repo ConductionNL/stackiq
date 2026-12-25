@@ -88,9 +88,14 @@ async function appEnabled(app: string): Promise<boolean> {
 async function ask(page: Page, question: string): Promise<Record<string, unknown>> {
 	await navClickTo(page, 'Ask the catalogue')
 	await dismissSupportDialog(page)
-	await expect(page.getByRole('heading', { name: 'Ask the catalogue' }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		page.getByRole('heading', { name: 'Ask the catalogue' }).first(),
+	).toBeVisible({ timeout: 30000 })
 	await page.getByLabel('Your question').first().fill(question)
-	const answered = page.waitForResponse((res) => res.url().includes(ASK_PATH) && res.request().method() === 'POST', { timeout: 120000 })
+	const answered = page.waitForResponse(
+		(res) => res.url().includes(ASK_PATH) && res.request().method() === 'POST',
+		{ timeout: 120000 },
+	)
 	await page.getByTestId('ask-submit').click()
 	const response = await answered
 	expect(response.status(), await response.text()).toBe(200)
@@ -127,12 +132,20 @@ test.afterAll(async () => {
 })
 
 // @e2e assistant-insight::a-user-asks-which-applications-a-supplier-offers
-test('asking which applications a supplier offers lists its three applications as linked Sources', async ({ page }) => {
-	test.skip(!hermiqEnabled, 'hermiq is not installed on this instance; POST /api/ask answers 503 without it')
+test('AskView: asking which applications a supplier offers lists its three applications as linked Sources', async ({
+	page,
+}) => {
+	test.skip(
+		!hermiqEnabled,
+		'hermiq is not installed on this instance; POST /api/ask answers 503 without it',
+	)
 	test.setTimeout(180000)
 
 	const body = await ask(page, `Which applications does ${supplierName} offer?`)
-	expect(Array.isArray(body.searched) && body.searched.length > 0, 'the catalogue search found the seeded entries').toBe(true)
+	expect(
+		Array.isArray(body.searched) && body.searched.length > 0,
+		'the catalogue search found the seeded entries',
+	).toBe(true)
 
 	const answer = page.getByTestId('ask-answer')
 	await expect(answer).toBeVisible({ timeout: 30000 })
@@ -141,19 +154,29 @@ test('asking which applications a supplier offers lists its three applications a
 	for (const [index, name] of applications.entries()) {
 		const link = sources.getByRole('link', { name, exact: true })
 		await expect(link).toBeVisible()
-		await expect(link).toHaveAttribute('href', new RegExp(`/modules/${ids[`app${index}`]}$`))
+		await expect(link).toHaveAttribute(
+			'href',
+			new RegExp(`/modules/${ids[`app${index}`]}$`),
+		)
 		// The wording of the reply is the assistant's; the names should be in it.
 		await expect.soft(answer.locator('.ask-reply')).toContainText(name)
 	}
 
 	await sources.getByRole('link', { name: applications[0], exact: true }).click()
 	await expect(page).toHaveURL(new RegExp(`/modules/${ids.app0}`))
-	await expect(page.getByText(applications[0]).first()).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(applications[0]).first()).toBeVisible({
+		timeout: 30000,
+	})
 })
 
 // @e2e assistant-insight::nothing-matched
-test('a question no entry matches says so and the assistant is not asked', async ({ page }) => {
-	test.skip(!hermiqEnabled, 'hermiq is not installed on this instance; POST /api/ask answers 503 without it')
+test('AskView: a question no entry matches says so and the assistant is not asked', async ({
+	page,
+}) => {
+	test.skip(
+		!hermiqEnabled,
+		'hermiq is not installed on this instance; POST /api/ask answers 503 without it',
+	)
 
 	const body = await ask(page, `${RUN_ID} qqzx no catalogue entry holds this text`)
 	// No entry searched means AskService returned before calling hermiq's converse.
@@ -161,6 +184,8 @@ test('a question no entry matches says so and the assistant is not asked', async
 	expect(body.sources).toEqual([])
 	expect(body.reply).toBe('')
 
-	await expect(page.getByTestId('ask-empty')).toHaveText('No catalogue entries matched this question.')
+	await expect(page.getByTestId('ask-empty')).toHaveText(
+		'No catalogue entries matched this question.',
+	)
 	await expect(page.getByTestId('ask-answer')).toHaveCount(0)
 })

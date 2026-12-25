@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,7 +13,10 @@
 
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetSharedReads, useSettingsStore } from '../../src/store/modules/settings.js'
+import {
+	forgetSharedReads,
+	useSettingsStore,
+} from '../../src/store/modules/settings.js'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
@@ -109,7 +112,9 @@ describe('settings store: the settings page reads in one wave', () => {
 		await settle()
 		expect(count(calls, SETTINGS)).toBe(1)
 		expect(count(calls, '/index.php/apps/stackiq/api/amef/config')).toBe(1)
-		expect(count(calls, '/index.php/apps/stackiq/api/voorzieningen/config')).toBe(1)
+		expect(
+			count(calls, '/index.php/apps/stackiq/api/voorzieningen/config'),
+		).toBe(1)
 		expect(store.settings.availableRegisters).toEqual([{ id: 1 }])
 	})
 

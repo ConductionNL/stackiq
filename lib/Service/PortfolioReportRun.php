@@ -76,4 +76,11 @@ final class PortfolioReportRun {
 	 * @var array<string,array<int,array<string,mixed>>>
 	 */
 	public array $contractsByGebruik = [];
+
+	/**
+	 * Constructor: the reference moment is the moment the run starts.
+	 */
+	public function __construct() {
+		$this->now = new DateTimeImmutable();
+	}//end __construct()
 }//end class

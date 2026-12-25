@@ -22,9 +22,11 @@ namespace OCA\Stackiq\Service;
 
 use DateTimeImmutable;
 use Exception;
-use OCA\Stackiq\Kernel\Contracts\ReferenceComponentCoverageServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Settings\UsageSource;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -34,8 +36,9 @@ use Psr\Log\LoggerInterface;
  * The caller has already checked the user may read the organisation.
  *
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one coverage read across the register services.
  */
-class ReferenceComponentCoverageService implements ReferenceComponentCoverageServiceInterface {
+class ReferenceComponentCoverageService implements ReferenceCoverageServiceInterface {
 	/**
 	 * The most reference components read, as FacetService bounds its element lookups.
 	 */
@@ -72,6 +75,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
 	 */
+	#[Override]
 	public function build(string $organisationUuid): array {
 		$source   = $this->usageSource();
 		$page     = $this->organisationUsages(organisationUuid: $organisationUuid, source: $source);
@@ -139,23 +143,10 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 * @return array{register: int, usage: int, module: int} The register and schema ids.
 	 *
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
+	 * @SuppressWarnings(PHPMD.StaticAccess) UsageSource is a pure settings reader.
 	 */
 	private function usageSource(): array {
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			throw new Exception('OpenRegister app is not installed');
-		}
-
-		$config = $this->settingsService->getVoorzieningenConfig();
-		$source = [
-			'register' => (int)($config['register'] ?? 0),
-			'usage'    => (int)($config['gebruik_schema'] ?? 0),
-			'module'   => (int)($config['module_schema'] ?? 0),
-		];
-		if ($source['register'] === 0 || $source['usage'] === 0) {
-			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
-		}
-
-		return $source;
+		return UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService);
 	}//end usageSource()
 
 	/**
@@ -222,6 +213,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
 	 */
+	#[Override]
 	public function buildCsv(string $organisationUuid): string {
 		$coverage = $this->build(organisationUuid: $organisationUuid);
 
@@ -244,8 +236,6 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 * @param array<string,mixed> $row One component row of the coverage.
 	 *
 	 * @return array<int,string> The cells: group, name, state, fillable, applications.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) csvSafeCell() is the portfolio report's pure cell guard, shared so both CSVs escape alike.
 	 */
 	private static function csvCells(array $row): array {
 		$fillable = 'no';
@@ -260,7 +250,8 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 			$fillable,
 			implode(' | ', array_column($row['applications'], 'moduleName')),
 		];
-		return array_map(static fn (string $cell): string => PortfolioReportService::csvSafeCell(value: $cell), $cells);
+		$guard = new PortfolioReportDerivation();
+		return array_map(static fn (string $cell): string => $guard->csvSafeCell(value: $cell), $cells);
 	}//end csvCells()
 
 	/**
@@ -363,7 +354,7 @@ class ReferenceComponentCoverageService implements ReferenceComponentCoverageSer
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
 	private function search(array $query): array {
-		return SearchSelection::paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
+		return (new SearchSelection())->paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
 	}//end search()
 
 	/**

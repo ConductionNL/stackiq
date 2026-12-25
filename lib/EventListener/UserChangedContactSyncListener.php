@@ -34,6 +34,7 @@ use OCA\Stackiq\Service\ProfileFieldMapper;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\User\Events\UserChangedEvent;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -79,6 +80,7 @@ class UserChangedContactSyncListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/profile-sync-on-user-changed/specs/contactpersoon-sync/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof UserChangedEvent === false) {
 			return;
@@ -210,9 +212,7 @@ class UserChangedContactSyncListener implements IEventListener {
 		$sync = new ProfileContactSync();
 		$sync->voorzieningenConfig = $settingsService->getVoorzieningenConfig();
 		if (empty($sync->register()) === true || empty($sync->schema()) === true) {
-			$logger->warning(
-				'[UserChangedContactSyncListener] Voorzieningen config missing register or contactpersoon_schema'
-			);
+			$logger->warning('[UserChangedContactSyncListener] Voorzieningen config missing register or contactpersoon_schema');
 			return null;
 		}
 
@@ -424,18 +424,29 @@ class UserChangedContactSyncListener implements IEventListener {
 			]
 		);
 
-		$results = $sync->objectService->searchObjects(
-			query: ['@self' => $sync->selfQuery(), '_search' => $emailCandidate, '_limit' => 5],
-			_rbac: false,
-			_multitenancy: true
-		);
-
+		$results = $this->searchByEmail(sync: $sync, emailCandidate: $emailCandidate);
 		if (is_array($results) === false) {
 			return null;
 		}
 
 		return self::withStoredEmail(results: $results, emailCandidate: $emailCandidate);
 	}//end findContactPersonWithEmail()
+
+	/**
+	 * Search the contactpersonen for an address, as OpenRegister's search answers it.
+	 *
+	 * @param ProfileContactSync $sync The sync.
+	 * @param string $emailCandidate The address to search for.
+	 *
+	 * @return mixed The search answer.
+	 */
+	private function searchByEmail(ProfileContactSync $sync, string $emailCandidate): mixed {
+		return $sync->objectService->searchObjects(
+			query: ['@self' => $sync->selfQuery(), '_search' => $emailCandidate, '_limit' => 5],
+			_rbac: false,
+			_multitenancy: true
+		);
+	}//end searchByEmail()
 
 	/**
 	 * The first result whose stored `e-mailadres` (else `email`) equals the candidate, case-insensitively.

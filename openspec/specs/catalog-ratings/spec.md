@@ -21,16 +21,19 @@ read access only to objects whose `status` property equals `approved`. The
 schema MUST NOT grant an unconditional `public` read rule.
 
 #### Scenario: An approved review is publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "approved"`
 - **WHEN** an unauthenticated client reads it (directly, or via the module/dienst aggregate endpoint)
 - **THEN** the review is returned
 
 #### Scenario: A pending review is not publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "pending"`
 - **WHEN** an unauthenticated client attempts to read it, either directly or via a list request
 - **THEN** the review is absent from list responses and a direct fetch returns not-found or forbidden
 
 #### Scenario: A rejected review is not publicly readable
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a `beoordeeling` object with `status: "rejected"`
 - **WHEN** an unauthenticated client attempts to read it
 - **THEN** the review is absent from list responses and a direct fetch returns not-found or forbidden
@@ -44,6 +47,8 @@ MUST fully remove a dangerous base entry (such as a bare `"public"` read
 grant), not append a narrower rule alongside it.
 
 #### Scenario: An authorization list in a fragment replaces the base list
+
+<!-- @e2e exclude covered by tests/Unit/Service/DeepMergeAuthorizationTest.php::testAuthorizationListReplacesNotConcatenates (phpunit) — the merge runs when the register is imported, not in a page; the test merges a fragment onto a base and asserts the list is replaced, and goes red when authorization lists concatenate -->
 - **GIVEN** a base schema authorization block with `read: ["public"]`
 - **AND** a register fragment overlaying that schema's `authorization.read` with `[{"group":"public","match":{"status":"approved"}}]`
 - **WHEN** `deepMergeConfig()` merges the fragment onto the base
@@ -51,6 +56,8 @@ grant), not append a narrower rule alongside it.
 - **AND** MUST NOT contain the bare string `"public"`
 
 #### Scenario: Non-authorization list keys still concatenate (unchanged regression)
+
+<!-- @e2e exclude covered by tests/Unit/Service/DeepMergeAuthorizationTest.php::testNonAuthorizationListsStillConcatenate (phpunit) — the merge runs when the register is imported, not in a page; the test asserts the required list is concatenated, and goes red when lists are replaced -->
 - **GIVEN** a base schema with `required: ["naam"]`
 - **AND** a register fragment overlaying that schema's `required` with `["waardering"]`
 - **WHEN** `deepMergeConfig()` merges the fragment onto the base
@@ -64,11 +71,13 @@ limited to authenticated catalog-user groups (never `public`). `update` and
 MUST be restricted to catalog-admin groups only.
 
 #### Scenario: An authenticated catalog user can submit a review
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user in the `software-catalog-users` group
 - **WHEN** the user submits a review through `POST /api/reviews`
 - **THEN** the review is created with `status: "pending"`
 
 #### Scenario: An unauthenticated request cannot create a review
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** no active Nextcloud session
 - **WHEN** a request is made to `POST /api/reviews`
 - **THEN** the request is rejected (401/403) and no `beoordeeling` object is created
@@ -80,11 +89,13 @@ persisting, and MUST set `auteur` from the authenticated
 `IUserSession::getUser()` display name.
 
 #### Scenario: The stored review carries the authenticated user's name
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user "Jan Jansen" is authenticated
 - **WHEN** they submit a review with no `auteur` field in the payload
 - **THEN** the persisted object's `auteur` equals "Jan Jansen"
 
 #### Scenario: A client-supplied author is ignored
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **GIVEN** a user "Jan Jansen" is authenticated
 - **WHEN** they submit a review with `auteur: "Someone Else"` in the payload
 - **THEN** the persisted object's `auteur` equals "Jan Jansen", not "Someone Else"
@@ -96,11 +107,13 @@ user who is neither the review's owner nor a member of a group granted in
 `beoordeeling.authorization.update` MUST NOT be able to update the review.
 
 #### Scenario: The author edits their own review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen" (`_owner: "jan.jansen"`)
 - **WHEN** "jan.jansen" updates the review's `beschrijvingLang`
 - **THEN** the update succeeds
 
 #### Scenario: A non-author, non-admin user cannot edit another user's review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen" (`_owner: "jan.jansen"`)
 - **AND** user "Piet Peters" is authenticated, is not the owner, and is not in any `beoordeeling.authorization.update` group
 - **WHEN** "piet.peters" attempts to update the review
@@ -113,6 +126,7 @@ groups are listed (owner deletion remains available via the OpenRegister
 owner privilege, independent of this list).
 
 #### Scenario: A regular catalog user cannot delete another user's review
+@e2e tests/e2e/workflows/review-ownership.spec.ts
 - **GIVEN** a review created by user "Jan Jansen"
 - **AND** user "Piet Peters" is in `software-catalog-users` but not `software-catalog-admins` and is not the owner
 - **WHEN** "piet.peters" attempts to delete the review
@@ -124,6 +138,7 @@ Every review created through `ReviewService::submit()` MUST be created with
 explicit admin approval decision MAY transition it to `status: "approved"`.
 
 #### Scenario: A submission lands pending and is not yet public
+@e2e tests/e2e/workflows/review-submission.spec.ts
 - **WHEN** an authenticated user submits a valid review
 - **THEN** the stored object has `status: "pending"`
 - **AND** it is not returned to unauthenticated readers
@@ -172,11 +187,13 @@ dienst. When there are zero approved reviews for the subject, the aggregate
 MUST report a count of `0` and a null average rather than erroring.
 
 #### Scenario: Aggregate reflects only approved reviews
+@e2e tests/e2e/workflows/review-aggregate.spec.ts
 - **GIVEN** a module has one approved review (`waardering: 8`) and one pending review (`waardering: 2`)
 - **WHEN** the aggregate is requested for that module
 - **THEN** the average is `8` and the count is `1`
 
 #### Scenario: Aggregate with no approved reviews
+@e2e tests/e2e/workflows/review-aggregate.spec.ts
 - **GIVEN** a module has zero approved reviews
 - **WHEN** the aggregate is requested for that module
 - **THEN** the average is `null` and the count is `0`
@@ -211,6 +228,8 @@ which is the exact hole this capability was written to close.
 
 #### Scenario: No fragment overlays a schema the register does not declare
 
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testEveryFragmentOverlaysASchemaThatExists (phpunit) — this compares shipped register files with each other at review time and has no page -->
+
 - **WHEN** every `register.d` fragment's schema keys are compared against the
   register's declared schemas
 - **THEN** every key is present in the register.
@@ -233,6 +252,8 @@ merged at all.
 
 #### Scenario: The merged register gates the review schema
 
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (phpunit) — the gate is shipped register configuration; the test merges every fragment and asserts the gated read, and goes red when the merge stops replacing authorization lists -->
+
 - **GIVEN** the register JSON with every `register.d` fragment merged over it
 - **WHEN** the `authorization.read` of the schema named by
   `ReviewService::REVIEW_TYPE` is inspected
@@ -240,6 +261,8 @@ merged at all.
 - **AND** it does not contain the bare string `"public"`.
 
 #### Scenario: The base register on its own is not gated
+
+<!-- @e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheBaseRegisterIsUngatedWithoutTheFragment (phpunit) — this asserts the shipped base file on its own, which has no page -->
 
 - **WHEN** the register JSON is inspected WITHOUT its fragments
 - **THEN** the review schema's `authorization.read` contains the bare
@@ -250,6 +273,7 @@ merged at all.
 A review SHALL be readable by others only once its status is approved. The Reviews index SHALL show a pending review only to its author and the catalogue admins. The review form SHALL NOT let its author set the status.
 
 #### Scenario: A colleague does not see a pending review
+@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) - read access is a register rule, not a page; the test merges the register and asserts every read rule except the moderators' matches approved reviews only, and goes red when a group outside the admins reads pending ones.
 @e2e tests/e2e/workflows/review-moderation.spec.ts
 
 - **GIVEN** a pending review written by an application owner of Gemeente Voorbeeld
@@ -257,6 +281,7 @@ A review SHALL be readable by others only once its status is approved. The Revie
 - **THEN** the pending review SHALL NOT be listed
 
 #### Scenario: The author cannot approve their own review
+@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewFormDoesNotOfferTheStatus (phpunit) and tests/Unit/Service/ReviewServiceTest.php::testSubmissionLandsPending (phpunit) - the first asserts the status field is hidden on the form (mutation: hideOnForm false fails it), the second that the saved review reads pending.
 @e2e tests/e2e/workflows/review-moderation.spec.ts
 
 - **GIVEN** an application owner adding a review on the Reviews index

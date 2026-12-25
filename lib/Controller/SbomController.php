@@ -338,10 +338,7 @@ class SbomController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function badRequest(string $message, string $error): JSONResponse {
-		return new JSONResponse(
-			data: ['message' => $message, 'error' => $error],
-			statusCode: Http::STATUS_BAD_REQUEST
-		);
+		return new JSONResponse(data: ['message' => $message, 'error' => $error], statusCode: Http::STATUS_BAD_REQUEST);
 	}//end badRequest()
 
 	/**

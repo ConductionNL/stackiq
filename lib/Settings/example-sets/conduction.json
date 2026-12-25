@@ -1,0 +1,1806 @@
+{
+	"set": "conduction",
+	"$comment": "stackiq's part of the Conduction example set: the client environments the boards draw (conduction/PtEnvironment, PtHome, PtHomeMkb, LpToday and commonground/PtEnvironment, PtStart). Gemeente Zuiddrecht runs zuiddrecht.conduction.cloud, an instance at Procolix with Nextcloud 31.0.4 and seven apps of Conduction, 212 users of whom 141 active today, 612 GB in use, 99,88% over 30 days with one outage of 50 minutes, and the 2026.12 release planned on Thursday 20:00 to 22:00. Veldhuis Engineering hosts cloud.veldhuis.nl itself (Nextcloud 31.0.4, four apps, 62 users) and reports through the report endpoint, so it has no checks or back-ups here. Gemeente Noorderwaard runs noorderwaard.commonground.nu on the platform with its test environment, Nextcloud 33.0.1, 412 users, 1,84 TB, Entra ID sign-in and the 33.0.2 update on Saturday 02:00; a commonground.nu surface never names a hosting party, so it has none. Each row finds its client through a lookup on pipelinq's client by customer number (the cast identifier), so the client uuids are the ones pipelinq's conduction set writes; install pipelinq's part first. Days are offsets from the boards' day.",
+	"objects": [
+		{
+			"key": "cd-env-zuiddrecht",
+			"register": "stackiq",
+			"schema": "clientEnvironment",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"name": "{{cast:zuiddrecht.name}}",
+				"host": "zuiddrecht.conduction.cloud",
+				"kind": "instance",
+				"source": "instance",
+				"sourceRef": "zuiddrecht",
+				"client": "{{lookup:client}}",
+				"clientName": "{{cast:zuiddrecht.name}}",
+				"hostingParty": "Procolix",
+				"hostingLocation": "NL",
+				"nextcloudVersion": "31.0.4",
+				"nextcloudEdition": "Enterprise",
+				"packageName": "Common Ground+",
+				"supportTier": "SLA Plus",
+				"clientSince": "{{date:-1003}}",
+				"status": "active",
+				"apps": [
+					{
+						"appId": "dossiq",
+						"name": "Dossiq",
+						"installedVersion": "2.4.1",
+						"usage": "Zaakgericht werken, 48 zaaktypen",
+						"state": "planned",
+						"plannedFor": "{{date:1@thu}}",
+						"enabled": true
+					},
+					{
+						"appId": "openregister",
+						"name": "OpenRegister",
+						"installedVersion": "3.1.0",
+						"usage": "14 registers, 1,2 miljoen objecten",
+						"state": "planned",
+						"plannedFor": "{{date:1@thu}}",
+						"enabled": true
+					},
+					{
+						"appId": "opencatalogi",
+						"name": "OpenCatalogi",
+						"installedVersion": "2.4.0",
+						"usage": "Woo-publicatie, 3.412 documenten",
+						"enabled": true
+					},
+					{
+						"appId": "filinq",
+						"name": "Filinq",
+						"installedVersion": "1.8.2",
+						"usage": "Documenten uit 61 sjablonen",
+						"enabled": true,
+						"firstSeenAt": "{{datetime:-7 10:00}}"
+					},
+					{
+						"appId": "integriq",
+						"name": "Integriq",
+						"installedVersion": "1.2.3",
+						"usage": "6 koppelingen",
+						"enabled": true
+					},
+					{
+						"appId": "thematiq",
+						"name": "Thematiq",
+						"installedVersion": "1.1.0",
+						"usage": "Zuiddrecht-thema",
+						"enabled": true
+					},
+					{
+						"appId": "portaliq",
+						"name": "Portaliq",
+						"installedVersion": "1.3.0",
+						"usage": "Mijn Zuiddrecht, 9.140 inwoners",
+						"state": "trial",
+						"enabled": true,
+						"firstSeenAt": "{{datetime:-28 10:00}}"
+					}
+				],
+				"storageUsedBytes": 612000000000,
+				"usersTotal": 212,
+				"usersActiveToday": 141,
+				"backupSchedule": "Dagelijks om 02:10, database om 02:14, kopie naar het tweede datacenter om 03:00",
+				"backupRetention": "30 dagen",
+				"backupLocation": "Tweede datacenter in Nederland",
+				"backupEncrypted": true,
+				"restoreTargetHours": 4,
+				"lastReportedAt": "{{datetime:0 09:00}}",
+				"reportSource": "integriq"
+			}
+		},
+		{
+			"key": "cd-env-veldhuis",
+			"register": "stackiq",
+			"schema": "clientEnvironment",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:veldhuis.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"name": "{{cast:veldhuis.name}}",
+				"host": "cloud.veldhuis.nl",
+				"kind": "self-hosted",
+				"source": "self-report",
+				"client": "{{lookup:client}}",
+				"clientName": "{{cast:veldhuis.name}}",
+				"nextcloudVersion": "31.0.4",
+				"packageName": "ConNext",
+				"supportTier": "Support light",
+				"clientSince": "{{date:-278}}",
+				"status": "active",
+				"apps": [
+					{
+						"appId": "openregister",
+						"name": "OpenRegister",
+						"installedVersion": "3.1.0",
+						"enabled": true
+					},
+					{
+						"appId": "pipelinq",
+						"name": "Pipelinq",
+						"installedVersion": "1.5.2",
+						"enabled": true
+					},
+					{
+						"appId": "filinq",
+						"name": "Filinq",
+						"installedVersion": "1.8.2",
+						"enabled": true
+					},
+					{
+						"appId": "shillinq",
+						"name": "Shillinq",
+						"installedVersion": "1.2.0",
+						"enabled": true
+					}
+				],
+				"usersTotal": 62,
+				"lastReportedAt": "{{datetime:0 06:00}}",
+				"reportSource": "self-report"
+			}
+		},
+		{
+			"key": "cd-env-noorderwaard",
+			"register": "stackiq",
+			"schema": "clientEnvironment",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"name": "{{cast:noorderwaard.name}}",
+				"host": "noorderwaard.commonground.nu",
+				"otherHosts": [
+					"werkplek.noorderwaard.nl"
+				],
+				"testHost": "test.noorderwaard.commonground.nu",
+				"kind": "platform",
+				"source": "platform",
+				"sourceRef": "noorderwaard",
+				"client": "{{lookup:client}}",
+				"clientName": "{{cast:noorderwaard.name}}",
+				"hostingLocation": "NL",
+				"nextcloudVersion": "33.0.1",
+				"packageName": "Gemeente",
+				"supportTier": "commonground.nu",
+				"clientSince": "{{date:-284}}",
+				"status": "active",
+				"apps": [
+					{
+						"appId": "files",
+						"name": "Bestanden",
+						"enabled": true
+					},
+					{
+						"appId": "richdocuments",
+						"name": "Documenten",
+						"enabled": true
+					},
+					{
+						"appId": "mail",
+						"name": "Mail",
+						"enabled": true
+					},
+					{
+						"appId": "calendar",
+						"name": "Agenda",
+						"enabled": true
+					},
+					{
+						"appId": "spreed",
+						"name": "Vergaderen en chat",
+						"enabled": true
+					},
+					{
+						"appId": "dossiq",
+						"name": "Zaken",
+						"enabled": true
+					},
+					{
+						"appId": "forms",
+						"name": "Formulieren",
+						"enabled": true
+					},
+					{
+						"appId": "opencatalogi",
+						"name": "Publiceren",
+						"enabled": true
+					}
+				],
+				"storageUsedBytes": 1840000000000,
+				"usersTotal": 412,
+				"certificateValidUntil": "{{date:54}}",
+				"identityProvider": "Entra ID (OpenID Connect)",
+				"groupSync": "Uit Entra ID, elk uur",
+				"secondFactorForAdmins": true,
+				"backupSchedule": "Elke nacht om 02:14",
+				"backupRetention": "30 dagen, 12 weken, 12 maanden",
+				"backupLocation": "Tweede datacenter, Nederland",
+				"backupEncrypted": true,
+				"lastReportedAt": "{{datetime:0 09:12}}",
+				"reportSource": "integriq"
+			}
+		},
+		{
+			"key": "cd-check-zd-workplace",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"service": "workplace",
+				"state": "ok",
+				"text": "zuiddrecht.conduction.cloud, 240 ms",
+				"checkedAt": "{{datetime:0 09:10}}",
+				"latencyMs": 240,
+				"expectedIntervalMinutes": 5
+			}
+		},
+		{
+			"key": "cd-check-zd-signin",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"service": "sign-in",
+				"state": "ok",
+				"text": "Inloggen werkt",
+				"checkedAt": "{{datetime:0 09:10}}",
+				"expectedIntervalMinutes": 5
+			}
+		},
+		{
+			"key": "cd-check-zd-mail",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"service": "mail",
+				"state": "ok",
+				"text": "In en uit, geen wachtrij",
+				"checkedAt": "{{datetime:0 09:10}}",
+				"expectedIntervalMinutes": 15
+			}
+		},
+		{
+			"key": "cd-check-zd-backup",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"service": "backup",
+				"state": "ok",
+				"text": "Vannacht 02:10",
+				"checkedAt": "{{datetime:0 03:05}}",
+				"expectedIntervalMinutes": 1440
+			}
+		},
+		{
+			"key": "cd-check-nw-workplace",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "workplace",
+				"state": "ok",
+				"text": "noorderwaard.commonground.nu, 212 ms",
+				"checkedAt": "{{datetime:0 09:12}}",
+				"latencyMs": 212,
+				"expectedIntervalMinutes": 5
+			}
+		},
+		{
+			"key": "cd-check-nw-signin",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "sign-in",
+				"state": "ok",
+				"text": "Entra ID, laatste login 1 min geleden",
+				"checkedAt": "{{datetime:0 09:12}}",
+				"expectedIntervalMinutes": 5
+			}
+		},
+		{
+			"key": "cd-check-nw-mail",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "mail",
+				"state": "ok",
+				"text": "In en uit, geen wachtrij",
+				"checkedAt": "{{datetime:0 09:12}}",
+				"expectedIntervalMinutes": 15
+			}
+		},
+		{
+			"key": "cd-check-nw-backup",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "backup",
+				"state": "ok",
+				"text": "Vannacht 02.14 uur, 1,84 TB",
+				"checkedAt": "{{datetime:0 03:00}}",
+				"expectedIntervalMinutes": 1440
+			}
+		},
+		{
+			"key": "cd-check-nw-test",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "test-environment",
+				"state": "ok",
+				"text": "Op 33.0.2, update geslaagd",
+				"checkedAt": "{{datetime:0 09:12}}",
+				"expectedIntervalMinutes": 60
+			}
+		},
+		{
+			"key": "cd-check-nw-certificate",
+			"register": "stackiq",
+			"schema": "environmentCheck",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"service": "certificate",
+				"state": "ok",
+				"text": "Geldig tot 4 feb 2027, vernieuwt vanzelf",
+				"checkedAt": "{{datetime:0 06:00}}",
+				"expectedIntervalMinutes": 1440
+			}
+		},
+		{
+			"key": "cd-day-zd-29",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-29}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-28",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-28}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-27",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-27}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-26",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-26}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-25",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-25}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-24",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-24}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-23",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-23}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-22",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-22}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-21",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-21}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-20",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-20}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-19",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-19}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-18",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-18}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-17",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-17}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-16",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-16}}",
+				"uptimePercent": 96.53,
+				"downMinutes": 50,
+				"basis": "probe",
+				"incidents": [
+					{
+						"startedAt": "{{datetime:-16 10:12}}",
+						"minutes": 50,
+						"text": "Zoekserver niet bereikbaar"
+					}
+				]
+			}
+		},
+		{
+			"key": "cd-day-zd-15",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-15}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-14",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-14}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-13",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-13}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-12",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-12}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-11",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-11}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-10",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-10}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-9",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-9}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-8",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-8}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-7",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-7}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-6",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-6}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-5",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-5}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-4",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-4}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-3",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-3}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-2",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-2}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-1",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-1}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-zd-0",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:0}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "probe"
+			}
+		},
+		{
+			"key": "cd-day-nw-11",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-11}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-10",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-10}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-9",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-9}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-8",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-8}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-7",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-7}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-6",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-6}}",
+				"uptimePercent": 99.79,
+				"downMinutes": 3,
+				"basis": "platform",
+				"incidents": [
+					{
+						"startedAt": "{{datetime:-6 04:31}}",
+						"minutes": 3,
+						"text": "Werkplek kort niet bereikbaar",
+						"withinAgreement": true
+					}
+				]
+			}
+		},
+		{
+			"key": "cd-day-nw-5",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-5}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-4",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-4}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-3",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-3}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-2",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-2}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-1",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:-1}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-day-nw-0",
+			"register": "stackiq",
+			"schema": "availabilityDay",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"date": "{{date:0}}",
+				"uptimePercent": 100,
+				"downMinutes": 0,
+				"basis": "platform"
+			}
+		},
+		{
+			"key": "cd-backup-zd-daily",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "daily",
+				"startedAt": "{{datetime:0 02:00}}",
+				"finishedAt": "{{datetime:0 02:10}}",
+				"result": "succeeded",
+				"text": "Dagelijkse back-up"
+			}
+		},
+		{
+			"key": "cd-backup-zd-database",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "database",
+				"startedAt": "{{datetime:0 02:10}}",
+				"finishedAt": "{{datetime:0 02:14}}",
+				"result": "succeeded",
+				"text": "Database"
+			}
+		},
+		{
+			"key": "cd-backup-zd-offsite",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "offsite-copy",
+				"startedAt": "{{datetime:0 02:30}}",
+				"finishedAt": "{{datetime:0 03:00}}",
+				"result": "succeeded",
+				"text": "Kopie naar tweede datacenter"
+			}
+		},
+		{
+			"key": "cd-backup-zd-restore",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "restore-test",
+				"startedAt": "{{datetime:-39 10:00}}",
+				"finishedAt": "{{datetime:-39 12:40}}",
+				"result": "succeeded",
+				"text": "Hersteltest geslaagd"
+			}
+		},
+		{
+			"key": "cd-backup-nw-daily",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "daily",
+				"startedAt": "{{datetime:0 01:30}}",
+				"finishedAt": "{{datetime:0 02:14}}",
+				"result": "succeeded",
+				"text": "Vannacht 02.14 uur",
+				"sizeBytes": 1840000000000
+			}
+		},
+		{
+			"key": "cd-backup-nw-restore",
+			"register": "stackiq",
+			"schema": "backupRun",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"kind": "restore-test",
+				"startedAt": "{{datetime:-10 09:00}}",
+				"finishedAt": "{{datetime:-10 11:30}}",
+				"result": "succeeded",
+				"text": "Hersteltest geslaagd"
+			}
+		},
+		{
+			"key": "cd-event-zd-filinq",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"type": "app-installed",
+				"label": "Filinq 1.8.2 geïnstalleerd",
+				"occurredAt": "{{datetime:-7 10:00}}",
+				"tone": "change",
+				"source": "example",
+				"appId": "filinq",
+				"toVersion": "1.8.2"
+			}
+		},
+		{
+			"key": "cd-event-zd-search-setting",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"type": "setting-changed",
+				"label": "Zoekserver: drempel schijfruimte verlaagd",
+				"occurredAt": "{{datetime:-15 14:20}}",
+				"tone": "change",
+				"source": "example"
+			}
+		},
+		{
+			"key": "cd-event-zd-search-outage",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"type": "incident",
+				"label": "Storing zoekserver, 50 minuten",
+				"occurredAt": "{{datetime:-16 10:12}}",
+				"tone": "incident",
+				"source": "example",
+				"durationMinutes": 50
+			}
+		},
+		{
+			"key": "cd-event-zd-portaliq",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"type": "app-installed",
+				"label": "Portaliq 1.3.0 als proef aangezet",
+				"occurredAt": "{{datetime:-28 10:00}}",
+				"tone": "change",
+				"source": "example",
+				"appId": "portaliq",
+				"toVersion": "1.3.0"
+			}
+		},
+		{
+			"key": "cd-event-zd-restore",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"type": "restore-test",
+				"label": "Hersteltest geslaagd",
+				"occurredAt": "{{datetime:-39 12:40}}",
+				"tone": "change",
+				"source": "example"
+			}
+		},
+		{
+			"key": "cd-event-nw-restore",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"type": "restore-test",
+				"label": "Hersteltest geslaagd",
+				"occurredAt": "{{datetime:-10 11:30}}",
+				"tone": "change",
+				"source": "example"
+			}
+		},
+		{
+			"key": "cd-event-vh-pipelinq",
+			"register": "stackiq",
+			"schema": "environmentEvent",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:veldhuis.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-veldhuis.id}}",
+				"client": "{{lookup:client}}",
+				"type": "app-updated",
+				"label": "Pipelinq 1.5.2 bijgewerkt",
+				"occurredAt": "{{datetime:-20 16:00}}",
+				"tone": "change",
+				"source": "example",
+				"appId": "pipelinq",
+				"fromVersion": "1.5.1",
+				"toVersion": "1.5.2"
+			}
+		},
+		{
+			"key": "cd-window-zd-2026-12",
+			"register": "stackiq",
+			"schema": "maintenanceWindow",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:zuiddrecht.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-zuiddrecht.id}}",
+				"client": "{{lookup:client}}",
+				"status": "planned",
+				"impact": "unavailable",
+				"title": "Release 2026.12",
+				"description": "Nextcloud 32, Dossiq 2.5 en OpenRegister 3.2. De omgeving is een kwartier niet bereikbaar. Je gebruikers krijgen vooraf een melding.",
+				"startsAt": "{{datetime:1@thu 20:00}}",
+				"endsAt": "{{datetime:1@thu 22:00}}",
+				"release": "2026.12",
+				"changes": [
+					{
+						"target": "nextcloud",
+						"fromVersion": "31.0.4",
+						"toVersion": "32.0.0"
+					},
+					{
+						"target": "dossiq",
+						"fromVersion": "2.4.1",
+						"toVersion": "2.5.0"
+					},
+					{
+						"target": "openregister",
+						"fromVersion": "3.1.0",
+						"toVersion": "3.2.0"
+					}
+				],
+				"downtimeMinutes": 15,
+				"agreement": "awaiting"
+			}
+		},
+		{
+			"key": "cd-window-nw-33-0-2",
+			"register": "stackiq",
+			"schema": "maintenanceWindow",
+			"lookups": {
+				"client": {
+					"register": "pipelinq",
+					"schema": "client",
+					"where": {
+						"customerNumber": "{{cast:noorderwaard.identifier}}"
+					}
+				}
+			},
+			"data": {
+				"environment": "{{object:cd-env-noorderwaard.id}}",
+				"client": "{{lookup:client}}",
+				"status": "planned",
+				"impact": "unavailable",
+				"title": "Nextcloud 33.0.2",
+				"description": "Beveiligingsupdate voor delen met externe organisaties. Je omgeving is 10 minuten niet bereikbaar.",
+				"startsAt": "{{datetime:2@sat 02:00}}",
+				"endsAt": "{{datetime:2@sat 02:30}}",
+				"release": "33.0.2",
+				"changes": [
+					{
+						"target": "nextcloud",
+						"fromVersion": "33.0.1",
+						"toVersion": "33.0.2"
+					}
+				],
+				"downtimeMinutes": 10,
+				"testedOnTestEnvironmentAt": "{{date:-1}}",
+				"agreement": "awaiting"
+			}
+		}
+	]
+}

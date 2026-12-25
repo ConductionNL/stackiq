@@ -27,6 +27,7 @@ use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,6 +54,28 @@ use Psr\Log\LoggerInterface;
  * @link      https://github.com/ConductionNL/stackiq
  */
 class ProgressTracker implements ProgressTrackerInterface {
+	/**
+	 * The fields of an operation that has just started, in the order the snapshot lists them; the
+	 * placeholders are replaced by freshProgress().
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const FRESH_PROGRESS = [
+		'status'               => 'running',
+		'phase'                => 'initializing',
+		'phase_description'    => null,
+		'total_items'          => 0,
+		'processed_items'      => 0,
+		'current_item_type'    => null,
+		'current_item_name'    => null,
+		'percentage'           => 0,
+		'start_time'           => 0,
+		'estimated_completion' => null,
+		'errors'               => [],
+		'warnings'             => [],
+		'statistics'           => [],
+	];
+
 	/**
 	 * Operation phases and their relative weights for progress calculation
 	 */
@@ -176,11 +199,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return string The operation id.
 	 */
 	private function resolveOperationId(string $operationType, ?string $operationId): string {
-		if ($operationId === null) {
-			$operationId = uniqid(prefix: $operationType . '_', more_entropy: true);
-		}
-
-		return $operationId;
+		return ($operationId ?? uniqid(prefix: $operationType . '_', more_entropy: true));
 	}//end resolveOperationId()
 
 	/**
@@ -191,11 +210,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return string|null The owner UID.
 	 */
 	private function resolveOwnerUid(?string $ownerUid): ?string {
-		if ($ownerUid === null) {
-			$ownerUid = $this->userSession->getUser()?->getUID();
-		}
-
-		return $ownerUid;
+		return ($ownerUid ?? $this->userSession->getUser()?->getUID());
 	}//end resolveOwnerUid()
 
 	/**
@@ -206,22 +221,32 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return array<string, mixed> The progress fields.
 	 */
 	private function freshProgress(array $options): array {
-		return [
-			'status' => 'running',
-			'phase' => 'initializing',
-			'phase_description' => self::PHASES['initializing']['description'],
-			'total_items' => $options['total_items'] ?? 0,
-			'processed_items' => 0,
-			'current_item_type' => null,
-			'current_item_name' => null,
-			'percentage' => 0,
-			'start_time' => time(),
-			'estimated_completion' => null,
-			'errors' => [],
-			'warnings' => [],
-			'statistics' => $options['statistics'] ?? [],
-		];
+		return array_replace(
+			self::FRESH_PROGRESS,
+			[
+				'phase_description' => self::PHASES['initializing']['description'],
+				'total_items'       => $options['total_items'] ?? 0,
+				'start_time'        => time(),
+				'statistics'        => $options['statistics'] ?? [],
+			]
+		);
 	}//end freshProgress()
+
+	/**
+	 * One entry of the error list.
+	 *
+	 * @param string $message The error message.
+	 * @param array  $context The error context.
+	 *
+	 * @return array<string, mixed> The message, its context and the time it was recorded.
+	 */
+	private function errorEntry(string $message, array $context): array {
+		return [
+			'message'   => $message,
+			'context'   => $context,
+			'timestamp' => time(),
+		];
+	}//end errorEntry()
 
 	/**
 	 * Log that the current operation started.
@@ -324,11 +349,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function incrementProgress(?string $currentItem = null, ?string $itemType = null): void {
-		$this->updateProgress(
-			processedItems: $this->progress['processed_items'] + 1,
-			currentItem: $currentItem,
-			itemType: $itemType
-		);
+		$this->updateProgress(processedItems: $this->progress['processed_items'] + 1, currentItem: $currentItem, itemType: $itemType);
 	}//end incrementProgress()
 
 	/**
@@ -342,11 +363,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function addError(string $message, array $context = []): void {
-		$this->progress['errors'][] = [
-			'message' => $message,
-			'context' => $context,
-			'timestamp' => time(),
-		];
+		$this->progress['errors'][] = $this->errorEntry(message: $message, context: $context);
 
 		$this->saveProgress();
 
@@ -443,28 +460,12 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @spec openspec/specs/progress-tracking/spec.md
 	 */
 	public function failOperation(string $message): void {
-		$this->progress['errors'][] = [
-			'message' => $message,
-			'context' => [],
-			'timestamp' => time(),
-		];
+		$this->progress['errors'][] = $this->errorEntry(message: $message, context: []);
 		$this->progress['phase_description'] = 'Failed';
 		$this->progress['status'] = 'failed';
-		$this->progress['estimated_completion'] = time();
-		$this->saveProgress();
-		$this->clearCurrent();
+		$this->endOperation();
 
-		if ($this->progress['operation_id'] !== null) {
-			$this->store->clearCancel(operationId: $this->progress['operation_id']);
-		}
-
-		$this->logger->error(
-			'Operation failed',
-			[
-				'operation_id' => $this->progress['operation_id'],
-				'message' => $message,
-			]
-		);
+		$this->logger->error('Operation failed', ['operation_id' => $this->progress['operation_id'], 'message' => $message]);
 	}//end failOperation()
 
 	/**
@@ -524,6 +525,18 @@ class ProgressTracker implements ProgressTrackerInterface {
 		$this->progress['phase'] = 'completed';
 		$this->progress['phase_description'] = 'Cancelled';
 		$this->progress['status'] = 'cancelled';
+		$this->endOperation();
+	}//end cancelOperation()
+
+	/**
+	 * Stamp the end of a stopped operation, save it, release the running
+	 * pointer and drop any cancel request left for it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/progress-tracking/spec.md
+	 */
+	private function endOperation(): void {
 		$this->progress['estimated_completion'] = time();
 		$this->saveProgress();
 		$this->clearCurrent();
@@ -531,7 +544,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 		if ($this->progress['operation_id'] !== null) {
 			$this->store->clearCancel(operationId: $this->progress['operation_id']);
 		}
-	}//end cancelOperation()
+	}//end endOperation()
 
 	/**
 	 * The running operation of an operation type, or null when none runs.
@@ -545,6 +558,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 *
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
 	 */
+	#[Override]
 	public function getCurrentOperation(string $operationType): ?array {
 		$operationId = $this->store->getCurrent(operationType: $operationType);
 		if ($operationId === null) {
@@ -585,6 +599,7 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 *
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
 	 */
+	#[Override]
 	public function getProgress(?string $operationId = null): ?array {
 		if ($operationId !== null && $operationId !== $this->progress['operation_id']) {
 			// Load an operation another request or a background job wrote.
@@ -604,38 +619,25 @@ class ProgressTracker implements ProgressTrackerInterface {
 	 * @return int Overall percentage (0-100)
 	 */
 	private function calculateOverallPercentage(): int {
-		$totalWeight = array_sum(array_column(self::PHASES, 'weight'));
-		$completedWeight = 0;
-		$currentPhaseWeight = 0;
-		$currentPhaseProgress = 0;
-
-		$phases = array_keys(self::PHASES);
-		$currentPhaseIndex = array_search($this->progress['phase'], $phases);
-
-		// Add weight of all completed phases.
-		for ($i = 0; $i < $currentPhaseIndex; $i++) {
-			$completedWeight += self::PHASES[$phases[$i]]['weight'];
+		$currentPhaseIndex = array_search($this->progress['phase'], array_keys(self::PHASES), true);
+		if ($currentPhaseIndex === false) {
+			return 0;
 		}
 
-		// Calculate progress within current phase.
-		if ($currentPhaseIndex !== false) {
-			$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
+		// Weight of all completed phases, then the progress within the current one.
+		$totalWeight     = array_sum(array_column(self::PHASES, 'weight'));
+		$completedWeight = array_sum(array_column(array_slice(self::PHASES, 0, $currentPhaseIndex), 'weight'));
+		$currentPhaseWeight = self::PHASES[$this->progress['phase']]['weight'];
 
-			// If no items to process, consider phase as complete.
-			$currentPhaseProgress = $currentPhaseWeight;
-			if ($this->progress['total_items'] > 0) {
-				$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
-				$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
-			}
+		// If no items to process, consider phase as complete.
+		$itemRatio = 1;
+		if ($this->progress['total_items'] > 0) {
+			$itemRatio = $this->progress['processed_items'] / $this->progress['total_items'];
 		}
 
-		$overallProgress = $completedWeight + $currentPhaseProgress;
-		$percentage = 0;
-		if ($totalWeight > 0) {
-			$percentage = ($overallProgress / $totalWeight) * 100;
-		}
+		$currentPhaseProgress = $itemRatio * $currentPhaseWeight;
 
-		return min(100, max(0, (int)$percentage));
+		return min(100, max(0, (int)((($completedWeight + $currentPhaseProgress) / max(1, $totalWeight)) * 100)));
 	}//end calculateOverallPercentage()
 
 	/**

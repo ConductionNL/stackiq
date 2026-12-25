@@ -65,7 +65,7 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  */
 function idOf(value: unknown): string {
 	if (value && typeof value === 'object') {
-		const object = value as { '@self'?: { id?: string }, id?: string }
+		const object = value as { '@self'?: { id?: string }; id?: string }
 		return String(object['@self']?.id ?? object.id ?? '')
 	}
 	return value ? String(value) : ''
@@ -79,13 +79,19 @@ function idOf(value: unknown): string {
  */
 async function chooseOrganisation(page: Page): Promise<void> {
 	await page.getByRole('combobox', { name: 'Organisation' }).fill(organisation)
-	await page.locator('.vs__dropdown-option', { hasText: organisation }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: organisation })
+		.first()
+		.click()
 }
 
 test.beforeAll(async () => {
 	apiCtx = await newApiContext()
 	cfg = await resolveConfig(apiCtx)
-	ids.org = await seed('organization', { name: organisation, type: 'Municipality' })
+	ids.org = await seed('organization', {
+		name: organisation,
+		type: 'Municipality',
+	})
 	ids.current = await seed('module', { name: current })
 	ids.successor = await seed('module', { name: successor })
 	ids.added = await seed('module', { name: added })
@@ -122,7 +128,9 @@ test.afterAll(async () => {
 })
 
 // @e2e future-state-scenarios::an-information-manager-sees-what-the-plan-changes-by-next-summer
-test('the roadmap opens the plan comparison, which shows the planned replacement', async ({ page }) => {
+test('the roadmap opens the plan comparison, which shows the planned replacement', async ({
+	page,
+}) => {
 	await gotoAppRoute(page, '/portfolio-roadmap')
 	await dismissSupportDialog(page)
 	await chooseOrganisation(page)
@@ -139,7 +147,9 @@ test('the roadmap opens the plan comparison, which shows the planned replacement
 })
 
 // @e2e future-state-scenarios::an-information-manager-tries-a-replacement
-test('a scenario that replaces a usage lists the change and compares it with source scenario', async ({ page }) => {
+test('a scenario that replaces a usage lists the change and compares it with source scenario', async ({
+	page,
+}) => {
 	const name = `${RUN_ID} replacement scenario`
 	await gotoAppRoute(page, '/scenarios')
 	await dismissSupportDialog(page)
@@ -147,7 +157,10 @@ test('a scenario that replaces a usage lists the change and compares it with sou
 	const create = await openCreateDialog(page, /Add/)
 	await create.getByLabel('Name').fill(name)
 	await create.getByRole('combobox', { name: 'Organisation' }).fill(organisation)
-	await page.locator('.vs__dropdown-option', { hasText: organisation }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: organisation })
+		.first()
+		.click()
 	await create.getByLabel('Target date').fill(nextYear)
 	await create.getByRole('button', { name: /Save|Create/ }).click()
 
@@ -157,7 +170,10 @@ test('a scenario that replaces a usage lists the change and compares it with sou
 	await page.getByRole('button', { name: 'Add change' }).click()
 	const change = page.locator('[role="dialog"], .modal-container').first()
 	await change.getByRole('combobox', { name: 'Action' }).click()
-	await page.locator('.vs__dropdown-option', { hasText: 'replace' }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: 'replace' })
+		.first()
+		.click()
 	await change.getByRole('combobox', { name: 'Usage' }).fill(RUN_ID)
 	await page.locator('.vs__dropdown-option', { hasText: current }).first().click()
 	await change.getByRole('combobox', { name: 'Application' }).fill(added)
@@ -168,7 +184,9 @@ test('a scenario that replaces a usage lists the change and compares it with sou
 	// The comparison is read when the page opens; it does not follow a change
 	// added on the page yet (follow-up in tasks.md), so the page is opened again.
 	await page.reload({ waitUntil: 'domcontentloaded' })
-	const row = page.getByTestId('landscape-applications').getByRole('row', { name: new RegExp(current) })
+	const row = page
+		.getByTestId('landscape-applications')
+		.getByRole('row', { name: new RegExp(current) })
 	await expect(row).toContainText(`Replaced by ${added}`, { timeout: 30000 })
 	await expect(row).toContainText('Scenario')
 })
@@ -182,27 +200,54 @@ test('an adopted scenario is applied to the landscape once', async ({ page }) =>
 	})
 	// A new scenario starts as draft (its lifecycle refuses another status on
 	// create); it is proposed through the lifecycle, so Adopt is offered.
-	const proposed = await apiCtx.patch(`/index.php/apps/openregister/api/objects/${cfg.register}/scenario/${scenarioId}`, { data: { status: 'proposed' } })
+	const proposed = await apiCtx.patch(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/scenario/${scenarioId}`,
+		{ data: { status: 'proposed' } },
+	)
 	expect(proposed.ok(), await proposed.text()).toBe(true)
-	await seed('scenarioChange', { scenario: scenarioId, action: 'add', module: ids.added, effectiveDate: '2027-03-01', note: `${RUN_ID} add` })
-	await seed('scenarioChange', { scenario: scenarioId, action: 'phase out', usage: ids.kept, effectiveDate: '2027-06-30', note: `${RUN_ID} phase out` })
+	await seed('scenarioChange', {
+		scenario: scenarioId,
+		action: 'add',
+		module: ids.added,
+		effectiveDate: '2027-03-01',
+		note: `${RUN_ID} add`,
+	})
+	await seed('scenarioChange', {
+		scenario: scenarioId,
+		action: 'phase out',
+		usage: ids.kept,
+		effectiveDate: '2027-06-30',
+		note: `${RUN_ID} phase out`,
+	})
 
 	await gotoAppRoute(page, `/scenarios/${scenarioId}`)
 	await dismissSupportDialog(page)
 	// Lifecycle transitions are entries in the page's Actions menu.
 	await page.getByRole('button', { name: 'Actions', exact: true }).first().click()
-	await page.getByRole('menuitem', { name: /^Adopt/ }).first().click()
-	await expect(page.getByText('adopted', { exact: true }).first()).toBeVisible({ timeout: 30000 })
+	await page
+		.getByRole('menuitem', { name: /^Adopt/ })
+		.first()
+		.click()
+	await expect(page.getByText('adopted', { exact: true }).first()).toBeVisible({
+		timeout: 30000,
+	})
 	// The apply section reads the scenario when the page opens and does not
 	// follow the transition yet (follow-up in tasks.md): open the page again.
 	await page.reload({ waitUntil: 'domcontentloaded' })
 	await page.getByTestId('apply-scenario').click({ timeout: 30000 })
-	await expect(page.getByText('Applied 2 changes to the landscape.')).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('Applied 2 changes to the landscape.')).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(page.getByTestId('apply-scenario')).toHaveCount(0)
 
 	const usages = await findAll(apiCtx, cfg.register, 'usage')
-	const created = usages.find((u) => idOf(u.module) === ids.added && idOf(u.consumer) === ids.org)
-	expect(created).toMatchObject({ status: 'Planned', startDateInProduction: '2027-03-01' })
+	const created = usages.find(
+		(u) => idOf(u.module) === ids.added && idOf(u.consumer) === ids.org,
+	)
+	expect(created).toMatchObject({
+		status: 'Planned',
+		startDateInProduction: '2027-03-01',
+	})
 	const phasedOut = usages.find((u) => idOf(u) === ids.kept)
 	expect(phasedOut?.startDateOutPhased).toBe('2027-06-30')
 })

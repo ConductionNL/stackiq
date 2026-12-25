@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Stackiq plugin for the @conduction/nextcloud-vue object store.
  *
@@ -661,7 +662,7 @@ export function stackiqPlugin() {
 			// App settings from /api/settings
 			settings: null,
 
-			// Legacy single-object focus (used by modals: DeleteObject, LockObject, DownloadObject)
+			// Legacy single-object focus (used by modals: DeleteObject, LockObject)
 			objectItem: null,
 
 			// Active object per type (for editing/viewing)
@@ -830,7 +831,9 @@ export function stackiqPlugin() {
 			async loadSettingsOnce() {
 				try {
 					const [settingsResponse, voorzieningen] = await Promise.all([
-						fetch('/index.php/apps/stackiq/api/settings', { headers: buildHeaders() }),
+						fetch('/index.php/apps/stackiq/api/settings', {
+							headers: buildHeaders(),
+						}),
 						fetchVoorzieningenConfig(),
 					])
 					if (!settingsResponse.ok)

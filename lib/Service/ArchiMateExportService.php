@@ -557,12 +557,7 @@ XML;
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: $folderName,
-			id: $folderId,
-			type: $folderType
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: $folderName, id: $folderId, type: $folderType);
 
 		foreach ($objects as $object) {
 			$this->addObjectToFolder(folder: $folder, object: $object, childTagName: $childTagName);
@@ -650,25 +645,14 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function addViewsToXml(\SimpleXMLElement $xml, array $views): void {
-		$this->logger->debug(
-			'Adding views to XML',
-			[
-				'view_count' => count($views),
-				'view_keys' => array_keys($views),
-			]
-		);
+		$this->logger->debug('Adding views to XML', ['view_count' => count($views), 'view_keys' => array_keys($views)]);
 
 		if (empty($views) === true) {
 			$this->logger->warning('No views to process');
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: 'Views',
-			id: 'folder-views',
-			type: 'diagrams'
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: 'Views', id: 'folder-views', type: 'diagrams');
 
 		foreach ($views as $view) {
 			$this->addViewToFolder(folder: $folder, view: $view);
@@ -710,13 +694,7 @@ XML;
 		$viewData = $this->extractViewData(view: $view);
 
 		if ($viewData === null) {
-			$this->logger->warning(
-				'No valid view data found',
-				[
-					'view_keys' => array_keys($view),
-					'view_structure' => $view,
-				]
-			);
+			$this->logger->warning('No valid view data found', ['view_keys' => array_keys($view), 'view_structure' => $view]);
 			return;
 		}
 
@@ -945,13 +923,7 @@ XML;
 		int $registerId,
 		array $schemaIdMap = [],
 	): array {
-		$this->logger->info(
-			'Retrieving all objects from AMEF register',
-			[
-				'register_id' => $registerId,
-				'schema_count' => count($schemaIdMap),
-			]
-		);
+		$this->logger->info('Retrieving all objects from AMEF register', ['register_id' => $registerId, 'schema_count' => count($schemaIdMap)]);
 
 		$allObjects = [];
 
@@ -977,7 +949,7 @@ XML;
 
 			try {
 				// Read across organisations, so only GEMMA content: drawn objects stay with their organisation.
-				$schemaObjects = ViewOrigin::importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+				$schemaObjects = (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
 
 				// Inject 'section' field if missing (magic table objects don't store it).
 				$sectionName = $sectionNameMap[$schemaType] ?? $schemaType;
@@ -1023,15 +995,9 @@ XML;
 			];
 
 			try {
-				$allObjects = ViewOrigin::importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+				$allObjects = (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
 			} catch (\Exception $e) {
-				$this->logger->error(
-					'Failed to retrieve objects from AMEF register',
-					[
-						'register_id' => $registerId,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->error('Failed to retrieve objects from AMEF register', ['register_id' => $registerId, 'error' => $e->getMessage()]);
 				throw new \RuntimeException('Failed to retrieve objects from database: ' . $e->getMessage());
 			}
 		}
@@ -1102,11 +1068,7 @@ XML;
 		);
 
 		// Step 1: Get all objects from database (queries each schema separately for magic table support).
-		$objects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$objects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 		$dbTime = microtime(true) - $startTime;
 
 		// Step 2: Process and generate XML in single optimized pass (no schema mapping needed).
@@ -1124,7 +1086,7 @@ XML;
 				'xml_length' => strlen($xml),
 				'db_time_seconds' => round($dbTime, 3),
 				'total_time_seconds' => round($totalTime, 3),
-				'objects_per_second' => round(count($objects) / $totalTime, 0),
+				'objects_per_second' => round((float) count($objects) / $totalTime, 0),
 			]
 		);
 
@@ -1149,12 +1111,7 @@ XML;
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-002-the-check-shall-run-before-an-import-or-against-an-imported-model-without-writing
 	 */
 	public function generateXmlFromObjects(array $objects): string {
-		$this->logger->info(
-			'Starting section-based XML generation from objects',
-			[
-				'object_count' => count($objects),
-			]
-		);
+		$this->logger->info('Starting section-based XML generation from objects', ['object_count' => count($objects)]);
 
 		// Create base XML structure with model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $objects);
@@ -2071,12 +2028,7 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function convertFromOpenRegisterObjects(array $objects, array $schemaIdMap): array {
-		$this->logger->info(
-			'Converting from OpenRegister objects back to ArchiMate format',
-			[
-				'total_objects' => count($objects),
-			]
-		);
+		$this->logger->info('Converting from OpenRegister objects back to ArchiMate format', ['total_objects' => count($objects)]);
 
 		// First, organize objects by schema type based on their schema ID.
 		$organizedObjects = $this->organizeObjectsBySchemaType(objects: $objects, schemaIdMap: $schemaIdMap);
@@ -2092,13 +2044,7 @@ XML;
 
 		// Process organized objects by schema type.
 		foreach ($organizedObjects as $schemaType => $schemaObjects) {
-			$this->logger->debug(
-				'Processing objects for schema type',
-				[
-					'schema_type' => $schemaType,
-					'object_count' => count($schemaObjects),
-				]
-			);
+			$this->logger->debug('Processing objects for schema type', ['schema_type' => $schemaType, 'object_count' => count($schemaObjects)]);
 
 			foreach ($schemaObjects as $object) {
 				$section = $this->mapSchemaTypeToSection(schemaType: $schemaType);
@@ -2107,22 +2053,10 @@ XML;
 
 				if ($section === 'model_metadata') {
 					$archiMateData['model_metadata'] = $xmlData;
-					$this->logger->debug(
-						'Added model metadata',
-						[
-							'identifier' => $identifier,
-						]
-					);
+					$this->logger->debug('Added model metadata', ['identifier' => $identifier]);
 				} else {
 					$archiMateData[$section][$identifier] = $xmlData;
-					$this->logger->debug(
-						'Added section object',
-						[
-							'section' => $section,
-							'identifier' => $identifier,
-							'schema_type' => $schemaType,
-						]
-					);
+					$this->logger->debug('Added section object', ['section' => $section, 'identifier' => $identifier, 'schema_type' => $schemaType]);
 				}
 			}//end foreach
 		}//end foreach
@@ -2130,12 +2064,7 @@ XML;
 		// Reconstruct the proper nested XML structure for export.
 		$archiMateData = $this->reconstructNestedXmlStructure(archiMateData: $archiMateData);
 
-		$this->logger->info(
-			'Conversion completed',
-			[
-				'sections' => array_keys($archiMateData),
-			]
-		);
+		$this->logger->info('Conversion completed', ['sections' => array_keys($archiMateData)]);
 
 		return $archiMateData;
 	}//end convertFromOpenRegisterObjects()
@@ -2161,13 +2090,7 @@ XML;
 			$schemaId = $object['@self']['schema'] ?? null;
 
 			if ($schemaId !== false && isset($schemaIdMap[$schemaId]) === true) {
-				$schemaType = $schemaIdMap[$schemaId];
-
-				if (isset($organizedObjects[$schemaType]) === false) {
-					$organizedObjects[$schemaType] = [];
-				}
-
-				$organizedObjects[$schemaType][] = $object;
+				$organizedObjects[$schemaIdMap[$schemaId]][] = $object;
 			}
 		}
 
@@ -2211,13 +2134,8 @@ XML;
 
 		// Reconstruct organizations with items wrapper.
 		if (empty($archiMateData['organizations']) === false && is_array($archiMateData['organizations']) === true) {
-			$items = [];
-			foreach ($archiMateData['organizations'] as $org) {
-				$items[] = $org;
-			}
-
 			$archiMateData['organizations'] = [
-				'item' => $items,
+				'item' => array_values($archiMateData['organizations']),
 			];
 		}
 
@@ -2499,6 +2417,41 @@ XML;
 		array $options = [],
 		array $connectionsData = [],
 	): string {
+		return $this->exportOrganization(
+			parts: [
+				'objectService'   => $objectService,
+				'registerId'      => $registerId,
+				'schemaIdMap'     => $schemaIdMap,
+				'orgName'         => $orgName,
+				'orgUuid'         => $orgUuid,
+				'gebruikData'     => $gebruikData,
+				'modulesData'     => $modulesData,
+				'deelnamesData'   => $deelnamesData,
+				'options'         => $options,
+				'connectionsData' => $connectionsData,
+			]
+		);
+	}//end exportOrganizationArchiMateXml()
+
+	/**
+	 * Run the organization export from the parts the public method collected.
+	 *
+	 * @param array $parts The export inputs, keyed as the public method's parameters.
+	 *
+	 * @return string Generated XML.
+	 */
+	private function exportOrganization(array $parts): string
+	{
+		$objectService   = $parts['objectService'];
+		$registerId      = $parts['registerId'];
+		$schemaIdMap     = $parts['schemaIdMap'];
+		$orgName         = $parts['orgName'];
+		$gebruikData     = $parts['gebruikData'];
+		$modulesData     = $parts['modulesData'];
+		$deelnamesData   = $parts['deelnamesData'];
+		$options         = $parts['options'];
+		$connectionsData = $parts['connectionsData'];
+
 		$startTime = microtime(true);
 		$this->lastSkippedConnections = 0;
 		$this->logger->info(
@@ -2513,11 +2466,7 @@ XML;
 		);
 
 		// Step 1: Get all base GEMMA objects.
-		$baseObjects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$baseObjects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 
 		// Step 2: Ensure Bron property definition.
 		$sourcePropDefId = $this->ensureSourcePropertyDefinition(baseObjects: $baseObjects);
@@ -2535,10 +2484,7 @@ XML;
 				moduleNameMap: $moduleNameMap,
 				sourcePropDefId: $sourcePropDefId
 			);
-			$gebruiktRelationships = $this->generateSpecializationRelationships(
-				moduleRefMap: $moduleRefMap,
-				sourcePropDefId: $sourcePropDefId
-			);
+			$gebruiktRelationships = $this->generateSpecializationRelationships(moduleRefMap: $moduleRefMap, sourcePropDefId: $sourcePropDefId);
 		}
 
 		$deelnamesAppElements = [];
@@ -2568,13 +2514,13 @@ XML;
 		$allRelationships = array_merge($gebruiktRelationships, $deelnamesRelationships);
 
 		// Step 4: Copy and enrich views with all elements.
-		$viewCopies = $this->copyAndEnrichViews(
-			baseObjects: $baseObjects,
-			orgName: $orgName,
-			appElements: $allAppElements,
-			relationships: $allRelationships,
-			sourcePropDefId: $sourcePropDefId
-		);
+		$viewCopies = $this->copyAndEnrichViews(parts: [
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $allAppElements,
+			'relationships'   => $allRelationships,
+			'sourcePropDefId' => $sourcePropDefId,
+		]);
 
 		// Step 4b: The organisation's connections as flows (REQ-CDX-004), in the model only.
 		$flows = [];
@@ -2589,23 +2535,23 @@ XML;
 		}
 
 		// Step 5: Build SWC organization folders with typed structure.
-		$swcFolders = $this->buildSwcOrganizationFolders(
-			gebruiktAppElements: $gebruiktAppElements,
-			deelnamesAppElements: $deelnamesAppElements,
-			relationships: $allRelationships,
-			viewCopies: $viewCopies
-		);
+		$swcFolders = $this->buildSwcOrganizationFolders(parts: [
+			'gebruiktAppElements'  => $gebruiktAppElements,
+			'deelnamesAppElements' => $deelnamesAppElements,
+			'relationships'        => $allRelationships,
+			'viewCopies'           => $viewCopies,
+		]);
 
 		// Step 6: Assemble into XML.
-		$xml = $this->assembleOrganizationXml(
-			baseObjects: $baseObjects,
-			orgName: $orgName,
-			appElements: $allAppElements,
-			relationships: array_merge($allRelationships, $flows),
-			viewCopies: $viewCopies,
-			swcFolders: $swcFolders,
-			sourcePropDefId: $sourcePropDefId
-		);
+		$xml = $this->assembleOrganizationXml(parts: [
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $orgName,
+			'appElements'     => $allAppElements,
+			'relationships'   => array_merge($allRelationships, $flows),
+			'viewCopies'      => $viewCopies,
+			'swcFolders'      => $swcFolders,
+			'sourcePropDefId' => $sourcePropDefId,
+		]);
 
 		$totalTime = microtime(true) - $startTime;
 		$this->logger->info(
@@ -2621,7 +2567,7 @@ XML;
 		);
 
 		return $xml;
-	}//end exportOrganizationArchiMateXml()
+	}//end exportOrganization()
 
 	/**
 	 * Build lookup maps from gebruik and modules data.
@@ -2929,39 +2875,27 @@ XML;
 			}
 		}
 
-		$this->logger->debug(
-			'Generated specialization relationships',
-			['count' => count($relationships), 'prefix' => $prefix]
-		);
+		$this->logger->debug('Generated specialization relationships', ['count' => count($relationships), 'prefix' => $prefix]);
 		return $relationships;
 	}//end generateSpecializationRelationships()
 
 	/**
 	 * Copy qualifying views and inject application nodes.
 	 *
-	 * @param array $baseObjects The base objects from database.
-	 * @param string $orgName The organization name.
-	 * @param array $appElements Application elements.
-	 * @param array $relationships Relationship data.
-	 * @param string $sourcePropDefId Bron property definition ID.
+	 * @param array $parts Keyed by baseObjects, orgName, appElements, relationships, sourcePropDefId: The base objects from database;
+	 *                     The organization name; Application elements; Relationship data; Bron property definition ID.
 	 *
 	 * @return array Array of enriched view data arrays.
 	 */
-	private function copyAndEnrichViews(
-		array $baseObjects,
-		string $orgName,
-		array $appElements,
-		array $relationships,
-		string $sourcePropDefId,
-	): array {
+	private function copyAndEnrichViews(array $parts): array {
 		$viewCopies = [];
 
 		// Build a reverse lookup: refCompIdentifier => [(appIdentifier, relIdentifier, moduleName)].
 		// Derived from the actual generated elements and relationships (handles all prefixes).
-		$refCompApps = $this->buildRefCompApps(appElements: $appElements, relationships: $relationships);
+		$refCompApps = $this->buildRefCompApps(appElements: $parts['appElements'], relationships: $parts['relationships']);
 
 		// Iterate view objects.
-		foreach ($baseObjects as $obj) {
+		foreach ($parts['baseObjects'] as $obj) {
 			if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
 				$obj = $obj->jsonSerialize();
 			}
@@ -2993,10 +2927,10 @@ XML;
 
 			// Rename view: use Titel view SWC property or fallback to original name.
 			$viewName = $this->getViewSwcTitle(viewData: $viewCopy) ?? $this->getViewName(viewData: $viewCopy);
-			$viewCopy['name'] = ['_value' => $viewName . ' ' . $orgName];
+			$viewCopy['name'] = ['_value' => $viewName . ' ' . $parts['orgName']];
 
 			// Add Bron property to view.
-			$viewCopy = $this->addSourceProperty(data: $viewCopy, sourcePropDefId: $sourcePropDefId);
+			$viewCopy = $this->addSourceProperty(data: $viewCopy, sourcePropDefId: $parts['sourcePropDefId']);
 
 			// Inject application nodes and connections.
 			$viewCopy = $this->injectApplicationNodesInView(viewData: $viewCopy, refCompApps: $refCompApps);
@@ -3141,18 +3075,14 @@ XML;
 			'value' => ['_value' => 'Stackiq'],
 		];
 
-		if (isset($data['properties']) === false) {
-			$data['properties'] = ['property' => [$sourceProp]];
-		} elseif (isset($data['properties']['property']) === true) {
-			if (isset($data['properties']['property']['_propertyDefinitionRef']) === true) {
-				// Single property, convert to list.
-				$data['properties']['property'] = [$data['properties']['property'], $sourceProp];
-			} else {
-				$data['properties']['property'][] = $sourceProp;
-			}
-		} else {
-			$data['properties']['property'] = [$sourceProp];
+		$existing = ($data['properties']['property'] ?? []);
+		if (isset($existing['_propertyDefinitionRef']) === true) {
+			// Single property, convert to list.
+			$existing = [$existing];
 		}
+
+		$existing[] = $sourceProp;
+		$data['properties']['property'] = $existing;
 
 		return $data;
 	}//end addBronProperty()
@@ -3312,25 +3242,18 @@ XML;
 	/**
 	 * Build SWC organization folder items.
 	 *
-	 * @param array $gebruiktAppElements Gebruikt application elements.
-	 * @param array $deelnamesAppElements Deelnames application elements.
-	 * @param array $relationships Relationship data.
-	 * @param array $viewCopies View copy data.
+	 * @param array $parts Keyed by gebruiktAppElements, deelnamesAppElements, relationships, viewCopies: Gebruikt application elements;
+	 *                     Deelnames application elements; Relationship data; View copy data.
 	 *
 	 * @return array Organization items for the SWC folders.
 	 */
-	private function buildSwcOrganizationFolders(
-		array $gebruiktAppElements,
-		array $deelnamesAppElements,
-		array $relationships,
-		array $viewCopies,
-	): array {
+	private function buildSwcOrganizationFolders(array $parts): array {
 		$folders = [];
 
 		// Typed application folders — only created when data exists.
-		if (empty($gebruiktAppElements) === false) {
+		if (empty($parts['gebruiktAppElements']) === false) {
 			$items = [];
-			foreach ($gebruiktAppElements as $el) {
+			foreach ($parts['gebruiktAppElements'] as $el) {
 				$items[] = ['_identifierRef' => $el['identifier']];
 			}
 
@@ -3340,9 +3263,9 @@ XML;
 			];
 		}
 
-		if (empty($deelnamesAppElements) === false) {
+		if (empty($parts['deelnamesAppElements']) === false) {
 			$items = [];
-			foreach ($deelnamesAppElements as $el) {
+			foreach ($parts['deelnamesAppElements'] as $el) {
 				$items[] = ['_identifierRef' => $el['identifier']];
 			}
 
@@ -3353,9 +3276,9 @@ XML;
 		}
 
 		// Shared folders — always present when data exists.
-		if (empty($relationships) === false) {
+		if (empty($parts['relationships']) === false) {
 			$relItems = [];
-			foreach ($relationships as $rel) {
+			foreach ($parts['relationships'] as $rel) {
 				$relItems[] = ['_identifierRef' => $rel['identifier']];
 			}
 
@@ -3365,9 +3288,9 @@ XML;
 			];
 		}
 
-		if (empty($viewCopies) === false) {
+		if (empty($parts['viewCopies']) === false) {
 			$viewItems = [];
-			foreach ($viewCopies as $vc) {
+			foreach ($parts['viewCopies'] as $vc) {
 				$viewItems[] = ['_identifierRef' => $vc['identifier']];
 			}
 
@@ -3383,34 +3306,22 @@ XML;
 	/**
 	 * Assemble the final organization-specific ArchiMate XML.
 	 *
-	 * @param array $baseObjects The base objects.
-	 * @param string $orgName The organization name.
-	 * @param array $appElements Application elements.
-	 * @param array $relationships Relationship data.
-	 * @param array $viewCopies View copy data.
-	 * @param array $swcFolders SWC folder data.
-	 * @param string $sourcePropDefId Bron property definition ID.
+	 * @param array $parts Keyed by baseObjects, orgName, appElements, relationships, viewCopies, swcFolders, sourcePropDefId: The base
+	 *                     objects, the organization name, the application elements, the relationships,
+	 *                     the view copies, the SWC folders and the Bron property definition ID.
 	 *
 	 * @return string The assembled XML string.
 	 */
-	private function assembleOrganizationXml(
-		array $baseObjects,
-		string $orgName,
-		array $appElements,
-		array $relationships,
-		array $viewCopies,
-		array $swcFolders,
-		string $sourcePropDefId,
-	): string {
+	private function assembleOrganizationXml(array $parts): string {
 		// Extract model metadata.
-		$modelMetadata = $this->extractModelMetadata(objects: $baseObjects);
+		$modelMetadata = $this->extractModelMetadata(objects: $parts['baseObjects']);
 		$propDefMap = $modelMetadata['propertyDefinitionMap'] ?? [];
 
 		// Create base XML.
 		$xml = $this->createCleanArchiMateXml(modelMetadata: $modelMetadata);
 
 		// Override model name.
-		$modelName = 'Stackiq ' . $orgName;
+		$modelName = 'Stackiq ' . $parts['orgName'];
 		// Remove existing name children and add new one.
 		foreach ($xml->children() as $child) {
 			if ($child->getName() === 'name') {
@@ -3425,7 +3336,7 @@ XML;
 
 		// Organize base objects by section.
 		$objectsBySection = [];
-		foreach ($baseObjects as $object) {
+		foreach ($parts['baseObjects'] as $object) {
 			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
 				$object = $object->jsonSerialize();
 			}
@@ -3458,7 +3369,7 @@ XML;
 
 		// Add SWC application elements.
 		$hasSharedBy = false;
-		foreach ($appElements as $appEl) {
+		foreach ($parts['appElements'] as $appEl) {
 			$elNode = $elementsFolder->addChild('element');
 			$elNode->addAttribute('identifier', $appEl['identifier']);
 			$elNode->addAttribute('xsi:type', $appEl['xsi_type'], 'http://www.w3.org/2001/XMLSchema-instance');
@@ -3498,7 +3409,7 @@ XML;
 		}
 
 		// Add SWC relationships.
-		foreach ($relationships as $rel) {
+		foreach ($parts['relationships'] as $rel) {
 			$relNode = $relsFolder->addChild('relationship');
 			$relNode->addAttribute('identifier', $rel['identifier']);
 			$relNode->addAttribute('xsi:type', $rel['xsi_type'], 'http://www.w3.org/2001/XMLSchema-instance');
@@ -3535,7 +3446,7 @@ XML;
 		}
 
 		// The connection flow properties (REQ-CDX-004), when a flow uses them.
-		if (str_contains(json_encode($relationships), 'id-swc-propdef-connection-') === true) {
+		if (str_contains(json_encode($parts['relationships']), 'id-swc-propdef-connection-') === true) {
 			foreach (ConnectionFlows::PROPERTY_DEFINITIONS as $identifier => $name) {
 				$flowPropNode = $propDefsFolder->addChild('propertyDefinition');
 				$flowPropNode->addAttribute('identifier', $identifier);
@@ -3546,9 +3457,9 @@ XML;
 		}
 
 		// Add Bron property definition if we created it.
-		if ($sourcePropDefId === 'id-swc-propdef-bron') {
+		if ($parts['sourcePropDefId'] === 'id-swc-propdef-bron') {
 			$propDefNode = $propDefsFolder->addChild('propertyDefinition');
-			$propDefNode->addAttribute('identifier', $sourcePropDefId);
+			$propDefNode->addAttribute('identifier', $parts['sourcePropDefId']);
 			$propDefNode->addAttribute('type', 'string');
 			$nameChild = $propDefNode->addChild('name', 'Bron');
 			$nameChild->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
@@ -3592,11 +3503,11 @@ XML;
 		}//end foreach
 
 		// Add SWC folder: top-level folder named after organization, with sub-folders.
-		if (empty($swcFolders) === false) {
+		if (empty($parts['swcFolders']) === false) {
 			$orgFolder = $orgsFolder->addChild('item');
-			$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($orgName));
+			$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($parts['orgName']));
 			$orgLabelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
-			foreach ($swcFolders as $folderData) {
+			foreach ($parts['swcFolders'] as $folderData) {
 				$subFolder = $orgFolder->addChild('item');
 				$labelEl = $subFolder->addChild('label', htmlspecialchars($folderData['label']['_value']));
 				$labelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
@@ -3629,7 +3540,7 @@ XML;
 		}
 
 		// Write enriched view copies.
-		foreach ($viewCopies as $vc) {
+		foreach ($parts['viewCopies'] as $vc) {
 			$viewNode = $diagramsFolder->addChild('view');
 			$this->addViewDataToXmlNode(viewNode: $viewNode, viewData: $vc['xml']);
 		}

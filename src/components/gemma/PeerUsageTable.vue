@@ -138,10 +138,16 @@ export default {
 			const type = String(this.peers?.comparable?.type || '')
 			const band = this.bandLabel(this.peers?.comparable?.band)
 			if (type && band) {
-				return t('stackiq', 'What comparable organisations use: {type}, {band}', { type, band })
+				return t(
+					'stackiq',
+					'What comparable organisations use: {type}, {band}',
+					{ type, band },
+				)
 			}
 			if (type) {
-				return t('stackiq', 'What comparable organisations use: {type}', { type })
+				return t('stackiq', 'What comparable organisations use: {type}', {
+					type,
+				})
 			}
 			return t('stackiq', 'What comparable organisations use')
 		},

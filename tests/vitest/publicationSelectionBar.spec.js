@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * The selection strip of the Applications and Services lists offers Publish,
  * Withdraw and Lock for the selected rows, and the mass dialog lists each
  * refused entry with the endpoint's reason (publish-and-lock-from-the-list,
@@ -48,7 +48,10 @@ const LOADED = [
 // CnIndexPage renders its selection strip slot for rows a and c.
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({
 		name: 'CnIndexPage',
 		data: () => ({ effectiveObjects: LOADED }),
@@ -58,7 +61,14 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 			},
 		},
 		render() {
-			return h('div', { class: 'index-page-stub' }, this.$slots['selection-actions']?.({ count: 2, selectedIds: ['c', 'a'] }))
+			return h(
+				'div',
+				{ class: 'index-page-stub' },
+				this.$slots['selection-actions']?.({
+					count: 2,
+					selectedIds: ['c', 'a'],
+				}),
+			)
 		},
 	}),
 }))
@@ -66,9 +76,12 @@ vi.mock('../../src/modals/SaveFacetViewModal.vue', () => ({
 	default: defineComponent({ name: 'SaveFacetViewModal', render: () => h('div') }),
 }))
 
-const { default: FacetedCatalogIndexView } = await import('../../src/views/FacetedCatalogIndexView.vue')
-const { publicationTarget } = await import('../../src/services/publicationActions.js')
-const { default: MassObjectDialog } = await import('../../src/modals/object/MassObjectDialog.vue')
+const { default: FacetedCatalogIndexView } =
+	await import('../../src/views/FacetedCatalogIndexView.vue')
+const { publicationTarget } =
+	await import('../../src/services/publicationActions.js')
+const { default: MassObjectDialog } =
+	await import('../../src/modals/object/MassObjectDialog.vue')
 const { runMassObjectAction } = await import('../../src/utils/massObjectAction.js')
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
@@ -90,11 +103,19 @@ function mountView(schema = 'module') {
 					name: 'NcButton',
 					emits: ['click'],
 					render() {
-						return h('button', { ...this.$attrs, onClick: () => this.$emit('click') }, this.$slots.default?.())
+						return h(
+							'button',
+							{ ...this.$attrs, onClick: () => this.$emit('click') },
+							this.$slots.default?.(),
+						)
 					},
 				}),
 			},
-			plugins: [(app) => { app.config.globalProperties.t = (a, text) => text }],
+			plugins: [
+				(app) => {
+					app.config.globalProperties.t = (a, text) => text
+				},
+			],
 		},
 	})
 }
@@ -103,8 +124,12 @@ describe('selection strip of the catalogue lists', () => {
 	it('shows Publish, Withdraw and Lock for a selection', () => {
 		const wrapper = mountView()
 
-		expect(wrapper.find('[data-testid="selection-publish"]').text()).toBe('Publish')
-		expect(wrapper.find('[data-testid="selection-withdraw"]').text()).toBe('Withdraw')
+		expect(wrapper.find('[data-testid="selection-publish"]').text()).toBe(
+			'Publish',
+		)
+		expect(wrapper.find('[data-testid="selection-withdraw"]').text()).toBe(
+			'Withdraw',
+		)
 		expect(wrapper.find('[data-testid="selection-lock"]').text()).toBe('Lock')
 	})
 
@@ -114,7 +139,10 @@ describe('selection strip of the catalogue lists', () => {
 		await wrapper.find('[data-testid="selection-publish"]').trigger('click')
 		await flush()
 
-		expect(stores.objectStore.setSelectedObjects).toHaveBeenLastCalledWith([LOADED[2], LOADED[0]])
+		expect(stores.objectStore.setSelectedObjects).toHaveBeenLastCalledWith([
+			LOADED[2],
+			LOADED[0],
+		])
 		expect(stores.navigationStore.dialog).toBe('massPublishObjects')
 		expect(publicationTarget()).toEqual({ objectType: 'catalogService' })
 	})
@@ -148,8 +176,17 @@ describe('selection strip of the catalogue lists', () => {
 
 describe('mass dialog refusals', () => {
 	it('keeps each refused entry with its reason, and none when the failures carry no reason', async () => {
-		const dialog = reactive({ success: null, loading: false, error: false, refused: [], closeDialog: vi.fn() })
-		const refusedEntry = { entry: { id: 'c', name: 'Belastingen' }, message: 'You may not publish this entry' }
+		const dialog = reactive({
+			success: null,
+			loading: false,
+			error: false,
+			refused: [],
+			closeDialog: vi.fn(),
+		})
+		const refusedEntry = {
+			entry: { id: 'c', name: 'Belastingen' },
+			message: 'You may not publish this entry',
+		}
 
 		await runMassObjectAction(dialog, {
 			run: async () => ({ successful: [{ id: 'a' }], failed: [refusedEntry] }),
@@ -161,7 +198,13 @@ describe('mass dialog refusals', () => {
 		expect(dialog.error).toBe('Failed to publish 1 objects')
 		expect(dialog.refused).toEqual([refusedEntry])
 
-		const plain = reactive({ success: null, loading: false, error: false, refused: [], closeDialog: vi.fn() })
+		const plain = reactive({
+			success: null,
+			loading: false,
+			error: false,
+			refused: [],
+			closeDialog: vi.fn(),
+		})
 		await runMassObjectAction(plain, {
 			run: async () => ({ successful: [], failed: [{ id: 'x' }] }),
 			failedText: () => 'failed',

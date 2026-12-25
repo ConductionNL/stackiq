@@ -47,14 +47,24 @@ async function seed(schema: string, data: Record<string, unknown>): Promise<stri
  * @param page The page.
  * @param id The application.
  */
-async function pickService(page: Page, id: string): Promise<ReturnType<Page['getByRole']>> {
+async function pickService(
+	page: Page,
+	id: string,
+): Promise<ReturnType<Page['getByRole']>> {
 	await gotoAppRoute(page, `/modules/${id}`)
 	await dismissSupportDialog(page)
-	await page.getByRole('button', { name: 'Change type' }).first().click({ timeout: 30000 })
+	await page
+		.getByRole('button', { name: 'Change type' })
+		.first()
+		.click({ timeout: 30000 })
 
 	const dialog = page.getByRole('dialog', { name: 'Change type' })
 	await expect(dialog).toBeVisible({ timeout: 15000 })
-	const preview = page.waitForResponse((resp) => resp.url().includes(`/api/entries/${id}/type-change`) && resp.request().method() === 'GET')
+	const preview = page.waitForResponse(
+		(resp) =>
+			resp.url().includes(`/api/entries/${id}/type-change`)
+			&& resp.request().method() === 'GET',
+	)
 	await dialog.getByRole('combobox', { name: 'New type' }).click()
 	await page.getByRole('option', { name: 'Service', exact: true }).click()
 	expect((await preview).status()).toBe(200)
@@ -93,53 +103,81 @@ test.afterAll(async () => {
 })
 
 // @e2e entry-type-change::the-preview-names-the-dropped-licence-field
-test('the preview lists the licence type under the fields that will be dropped, with its value', async ({ page }) => {
+test('the preview lists the licence type under the fields that will be dropped, with its value', async ({
+	page,
+}) => {
 	const dialog = await pickService(page, ids.licensed)
 
-	await expect(dialog.getByRole('heading', { name: 'Dropped' })).toBeVisible({ timeout: 15000 })
+	await expect(dialog.getByRole('heading', { name: 'Dropped' })).toBeVisible({
+		timeout: 15000,
+	})
 	await expect(dialog).toContainText('licentietype')
 	await expect(dialog).toContainText('Open source')
 	await expect(dialog.getByRole('heading', { name: 'Carried over' })).toBeVisible()
 
 	// Nothing has changed yet: the dialog is closed without confirming.
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
-	const still = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.licensed}`)
+	const still = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.licensed}`,
+	)
 	expect(still.status()).toBe(200)
 })
 
 // @e2e entry-type-change::a-supplier-turns-an-application-into-a-service
-test('a supplier turns an application into a service and it keeps its identifier and history', async ({ page }) => {
+test('a supplier turns an application into a service and it keeps its identifier and history', async ({
+	page,
+}) => {
 	const dialog = await pickService(page, ids.hosting)
 	await expect(dialog).toContainText('The entry keeps its identity')
 
 	const confirmButton = dialog.getByRole('button', { name: 'Change type' })
-	await expect(confirmButton, 'a service needs a service type first').toBeDisabled()
+	await expect(
+		confirmButton,
+		'a service needs a service type first',
+	).toBeDisabled()
 	await dialog.getByRole('combobox', { name: 'Service type' }).click()
 	await page.getByRole('option').first().click()
 	await page.keyboard.press('Escape')
 
-	const changed = page.waitForResponse((resp) => resp.url().includes(`/api/entries/${ids.hosting}/type-change`) && resp.request().method() === 'POST')
+	const changed = page.waitForResponse(
+		(resp) =>
+			resp.url().includes(`/api/entries/${ids.hosting}/type-change`)
+			&& resp.request().method() === 'POST',
+	)
 	await confirmButton.click()
 	expect((await changed).status()).toBe(200)
-	await expect(page.getByText('The type was changed.').first()).toBeVisible({ timeout: 15000 })
+	await expect(page.getByText('The type was changed.').first()).toBeVisible({
+		timeout: 15000,
+	})
 
 	// The same identifier now answers as a service, and no longer as an application.
-	const asService = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/catalogService/${ids.hosting}`)
+	const asService = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/catalogService/${ids.hosting}`,
+	)
 	expect(asService.status()).toBe(200)
 	const service = await asService.json()
 	expect(service.id ?? service['@self']?.id).toBe(ids.hosting)
 	expect(service.name).toBe(`${RUN_ID} Hosting en beheer`)
 	// OpenRegister finds an object by its uuid whatever schema the address names, so the old
 	// address may still answer: then it answers with the service, never with an application.
-	const asModule = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.hosting}`)
+	const asModule = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/module/${ids.hosting}`,
+	)
 	if (asModule.status() === 200) {
-		expect(String((await asModule.json())['@self']?.schema)).toBe(String(service['@self']?.schema))
+		expect(String((await asModule.json())['@self']?.schema)).toBe(
+			String(service['@self']?.schema),
+		)
 	}
 
 	// Its history came along: the audit trail of the moved object is not empty.
-	const trail = await apiCtx.get(`/index.php/apps/openregister/api/objects/${cfg.register}/catalogService/${ids.hosting}/audit-trails`)
+	const trail = await apiCtx.get(
+		`/index.php/apps/openregister/api/objects/${cfg.register}/catalogService/${ids.hosting}/audit-trails`,
+	)
 	expect(trail.status()).toBe(200)
 	const entries = await trail.json()
 	expect((entries.results ?? entries).length).toBeGreaterThan(0)
-	seeded.splice(seeded.findIndex(([, id]) => id === ids.hosting), 1)
+	seeded.splice(
+		seeded.findIndex(([, id]) => id === ids.hosting),
+		1,
+	)
 })

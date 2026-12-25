@@ -60,6 +60,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -312,6 +313,25 @@ class SettingsController extends Controller {
 	}//end groupsUpdateResponse()
 
 	/**
+	 * The group names of an admin's request, or the refusal for a caller who may not send them.
+	 *
+	 * @return JSONResponse|array The refusal, or the submitted group names.
+	 */
+	private function adminGroupsInput(): JSONResponse|array {
+		$refusal = $this->adminRefusal();
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$groups = $this->request->getParams()['groups'] ?? [];
+		if (is_array($groups) === true) {
+			return $groups;
+		}
+
+		return new JSONResponse(['success' => false, 'message' => 'groups must be a list of group names'], Http::STATUS_BAD_REQUEST);
+	}//end adminGroupsInput()
+
+	/**
 	 * The refusal for an anonymous caller: 401; null for a signed-in caller.
 	 *
 	 * @return JSONResponse|null The refusal, or null when someone is signed in.
@@ -383,26 +403,28 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$user = $this->userSession->getUser();
-			$isAdmin = $this->groupManager->isAdmin($user->getUID());
-
-			// Delegate all business logic to service.
-			$data = $this->settingsService->getAllSettings();
-			$data['openRegisters'] = in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps());
-			$data['isAdmin'] = $isAdmin;
-
-			return new JSONResponse($data);
+			return new JSONResponse($this->settingsPayload());
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to retrieve settings',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to retrieve settings', ['exception' => $e->getMessage()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}
-
 	}//end index()
+
+	/**
+	 * All settings plus whether OpenRegister is installed and whether the caller is an administrator.
+	 *
+	 * @return array The settings payload
+	 */
+	private function settingsPayload(): array {
+		$isAdmin = $this->groupManager->isAdmin($this->userSession->getUser()->getUID());
+
+		// Delegate all business logic to service.
+		$data = $this->settingsService->getAllSettings();
+		$data['openRegisters'] = in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps());
+		$data['isAdmin'] = $isAdmin;
+
+		return $data;
+	}//end settingsPayload()
 
 	/**
 	 * Write the app-configuration settings block read back by index().
@@ -450,10 +472,7 @@ class SettingsController extends Controller {
 
 			return new JSONResponse(['success' => true, 'data' => $result, 'message' => 'Settings updated successfully']);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update settings',
-				['exception' => $e->getMessage(), 'requestData' => $this->getRedactedParams()]
-			);
+			$this->logger->error('Failed to update settings', ['exception' => $e->getMessage(), 'requestData' => $this->getRedactedParams()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}//end try
 
@@ -617,6 +636,13 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 
+			if (isset($data['catalogLocation']) === true && is_string($data['catalogLocation']) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'catalogLocation must be a string'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
+
 			if (isset($data['catalogLocation']) === true) {
 				$this->settingsService->setCatalogLocation($data['catalogLocation']);
 			}
@@ -678,6 +704,13 @@ class SettingsController extends Controller {
 		try {
 			$data = $this->request->getParams();
 
+			if (isset($data['syncTimeWindow']) === true && is_numeric($data['syncTimeWindow']) === false) {
+				return new JSONResponse(
+					data: ['success' => false, 'message' => 'syncTimeWindow must be a number'],
+					statusCode: Http::STATUS_BAD_REQUEST
+				);
+			}
+
 			if (isset($data['syncTimeWindow']) === true) {
 				$this->config->setValueString($this->appName, 'syncTimeWindow', (string)$data['syncTimeWindow']);
 			}
@@ -733,12 +766,7 @@ class SettingsController extends Controller {
 			$result = $this->settingsService->initialize();
 			return new JSONResponse($result);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to initialize settings',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to initialize settings', ['exception' => $e->getMessage()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}
 	}//end initialize()
@@ -835,12 +863,7 @@ class SettingsController extends Controller {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to auto-configure settings',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to auto-configure settings', ['exception' => $e->getMessage()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}//end try
 	}//end autoConfigure()
@@ -869,12 +892,7 @@ class SettingsController extends Controller {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get object counts statistics',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get object counts statistics', ['exception' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -909,12 +927,7 @@ class SettingsController extends Controller {
 			$debugInfo = $this->settingsService->getDebugInfo();
 			return new JSONResponse($debugInfo);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get debug information',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get debug information', ['exception' => $e->getMessage()]);
 			return new JSONResponse(['error' => $e->getMessage()], 500);
 		}
 	}//end debug()
@@ -936,10 +949,7 @@ class SettingsController extends Controller {
 			$emailSettings = $data['emailSettings'] ?? [];
 
 			// Delegate all business logic (including validation) to service.
-			$result = $this->settingsService->sendTestEmail(
-				email: $email,
-				emailSettings: $emailSettings
-			);
+			$result = $this->settingsService->sendTestEmail(email: $email, emailSettings: $emailSettings);
 
 			return new JSONResponse(
 				[
@@ -1036,13 +1046,7 @@ class SettingsController extends Controller {
 
 			return new JSONResponse($result, $statusCode);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Manual sync failed',
-				[
-					'minutesBack' => $minutesBack,
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Manual sync failed', ['minutesBack' => $minutesBack, 'exception' => $e->getMessage()]);
 
 			return new JSONResponse(
 				[
@@ -1080,13 +1084,7 @@ class SettingsController extends Controller {
 		try {
 			$timestamp = $this->request->getParam('timestamp', time() * 1000);
 
-			$this->logger->debug(
-				'Heartbeat received',
-				[
-					'timestamp' => $timestamp,
-					'server_time' => time() * 1000,
-				]
-			);
+			$this->logger->debug('Heartbeat received', ['timestamp' => $timestamp, 'server_time' => time() * 1000]);
 
 			return new JSONResponse(
 				[
@@ -1134,25 +1132,14 @@ class SettingsController extends Controller {
 			$this->logger->info('SettingsController: Getting version information');
 			$data = $this->settingsService->getVersionInfo();
 
-			$this->logger->info(
-				'SettingsController: Version info retrieved',
-				[
-					'version_info' => $data,
-				]
-			);
+			$this->logger->info('SettingsController: Version info retrieved', ['version_info' => $data]);
 
 			// Add timestamp for cache busting.
 			$data['timestamp'] = time();
 
 			return new JSONResponse($data);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsController: Failed to get version info',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsController: Failed to get version info', ['exception_message' => $e->getMessage(), 'exception' => $e]);
 			return new JSONResponse(
 				[
 					'error' => $e->getMessage(),
@@ -1221,12 +1208,7 @@ class SettingsController extends Controller {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsController: Cache clear failed',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('SettingsController: Cache clear failed', ['exception' => $e->getMessage()]);
 
 			return new JSONResponse(
 				[
@@ -1254,12 +1236,7 @@ class SettingsController extends Controller {
 			$params = $this->request->getParams();
 			$forceImport = isset($params['force']) === true && $params['force'] === true;
 
-			$this->logger->info(
-				'SettingsController: Starting manual import',
-				[
-					'force' => $forceImport,
-				]
-			);
+			$this->logger->info('SettingsController: Starting manual import', ['force' => $forceImport]);
 
 			$result = $this->settingsService->manualImport($forceImport);
 
@@ -1281,13 +1258,7 @@ class SettingsController extends Controller {
 
 			return new JSONResponse($result, $importStatusCode);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsController: Manual import failed',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsController: Manual import failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1388,6 +1359,11 @@ class SettingsController extends Controller {
 		try {
 			// Get force parameter from request.
 			$force = $this->request->getParam('force', false);
+			if (is_scalar($force) === false && $force !== null) {
+				return new JSONResponse(['error' => 'force must be a boolean'], Http::STATUS_BAD_REQUEST);
+			}
+
+			$force = filter_var($force, FILTER_VALIDATE_BOOLEAN);
 
 			// Delegate all business logic to the service.
 			$results = $this->settingsService->performConsolidatedAutoConfiguration($force);
@@ -1466,13 +1442,7 @@ class SettingsController extends Controller {
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get progress',
-				[
-					'operation_id' => $operationId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get progress', ['operation_id' => $operationId, 'error' => $e->getMessage()]);
 
 			return new JSONResponse(
 				[
@@ -1802,6 +1772,13 @@ class SettingsController extends Controller {
 				$organization = $data['organization'] ?? null;
 			}
 
+			if ($organization !== null && is_string($organization) === false) {
+				return new JSONResponse(
+					['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+					Http::STATUS_BAD_REQUEST
+				);
+			}
+
 			$result = $this->archiMateService->exportToArchiMate($organization);
 
 			if ($result['success'] === false) {
@@ -1836,6 +1813,25 @@ class SettingsController extends Controller {
 	}//end exportArchiMate()
 
 	/**
+	 * Read a boolean export query flag; `1`, `true`, `yes` and `on` (any case) are truthy.
+	 *
+	 * @param string $name    The query parameter.
+	 * @param bool   $default The value when the parameter is absent.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/org-archimate-export/spec.md
+	 */
+	private function exportFlag(string $name, bool $default): bool {
+		$raw = $this->request->getParam($name);
+		if ($raw === null) {
+			return $default;
+		}
+
+		return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+	}//end exportFlag()
+
+	/**
 	 * Export organization-specific ArchiMate file with enriched views.
 	 *
 	 * @param string $organizationUuid The organization UUID to export for.
@@ -1861,10 +1857,10 @@ class SettingsController extends Controller {
 
 		try {
 			$options = [
-				'modules' => $this->request->getParam('modules', 'true') === 'true',
-				'deelnames' => $this->request->getParam('deelnames', 'false') === 'true',
-				'usage' => $this->request->getParam('usage', 'false') === 'true',
-				'connections' => $this->request->getParam('connections', 'false') === 'true',
+				'modules' => $this->exportFlag(name: 'modules', default: true),
+				'deelnames' => $this->exportFlag(name: 'deelnames', default: false),
+				'usage' => $this->exportFlag(name: 'usage', default: false),
+				'connections' => $this->exportFlag(name: 'connections', default: false),
 			];
 
 			$result = $this->archiMateService->exportOrgArchiMate(organizationUuid: $organizationUuid, options: $options);
@@ -2012,6 +2008,7 @@ class SettingsController extends Controller {
 			 *
 			 * @spec exclude framework passthrough — inline DataDownloadResponse subclass returning prebuilt content unchanged
 			 */
+			#[Override]
 			public function render(): string {
 				return $this->content;
 			}//end render()
@@ -2116,13 +2113,7 @@ class SettingsController extends Controller {
 
 			return $response;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ArchiMate download failed',
-				[
-					'fileName' => $fileName,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('ArchiMate download failed', ['fileName' => $fileName, 'error' => $e->getMessage()]);
 
 			return new JSONResponse(
 				[
@@ -2306,12 +2297,7 @@ class SettingsController extends Controller {
 			// Delegate all business logic to service.
 			$templates = $this->emailSettings->getAllEmailTemplates();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'templates' => $templates,
-				]
-			);
+			return new JSONResponse(['success' => true, 'templates' => $templates]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get email templates', exception: $e);
 		}//end try
@@ -2343,13 +2329,7 @@ class SettingsController extends Controller {
 		try {
 			$template = $this->emailSettings->getEmailTemplate($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'template' => $template,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'template' => $template, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get email template {$templateName}", exception: $e);
 		}//end try
@@ -2392,10 +2372,7 @@ class SettingsController extends Controller {
 				);
 			}
 
-			$success = $this->emailSettings->updateEmailTemplate(
-				templateName: $templateName,
-				templateContent: $templateContent
-			);
+			$success = $this->emailSettings->updateEmailTemplate(templateName: $templateName, templateContent: $templateContent);
 
 			$updateMsg = "Failed to update template {$templateName}";
 			if ($success === true) {
@@ -2431,13 +2408,7 @@ class SettingsController extends Controller {
 		try {
 			$defaultTemplate = $this->emailSettings->getDefaultEmailTemplate($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'template' => $defaultTemplate,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'template' => $defaultTemplate, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get default email template {$templateName}", exception: $e);
 		}//end try
@@ -2466,13 +2437,7 @@ class SettingsController extends Controller {
 		try {
 			$variables = $this->emailSettings->getEmailTemplateVariables($templateName);
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'variables' => $variables,
-					'templateName' => $templateName,
-				]
-			);
+			return new JSONResponse(['success' => true, 'variables' => $variables, 'templateName' => $templateName]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: "get email template variables for {$templateName}", exception: $e);
 		}//end try
@@ -2503,12 +2468,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getGenericUserGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get generic user groups', exception: $e);
 		}
@@ -2525,19 +2485,14 @@ class SettingsController extends Controller {
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */
 	public function setGenericUserGroups(): JSONResponse {
-		$refusal = $this->adminRefusal();
-		if ($refusal !== null) {
-			return $refusal;
+		$groups = $this->adminGroupsInput();
+		if ($groups instanceof JSONResponse) {
+			return $groups;
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$groups = $data['groups'] ?? [];
-
 			// Delegate all business logic (including validation) to service.
-			$result = $this->roleGroupSettings->updateGenericUserGroups($groups);
-
-			return $this->groupsUpdateResponse(result: $result);
+			return $this->groupsUpdateResponse(result: $this->roleGroupSettings->updateGenericUserGroups($groups));
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'set generic user groups', exception: $e);
 		}
@@ -2564,12 +2519,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getOrganizationAdminGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get organization admin groups', exception: $e);
 		}
@@ -2586,19 +2536,14 @@ class SettingsController extends Controller {
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */
 	public function setOrganizationAdminGroups(): JSONResponse {
-		$refusal = $this->adminRefusal();
-		if ($refusal !== null) {
-			return $refusal;
+		$groups = $this->adminGroupsInput();
+		if ($groups instanceof JSONResponse) {
+			return $groups;
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$groups = $data['groups'] ?? [];
-
 			// Delegate all business logic (including validation) to service.
-			$result = $this->roleGroupSettings->updateOrganizationAdminGroups($groups);
-
-			return $this->groupsUpdateResponse(result: $result);
+			return $this->groupsUpdateResponse(result: $this->roleGroupSettings->updateOrganizationAdminGroups($groups));
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'set organization admin groups', exception: $e);
 		}
@@ -2625,12 +2570,7 @@ class SettingsController extends Controller {
 		try {
 			$groups = $this->roleGroupSettings->getSuperUserGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $groups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $groups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get super user groups', exception: $e);
 		}
@@ -2647,19 +2587,14 @@ class SettingsController extends Controller {
 	 * @auth admin-only no access attribute: Nextcloud's default lets administrators only.
 	 */
 	public function setSuperUserGroups(): JSONResponse {
-		$refusal = $this->adminRefusal();
-		if ($refusal !== null) {
-			return $refusal;
+		$groups = $this->adminGroupsInput();
+		if ($groups instanceof JSONResponse) {
+			return $groups;
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$groups = $data['groups'] ?? [];
-
 			// Delegate all business logic (including validation) to service.
-			$result = $this->roleGroupSettings->updateSuperUserGroups($groups);
-
-			return $this->groupsUpdateResponse(result: $result);
+			return $this->groupsUpdateResponse(result: $this->roleGroupSettings->updateSuperUserGroups($groups));
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'set super user groups', exception: $e);
 		}
@@ -2686,12 +2621,7 @@ class SettingsController extends Controller {
 		try {
 			$allGroups = $this->roleGroupSettings->getAllGroups();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'groups' => $allGroups,
-				]
-			);
+			return new JSONResponse(['success' => true, 'groups' => $allGroups]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get all groups', exception: $e);
 		}//end try
@@ -2723,13 +2653,7 @@ class SettingsController extends Controller {
 		try {
 			$result = $this->archiMateImportControl->clearArchiMateImportStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate import status cleared successfully',
-					'details' => $result,
-				]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate import status cleared successfully', 'details' => $result]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'clear ArchiMate import status', exception: $e);
 		}//end try
@@ -2759,13 +2683,7 @@ class SettingsController extends Controller {
 		try {
 			$result = $this->archiMateImportControl->killArchiMateImport();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate import termination completed',
-					'details' => $result,
-				]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate import termination completed', 'details' => $result]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'kill ArchiMate import process', exception: $e);
 		}//end try
@@ -2833,12 +2751,7 @@ class SettingsController extends Controller {
 		try {
 			$this->archiMateImportControl->clearArchiMateExportStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'ArchiMate export status cleared successfully',
-				]
-			);
+			return new JSONResponse(['success' => true, 'message' => 'ArchiMate export status cleared successfully']);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'clear ArchiMate export status', exception: $e);
 		}//end try
@@ -2861,13 +2774,7 @@ class SettingsController extends Controller {
 		try {
 			$archimateStatus = $this->settingsService->getArchiMateStatus();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'archimate' => $archimateStatus,
-					'timestamp' => time(),
-				]
-			);
+			return new JSONResponse(['success' => true, 'archimate' => $archimateStatus, 'timestamp' => time()]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get ArchiMate settings', exception: $e);
 		}//end try
@@ -2890,12 +2797,7 @@ class SettingsController extends Controller {
 		try {
 			$objectCounts = $this->settingsService->getObjectCountsStatistics();
 
-			return new JSONResponse(
-				[
-					'success' => true,
-					'objectCounts' => $objectCounts,
-				]
-			);
+			return new JSONResponse(['success' => true, 'objectCounts' => $objectCounts]);
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get object counts', exception: $e);
 		}//end try
@@ -3141,41 +3043,34 @@ class SettingsController extends Controller {
 	}//end getHttpStatusForException()
 
 	/**
+	 * The phrases that give an error message its HTTP status, tried in order.
+	 *
+	 * Configuration errors are 400, not found 404, validation errors 422.
+	 *
+	 * @var array<int, array<int, string>>
+	 */
+	private const ERROR_STATUS_PHRASES = [
+		400 => ['not configured', 'missing configuration', 'invalid configuration'],
+		404 => ['file not found', 'not found', 'missing file'],
+		422 => ['validation', 'invalid xml', 'parsing error', 'malformed', 'could not be parsed'],
+	];
+
+	/**
 	 * Determine appropriate HTTP status code for an error message.
 	 *
 	 * @param string $message The error message to classify.
 	 *
 	 * @return int HTTP status code (400, 404, 422, or 500).
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
 	 */
 	private function getHttpStatusForErrorMessage(string $message): int {
 		$message = strtolower($message);
 
-		// Configuration errors — 400 Bad Request.
-		if (str_contains(haystack: $message, needle: 'not configured') === true
-			|| str_contains(haystack: $message, needle: 'missing configuration') === true
-			|| str_contains(haystack: $message, needle: 'invalid configuration') === true
-		) {
-			return 400;
-		}
-
-		// File not found errors — 404 Not Found.
-		if (str_contains(haystack: $message, needle: 'file not found') === true
-			|| str_contains(haystack: $message, needle: 'not found') === true
-			|| str_contains(haystack: $message, needle: 'missing file') === true
-		) {
-			return 404;
-		}
-
-		// Validation errors — 422 Unprocessable Entity.
-		if (str_contains(haystack: $message, needle: 'validation') === true
-			|| str_contains(haystack: $message, needle: 'invalid xml') === true
-			|| str_contains(haystack: $message, needle: 'parsing error') === true
-			|| str_contains(haystack: $message, needle: 'malformed') === true
-			|| str_contains(haystack: $message, needle: 'could not be parsed') === true
-		) {
-			return 422;
+		foreach (self::ERROR_STATUS_PHRASES as $status => $phrases) {
+			foreach ($phrases as $phrase) {
+				if (str_contains(haystack: $message, needle: $phrase) === true) {
+					return $status;
+				}
+			}
 		}
 
 		// Default to 500 Internal Server Error for unknown issues.
@@ -3240,13 +3135,7 @@ class SettingsController extends Controller {
 
 			return new JSONResponse($result, $statusCode);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsController: Organisation sync failed',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('SettingsController: Organisation sync failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return new JSONResponse(
 				[
@@ -3288,12 +3177,7 @@ class SettingsController extends Controller {
 			// The bulk update card's overdue count follows the run (board SkSettingsData).
 			(new StandardsOverdueRecord(config: $this->config))->recordRun(results: $results, checkedAt: new DateTimeImmutable());
 
-			$this->logger->info(
-				'SettingsController: Bulk sync completed successfully',
-				[
-					'results' => $results,
-				]
-			);
+			$this->logger->info('SettingsController: Bulk sync completed successfully', ['results' => $results]);
 
 			return new JSONResponse(
 				[
@@ -3569,10 +3453,7 @@ class SettingsController extends Controller {
 		try {
 			$overview = $profile->mappingOverview();
 		} catch (CmdbImportException $e) {
-			$this->logger->info(
-				'SettingsController: CMDB import mapping unavailable',
-				['error' => $e->getErrorCode(), 'reason' => $e->getMessage()]
-			);
+			$this->logger->info('SettingsController: CMDB import mapping unavailable', ['error' => $e->getErrorCode(), 'reason' => $e->getMessage()]);
 			$details = array_merge($e->getDetails(), ['reason' => self::boundedReason(message: $e->getMessage())]);
 			if (is_int($details['packId'] ?? null) === true) {
 				$details['editUrl'] = $this->packEditUrl(packId: $details['packId']);

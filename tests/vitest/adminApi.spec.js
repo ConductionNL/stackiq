@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 // @vitest-environment jsdom
 
 /**
@@ -116,13 +117,41 @@ describe('adminApi.normaliseFederationStatus', () => {
 	it('keeps the peers table fields: catalogue, last pull, objects and error', () => {
 		const out = normaliseFederationStatus({
 			peers: [
-				{ url: 'https://a.org', name: 'Catalogue A', lastPulledAt: '2026-11-20T08:00:00+00:00', objectCount: 1204, lastError: '' },
-				{ url: 'https://b.org', lastPulledAt: '', objectCount: '3', lastError: 'not reachable' },
+				{
+					url: 'https://a.org',
+					name: 'Catalogue A',
+					lastPulledAt: '2026-11-20T08:00:00+00:00',
+					objectCount: 1204,
+					lastError: '',
+				},
+				{
+					url: 'https://b.org',
+					lastPulledAt: '',
+					objectCount: '3',
+					lastError: 'not reachable',
+				},
 			],
 		})
-		expect(out.peers.map(({ name, lastPulledAt, objectCount, lastError }) => ({ name, lastPulledAt, objectCount, lastError }))).toEqual([
-			{ name: 'Catalogue A', lastPulledAt: '2026-11-20T08:00:00+00:00', objectCount: 1204, lastError: null },
-			{ name: 'https://b.org', lastPulledAt: null, objectCount: 0, lastError: 'not reachable' },
+		expect(
+			out.peers.map(({ name, lastPulledAt, objectCount, lastError }) => ({
+				name,
+				lastPulledAt,
+				objectCount,
+				lastError,
+			})),
+		).toEqual([
+			{
+				name: 'Catalogue A',
+				lastPulledAt: '2026-11-20T08:00:00+00:00',
+				objectCount: 1204,
+				lastError: null,
+			},
+			{
+				name: 'https://b.org',
+				lastPulledAt: null,
+				objectCount: 0,
+				lastError: 'not reachable',
+			},
 		])
 	})
 

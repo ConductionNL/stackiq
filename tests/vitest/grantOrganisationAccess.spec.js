@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Unit tests for GrantOrganisationAccessModal's pure helpers.
  *
@@ -10,7 +11,10 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { extractUserId, removeMember } from '../../src/modals/grantOrganisationAccess.js'
+import {
+	extractUserId,
+	removeMember,
+} from '../../src/modals/grantOrganisationAccess.js'
 
 describe('grantOrganisationAccess.extractUserId', () => {
 	it('extracts the id from an { id } shaped selection', () => {

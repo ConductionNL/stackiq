@@ -16,7 +16,8 @@ const stylelint = require('stylelint')
 
 const ruleName = 'stackiq/color-no-hex-outside-var'
 const messages = stylelint.utils.ruleMessages(ruleName, {
-	rejected: (hex) => `Unexpected hex colour "${hex}" outside a var() fallback; use a theme variable such as var(--color-main-text, ${hex})`,
+	rejected: (hex) =>
+		`Unexpected hex colour "${hex}" outside a var() fallback; use a theme variable such as var(--color-main-text, ${hex})`,
 })
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
@@ -38,8 +39,16 @@ function hexOutsideVarFallback(value) {
 			}
 			if (node.type === 'function' && node.nodes) {
 				if (node.value.toLowerCase() === 'var') {
-					const comma = node.nodes.findIndex((n) => n.type === 'div' && n.value === ',')
-					walk(node.nodes.slice(0, comma === -1 ? node.nodes.length : comma), inFallback)
+					const comma = node.nodes.findIndex(
+						(n) => n.type === 'div' && n.value === ',',
+					)
+					walk(
+						node.nodes.slice(
+							0,
+							comma === -1 ? node.nodes.length : comma,
+						),
+						inFallback,
+					)
 					if (comma !== -1) {
 						walk(node.nodes.slice(comma + 1), true)
 					}
@@ -62,7 +71,13 @@ function hexOutsideVarFallback(value) {
  */
 function rule(primary) {
 	return (root, result) => {
-		if (!stylelint.utils.validateOptions(result, ruleName, { actual: primary, possible: [true] }) || !primary) {
+		if (
+			!stylelint.utils.validateOptions(result, ruleName, {
+				actual: primary,
+				possible: [true],
+			})
+			|| !primary
+		) {
 			return
 		}
 		root.walkDecls((decl) => {
@@ -71,7 +86,13 @@ function rule(primary) {
 				return
 			}
 			for (const hex of hexOutsideVarFallback(decl.value)) {
-				stylelint.utils.report({ ruleName, result, node: decl, word: hex, message: messages.rejected(hex) })
+				stylelint.utils.report({
+					ruleName,
+					result,
+					node: decl,
+					word: hex,
+					message: messages.rejected(hex),
+				})
 			}
 		})
 	}

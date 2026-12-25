@@ -9,19 +9,36 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { connectionsCsv, CSV_COLUMNS, csvField, svgDocument } from '../../src/utils/connectionExport.js'
+import {
+	connectionsCsv,
+	CSV_COLUMNS,
+	csvField,
+	svgDocument,
+} from '../../src/utils/connectionExport.js'
 
 describe('connectionsCsv', () => {
 	it('writes the header and one line per connection', () => {
 		const csv = connectionsCsv([
-			{ moduleA: { id: 'z', name: 'Zaaksysteem' }, moduleB: { id: 'd', name: 'DMS' }, dataExchangeDirection: 'AtoB', type: 'api', status: 'in use' },
-			{ moduleA: { id: 'z', name: 'Zaaksysteem' }, nonMunicipalProvision: { id: 'p', name: 'BRP' }, dataExchangeDirection: 'bi-directional', type: 'digikoppeling', status: 'in development' },
+			{
+				moduleA: { id: 'z', name: 'Zaaksysteem' },
+				moduleB: { id: 'd', name: 'DMS' },
+				dataExchangeDirection: 'AtoB',
+				type: 'api',
+				status: 'in use',
+			},
+			{
+				moduleA: { id: 'z', name: 'Zaaksysteem' },
+				nonMunicipalProvision: { id: 'p', name: 'BRP' },
+				dataExchangeDirection: 'bi-directional',
+				type: 'digikoppeling',
+				status: 'in development',
+			},
 		])
 
 		expect(csv).toBe(
 			'Application A,Direction,Application B or national provision,Type,Status\r\n'
-			+ 'Zaaksysteem,AtoB,DMS,api,in use\r\n'
-			+ 'Zaaksysteem,bi-directional,BRP,digikoppeling,in development\r\n',
+				+ 'Zaaksysteem,AtoB,DMS,api,in use\r\n'
+				+ 'Zaaksysteem,bi-directional,BRP,digikoppeling,in development\r\n',
 		)
 		expect(CSV_COLUMNS).toHaveLength(5)
 	})
@@ -40,7 +57,11 @@ describe('connectionsCsv', () => {
 	})
 
 	it('leaves a missing end empty', () => {
-		expect(connectionsCsv([{ moduleA: { id: 'z', name: 'Z' }, type: 'api' }]).split('\r\n')[1]).toBe('Z,,,api,')
+		expect(
+			connectionsCsv([{ moduleA: { id: 'z', name: 'Z' }, type: 'api' }]).split(
+				'\r\n',
+			)[1],
+		).toBe('Z,,,api,')
 	})
 })
 
@@ -53,7 +74,9 @@ describe('svgDocument', () => {
 
 		const out = svgDocument(svg)
 
-		expect(out.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg')).toBe(true)
+		expect(out.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg')).toBe(
+			true,
+		)
 		expect(out).toContain('xmlns="http://www.w3.org/2000/svg"')
 		expect(out).toContain('<text>Zaaksysteem</text>')
 	})

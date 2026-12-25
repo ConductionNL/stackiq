@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,14 +26,54 @@ export const ENTRY_WIZARD_KINDS = Object.freeze({
 		successText: () => t('stackiq', 'Connection created.'),
 		relatedLabel: () => t('stackiq', 'Applications'),
 		fields: Object.freeze([
-			Object.freeze({ key: 'name', label: () => t('stackiq', 'Name'), required: true }),
-			Object.freeze({ key: 'shortDescription', label: () => t('stackiq', 'Short description') }),
-			Object.freeze({ key: 'type', label: () => t('stackiq', 'Type'), options: ['n/a', 'file transfer', 'digikoppeling', 'message que', 'upload to portal', 'webservices', 'api'] }),
-			Object.freeze({ key: 'status', label: () => t('stackiq', 'Status'), options: ['in development', 'in use', 'end of support', 'withdrawn'] }),
+			Object.freeze({
+				key: 'name',
+				label: () => t('stackiq', 'Name'),
+				required: true,
+			}),
+			Object.freeze({
+				key: 'shortDescription',
+				label: () => t('stackiq', 'Short description'),
+			}),
+			Object.freeze({
+				key: 'type',
+				label: () => t('stackiq', 'Type'),
+				options: [
+					'n/a',
+					'file transfer',
+					'digikoppeling',
+					'message que',
+					'upload to portal',
+					'webservices',
+					'api',
+				],
+			}),
+			Object.freeze({
+				key: 'status',
+				label: () => t('stackiq', 'Status'),
+				options: ['in development', 'in use', 'end of support', 'withdrawn'],
+			}),
+			// The connection schema requires the direction, so without this field the save is refused.
+			Object.freeze({
+				key: 'dataExchangeDirection',
+				label: () => t('stackiq', 'Data exchange direction'),
+				required: true,
+				options: ['AtoB', 'BtoA', 'bi-directional'],
+			}),
 		]),
 		relations: Object.freeze([
-			Object.freeze({ key: 'moduleA', label: () => t('stackiq', 'From application'), schema: 'module', required: true }),
-			Object.freeze({ key: 'moduleB', label: () => t('stackiq', 'To application'), schema: 'module', required: true }),
+			Object.freeze({
+				key: 'moduleA',
+				label: () => t('stackiq', 'From application'),
+				schema: 'module',
+				required: true,
+			}),
+			Object.freeze({
+				key: 'moduleB',
+				label: () => t('stackiq', 'To application'),
+				schema: 'module',
+				required: true,
+			}),
 		]),
 	}),
 	module: Object.freeze({
@@ -44,13 +84,34 @@ export const ENTRY_WIZARD_KINDS = Object.freeze({
 		successText: () => t('stackiq', 'Application created.'),
 		relatedLabel: () => t('stackiq', 'Reference components'),
 		fields: Object.freeze([
-			Object.freeze({ key: 'name', label: () => t('stackiq', 'Name'), required: true }),
-			Object.freeze({ key: 'shortDescription', label: () => t('stackiq', 'Short description') }),
-			Object.freeze({ key: 'type', label: () => t('stackiq', 'Type'), options: ['Application', 'System software'] }),
-			Object.freeze({ key: 'licentietype', label: () => t('stackiq', 'License type'), options: ['Closed source', 'Open source'] }),
+			Object.freeze({
+				key: 'name',
+				label: () => t('stackiq', 'Name'),
+				required: true,
+			}),
+			Object.freeze({
+				key: 'shortDescription',
+				label: () => t('stackiq', 'Short description'),
+			}),
+			Object.freeze({
+				key: 'type',
+				label: () => t('stackiq', 'Type'),
+				options: ['Application', 'System software'],
+			}),
+			Object.freeze({
+				key: 'licentietype',
+				label: () => t('stackiq', 'License type'),
+				options: ['Closed source', 'Open source'],
+			}),
 		]),
 		relations: Object.freeze([
-			Object.freeze({ key: 'referenceComponents', label: () => t('stackiq', 'Reference components'), schema: 'element', multiple: true, query: Object.freeze({ gemmaType: 'referentiecomponent' }) }),
+			Object.freeze({
+				key: 'referenceComponents',
+				label: () => t('stackiq', 'Reference components'),
+				schema: 'element',
+				multiple: true,
+				query: Object.freeze({ gemmaType: 'referentiecomponent' }),
+			}),
 		]),
 	}),
 	catalogService: Object.freeze({
@@ -61,13 +122,44 @@ export const ENTRY_WIZARD_KINDS = Object.freeze({
 		successText: () => t('stackiq', 'Service created.'),
 		relatedLabel: () => t('stackiq', 'Applications'),
 		fields: Object.freeze([
-			Object.freeze({ key: 'name', label: () => t('stackiq', 'Name'), required: true }),
-			Object.freeze({ key: 'shortDescription', label: () => t('stackiq', 'Short description') }),
-			Object.freeze({ key: 'type', label: () => t('stackiq', 'Service type'), required: true, multiple: true, options: ['Functional management', 'Application management', 'Technical management', 'Implementation support', 'Training', 'Licence reseller'] }),
+			Object.freeze({
+				key: 'name',
+				label: () => t('stackiq', 'Name'),
+				required: true,
+			}),
+			Object.freeze({
+				key: 'shortDescription',
+				label: () => t('stackiq', 'Short description'),
+			}),
+			Object.freeze({
+				key: 'type',
+				label: () => t('stackiq', 'Service type'),
+				required: true,
+				multiple: true,
+				options: [
+					'Functional management',
+					'Application management',
+					'Technical management',
+					'Implementation support',
+					'Training',
+					'Licence reseller',
+				],
+			}),
 		]),
 		relations: Object.freeze([
-			Object.freeze({ key: 'provider', label: () => t('stackiq', 'Provider'), schema: 'organization', required: true, step: 'details' }),
-			Object.freeze({ key: 'modules', label: () => t('stackiq', 'Applications the service runs on'), schema: 'module', multiple: true }),
+			Object.freeze({
+				key: 'provider',
+				label: () => t('stackiq', 'Provider'),
+				schema: 'organization',
+				required: true,
+				step: 'details',
+			}),
+			Object.freeze({
+				key: 'modules',
+				label: () => t('stackiq', 'Applications the service runs on'),
+				schema: 'module',
+				multiple: true,
+			}),
 		]),
 	}),
 })
@@ -117,7 +209,9 @@ export function wizardDefaults(kind) {
  * @spec openspec/specs/guided-entry-wizard/spec.md#requirement-req-gew-001-applications-services-and-connections-are-added-through-a-step-by-step-wizard
  */
 export function wizardRelations(kind, stepId) {
-	return wizardKind(kind).relations.filter((relation) => (relation.step || 'related') === stepId)
+	return wizardKind(kind).relations.filter(
+		(relation) => (relation.step || 'related') === stepId,
+	)
 }
 
 /**
@@ -131,7 +225,9 @@ export function wizardRelations(kind, stepId) {
 function firstMissing(entries, data) {
 	for (const entry of entries) {
 		const value = data?.[entry.key]
-		const empty = value === null || value === undefined
+		const empty =
+			value === null
+			|| value === undefined
 			|| (typeof value === 'string' && value.trim() === '')
 			|| (Array.isArray(value) && value.length === 0)
 		if (entry.required && empty) {
@@ -154,7 +250,9 @@ export function validateWizardStep(kind, stepId, data) {
 	const config = wizardKind(kind)
 	let missing = null
 	if (stepId === 'details') {
-		missing = firstMissing(config.fields, data) ?? firstMissing(wizardRelations(kind, 'details'), data)
+		missing =
+			firstMissing(config.fields, data)
+			?? firstMissing(wizardRelations(kind, 'details'), data)
 	} else if (stepId === 'related') {
 		missing = firstMissing(wizardRelations(kind, 'related'), data)
 	}
@@ -173,7 +271,9 @@ export function validateWizardStep(kind, stepId, data) {
  */
 function fieldValue(field, value) {
 	if (field.multiple) {
-		return Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item !== '') : []
+		return Array.isArray(value)
+			? value.filter((item) => typeof item === 'string' && item !== '')
+			: []
 	}
 	return typeof value === 'string' ? value.trim() : ''
 }
@@ -187,7 +287,9 @@ function fieldValue(field, value) {
  */
 function relationIds(relation, chosen) {
 	if (relation.multiple) {
-		return Array.isArray(chosen) ? chosen.map((option) => option?.uuid).filter(Boolean) : []
+		return Array.isArray(chosen)
+			? chosen.map((option) => option?.uuid).filter(Boolean)
+			: []
 	}
 	return chosen?.uuid || null
 }
@@ -231,12 +333,21 @@ export function wizardSummary(kind, data) {
 	const config = wizardKind(kind)
 	const fields = config.fields.map((field) => {
 		const value = fieldValue(field, data?.[field.key])
-		return { key: field.key, label: field.label(), value: Array.isArray(value) ? value.join(', ') : value }
+		return {
+			key: field.key,
+			label: field.label(),
+			value: Array.isArray(value) ? value.join(', ') : value,
+		}
 	})
 	const relations = config.relations.map((relation) => {
 		const chosen = data?.[relation.key]
 		const value = relation.multiple
-			? (Array.isArray(chosen) ? chosen.map((option) => option?.label).filter(Boolean).join(', ') : '')
+			? Array.isArray(chosen)
+				? chosen
+						.map((option) => option?.label)
+						.filter(Boolean)
+						.join(', ')
+				: ''
 			: (chosen?.label ?? '')
 		return { key: relation.key, label: relation.label(), value }
 	})

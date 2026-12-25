@@ -19,7 +19,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Controller;
 
-use DomainException;
 use InvalidArgumentException;
 use OCA\Stackiq\Kernel\Contracts\AttestationAnswerServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\AttestationRoundAccessInterface;
@@ -31,9 +30,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
-use OutOfBoundsException;
 use Throwable;
-use UnexpectedValueException;
 
 /**
  * Starts a confirmation round, for an admin or a maintainer of the organisation.
@@ -89,11 +86,13 @@ class AttestationController extends Controller {
 
 		try {
 			$result = $this->attestation->start(
-				scopeSchema: (string) $this->request->getParam('scopeSchema', ''),
-				organisationId: $organisation,
-				deadline: (string) $this->request->getParam('deadline', ''),
-				name: trim((string) $this->request->getParam('name', '')),
-				startedBy: $user->getUID()
+				request: [
+					'scopeSchema'    => (string) $this->request->getParam('scopeSchema', ''),
+					'organisationId' => $organisation,
+					'deadline'       => (string) $this->request->getParam('deadline', ''),
+					'name'           => trim((string) $this->request->getParam('name', '')),
+					'startedBy'      => $user->getUID(),
+				]
 			);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -126,15 +125,25 @@ class AttestationController extends Controller {
 
 		try {
 			return new JSONResponse($this->answers->confirm(requestId: $id, uid: $user->getUID()));
-		} catch (DomainException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_FORBIDDEN);
-		} catch (OutOfBoundsException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_NOT_FOUND);
-		} catch (UnexpectedValueException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (Throwable $e) {
-			$this->logger->error('[AttestationController] confirming a request failed: ' . $e->getMessage());
-			return new JSONResponse(['message' => 'The request could not be confirmed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->confirmFailure(error: $e);
 		}
 	}//end confirm()
+
+	/**
+	 * The response for a confirmation that threw: its own status when it is a refusal, otherwise a 500.
+	 *
+	 * @param Throwable $error What the confirmation threw
+	 *
+	 * @return JSONResponse The failure response
+	 */
+	private function confirmFailure(Throwable $error): JSONResponse {
+		$status = (new AttestationAnswerRefusal())->statusFor(error: $error);
+		if ($status !== null) {
+			return new JSONResponse(['message' => $error->getMessage()], $status);
+		}
+
+		$this->logger->error('[AttestationController] confirming a request failed: ' . $error->getMessage());
+		return new JSONResponse(['message' => 'The request could not be confirmed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end confirmFailure()
 }//end class

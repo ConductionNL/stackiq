@@ -23,7 +23,12 @@
 <template>
 	<AlwaysVisibleSection
 		:name="t('stackiq', 'ArchiMate import and export')"
-		:description="t('stackiq', 'Open Group exchange format, opens in Archi and other modelling tools')"
+		:description="
+			t(
+				'stackiq',
+				'Open Group exchange format, opens in Archi and other modelling tools',
+			)
+		"
 		:loading="store.loading"
 		:loadingText="t('stackiq', 'Preparing ArchiMate tools…')"
 		:hasInfoContent="true">
@@ -61,13 +66,17 @@
 							<h5>{{ t('stackiq', 'File Information') }}</h5>
 							<div class="info-grid">
 								<div class="info-item">
-									<span class="label">{{ t('stackiq', 'File Name:') }}</span>
+									<span class="label">{{
+										t('stackiq', 'File Name:')
+									}}</span>
 									<span class="value">{{
 										importResult.file_info.name
 									}}</span>
 								</div>
 								<div class="info-item">
-									<span class="label">{{ t('stackiq', 'File Size:') }}</span>
+									<span class="label">{{
+										t('stackiq', 'File Size:')
+									}}</span>
 									<span class="value">{{
 										formatFileSize(importResult.file_info.size)
 									}}</span>
@@ -88,7 +97,9 @@
 											)
 										}}
 									</div>
-									<div class="metric-label">{{ t('stackiq', 'Total Time') }}</div>
+									<div class="metric-label">
+										{{ t('stackiq', 'Total Time') }}
+									</div>
 								</div>
 								<div class="metric-item">
 									<div class="metric-value">
@@ -96,7 +107,9 @@
 											importResult.performance_metrics.objects_processed.toLocaleString()
 										}}
 									</div>
-									<div class="metric-label">{{ t('stackiq', 'Objects Processed') }}</div>
+									<div class="metric-label">
+										{{ t('stackiq', 'Objects Processed') }}
+									</div>
 								</div>
 								<div class="metric-item">
 									<div class="metric-value">
@@ -107,7 +120,9 @@
 											)
 										}}/s
 									</div>
-									<div class="metric-label">{{ t('stackiq', 'Items per Second') }}</div>
+									<div class="metric-label">
+										{{ t('stackiq', 'Items per Second') }}
+									</div>
 								</div>
 								<div class="metric-item">
 									<div class="metric-value">
@@ -118,7 +133,9 @@
 											)
 										}}
 									</div>
-									<div class="metric-label">{{ t('stackiq', 'Peak Memory') }}</div>
+									<div class="metric-label">
+										{{ t('stackiq', 'Peak Memory') }}
+									</div>
 								</div>
 							</div>
 						</div>
@@ -128,7 +145,9 @@
 							<h5>{{ t('stackiq', 'Processing Breakdown') }}</h5>
 							<div class="breakdown-list">
 								<div class="breakdown-item">
-									<span class="breakdown-label">{{ t('stackiq', 'XML Parsing') }}</span>
+									<span class="breakdown-label">{{
+										t('stackiq', 'XML Parsing')
+									}}</span>
 									<span class="breakdown-value">{{
 										formatTime(
 											importResult.performance_metrics
@@ -147,9 +166,9 @@
 									>
 								</div>
 								<div class="breakdown-item">
-									<span class="breakdown-label"
-										>{{ t('stackiq', 'Data Transformation') }}</span
-									>
+									<span class="breakdown-label">{{
+										t('stackiq', 'Data Transformation')
+									}}</span>
 									<span class="breakdown-value">{{
 										formatTime(
 											importResult.performance_metrics
@@ -168,9 +187,9 @@
 									>
 								</div>
 								<div class="breakdown-item">
-									<span class="breakdown-label"
-										>{{ t('stackiq', 'Database Save') }}</span
-									>
+									<span class="breakdown-label">{{
+										t('stackiq', 'Database Save')
+									}}</span>
 									<span class="breakdown-value">{{
 										formatTime(
 											importResult.performance_metrics
@@ -207,7 +226,9 @@
 												.total_objects_created
 										}}
 									</div>
-									<div class="summary-label">{{ t('stackiq', 'Created') }}</div>
+									<div class="summary-label">
+										{{ t('stackiq', 'Created') }}
+									</div>
 								</div>
 								<div class="summary-item updated">
 									<div class="summary-number">
@@ -216,7 +237,9 @@
 												.total_objects_updated
 										}}
 									</div>
-									<div class="summary-label">{{ t('stackiq', 'Updated') }}</div>
+									<div class="summary-label">
+										{{ t('stackiq', 'Updated') }}
+									</div>
 								</div>
 								<div class="summary-item unchanged">
 									<div class="summary-number">
@@ -225,7 +248,9 @@
 												.total_objects_unchanged
 										}}
 									</div>
-									<div class="summary-label">{{ t('stackiq', 'Unchanged') }}</div>
+									<div class="summary-label">
+										{{ t('stackiq', 'Unchanged') }}
+									</div>
 								</div>
 								<button
 									type="button"
@@ -239,7 +264,19 @@
 										importResult.statistics.omschrijving
 											.total_errors === 0
 									"
-									:aria-label="n('stackiq', 'Show details for {count} import error', 'Show details for {count} import errors', importResult.statistics.omschrijving.total_errors, { count: importResult.statistics.omschrijving.total_errors })"
+									:aria-label="
+										n(
+											'stackiq',
+											'Show details for {count} import error',
+											'Show details for {count} import errors',
+											importResult.statistics.omschrijving
+												.total_errors,
+											{
+												count: importResult.statistics
+													.omschrijving.total_errors,
+											},
+										)
+									"
 									@click="showErrorDetails">
 									<div class="summary-number">
 										{{
@@ -247,7 +284,9 @@
 												.total_errors
 										}}
 									</div>
-									<div class="summary-label">{{ t('stackiq', 'Errors') }}</div>
+									<div class="summary-label">
+										{{ t('stackiq', 'Errors') }}
+									</div>
 									<div
 										v-if="
 											importResult.statistics.omschrijving
@@ -269,10 +308,17 @@
 							class="error-details-modal">
 							<div class="error-details-content">
 								<div class="error-details-header">
-									<h5>{{ t('stackiq', 'Import Errors Details') }}</h5>
+									<h5>
+										{{ t('stackiq', 'Import Errors Details') }}
+									</h5>
 									<NcButton
 										variant="tertiary-no-background"
-										:aria-label="t('stackiq', 'Close import error details')"
+										:aria-label="
+											t(
+												'stackiq',
+												'Close import error details',
+											)
+										"
 										@click="hideErrorDetails">
 										<template #icon>
 											<Close :size="20" />
@@ -288,9 +334,9 @@
 												importResult.detailed_errors
 													.total_count
 											}}</span>
-											<span class="stat-label"
-												>{{ t('stackiq', 'Total Errors') }}</span
-											>
+											<span class="stat-label">{{
+												t('stackiq', 'Total Errors')
+											}}</span>
 										</div>
 										<div class="stat-item">
 											<span class="stat-number">{{
@@ -299,9 +345,9 @@
 														.by_section,
 												).length
 											}}</span>
-											<span class="stat-label"
-												>{{ t('stackiq', 'Affected Sections') }}</span
-											>
+											<span class="stat-label">{{
+												t('stackiq', 'Affected Sections')
+											}}</span>
 										</div>
 									</div>
 								</div>
@@ -333,11 +379,17 @@
 													{{ error.message }}
 												</div>
 												<div class="error-meta">
-													<span class="error-count"
-														>{{
-															n('stackiq', '{count} occurrence', '{count} occurrences', error.total_count, { count: error.total_count })
-														}}</span
-													>
+													<span class="error-count">{{
+														n(
+															'stackiq',
+															'{count} occurrence',
+															'{count} occurrences',
+															error.total_count,
+															{
+																count: error.total_count,
+															},
+														)
+													}}</span>
 													<span
 														v-if="
 															error.affected_sections
@@ -347,7 +399,16 @@
 														"
 														class="affected-sections">
 														{{
-															t('stackiq', 'in {sections}', { sections: error.affected_sections.join(', ') })
+															t(
+																'stackiq',
+																'in {sections}',
+																{
+																	sections:
+																		error.affected_sections.join(
+																			', ',
+																		),
+																},
+															)
 														}}
 													</span>
 												</div>
@@ -371,11 +432,17 @@
 												<h6>
 													{{ sectionData.section_name }}
 												</h6>
-												<span class="section-error-count"
-													>{{
-														n('stackiq', '{count} error', '{count} errors', sectionData.total_errors, { count: sectionData.total_errors })
-													}}</span
-												>
+												<span class="section-error-count">{{
+													n(
+														'stackiq',
+														'{count} error',
+														'{count} errors',
+														sectionData.total_errors,
+														{
+															count: sectionData.total_errors,
+														},
+													)
+												}}</span>
 											</div>
 											<div class="section-error-details">
 												<div
@@ -409,8 +476,14 @@
 																.length > 0
 														"
 														class="error-examples">
-														<span class="examples-label"
-															>{{ t('stackiq', 'Examples:') }}</span
+														<span
+															class="examples-label"
+															>{{
+																t(
+																	'stackiq',
+																	'Examples:',
+																)
+															}}</span
 														>
 														<span
 															class="examples-list"
@@ -442,7 +515,11 @@
 								<div
 									v-if="isConfigurationError(importError.message)"
 									class="configuration-error">
-									<p><strong>{{ t('stackiq', 'Configuration Missing:') }}</strong></p>
+									<p>
+										<strong>{{
+											t('stackiq', 'Configuration Missing:')
+										}}</strong>
+									</p>
 									<div class="configuration-issues">
 										<p>
 											{{
@@ -466,13 +543,37 @@
 									<div class="configuration-help">
 										<h5>{{ t('stackiq', 'How to Fix:') }}</h5>
 										<ol>
-											<li>{{ t('stackiq', 'Go to the Registers section in these settings') }}</li>
-											<li>{{ t('stackiq', 'Use the Auto-Configure button to automatically set up AMEF schemas') }}</li>
 											<li>
-												{{ t('stackiq', 'Or manually configure each schema ID in the register settings') }}
+												{{
+													t(
+														'stackiq',
+														'Go to the Registers section in these settings',
+													)
+												}}
 											</li>
 											<li>
-												{{ t('stackiq', 'Return here to try the import again') }}
+												{{
+													t(
+														'stackiq',
+														'Use the Auto-Configure button to automatically set up AMEF schemas',
+													)
+												}}
+											</li>
+											<li>
+												{{
+													t(
+														'stackiq',
+														'Or manually configure each schema ID in the register settings',
+													)
+												}}
+											</li>
+											<li>
+												{{
+													t(
+														'stackiq',
+														'Return here to try the import again',
+													)
+												}}
 											</li>
 										</ol>
 									</div>
@@ -484,13 +585,18 @@
 										<strong>{{ t('stackiq', 'Error:') }}</strong>
 										{{
 											importError.message
-											|| t('stackiq', 'Unknown error occurred during import')
+											|| t(
+												'stackiq',
+												'Unknown error occurred during import',
+											)
 										}}
 									</p>
 									<div
 										v-if="importError.details"
 										class="error-additional">
-										<h5>{{ t('stackiq', 'Additional Details:') }}</h5>
+										<h5>
+											{{ t('stackiq', 'Additional Details:') }}
+										</h5>
 										<pre>{{
 											JSON.stringify(
 												importError.details,
@@ -511,7 +617,11 @@
 					class="import-progress"
 					aria-live="polite">
 					<p v-if="selectedFile" class="import-progress__title">
-						{{ t('stackiq', '{file} is being imported', { file: selectedFile.name }) }}
+						{{
+							t('stackiq', '{file} is being imported', {
+								file: selectedFile.name,
+							})
+						}}
 					</p>
 					<p>{{ importProgressView.label }}</p>
 					<NcProgressBar
@@ -574,7 +684,11 @@
 							<NcLoadingIcon v-if="exporting" :size="20" />
 							<Download v-else :size="20" />
 						</template>
-						{{ exporting ? t('stackiq', 'Exporting…') : t('stackiq', 'Export Base') }}
+						{{
+							exporting
+								? t('stackiq', 'Exporting…')
+								: t('stackiq', 'Export Base')
+						}}
 					</NcButton>
 				</div>
 			</div>
@@ -583,7 +697,9 @@
 			<div class="export-section">
 				<div class="export-controls">
 					<div class="control-group control-group--row">
-						<label for="organization-select">{{ t('stackiq', 'Organization:') }}</label>
+						<label for="organization-select">{{
+							t('stackiq', 'Organization:')
+						}}</label>
 						<NcSelect
 							id="organization-select"
 							v-model="selectedOrganization"
@@ -599,12 +715,18 @@
 								<NcLoadingIcon v-if="exportingOrg" :size="20" />
 								<Download v-else :size="20" />
 							</template>
-							{{ exportingOrg ? t('stackiq', 'Exporting…') : t('stackiq', 'Organization Export') }}
+							{{
+								exportingOrg
+									? t('stackiq', 'Exporting…')
+									: t('stackiq', 'Organization Export')
+							}}
 						</NcButton>
 					</div>
 
 					<div v-if="selectedOrganization" class="control-group">
-						<label>{{ t('stackiq', 'Include in organization export:') }}</label>
+						<label>{{
+							t('stackiq', 'Include in organization export:')
+						}}</label>
 						<div class="checkbox-group">
 							<NcCheckboxRadioSwitch
 								v-model="includeModules"
@@ -639,7 +761,12 @@
 			<div class="archimate-info">
 				<h3>{{ t('stackiq', 'ArchiMate Operations') }}</h3>
 				<p>
-					{{ t('stackiq', 'Import and export ArchiMate models with organization filtering support.') }}
+					{{
+						t(
+							'stackiq',
+							'Import and export ArchiMate models with organization filtering support.',
+						)
+					}}
 				</p>
 
 				<h4>{{ t('stackiq', 'Supported Formats') }}</h4>
@@ -666,6 +793,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 // Nextcloud Vue components
 import {
@@ -769,7 +897,9 @@ function importResultOrThrow(result) {
 		return result
 	}
 	if (!result.success) {
-		throw new Error(result.error || result.message || t('stackiq', 'Import failed'))
+		throw new Error(
+			result.error || result.message || t('stackiq', 'Import failed'),
+		)
 	}
 	return result
 }
@@ -1059,7 +1189,7 @@ export default {
 				return
 			}
 			this.importResult = result
-			OC.Notification.showTemporary(
+			showSuccess(
 				n(
 					'stackiq',
 					'Successfully imported {count} object in {time}',
@@ -1072,7 +1202,6 @@ export default {
 						),
 					},
 				),
-				{ type: 'success' },
 			)
 		},
 
@@ -1087,16 +1216,14 @@ export default {
 			console.error('Error importing ArchiMate file:', error)
 			this.importError = {
 				message:
-					error.message
-					|| t('stackiq', 'Failed to import ArchiMate file'),
+					error.message || t('stackiq', 'Failed to import ArchiMate file'),
 
 				details: error.details || null,
 			}
-			OC.Notification.showTemporary(
+			showError(
 				t('stackiq', 'Import failed: {message}', {
 					message: this.importError.message,
 				}),
-				{ type: 'error' },
 			)
 		},
 
@@ -1181,26 +1308,22 @@ export default {
 								(opt) => opt.value === this.selectedOrganization,
 							)?.label
 						: t('stackiq', 'Generic')
-					OC.Notification.showTemporary(
+					showSuccess(
 						t(
 							'stackiq',
 							'ArchiMate file exported successfully for {organization}',
 							{ organization: orgName },
 						),
-						{ type: 'success' },
 					)
 				}, 30000) // 30-second heartbeat interval
 			} catch (error) {
 				console.error('Error exporting ArchiMate file:', error)
 
 				// Show error notification
-				OC.Notification.showTemporary(
+				showError(
 					t('stackiq', 'Export failed: {message}', {
 						message: error.message,
 					}),
-					{
-						type: 'error',
-					},
 				)
 			} finally {
 				this.exporting = false
@@ -1249,22 +1372,20 @@ export default {
 					const orgLabel =
 						this.organizationOptions.find((opt) => opt.value === orgUuid)
 							?.label ?? t('stackiq', 'Organization')
-					OC.Notification.showTemporary(
+					showSuccess(
 						t(
 							'stackiq',
 							'Organization ArchiMate file exported for {organization}',
 							{ organization: orgLabel },
 						),
-						{ type: 'success' },
 					)
 				}, 30000)
 			} catch (error) {
 				console.error('Error exporting organization ArchiMate file:', error)
-				OC.Notification.showTemporary(
+				showError(
 					t('stackiq', 'Organization export failed: {message}', {
 						message: error.message,
 					}),
-					{ type: 'error' },
 				)
 			} finally {
 				this.exportingOrg = false
@@ -1388,10 +1509,7 @@ export default {
 						{ type: schemaMatch[1], name: schemaMatch[2] },
 					)
 				}
-				return t(
-					'stackiq',
-					'Required AMEF schema configuration is missing.',
-				)
+				return t('stackiq', 'Required AMEF schema configuration is missing.')
 			}
 
 			// Extract the main description before the missing items list (legacy format)

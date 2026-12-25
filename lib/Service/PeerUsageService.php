@@ -23,7 +23,9 @@ use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Settings\UsageSource;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -40,6 +42,7 @@ use Throwable;
  * {@see self::MIN_COUNT} is answered as null with `fewerThan`.
  *
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one peer usage read across the register services.
  */
 class PeerUsageService implements PeerUsageServiceInterface {
 
@@ -111,6 +114,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
 	 */
+	#[Override]
 	public function build(string $organisationUuid): array {
 		$source = $this->source();
 		$own = $this->profiles->join(organisations: $this->lookup(query: [
@@ -147,22 +151,15 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @throws Exception When OpenRegister or the configuration is missing.
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
+	 * @SuppressWarnings(PHPMD.StaticAccess) UsageSource is a pure settings reader.
 	 */
 	private function source(): array {
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			throw new Exception('OpenRegister app is not installed');
-		}
-
-		$config = $this->settingsService->getVoorzieningenConfig();
-		$source = [
-			'register' => (int)($config['register'] ?? 0),
-			'usage' => (int)($config['gebruik_schema'] ?? 0),
-			'module' => (int)($config['module_schema'] ?? 0),
+		$source = UsageSource::fromConfig(appManager: $this->appManager, config: $this->settingsService) + [
 			'organisationRegister' => (int)($this->settingsService->getRegisterIdForObjectType('organization') ?? 0),
 			'organisation' => (int)($this->settingsService->getSchemaIdForObjectType('organization') ?? 0),
 		];
 		if (in_array(0, $source, true) === true) {
-			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
+			throw new Exception(UsageSource::NOT_CONFIGURED);
 		}
 
 		return $source;
@@ -241,26 +238,34 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function modules(array $source, array $usages): array {
-		$ids = array_values(array_unique(array_filter(array_map(
-			fn (array $usage): string => $this->relations->resolveRelationId(value: ($usage['module'] ?? null)),
-			$usages
-		))));
+		$ids = $this->moduleIds(usages: $usages);
 		if ($ids === []) {
 			return [];
 		}
 
-		$byId = [];
-		$modules = $this->lookup(query: [
-			'@self' => ['register' => $source['register'], 'schema' => $source['module']],
-			'id' => $ids,
-			'_limit' => count($ids),
-		]);
-		foreach ($modules as $module) {
+		$byId  = [];
+		$self  = ['register' => $source['register'], 'schema' => $source['module']];
+		$query = ['@self' => $self, 'id' => $ids, '_limit' => count($ids)];
+		foreach ($this->lookup(query: $query) as $module) {
 			$byId[$this->relations->resolveRelationId(value: ($module['id'] ?? ($module['@self']['id'] ?? null)))] = $module;
 		}
 
 		return $byId;
 	}//end modules()
+
+	/**
+	 * The distinct module ids the usages refer to.
+	 *
+	 * @param array $usages The usages
+	 *
+	 * @return array<int, string> The module ids
+	 */
+	private function moduleIds(array $usages): array {
+		return array_values(array_unique(array_filter(array_map(
+			fn (array $usage): string => $this->relations->resolveRelationId(value: ($usage['module'] ?? null)),
+			$usages
+		))));
+	}//end moduleIds()
 
 	/**
 	 * Per reference component, the applications with the number of distinct organisations using them.
@@ -328,7 +333,7 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
 	private function search(array $query): array {
-		return SearchSelection::paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
+		return (new SearchSelection())->paginatedUnscoped(service: $this->container->get('OCA\OpenRegister\Service\ObjectService'), query: $query);
 	}//end search()
 
 	/**

@@ -19,19 +19,15 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use DateTimeZone;
 use DomainException;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AttestationAnswerServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OutOfBoundsException;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
 
@@ -79,11 +75,6 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	];
 
 	/**
-	 * The most requests one search reads.
-	 */
-	private const REQUEST_LIMIT = 1000;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param ObjectTypeLocatorInterface $locator   Register and schema per object type.
@@ -97,14 +88,15 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 		private readonly ITimeFactory $time,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->objects = new AttestationObjects(locator: $this->locator, container: $this->container);
 	}//end __construct()
 
 	/**
-	 * OpenRegister's ObjectService, once resolved.
+	 * Reads and writes the attestation requests, rounds and entries in OpenRegister.
 	 *
-	 * @var ObjectServiceInterface|null
+	 * @var AttestationObjects
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private readonly AttestationObjects $objects;
 
 	/**
 	 * Confirm a request: the entry's lastConfirmedAt is now and the request reads confirmed.
@@ -120,10 +112,37 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[Override]
 	public function confirm(string $requestId, string $uid): array {
-		$this->objectService();
+		$this->objects->objectService();
 		$request = $this->findRequest(requestId: $requestId);
+		$this->assertCanAnswer(request: $request, uid: $uid);
 
+		$now = $this->now();
+		$this->confirmEntry(request: $request, now: $now);
+
+		$request['status']      = 'confirmed';
+		$request['respondedAt'] = $now;
+		$saved = $this->objects->save(type: 'attestationRequest', object: $request, uuid: $requestId);
+		$this->recount(roundId: (string) ($request['round'] ?? ''));
+
+		return $saved;
+	}//end confirm()
+
+	/**
+	 * Only the owner a request was sent to may answer it, and only once.
+	 *
+	 * @param array<string, mixed> $request The attestation request.
+	 * @param string               $uid     The user answering.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When the user is not the owner the request was sent to.
+	 * @throws UnexpectedValueException When the request was already answered.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function assertCanAnswer(array $request, string $uid): void {
 		if ($uid === '' || (string) ($request['assigneeUserId'] ?? '') !== $uid) {
 			throw new DomainException('Only the owner this request was sent to can answer it');
 		}
@@ -131,17 +150,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 		if (self::isOpen(request: $request) === false) {
 			throw new UnexpectedValueException('This request was already answered');
 		}
-
-		$now = $this->now();
-		$this->confirmEntry(request: $request, now: $now);
-
-		$request['status']      = 'confirmed';
-		$request['respondedAt'] = $now;
-		$saved = $this->save(type: 'attestationRequest', object: $request, uuid: $requestId);
-		$this->recount(roundId: (string) ($request['round'] ?? ''));
-
-		return $saved;
-	}//end confirm()
+	}//end assertCanAnswer()
 
 	/**
 	 * The assignee saved the entry themselves: their open requests for it read corrected.
@@ -157,12 +166,13 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[Override]
 	public function markCorrected(string $entrySchema, string $entryId, string $uid): int {
 		if ($uid === '' || $entryId === '' || array_key_exists($entrySchema, AttestationService::SCOPES) === false) {
 			return 0;
 		}
 
-		$this->objectService();
+		$this->objects->objectService();
 		$now = $this->now();
 		$ref = ['entrySchema' => $entrySchema, 'entryId' => $entryId, 'assigneeUserId' => $uid];
 		[$marked, $rounds] = $this->correctOpenRequests(ref: $ref, now: $now);
@@ -170,15 +180,27 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			return 0;
 		}
 
-		try {
-			$this->stampEntry(ref: $ref, now: $now);
-		} catch (Throwable $e) {
-			$this->logger->warning('[AttestationAnswerService] could not set lastConfirmedAt on ' . $entrySchema . ' ' . $entryId . ': ' . $e->getMessage());
-		}
-
+		$this->stampEntryQuietly(ref: $ref, now: $now);
 		$this->recountAll(rounds: $rounds);
 		return $marked;
 	}//end markCorrected()
+
+	/**
+	 * Stamp the entry's lastConfirmedAt, logging instead of failing.
+	 *
+	 * @param array<string, string> $ref Entry reference (entrySchema, entryId, assigneeUserId).
+	 * @param string                $now Timestamp.
+	 *
+	 * @return void
+	 */
+	private function stampEntryQuietly(array $ref, string $now): void {
+		try {
+			$this->stampEntry(ref: $ref, now: $now);
+		} catch (Throwable $e) {
+			$entry = $ref['entrySchema'] . ' ' . $ref['entryId'];
+			$this->logger->warning('[AttestationAnswerService] could not set lastConfirmedAt on ' . $entry . ': ' . $e->getMessage());
+		}
+	}//end stampEntryQuietly()
 
 	/**
 	 * Every pending request past its deadline reads overdue. Idempotent: only pending moves.
@@ -187,26 +209,57 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[Override]
 	public function markOverdue(): int {
-		$this->objectService();
+		$this->objects->objectService();
 		$today  = $this->time->now()->format('Y-m-d');
 		$rounds = [];
 		$moved  = 0;
-		foreach ($this->requests(filters: ['status' => 'pending']) as $id => $request) {
-			$deadline = substr((string) ($request['deadline'] ?? ''), 0, 10);
-			if ((string) ($request['status'] ?? '') !== 'pending' || $deadline === '' || $deadline >= $today) {
+		foreach ($this->objects->requests(filters: ['status' => 'pending']) as $id => $request) {
+			if ($this->isPastDeadline(request: $request, today: $today) === false) {
 				continue;
 			}
 
-			$request['status'] = 'overdue';
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
-			$rounds[(string) ($request['round'] ?? '')] = true;
+			$rounds[$this->markRequestOverdue(id: (string) $id, request: $request)] = true;
 			$moved++;
 		}
 
 		$this->recountAll(rounds: $rounds);
 		return $moved;
 	}//end markOverdue()
+
+	/**
+	 * Store a request as overdue.
+	 *
+	 * @param string               $id      The request's uuid.
+	 * @param array<string, mixed> $request The attestation request.
+	 *
+	 * @return string The round the request belongs to.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function markRequestOverdue(string $id, array $request): string {
+		$request['status'] = 'overdue';
+		$this->objects->store(type: 'attestationRequest', object: $request, uuid: $id);
+
+		return (string) ($request['round'] ?? '');
+	}//end markRequestOverdue()
+
+	/**
+	 * Whether a request is still pending and its deadline is before today.
+	 *
+	 * @param array<string, mixed> $request The attestation request.
+	 * @param string               $today   Today, as Y-m-d.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
+	 */
+	private function isPastDeadline(array $request, string $today): bool {
+		$deadline = substr((string) ($request['deadline'] ?? ''), 0, 10);
+
+		return (string) ($request['status'] ?? '') === 'pending' && $deadline !== '' && $deadline < $today;
+	}//end isPastDeadline()
 
 	/**
 	 * Whether an update changed anything a person typed, for callers that hold the contract.
@@ -218,6 +271,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
 	 */
+	#[Override]
 	public function isChangedByHand(array $before, array $after): bool {
 		return self::changedByHand(before: $before, after: $after);
 	}//end isChangedByHand()
@@ -268,14 +322,14 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	private function correctOpenRequests(array $ref, string $now): array {
 		$rounds = [];
 		$marked = 0;
-		foreach ($this->requests(filters: ['entryId' => $ref['entryId'], 'assigneeUserId' => $ref['assigneeUserId']]) as $id => $request) {
+		foreach ($this->objects->requests(filters: ['entryId' => $ref['entryId'], 'assigneeUserId' => $ref['assigneeUserId']]) as $id => $request) {
 			if ((string) ($request['entrySchema'] ?? '') !== $ref['entrySchema'] || self::isOpen(request: $request) === false) {
 				continue;
 			}
 
 			$request['status']      = 'corrected';
 			$request['respondedAt'] = $now;
-			$this->save(type: 'attestationRequest', object: $request, uuid: $id);
+			$this->objects->store(type: 'attestationRequest', object: $request, uuid: $id);
 			$rounds[(string) ($request['round'] ?? '')] = true;
 			$marked++;
 		}
@@ -300,20 +354,15 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			throw new OutOfBoundsException('The entry of this request is not known');
 		}
 
-		[$register, $schema] = $this->location(type: $entrySchema);
-		$entry = $this->findOrNull(location: [$register, $schema, true], id: $entryId);
+		[$register, $schema] = $this->objects->location(type: $entrySchema);
+		$entry = $this->objects->findOrNull(location: [$register, $schema, true], id: $entryId);
 		if ($entry === null) {
 			throw new OutOfBoundsException('The entry of this request was not found');
 		}
 
 		$data = (array) $entry->getObject();
 		$data['lastConfirmedAt'] = $now;
-		$this->objectService()->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $entryId),
-			_rbac: true,
-			_multitenancy: true
-		);
+		$this->objects->saveEntry(location: [$register, $schema, true], id: $entryId, data: $data);
 	}//end confirmEntry()
 
 	/**
@@ -325,20 +374,15 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @return void
 	 */
 	private function stampEntry(array $ref, string $now): void {
-		[$register, $schema] = $this->location(type: $ref['entrySchema']);
-		$entry = $this->findOrNull(location: [$register, $schema, false], id: $ref['entryId']);
+		[$register, $schema] = $this->objects->location(type: $ref['entrySchema']);
+		$entry = $this->objects->findOrNull(location: [$register, $schema, false], id: $ref['entryId']);
 		if ($entry === null) {
 			return;
 		}
 
 		$data = (array) $entry->getObject();
 		$data['lastConfirmedAt'] = $now;
-		$this->objectService()->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $ref['entryId']),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->objects->saveEntry(location: [$register, $schema, false], id: $ref['entryId'], data: $data);
 	}//end stampEntry()
 
 	/**
@@ -367,7 +411,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 		}
 
 		try {
-			$round = $this->findOrNull(location: [...$this->location(type: 'attestationRound'), false], id: $roundId);
+			$round = $this->objects->findOrNull(location: [...$this->objects->location(type: 'attestationRound'), false], id: $roundId);
 			if ($round === null) {
 				return;
 			}
@@ -379,7 +423,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 			}
 
 			$data['answeredCount'] = $answered;
-			$this->save(type: 'attestationRound', object: $data, uuid: $roundId);
+			$this->objects->store(type: 'attestationRound', object: $data, uuid: $roundId);
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttestationAnswerService] could not recount round ' . $roundId . ': ' . $e->getMessage());
 		}//end try
@@ -394,7 +438,7 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 */
 	private function answeredIn(string $roundId): int {
 		$answered = 0;
-		foreach ($this->requests(filters: ['round' => $roundId]) as $request) {
+		foreach ($this->objects->requests(filters: ['round' => $roundId]) as $request) {
 			if (in_array((string) ($request['status'] ?? ''), self::ANSWERED, true) === true) {
 				$answered++;
 			}
@@ -413,10 +457,10 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	 * @throws OutOfBoundsException When it does not exist.
 	 */
 	private function findRequest(string $requestId): array {
-		$location = [...$this->location(type: 'attestationRequest'), false];
+		$location = [...$this->objects->location(type: 'attestationRequest'), false];
 		$request  = null;
 		if ($requestId !== '') {
-			$request = $this->findOrNull(location: $location, id: $requestId);
+			$request = $this->objects->findOrNull(location: $location, id: $requestId);
 		}
 
 		if ($request === null) {
@@ -427,130 +471,12 @@ class AttestationAnswerService implements AttestationAnswerServiceInterface {
 	}//end findRequest()
 
 	/**
-	 * Requests matching the filters, by id, without RBAC.
-	 *
-	 * @param array<string, mixed> $filters The filters.
-	 *
-	 * @return array<string, array<string, mixed>>
-	 */
-	private function requests(array $filters): array {
-		[$register, $schema] = $this->location(type: 'attestationRequest');
-		$found = $this->objectService()->searchObjects(
-			query: array_merge(['register' => $register, 'schema' => $schema, '_limit' => self::REQUEST_LIMIT], $filters),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$requests = [];
-		foreach ((array) $found as $object) {
-			if (($object instanceof ObjectEntityInterface) === false) {
-				continue;
-			}
-
-			$data = (array) $object->getObject();
-			$id   = (string) ($object->getUuid() ?? ($data['id'] ?? ''));
-			if ($id !== '') {
-				$requests[$id] = $data;
-			}
-		}
-
-		return $requests;
-	}//end requests()
-
-	/**
-	 * One object, or null when it does not exist or cannot be read.
-	 *
-	 * @param array{0: int, 1: int, 2: bool} $location The register id, the schema id and whether RBAC and multitenancy apply.
-	 * @param string                         $id       The object id.
-	 *
-	 * @return ObjectEntityInterface|null
-	 */
-	private function findOrNull(array $location, string $id): ?ObjectEntityInterface {
-		[$register, $schema, $rbac] = $location;
-		try {
-			return $this->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: $rbac,
-				_multitenancy: $rbac
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-	}//end findOrNull()
-
-	/**
-	 * Save one object without RBAC and return it with its id.
-	 *
-	 * @param string               $type   The object type.
-	 * @param array<string, mixed> $object The object.
-	 * @param string               $uuid   Its id.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function save(string $type, array $object, string $uuid): array {
-		[$register, $schema] = $this->location(type: $type);
-		$saved = $this->objectService()->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return ['id' => $uuid] + (array) $saved->getObject();
-	}//end save()
-
-	/**
-	 * OpenRegister's ObjectService, resolved once.
-	 *
-	 * @return ObjectServiceInterface
-	 *
-	 * @throws RuntimeException When OpenRegister is not available.
-	 */
-	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
-		}
-
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-		} catch (Throwable $e) {
-			$service = null;
-		}
-
-		if (($service instanceof ObjectServiceInterface) === false) {
-			throw new RuntimeException('OpenRegister is not available');
-		}
-
-		$this->resolvedObjectService = $service;
-		return $service;
-	}//end objectService()
-
-	/**
 	 * The current time, ISO 8601 in UTC.
 	 *
 	 * @return string
 	 */
 	private function now(): string {
-		return $this->time->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+		return $this->time->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 	}//end now()
 
-	/**
-	 * The register and schema ids of an object type.
-	 *
-	 * @param string $type The object type.
-	 *
-	 * @return array{0: int, 1: int}
-	 *
-	 * @throws RuntimeException When the type is not configured.
-	 */
-	private function location(string $type): array {
-		$register = $this->locator->getRegisterIdForObjectType($type);
-		$schema   = $this->locator->getSchemaIdForObjectType($type);
-		if ($register === null || $schema === null) {
-			throw new RuntimeException($type . ' is not configured');
-		}
-
-		return [(int) $register, (int) $schema];
-	}//end location()
 }//end class

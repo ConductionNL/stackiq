@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Controller;
 
 use OCA\Stackiq\Kernel\Contracts\ViewServiceInterface;
 use OCA\Stackiq\Service\ViewImageService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -55,6 +56,13 @@ use Psr\Log\LoggerInterface;
  */
 class ViewController extends Controller {
 	/**
+	 * A UUID, any case.
+	 *
+	 * @var string
+	 */
+	private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+
+	/**
 	 * The boolean enrichment query parameters, in the order they are read.
 	 *
 	 * @var array<int, string>
@@ -70,6 +78,7 @@ class ViewController extends Controller {
 	 * @param LoggerInterface $logger The logger service
 	 * @param IUserSession $userSession The user session service
 	 * @param ViewImageService|null $imageService Draws a view as SVG (architecture-views-to-office-documents).
+	 * @param ViewOpenRegisterAccess|null $organisations Resolves the organisation a view is enriched for.
 	 */
 	public function __construct(
 		string $appName,
@@ -78,6 +87,7 @@ class ViewController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IUserSession $userSession,
 		private readonly ?ViewImageService $imageService = null,
+		private readonly ?ViewOpenRegisterAccess $organisations = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -98,6 +108,9 @@ class ViewController extends Controller {
 	 * @return Response 200 `image/svg+xml` named after the view, 401 without a user, 404 when the view is not there for the caller.
 	 *
 	 * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
+	 * @no-admin-idor-exempt ViewService::findStoredView() reads the view through OpenRegister's
+	 *                        ObjectService::find, which applies the caller's RBAC; a view the caller may not
+	 *                        read is a 404.
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -174,14 +187,7 @@ class ViewController extends Controller {
 	 * @return void
 	 */
 	private function logListRequest(): void {
-		$this->logger->info(
-			'API: Getting all views',
-			[
-				'endpoint' => '/api/views',
-				'method' => 'GET',
-				'query_params' => $this->request->getParams(),
-			]
-		);
+		$this->logger->info('API: Getting all views', ['endpoint' => '/api/views', 'method' => 'GET', 'query_params' => $this->request->getParams()]);
 	}//end logListRequest()
 
 	/**
@@ -220,13 +226,7 @@ class ViewController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function listFailure(\Exception $exception): JSONResponse {
-		$this->logger->error(
-			'API: Failed to get all views',
-			[
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
-		);
+		$this->logger->error('API: Failed to get all views', ['error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]);
 
 		return new JSONResponse(
 			$this->buildListErrorPayload(exception: $exception),
@@ -311,15 +311,22 @@ class ViewController extends Controller {
 	 * - include_modules (bool): Include module data in view nodes (linked via elementRef)
 	 * - include_gebruik (bool): Include usage data in view nodes
 	 * - include_deelnames_gebruik (bool): Include participation usage data in view nodes
+	 * - organization (uuid): Enrich for this organisation instead of the active one; it must be one the user has access to
+	 *
+	 * Without any organisation an enrichment request answers the base view with
+	 * the header `X-Enrichment-Warning: no-organization`.
 	 *
 	 * @param string $viewId The view identifier
 	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @return JSONResponse JSON response with view object
+	 * @return JSONResponse JSON response with view object; 400 for an organization that is not a UUID, 403 for one the user has no access to
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 * @no-admin-idor-exempt ViewService reads the view through OpenRegister's ObjectService::find, which
+	 *                        applies the caller's RBAC; a view the caller may not read answers as not found.
 	 */
 	public function getView(string $viewId): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -350,19 +357,69 @@ class ViewController extends Controller {
 			return $this->missingViewIdResponse();
 		}
 
-		// Parse query parameters for enrichment options.
-		$options = $this->parseEnrichmentOptions();
+		return $this->applyOrganisationParam() ?? $this->answerView(viewId: $viewId);
+	}//end viewResponse()
 
-		// Get view from service with enrichments.
-		$result = $this->viewService->getView(
-			viewId: $viewId,
-			options: $options
-		);
+	/**
+	 * The view with the requested enrichments; without any organisation the base view and a warning header.
+	 *
+	 * @param string $viewId The view ID.
+	 *
+	 * @return JSONResponse 200 with the view, 404 when it is missing, 500 for a failed envelope.
+	 *
+	 * @throws \Exception When the service fails.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	private function answerView(string $viewId): JSONResponse {
+		$answer = $this->enrichmentFor(options: $this->parseEnrichmentOptions());
+		$result = $this->viewService->getView(viewId: $viewId, options: $answer['options']);
 
 		$this->logViewCompleted(viewId: $viewId, result: $result);
 
-		return new JSONResponse($result, $this->determineViewStatusCode(result: $result));
-	}//end viewResponse()
+		return new JSONResponse($result, $this->determineViewStatusCode(result: $result), $answer['headers']);
+	}//end answerView()
+
+	/**
+	 * Use the `organization` query parameter for this request, when sent.
+	 *
+	 * @return JSONResponse|null 400 for a value that is not a UUID, 403 for an organisation the user has no access to, null otherwise.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-validate-input-parameters
+	 */
+	private function applyOrganisationParam(): ?JSONResponse {
+		$organisation = $this->request->getParam('organization');
+		if ((string) $organisation === '') {
+			return null;
+		}
+
+		if (preg_match(self::UUID_PATTERN, (string) $organisation) !== 1) {
+			return new JSONResponse(['success' => false, 'error' => 'Invalid organization UUID', 'view' => null], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($this->organisations?->useOrganisation(uuid: strtolower((string) $organisation)) !== true) {
+			return new JSONResponse(['success' => false, 'error' => 'No access to this organization', 'view' => null], Http::STATUS_FORBIDDEN);
+		}
+
+		return null;
+	}//end applyOrganisationParam()
+
+	/**
+	 * The enrichment options to apply and the headers to send: without any organisation no enrichment and a warning.
+	 *
+	 * @param array<string, bool> $options The parsed enrichment options.
+	 *
+	 * @return array{options: array<string, bool>, headers: array<string, string>}
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	private function enrichmentFor(array $options): array {
+		if ($this->organisations === null || in_array(true, $options, true) === false || $this->organisations->currentOrganisation() !== null) {
+			return ['options' => $options, 'headers' => []];
+		}
+
+		return ['options' => [], 'headers' => ['X-Enrichment-Warning' => 'no-organization']];
+	}//end enrichmentFor()
 
 	/**
 	 * The 400 for a view request without a view id.
@@ -486,13 +543,7 @@ class ViewController extends Controller {
 	 * @return void
 	 */
 	private function logEnrichmentOptions(array $raw, array $options): void {
-		$this->logger->debug(
-			'Parsed enrichment options',
-			[
-				'raw_params' => $raw,
-				'parsed_options' => $options,
-			]
-		);
+		$this->logger->debug('Parsed enrichment options', ['raw_params' => $raw, 'parsed_options' => $options]);
 	}//end logEnrichmentOptions()
 
 	/**

@@ -24,8 +24,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 		<p v-if="success === null">
 			{{ t('stackiq', 'Are you sure you want to change the status of') }}
 			<b>{{ getOrganisatieName() }}</b> {{ t('stackiq', 'to') }}
-			<b>{{ navigationStore.dialogProperties?.newStatus }}</b
-			>?
+			<b>{{ navigationStore.dialogProperties?.newStatus }}</b>?
 			<br />
 			<span
 				v-if="navigationStore.dialogProperties?.action === 'activeren'"

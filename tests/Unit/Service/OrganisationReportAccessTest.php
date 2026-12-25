@@ -27,6 +27,8 @@ final class OrganisationReportAccessTest extends TestCase {
 		return [
 			'admin reads any organisation' => [['admin'], '', true],
 			'civil servant reads any organisation' => [['ambtenaar'], '', true],
+			'civil servant of another organisation still reads it' => [['ambtenaar'], 'alblasserdam', true],
+			'civil servant who is also gebruik-beheerder elsewhere still reads it' => [['gebruik-beheerder', 'ambtenaar'], 'alblasserdam', true],
 			'own organisation' => [['gebruik-beheerder'], 'zuiddrecht', true],
 			'another organisation' => [['gebruik-beheerder'], 'alblasserdam', false],
 			'no organisation set' => [[], '', false],
@@ -35,6 +37,9 @@ final class OrganisationReportAccessTest extends TestCase {
 
 	/**
 	 * @param array<int,string> $groups The user's groups.
+	 *
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#ambtenaar-retains-the-unrestricted-read
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#municipality-user-is-denied-another-municipality-s-report
 	 *
 	 * @dataProvider cases
 	 */

@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -63,6 +64,23 @@ class RoleGrantSeeder {
 	}//end __construct()
 
 	/**
+	 * Seed the role grants unless they already are.
+	 *
+	 * @return bool True when the role groups are seeded, now or before.
+	 *
+	 * @throws RuntimeException When seeding is needed and the contact person register or schema is not configured.
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
+	 */
+	public function seedIfNeeded(): bool {
+		if ($this->roleGroupMap->grantsSeeded() === true) {
+			return true;
+		}
+
+		return $this->seed()['seeded'];
+	}//end seedIfNeeded()
+
+	/**
 	 * Write each current member's role group role onto their contact person.
 	 *
 	 * Idempotent: a contact person that already carries the role, in any case,
@@ -80,7 +98,7 @@ class RoleGrantSeeder {
 		$result = ['written' => 0, 'unchanged' => 0, 'withoutContactPerson' => 0, 'failed' => 0, 'seeded' => false];
 
 		foreach ($this->rolesPerMember() as $member) {
-			$outcome = $this->seedMember(user: $member['user'], roles: $member['roles'], target: $target);
+			$outcome = $this->seedMember(parts: ['user' => $member['user'], 'roles' => $member['roles'], 'target' => $target]);
 			$result[$outcome]++;
 		}
 
@@ -99,70 +117,83 @@ class RoleGrantSeeder {
 	 */
 	private function rolesPerMember(): array {
 		$members = [];
-		foreach (RoleGroupMap::ROLES as $role => $groupId) {
-			$group = $this->groupManager->get($groupId);
-			if ($group === null) {
-				continue;
-			}
-
-			foreach ($group->getUsers() as $user) {
-				$uid = $user->getUID();
-				if (isset($members[$uid]) === false) {
-					$members[$uid] = ['user' => $user, 'roles' => []];
-				}
-
-				$members[$uid]['roles'][] = $role;
-			}
+		foreach (array_keys(RoleGroupMap::ROLES) as $role) {
+			$members = $this->withRole(members: $members, role: $role);
 		}
 
 		return $members;
 	}//end rolesPerMember()
 
 	/**
+	 * Add one role to every member of its group.
+	 *
+	 * @param array<string, array{user: object, roles: array<int, string>}> $members The members so far.
+	 * @param string                                                        $role    The role.
+	 *
+	 * @return array<string, array{user: object, roles: array<int, string>}> The members with the role added.
+	 */
+	private function withRole(array $members, string $role): array {
+		$group = $this->groupManager->get(RoleGroupMap::ROLES[$role]);
+		if ($group === null) {
+			return $members;
+		}
+
+		foreach ($group->getUsers() as $user) {
+			$uid = $user->getUID();
+			if (isset($members[$uid]) === false) {
+				$members[$uid] = ['user' => $user, 'roles' => []];
+			}
+
+			$members[$uid]['roles'][] = $role;
+		}
+
+		return $members;
+	}//end withRole()
+
+	/**
 	 * Write the missing roles onto one member's contact person.
 	 *
-	 * @param IUser                                                          $user   The member.
-	 * @param list<string>                                                   $roles  The roles of the role groups they are in.
-	 * @param array{register: int, schema: int, objectService: ObjectServiceInterface} $target The contact person register.
+	 * @param array $parts Keyed by user, roles, target: The member; The roles of the role groups they are in; The contact person
+	 *                     register.
 	 *
 	 * @return string `written`, `unchanged`, `withoutContactPerson` or `failed`.
 	 */
-	private function seedMember(IUser $user, array $roles, array $target): string {
+	private function seedMember(array $parts): string {
 		try {
-			$contactPerson = $this->findContactPerson(user: $user, target: $target);
+			$contactPerson = $this->findContactPerson(user: $parts['user'], target: $parts['target']);
 			if ($contactPerson === null) {
 				$this->logger->info(
 					'RoleGrantSeeder: role group member has no contact person; their groups are left alone',
-					['username' => $user->getUID(), 'roles' => $roles]
+					['username' => $parts['user']->getUID(), 'roles' => $parts['roles']]
 				);
 				return 'withoutContactPerson';
 			}
 
 			[$id, $data] = $contactPerson;
 			$current = $this->currentRoles(data: $data);
-			$missing = $this->missingRoles(current: $current, roles: $roles);
+			$missing = $this->missingRoles(current: $current, roles: $parts['roles']);
 			if ($missing === []) {
 				return 'unchanged';
 			}
 
-			$target['objectService']->patchObject(
+			$parts['target']['objectService']->patchObject(
 				patch: new ObjectPatch(
 					objectId: $id,
 					data: ['roles' => array_merge($current, $missing)],
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])
+					target: new ObjectFindTarget(register: $parts['target']['register'], schema: $parts['target']['schema'])
 				),
 				_rbac: false,
 				_multitenancy: false
 			);
 			$this->logger->info(
 				'RoleGrantSeeder: wrote the roles of the role groups onto the contact person',
-				['username' => $user->getUID(), 'contactPerson' => $id, 'roles' => $missing]
+				['username' => $parts['user']->getUID(), 'contactPerson' => $id, 'roles' => $missing]
 			);
 			return 'written';
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'RoleGrantSeeder: could not write the roles onto the contact person',
-				['username' => $user->getUID(), 'roles' => $roles, 'error' => $e->getMessage()]
+				['username' => $parts['user']->getUID(), 'roles' => $parts['roles'], 'error' => $e->getMessage()]
 			);
 			return 'failed';
 		}//end try
@@ -256,15 +287,9 @@ class RoleGrantSeeder {
 	 * @return array{register: int, schema: int, objectService: ObjectServiceInterface}
 	 *
 	 * @throws RuntimeException When any of them is not configured.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function contactPersonTarget(): array {
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('contactPerson');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('contactPerson');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The contact person register or schema is not configured.');
-		}
-
-		return ['register' => $registerId, 'schema' => $schemaId, 'objectService' => $objectService];
+		return ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 	}//end contactPersonTarget()
 }//end class

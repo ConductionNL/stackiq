@@ -30,6 +30,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OpenRegisterLookupInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -70,6 +71,7 @@ final class OpenRegisterLookup implements OpenRegisterLookupInterface {
 	 *
 	 * @spec openspec/specs/aangeboden-gebruik-api/spec.md#requirement-the-system-shall-list-offered-usage-records-scoped-to-the-callers-role-req-001
 	 */
+	#[Override]
 	public function activeOrganisationUuid(): ?string {
 		if ($this->userSession->getUser() === null) {
 			return null;
@@ -80,10 +82,7 @@ final class OpenRegisterLookup implements OpenRegisterLookupInterface {
 			$organisationService = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
 			return $organisationService->getActiveOrganisation()?->getUuid();
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get current organisation from OpenRegister',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('Failed to get current organisation from OpenRegister', ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end activeOrganisationUuid()

@@ -1,4 +1,4 @@
-/**
+/*!
  * The Applications and Applications in use pages list the archive on request.
  *
  * OpenRegister leaves archived objects out of every list unless the request

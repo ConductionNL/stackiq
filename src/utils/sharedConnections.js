@@ -24,10 +24,15 @@ let pending = null
  */
 export function loadSharedConnections() {
 	if (pending === null) {
-		pending = axios.get(generateUrl('/apps/stackiq/api/gebruik/shared-connections'))
+		pending = axios
+			.get(generateUrl('/apps/stackiq/api/gebruik/shared-connections'))
 			.then((response) => {
 				const connections = response?.data?.connections
-				return connections && typeof connections === 'object' && !Array.isArray(connections) ? connections : {}
+				return connections
+					&& typeof connections === 'object'
+					&& !Array.isArray(connections)
+					? connections
+					: {}
 			})
 			.catch(() => {
 				pending = null
@@ -50,7 +55,9 @@ export function sharedWithOf(connections, id) {
 		return null
 	}
 	const entry = connections[id]
-	return Array.isArray(entry?.sharedWith) ? entry.sharedWith.filter((org) => typeof org === 'string' && org !== '') : []
+	return Array.isArray(entry?.sharedWith)
+		? entry.sharedWith.filter((org) => typeof org === 'string' && org !== '')
+		: []
 }
 
 /**

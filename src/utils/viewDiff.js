@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,10 +10,25 @@
  */
 
 /** What makes a node changed: its name, element, parent, position, size or style. */
-const NODE_FIELDS = ['name', 'elementRef', 'parent', 'x', 'y', 'width', 'height', 'style']
+const NODE_FIELDS = [
+	'name',
+	'elementRef',
+	'parent',
+	'x',
+	'y',
+	'width',
+	'height',
+	'style',
+]
 
 /** What makes a connection changed: its ends, its relation, its type or its bendpoints. */
-const CONNECTION_FIELDS = ['sourceId', 'targetId', 'modelRelationshipId', 'type', 'bendpoints']
+const CONNECTION_FIELDS = [
+	'sourceId',
+	'targetId',
+	'modelRelationshipId',
+	'type',
+	'bendpoints',
+]
 
 /**
  * A value comparable by content: objects with their keys sorted, so key order is no change.
@@ -24,7 +39,10 @@ const CONNECTION_FIELDS = ['sourceId', 'targetId', 'modelRelationshipId', 'type'
 function canonical(value) {
 	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
 	if (value !== null && typeof value === 'object') {
-		return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`
+		return `{${Object.keys(value)
+			.sort()
+			.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+			.join(',')}}`
 	}
 	return JSON.stringify(value ?? null)
 }
@@ -37,7 +55,11 @@ function canonical(value) {
  * @param {string[]} fields The fields to compare.
  * @return {string[]}
  */
-const changedFields = (before, after, fields) => fields.filter((field) => canonical(before[field]) !== canonical(after[field]))
+function changedFields(before, after, fields) {
+	return fields.filter(
+		(field) => canonical(before[field]) !== canonical(after[field]),
+	)
+}
 
 /**
  * Sort two lists of items, keyed by `key`, into added, removed, changed and unchanged.
@@ -58,13 +80,15 @@ function compare(before, after, { key, fields }) {
 			continue
 		}
 		const differs = changedFields(old, item, fields)
-		if (differs.length) result.changed.push({ id, before: old, after: item, fields: differs })
+		if (differs.length)
+			result.changed.push({ id, before: old, after: item, fields: differs })
 		else result.unchanged.push(item)
 	}
 	for (const [id, item] of earlier) {
 		if (!later.has(id)) result.removed.push(item)
 	}
-	const byId = (a, b) => String(a[key] ?? a.id).localeCompare(String(b[key] ?? b.id))
+	const byId = (a, b) =>
+		String(a[key] ?? a.id).localeCompare(String(b[key] ?? b.id))
 	result.added.sort(byId)
 	result.removed.sort(byId)
 	result.unchanged.sort(byId)
@@ -81,9 +105,16 @@ function compare(before, after, { key, fields }) {
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-005-an-owner-shall-save-named-versions-and-compare-two-of-them
  */
 export function diffViews(before = {}, after = {}) {
-	const nodes = compare(before.nodes ?? [], after.nodes ?? [], { key: 'viewNodeId', fields: NODE_FIELDS })
-	const connections = compare(before.connections ?? [], after.connections ?? [], { key: 'viewRelationshipId', fields: CONNECTION_FIELDS })
-	const none = (part) => !part.added.length && !part.removed.length && !part.changed.length
+	const nodes = compare(before.nodes ?? [], after.nodes ?? [], {
+		key: 'viewNodeId',
+		fields: NODE_FIELDS,
+	})
+	const connections = compare(before.connections ?? [], after.connections ?? [], {
+		key: 'viewRelationshipId',
+		fields: CONNECTION_FIELDS,
+	})
+	const none = (part) =>
+		!part.added.length && !part.removed.length && !part.changed.length
 	return { nodes, connections, unchanged: none(nodes) && none(connections) }
 }
 
@@ -101,11 +132,15 @@ export function statusesFor(diff, side) {
 	const mark = (part, key) => {
 		const statuses = new Map()
 		const own = side === 'before' ? part.removed : part.added
-		for (const item of own) statuses.set(String(item[key]), side === 'before' ? 'removed' : 'added')
+		for (const item of own)
+			statuses.set(String(item[key]), side === 'before' ? 'removed' : 'added')
 		for (const change of part.changed) statuses.set(String(change.id), 'changed')
 		return statuses
 	}
-	return { nodes: mark(diff.nodes, 'viewNodeId'), connections: mark(diff.connections, 'viewRelationshipId') }
+	return {
+		nodes: mark(diff.nodes, 'viewNodeId'),
+		connections: mark(diff.connections, 'viewRelationshipId'),
+	}
 }
 
 /**
@@ -119,9 +154,30 @@ export function describeDiff(diff) {
 	const entries = []
 	const add = (kind, part, key) => {
 		const nameOf = (item) => String(item.name || item.type || item[key])
-		for (const item of part.added) entries.push({ kind, change: 'added', id: String(item[key]), name: nameOf(item), fields: [] })
-		for (const item of part.removed) entries.push({ kind, change: 'removed', id: String(item[key]), name: nameOf(item), fields: [] })
-		for (const change of part.changed) entries.push({ kind, change: 'changed', id: change.id, name: nameOf(change.after), fields: change.fields })
+		for (const item of part.added)
+			entries.push({
+				kind,
+				change: 'added',
+				id: String(item[key]),
+				name: nameOf(item),
+				fields: [],
+			})
+		for (const item of part.removed)
+			entries.push({
+				kind,
+				change: 'removed',
+				id: String(item[key]),
+				name: nameOf(item),
+				fields: [],
+			})
+		for (const change of part.changed)
+			entries.push({
+				kind,
+				change: 'changed',
+				id: change.id,
+				name: nameOf(change.after),
+				fields: change.fields,
+			})
 	}
 	add('node', diff.nodes, 'viewNodeId')
 	add('connection', diff.connections, 'viewRelationshipId')

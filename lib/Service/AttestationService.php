@@ -26,6 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\AttestationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -70,16 +71,14 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @var ObjectServiceInterface|null
 	 */
-	private ?ObjectServiceInterface $resolvedObjectService = null;
+	private ?ObjectServiceInterface $objectServiceCache = null;
 
 	/**
 	 * Start a round and create its requests.
 	 *
-	 * @param string $scopeSchema    `usage` or `module`.
-	 * @param string $organisationId The organisation whose entries the round covers.
-	 * @param string $deadline       The deadline, as YYYY-MM-DD.
-	 * @param string $name           The round's name.
-	 * @param string $startedBy      The user who starts it.
+	 * @param array{scopeSchema: string, organisationId: string, deadline: string, name: string, startedBy: string} $request The scope
+	 *        (`usage` or `module`), the organisation whose entries the round covers, the deadline as YYYY-MM-DD, the round's
+	 *        name and the user who starts it.
 	 *
 	 * @return array{round: array<string, mixed>, requestCount: int, unassigned: array<int, array{entryId: string, entryName: string}>}
 	 *
@@ -88,13 +87,14 @@ class AttestationService implements AttestationServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
 	 */
-	public function start(string $scopeSchema, string $organisationId, string $deadline, string $name, string $startedBy): array {
+	#[Override]
+	public function start(array $request): array {
 		$round = [
-			'name'              => $name,
-			'deadline'          => $deadline,
-			'scopeSchema'       => $scopeSchema,
-			'scopeOrganisation' => $organisationId,
-			'startedBy'         => $startedBy,
+			'name'              => $request['name'],
+			'deadline'          => $request['deadline'],
+			'scopeSchema'       => $request['scopeSchema'],
+			'scopeOrganisation' => $request['organisationId'],
+			'startedBy'         => $request['startedBy'],
 			'status'            => 'open',
 			'requestCount'      => 0,
 			'answeredCount'     => 0,
@@ -244,8 +244,8 @@ class AttestationService implements AttestationServiceInterface {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objectService(): ObjectServiceInterface {
-		if ($this->resolvedObjectService !== null) {
-			return $this->resolvedObjectService;
+		if ($this->objectServiceCache !== null) {
+			return $this->objectServiceCache;
 		}
 
 		try {
@@ -259,7 +259,7 @@ class AttestationService implements AttestationServiceInterface {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$this->resolvedObjectService = $service;
+		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
 
@@ -308,7 +308,7 @@ class AttestationService implements AttestationServiceInterface {
 		foreach ($entries as $entryId => $entry) {
 			$ids = [];
 			foreach ($fields as $field) {
-				$id = MaintenanceRecipientService::referenceId(value: ($entry[$field] ?? null));
+				$id = (new RelationReference())->idOf(value: ($entry[$field] ?? null));
 				if ($id !== null && in_array($id, $ids, true) === false) {
 					$ids[] = $id;
 				}

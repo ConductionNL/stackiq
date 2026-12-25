@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Stackiq",
-        "version": "0.3.0-dev.0",
+        "version": "0.3.0-beta.8",
         "description": "The JSON API of Stackiq, the software and application catalogue for Nextcloud: organisations, applications, components, contracts and their relations, the CMDB import, the service desk exchange, settings and the setup wizard. The catalogue objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Stackiq adds on top.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here.",
         "contact": {
             "name": "Conduction B.V.",
@@ -182,6 +182,10 @@
         {
             "name": "legacy-import",
             "description": "Bring over an organisation's registrations from the previous Softwarecatalogus"
+        },
+        {
+            "name": "store",
+            "description": "The store plane (ADR-080), hosted by OpenRegister."
         }
     ],
     "paths": {
@@ -2009,7 +2013,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/convert-to-user": {
+        "/contactpersonen/{contactPersonId}/convert-to-user": {
             "post": {
                 "operationId": "contactpersonen-convert-to-user",
                 "summary": "Convert a contactpersoon to a user account",
@@ -2052,10 +2056,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2078,7 +2082,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/disable": {
+        "/contactpersonen/{contactPersonId}/disable": {
             "post": {
                 "operationId": "contactpersonen-disable-user",
                 "summary": "Disable a user account",
@@ -2115,10 +2119,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2141,7 +2145,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/enable": {
+        "/contactpersonen/{contactPersonId}/enable": {
             "post": {
                 "operationId": "contactpersonen-enable-user",
                 "summary": "Enable a user account",
@@ -2178,10 +2182,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -2204,7 +2208,7 @@
                 }
             }
         },
-        "/contactpersonen/{contactpersoonId}/user-info": {
+        "/contactpersonen/{contactPersonId}/user-info": {
             "get": {
                 "operationId": "contactpersonen-get-user-info",
                 "summary": "Get user information and available groups for a specific contactpersoon",
@@ -2244,10 +2248,10 @@
                 },
                 "parameters": [
                     {
-                        "name": "contactpersoonId",
+                        "name": "contactPersonId",
                         "in": "path",
                         "required": true,
-                        "description": "The contactpersoonId.",
+                        "description": "The contactPersonId.",
                         "schema": {
                             "type": "string"
                         }
@@ -7528,6 +7532,1090 @@
                         }
                     }
                 ]
+            }
+        },
+        "/settings/environment-staff-groups": {
+            "get": {
+                "operationId": "environment-get-staff-groups",
+                "summary": "The Nextcloud groups whose members see and edit client environments",
+                "description": "Administrators only. An empty list means administrators only.",
+                "tags": [
+                    "settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The configured staff groups.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "administratorsOnly": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "environment-set-staff-groups",
+                "summary": "Save the staff groups for client environments",
+                "description": "Administrators only. Rewrites who may read, create, update and delete environments and environment events; an empty list means administrators only.",
+                "tags": [
+                    "settings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "groups"
+                                ],
+                                "properties": {
+                                    "groups": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The saved staff groups.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "administratorsOnly": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Not a list of existing group ids."
+                    },
+                    "500": {
+                        "description": "The groups could not be saved."
+                    }
+                }
+            }
+        },
+        "/environments/release-plans/{release}": {
+            "get": {
+                "operationId": "environment-release-plan",
+                "summary": "How many active hosted environments have planned a release",
+                "description": "Counts active environments that are not self-hosted with a maintenance window of the release that is planned, in progress or completed, against all of them. Read with the caller's rights.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The release, for example 2026.12."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The count.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "release": {
+                                            "type": "string"
+                                        },
+                                        "planned": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The plan could not be read."
+                    }
+                }
+            },
+            "post": {
+                "operationId": "environment-plan-release",
+                "summary": "Plan a release for several environments",
+                "description": "Creates one planned maintenance window of the release on each named environment that has none yet. Written with the caller's rights.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The release, for example 2026.12."
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "environments",
+                                    "window"
+                                ],
+                                "properties": {
+                                    "environments": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "window": {
+                                        "type": "object",
+                                        "required": [
+                                            "title",
+                                            "startsAt",
+                                            "endsAt"
+                                        ],
+                                        "additionalProperties": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The windows created and the environments skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "skipped": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Incomplete input."
+                    },
+                    "403": {
+                        "description": "The caller may not create maintenance windows."
+                    },
+                    "500": {
+                        "description": "A window could not be written."
+                    }
+                }
+            }
+        },
+        "/environments/report": {
+            "post": {
+                "operationId": "environment-report",
+                "summary": "An environment reports its versions or its back-up",
+                "description": "Sent by a self-hosted client's instance with its environment's report token as `Authorization: Bearer <token>`, without a Nextcloud session. The token is checked before the body is used; a token that matches none answers 401 and counts for Nextcloud's brute-force protection. A self-hosted environment sends the Nextcloud version and the apps (id, version, enabled); only those are kept and the environment is stamped with the report time and source self-report. An instance whose back-up integriq cannot read (Nextcloud AIO) sends only `backup` {kind daily, database or offsite-copy, startedAt, finishedAt, result succeeded or failed, sizeBytes}; it becomes a back-up run and replaces the environment's back-up check. Any other field is dropped. At most one report per environment per hour.",
+                "tags": [
+                    "environments"
+                ],
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nextcloudVersion": {
+                                        "type": "string",
+                                        "example": "31.0.4"
+                                    },
+                                    "apps": {
+                                        "type": "array",
+                                        "maxItems": 500,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "version"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "default": true
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "backup": {
+                                        "type": "object",
+                                        "description": "An instance's back-up result; a self-hosted environment sends none.",
+                                        "required": [
+                                            "startedAt",
+                                            "result"
+                                        ],
+                                        "properties": {
+                                            "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "daily",
+                                                    "database",
+                                                    "offsite-copy"
+                                                ],
+                                                "default": "daily"
+                                            },
+                                            "startedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "finishedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "result": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "succeeded",
+                                                    "failed"
+                                                ]
+                                            },
+                                            "sizeBytes": {
+                                                "type": "integer",
+                                                "minimum": 0
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "reportedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The report is malformed."
+                    },
+                    "401": {
+                        "description": "The token matches no environment."
+                    },
+                    "409": {
+                        "description": "The environment no longer takes reports (neither self-hosted nor an instance)."
+                    },
+                    "429": {
+                        "description": "The environment reported less than an hour ago."
+                    },
+                    "500": {
+                        "description": "The report could not be stored."
+                    }
+                }
+            }
+        },
+        "/environments/{id}/report-token": {
+            "post": {
+                "operationId": "environment-report-token",
+                "summary": "Issue a report token for a self-hosted or instance environment",
+                "description": "Environment staff only. Creates a new token for the environment, replacing the earlier one; only its hash is stored, so the token is shown in this answer only.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "The environment uuid."
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The token.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller is not in the environment staff groups."
+                    },
+                    "404": {
+                        "description": "No readable self-hosted or instance environment with this id."
+                    }
+                }
+            }
+        },
+        "/environments/feed": {
+            "get": {
+                "operationId": "environment-feed-config",
+                "summary": "The environment feed set-up per integriq source",
+                "description": "Administrators only. Whether OpenRegister's flow engine is there, whether the feed runs, the kinds on offer and the set-up sources with their flow uuids.",
+                "tags": [
+                    "environments"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The set-up.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "available": {
+                                            "type": "boolean"
+                                        },
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "sources": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "environment-feed-set-up",
+                "summary": "Set up the environment feed for one integriq source",
+                "description": "Administrators only. Fills the environment flow templates for the source (an instance gets the hourly inventory and the five-minute probe, a self-hosted instance the daily pull), checks them with OpenRegister's preflight and saves them; nothing is saved when one is refused. Setting up the same source again updates its flows. Stackiq stores no credential.",
+                "tags": [
+                    "environments"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "kind",
+                                    "source"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "instance",
+                                            "self-hosted"
+                                        ]
+                                    },
+                                    "source": {
+                                        "type": "string",
+                                        "description": "The integriq source, by slug, id or uuid."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The flows were set up.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "boolean"
+                                        },
+                                        "kind": {
+                                            "type": "string"
+                                        },
+                                        "host": {
+                                            "type": "string"
+                                        },
+                                        "sourceRef": {
+                                            "type": "string"
+                                        },
+                                        "flows": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Nothing was created; the message says why.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "blocking": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/environments/probes/import": {
+            "post": {
+                "operationId": "environment-probe-import",
+                "summary": "Import a monitor list as environments with uptime probes",
+                "description": "Administrators only. Creates or updates one environment per monitor, matched on the probe URL (then on the host for a status.php URL). A new environment is planned, without a client, source probe, kind instance for status.php and website otherwise. A second import of the same list changes nothing. A refused URL (not https, private address) is reported and does not stop the other rows. mode preview reports without saving.",
+                "tags": [
+                    "environments"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "monitors"
+                                ],
+                                "properties": {
+                                    "monitors": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "url"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                },
+                                                "interval": {
+                                                    "type": "integer",
+                                                    "minimum": 30,
+                                                    "default": 60
+                                                },
+                                                "paused": {
+                                                    "type": "boolean",
+                                                    "default": false
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "apply",
+                                            "preview"
+                                        ],
+                                        "default": "apply"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The counts, and the rows that were refused.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "created": {
+                                            "type": "integer"
+                                        },
+                                        "updated": {
+                                            "type": "integer"
+                                        },
+                                        "unchanged": {
+                                            "type": "integer"
+                                        },
+                                        "refused": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "url": {
+                                                        "type": "string"
+                                                    },
+                                                    "reason": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body holds no list of monitors.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The import failed part way.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/environments/summary": {
+            "get": {
+                "operationId": "environment-summary",
+                "summary": "The staff summary of all client environments",
+                "description": "For launchpad's dashboard: active environments per kind, the time-weighted mean availability over the last 30 days (ending yesterday) of active hosted environments with how many were counted and how many read stale, per open release how many environments planned it out of all, app installations per day over the last 7 days with the top app, per client its environments, apps, users and next window, and the environment windows starting in the next 7 days. Only members of the environment staff groups (administrators when none are set) read it; that is checked before anything is read.",
+                "tags": [
+                    "environments"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The summary.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "environments": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "byKind": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "uptime30d": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "uptimePercent": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "downMinutes": {
+                                                    "type": "integer"
+                                                },
+                                                "environments": {
+                                                    "type": "integer"
+                                                },
+                                                "counted": {
+                                                    "type": "integer"
+                                                },
+                                                "stale": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "releasePlan": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "release": {
+                                                        "type": "string"
+                                                    },
+                                                    "planned": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "installsPerDay": {
+                                            "type": "object",
+                                            "properties": {
+                                                "days": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "topApp": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "clients": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "client": {
+                                                        "type": "string"
+                                                    },
+                                                    "clientName": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "environments": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "apps": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "usersTotal": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nextWindow": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "upcomingWindows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller is not in the environment staff groups."
+                    },
+                    "500": {
+                        "description": "The summary could not be read."
+                    }
+                }
+            }
+        },
+        "/environments/{id}/health": {
+            "get": {
+                "operationId": "environment-health",
+                "summary": "The health of one environment",
+                "description": "Its checks (a check older than twice its interval reads as stale, with the time of its last result), its availability over the last days ending yesterday as the time-weighted mean of the recorded days (a day without a record is unknown, never up), and its back-up policy, last run and last restore test. Read with the caller's rights.",
+                "tags": [
+                    "environments"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The environment uuid."
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 366,
+                            "default": 30
+                        },
+                        "description": "The period in days."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The health.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "environment": {
+                                            "type": "string"
+                                        },
+                                        "checks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "availability": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "days": {
+                                                    "type": "integer"
+                                                },
+                                                "knownDays": {
+                                                    "type": "integer"
+                                                },
+                                                "unknownDays": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    }
+                                                },
+                                                "uptimePercent": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "downMinutes": {
+                                                    "type": "integer"
+                                                },
+                                                "incidents": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "backups": {
+                                            "type": "object",
+                                            "properties": {
+                                                "policy": {
+                                                    "type": "object"
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "lastRestoreTest": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The period is out of range."
+                    },
+                    "404": {
+                        "description": "The environment does not exist or the caller cannot read it."
+                    },
+                    "500": {
+                        "description": "The health could not be read."
+                    }
+                }
+            }
+        },
+        "/store/items": {
+            "get": {
+                "operationId": "store-search",
+                "summary": "List the store items: the app's built-in items and those of a configured registry",
+                "description": "Served by OpenRegister's GenericStoreController (ADR-080); this app declares the route only.",
+                "tags": [
+                    "store"
+                ],
+                "x-provided-by": "openregister",
+                "responses": {
+                    "200": {
+                        "description": "The store items.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
+        "/store/items/{slug}/install": {
+            "post": {
+                "operationId": "store-install",
+                "summary": "Install a store item (administrators only)",
+                "description": "Served by OpenRegister's GenericStoreController (ADR-080), which refuses a non-administrator in its body.",
+                "tags": [
+                    "store"
+                ],
+                "x-provided-by": "openregister",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "description": "The store item's slug.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The install result.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
             }
         }
     },

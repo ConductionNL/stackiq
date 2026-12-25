@@ -153,6 +153,27 @@ final class SettingsControllerArchiMateExportTest extends TestCase {
 	}//end testFullExportNeedsAnAdmin()
 
 	/**
+	 * A non-string organisation is a 400, not a TypeError 500; nothing is exported.
+	 *
+	 * @return void
+	 */
+	public function testFullExportRefusesANonStringOrganisation(): void {
+		$this->archiMate->expects($this->never())->method('exportToArchiMate');
+
+		foreach ([['a'], ['o' => 1], 5] as $organization) {
+			$this->params = ['organization' => $organization];
+			$response = $this->controller()->exportArchiMate();
+
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame(
+				['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+				$response->getData()
+			);
+		}
+
+	}//end testFullExportRefusesANonStringOrganisation()
+
+	/**
 	 * A successful full export downloads the XML, for the organisation given as a parameter, and is logged.
 	 *
 	 * @return void
@@ -234,6 +255,50 @@ final class SettingsControllerArchiMateExportTest extends TestCase {
 		$this->assertSame('2', $headers['X-Stackiq-Connections-Skipped'] ?? null);
 
 	}//end testOrgExportPassesTheOptions()
+
+	/**
+	 * The organisation export treats 1, yes, true and TRUE as truthy, and without
+	 * any query parameter behaves as modules only.
+	 *
+	 * @return void
+	 */
+	public function testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly(): void {
+		$seen = [];
+		$this->archiMate->method('exportOrgArchiMate')->willReturnCallback(
+			function (string $uuid, array $options) use (&$seen) {
+				$seen[] = $options;
+				return ['success' => true, 'xml' => '<model/>'];
+			}
+		);
+		$controller = $this->controller();
+
+		$this->params = [];
+		$controller->exportOrgArchiMate('org-1');
+		$this->params = ['modules' => '1', 'deelnames' => 'yes', 'usage' => 'TRUE', 'connections' => 'true'];
+		$controller->exportOrgArchiMate('org-1');
+		$this->params = ['modules' => 'no', 'deelnames' => '0', 'usage' => 'FALSE', 'connections' => 'nonsense'];
+		$controller->exportOrgArchiMate('org-1');
+
+		$this->assertSame(['modules' => true, 'deelnames' => false, 'usage' => false, 'connections' => false], $seen[0]);
+		$this->assertSame(['modules' => true, 'deelnames' => true, 'usage' => true, 'connections' => true], $seen[1]);
+		$this->assertSame(['modules' => false, 'deelnames' => false, 'usage' => false, 'connections' => false], $seen[2]);
+
+	}//end testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly()
+
+	/**
+	 * An anonymous caller gets 401 on the organisation export and nothing is exported.
+	 *
+	 * @return void
+	 */
+	public function testOrgExportRefusesAnAnonymousCaller(): void {
+		$this->archiMate->expects($this->never())->method('exportOrgArchiMate');
+
+		$anonymous = $this->controller(uid: null)->exportOrgArchiMate('org-1');
+
+		$this->assertSame(401, $anonymous->getStatus());
+		$this->assertSame(['message' => 'Not authenticated'], $anonymous->getData());
+
+	}//end testOrgExportRefusesAnAnonymousCaller()
 
 	/**
 	 * A failed organisation export is 404 when the organisation is not found, else 500; an exception maps by its message.

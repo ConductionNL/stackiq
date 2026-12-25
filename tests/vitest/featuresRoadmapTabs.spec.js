@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import manifest from '../../src/manifest.json'
 
 const auth = vi.hoisted(() => ({ user: { uid: 'u', isAdmin: false } }))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => auth.user }))
@@ -25,7 +26,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			name: 'CnFeaturesAndRoadmapPage',
 			props: { documentationUrl: { type: String, default: '' } },
 			setup(props) {
-				return () => h('div', { class: 'roadmap', 'data-docs': props.documentationUrl })
+				return () =>
+					h('div', {
+						class: 'roadmap',
+						'data-docs': props.documentationUrl,
+					})
 			},
 		}),
 		CnStorePage: defineComponent({
@@ -43,13 +48,20 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				},
 			},
 			render() {
-				return h('div', { class: 'store', 'data-install': String(this.canInstall) })
+				return h('div', {
+					class: 'store',
+					'data-install': String(this.canInstall),
+				})
 			},
 		}),
 	}
 })
 
-const { default: FeaturesRoadmapTabs, tabFromQuery, storeItemCount } = await import('../../src/views/FeaturesRoadmapTabs.vue')
+const {
+	default: FeaturesRoadmapTabs,
+	tabFromQuery,
+	storeItemCount,
+} = await import('../../src/views/FeaturesRoadmapTabs.vue')
 
 /**
  * Mount with a fake route and router.
@@ -63,7 +75,11 @@ function mountTabs(props = {}, query = {}, attach = false) {
 	const router = { replace: vi.fn(() => Promise.resolve()) }
 	const wrapper = mount(FeaturesRoadmapTabs, {
 		...(attach ? { attachTo: document.body } : {}),
-		props: { documentationUrl: 'https://docs', store: { app: 'stackiq', title: 'Store', description: 'Lead' }, ...props },
+		props: {
+			documentationUrl: 'https://docs',
+			store: { app: 'stackiq', title: 'Store', description: 'Lead' },
+			...props,
+		},
 		global: { mocks: { $route: { query }, $router: router } },
 	})
 	return { wrapper, router }
@@ -75,7 +91,10 @@ describe('FeaturesRoadmapTabs', () => {
 		await flushPromises()
 
 		const tabs = wrapper.findAll('[role="tab"]')
-		expect(tabs.map((tab) => tab.text())).toEqual(['Features and roadmap', 'Extensions 2'])
+		expect(tabs.map((tab) => tab.text())).toEqual([
+			'Features and roadmap',
+			'Extensions 2',
+		])
 		expect(wrapper.get('[data-testid="frm-tab-count"]').text()).toBe('2')
 		expect(wrapper.get('.roadmap').attributes('data-docs')).toBe('https://docs')
 	})
@@ -84,7 +103,11 @@ describe('FeaturesRoadmapTabs', () => {
 		const { wrapper } = mountTabs()
 		await flushPromises()
 
-		wrapper.findComponent({ name: 'CnStorePage' }).vm.cards = [{ slug: 'x' }, { slug: 'y' }, { slug: 'z' }]
+		wrapper.findComponent({ name: 'CnStorePage' }).vm.cards = [
+			{ slug: 'x' },
+			{ slug: 'y' },
+			{ slug: 'z' },
+		]
 		await flushPromises()
 
 		expect(wrapper.get('[data-testid="frm-tab-count"]').text()).toBe('3')
@@ -103,23 +126,35 @@ describe('FeaturesRoadmapTabs', () => {
 		auth.user = { uid: 'u', isAdmin: false }
 		const { wrapper } = mountTabs()
 
-		expect(wrapper.findComponent({ name: 'CnStorePage' }).props('canInstall')).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'CnStorePage' }).props('canInstall'),
+		).toBe(false)
 	})
 
 	it('shows Install to an administrator', () => {
 		auth.user = { uid: 'admin', isAdmin: true }
 		const { wrapper } = mountTabs()
 
-		expect(wrapper.findComponent({ name: 'CnStorePage' }).props('canInstall')).toBe(true)
+		expect(
+			wrapper.findComponent({ name: 'CnStorePage' }).props('canInstall'),
+		).toBe(true)
 		auth.user = { uid: 'u', isAdmin: false }
 	})
 
 	it('opens the Extensions tab from ?tab=extensions', () => {
 		const { wrapper } = mountTabs({}, { tab: 'extensions' }, true)
 
-		expect(wrapper.get('[data-testid="frm-tab-extensions"]').attributes('aria-selected')).toBe('true')
-		expect(wrapper.get('[data-testid="frm-panel-extensions"]').isVisible()).toBe(true)
-		expect(wrapper.get('[data-testid="frm-panel-features"]').isVisible()).toBe(false)
+		expect(
+			wrapper
+				.get('[data-testid="frm-tab-extensions"]')
+				.attributes('aria-selected'),
+		).toBe('true')
+		expect(wrapper.get('[data-testid="frm-panel-extensions"]').isVisible()).toBe(
+			true,
+		)
+		expect(wrapper.get('[data-testid="frm-panel-features"]').isVisible()).toBe(
+			false,
+		)
 		wrapper.unmount()
 	})
 
@@ -129,13 +164,20 @@ describe('FeaturesRoadmapTabs', () => {
 		await wrapper.get('[data-testid="frm-tab-extensions"]').trigger('click')
 
 		expect(router.replace).toHaveBeenCalledWith({ query: { tab: 'extensions' } })
-		expect(wrapper.get('[data-testid="frm-tab-extensions"]').attributes('aria-selected')).toBe('true')
+		expect(
+			wrapper
+				.get('[data-testid="frm-tab-extensions"]')
+				.attributes('aria-selected'),
+		).toBe('true')
 	})
 
 	it('redirects the old Store route to the Extensions tab', () => {
 		const { router } = mountTabs({ redirectToTab: 'extensions' })
 
-		expect(router.replace).toHaveBeenCalledWith({ name: 'FeaturesRoadmap', query: { tab: 'extensions' } })
+		expect(router.replace).toHaveBeenCalledWith({
+			name: 'FeaturesRoadmap',
+			query: { tab: 'extensions' },
+		})
 	})
 
 	it('falls back to the features tab for an unknown query', () => {
@@ -147,5 +189,18 @@ describe('FeaturesRoadmapTabs', () => {
 	it('counts nothing before the store has rendered', () => {
 		expect(storeItemCount(null)).toBeNull()
 		expect(storeItemCount({ cards: [{}], visibleBuiltIn: [] })).toBe(1)
+	})
+	it('reaches the Extensions tab from the footer Store entry', () => {
+		const entry = manifest.menu.find(
+			(item) => item.section === 'footer' && item.route === 'Store',
+		)
+		expect(entry).toBeDefined()
+		const page = manifest.pages.find((candidate) => candidate.id === 'Store')
+		expect(page.config.redirectToTab).toBe('extensions')
+		const { router } = mountTabs({ redirectToTab: page.config.redirectToTab })
+		expect(router.replace).toHaveBeenCalledWith({
+			name: 'FeaturesRoadmap',
+			query: { tab: 'extensions' },
+		})
 	})
 })

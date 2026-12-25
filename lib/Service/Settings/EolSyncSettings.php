@@ -142,35 +142,52 @@ class EolSyncSettings {
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
 	public function updateEolSyncConfig(array $data): array {
-		$current = $this->getEolSyncConfig();
+		$current = $this->withEolSyncChanges(current: $this->getEolSyncConfig(), data: $data);
 
+		$this->config->setValueString(AppIdentity::APP_ID, self::EOL_SYNC_CONFIG_KEY, json_encode($current));
+
+		return ['success' => true, 'config' => $current];
+	}//end updateEolSyncConfig()
+
+	/**
+	 * Apply the recognised, valid keys of a settings change onto the current config.
+	 *
+	 * @param array $current The stored config
+	 * @param array $data    The submitted change
+	 *
+	 * @return array The config with the valid changes applied
+	 */
+	private function withEolSyncChanges(array $current, array $data): array {
 		if (array_key_exists('enabled', $data) === true) {
 			$current['enabled'] = ($data['enabled'] === true || $data['enabled'] === 'true');
 		}
 
-		if (array_key_exists('register', $data) === true && trim((string)$data['register']) !== '') {
-			$current['register'] = trim((string)$data['register']);
-		}
-
-		if (array_key_exists('productSchema', $data) === true && trim((string)$data['productSchema']) !== '') {
-			$current['productSchema'] = trim((string)$data['productSchema']);
-		}
-
-		if (array_key_exists('cycleSchema', $data) === true && trim((string)$data['cycleSchema']) !== '') {
-			$current['cycleSchema'] = trim((string)$data['cycleSchema']);
-		}
+		$current = $this->withTextKeys(current: $current, data: $data);
 
 		if (array_key_exists('intervalSeconds', $data) === true && (int)$data['intervalSeconds'] > 0) {
 			$current['intervalSeconds'] = (int)$data['intervalSeconds'];
 		}
 
-		$this->config->setValueString(AppIdentity::APP_ID, self::EOL_SYNC_CONFIG_KEY, json_encode($current));
+		return $current;
+	}//end withEolSyncChanges()
 
-		return [
-			'success' => true,
-			'config' => $current,
-		];
-	}//end updateEolSyncConfig()
+	/**
+	 * Copy the non-empty register and schema settings from the request.
+	 *
+	 * @param array $current The current configuration
+	 * @param array $data    The request data
+	 *
+	 * @return array The configuration with the text keys applied
+	 */
+	private function withTextKeys(array $current, array $data): array {
+		foreach (['register', 'productSchema', 'cycleSchema'] as $key) {
+			if (array_key_exists($key, $data) === true && trim((string)$data[$key]) !== '') {
+				$current[$key] = trim((string)$data[$key]);
+			}
+		}
+
+		return $current;
+	}//end withTextKeys()
 
 	/**
 	 * Get the last-recorded EOL sync status: whether the feed is currently

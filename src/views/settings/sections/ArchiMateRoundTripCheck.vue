@@ -27,7 +27,11 @@
 					data-testid="round-trip-view-report"
 					:aria-expanded="showReport ? 'true' : 'false'"
 					@click="showReport = !showReport">
-					{{ showReport ? t('stackiq', 'Hide report') : t('stackiq', 'View report') }}
+					{{
+						showReport
+							? t('stackiq', 'Hide report')
+							: t('stackiq', 'View report')
+					}}
 				</NcButton>
 				<NcButton
 					variant="secondary"
@@ -39,10 +43,18 @@
 			</div>
 		</div>
 
-		<div v-if="showForm" class="round-trip-check__form" data-testid="round-trip-form">
+		<div
+			v-if="showForm"
+			class="round-trip-check__form"
+			data-testid="round-trip-form">
 			<h4>{{ t('stackiq', 'Check a model file') }}</h4>
 			<p class="round-trip-check__hint">
-				{{ t('stackiq', 'See what an exchange file loses on its way through the import and the export.') }}
+				{{
+					t(
+						'stackiq',
+						'See what an exchange file loses on its way through the import and the export.',
+					)
+				}}
 			</p>
 
 			<input
@@ -50,9 +62,12 @@
 				accept=".xml,.archimate"
 				data-testid="round-trip-file"
 				:aria-label="t('stackiq', 'Model file to check')"
-				@change="onFileChange">
+				@change="onFileChange" />
 
-			<div class="round-trip-check__modes" role="radiogroup" :aria-label="t('stackiq', 'Check mode')">
+			<div
+				class="round-trip-check__modes"
+				role="radiogroup"
+				:aria-label="t('stackiq', 'Check mode')">
 				<NcCheckboxRadioSwitch
 					v-model="mode"
 					type="radio"
@@ -85,7 +100,10 @@
 			{{ error }}
 		</NcNoteCard>
 
-		<div v-if="report && showReport" class="round-trip-check__result" data-testid="round-trip-result">
+		<div
+			v-if="report && showReport"
+			class="round-trip-check__result"
+			data-testid="round-trip-result">
 			<NcNoteCard :type="summaryType">
 				{{ summary }}
 			</NcNoteCard>
@@ -131,9 +149,15 @@
 				v-for="row in lossyRows"
 				:key="'examples-' + row.key"
 				class="round-trip-check__examples">
-				<summary>{{ t('stackiq', 'Examples: {category}', { category: row.label }) }}</summary>
+				<summary>
+					{{
+						t('stackiq', 'Examples: {category}', { category: row.label })
+					}}
+				</summary>
 				<ul>
-					<li v-for="example in row.examples" :key="example.kind + example.identifier">
+					<li
+						v-for="example in row.examples"
+						:key="example.kind + example.identifier">
 						{{ exampleLine(example) }}
 					</li>
 				</ul>
@@ -144,7 +168,12 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcLoadingIcon,
+	NcNoteCard,
+} from '@nextcloud/vue'
 import {
 	checkRoundTrip,
 	fetchLastRoundTrip,
@@ -311,7 +340,10 @@ export default {
 				changed: t('stackiq', 'Changed'),
 			}
 			const name = example.name ? ` (${example.name})` : ''
-			const fields = Array.isArray(example.fields) && example.fields.length > 0 ? `: ${example.fields.join(', ')}` : ''
+			const fields =
+				Array.isArray(example.fields) && example.fields.length > 0
+					? `: ${example.fields.join(', ')}`
+					: ''
 			return `${kinds[example.kind] ?? example.kind}: ${example.identifier}${name}${fields}`
 		},
 	},

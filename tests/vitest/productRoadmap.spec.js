@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,7 +24,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../src/store/store.js', () => ({
 	objectStore: {
 		fetchObject: (...args) => mocks.fetchObject(...args),
-		fetchCollectionForOptions: (...args) => mocks.fetchCollectionForOptions(...args),
+		fetchCollectionForOptions: (...args) =>
+			mocks.fetchCollectionForOptions(...args),
 	},
 }))
 vi.mock('../../src/utils/objectTypes.js', () => ({
@@ -38,12 +39,21 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			name: 'CnWidgetWrapper',
 			props: { title: { type: String, default: '' } },
 			setup(props, { slots }) {
-				return () => h('section', { 'data-title': props.title }, slots.default ? slots.default() : [])
+				return () =>
+					h(
+						'section',
+						{ 'data-title': props.title },
+						slots.default ? slots.default() : [],
+					)
 			},
 		}),
 		CnTimelineView: defineComponent({
 			name: 'CnTimelineView',
-			props: { events: { type: Array, default: () => [] }, groupBy: { type: Function, default: null }, emptyLabel: { type: String, default: '' } },
+			props: {
+				events: { type: Array, default: () => [] },
+				groupBy: { type: Function, default: null },
+				emptyLabel: { type: String, default: '' },
+			},
 			setup: () => () => h('div', { class: 'timeline-stub' }),
 		}),
 	}
@@ -67,35 +77,59 @@ async function mounted(objectId) {
 describe('ProductRoadmap', () => {
 	beforeEach(() => {
 		mocks.ensureObjectType = vi.fn()
-		mocks.fetchObject = vi.fn(async () => ({ roadmapStatement: 'We ship quarterly.' }))
+		mocks.fetchObject = vi.fn(async () => ({
+			roadmapStatement: 'We ship quarterly.',
+		}))
 		mocks.fetchCollectionForOptions = vi.fn(async () => [
 			{ id: 'v1', version: '1.0', dateInUse: '2026-01-15', status: 'in use' },
-			{ id: 'v2', version: '2.0', dateInDevelopment: '2026-06-01', status: 'in development', shortDescription: 'Next' },
+			{
+				id: 'v2',
+				version: '2.0',
+				dateInDevelopment: '2026-06-01',
+				status: 'in development',
+				shortDescription: 'Next',
+			},
 			{ id: 'v3', version: 'undated', status: 'in use' },
 		])
 	})
 
 	it('reads the module and its versions and hands the dated ones to the timeline', async () => {
 		const wrapper = await mounted('mod-1')
-		expect(mocks.ensureObjectType.mock.calls).toEqual([['module'], ['moduleVersion']])
+		expect(mocks.ensureObjectType.mock.calls).toEqual([
+			['module'],
+			['moduleVersion'],
+		])
 		expect(mocks.fetchObject).toHaveBeenCalledWith('module', 'mod-1')
-		expect(mocks.fetchCollectionForOptions).toHaveBeenCalledWith('moduleVersion', { module: 'mod-1', _limit: 200 })
+		expect(mocks.fetchCollectionForOptions).toHaveBeenCalledWith(
+			'moduleVersion',
+			{ module: 'mod-1', _limit: 200 },
+		)
 		expect(wrapper.find('section').attributes('data-title')).toBe('Roadmap')
-		expect(wrapper.find('[data-testid="product-roadmap-statement"]').text()).toBe('We ship quarterly.')
+		expect(
+			wrapper.find('[data-testid="product-roadmap-statement"]').text(),
+		).toBe('We ship quarterly.')
 		const timeline = wrapper.findComponent({ name: 'CnTimelineView' })
-		expect(timeline.props('events').map((e) => [e.id, e.kind, e.description])).toEqual([
+		expect(
+			timeline.props('events').map((e) => [e.id, e.kind, e.description]),
+		).toEqual([
 			['v1', 'released', ''],
 			['v2', 'planned', 'Next'],
 		])
 		expect(timeline.props('emptyLabel')).toBe('No versions with a date yet')
-		expect(timeline.props('groupBy')({ start: '2026-03-04T12:00:00' }).key).toBe('2026-03')
+		expect(timeline.props('groupBy')({ start: '2026-03-04T12:00:00' }).key).toBe(
+			'2026-03',
+		)
 	})
 
 	it('shows the empty text when the module has no roadmap statement', async () => {
 		mocks.fetchObject = vi.fn(async () => null)
 		const wrapper = await mounted('mod-1')
-		expect(wrapper.find('[data-testid="product-roadmap-statement"]').exists()).toBe(false)
-		expect(wrapper.find('.product-roadmap__empty').text()).toBe('The supplier has not published a roadmap for this application')
+		expect(
+			wrapper.find('[data-testid="product-roadmap-statement"]').exists(),
+		).toBe(false)
+		expect(wrapper.find('.product-roadmap__empty').text()).toBe(
+			'The supplier has not published a roadmap for this application',
+		)
 	})
 
 	it('shows the error note and no events when a read fails', async () => {
@@ -104,7 +138,9 @@ describe('ProductRoadmap', () => {
 		})
 		const wrapper = await mounted('mod-1')
 		expect(wrapper.text()).toContain('The roadmap could not be loaded.')
-		expect(wrapper.findComponent({ name: 'CnTimelineView' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'CnTimelineView' }).exists()).toBe(
+			false,
+		)
 		expect(wrapper.vm.events).toEqual([])
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -113,6 +149,9 @@ describe('ProductRoadmap', () => {
 		const wrapper = await mounted('mod-1')
 		await wrapper.setProps({ objectId: 'mod-2' })
 		await flushPromises()
-		expect(mocks.fetchObject.mock.calls).toEqual([['module', 'mod-1'], ['module', 'mod-2']])
+		expect(mocks.fetchObject.mock.calls).toEqual([
+			['module', 'mod-1'],
+			['module', 'mod-2'],
+		])
 	})
 })

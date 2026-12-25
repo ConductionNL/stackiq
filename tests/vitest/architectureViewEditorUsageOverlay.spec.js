@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -31,9 +31,13 @@ const http = {
 			if (enriched[id] === 'fail') throw new Error('500')
 			return { data: { success: true, view: enriched[id] ?? null } }
 		}
-		const [schema, id] = url.slice(BASE.length).split('/').map(decodeURIComponent)
+		const [schema, id] = url
+			.slice(BASE.length)
+			.split('/')
+			.map(decodeURIComponent)
 		const found = db[schema].find((o) => o['@self'].id === id)
-		if (!found) throw Object.assign(new Error('404'), { response: { status: 404 } })
+		if (!found)
+			throw Object.assign(new Error('404'), { response: { status: 404 } })
 		return { data: JSON.parse(JSON.stringify(found)) }
 	},
 	async post(url, body) {
@@ -50,7 +54,10 @@ vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'ines' }) }))
 vi.mock('@nextcloud/l10n', () => {
-	const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m))
+	const fill = (text, vars) =>
+		String(text).replace(/\{(\w+)\}/g, (m, k) =>
+			vars && k in vars ? String(vars[k]) : m,
+		)
 	return { translate: (app, text, vars) => fill(text, vars) }
 })
 
@@ -65,23 +72,42 @@ function passthrough(name, tag = 'div') {
 	return defineComponent({
 		name,
 		inheritAttrs: false,
-		props: ['name', 'description', 'type', 'disabled', 'to', 'label', 'inputLabel', 'modelValue', 'options'],
+		props: [
+			'name',
+			'description',
+			'type',
+			'disabled',
+			'to',
+			'label',
+			'inputLabel',
+			'modelValue',
+			'options',
+		],
 		emits: ['click', 'update:modelValue', 'search'],
 		setup(props, { slots, emit, attrs }) {
-			return () => h(tag, {
-				...attrs,
-				'data-stub': name,
-				'data-checked': String(props.modelValue),
-				disabled: props.disabled,
-				onClick: () => emit('click'),
-			}, [props.name ? h('span', props.name) : null, slots.default?.()])
+			return () =>
+				h(
+					tag,
+					{
+						...attrs,
+						'data-stub': name,
+						'data-checked': String(props.modelValue),
+						disabled: props.disabled,
+						onClick: () => emit('click'),
+					},
+					[props.name ? h('span', props.name) : null, slots.default?.()],
+				)
 		},
 	})
 }
 
 // The Export menu has its own spec (viewExportMenu.spec.js).
 vi.mock('../../src/components/architecture/ViewExportMenu.vue', () => ({
-	default: { name: 'ViewExportMenu', props: ['viewId', 'viewName'], template: '<div class="view-export-stub" :data-view="viewId" />' },
+	default: {
+		name: 'ViewExportMenu',
+		props: ['viewId', 'viewName'],
+		template: '<div class="view-export-stub" :data-view="viewId" />',
+	},
 }))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: passthrough('NcButton', 'button'),
@@ -98,13 +124,32 @@ vi.mock('@conduction/nextcloud-vue', () => {
 	const CnGraphCanvas = defineComponent({
 		name: 'CnGraphCanvas',
 		props: ['nodes', 'edges', 'readOnly', 'showMiniMap'],
-		emits: ['connect', 'nodes-change', 'edges-change', 'node-remove', 'node-select'],
+		emits: [
+			'connect',
+			'nodes-change',
+			'edges-change',
+			'node-remove',
+			'node-select',
+			'node-activate',
+		],
 		setup(props, { slots }) {
-			return () => h('div', { 'data-stub': 'CnGraphCanvas' }, props.nodes.map((node) => h('div', {
-				class: ['stub-node', node.class],
-				'data-id': node.id,
-				'data-parent': node.parentNode ?? '',
-			}, slots.node?.({ node }))))
+			return () =>
+				h(
+					'div',
+					{ 'data-stub': 'CnGraphCanvas' },
+					props.nodes.map((node) =>
+						h(
+							'div',
+							{
+								class: ['stub-node', 'vue-flow__node', node.class],
+								tabindex: '0',
+								'data-id': node.id,
+								'data-parent': node.parentNode ?? '',
+							},
+							slots.node?.({ node }),
+						),
+					),
+				)
 		},
 	})
 	return {
@@ -127,11 +172,27 @@ vi.mock('@conduction/nextcloud-vue', () => {
 	}
 })
 
-const { default: ArchitectureViewEditor } = await import('../../src/views/architecture/ArchitectureViewEditor.vue')
+const { default: ArchitectureViewEditor } =
+	await import('../../src/views/architecture/ArchitectureViewEditor.vue')
 
-const component = { viewNodeId: 'n1', parent: null, elementRef: 'id-ref-zaak', x: 10, y: 20, width: 220, height: 160, name: 'Zaakregistratiecomponent', type: 'ApplicationComponent' }
+const component = {
+	viewNodeId: 'n1',
+	parent: null,
+	elementRef: 'id-ref-zaak',
+	x: 10,
+	y: 20,
+	width: 220,
+	height: 160,
+	name: 'Zaakregistratiecomponent',
+	type: 'ApplicationComponent',
+}
 const own = { '@self': { id: 'u-own' }, moduleName: 'Zaaksysteem', module: 'm1' }
-const shared = { '@self': { id: 'u-shared' }, moduleName: 'Documentbeheer', module: 'm2', _sourceOrganization: 'Gemeente Oost' }
+const shared = {
+	'@self': { id: 'u-shared' },
+	moduleName: 'Documentbeheer',
+	module: 'm2',
+	_sourceOrganization: 'Gemeente Oost',
+}
 
 /**
  * Mount the page at `/views/:id`.
@@ -150,7 +211,9 @@ async function open(id) {
 }
 
 const switches = (wrapper) => wrapper.findAll('[data-stub="NcCheckboxRadioSwitch"]')
-const enrichCalls = () => calls.filter(([method, url]) => method === 'GET' && url.startsWith(VIEWS))
+function enrichCalls() {
+	return calls.filter(([method, url]) => method === 'GET' && url.startsWith(VIEWS))
+}
 
 /**
  * Flip a switch the way NcCheckboxRadioSwitch does.
@@ -161,18 +224,34 @@ const enrichCalls = () => calls.filter(([method, url]) => method === 'GET' && ur
  * @return {Promise<void>}
  */
 async function flip(wrapper, index, value) {
-	await wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })[index].vm.$emit('update:modelValue', value)
+	await wrapper
+		.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		[index].vm.$emit('update:modelValue', value)
 	await flushPromises()
 }
 
 beforeEach(() => {
 	setActivePinia(createPinia())
 	db.view = [
-		{ name: 'GEMMA view', origin: 'imported', status: 'published', xml: { viewNodes: [component], viewRelationships: [] }, '@self': { id: 'g1' } },
-		{ name: 'Mine', origin: 'drawn', status: 'draft', xml: { viewNodes: [component], viewRelationships: [] }, '@self': { id: 'd1' } },
+		{
+			name: 'GEMMA view',
+			origin: 'imported',
+			status: 'published',
+			xml: { viewNodes: [component], viewRelationships: [] },
+			'@self': { id: 'g1' },
+		},
+		{
+			name: 'Mine',
+			origin: 'drawn',
+			status: 'draft',
+			xml: { viewNodes: [component], viewRelationships: [] },
+			'@self': { id: 'd1' },
+		},
 	]
 	for (const key of Object.keys(enriched)) delete enriched[key]
-	enriched.g1 = { viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [shared] }] }
+	enriched.g1 = {
+		viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [shared] }],
+	}
 	calls.length = 0
 })
 
@@ -180,20 +259,30 @@ describe('the Show applications control', () => {
 	it('is shown on an imported view with both switches off and nothing extra loaded', async () => {
 		const { wrapper } = await open('g1')
 
-		expect(wrapper.find('[data-testid="view-editor-usage-control"]').text()).toContain('Show applications')
-		expect(switches(wrapper).map((s) => [s.text(), s.attributes('data-checked')])).toEqual([
+		expect(
+			wrapper.find('[data-testid="view-editor-usage-control"]').text(),
+		).toContain('Show applications')
+		expect(
+			switches(wrapper).map((s) => [s.text(), s.attributes('data-checked')]),
+		).toEqual([
 			['Our applications', 'false'],
 			['Shared with partners', 'false'],
 		])
 		expect(enrichCalls()).toEqual([])
-		expect(wrapper.findAll('.stub-node').map((n) => n.attributes('data-id'))).toEqual(['n1'])
-		expect(wrapper.find('[data-testid="usage-overlay-legend"]').exists()).toBe(false)
+		expect(
+			wrapper.findAll('.stub-node').map((n) => n.attributes('data-id')),
+		).toEqual(['n1'])
+		expect(wrapper.find('[data-testid="usage-overlay-legend"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('is not shown on a drawn view', async () => {
 		const { wrapper } = await open('d1')
 
-		expect(wrapper.find('[data-testid="view-editor-usage-control"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="view-editor-usage-control"]').exists(),
+		).toBe(false)
 		expect(switches(wrapper)).toHaveLength(0)
 	})
 
@@ -202,16 +291,31 @@ describe('the Show applications control', () => {
 
 		await flip(wrapper, 1, true)
 
-		expect(enrichCalls()).toEqual([['GET', VIEWS + 'g1', { include_deelnames_gebruik: true }]])
-		const overlay = wrapper.findAll('.stub-node').filter((n) => n.attributes('data-id') !== 'n1')
-		expect(overlay.map((n) => [n.attributes('data-id'), n.attributes('data-parent')])).toEqual([['n1::usage::u-shared', 'n1']])
+		expect(enrichCalls()).toEqual([
+			['GET', VIEWS + 'g1', { include_deelnames_gebruik: true }],
+		])
+		const overlay = wrapper
+			.findAll('.stub-node')
+			.filter((n) => n.attributes('data-id') !== 'n1')
+		expect(
+			overlay.map((n) => [
+				n.attributes('data-id'),
+				n.attributes('data-parent'),
+			]),
+		).toEqual([['n1::usage::u-shared', 'n1']])
 		const body = overlay[0].find('.view-editor__usage-node')
 		expect(body.classes()).toContain('view-editor__usage-node--shared')
 		expect(body.text()).toContain('Documentbeheer')
 		expect(body.find('.view-editor__usage-badge').text()).toBe('Shared')
-		expect(body.attributes('aria-label')).toBe('Documentbeheer, shared by Gemeente Oost')
-		expect(wrapper.find('[data-testid="usage-overlay-legend"]').text()).toContain('Shared with a partner')
-		expect(wrapper.find('[data-testid="usage-overlay-legend"]').text()).not.toContain('Our application')
+		expect(body.attributes('aria-label')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(
+			wrapper.find('[data-testid="usage-overlay-legend"]').text(),
+		).toContain('Shared with a partner')
+		expect(
+			wrapper.find('[data-testid="usage-overlay-legend"]').text(),
+		).not.toContain('Our application')
 	})
 
 	it('shows both kinds with both switches on, and the legend lists both', async () => {
@@ -220,10 +324,16 @@ describe('the Show applications control', () => {
 		await flip(wrapper, 0, true)
 		await flip(wrapper, 1, true)
 
-		expect(enrichCalls().at(-1)).toEqual(['GET', VIEWS + 'g1', { include_gebruik: true, include_deelnames_gebruik: true }])
+		expect(enrichCalls().at(-1)).toEqual([
+			'GET',
+			VIEWS + 'g1',
+			{ include_gebruik: true, include_deelnames_gebruik: true },
+		])
 		const ids = wrapper.findAll('.stub-node').map((n) => n.attributes('data-id'))
 		expect(ids).toEqual(['n1', 'n1::usage::u-own', 'n1::usage::u-shared'])
-		const ownBody = wrapper.find('[data-id="n1::usage::u-own"] .view-editor__usage-node')
+		const ownBody = wrapper.find(
+			'[data-id="n1::usage::u-own"] .view-editor__usage-node',
+		)
 		expect(ownBody.classes()).not.toContain('view-editor__usage-node--shared')
 		expect(ownBody.find('.view-editor__usage-badge').exists()).toBe(false)
 		const legend = wrapper.find('[data-testid="usage-overlay-legend"]').text()
@@ -237,8 +347,12 @@ describe('the Show applications control', () => {
 		await flip(wrapper, 0, true)
 		await flip(wrapper, 0, false)
 
-		expect(wrapper.findAll('.stub-node').map((n) => n.attributes('data-id'))).toEqual(['n1'])
-		expect(wrapper.find('[data-testid="usage-overlay-legend"]').exists()).toBe(false)
+		expect(
+			wrapper.findAll('.stub-node').map((n) => n.attributes('data-id')),
+		).toEqual(['n1'])
+		expect(wrapper.find('[data-testid="usage-overlay-legend"]').exists()).toBe(
+			false,
+		)
 		expect(enrichCalls()).toHaveLength(1)
 	})
 
@@ -247,12 +361,58 @@ describe('the Show applications control', () => {
 		await flip(wrapper, 0, true)
 		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
 
-		await canvas.vm.$emit('node-select', { node: { id: 'n1', data: { name: 'Zaakregistratiecomponent' } } })
+		await canvas.vm.$emit('node-select', {
+			node: { id: 'n1', data: { name: 'Zaakregistratiecomponent' } },
+		})
 		expect(router.push).not.toHaveBeenCalled()
 
-		const overlayNode = canvas.props('nodes').find((node) => node.id === 'n1::usage::u-own')
+		const overlayNode = canvas
+			.props('nodes')
+			.find((node) => node.id === 'n1::usage::u-own')
 		await canvas.vm.$emit('node-select', { node: overlayNode })
-		expect(router.push).toHaveBeenCalledWith({ name: 'GebruikDetail', params: { id: 'u-own' } })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-own' },
+		})
+	})
+
+	it('opens the usage detail page on Enter or Space on a focused application while read-only', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 0, true)
+
+		await wrapper
+			.find('.stub-node[data-id="n1"]')
+			.trigger('keydown', { key: 'Enter' })
+		expect(router.push).not.toHaveBeenCalled()
+
+		const node = wrapper.find('.stub-node[data-id="n1::usage::u-own"]')
+		await node.trigger('keydown', { key: 'Tab' })
+		expect(router.push).not.toHaveBeenCalled()
+
+		await node.trigger('keydown', { key: 'Enter' })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-own' },
+		})
+
+		await node.trigger('keydown', { key: ' ' })
+		expect(router.push).toHaveBeenCalledTimes(2)
+	})
+
+	it('opens the usage detail page for the canvas node-activate event', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 0, true)
+		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
+
+		await canvas.vm.$emit('node-activate', 'n1')
+		await canvas.vm.$emit('node-activate', 'missing')
+		expect(router.push).not.toHaveBeenCalled()
+
+		await canvas.vm.$emit('node-activate', 'n1::usage::u-own')
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-own' },
+		})
 	})
 
 	it('says so when the applications cannot be loaded, and draws no overlay', async () => {
@@ -262,7 +422,9 @@ describe('the Show applications control', () => {
 
 		await flip(wrapper, 0, true)
 
-		expect(wrapper.text()).toContain('The applications on this view could not be loaded.')
+		expect(wrapper.text()).toContain(
+			'The applications on this view could not be loaded.',
+		)
 		expect(wrapper.findAll('.stub-node')).toHaveLength(1)
 	})
 })

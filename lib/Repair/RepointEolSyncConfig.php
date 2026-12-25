@@ -51,6 +51,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -100,6 +101,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Re-point the EOL sync configuration at the current register and schema slugs';
 	}//end getName()
@@ -155,6 +157,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	 *
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$config = $this->storedConfig(output: $output);
 		if ($config === null) {
@@ -217,9 +220,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	private function decodeStored(string $raw): ?array {
 		$decoded = json_decode($raw, true);
 		if (is_array($decoded) === false) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: the stored EOL sync configuration is not a JSON object; leaving it alone.'
-			);
+			$this->logger->warning('RepointEolSyncConfig: the stored EOL sync configuration is not a JSON object; leaving it alone.');
 			return null;
 		}
 
@@ -270,10 +271,7 @@ class RepointEolSyncConfig implements IRepairStep {
 		try {
 			$this->appConfig->setValueString(AppIdentity::APP_ID, self::CONFIG_KEY, $encoded);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: could not write the EOL sync configuration.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RepointEolSyncConfig: could not write the EOL sync configuration.', ['exception' => $e->getMessage()]);
 			return false;
 		}
 
@@ -290,9 +288,7 @@ class RepointEolSyncConfig implements IRepairStep {
 	private function encode(array $config): ?string {
 		$encoded = json_encode($config);
 		if (is_string($encoded) === false) {
-			$this->logger->warning(
-				'RepointEolSyncConfig: could not re-encode the EOL sync configuration; leaving it alone.'
-			);
+			$this->logger->warning('RepointEolSyncConfig: could not re-encode the EOL sync configuration; leaving it alone.');
 			return null;
 		}
 

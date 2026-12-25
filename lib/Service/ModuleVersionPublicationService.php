@@ -36,14 +36,11 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\Stackiq\BackgroundJob\ModuleVersionPublicationJob;
 use OCA\Stackiq\Kernel\Contracts\ModuleVersionPublicationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\BackgroundJob\IJobList;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -52,6 +49,7 @@ use Throwable;
  * Copies a module's publication onto its versions.
  *
  * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Orchestrates one publication across the register services.
  */
 class ModuleVersionPublicationService implements ModuleVersionPublicationServiceInterface {
 
@@ -88,26 +86,8 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
 	public static function mirrorOf(array $module): array {
-		return [
-			'modulePublicationDate' => self::text(value: ($module['publicationDate'] ?? null)),
-			'moduleRegisteredBy'    => self::text(value: ($module['registeredBy'] ?? null)),
-		];
+		return (new ModuleVersionMirror())->mirrorOf(module: $module);
 	}//end mirrorOf()
-
-	/**
-	 * A non-empty string, or null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null The string, or null when it is empty or not a string.
-	 */
-	private static function text(mixed $value): ?string {
-		if (is_string($value) === false || $value === '') {
-			return null;
-		}
-
-		return $value;
-	}//end text()
 
 	/**
 	 * React to a saved object: a module queues the update of its versions, a version reads its module.
@@ -122,6 +102,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[Override]
 	public function objectSaved(ObjectEntityInterface $object, ?ObjectEntityInterface $previous = null): int {
 		$schema = (string) $object->getSchema();
 		if ($schema === (string) $this->settingsService->getSchemaIdForObjectType('module')) {
@@ -163,6 +144,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[Override]
 	public function objectDeleted(ObjectEntityInterface $object): int {
 		if ((string) $object->getSchema() !== (string) $this->settingsService->getSchemaIdForObjectType('module')) {
 			return 0;
@@ -196,6 +178,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[Override]
 	public function clearVersions(string $moduleUuid): array {
 		return $this->copyOntoVersions(moduleUuid: $moduleUuid, mirror: self::mirrorOf(module: []));
 	}//end clearVersions()
@@ -209,6 +192,7 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 *
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
+	#[Override]
 	public function backfillModule(ObjectEntityInterface $module): array {
 		return $this->copyOntoVersions(moduleUuid: (string) $module->getUuid(), mirror: self::mirrorOf(module: (array) $module->getObject()));
 	}//end backfillModule()
@@ -289,10 +273,10 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return void
 	 */
 	private function logVersionReadFailure(ModuleVersionCopyRun $run, Throwable $error): void {
-		$this->logFailure(
+		$this->writer()->logFailure(
 			message: 'ModuleVersionPublicationService: could not read the versions',
 			context: ['module' => $run->versionQuery['module'], 'error' => $error->getMessage()],
-			depublishes: (self::isPublicNow(mirror: $run->mirror) === false)
+			depublishes: ((new ModuleVersionMirror())->isPublicNow(mirror: $run->mirror) === false)
 		);
 	}//end logVersionReadFailure()
 
@@ -306,62 +290,18 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return array{written: int, failed: int} The versions written and the writes that failed.
 	 */
 	private function writeVersions(ObjectServiceInterface $objects, array $versions, array $mirror): array {
-		$result = ['written' => 0, 'failed' => 0];
-		foreach ($versions as $version) {
-			if (($version instanceof ObjectEntityInterface) === false) {
-				continue;
-			}
+		$entities = array_filter(array: $versions, callback: static fn (mixed $version): bool => ($version instanceof ObjectEntityInterface));
+		$outcomes = array_map(
+			callback: fn (mixed $version): ?bool => $this->writer()->write(objects: $objects, version: $version, mirror: $mirror),
+			array: $entities
+		);
 
-			$outcome = $this->write(objects: $objects, version: $version, mirror: $mirror);
-			if ($outcome === true) {
-				$result['written']++;
-			}
-
-			if ($outcome === null) {
-				$result['failed']++;
-			}
-		}
-
-		return $result;
+		return [
+			'written' => count(array_keys(array: $outcomes, filter_value: true, strict: true)),
+			'failed' => count(array_keys(array: $outcomes, filter_value: null, strict: true)),
+		];
 	}//end writeVersions()
 
-	/**
-	 * Whether a version holding this mirror is public now, by the moduleVersion read rule.
-	 *
-	 * @param array<string, mixed> $mirror The mirrored fields.
-	 *
-	 * @return boolean True when an anonymous reader may read it.
-	 */
-	private static function isPublicNow(array $mirror): bool {
-		// Only the publication date makes a version public; being registered by
-		// a supplier no longer does (capability-rows-the-code-does-not-yet-meet task 20).
-		$date = ($mirror['modulePublicationDate'] ?? null);
-		if (is_string($date) === false || $date === '') {
-			return false;
-		}
-
-		$time = strtotime($date);
-
-		return $time !== false && $time <= time();
-	}//end isPublicNow()
-
-	/**
-	 * Log a mirror that could not be written: critical when it leaves a version public that should not be.
-	 *
-	 * @param string               $message     The message.
-	 * @param array<string, mixed> $context     The context.
-	 * @param boolean              $depublishes Whether the write would have taken a version out of public view.
-	 *
-	 * @return void
-	 */
-	private function logFailure(string $message, array $context, bool $depublishes): void {
-		if ($depublishes === true) {
-			$this->logger->critical($message . '; the version stays public until a later copy onto it succeeds', $context);
-			return;
-		}
-
-		$this->logger->error($message, $context);
-	}//end logFailure()
 
 	/**
 	 * Copy the module's publication onto a saved version, when it differs.
@@ -373,96 +313,22 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
 	 */
 	public function versionSaved(ObjectEntityInterface $version): int {
-		$objects  = $this->objectService();
-		$moduleId = self::referenceOf(value: (((array) $version->getObject())['module'] ?? null));
-		if ($objects === null || $moduleId === null) {
+		$objects = $this->objectService();
+		if ($objects === null) {
 			return 0;
 		}
 
-		try {
-			$module = $objects->find(
-				id: $moduleId,
-				options: new ObjectFindOptions(
-					register: $this->settingsService->getRegisterIdForObjectType('module'),
-					schema: $this->settingsService->getSchemaIdForObjectType('module')
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$module = null;
-		}
-
-		$data = [];
-		if ($module !== null) {
-			$data = (array) $module->getObject();
-		}
-
-		if ($this->write(objects: $objects, version: $version, mirror: self::mirrorOf(module: $data)) === true) {
-			return 1;
-		}
-
-		return 0;
+		return $this->writer()->followModule(objects: $objects, version: $version);
 	}//end versionSaved()
 
 	/**
-	 * The id a reference holds: a uuid string, or an object with `id` or `uuid`.
+	 * The writer that copies a mirror onto one version.
 	 *
-	 * @param mixed $value The reference.
-	 *
-	 * @return string|null The id, or null when there is none.
+	 * @return ModuleVersionMirrorWriter
 	 */
-	private static function referenceOf(mixed $value): ?string {
-		if (is_array($value) === true) {
-			$value = ($value['id'] ?? ($value['uuid'] ?? null));
-		}
-
-		return self::text(value: $value);
-	}//end referenceOf()
-
-	/**
-	 * Write the mirror onto a version when it differs from what the version holds.
-	 *
-	 * @param ObjectServiceInterface                                                   $objects The object service.
-	 * @param ObjectEntityInterface                                                    $version The version.
-	 * @param array{modulePublicationDate: string|null, moduleRegisteredBy: string|null} $mirror  The values to hold.
-	 *
-	 * The version is saved without validation: only the two mirrored fields
-	 * change, and a version holding older data the schema no longer accepts
-	 * must still follow its module.
-	 *
-	 * @return boolean|null True when it was written, false when it was in step, null when the write failed.
-	 */
-	private function write(ObjectServiceInterface $objects, ObjectEntityInterface $version, array $mirror): ?bool {
-		$data = (array) $version->getObject();
-		if (($data['modulePublicationDate'] ?? null) === $mirror['modulePublicationDate']
-			&& ($data['moduleRegisteredBy'] ?? null) === $mirror['moduleRegisteredBy']
-		) {
-			return false;
-		}
-
-		try {
-			$objects->saveObject(
-				object: array_merge($data, $mirror),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $version->getRegister(), schema: $version->getSchema()),
-					uuid: $version->getUuid(),
-					policy: new SavePolicy(validation: false)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logFailure(
-				message: 'ModuleVersionPublicationService: could not copy the publication onto a version',
-				context: ['uuid' => $version->getUuid(), 'error' => $e->getMessage()],
-				depublishes: (self::isPublicNow(mirror: $data) === true && self::isPublicNow(mirror: $mirror) === false)
-			);
-			return null;
-		}
-
-		return true;
-	}//end write()
+	private function writer(): ModuleVersionMirrorWriter {
+		return new ModuleVersionMirrorWriter(settingsService: $this->settingsService, logger: $this->logger);
+	}//end writer()
 
 	/**
 	 * Lazily resolve OpenRegister's object service.
@@ -470,15 +336,6 @@ class ModuleVersionPublicationService implements ModuleVersionPublicationService
 	 * @return ObjectServiceInterface|null The service, or null when OpenRegister is absent.
 	 */
 	private function objectService(): ?ObjectServiceInterface {
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-			if ($service instanceof ObjectServiceInterface) {
-				return $service;
-			}
-		} catch (Throwable $e) {
-			$this->logger->debug('ModuleVersionPublicationService: ObjectService not resolvable', ['error' => $e->getMessage()]);
-		}
-
-		return null;
+		return (new OptionalObjectService(container: $this->container, logger: $this->logger))->resolve(owner: 'ModuleVersionPublicationService');
 	}//end objectService()
 }//end class

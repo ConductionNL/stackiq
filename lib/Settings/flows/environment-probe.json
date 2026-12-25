@@ -1,0 +1,226 @@
+{
+  "name": "Environment probe: %HOST%",
+  "app": "stackiq",
+  "description": "Checks every 5 minutes whether the instance answers on status.php, how fast, and when its TLS certificate ends, through integriq's source probe. A host that does not answer is recorded as a failed workplace check, not as a failed run. Writes the certificate end on the environment and the workplace and certificate checks.",
+  "trigger": "schedule",
+  "cron": "%CRON%",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-schedule",
+      "config": {
+        "cron": "%CRON%",
+        "runAs": "%RUN_AS%"
+      }
+    },
+    {
+      "id": "probe",
+      "type": "openconnector.source-probe",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/status.php",
+        "output": "probe"
+      }
+    },
+    {
+      "id": "states",
+      "type": "openregister.set-fields",
+      "config": {
+        "compute": {
+          "workplaceState": {
+            "if": [
+              {
+                "!": {
+                  "var": "json.probe.up"
+                }
+              },
+              "failed",
+              {
+                "var": "json.probe.body.maintenance"
+              },
+              "warning",
+              "ok"
+            ]
+          },
+          "certificateState": {
+            "if": [
+              {
+                "!": {
+                  "var": "json.probe.certificateValidUntil"
+                }
+              },
+              "unknown",
+              {
+                "<": [
+                  {
+                    "dateFormat": [
+                      {
+                        "var": "json.probe.certificateValidUntil"
+                      },
+                      "U"
+                    ]
+                  },
+                  {
+                    "dateFormat": [
+                      {
+                        "now": []
+                      },
+                      "U"
+                    ]
+                  }
+                ]
+              },
+              "failed",
+              {
+                "<": [
+                  {
+                    "dateFormat": [
+                      {
+                        "var": "json.probe.certificateValidUntil"
+                      },
+                      "U"
+                    ]
+                  },
+                  {
+                    "dateFormat": [
+                      {
+                        "dateAdd": [
+                          {
+                            "now": []
+                          },
+                          "+14 days"
+                        ]
+                      },
+                      "U"
+                    ]
+                  }
+                ]
+              },
+              "warning",
+              "ok"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "environment",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "clientEnvironment",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "sourceRef",
+            "value": "%SOURCE_REF%"
+          }
+        ],
+        "fields": {
+          "sourceRef": "%SOURCE_REF%",
+          "host": "%HOST%",
+          "certificateValidUntil": "{{ probe.certificateValidUntil }}"
+        },
+        "output": "environment"
+      }
+    },
+    {
+      "id": "workplace",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "environmentCheck",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "environment",
+            "value": "{{ environment.uuid }}"
+          },
+          {
+            "property": "service",
+            "value": "workplace"
+          }
+        ],
+        "fields": {
+          "environment": "{{ environment.uuid }}",
+          "service": "workplace",
+          "state": "{{ workplaceState }}",
+          "text": "{{ probe.error }}",
+          "checkedAt": "{{ probe.checkedAt }}",
+          "expectedIntervalMinutes": 5,
+          "latencyMs": "{{ probe.latencyMs }}"
+        },
+        "output": "workplaceWritten"
+      }
+    },
+    {
+      "id": "certificate",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "environmentCheck",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "environment",
+            "value": "{{ environment.uuid }}"
+          },
+          {
+            "property": "service",
+            "value": "certificate"
+          }
+        ],
+        "fields": {
+          "environment": "{{ environment.uuid }}",
+          "service": "certificate",
+          "state": "{{ certificateState }}",
+          "text": "{{ probe.certificateValidUntil }}",
+          "checkedAt": "{{ probe.checkedAt }}",
+          "expectedIntervalMinutes": 5
+        },
+        "output": "certificateWritten"
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-probe",
+      "from": "start",
+      "to": "probe"
+    },
+    {
+      "id": "e-probe-states",
+      "from": "probe",
+      "to": "states"
+    },
+    {
+      "id": "e-states-environment",
+      "from": "states",
+      "to": "environment"
+    },
+    {
+      "id": "e-environment-workplace",
+      "from": "environment",
+      "to": "workplace"
+    },
+    {
+      "id": "e-workplace-certificate",
+      "from": "workplace",
+      "to": "certificate"
+    },
+    {
+      "id": "e-certificate-end",
+      "from": "certificate",
+      "to": "end"
+    }
+  ]
+}

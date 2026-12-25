@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * ModerationQueue as rendered: the empty state, one row per pending entry
  * with its title and subtitle, the approve/reject buttons posting the
@@ -20,7 +21,8 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/dialogs', () => dialogs)
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (match, key) => (key in vars ? vars[key] : match)),
 }))
 vi.mock('../../src/utils/adminApi.js', () => ({
 	apiRequest: async (route, init) => {
@@ -32,19 +34,25 @@ vi.mock('../../src/utils/adminApi.js', () => ({
 	},
 }))
 
-const { default: ModerationQueue } = await import('../../src/views/settings/sections/ModerationQueue.vue')
+const { default: ModerationQueue } =
+	await import('../../src/views/settings/sections/ModerationQueue.vue')
 
 const stubs = {
 	AlwaysVisibleSection: {
 		props: ['name', 'loading'],
 		emits: ['refresh'],
-		template: '<section :data-loading="String(loading)"><h2>{{ name }}</h2><button data-testid="refresh" @click="$emit(\'refresh\')" /><slot /></section>',
+		template:
+			'<section :data-loading="String(loading)"><h2>{{ name }}</h2><button data-testid="refresh" @click="$emit(\'refresh\')" /><slot /></section>',
 	},
-	NcEmptyContent: { props: ['name', 'description'], template: '<div data-testid="empty">{{ name }} {{ description }}</div>' },
+	NcEmptyContent: {
+		props: ['name', 'description'],
+		template: '<div data-testid="empty">{{ name }} {{ description }}</div>',
+	},
 	NcButton: {
 		props: ['disabled', 'variant'],
 		emits: ['click'],
-		template: '<button :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcLoadingIcon: { template: '<i data-testid="spinner" />' },
 	Check: true,
@@ -72,8 +80,9 @@ describe('ModerationQueue mounted', () => {
 		const wrapper = await mountQueue()
 
 		expect(api.calls).toEqual([['moderation/pending?type=organization']])
-		expect(wrapper.find('[data-testid="empty"]').text())
-			.toBe('Nothing to moderate There are no pending registrations right now.')
+		expect(wrapper.find('[data-testid="empty"]').text()).toBe(
+			'Nothing to moderate There are no pending registrations right now.',
+		)
 		expect(rows(wrapper)).toHaveLength(0)
 	})
 
@@ -87,25 +96,49 @@ describe('ModerationQueue mounted', () => {
 		const wrapper = await mountQueue()
 
 		expect(wrapper.find('[data-testid="empty"]').exists()).toBe(false)
-		expect(rows(wrapper).map((r) => r.find('.moderation-title').text())).toEqual(['Gemeente X', 'Gemeente Y'])
-		expect(rows(wrapper)[0].find('.moderation-subtitle').text()).toBe('info@x.nl')
+		expect(rows(wrapper).map((r) => r.find('.moderation-title').text())).toEqual(
+			['Gemeente X', 'Gemeente Y'],
+		)
+		expect(rows(wrapper)[0].find('.moderation-subtitle').text()).toBe(
+			'info@x.nl',
+		)
 		expect(rows(wrapper)[1].find('.moderation-subtitle').exists()).toBe(false)
 	})
 
 	it('approves the clicked row only, disables it while running, then reloads', async () => {
-		api.answers.push({ items: [{ id: 'o1', name: 'X' }, { id: 'o2', name: 'Y' }] })
-		const wrapper = await mountQueue({ type: 'beoordeeling', entityLabel: 'review' })
+		api.answers.push({
+			items: [
+				{ id: 'o1', name: 'X' },
+				{ id: 'o2', name: 'Y' },
+			],
+		})
+		const wrapper = await mountQueue({
+			type: 'beoordeeling',
+			entityLabel: 'review',
+		})
 		let release
-		api.hold = new Promise((resolve) => { release = resolve })
+		api.hold = new Promise((resolve) => {
+			release = resolve
+		})
 
 		await rows(wrapper)[1].find('[data-variant="success"]').trigger('click')
 
 		const [first, second] = rows(wrapper)
-		expect(second.find('[data-variant="success"]').attributes('disabled')).toBeDefined()
-		expect(second.find('[data-variant="error"]').attributes('disabled')).toBeDefined()
-		expect(second.find('[data-variant="success"] [data-testid="spinner"]').exists()).toBe(true)
-		expect(second.find('[data-variant="error"] [data-testid="spinner"]').exists()).toBe(false)
-		expect(first.find('[data-variant="success"]').attributes('disabled')).toBeUndefined()
+		expect(
+			second.find('[data-variant="success"]').attributes('disabled'),
+		).toBeDefined()
+		expect(
+			second.find('[data-variant="error"]').attributes('disabled'),
+		).toBeDefined()
+		expect(
+			second.find('[data-variant="success"] [data-testid="spinner"]').exists(),
+		).toBe(true)
+		expect(
+			second.find('[data-variant="error"] [data-testid="spinner"]').exists(),
+		).toBe(false)
+		expect(
+			first.find('[data-variant="success"]').attributes('disabled'),
+		).toBeUndefined()
 
 		api.answers.push({}, { items: [{ id: 'o1', name: 'X' }] })
 		release()
@@ -115,9 +148,13 @@ describe('ModerationQueue mounted', () => {
 			['moderation/o2/approve?type=beoordeeling', { method: 'POST' }],
 			['moderation/pending?type=beoordeeling'],
 		])
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('Review approved and published')
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'Review approved and published',
+		)
 		expect(rows(wrapper)).toHaveLength(1)
-		expect(rows(wrapper)[0].find('[data-variant="success"]').attributes('disabled')).toBeUndefined()
+		expect(
+			rows(wrapper)[0].find('[data-variant="success"]').attributes('disabled'),
+		).toBeUndefined()
 	})
 
 	it('rejects the clicked row', async () => {
@@ -127,7 +164,10 @@ describe('ModerationQueue mounted', () => {
 		await rows(wrapper)[0].find('[data-variant="error"]').trigger('click')
 		await flushPromises()
 
-		expect(api.calls[1]).toEqual(['moderation/o1/reject?type=organization', { method: 'POST' }])
+		expect(api.calls[1]).toEqual([
+			'moderation/o1/reject?type=organization',
+			{ method: 'POST' },
+		])
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Registration rejected')
 	})
 

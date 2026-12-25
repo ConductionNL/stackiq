@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -30,17 +30,48 @@ vi.mock('@nextcloud/router', () => ({
 }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 vi.mock('@nextcloud/vue', () => {
-	const stub = (name, template) => ({ name, props: ['href', 'variant', 'disabled', 'name', 'description', 'type', 'size'], template })
+	const stub = (name, template) => ({
+		name,
+		props: [
+			'href',
+			'variant',
+			'disabled',
+			'name',
+			'description',
+			'type',
+			'size',
+		],
+		template,
+	})
 	return {
-		NcButton: { ...stub('NcButton', '<a class="nc-button" :href="href" @click="$emit(\'click\')"><slot /></a>'), emits: ['click'] },
-		NcEmptyContent: stub('NcEmptyContent', '<div class="nc-empty">{{ name }}</div>'),
+		NcButton: {
+			...stub(
+				'NcButton',
+				'<a class="nc-button" :href="href" @click="$emit(\'click\')"><slot /></a>',
+			),
+			emits: ['click'],
+		},
+		NcEmptyContent: stub(
+			'NcEmptyContent',
+			'<div class="nc-empty">{{ name }}</div>',
+		),
 		NcLoadingIcon: stub('NcLoadingIcon', '<span class="nc-loading" />'),
 		NcNoteCard: stub('NcNoteCard', '<div class="nc-note"><slot /></div>'),
-		NcSelect: { name: 'NcSelect', props: ['modelValue', 'options'], emits: ['update:modelValue'], template: '<div class="nc-select" />' },
+		NcSelect: {
+			name: 'NcSelect',
+			props: ['modelValue', 'options'],
+			emits: ['update:modelValue'],
+			template: '<div class="nc-select" />',
+		},
 	}
 })
 vi.mock('../../src/modals/reports/CustomReportDialog.vue', () => ({
-	default: { name: 'CustomReportDialog', props: ['registerId', 'schema', 'schemaLabel'], emits: ['created', 'close'], template: '<div class="report-dialog" />' },
+	default: {
+		name: 'CustomReportDialog',
+		props: ['registerId', 'schema', 'schemaLabel'],
+		emits: ['created', 'close'],
+		template: '<div class="report-dialog" />',
+	},
 }))
 
 const {
@@ -52,7 +83,8 @@ const {
 	rowsOf,
 	runUrl,
 } = await import('../../src/views/reports/customReports.js')
-const { default: CustomReportsView } = await import('../../src/views/reports/CustomReportsView.vue')
+const { default: CustomReportsView } =
+	await import('../../src/views/reports/CustomReportsView.vue')
 
 const moduleSchema = {
 	id: 12,
@@ -68,14 +100,39 @@ const moduleSchema = {
 }
 
 const profiles = [
-	{ id: 1, owner: 'anna', registerId: 7, schemaId: 12, name: 'Applications per supplier', format: 'csv' },
-	{ id: 2, owner: 'bert', registerId: 7, schemaId: 12, name: 'Bert report', format: 'csv' },
-	{ id: 3, owner: 'anna', registerId: 99, schemaId: 50, name: 'Other register', format: 'json' },
+	{
+		id: 1,
+		owner: 'anna',
+		registerId: 7,
+		schemaId: 12,
+		name: 'Applications per supplier',
+		format: 'csv',
+	},
+	{
+		id: 2,
+		owner: 'bert',
+		registerId: 7,
+		schemaId: 12,
+		name: 'Bert report',
+		format: 'csv',
+	},
+	{
+		id: 3,
+		owner: 'anna',
+		registerId: 99,
+		schemaId: 50,
+		name: 'Other register',
+		format: 'json',
+	},
 ]
 
 describe('customReports helpers', () => {
 	it('keeps only the caller own profiles over the catalogue register', () => {
-		expect(ownReports(profiles, { userId: 'anna', registerId: '7' }).map((profile) => profile.id)).toEqual([1])
+		expect(
+			ownReports(profiles, { userId: 'anna', registerId: '7' }).map(
+				(profile) => profile.id,
+			),
+		).toEqual([1])
 		expect(ownReports(profiles, { userId: '', registerId: 7 })).toEqual([])
 		expect(ownReports(null, { userId: 'anna', registerId: 7 })).toEqual([])
 	})
@@ -91,9 +148,17 @@ describe('customReports helpers', () => {
 
 	it('builds the form over the schema fields', () => {
 		const form = reportFormSchema(moduleSchema, (text) => text)
-		expect(form.properties.fields.items.enum).toEqual(['name', 'provider', 'licentietype'])
+		expect(form.properties.fields.items.enum).toEqual([
+			'name',
+			'provider',
+			'licentietype',
+		])
 		expect(form.properties.filters['x-widget']).toBe('sub-objects')
-		expect(form.properties.filters.items.properties.field.enum).toEqual(['name', 'provider', 'licentietype'])
+		expect(form.properties.filters.items.properties.field.enum).toEqual([
+			'name',
+			'provider',
+			'licentietype',
+		])
 		expect(form.properties.format.enum).toEqual(['csv', 'json'])
 		expect(form.required).toEqual(['name', 'fields', 'valueMode', 'format'])
 	})
@@ -105,7 +170,11 @@ describe('customReports helpers', () => {
 				fields: ['name', 'provider', 'licentietype'],
 				valueMode: 'rendered',
 				format: 'csv',
-				filters: [{ field: 'bbnLevel', value: 'BBN2' }, { field: '', value: 'x' }, { field: 'dpia', value: '' }],
+				filters: [
+					{ field: 'bbnLevel', value: 'BBN2' },
+					{ field: '', value: 'x' },
+					{ field: 'dpia', value: '' },
+				],
 			},
 			{ registerId: '7', schemaId: 12 },
 		)
@@ -118,7 +187,12 @@ describe('customReports helpers', () => {
 			format: 'csv',
 			filters: { bbnLevel: 'BBN2' },
 		})
-		expect(profileFromForm({ format: 'xlsx', valueMode: 'raw' }, { registerId: 7, schemaId: 12 })).toMatchObject({
+		expect(
+			profileFromForm(
+				{ format: 'xlsx', valueMode: 'raw' },
+				{ registerId: 7, schemaId: 12 },
+			),
+		).toMatchObject({
 			format: 'csv',
 			valueMode: 'stored',
 			fields: [],
@@ -128,7 +202,9 @@ describe('customReports helpers', () => {
 	})
 
 	it('names the run URL and unwraps list answers', () => {
-		expect(runUrl((path, params) => path.replace('{id}', params.id), 5)).toBe('/apps/openregister/api/export-profiles/5/run')
+		expect(runUrl((path, params) => path.replace('{id}', params.id), 5)).toBe(
+			'/apps/openregister/api/export-profiles/5/run',
+		)
 		expect(rowsOf({ results: [1] })).toEqual([1])
 		expect(rowsOf([2])).toEqual([2])
 		expect(rowsOf(null)).toEqual([])
@@ -139,15 +215,26 @@ describe('CustomReportsView', () => {
 	beforeEach(() => {
 		http.get.mockReset()
 		http.delete.mockReset()
-		http.get.mockImplementation((url) => Promise.resolve({
-			data: url.includes('export-profiles') ? { results: profiles } : { results: [moduleSchema] },
-		}))
+		http.get.mockImplementation((url) =>
+			Promise.resolve({
+				data: url.includes('export-profiles')
+					? { results: profiles }
+					: { results: [moduleSchema] },
+			}),
+		)
 	})
 
-	const mountView = () => mount(CustomReportsView, {
-		props: { register: 7, schemas: [{ slug: 'module', label: 'Applications' }, { slug: 'nothere', label: 'Missing' }] },
-		global: { mocks: { t: (app, text) => text } },
-	})
+	const mountView = () =>
+		mount(CustomReportsView, {
+			props: {
+				register: 7,
+				schemas: [
+					{ slug: 'module', label: 'Applications' },
+					{ slug: 'nothere', label: 'Missing' },
+				],
+			},
+			global: { mocks: { t: (app, text) => text } },
+		})
 
 	it('lists only the caller own reports, with Run pointing at OpenRegister', async () => {
 		const wrapper = mountView()
@@ -157,8 +244,12 @@ describe('CustomReportsView', () => {
 		expect(rows).toHaveLength(1)
 		expect(rows[0].text()).toContain('Applications per supplier')
 		expect(rows[0].text()).toContain('Applications')
-		expect(rows[0].find('[data-testid="custom-report-run"]').attributes('href')).toBe('/index.php/apps/openregister/api/export-profiles/1/run')
-		expect(wrapper.vm.schemaOptions).toEqual([{ slug: 'module', label: 'Applications' }])
+		expect(
+			rows[0].find('[data-testid="custom-report-run"]').attributes('href'),
+		).toBe('/index.php/apps/openregister/api/export-profiles/1/run')
+		expect(wrapper.vm.schemaOptions).toEqual([
+			{ slug: 'module', label: 'Applications' },
+		])
 	})
 
 	it('deletes a report and drops it from the list', async () => {
@@ -169,7 +260,9 @@ describe('CustomReportsView', () => {
 		await wrapper.find('[data-testid="custom-report-delete"]').trigger('click')
 		await flushPromises()
 
-		expect(http.delete).toHaveBeenCalledWith('/index.php/apps/openregister/api/export-profiles/1')
+		expect(http.delete).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/export-profiles/1',
+		)
 		expect(wrapper.findAll('[data-testid="custom-report-row"]')).toHaveLength(0)
 	})
 
@@ -178,6 +271,8 @@ describe('CustomReportsView', () => {
 		const wrapper = mountView()
 		await flushPromises()
 
-		expect(wrapper.find('.nc-note').text()).toBe('The reports could not be loaded.')
+		expect(wrapper.find('.nc-note').text()).toBe(
+			'The reports could not be loaded.',
+		)
 	})
 })

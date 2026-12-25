@@ -8,7 +8,12 @@
 			{{ t('stackiq', 'Synchronisation') }}
 		</h2>
 		<p class="sync-status__intro">
-			{{ t('stackiq', 'The organisation sync keeps organisations, contact persons and their accounts in step with the catalogue.') }}
+			{{
+				t(
+					'stackiq',
+					'The organisation sync keeps organisations, contact persons and their accounts in step with the catalogue.',
+				)
+			}}
 		</p>
 
 		<NcLoadingIcon
@@ -33,7 +38,9 @@
 					</dd>
 					<dt>{{ t('stackiq', 'Scheduled sync') }}</dt>
 					<dd data-fact="enabled">
-						{{ status.enabled ? t('stackiq', 'On') : t('stackiq', 'Off') }}
+						{{
+							status.enabled ? t('stackiq', 'On') : t('stackiq', 'Off')
+						}}
 					</dd>
 				</dl>
 			</CnWidgetWrapper>
@@ -47,9 +54,27 @@
 				<div class="sync-status__running" data-section="running">
 					<CnProgressBar
 						:showPercentage="true"
-						:items="[{ key: 'sync', label: phaseLabel(current.phase), percentage: percentage, variant: 'primary' }]" />
+						:items="[
+							{
+								key: 'sync',
+								label: phaseLabel(current.phase),
+								percentage: percentage,
+								variant: 'primary',
+							},
+						]" />
 					<p v-if="current.total_items" class="sync-status__items">
-						{{ n('stackiq', '{processed} of {total} item', '{processed} of {total} items', current.total_items, { processed: current.processed_items || 0, total: current.total_items }) }}
+						{{
+							n(
+								'stackiq',
+								'{processed} of {total} item',
+								'{processed} of {total} items',
+								current.total_items,
+								{
+									processed: current.processed_items || 0,
+									total: current.total_items,
+								},
+							)
+						}}
 					</p>
 				</div>
 			</CnWidgetWrapper>
@@ -59,7 +84,10 @@
 				titleIconPosition="left"
 				:showRefresh="false"
 				:showRequestFeature="false">
-				<p v-if="!lastRun" class="sync-status__none" data-section="no-last-run">
+				<p
+					v-if="!lastRun"
+					class="sync-status__none"
+					data-section="no-last-run">
 					{{ t('stackiq', 'The sync has not run yet.') }}
 				</p>
 				<dl v-else class="sync-status__facts" data-section="last-run">
@@ -87,7 +115,11 @@
 					</template>
 					<template v-if="lastRun.errorCount !== undefined">
 						<dt>{{ t('stackiq', 'Errors') }}</dt>
-						<dd data-fact="errorCount" :class="{ 'sync-status__errors': lastRun.errorCount > 0 }">
+						<dd
+							data-fact="errorCount"
+							:class="{
+								'sync-status__errors': lastRun.errorCount > 0,
+							}">
 							{{ lastRun.errorCount }}
 						</dd>
 					</template>
@@ -166,7 +198,10 @@ export default {
 		 */
 		percentage() {
 			const value = Number(this.current?.percentage ?? 0)
-			return Math.min(100, Math.max(0, Number.isFinite(value) ? Math.round(value) : 0))
+			return Math.min(
+				100,
+				Math.max(0, Number.isFinite(value) ? Math.round(value) : 0),
+			)
 		},
 
 		/**
@@ -194,7 +229,9 @@ export default {
 			}
 
 			if (seconds % 60 === 0) {
-				return t('stackiq', 'Every {minutes} minutes', { minutes: seconds / 60 })
+				return t('stackiq', 'Every {minutes} minutes', {
+					minutes: seconds / 60,
+				})
 			}
 
 			return t('stackiq', 'Every {seconds} seconds', { seconds })
@@ -241,7 +278,9 @@ export default {
 		async load() {
 			this.stopPolling()
 			try {
-				const { data } = await axios.get(generateUrl('/apps/stackiq/api/sync/status'))
+				const { data } = await axios.get(
+					generateUrl('/apps/stackiq/api/sync/status'),
+				)
 				this.status = {
 					interval: data?.interval ?? 0,
 					enabled: data?.enabled === true,
@@ -250,9 +289,16 @@ export default {
 				}
 				this.error = ''
 			} catch (e) {
-				this.error = e?.response?.status === 403
-					? t('stackiq', 'Only Nextcloud admins and functional administrators can see the synchronisation.')
-					: t('stackiq', 'The synchronisation status could not be loaded.')
+				this.error =
+					e?.response?.status === 403
+						? t(
+								'stackiq',
+								'Only Nextcloud admins and functional administrators can see the synchronisation.',
+							)
+						: t(
+								'stackiq',
+								'The synchronisation status could not be loaded.',
+							)
 				this.status = { ...this.status, current: null }
 			} finally {
 				this.loading = false

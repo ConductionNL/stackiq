@@ -24,6 +24,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikServiceInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -67,12 +68,7 @@ class GebruikService implements GebruikServiceInterface {
 		try {
 			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
 
-			$this->logger->debug(
-				'Retrieved voorzieningen configuration',
-				[
-					'config' => $voorzieningenConfig,
-				]
-			);
+			$this->logger->debug('Retrieved voorzieningen configuration', ['config' => $voorzieningenConfig]);
 
 			$registerId = $voorzieningenConfig['register'] ?? null;
 			$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
@@ -87,12 +83,7 @@ class GebruikService implements GebruikServiceInterface {
 				];
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to get voorzieningen configuration from SettingsService',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('Failed to get voorzieningen configuration from SettingsService', ['error' => $e->getMessage()]);
 		}//end try
 
 		// No hardcoded fallback - configuration must be properly set.
@@ -139,6 +130,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
+	#[Override]
 	public function getGebruiken(array $options): array {
 		$objectService = $this->getObjectService();
 		$gebruiksConfig = $this->getGebruiksConfiguration();
@@ -189,6 +181,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
+	#[Override]
 	public function getApplicationIds(array $options): array {
 		$objectService = $this->getObjectService();
 		$gebruiksConfig = $this->getGebruiksConfiguration();
@@ -237,6 +230,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 	 */
+	#[Override]
 	public function getSharedGebruiken(array $options, string $orgUuid): array {
 		if ($orgUuid === '') {
 			return [];
@@ -263,6 +257,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-the-connections-list-says-with-whom-a-connection-is-shared-req-dlg-011
 	 */
+	#[Override]
 	public function getSharedConnections(string $orgUuid): array {
 		if ($orgUuid === '') {
 			return [];

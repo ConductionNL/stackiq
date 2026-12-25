@@ -40,7 +40,7 @@ let cfg: VoorzieningenConfig
 // app's own AMEF mapping names them (the coverage reads exactly these). A
 // fixed slug such as 'vng-gemma' can name a stale register the app no longer
 // reads, and the plate then never shows this run's components.
-let gemma: { register: string, element: string }
+let gemma: { register: string; element: string }
 const seeded: Array<[string, string, string]> = []
 const ids: Record<string, string> = {}
 const organisation = `${RUN_ID} municipality`
@@ -60,7 +60,10 @@ async function openFor(page: Page, route: string): Promise<void> {
 	await gotoAppRoute(page, route)
 	await dismissSupportDialog(page)
 	await page.getByRole('combobox', { name: 'Organisation' }).fill(organisation)
-	await page.locator('.vs__dropdown-option', { hasText: organisation }).first().click()
+	await page
+		.locator('.vs__dropdown-option', { hasText: organisation })
+		.first()
+		.click()
 }
 
 /**
@@ -87,7 +90,10 @@ test.beforeAll(async () => {
 	const amef = await apiCtx.get('/index.php/apps/stackiq/api/amef/config')
 	expect(amef.ok(), `amef/config returned ${amef.status()}`).toBe(true)
 	const amefConfig = (await amef.json())?.config ?? {}
-	gemma = { register: String(amefConfig.register ?? ''), element: String(amefConfig.element_schema || 'element') }
+	gemma = {
+		register: String(amefConfig.register ?? ''),
+		element: String(amefConfig.element_schema || 'element'),
+	}
 	expect(gemma.register, 'stackiq has no AMEF register mapping').not.toBe('')
 	ids.doubled = await seed(gemma.register, gemma.element, {
 		identifier: `${RUN_ID}-doubled`,
@@ -105,7 +111,10 @@ test.beforeAll(async () => {
 		gemmaType: 'referentiecomponent',
 		grouping: RUN_ID,
 	})
-	ids.org = await seed(cfg.register, 'organization', { name: organisation, type: 'Municipality' })
+	ids.org = await seed(cfg.register, 'organization', {
+		name: organisation,
+		type: 'Municipality',
+	})
 	ids.a = await seed(cfg.register, 'module', { name: `${RUN_ID} application A` })
 	ids.b = await seed(cfg.register, 'module', { name: `${RUN_ID} application B` })
 	await seed(cfg.register, 'usage', {
@@ -158,7 +167,12 @@ test('the GEMMA plate shows the overlap with both applications and the gap', asy
 test('a GEMMA view draws the overlap with both application names and the gap', async ({
 	page,
 }) => {
-	const node = (viewNodeId: string, identifier: string, name: string, x: number) => ({
+	const node = (
+		viewNodeId: string,
+		identifier: string,
+		name: string,
+		x: number,
+	) => ({
 		viewNodeId,
 		elementRef: `id-${identifier}`,
 		modelNodeId: `id-${identifier}`,
@@ -168,23 +182,27 @@ test('a GEMMA view draws the overlap with both application names and the gap', a
 		width: 200,
 		height: 100,
 	})
-	await page.route('**/apps/stackiq/api/views', (route: Route) => route.fulfill({
-		json: { success: true, views: [{ id: VIEW_ID, name: viewName }] },
-	}))
-	await page.route(`**/apps/stackiq/api/views/${VIEW_ID}*`, (route: Route) => route.fulfill({
-		json: {
-			success: true,
-			view: {
-				id: VIEW_ID,
-				name: viewName,
-				viewNodes: [
-					node('n-doubled', `${RUN_ID}-doubled`, doubled, 0),
-					node('n-missing', `${RUN_ID}-missing`, missing, 260),
-				],
-				viewRelationships: [],
+	await page.route('**/apps/stackiq/api/views', (route: Route) =>
+		route.fulfill({
+			json: { success: true, views: [{ id: VIEW_ID, name: viewName }] },
+		}),
+	)
+	await page.route(`**/apps/stackiq/api/views/${VIEW_ID}*`, (route: Route) =>
+		route.fulfill({
+			json: {
+				success: true,
+				view: {
+					id: VIEW_ID,
+					name: viewName,
+					viewNodes: [
+						node('n-doubled', `${RUN_ID}-doubled`, doubled, 0),
+						node('n-missing', `${RUN_ID}-missing`, missing, 260),
+					],
+					viewRelationships: [],
+				},
 			},
-		},
-	}))
+		}),
+	)
 
 	await openFor(page, '/gemma-plaat')
 	const map = page.getByTestId('coverage-view-map')
@@ -192,8 +210,12 @@ test('a GEMMA view draws the overlap with both application names and the gap', a
 	await map.getByRole('combobox', { name: 'GEMMA view' }).click()
 	await page.locator('.vs__dropdown-option', { hasText: viewName }).first().click()
 
-	const overlap = map.locator('.coverage-view-map__node').filter({ hasText: doubled })
-	await expect(overlap).toHaveAttribute('data-state', 'overlap', { timeout: 30000 })
+	const overlap = map
+		.locator('.coverage-view-map__node')
+		.filter({ hasText: doubled })
+	await expect(overlap).toHaveAttribute('data-state', 'overlap', {
+		timeout: 30000,
+	})
 	await expect(overlap).toContainText('Overlap')
 	await expect(overlap).toContainText(`${RUN_ID} application A`)
 	await expect(overlap).toContainText(`${RUN_ID} application B`)
@@ -214,9 +236,14 @@ test('the portfolio report lists the overlapping component and marks both rows',
 	const group = section.getByTestId('pr-overlap-row').filter({ hasText: doubled })
 	await expect(group).toContainText(`${RUN_ID} application A`)
 	await expect(group).toContainText(`${RUN_ID} application B`)
-	await expect(section.getByTestId('pr-overlap-row').filter({ hasText: missing })).toHaveCount(0)
+	await expect(
+		section.getByTestId('pr-overlap-row').filter({ hasText: missing }),
+	).toHaveCount(0)
 
-	for (const application of [`${RUN_ID} application A`, `${RUN_ID} application B`]) {
+	for (const application of [
+		`${RUN_ID} application A`,
+		`${RUN_ID} application B`,
+	]) {
 		const row = page.getByTestId('pr-row').filter({ hasText: application })
 		await expect(row.getByTestId('pr-row-overlap')).toBeVisible()
 	}

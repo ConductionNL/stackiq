@@ -39,6 +39,7 @@ use RuntimeException;
  * Pins the status and configuration edges of the SBOM import.
  *
  * @covers \OCA\Stackiq\Service\SbomImportService
+ * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
 final class SbomImportServiceEdgesTest extends TestCase {
 
@@ -160,7 +161,7 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			self::call(
 				$this->service(objectService: $objects),
 				'replacePreviousComponentSet',
-				['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']
+				['parts' => ['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']]
 			)
 		);
 	}//end testACountShapedPreviousSearchDeletesNothing()
@@ -186,4 +187,19 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			)
 		);
 	}//end testVexPairsWithoutAComponentAreDropped()
+
+	/**
+	 * A component without a bom-ref gets no VEX ids, even when the map has an empty key.
+	 *
+	 * @return void
+	 */
+	public function testAComponentWithoutBomRefGetsNoVexIds(): void {
+		$service = $this->service(objectService: null);
+
+		$bare = self::call($service, 'componentToObjectData', ['component' => ['name' => 'a'], 'moduleVersieUuid' => 'mv-1', 'vexCveIdsByRef' => ['' => ['CVE-9']]]);
+		$known = self::call($service, 'componentToObjectData', ['component' => ['name' => 'b', 'bomRef' => 'pkg:b'], 'moduleVersieUuid' => 'mv-1', 'vexCveIdsByRef' => ['pkg:b' => ['CVE-1']]]);
+
+		$this->assertSame([], $bare['vexCveIds']);
+		$this->assertSame(['CVE-1'], $known['vexCveIds']);
+	}//end testAComponentWithoutBomRefGetsNoVexIds()
 }//end class

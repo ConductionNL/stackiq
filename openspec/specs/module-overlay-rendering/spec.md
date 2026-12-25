@@ -5,258 +5,161 @@ status: done
 # module-overlay-rendering Specification
 
 ## Purpose
-Renders organisation-specific module overlay nodes nested inside their parent referentiecomponenten on GEMMA architecture views, styling them visually distinct from standard GEMMA elements and from shared (deelnames) modules. It handles topological sorting, stacking of multiple modules within a component, freeze-based rendering performance, click-to-detail interaction, a legend, and WCAG AA accessibility for the overlay nodes.
+Draws an organisation's applications inside the reference components (referentiecomponenten) of a GEMMA architecture view, on the Vue Flow canvas of the view editor. Own applications come from the component's `usage`, applications shared by a partner from its `deelnamesGebruik`; both are switched on with the "Show applications" switches. The overlay nodes are told apart from GEMMA elements and from each other without relying on colour alone, stack inside their component with a "+N more" row when they do not fit, open the usage they stand for on click, Enter or Space, and are explained by a legend. The layout is `usageOverlayNodes()` in `src/utils/usageOverlay.js`; the view is `ArchitectureViewEditor.vue`.
 ## Requirements
 ### Requirement: Module nodes MUST render as children of referentiecomponenten
-Module overlay nodes returned by the enrichment API MUST be rendered inside their parent referentiecomponent using the existing JointJS parent-child hierarchy.
+Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is the reference component it fills, with `extent: 'parent'`, so it moves and clips with that component and is not draggable on its own.
 
 #### Scenario: Module node with parent reference renders inside referentiecomponent
-- GIVEN a viewNode with `_isModuleExpansion: true` and `parent` set to a referentiecomponent's `viewNodeId`
-- WHEN the rendering pipeline processes all viewNodes
-- THEN the module node MUST be rendered as a child of the referentiecomponent in the JointJS graph
-- AND the module node MUST appear visually nested within the referentiecomponent's bounds
+- GIVEN an imported view and a reference component R1 whose enriched node carries a usage of "Topdesk"
+- AND the switch "Our applications" is on
+- WHEN the view renders
+- THEN a node "Topdesk" MUST be drawn with `parentNode` R1's node id and `extent: 'parent'`
+- AND it MUST appear inside R1's bounds
 
 #### Scenario: Module appears in multiple referentiecomponenten
-- GIVEN a module that is linked to 3 referentiecomponenten on the current view
-- WHEN the enrichment API returns viewNodes
-- THEN there MUST be 3 separate module viewNodes, one per referentiecomponent
-- AND each MUST have a different `viewNodeId` but the same `modelNodeId`
-- AND each MUST have `parent` pointing to its respective referentiecomponent
+- GIVEN an application whose usage is linked to three reference components on the current view
+- WHEN the view renders with "Our applications" on
+- THEN there MUST be three application nodes, one inside each component
+- AND each node id MUST be `<component node id>::usage::<usage id>`, so the ids differ per component
 
 #### Scenario: Module node without valid parent reference is skipped
-- GIVEN a viewNode with `_isModuleExpansion: true` but `parent` set to a non-existent `viewNodeId`
-- WHEN the rendering pipeline processes this node
-- THEN the node MUST be skipped (not rendered)
-- AND a warning MUST be logged with the invalid parent reference
-- AND the remaining nodes MUST render normally
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'follows the switches, and draws nothing without a component id or usages' (vitest) — a component node without an id yields no application node; the view's own nodes are not built by this function -->
+- GIVEN usage data for a component node without an id
+- WHEN the overlay nodes are built
+- THEN no application node MUST be drawn for it
+- AND the other nodes of the view MUST render normally
 
 #### Scenario: Referentiecomponent with no modules renders normally
-- GIVEN a referentiecomponent viewNode that has no mapped modules
-- WHEN the rendering pipeline processes this node
-- THEN the referentiecomponent MUST render exactly as in the base GEMMA view
-- AND no empty child container or placeholder MUST be added
+- GIVEN a reference component with no own and no shared usage
+- WHEN the view renders with both switches on
+- THEN the component MUST render as in the base GEMMA view
+- AND no empty row, placeholder or "+0 more" MUST be added
 
 #### Scenario: Module node respects parent bounds
-- GIVEN a module overlay node with `parent` pointing to referentiecomponent R1
-- AND R1 has bounds (x=100, y=200, width=300, height=150)
-- WHEN the module node is rendered
-- THEN the module node's position MUST be within R1's visual bounds
-- AND the module node MUST NOT overflow or clip outside R1
-
-### Requirement: Module nodes MUST be visually distinct from GEMMA elements
-Module overlay nodes MUST be styled differently from standard GEMMA referentiecomponenten so users can distinguish organization-specific applications from the architecture standard.
-
-#### Scenario: Module node receives distinct fill color
-- GIVEN a viewNode with `_isModuleExpansion: true`
-- WHEN `setNodeColor` processes this node
-- THEN the node's fill color MUST differ from standard referentiecomponent colors
-- AND the node's border color MUST differ from standard referentiecomponent borders
-
-#### Scenario: Module node from deelnames has different styling
-- GIVEN a viewNode with `_isModuleExpansion: true` and `_type: "deelnames"`
-- WHEN `setNodeColor` processes this node
-- THEN the node MUST be styled differently from regular module nodes (e.g., different opacity or color shade)
-- AND the user MUST be able to distinguish owned modules from shared (deelnames) modules
-
-#### Scenario: Module node displays application name
-- GIVEN a module overlay node with name "Topdesk"
-- WHEN the node is rendered
-- THEN the text label "Topdesk" MUST be visible inside the node
-- AND the text MUST be legible (minimum contrast ratio of 4.5:1 against the fill color)
-- AND long names MUST be truncated with ellipsis if they exceed the node width
-
-#### Scenario: Module node color comes from node data, not hardcoded
-- GIVEN a module overlay node with `color: "#4CAF50"` and `borderColor: "#388E3C"`
-- WHEN the node is rendered
-- THEN the fill color MUST be `#4CAF50`
-- AND the border color MUST be `#388E3C`
-- AND the colors MUST NOT be overridden by the default GEMMA color palette
-
-#### Scenario: Deelnames node has visual indicator of shared ownership
-- GIVEN a deelnames module node with `_sourceOrganization: "Gemeente Utrecht"`
-- WHEN the node is rendered
-- THEN the node MUST have a visual indicator distinguishing it from owned modules (e.g., dashed border, reduced opacity, or badge)
-- AND the indicator MUST be consistent across all deelnames nodes on the view
-
-### Requirement: Rendering MUST use paper.freeze optimization
-All view rendering that includes module overlay nodes MUST use the JointJS `paper.freeze()`/`paper.unfreeze()` pattern to maintain performance.
-
-#### Scenario: View with 388 base nodes and 200 module overlay nodes renders
-- GIVEN a view with 388 GEMMA nodes and 200 additional module overlay nodes
-- WHEN the rendering pipeline executes
-- THEN `paper.freeze()` MUST be called before `ViewRenderer.renderToGraph()`
-- AND `paper.unfreeze()` MUST be called after `renderToGraph()` completes
-- AND total render time MUST be under 3 seconds
+- GIVEN reference component R1 of width W and height H with an application inside it
+- WHEN the application node is placed
+- THEN its x MUST be the inner margin (6 px) and its width W minus twice that margin
+- AND it MUST lie inside R1, below R1's own label (the top 32 px stay free)
 
 #### Scenario: View with no overlay nodes renders unchanged
-- GIVEN a view with only base GEMMA nodes (no enrichment)
-- WHEN the rendering pipeline executes
-- THEN the render behavior and performance MUST be identical to the current implementation
+- GIVEN an imported view with "Our applications" and "Shared with partners" both off
+- WHEN the view renders
+- THEN no application node MUST be drawn
+- AND the view MUST show the same nodes as without the overlay
 
-#### Scenario: Paper unfreeze is called even if rendering throws an error
-- GIVEN a view rendering that encounters an error during `renderToGraph()`
-- WHEN the error occurs
-- THEN `paper.unfreeze()` MUST still be called (via try/finally)
-- AND the error MUST be propagated after unfreezing
-- AND the paper MUST NOT remain in a frozen state
+### Requirement: Module nodes MUST be visually distinct from GEMMA elements
+Application nodes MUST look different from GEMMA elements, and a shared application MUST be told apart from an own one by more than colour: a dashed border, the badge "Shared" and an accessible name that names the partner.
 
-#### Scenario: Incremental re-render on toggle change uses freeze
-- GIVEN a view is already rendered with base GEMMA nodes
-- WHEN the user enables the "Gebruik" toggle (adding module overlay nodes)
-- THEN `paper.freeze()` MUST be called before adding the new nodes
-- AND `paper.unfreeze()` MUST be called after all nodes are added
-- AND the view MUST NOT flicker during the re-render
+#### Scenario: Module node receives distinct fill color
+- GIVEN an own application node and the GEMMA reference component it sits in
+- WHEN the view renders
+- THEN the application node MUST carry the class `usage-node usage-node--own` and be drawn as a compact row (`view-editor__usage-node`), not as a GEMMA element card
+- AND its fill and border MUST differ from the component's
 
-#### Scenario: Performance with maximum realistic node count
-- GIVEN a view with 500 base nodes and 500 module overlay nodes (1000 total)
-- WHEN the rendering pipeline executes with freeze/unfreeze
-- THEN the total render time MUST be under 5 seconds
-- AND the browser MUST remain responsive (no jank or dropped frames after unfreeze)
+#### Scenario: Module node from deelnames has different styling
+- GIVEN an application shared by a partner on a component
+- WHEN the view renders with "Shared with partners" on
+- THEN its node MUST carry the class `usage-node usage-node--shared` and draw a dashed border
+- AND an own application on the same view MUST NOT
 
-### Requirement: Topological sort MUST handle module overlay nodes
-The existing topological sort that orders parent nodes before children MUST correctly process module overlay nodes that reference referentiecomponenten as parents.
+#### Scenario: Module node displays application name
+- GIVEN an application node for "Topdesk"
+- WHEN it renders
+- THEN the text "Topdesk" MUST be visible inside the node
+- AND a name longer than the node MUST be cut off with an ellipsis, with the full name in the node's title
 
-#### Scenario: Module overlay nodes sorted after their parent referentiecomponenten
-- GIVEN a viewNodes array containing both GEMMA nodes and module overlay nodes
-- WHEN the topological sort runs
-- THEN every module overlay node MUST appear after its parent referentiecomponent in the sorted array
-- AND the sort MUST not produce errors for overlay nodes
+#### Scenario: Deelnames node has visual indicator of shared ownership
+- GIVEN a shared application node whose usage names the partner "Gemeente Utrecht"
+- WHEN it renders
+- THEN it MUST show the badge "Shared" next to its name
+- AND every shared application node on the view MUST show the same badge
 
-#### Scenario: Circular reference detection includes module nodes
-- GIVEN a malformed viewNodes array where a module node references itself as parent
-- WHEN the topological sort runs
-- THEN the circular reference MUST be detected
-- AND the affected node MUST be skipped with a warning logged
-- AND remaining nodes MUST sort and render correctly
-
-#### Scenario: Multiple levels of nesting are supported
-- GIVEN a GEMMA group node G containing referentiecomponent R, and module M inside R
-- WHEN the topological sort runs
-- THEN the sort order MUST be: G, then R, then M
-- AND JointJS parent embedding MUST correctly nest M inside R inside G
-
-#### Scenario: Sort is stable for nodes at the same level
-- GIVEN 5 module overlay nodes all with the same parent referentiecomponent
-- WHEN the topological sort runs
-- THEN the 5 modules MUST appear consecutively after their parent
-- AND their relative order MUST be deterministic (sorted by viewNodeId or name)
-
-### Requirement: setNodeColor MUST handle module overlay nodes
-The `setNodeColor` function MUST apply appropriate styling to module overlay nodes based on their metadata markers.
-
-#### Scenario: setNodeColor processes a module node
-- GIVEN a rendered SVG element for a viewNode with `_isModuleExpansion: true`
-- WHEN `setNodeColor` is called for this node
-- THEN it MUST apply the module-specific fill color from the node data
-- AND it MUST apply the module-specific border color from the node data
-- AND text elements MUST remain readable (sufficient contrast)
-
-#### Scenario: setNodeColor handles missing color data gracefully
-- GIVEN a module overlay node without `color` or `borderColor` fields
-- WHEN `setNodeColor` is called for this node
-- THEN it MUST apply a default module color (distinct from GEMMA colors)
-- AND a default border color MUST be applied
-- AND the node MUST still be visually distinguishable from referentiecomponenten
-
-#### Scenario: setNodeColor applies deelnames styling
-- GIVEN a module overlay node with `_type: "deelnames"`
-- WHEN `setNodeColor` is called
-- THEN the fill opacity MUST be reduced (e.g., 0.7) or a different color variant MUST be used
-- AND the border MUST be styled differently (e.g., dashed or different color)
-- AND the distinction from owned modules MUST be clearly visible
-
-#### Scenario: setNodeColor does not affect standard GEMMA nodes
-- GIVEN a standard GEMMA referentiecomponent node (no `_isModuleExpansion` flag)
-- WHEN `setNodeColor` is called for this node
-- THEN the existing GEMMA styling logic MUST be applied unchanged
-- AND no module-specific colors or styling MUST be applied
+#### Scenario: An application owned and shared on one component is drawn once
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'draws an application both owned and shared once, as owned' (vitest) — usageOverlayNodes builds the nodes the canvas draws; mutation-checked -->
+- GIVEN a component whose `usage` and `deelnamesGebruik` both name the module "Topdesk"
+- WHEN the view renders with both switches on
+- THEN "Topdesk" MUST be drawn once in that component, as an own application
 
 ### Requirement: Module nodes MUST support click interaction
-Users MUST be able to click on module overlay nodes to view details about the mapped application.
+An application node MUST open the usage it stands for.
 
 #### Scenario: Click on module node opens detail panel
-- GIVEN a rendered module overlay node for "Topdesk"
-- WHEN the user clicks on the node
-- THEN a detail panel or sidebar MUST open showing information about the "Topdesk" application
-- AND the panel MUST include the application name, owning organization, and linked referentiecomponenten
+- GIVEN a rendered application node for "Topdesk"
+- WHEN the user clicks it
+- THEN the app MUST navigate to that usage's detail page (route `GebruikDetail` with the usage id)
 
 #### Scenario: Click on deelnames module node shows source organization
-- GIVEN a rendered deelnames module node for "Topdesk" owned by "Gemeente Utrecht"
-- WHEN the user clicks on the node
-- THEN the detail panel MUST show that this is a shared application
-- AND it MUST display the source organization "Gemeente Utrecht"
-- AND it MUST show the participation relationship
+- GIVEN a rendered shared application node for "Topdesk" from "Gemeente Utrecht"
+- WHEN the user clicks it
+- THEN the app MUST navigate to that usage's detail page
+- AND before the click the node's accessible name and title MUST already read "Topdesk, shared by Gemeente Utrecht"
 
 #### Scenario: Click on module node does not interfere with parent click
-- GIVEN a module node nested inside referentiecomponent R1
-- WHEN the user clicks on the module node
-- THEN the module detail panel MUST open (not the referentiecomponent detail)
-- AND the click event MUST NOT propagate to R1
+- GIVEN an application node inside reference component R1
+- WHEN the user clicks the application node
+- THEN the usage of that application MUST open, not R1
+- AND clicking R1 outside its application rows MUST NOT open any usage
 
 ### Requirement: Multiple modules inside one referentiecomponent MUST stack correctly
-When a referentiecomponent has multiple mapped modules, the modules MUST be positioned without overlap.
+The applications of one component MUST stack in rows of 28 px from the bottom of the component, own ones first and shared ones after, without overlap; when they do not all fit, the last row MUST read "+N more".
 
 #### Scenario: Three modules stacked vertically inside referentiecomponent
-- GIVEN referentiecomponent R1 with bounds (x=100, y=200, width=300, height=150)
-- AND 3 modules mapped to R1
-- WHEN the overlay nodes are positioned
-- THEN the 3 modules MUST be stacked vertically within R1's bounds
-- AND each module MUST have equal height (parent height / number of modules, with padding)
-- AND no module MUST overlap with another
+- GIVEN reference component R1 tall enough for three rows and three applications on it
+- WHEN the overlay nodes are placed
+- THEN the three nodes MUST stack vertically inside R1, 28 px apart, the last one ending 6 px above R1's bottom edge
+- AND no node MUST overlap another
 
-#### Scenario: Many modules trigger referentiecomponent resize
-- GIVEN referentiecomponent R1 with 10 mapped modules
-- WHEN the overlay nodes are positioned
-- THEN R1's height MUST be expanded to accommodate all 10 modules
-- AND each module MUST have a minimum readable height (at least 20px)
-- AND the expansion MUST NOT cause R1 to overlap with adjacent nodes if possible
+#### Scenario: More applications than fit end in a "+N more" row
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'ends with "+N more" when the usages do not fit the component' (vitest) — with room for 3 rows the first 2 applications are drawn and the third row reads +N more for the rest; the overlay only adds nodes, the component keeps its size -->
+- GIVEN reference component R1 with room for 3 rows and 10 applications
+- WHEN the overlay nodes are placed
+- THEN the first 2 applications MUST be drawn and the third row MUST read "+8 more"
+- AND R1 MUST keep its size
 
 #### Scenario: Single module uses available space
-- GIVEN referentiecomponent R1 with exactly 1 mapped module
-- WHEN the overlay node is positioned
-- THEN the module MUST be centered or top-aligned within R1
-- AND the module MUST use appropriate padding from R1's edges
+- GIVEN reference component R1 with exactly one application
+- WHEN the node is placed
+- THEN it MUST span R1's width minus the 6 px margin on each side
+- AND sit on the bottom row of R1, 6 px above its bottom edge
 
 ### Requirement: Legend MUST explain module overlay styling
-The view MUST include a legend explaining the visual meaning of module overlay nodes.
+While applications are shown, the view MUST show a legend for the kinds that are switched on.
 
 #### Scenario: Legend shows owned module style
-- GIVEN a view with owned module overlay nodes
+- GIVEN an imported view with "Our applications" on
 - WHEN the legend is displayed
-- THEN it MUST include a swatch showing the owned module fill and border color
-- AND the label MUST read "Eigen applicaties" or equivalent
+- THEN it MUST show a swatch in the own application style with the label "Our application"
 
 #### Scenario: Legend shows deelnames module style
-- GIVEN a view with deelnames module overlay nodes
+- GIVEN an imported view with "Shared with partners" on
 - WHEN the legend is displayed
-- THEN it MUST include a swatch showing the deelnames module styling
-- AND the label MUST read "Deelnames applicaties" or equivalent
+- THEN it MUST show a swatch in the shared application style with the label "Shared with a partner" and the badge "Shared"
 
 #### Scenario: Legend updates when toggles change
-- GIVEN only owned modules are enabled (no deelnames)
-- WHEN the user enables the deelnames toggle
-- THEN the legend MUST update to include the deelnames swatch
-- AND the legend MUST NOT show deelnames styling when the toggle is disabled
+- GIVEN only "Our applications" is on
+- WHEN the user switches "Shared with partners" on
+- THEN the legend MUST add the shared entry
+- AND when both switches are off the legend MUST NOT be shown
 
 ### Requirement: Module overlay rendering MUST be accessible
-Module overlay nodes MUST meet WCAG AA accessibility requirements.
+Application nodes MUST meet WCAG AA.
 
 #### Scenario: Module nodes have sufficient color contrast
-- GIVEN any module overlay node (owned or deelnames)
-- WHEN rendered with its fill color and text color
-- THEN the contrast ratio between text and background MUST be at least 4.5:1
-- AND the contrast ratio between the node border and the view background MUST be at least 3:1
+- GIVEN any application node, own or shared
+- WHEN it renders
+- THEN the contrast between its text and its fill MUST be at least 4.5:1
+- AND the contrast between its border and the canvas background MUST be at least 3:1
 
 #### Scenario: Module nodes are keyboard navigable
-- GIVEN a view with module overlay nodes
-- WHEN the user navigates using Tab key
-- THEN module nodes MUST be focusable
-- AND the focused module MUST have a visible focus indicator
-- AND pressing Enter on a focused module MUST open the detail panel
+- GIVEN a view with application nodes, read-only or in edit mode
+- WHEN the user moves focus to an application node with the keyboard
+- THEN the focused node MUST show a visible focus indicator
+- AND pressing Enter or Space on it MUST open its usage, as a click does
 
 #### Scenario: Module nodes have accessible names
-- GIVEN a module overlay node for "Topdesk"
-- WHEN a screen reader encounters the node
-- THEN the accessible name MUST include "Applicatie: Topdesk"
-- AND for deelnames nodes, it MUST include "Gedeelde applicatie: Topdesk (via Gemeente Utrecht)"
-
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'marks a shared node by class, badge and accessible name, not by colour' (vitest) — own node ariaLabel/label is the name, shared reads '<name>, shared by <partner>' -->
+- GIVEN an own application node for "Topdesk" and a shared one for "Zaaksysteem" from "Gemeente Utrecht"
+- WHEN a screen reader reaches them
+- THEN the own node's accessible name MUST be "Topdesk"
+- AND the shared node's MUST be "Zaaksysteem, shared by Gemeente Utrecht"

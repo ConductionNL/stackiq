@@ -24,11 +24,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Settings;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\CronjobSettingsInterface;
 use OCA\Stackiq\Kernel\OrganizationContactSyncSchedule;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -67,51 +69,62 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 * @return array The cronjob configurations indexed by job name
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function getCronjobConfig(): array {
 		try {
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
-
-			if (is_array($config) === false) {
-				$config = [];
-			}
-
-			// Define available cronjobs with their metadata.
-			$availableCronjobs = $this->getAvailableCronjobs();
-
-			// Merge stored config with defaults for each cronjob.
-			$result = [];
-			foreach ($availableCronjobs as $jobId => $jobMeta) {
-				$result[$jobId] = [
-					'id' => $jobId,
-					'name' => $jobMeta['name'],
-					'description' => $jobMeta['description'],
-					'interval' => $jobMeta['interval'],
-					'userId' => $config[$jobId]['userId'] ?? null,
-					'organisationUuid' => $config[$jobId]['organisationUuid'] ?? null,
-					'enabled' => $config[$jobId]['enabled'] ?? true,
-				];
-			}
-
-			return [
-				'success' => true,
-				'cronjobs' => $result,
-				'timestamp' => time(),
-			];
+			return ['success' => true, 'cronjobs' => $this->cronjobsWithStoredConfig(), 'timestamp' => time()];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get cronjob config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to get cronjob config: ' . $e->getMessage(),
-				'cronjobs' => [],
-			];
-		}//end try
+			$this->logger->error('Failed to get cronjob config', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to get cronjob config: ' . $e->getMessage(), 'cronjobs' => []];
+		}
 	}//end getCronjobConfig()
+
+	/**
+	 * The available cronjobs, each merged with its stored user, organisation and enabled switch.
+	 *
+	 * @return array<string, array<string, mixed>> The cronjob configurations indexed by job name
+	 */
+	private function cronjobsWithStoredConfig(): array {
+		$config = $this->storedCronjobConfig();
+
+		// Merge stored config with defaults for each cronjob.
+		$result = [];
+		foreach ($this->getAvailableCronjobs() as $jobId => $jobMeta) {
+			$result[$jobId] = ['id' => $jobId] + $this->cronjobMeta(jobMeta: $jobMeta) + $this->cronjobStored(stored: ($config[$jobId] ?? []));
+		}
+
+		return $result;
+	}//end cronjobsWithStoredConfig()
+
+	/**
+	 * The name, description and interval of a cronjob.
+	 *
+	 * @param array $jobMeta The metadata of the cronjob.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cronjobMeta(array $jobMeta): array {
+		return [
+			'name' => $jobMeta['name'],
+			'description' => $jobMeta['description'],
+			'interval' => $jobMeta['interval'],
+		];
+	}//end cronjobMeta()
+
+	/**
+	 * The user, organisation and enabled switch an admin stored for a cronjob.
+	 *
+	 * @param array $stored The stored configuration of the cronjob.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cronjobStored(array $stored): array {
+		return [
+			'userId' => $stored['userId'] ?? null,
+			'organisationUuid' => $stored['organisationUuid'] ?? null,
+			'enabled' => $stored['enabled'] ?? true,
+		];
+	}//end cronjobStored()
 
 	/**
 	 * Whether an admin left a cronjob switched on in the cronjob settings.
@@ -126,6 +139,7 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-operations-sync-status-and-progress/tasks.md#task-3
 	 */
+	#[Override]
 	public function isCronjobEnabled(string $jobId): bool {
 		$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
 		if (is_array($config) === false || is_array($config[$jobId] ?? null) === false) {
@@ -166,75 +180,100 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 *             Will be removed in a future version.
 	 * @spec       openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function updateCronjobConfig(array $data): array {
 		try {
-			// Get existing config.
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
-
-			if (is_array($config) === false) {
-				$config = [];
-			}
-
-			// Update configuration for the specified cronjob.
 			$jobId = $data['jobId'] ?? null;
-			if ($jobId === null) {
-				return [
-					'success' => false,
-					'message' => 'Job ID is required',
-				];
-			}
-
-			// Validate that the job exists.
-			$availableCronjobs = $this->getAvailableCronjobs();
-			if (isset($availableCronjobs[$jobId]) === false) {
-				return [
-					'success' => false,
-					'message' => 'Unknown cronjob: ' . $jobId,
-				];
+			$error = $this->jobIdError(jobId: $jobId);
+			if ($error !== null) {
+				return ['success' => false, 'message' => $error];
 			}
 
 			// Update the config for this job.
-			$config[$jobId] = [
-				'userId' => $data['userId'] ?? null,
-				'organisationUuid' => $data['organisationUuid'] ?? null,
-				'enabled' => $data['enabled'] ?? true,
-			];
+			$config = array_replace($this->storedCronjobConfig(), [$jobId => $this->cronjobEntry(data: $data)]);
+			$this->storeCronjobConfig(config: $config, jobId: $jobId);
 
-			// Save the updated config.
-			$this->config->setValueString(
-				AppIdentity::APP_ID,
-				'cronjob_config',
-				json_encode($config, JSON_PRETTY_PRINT)
-			);
-
-			$this->logger->info(
-				'Cronjob configuration updated',
-				[
-					'jobId' => $jobId,
-					'userId' => $config[$jobId]['userId'],
-					'organisationUuid' => $config[$jobId]['organisationUuid'],
-				]
-			);
-
-			return [
-				'success' => true,
-				'message' => 'Cronjob configuration updated successfully',
-				'config' => $config[$jobId],
-			];
+			return ['success' => true, 'message' => 'Cronjob configuration updated successfully', 'config' => $config[$jobId]];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to update cronjob config',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to update cronjob config: ' . $e->getMessage(),
-			];
-		}//end try
+			$this->logger->error('Failed to update cronjob config', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to update cronjob config: ' . $e->getMessage()];
+		}
 	}//end updateCronjobConfig()
+
+	/**
+	 * Why a job id cannot be configured: it is missing or not an available cronjob.
+	 *
+	 * @param mixed $jobId The job id from the request.
+	 *
+	 * @return string|null The error message, or null when the job can be configured.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function jobIdError(mixed $jobId): ?string {
+		if ($jobId === null) {
+			return 'Job ID is required';
+		}
+
+		if (isset($this->getAvailableCronjobs()[$jobId]) === false) {
+			return 'Unknown cronjob: ' . $jobId;
+		}
+
+		return null;
+	}//end jobIdError()
+
+	/**
+	 * The stored configuration of one cronjob: its user, organisation and enabled switch.
+	 *
+	 * @param array $data The request data.
+	 *
+	 * @return array{userId: mixed, organisationUuid: mixed, enabled: mixed} The entry.
+	 *
+	 * @spec openspec/specs/settings-service/spec.md
+	 */
+	private function cronjobEntry(array $data): array {
+		return ['userId' => $data['userId'] ?? null, 'organisationUuid' => $data['organisationUuid'] ?? null, 'enabled' => $data['enabled'] ?? true];
+	}//end cronjobEntry()
+
+	/**
+	 * The stored cronjob configuration, an empty array when none or unreadable.
+	 *
+	 * @return array The configuration per job id.
+	 */
+	private function storedCronjobConfig(): array {
+		$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
+		$config = json_decode($configJson, true);
+
+		if (is_array($config) === false) {
+			return [];
+		}
+
+		return $config;
+	}//end storedCronjobConfig()
+
+	/**
+	 * Saves the cronjob configuration and logs the update of one job.
+	 *
+	 * @param array  $config The configuration per job id.
+	 * @param string|int $jobId The job that was updated.
+	 *
+	 * @return void
+	 */
+	private function storeCronjobConfig(array $config, string|int $jobId): void {
+		$this->config->setValueString(
+			AppIdentity::APP_ID,
+			'cronjob_config',
+			json_encode($config, JSON_PRETTY_PRINT)
+		);
+
+		$this->logger->info(
+			'Cronjob configuration updated',
+			[
+				'jobId' => $jobId,
+				'userId' => $config[$jobId]['userId'],
+				'organisationUuid' => $config[$jobId]['organisationUuid'],
+			]
+		);
+	}//end storeCronjobConfig()
 
 	/**
 	 * Get cronjob context for a specific job.
@@ -249,36 +288,33 @@ class CronjobSettings implements CronjobSettingsInterface {
 	 */
 	public function getCronjobContext(string $jobId): ?array {
 		try {
-			$configJson = $this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}');
-			$config = json_decode($configJson, true);
+			$config = json_decode($this->config->getValueString(AppIdentity::APP_ID, 'cronjob_config', '{}'), true);
 
 			if (is_array($config) === false || isset($config[$jobId]) === false) {
 				return null;
 			}
 
-			$jobConfig = $config[$jobId];
-
-			// Only return if both user and organisation are configured.
-			if (empty($jobConfig['userId']) === true || empty($jobConfig['organisationUuid']) === true) {
-				return null;
-			}
-
-			return [
-				'userId' => $jobConfig['userId'],
-				'organisationUuid' => $jobConfig['organisationUuid'],
-				'enabled' => $jobConfig['enabled'] ?? true,
-			];
+			return $this->completeCronjobContext(jobConfig: $config[$jobId]);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get cronjob context',
-				[
-					'jobId' => $jobId,
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get cronjob context', ['jobId' => $jobId, 'exception' => $e->getMessage()]);
 			return null;
-		}//end try
+		}
 	}//end getCronjobContext()
+
+	/**
+	 * The context of a cronjob, only when both its user and its organisation are configured.
+	 *
+	 * @param array $jobConfig The stored config of the job
+	 *
+	 * @return array|null The user, organisation and enabled flag, or null when either is missing
+	 */
+	private function completeCronjobContext(array $jobConfig): ?array {
+		if (empty($jobConfig['userId']) === true || empty($jobConfig['organisationUuid']) === true) {
+			return null;
+		}
+
+		return ['userId' => $jobConfig['userId'], 'organisationUuid' => $jobConfig['organisationUuid'], 'enabled' => $jobConfig['enabled'] ?? true];
+	}//end completeCronjobContext()
 
 	/**
 	 * Get available organisations for cronjob configuration.
@@ -292,44 +328,40 @@ class CronjobSettings implements CronjobSettingsInterface {
 	public function getAvailableOrganisationsForCronjobs(): array {
 		try {
 			if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
-				return [
-					'success' => false,
-					'message' => 'OpenRegister is not installed',
-					'organisations' => [],
-				];
+				return ['success' => false, 'message' => 'OpenRegister is not installed', 'organisations' => []];
 			}
 
-			$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
-
-			// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
-			// asks for every row (findAll() is paged and takes int limit/offset).
-			$organisations = $organisationMapper->findList(query: \OCA\OpenRegister\Db\ListQuery::unbounded());
-
-			$result = [];
-			foreach ($organisations as $org) {
-				$result[] = [
-					'uuid' => $org->getUuid(),
-					'name' => $org->getName(),
-					'description' => $org->getDescription(),
-				];
-			}
-
-			return [
-				'success' => true,
-				'organisations' => $result,
-			];
+			return ['success' => true, 'organisations' => $this->organisationSummaries()];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get available organisations for cronjobs',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
-			return [
-				'success' => false,
-				'message' => 'Failed to get available organisations: ' . $e->getMessage(),
-				'organisations' => [],
-			];
-		}//end try
+			$this->logger->error('Failed to get available organisations for cronjobs', ['exception' => $e->getMessage()]);
+			return ['success' => false, 'message' => 'Failed to get available organisations: ' . $e->getMessage(), 'organisations' => []];
+		}
 	}//end getAvailableOrganisationsForCronjobs()
+
+	/**
+	 * Every organisation as uuid, name and description.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function organisationSummaries(): array {
+		$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
+
+		// Get all organisations. The mapper applies no RBAC; an unbounded ListQuery
+		// asks for every row (findAll() is paged and takes int limit/offset).
+		// ListQuery lives in Kernel\Contracts since openregister 712e156d (was Db).
+		$organisations = $organisationMapper->findList(
+			query: new ListQuery(limit: ListQuery::UNBOUNDED)
+		);
+
+		$result = [];
+		foreach ($organisations as $org) {
+			$result[] = [
+				'uuid' => $org->getUuid(),
+				'name' => $org->getName(),
+				'description' => $org->getDescription(),
+			];
+		}
+
+		return $result;
+	}//end organisationSummaries()
 }//end class

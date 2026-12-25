@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -169,9 +169,16 @@ describe('API documentation page in the manifest', () => {
 		const page = merged.pages.find((p) => p.id === 'ApiDocumentation')
 		expect(page).toMatchObject({ route: '/api-docs', type: 'dashboard' })
 		expect(page.config.widgets.map((w) => w.type)).toEqual(['api-documentation'])
-		expect(page.config.layout.map((l) => l.widgetId)).toEqual(['api-documentation'])
-		const main = fs.readFileSync(path.resolve(__dirname, '../../src/main.js'), 'utf8')
-		expect(main).toMatch(/registerDashboardWidget\('api-documentation', \{\n\trenderer: ApiDocumentationWidget,/)
+		expect(page.config.layout.map((l) => l.widgetId)).toEqual([
+			'api-documentation',
+		])
+		const main = fs.readFileSync(
+			path.resolve(__dirname, '../../src/main.js'),
+			'utf8',
+		)
+		expect(main).toMatch(
+			/registerDashboardWidget\('api-documentation', \{\n\trenderer: ApiDocumentationWidget,/,
+		)
 	})
 
 	it('has a footer entry beside Documentation, with a registered icon', () => {

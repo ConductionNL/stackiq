@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The English browser catalogues (l10n/en.js, l10n/en_*.js) carry only the
  * entries whose text differs from the key: `t()` answers the key itself when a
@@ -15,6 +16,10 @@ import { describe, expect, it } from 'vitest'
 import vm from 'vm'
 
 const require = createRequire(import.meta.url)
+const {
+	LIBRARY_MARKER,
+	libraryEntries,
+} = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
 const { browserEntries } = require('../../scripts/build-l10n-js.js')
 const L10N = path.resolve(__dirname, '../../l10n')
 
@@ -69,7 +74,7 @@ describe('l10n/en*.js as committed', () => {
 	})
 
 	for (const file of english) {
-		it(`${file} carries no identity entry and agrees with its .json`, () => {
+		it(`${file} carries no identity entry and agrees with its .json and the library`, () => {
 			const js = loadJs(path.join(L10N, file))
 			const json = JSON.parse(
 				fs.readFileSync(
@@ -79,9 +84,12 @@ describe('l10n/en*.js as committed', () => {
 			).translations
 			const identity = Object.keys(js).filter((k) => js[k] === k)
 			expect(identity).toEqual([])
+			// A key the app does not define is one of the library's strings.
+			const library = libraryEntries(file.replace(/\.js$/, ''))
 			for (const key of Object.keys(js)) {
-				expect(json[key]).toEqual(js[key])
+				expect(key in json ? json[key] : library[key]).toEqual(js[key])
 			}
+			expect(js[LIBRARY_MARKER]).toBe('1')
 		})
 	}
 })

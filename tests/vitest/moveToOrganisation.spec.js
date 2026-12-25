@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,17 +26,32 @@ describe('createMoveHandlers', () => {
 		const setDialog = vi.fn()
 		const handlers = createMoveHandlers(setDialog)
 
-		handlers.moveUsagesToOrganisation({ actionId: 'move-to-organisation', selectedIds: ['u-1', 2, 'u-3'], count: 3 })
+		handlers.moveUsagesToOrganisation({
+			actionId: 'move-to-organisation',
+			selectedIds: ['u-1', 2, 'u-3'],
+			count: 3,
+		})
 
 		expect(setDialog).toHaveBeenCalledTimes(1)
-		expect(setDialog).toHaveBeenCalledWith(MOVE_DIALOG, { schema: 'usage', ids: ['u-1', '2', 'u-3'] })
+		expect(setDialog).toHaveBeenCalledWith(MOVE_DIALOG, {
+			schema: 'usage',
+			ids: ['u-1', '2', 'u-3'],
+		})
 	})
 
 	it('has one handler per movable schema', () => {
 		const handlers = createMoveHandlers(vi.fn())
 
-		expect(Object.keys(handlers).sort()).toEqual(Object.keys(MOVE_HANDLERS).sort())
-		expect(Object.values(MOVE_HANDLERS).sort()).toEqual(['catalogContract', 'catalogService', 'connection', 'module', 'usage'])
+		expect(Object.keys(handlers).sort()).toEqual(
+			Object.keys(MOVE_HANDLERS).sort(),
+		)
+		expect(Object.values(MOVE_HANDLERS).sort()).toEqual([
+			'catalogContract',
+			'catalogService',
+			'connection',
+			'module',
+			'usage',
+		])
 	})
 
 	it('opens nothing for an empty or missing selection', () => {
@@ -53,7 +68,10 @@ describe('createMoveHandlers', () => {
 describe('transferBody', () => {
 	it('names every entry with its schema and both organisations', () => {
 		expect(transferBody('module', ['m-1', 7], 'org-a', 'org-b')).toEqual({
-			objects: [{ schema: 'module', id: 'm-1' }, { schema: 'module', id: '7' }],
+			objects: [
+				{ schema: 'module', id: 'm-1' },
+				{ schema: 'module', id: '7' },
+			],
 			sourceOrganisation: 'org-a',
 			targetOrganisation: 'org-b',
 		})
@@ -87,11 +105,37 @@ describe('splitPlan', () => {
 	it('splits the items into moving and skipped and keeps what stays behind', () => {
 		const plan = {
 			items: [
-				{ schema: 'usage', id: 'u-1', name: 'Zaaksysteem', action: 'move', reason: null },
-				{ schema: 'usage', id: 'u-2', name: 'DMS', action: 'skip', reason: 'Not owned by the source organisation' },
-				{ schema: 'usage', id: 'u-3', name: 'Burgerzaken', action: 'move', reason: null },
+				{
+					schema: 'usage',
+					id: 'u-1',
+					name: 'Zaaksysteem',
+					action: 'move',
+					reason: null,
+				},
+				{
+					schema: 'usage',
+					id: 'u-2',
+					name: 'DMS',
+					action: 'skip',
+					reason: 'Not owned by the source organisation',
+				},
+				{
+					schema: 'usage',
+					id: 'u-3',
+					name: 'Burgerzaken',
+					action: 'move',
+					reason: null,
+				},
 			],
-			staysBehind: [{ schema: 'connection', id: 'c-1', name: 'StUF koppeling', organisation: 'org-a', linkedTo: 'u-1' }],
+			staysBehind: [
+				{
+					schema: 'connection',
+					id: 'c-1',
+					name: 'StUF koppeling',
+					organisation: 'org-a',
+					linkedTo: 'u-1',
+				},
+			],
 		}
 
 		const split = splitPlan(plan)

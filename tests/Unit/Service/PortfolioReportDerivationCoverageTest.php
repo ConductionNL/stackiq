@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\PortfolioOverlapRows;
+use OCA\Stackiq\Service\PortfolioReportCsv;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use PHPUnit\Framework\TestCase;
 
@@ -16,6 +18,8 @@ use PHPUnit\Framework\TestCase;
  * The remaining branches of the portfolio report's row helpers.
  *
  * @covers \OCA\Stackiq\Service\PortfolioReportDerivation
+ * @covers \OCA\Stackiq\Service\PortfolioOverlapRows
+ * @covers \OCA\Stackiq\Service\PortfolioReportCsv
  */
 final class PortfolioReportDerivationCoverageTest extends TestCase {
 
@@ -25,10 +29,10 @@ final class PortfolioReportDerivationCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testEolStatusLabelApproaching(): void {
-		$derivation = new PortfolioReportDerivation();
+		$csv = new PortfolioReportCsv(new PortfolioReportDerivation());
 
-		self::assertSame('approaching', $derivation->eolStatusLabel(['eol' => ['passed' => false], 'eolApproaching' => true]));
-		self::assertSame('passed', $derivation->eolStatusLabel(['eol' => ['passed' => true], 'eolApproaching' => true]));
+		self::assertSame('approaching', $csv->eolStatusLabel(['eol' => ['passed' => false], 'eolApproaching' => true]));
+		self::assertSame('passed', $csv->eolStatusLabel(['eol' => ['passed' => true], 'eolApproaching' => true]));
 	}//end testEolStatusLabelApproaching()
 
 	/**
@@ -70,7 +74,7 @@ final class PortfolioReportDerivationCoverageTest extends TestCase {
 	public function testComponentIdsOfANonListIsEmpty(): void {
 		$derivation = new PortfolioReportDerivation();
 
-		self::assertSame([], $derivation->componentIdsOf(['usedForReferenceComponents' => 'zrc']));
-		self::assertSame(['zrc'], $derivation->componentIdsOf(['usedForReferenceComponents' => ['zrc', ['id' => 'zrc'], '']]));
+		self::assertSame([], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => 'zrc']));
+		self::assertSame(['zrc'], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => ['zrc', ['id' => 'zrc'], '']]));
 	}//end testComponentIdsOfANonListIsEmpty()
 }//end class

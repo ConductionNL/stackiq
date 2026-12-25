@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The facts of the organisation sync card on the Data tab (board
  * SkSettingsData): the schedule, the last run, the next run and the last
@@ -24,10 +25,16 @@ import { generateUrl } from '@nextcloud/router'
  */
 export async function fetchSyncFacts() {
 	try {
-		const response = await axios.get(generateUrl('/apps/stackiq/api/sync/status'))
+		const response = await axios.get(
+			generateUrl('/apps/stackiq/api/sync/status'),
+		)
 		return response.data
 	} catch (error) {
-		throw new Error(error?.response?.data?.message || t('stackiq', 'The synchronisation status could not be read'), { cause: error })
+		throw new Error(
+			error?.response?.data?.message
+				|| t('stackiq', 'The synchronisation status could not be read'),
+			{ cause: error },
+		)
 	}
 }
 
@@ -64,7 +71,9 @@ export function scheduleLabel(seconds) {
 	if (value % 3600 === 0) {
 		return t('stackiq', 'Every {hours} hours', { hours: value / 3600 })
 	}
-	return t('stackiq', 'Every {minutes} minutes', { minutes: Math.round(value / 60) })
+	return t('stackiq', 'Every {minutes} minutes', {
+		minutes: Math.round(value / 60),
+	})
 }
 
 /**
@@ -81,19 +90,35 @@ export function lastRunLine(lastRun, locale = getLanguage()) {
 	if (finished === null) {
 		return t('stackiq', 'The sync has not run yet.')
 	}
-	const parts = [finished.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })]
+	const parts = [
+		finished.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
+	]
 	const started = parseServerTime(lastRun.startedAt)
 	if (started !== null && finished >= started) {
 		const seconds = Math.round((finished - started) / 1000)
-		parts.push(seconds < 60
-			? t('stackiq', '{seconds} s', { seconds })
-			: t('stackiq', '{minutes} min', { minutes: Math.round(seconds / 60) }))
+		parts.push(
+			seconds < 60
+				? t('stackiq', '{seconds} s', { seconds })
+				: t('stackiq', '{minutes} min', {
+						minutes: Math.round(seconds / 60),
+					}),
+		)
 	}
 	if (lastRun.organizationsProcessed !== undefined) {
-		parts.push(t('stackiq', '{organisations} organisations, {contacts} contact persons', {
-			organisations: Number(lastRun.organizationsProcessed || 0).toLocaleString(locale),
-			contacts: Number(lastRun.contactPersonsProcessed || 0).toLocaleString(locale),
-		}))
+		parts.push(
+			t(
+				'stackiq',
+				'{organisations} organisations, {contacts} contact persons',
+				{
+					organisations: Number(
+						lastRun.organizationsProcessed || 0,
+					).toLocaleString(locale),
+					contacts: Number(
+						lastRun.contactPersonsProcessed || 0,
+					).toLocaleString(locale),
+				},
+			),
+		)
 	}
 	return parts.join(' · ')
 }
@@ -116,7 +141,10 @@ export function nextRunLine(facts, locale = getLanguage()) {
 	if (finished === null || interval <= 0) {
 		return t('stackiq', 'At the next cron run')
 	}
-	return new Date(finished.getTime() + interval * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+	return new Date(finished.getTime() + interval * 1000).toLocaleString(locale, {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+	})
 }
 
 /**
@@ -131,9 +159,13 @@ export function resultLine(lastRun) {
 	if (!lastRun || lastRun.entitiesCreated === undefined) {
 		return ''
 	}
-	return t('stackiq', 'Last run completed: {created} new, {updated} updated, {errors} errors', {
-		created: Number(lastRun.entitiesCreated || 0),
-		updated: Number(lastRun.entitiesUpdated || 0),
-		errors: Number(lastRun.errorCount || 0),
-	})
+	return t(
+		'stackiq',
+		'Last run completed: {created} new, {updated} updated, {errors} errors',
+		{
+			created: Number(lastRun.entitiesCreated || 0),
+			updated: Number(lastRun.entitiesUpdated || 0),
+			errors: Number(lastRun.errorCount || 0),
+		},
+	)
 }

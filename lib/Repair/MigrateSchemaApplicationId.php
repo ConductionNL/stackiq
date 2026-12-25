@@ -61,6 +61,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -111,6 +112,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 *  application-id migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Move Stackiq schemas onto the stackiq application id';
 	}//end getName()
@@ -126,6 +128,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 *  application-id migration. Pointing this at an existing spec would report
 	 *  conformance to a requirement that says nothing about it.
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$taken = $this->slugsUnderNewAppId();
 		if ($taken === null) {
@@ -206,16 +209,8 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 * @return array<int, string>|null Lower-cased slugs, or null when unreadable.
 	 */
 	private function slugsUnderNewAppId(): ?array {
-		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::NEW_APP_ID]
-			)->fetchAll();
-		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not read schemas on the new application id; skipping.',
-				['exception' => $e->getMessage()]
-			);
+		$rows = $this->rowsUnder(appId: self::NEW_APP_ID, which: 'new');
+		if ($rows === null) {
 			return null;
 		}
 
@@ -231,16 +226,8 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 * @return array<int, string>
 	 */
 	private function slugsUnderOldAppId(): array {
-		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::OLD_APP_ID]
-			)->fetchAll();
-		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not read schemas on the old application id; skipping.',
-				['exception' => $e->getMessage()]
-			);
+		$rows = $this->rowsUnder(appId: self::OLD_APP_ID, which: 'old');
+		if ($rows === null) {
 			return [];
 		}
 
@@ -249,6 +236,29 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			$rows
 		)));
 	}//end slugsUnderOldAppId()
+
+	/**
+	 * The schema rows registered under one application id, or null when they cannot be read.
+	 *
+	 * @param string $appId The application id.
+	 * @param string $which `old` or `new`, for the log line.
+	 *
+	 * @return array<int, array<string, mixed>>|null The rows.
+	 */
+	private function rowsUnder(string $appId, string $which): ?array {
+		try {
+			return $this->db->executeQuery(
+				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
+				[$appId]
+			)->fetchAll();
+		} catch (Exception $e) {
+			$this->logger->warning(
+				'MigrateSchemaApplicationId: could not read schemas on the '.$which.' application id; skipping.',
+				['exception' => $e->getMessage()]
+			);
+			return null;
+		}
+	}//end rowsUnder()
 
 	/**
 	 * Move one schema onto the new application id.
@@ -267,10 +277,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 				[self::NEW_APP_ID, self::OLD_APP_ID, $slug]
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not move schema.',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('MigrateSchemaApplicationId: could not move schema.', ['slug' => $slug, 'exception' => $e->getMessage()]);
 			return false;
 		}
 

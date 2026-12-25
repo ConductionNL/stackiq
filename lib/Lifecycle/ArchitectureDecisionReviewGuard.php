@@ -32,6 +32,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -92,6 +93,7 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-architecture-decision-register/tasks.md#task-2-review-guard
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		return match ($action) {
 			'submit' => $this->checkSubmit(reviewer: self::reviewerOf(object: $object), userId: $userId),

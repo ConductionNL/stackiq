@@ -43,6 +43,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\CmdbImportPackStoreInterface;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -88,7 +89,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	/**
 	 * OpenRegister's update request (definition plus the `updatedAt` it was read with), on an OpenRegister that has it.
 	 */
-	public const REVISION_CLASS = 'OCA\OpenRegister\Service\MigrationPack\PackRevision';
+	public const REVISION_CLASS = CmdbImportPackCalls::REVISION_CLASS;
 
 	/**
 	 * Decides whether OpenRegister's store may be used, and hands out its service.
@@ -96,6 +97,13 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 * @var CmdbImportPackStoreProbe
 	 */
 	private readonly CmdbImportPackStoreProbe $probe;
+
+	/**
+	 * Calls OpenRegister's pack service the way the installed version takes them.
+	 *
+	 * @var CmdbImportPackCalls
+	 */
+	private readonly CmdbImportPackCalls $calls;
 
 	/**
 	 * Reads and writes the seed marker.
@@ -121,6 +129,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 		private readonly string $controllerClass = self::CONTROLLER_CLASS,
 	) {
 		$this->marker = new CmdbImportPackMarker();
+		$this->calls  = new CmdbImportPackCalls();
 		$this->probe = new CmdbImportPackStoreProbe(
 			container: $this->container,
 			serviceClass: self::SERVICE_CLASS,
@@ -140,8 +149,9 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
+	#[Override]
 	public function isAvailable(): bool {
-		return $this->service() !== null;
+		return $this->probe->service() !== null;
 	}//end isAvailable()
 
 	/**
@@ -243,11 +253,9 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 			return null;
 		}
 
-		$answer = $this->describe(entity: $entity, slug: $slug, shipped: $shipped, outcome: self::FOUND);
+		$answer = $this->describe(entity: $entity, shipped: $shipped);
 		if ($this->updateWouldRun(entity: $entity, shipped: $shipped) === true) {
-			$answer['pack'] = $shipped;
-			$answer['version'] = (string)($shipped['version'] ?? '');
-			$answer['updatePending'] = true;
+			$answer = array_merge($answer, ['pack' => $shipped, 'version' => (string)($shipped['version'] ?? ''), 'updatePending' => true]);
 		}
 
 		return $answer;
@@ -291,6 +299,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
+	#[Override]
 	public function resolve(array $shipped): array {
 		$service = $this->requireService();
 		$slug = (string)($shipped['id'] ?? '');
@@ -302,7 +311,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 				$entity = $this->write(
 					slug: $slug,
 					action: 'seeded',
-					call: fn (): object => $this->seedBuiltin(service: $service, definition: $this->marker->seed(shipped: $shipped))
+					call: fn (): object => $this->calls->seedBuiltin(service: $service, definition: $this->marker->seed(shipped: $shipped))
 				);
 				$outcome = self::SEEDED;
 			} catch (CmdbImportException $e) {
@@ -313,11 +322,13 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 				}
 			}
 		} elseif ($this->updateWouldRun(entity: $entity, shipped: $shipped) === true) {
-			[$entity, $outcome] = $this->updateUnedited(service: $service, entity: $entity, slug: $slug, shipped: $shipped);
+			[$entity, $outcome] = $this->updateUnedited(service: $service, entity: $entity, shipped: $shipped);
 		}
 
 		$this->record(slug: $slug, id: (int)$entity->getId());
-		return $this->describe(entity: $entity, slug: $slug, shipped: $shipped, outcome: $outcome);
+		$answer            = $this->describe(entity: $entity, shipped: $shipped);
+		$answer['outcome'] = $outcome;
+		return $answer;
 	}//end resolve()
 
 	/**
@@ -330,8 +341,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @param object $service OpenRegister's service.
 	 * @param object $entity The stored pack as read.
-	 * @param string $slug The pack slug.
-	 * @param array<string, mixed> $shipped The shipped pack.
+	 * @param array<string, mixed> $shipped The shipped pack (its id is the pack slug).
 	 *
 	 * @return array{0: object, 1: string} The stored entity and the outcome (updated, or found when an edit came in between).
 	 *
@@ -339,14 +349,15 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function updateUnedited(object $service, object $entity, string $slug, array $shipped): array {
+	private function updateUnedited(object $service, object $entity, array $shipped): array {
+		$slug = (string)($shipped['id'] ?? '');
 		$id = (int)$entity->getId();
 		$readAt = $entity->getUpdatedAt()?->getTimestamp();
 		try {
 			$updated = $this->write(
 				slug: $slug,
 				action: 'updated',
-				call: fn (): object => $this->revise(service: $service, id: $id, definition: $this->marker->seed(shipped: $shipped), readAt: $readAt)
+				call: fn (): object => $this->calls->revise(service: $service, id: $id, definition: $this->marker->seed(shipped: $shipped), readAt: $readAt)
 			);
 			return [$updated, self::UPDATED];
 		} catch (CmdbImportException $e) {
@@ -364,29 +375,27 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	}//end updateUnedited()
 
 	/**
-	 * What resolve() and find() answer for a stored pack.
+	 * What resolve() and find() answer for a stored pack, with outcome found (resolve() sets seeded or updated).
 	 *
 	 * @param object $entity The MigrationPack entity.
-	 * @param string $slug The pack slug.
-	 * @param array<string, mixed> $shipped The shipped pack.
-	 * @param string $outcome found, seeded or updated.
+	 * @param array<string, mixed> $shipped The shipped pack (its id is the pack slug).
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
-	private function describe(object $entity, string $slug, array $shipped, string $outcome): array {
+	private function describe(object $entity, array $shipped): array {
 		$definition = self::definitionOf(entity: $entity);
 		return [
 			'id' => (int)$entity->getId(),
-			'slug' => $slug,
+			'slug' => (string)($shipped['id'] ?? ''),
 			'version' => (string)($definition['version'] ?? ''),
 			'storedVersion' => (string)($definition['version'] ?? ''),
 			'definition' => $definition,
 			'pack' => $this->marker->strip(definition: $definition),
 			'edited' => $this->marker->isEdited(definition: $definition),
 			'newerShipped' => $this->marker->isNewerShipped(definition: $definition, shipped: $shipped),
-			'outcome' => $outcome,
+			'outcome' => self::FOUND,
 			'updatePending' => false,
 		];
 	}//end describe()
@@ -401,7 +410,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	private function requireService(): object {
-		$service = $this->service();
+		$service = $this->probe->service();
 		if ($service === null) {
 			throw new CmdbImportException(
 				errorCode: CmdbImportException::MAPPING_UNAVAILABLE,
@@ -501,51 +510,6 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	}//end assertNotRenamed()
 
 	/**
-	 * Store a shipped pack as a built-in pack.
-	 *
-	 * OpenRegister main seeds a built-in pack through seedBuiltin(); an older
-	 * one took a `builtin` flag on create().
-	 *
-	 * @param object $service OpenRegister's service.
-	 * @param array<string, mixed> $definition The pack with the marker.
-	 *
-	 * @return object The stored entity.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
-	 */
-	private function seedBuiltin(object $service, array $definition): object {
-		if (method_exists($service, 'seedBuiltin') === true) {
-			return $service->seedBuiltin(definition: $definition);
-		}
-
-		return $service->create(definition: $definition, ownerUid: null, builtin: true);
-	}//end seedBuiltin()
-
-	/**
-	 * Replace a stored pack, refused by OpenRegister when it was saved after `$readAt`.
-	 *
-	 * OpenRegister main takes the definition and the read time as a
-	 * PackRevision on revise(); an older one took both on update().
-	 *
-	 * @param object $service OpenRegister's service.
-	 * @param int $id The row id.
-	 * @param array<string, mixed> $definition The pack with the marker.
-	 * @param int|null $readAt The `updatedAt` the pack was read with, as a Unix time.
-	 *
-	 * @return object The stored entity.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
-	 */
-	private function revise(object $service, int $id, array $definition, ?int $readAt): object {
-		if (method_exists($service, 'revise') === true && class_exists(self::REVISION_CLASS) === true) {
-			$class = self::REVISION_CLASS;
-			return $service->revise(id: $id, revision: new $class(definition: $definition, expectedUpdatedAt: $readAt));
-		}
-
-		return $service->update(id: $id, definition: $definition, expectedUpdatedAt: $readAt);
-	}//end revise()
-
-	/**
 	 * Create or update a stored pack, turning a failure into MAPPING_UNAVAILABLE.
 	 *
 	 * @param string $slug The pack slug.
@@ -598,17 +562,6 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	}//end record()
 
 	/**
-	 * OpenRegister's service; null on an OpenRegister without the hardened pack store.
-	 *
-	 * @return object|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
-	 */
-	private function service(): ?object {
-		return $this->probe->service();
-	}//end service()
-
-	/**
 	 * The app config, resolved from the container when it was not given.
 	 *
 	 * @return IAppConfig|null
@@ -616,11 +569,7 @@ class CmdbImportPackStore implements CmdbImportPackStoreInterface {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	private function appConfig(): ?IAppConfig {
-		if ($this->appConfig !== null) {
-			return $this->appConfig;
-		}
-
-		$this->appConfig = $this->containerAppConfig();
+		$this->appConfig ??= $this->containerAppConfig();
 		return $this->appConfig;
 	}//end appConfig()
 

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\Stackiq\Service\Settings\ConfiguredObjectSource;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -241,14 +242,15 @@ class RoleGrantSync {
 			return null;
 		}
 
+		$context = ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role];
 		if ($holds === true) {
 			$group->addUser($user);
-			$this->logger->info('RoleGrantSync: added user to role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+			$this->logger->info('RoleGrantSync: added user to role group', $context);
 			return 'added';
 		}
 
 		$group->removeUser($user);
-		$this->logger->info('RoleGrantSync: removed user from role group', ['username' => $user->getUID(), 'group' => $groupId, 'role' => $role]);
+		$this->logger->info('RoleGrantSync: removed user from role group', $context);
 		return 'removed';
 	}//end syncRoleGroup()
 
@@ -290,11 +292,7 @@ class RoleGrantSync {
 
 		$canonical = [];
 		foreach ($roles as $role) {
-			if (is_string($role) === false) {
-				continue;
-			}
-
-			$name = $this->roleGroupMap->canonicalRole(roleOrGroup: $role);
+			$name = $this->canonicalName(role: $role);
 			if ($name !== null && in_array($name, $canonical, true) === false) {
 				$canonical[] = $name;
 			}
@@ -302,6 +300,21 @@ class RoleGrantSync {
 
 		return $canonical;
 	}//end contactPersonRoles()
+
+	/**
+	 * The canonical role name of a stored role, or null when it is not a known role.
+	 *
+	 * @param mixed $role The stored role.
+	 *
+	 * @return string|null The canonical name.
+	 */
+	private function canonicalName(mixed $role): ?string {
+		if (is_string($role) === false) {
+			return null;
+		}
+
+		return $this->roleGroupMap->canonicalRole(roleOrGroup: $role);
+	}//end canonicalName()
 
 	/**
 	 * The lower-cased ids of the groups the person is in.
@@ -330,6 +343,7 @@ class RoleGrantSync {
 	 * @param array<string, mixed> $contactPerson The contact person's data.
 	 *
 	 * @return string The stored type, or '' when there is no organisation or it has none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function organisationType(array $contactPerson): string {
 		$organisation = $contactPerson['organisation'] ?? $contactPerson['organization'] ?? '';
@@ -342,16 +356,11 @@ class RoleGrantSync {
 			return '';
 		}
 
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('organization');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('organization');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The organisation register or schema is not configured.');
-		}
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
 
-		$entity = $objectService->find(
+		$entity = $source['objectService']->find(
 			id: $organisation,
-			options: new ObjectFindOptions(register: $registerId, schema: $schemaId, extend: [], files: false),
+			options: new ObjectFindOptions(register: $source['register'], schema: $source['schema'], extend: [], files: false),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -394,18 +403,14 @@ class RoleGrantSync {
 	 * @param IUser $user The person's account.
 	 *
 	 * @return array<string, mixed>|null The contact person's data, or null when they have none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function findContactPerson(IUser $user): ?array {
-		$registerId = $this->registerConfig->getRegisterIdForObjectType('contactPerson');
-		$schemaId = $this->registerConfig->getSchemaIdForObjectType('contactPerson');
-		$objectService = $this->registerConfig->getObjectService();
-		if ($registerId === null || $schemaId === null || $objectService === null) {
-			throw new RuntimeException('The contact person register or schema is not configured.');
-		}
+		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 
-		$results = $objectService->searchObjects(
+		$results = $source['objectService']->searchObjects(
 			query: [
-				'@self' => ['register' => $registerId, 'schema' => $schemaId],
+				'@self' => ['register' => $source['register'], 'schema' => $source['schema']],
 				'username' => $user->getUID(),
 				'_limit' => 1,
 			],

@@ -156,6 +156,41 @@ final class FacetServiceHelpersTest extends TestCase {
 	}//end testObjectsWithoutJsonSerializeAreNormalised()
 
 	/**
+	 * asArray keeps an array, reads a JsonSerializable entity through jsonSerialize,
+	 * and turns anything else (a scalar serialisation, a plain object) into an empty array.
+	 *
+	 * @return void
+	 */
+	public function testAsArrayReadsEntitiesAndDropsEverythingElse(): void {
+		$service = $this->service();
+		$entity  = new class implements \JsonSerializable {
+			/**
+			 * The serialised entity.
+			 *
+			 * @return array
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'el-1', 'name' => 'Zaaksysteem'];
+			}
+		};
+		$scalar  = new class implements \JsonSerializable {
+			/**
+			 * A serialisation that is not an array.
+			 *
+			 * @return string
+			 */
+			public function jsonSerialize(): string {
+				return 'el-2';
+			}
+		};
+
+		$this->assertSame(['id' => 'a'], $this->call($service, 'asArray', ['object' => ['id' => 'a']]));
+		$this->assertSame(['id' => 'el-1', 'name' => 'Zaaksysteem'], $this->call($service, 'asArray', ['object' => $entity]));
+		$this->assertSame([], $this->call($service, 'asArray', ['object' => $scalar]));
+		$this->assertSame([], $this->call($service, 'asArray', ['object' => new \stdClass()]));
+	}//end testAsArrayReadsEntitiesAndDropsEverythingElse()
+
+	/**
 	 * Without a configured module schema the linked modules are not read at all.
 	 *
 	 * @return void

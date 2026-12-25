@@ -42,7 +42,7 @@ import { dismissSupportDialog, gotoAppRoute } from './_ui.ts'
 interface DraftResult {
 	uuid: string
 	url: string
-	created: { elements: number, relations: number }
+	created: { elements: number; relations: number }
 }
 
 const OR = '/index.php/apps/openregister/api/objects'
@@ -81,7 +81,11 @@ function rpcMessage(raw: string): Record<string, any> {
 	if (trimmed.startsWith('{')) {
 		return JSON.parse(trimmed)
 	}
-	const data = trimmed.split('\n').filter((line) => line.startsWith('data:')).pop() ?? ''
+	const data =
+		trimmed
+			.split('\n')
+			.filter((line) => line.startsWith('data:'))
+			.pop() ?? ''
 	return JSON.parse(data.slice('data:'.length).trim())
 }
 
@@ -92,7 +96,10 @@ function rpcMessage(raw: string): Record<string, any> {
  * @param args The tool arguments.
  * @return The tool's result payload.
  */
-async function callTool(name: string, args: Record<string, unknown>): Promise<Record<string, any>> {
+async function callTool(
+	name: string,
+	args: Record<string, unknown>,
+): Promise<Record<string, any>> {
 	const accept = { Accept: 'application/json, text/event-stream' }
 	const init = await apiCtx.post(MCP, {
 		headers: accept,
@@ -100,25 +107,44 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<Re
 			jsonrpc: '2.0',
 			id: 1,
 			method: 'initialize',
-			params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1.0.0' } },
+			params: {
+				protocolVersion: '2025-06-18',
+				capabilities: {},
+				clientInfo: { name: 'e2e', version: '1.0.0' },
+			},
 		},
 	})
 	expect(init.ok(), `MCP initialize: HTTP ${init.status()}`).toBe(true)
 	const session = init.headers()['mcp-session-id']
-	const headers: Record<string, string> = session ? { ...accept, 'Mcp-Session-Id': session } : accept
+	const headers: Record<string, string> = session
+		? { ...accept, 'Mcp-Session-Id': session }
+		: accept
 	const res = await apiCtx.post(MCP, {
 		headers,
-		data: { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } },
+		data: {
+			jsonrpc: '2.0',
+			id: 2,
+			method: 'tools/call',
+			params: { name, arguments: args },
+		},
 	})
 	expect(res.ok(), `MCP ${name}: HTTP ${res.status()}`).toBe(true)
 	const message = rpcMessage(await res.text())
-	expect(message.error, `MCP ${name}: ${JSON.stringify(message.error)}`).toBeUndefined()
+	expect(
+		message.error,
+		`MCP ${name}: ${JSON.stringify(message.error)}`,
+	).toBeUndefined()
 	const result = message.result ?? {}
-	expect(result.isError, `MCP ${name} returned an error: ${JSON.stringify(result.content)}`).not.toBe(true)
+	expect(
+		result.isError,
+		`MCP ${name} returned an error: ${JSON.stringify(result.content)}`,
+	).not.toBe(true)
 	if (result.structuredContent) {
 		return result.structuredContent
 	}
-	const text = (result.content ?? []).find((part: { type?: string }) => part.type === 'text')?.text
+	const text = (result.content ?? []).find(
+		(part: { type?: string }) => part.type === 'text',
+	)?.text
 	const payload = text ? JSON.parse(text) : result
 	// A refused tool answers isError inside its text payload, not on the result.
 	expect(payload.isError, `MCP ${name} returned an error: ${text}`).not.toBe(true)
@@ -133,12 +159,20 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<Re
  * @param relations The Flow relations, as source and target keys.
  * @return The draft result.
  */
-async function draft(name: string, elements: Array<[string, string]>, relations: Array<[string, string]>): Promise<DraftResult> {
+async function draft(
+	name: string,
+	elements: Array<[string, string]>,
+	relations: Array<[string, string]>,
+): Promise<DraftResult> {
 	const result = (await callTool('stackiq.draftView', {
 		name,
 		description: `${RUN_ID} drafted in the e2e run`,
 		elements: elements.map(([key, uuid]) => ({ key, uuid })),
-		relations: relations.map(([source, target]) => ({ source, target, type: 'Flow' })),
+		relations: relations.map(([source, target]) => ({
+			source,
+			target,
+			type: 'Flow',
+		})),
 	})) as DraftResult
 	expect(result.uuid, 'the draft names its view').toBeTruthy()
 	drafted.push(result.uuid)
@@ -216,8 +250,12 @@ test.afterAll(async () => {
 		for (const connection of view.connections ?? []) {
 			const identifier = String(connection.modelRelationshipId ?? '')
 			if (!identifier) continue
-			const found = await apiCtx.get(`${OR}/${register}/relation`, { params: { _limit: 5, identifier } })
-			const relation = found.ok() ? ((await found.json()).results ?? [])[0] : null
+			const found = await apiCtx.get(`${OR}/${register}/relation`, {
+				params: { _limit: 5, identifier },
+			})
+			const relation = found.ok()
+				? ((await found.json()).results ?? [])[0]
+				: null
 			const relationId = String(relation?.id ?? relation?.['@self']?.id ?? '')
 			if (relationId && relation?.origin === 'assistant') {
 				await deleteObject(apiCtx, register, 'relation', relationId)
@@ -226,7 +264,9 @@ test.afterAll(async () => {
 		await deleteObject(apiCtx, register, 'view', id)
 	}
 	for (const row of await findAll(apiCtx, register, 'view', RUN_ID)) {
-		const id = String(row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '')
+		const id = String(
+			row.id ?? (row as { '@self'?: { id?: string } })['@self']?.id ?? '',
+		)
 		if (id && !drafted.includes(id)) {
 			await deleteObject(apiCtx, register, 'view', id)
 		}
@@ -238,11 +278,16 @@ test.afterAll(async () => {
 })
 
 // @e2e architecture-assistant-views::an-assistant-drafts-a-view-and-hands-back-a-link
-test('a draftView call hands back the editor link and the Views page lists the draft', async ({ page }) => {
+test('a draftView call hands back the editor link and the Views page lists the draft', async ({
+	page,
+}) => {
 	const name = `${RUN_ID} assistant link draft`
 	const result = await draft(
 		name,
-		[['a', ids.caseSystem], ['b', ids.documentStore]],
+		[
+			['a', ids.caseSystem],
+			['b', ids.documentStore],
+		],
 		[['a', 'b']],
 	)
 	expect(result.url).toBe(`/apps/stackiq/views/${result.uuid}`)
@@ -255,18 +300,27 @@ test('a draftView call hands back the editor link and the Views page lists the d
 })
 
 // @e2e architecture-assistant-views::a-reviewer-sees-who-the-draft-was-made-for
-test('the editor names who the draft was made for, also after a node is moved and saved', async ({ page }) => {
+test('the editor names who the draft was made for, also after a node is moved and saved', async ({
+	page,
+}) => {
 	const result = await draft(
 		`${RUN_ID} assistant reviewed draft`,
-		[['a', ids.caseSystem], ['b', ids.documentStore]],
+		[
+			['a', ids.caseSystem],
+			['b', ids.documentStore],
+		],
 		[['a', 'b']],
 	)
 	const editor = await openEditor(page, result.uuid)
 	const notice = page.getByTestId('view-editor-draft-notice')
-	await expect(notice).toContainText('Drafted by an assistant for', { timeout: 30000 })
+	await expect(notice).toContainText('Drafted by an assistant for', {
+		timeout: 30000,
+	})
 	await expect(notice).toContainText(NC_ADMIN_USER)
 	const draftedAt = new Date(String((await readView(result.uuid)).draftedAt))
-	expect(Number.isNaN(draftedAt.getTime()), 'the view carries draftedAt').toBe(false)
+	expect(Number.isNaN(draftedAt.getTime()), 'the view carries draftedAt').toBe(
+		false,
+	)
 	await expect(notice).toContainText(/\d/)
 
 	const node = editor.locator('.vue-flow__node').filter({ hasText: caseSystem })
@@ -281,7 +335,9 @@ test('the editor names who the draft was made for, also after a node is moved an
 	await page.mouse.up()
 
 	await editor.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(page.getByText('The view is saved.')).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText('The view is saved.')).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(notice).toContainText('Drafted by an assistant for')
 	await expect(notice).toContainText(NC_ADMIN_USER)
 
@@ -290,16 +346,28 @@ test('the editor names who the draft was made for, also after a node is moved an
 	expect(stored.draftedFor).toBe(NC_ADMIN_USER)
 
 	await page.reload()
-	await expect(page.getByTestId('view-editor-draft-notice')).toContainText('Drafted by an assistant for', { timeout: 30000 })
+	await expect(page.getByTestId('view-editor-draft-notice')).toContainText(
+		'Drafted by an assistant for',
+		{ timeout: 30000 },
+	)
 })
 
 // @e2e architecture-assistant-views::an-application-owner-opens-a-fresh-draft
-test('a fresh draft is laid out on open and is listed under the origin assistant', async ({ page }) => {
+test('a fresh draft is laid out on open and is listed under the origin assistant', async ({
+	page,
+}) => {
 	const name = `${RUN_ID} assistant fresh draft`
 	const result = await draft(
 		name,
-		[['a', ids.caseSystem], ['b', ids.documentStore], ['c', ids.caseRegister]],
-		[['a', 'b'], ['b', 'c']],
+		[
+			['a', ids.caseSystem],
+			['b', ids.documentStore],
+			['c', ids.caseRegister],
+		],
+		[
+			['a', 'b'],
+			['b', 'c'],
+		],
 	)
 	const editor = await openEditor(page, result.uuid)
 	const nodes = editor.locator('.vue-flow__node')
@@ -321,6 +389,11 @@ test('a fresh draft is laid out on open and is listed under the origin assistant
 		await openSidebar.click()
 	}
 	await page.getByRole('combobox', { name: 'Origin', exact: true }).first().click()
-	await page.locator('.vs__dropdown-option', { hasText: /assistant/i }).first().click()
-	await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible({ timeout: 30000 })
+	await page
+		.locator('.vs__dropdown-option', { hasText: /assistant/i })
+		.first()
+		.click()
+	await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible({
+		timeout: 30000,
+	})
 })

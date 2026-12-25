@@ -30,6 +30,9 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
+use OCA\Stackiq\Service\ViewTransformer;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -127,13 +130,19 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
 		$this->service = new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $this->createMock(LoggerInterface::class),
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $this->createMock(LoggerInterface::class)
+				),
+				logger: $this->createMock(LoggerInterface::class),
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end setUp()
 
@@ -147,10 +156,37 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 	 */
 	private function call(string $method, array $args): mixed {
 		$reflection = new ReflectionClass(objectOrClass: ViewService::class);
+		$object = $this->service;
+		if ($reflection->hasMethod(name: $method) === false) {
+			// The method moved to the view enricher.
+			$accessor = $reflection->getMethod(name: 'enricher');
+			$accessor->setAccessible(accessible: true);
+			$object = $accessor->invoke($this->service);
+			$reflection = new ReflectionClass(objectOrClass: $object);
+		}
+
 		$target = $reflection->getMethod(name: $method);
 		$target->setAccessible(accessible: true);
-		return $target->invokeArgs($this->service, $args);
+		return $target->invokeArgs($object, $args);
 	}//end call()
+
+	/**
+	 * Call a private method of the service's module expander.
+	 *
+	 * @param string $method The private method name.
+	 * @param array $args The arguments.
+	 *
+	 * @return mixed The method's result.
+	 */
+	private function callOnExpander(string $method, array $args): mixed {
+		$enricher = $this->call(method: 'enricher', args: []);
+		$accessor = (new ReflectionClass(objectOrClass: $enricher))->getMethod(name: 'moduleExpander');
+		$accessor->setAccessible(accessible: true);
+		$expander = $accessor->invoke($enricher);
+		$target = (new ReflectionClass(objectOrClass: $expander))->getMethod(name: $method);
+		$target->setAccessible(accessible: true);
+		return $target->invokeArgs($expander, $args);
+	}//end callOnExpander()
 
 	/**
 	 * Seed every enrichment source with a few rows.
@@ -391,7 +427,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 			'k4' => ['viewNodes' => [['viewNodeId' => 'r', 'modelNodeId' => 'unrelated']]],
 		];
 
-		$expanded = $this->call(method: 'expandModulesToViewNodes', args: [$views]);
+		$expanded = $this->call(method: 'enricher', args: [])->expandModulesToViewNodes(views: $views);
 		$expanded['k1']['viewNodes'] = $this->stableIds(nodes: $expanded['k1']['viewNodes']);
 		$expanded['k4']['viewNodes'] = $this->stableIds(nodes: $expanded['k4']['viewNodes']);
 
@@ -518,7 +554,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 
 		$refs = [];
 		foreach ($modules as $module) {
-			$refs[] = $this->call(method: 'extractReferenceComponenten', args: [$module]);
+			$refs[] = $this->callOnExpander(method: 'extractReferenceComponenten', args: [$module]);
 		}
 
 		$expected = [
@@ -570,7 +606,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 
 		$transformed = [];
 		foreach ($views as $view) {
-			$transformed[] = $this->call(method: 'transformView', args: [$view]);
+			$transformed[] = (new ViewTransformer())->view(view: $view);
 		}
 
 		$expected = [

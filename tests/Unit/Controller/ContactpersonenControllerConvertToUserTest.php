@@ -30,10 +30,14 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Controller\ContactpersonenController;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -43,6 +47,7 @@ use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -55,6 +60,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * @spec openspec/specs/contactpersonen-api/spec.md
  */
 #[CoversClass(ContactpersonenController::class)]
+#[UsesClass(ContactPersonEmail::class)]
 class ContactpersonenControllerConvertToUserTest extends TestCase {
 
 	/**
@@ -239,6 +245,43 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 	}//end testAnUnknownContactPersonIsNotFound()
 
 	/**
+	 * OpenRegister throws for an unknown id: every contact-person account action answers 404, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAThrownNotFoundAnswers404OnEveryAccountAction(): void {
+		$this->signIn(admin: true);
+		$notFound = new DoesNotExistException('Object not found in magic table');
+		$this->objectService->method('find')->willThrowException($notFound);
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($notFound);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($notFound);
+
+		foreach (['convertToUser', 'getUserInfo', 'disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-x');
+			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'Contactpersoon not found'], $response->getData(), $action);
+		}
+	}//end testAThrownNotFoundAnswers404OnEveryAccountAction()
+
+	/**
+	 * A contact person without a user account cannot be disabled or enabled: 409, not 500.
+	 *
+	 * @return void
+	 */
+	public function testAContactWithoutAccountAnswers409OnDisableAndEnable(): void {
+		$this->signIn(admin: true);
+		$noAccount = new ContactPersonWithoutAccountException('No username found for contactpersoon');
+		$this->contactSvc->method('disableUserForContactpersoon')->willThrowException($noAccount);
+		$this->contactSvc->method('enableUserForContactpersoon')->willThrowException($noAccount);
+
+		foreach (['disableUser', 'enableUser'] as $action) {
+			$response = $this->controller->$action('cp-1');
+			$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus(), $action);
+			$this->assertSame(['success' => false, 'message' => 'This contact person has no user account'], $response->getData(), $action);
+		}
+	}//end testAContactWithoutAccountAnswers409OnDisableAndEnable()
+
+	/**
 	 * A contact person that already has an account is refused with 400.
 	 *
 	 * @return void
@@ -303,7 +346,7 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->objectService->method('find')->willReturn($this->contactPerson($data));
 		$this->guard->method('allows')->willReturn(true);
 		$resolver = $this->createMock(\OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface::class);
-		$resolver->expects($this->once())->method('of')->with($data)->willReturn('current@example.org');
+		$resolver->expects($this->once())->method('forContact')->with($data)->willReturn('current@example.org');
 		$this->handler->expects($this->once())->method('validateEmailForUsername')->with('current@example.org')
 			->willReturn('Address in use');
 		$this->handler->expects($this->never())->method('createUserAccount');
@@ -329,6 +372,45 @@ class ContactpersonenControllerConvertToUserTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame(['success' => false, 'message' => 'Address in use'], $response->getData());
 	}//end testTheLinkedContactsEmailIsValidated()
+
+	/**
+	 * A linked Nextcloud contact without an email address is reported and no account is created.
+	 *
+	 * @return void
+	 */
+	public function testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated(): void {
+		$this->signIn(admin: true);
+		$data = ['contactsUid' => 'uid-x'];
+		$this->objectService->method('find')->willReturn($this->contactPerson($data));
+		$this->guard->method('allows')->willReturn(true);
+		$contacts = $this->createMock(StackiqContactSyncServiceInterface::class);
+		$contacts->method('findContactByUid')->with('uid-x')->willReturn(['UID' => 'uid-x', 'FN' => 'Zonder Adres']);
+		$this->handler->expects($this->once())->method('validateEmailForUsername')->with('')
+			->willReturn('No email address found on the contact person.');
+		$this->handler->expects($this->never())->method('createUserAccount');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$controller = new ContactpersonenController(
+			'stackiq',
+			$this->createMock(IRequest::class),
+			$this->createMock(RegisterConfigReaderInterface::class),
+			$this->handler,
+			$this->contactSvc,
+			$this->createMock(IUserManager::class),
+			$this->groupManager,
+			$this->userSession,
+			$this->createMock(ISecureRandom::class),
+			$this->createMock(LoggerInterface::class),
+			objectService: $this->objectService,
+			organisationService: $this->createMock(OrganisationService::class),
+			organisationGuard: $this->guard,
+			contactPersonEmail: new ContactPersonEmail($contacts),
+		);
+		$response = $controller->convertToUser('cp-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['success' => false, 'message' => 'No email address found on the contact person.'], $response->getData());
+	}//end testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated()
 
 	/**
 	 * When no account is created the answer is 500 and nothing is saved.

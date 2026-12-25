@@ -34,6 +34,7 @@ use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -68,6 +69,7 @@ class MaintenanceRecipientsListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatedEvent) === false) {
 			return;
@@ -96,13 +98,14 @@ class MaintenanceRecipientsListener implements IEventListener {
 			return;
 		}
 
-		$this->jobList->add(
-			MaintenanceRecipientsJob::class,
-			[
-				'uuid'     => $object->getUuid(),
-				'register' => $object->getRegister(),
-				'schema'   => $object->getSchema(),
-			]
-		);
+		// An environment window belongs to one client: the portal and the ticket tell the
+		// client, so the usage owners of the product are not notified (REQ-MSR-006, design D2).
+		$environment = ($object->getObject()['environment'] ?? null);
+		if (is_string($environment) === true && $environment !== '') {
+			return;
+		}
+
+		$arguments = ['uuid' => $object->getUuid(), 'register' => $object->getRegister(), 'schema' => $object->getSchema()];
+		$this->jobList->add(MaintenanceRecipientsJob::class, $arguments);
 	}//end queueOwnerResolution()
 }//end class

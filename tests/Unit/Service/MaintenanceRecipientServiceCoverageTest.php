@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
@@ -24,6 +25,8 @@ use RuntimeException;
  * Recording recipients for a window that cannot be read.
  *
  * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
+ * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
+ * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 
@@ -48,7 +51,10 @@ final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 	 */
 	public function testAMissingWindowRecordsNothing(): void {
 		$objects = $this->createMock(ObjectServiceInterface::class);
-		$objects->expects($this->once())->method('find')->with('w-1')->willReturn(null);
+		$objects->expects($this->once())->method('find')->with(
+			'w-1',
+			$this->callback(static fn (mixed $options): bool => $options instanceof ObjectFindOptions && $options->register === 3 && $options->schema === 9)
+		)->willReturn(null);
 		$objects->expects($this->never())->method('saveObject');
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);

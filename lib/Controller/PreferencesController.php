@@ -65,6 +65,8 @@ class PreferencesController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 * @spec            openspec/specs/dashboard-views-api/spec.md
+	 * @no-admin-idor-exempt The key names a setting of the session user only (pref_<key> under getUID()); no
+	 *                        object or other user is reachable.
 	 */
 	public function getPreference(string $key): JSONResponse {
 		$target = $this->preferenceTarget(key: $key);
@@ -86,6 +88,8 @@ class PreferencesController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 * @spec            openspec/specs/dashboard-views-api/spec.md
+	 * @no-admin-idor-exempt The key names a setting of the session user only (pref_<key> under getUID()); no
+	 *                        object or other user is reachable.
 	 */
 	public function setPreference(string $key, string $value = ''): JSONResponse {
 		$target = $this->preferenceTarget(key: $key);
@@ -133,12 +137,7 @@ class PreferencesController extends Controller {
 	 * @return string|null
 	 */
 	private function storedPreference(PreferenceTarget $target): ?string {
-		$value = $this->config->getUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey,
-			default: ''
-		);
+		$value = $this->config->getUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey, default: '');
 
 		if ($value === '') {
 			return null;
@@ -155,11 +154,7 @@ class PreferencesController extends Controller {
 	 * @return void
 	 */
 	private function clearPreference(PreferenceTarget $target): void {
-		$this->config->deleteUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey
-		);
+		$this->config->deleteUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey);
 	}//end clearPreference()
 
 	/**
@@ -171,12 +166,7 @@ class PreferencesController extends Controller {
 	 * @return void
 	 */
 	private function writePreference(PreferenceTarget $target, string $value): void {
-		$this->config->setUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey,
-			value: $value
-		);
+		$this->config->setUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey, value: $value);
 	}//end writePreference()
 
 	/**

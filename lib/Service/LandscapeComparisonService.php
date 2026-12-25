@@ -27,15 +27,11 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use DateTimeImmutable;
-use DomainException;
-use Exception;
 use InvalidArgumentException;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Kernel\Contracts\LandscapeComparisonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OutOfBoundsException;
+use Override;
 
 /**
  * Builds today's landscape and the landscape on a date and returns their differences.
@@ -70,6 +66,13 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	private array $names = [];
 
 	/**
+	 * Reads the scenario and its open changes.
+	 *
+	 * @var LandscapeScenarioReader
+	 */
+	private readonly LandscapeScenarioReader $scenarios;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ReferenceComponentCoverageService    $reads      Reads the usages, modules and reference components, bounded.
@@ -86,9 +89,10 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 		private readonly LandscapeAtDateDerivation $landscapes,
 		private readonly ReferenceComponentCoverageDerivation $coverage,
 		private readonly PortfolioReportDerivation $relations,
-		private readonly RegisterConfigReaderInterface $registers,
+		RegisterConfigReaderInterface $registers,
 		private readonly ITimeFactory $time,
 	) {
+		$this->scenarios = new LandscapeScenarioReader(registers: $registers, relations: $relations);
 	}//end __construct()
 
 	/**
@@ -105,20 +109,21 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	 * @return array<string,mixed> The comparison in the shape of design D3.
 	 *
 	 * @throws InvalidArgumentException When neither a valid date nor a scenario with a target date is given.
-	 * @throws OutOfBoundsException     When the scenario does not exist or the caller may not read it.
-	 * @throws DomainException          When the scenario belongs to another organisation.
+	 * @throws \OutOfBoundsException    When the scenario does not exist or the caller may not read it.
+	 * @throws \DomainException         When the scenario belongs to another organisation.
 	 *
 	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
 	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-003-an-information-manager-shall-write-a-scenario-of-additions-phase-outs-and-replacements
 	 */
+	#[Override]
 	public function compare(string $organisationUuid, string $date='', string $scenarioId=''): array {
 		$today    = new DateTimeImmutable($this->time->now()->format('Y-m-d'));
 		$scenario = null;
 		$changes  = [];
 		if ($scenarioId !== '') {
-			$scenario = $this->scenario(scenarioId: $scenarioId, organisationUuid: $organisationUuid);
+			$scenario = $this->scenarios->scenario(scenarioId: $scenarioId, organisationUuid: $organisationUuid);
 			$date     = (string)($scenario['targetDate'] ?? '');
-			$changes  = $this->openChanges(scenarioId: $scenario['id']);
+			$changes  = $this->scenarios->openChanges(scenarioId: $scenario['id']);
 		}
 
 		$target = $this->day(value: $date);
@@ -150,88 +155,17 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	 * @throws InvalidArgumentException When the value is not a Y-m-d date.
 	 */
 	private function day(string $value): DateTimeImmutable {
-		$day = DateTimeImmutable::createFromFormat('!Y-m-d', trim($value));
-		if ($day === false || $day->format('Y-m-d') !== trim($value)) {
+		$date = trim($value);
+		$parts = [];
+		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
+			|| checkdate(month: (int)$parts[2], day: (int)$parts[3], year: (int)$parts[1]) === false
+		) {
 			throw new InvalidArgumentException('date must be a date as YYYY-MM-DD');
 		}
 
-		return $day;
+		return new DateTimeImmutable($date . ' 00:00:00');
 	}//end day()
 
-	/**
-	 * The scenario, read with RBAC on, checked to be the organisation's.
-	 *
-	 * @param string $scenarioId       The scenario id.
-	 * @param string $organisationUuid The organisation the comparison is for.
-	 *
-	 * @return array{id: string, name: string, status: string, targetDate: string, appliedAt: string|null}
-	 *
-	 * @throws OutOfBoundsException When the scenario does not exist or the caller may not read it.
-	 * @throws DomainException      When the scenario belongs to another organisation.
-	 */
-	private function scenario(string $scenarioId, string $organisationUuid): array {
-		try {
-			$entity = $this->objectService()->find(
-				id: $scenarioId,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'scenario'),
-				_rbac: true,
-				_multitenancy: true
-			);
-		} catch (\Throwable $e) {
-			$entity = null;
-		}
-
-		if ($entity === null) {
-			throw new OutOfBoundsException('Scenario not found');
-		}
-
-		$data = $entity->getObject();
-		if ($this->relations->resolveRelationId(value: ($data['organisation'] ?? null)) !== $organisationUuid) {
-			throw new DomainException('The scenario belongs to another organisation');
-		}
-
-		$appliedAt = (string)($data['appliedAt'] ?? '');
-		if ($appliedAt === '') {
-			$appliedAt = null;
-		}
-
-		return [
-			'id' => (string)($entity->getUuid() ?? $scenarioId),
-			'name' => (string)($data['name'] ?? ''),
-			'status' => (string)($data['status'] ?? ''),
-			'targetDate' => (string)($data['targetDate'] ?? ''),
-			'appliedAt' => $appliedAt,
-		];
-	}//end scenario()
-
-	/**
-	 * The scenario's changes not applied yet, read with RBAC on and bounded.
-	 *
-	 * @param string $scenarioId The scenario id.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
-	 */
-	private function openChanges(string $scenarioId): array {
-		$objectService = $this->objectService();
-		$found         = $objectService->searchObjectsBySlug(
-			...SearchSelection::bySlug(service: $objectService, register: self::REGISTER, schema: 'scenarioChange'),
-			filters: ['scenario' => $scenarioId, '_limit' => self::CHANGE_LIMIT],
-			_rbac: true,
-			_multitenancy: true
-		);
-		if (is_array($found) === false) {
-			return [];
-		}
-
-		$changes = $this->relations->normalizeResults(results: ($found['results'] ?? $found));
-
-		return array_values(array_filter(
-			$changes,
-			fn (array $change): bool => $this->relations->resolveRelationId(value: ($change['appliedTo'] ?? null)) === ''
-		));
-	}//end openChanges()
 
 	/**
 	 * The usages, each with its `id` set from `@self` when the data bag has none.
@@ -540,20 +474,4 @@ class LandscapeComparisonService implements LandscapeComparisonServiceInterface 
 	private function dateOf(mixed $value): ?string {
 		return $this->relations->parseDate(value: $value)?->format('Y-m-d');
 	}//end dateOf()
-
-	/**
-	 * OpenRegister's object service.
-	 *
-	 * @return ObjectServiceInterface
-	 *
-	 * @throws Exception When OpenRegister is not available.
-	 */
-	private function objectService(): ObjectServiceInterface {
-		$objectService = $this->registers->getObjectService();
-		if ($objectService === null) {
-			throw new Exception('OpenRegister app is not installed');
-		}
-
-		return $objectService;
-	}//end objectService()
 }//end class

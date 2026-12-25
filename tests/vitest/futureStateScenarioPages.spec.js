@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-003-an-information-manager-shall-write-a-scenario-of-additions-phase-outs-and-replacements
  */
+
 import addFormats from 'ajv-formats'
 import Ajv2020 from 'ajv/dist/2020.js'
 import * as fs from 'fs'
@@ -19,7 +20,8 @@ import base from '../../src/manifest.json'
 import menuLayout from '../../src/menu-layout.json'
 
 const dir = path.resolve(__dirname, '../../src/manifest.d')
-const fragments = fs.readdirSync(dir)
+const fragments = fs
+	.readdirSync(dir)
 	.filter((f) => f.endsWith('.json'))
 	.sort()
 	.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
@@ -34,7 +36,10 @@ const page = (id) => merged.pages.find((p) => p.id === id)
  * @return {Array<{id: string, parent: (string|null)}>} The entries.
  */
 function flatten(entries, parent = null) {
-	return (entries || []).flatMap((entry) => [{ id: entry.id, parent }, ...flatten(entry.children, entry.id)])
+	return (entries || []).flatMap((entry) => [
+		{ id: entry.id, parent },
+		...flatten(entry.children, entry.id),
+	])
 }
 
 describe('the scenario pages', () => {
@@ -50,8 +55,15 @@ describe('the scenario pages', () => {
 		const scenarios = page('Scenarios')
 		expect(scenarios).toMatchObject({ type: 'index', route: '/scenarios' })
 		expect(scenarios.config.schema).toBe('scenario')
-		expect(scenarios.config.columns).toEqual(['name', 'organisation', 'targetDate', 'status'])
-		expect(scenarios.config.quickFilters.map((q) => [q.label, q.filter])).toEqual([
+		expect(scenarios.config.columns).toEqual([
+			'name',
+			'organisation',
+			'targetDate',
+			'status',
+		])
+		expect(
+			scenarios.config.quickFilters.map((q) => [q.label, q.filter]),
+		).toEqual([
 			['All', {}],
 			['Draft', { status: 'draft' }],
 			['Proposed', { status: 'proposed' }],
@@ -74,21 +86,42 @@ describe('the scenario pages', () => {
 		expect(changes.type).toBe('object-list')
 		expect(changes.content.schema).toBe('scenarioChange')
 		expect(changes.content.filter).toEqual({ scenario: '@objectId' })
-		expect(changes.content.columns).toEqual(['action', 'usage', 'module', 'effectiveDate'])
+		expect(changes.content.columns).toEqual([
+			'action',
+			'usage',
+			'module',
+			'effectiveDate',
+		])
 
 		expect(detail.config.bodyWidgets).toEqual([
-			expect.objectContaining({ component: 'LandscapeComparisonView', props: { objectId: '@objectId' } }),
+			expect.objectContaining({
+				component: 'LandscapeComparisonView',
+				props: { objectId: '@objectId' },
+			}),
 		])
 		expect(detail.config.sidebar.tabs.map((tab) => tab.id)).toContain('audit')
 	})
 
 	it('offers the comparison page the roadmap opens, over a registered widget', () => {
 		const comparison = page('LandscapeComparison')
-		expect(comparison).toMatchObject({ type: 'dashboard', route: '/landscape-comparison' })
-		expect(comparison.config.widgets.map((w) => w.type)).toEqual(['landscape-comparison'])
-		const main = fs.readFileSync(path.resolve(__dirname, '../../src/main.js'), 'utf8')
-		expect(main).toMatch(/registerDashboardWidget\('landscape-comparison', \{\n\trenderer: LandscapeComparisonView,/)
-		const registry = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+		expect(comparison).toMatchObject({
+			type: 'dashboard',
+			route: '/landscape-comparison',
+		})
+		expect(comparison.config.widgets.map((w) => w.type)).toEqual([
+			'landscape-comparison',
+		])
+		const main = fs.readFileSync(
+			path.resolve(__dirname, '../../src/main.js'),
+			'utf8',
+		)
+		expect(main).toMatch(
+			/registerDashboardWidget\('landscape-comparison', \{\n\trenderer: LandscapeComparisonView,/,
+		)
+		const registry = fs.readFileSync(
+			path.resolve(__dirname, '../../src/customComponents.js'),
+			'utf8',
+		)
 		expect(registry).toMatch(/^\tLandscapeComparisonView,$/m)
 	})
 })

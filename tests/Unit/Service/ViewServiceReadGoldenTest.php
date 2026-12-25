@@ -32,6 +32,8 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -169,13 +171,19 @@ class ViewServiceReadGoldenTest extends TestCase {
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
 		return new ViewService(
-			config: $this->createMock(IAppConfig::class),
-			appManager: $appManager,
-			container: $container,
 			logger: $logger,
 			settingsService: $settingsService,
-			userSession: $userSession,
-			cacheFactory: $cacheFactory
+			reader: new ViewRegisterReader(
+				access: new ViewOpenRegisterAccess(
+					appManager: $appManager,
+					container: $container,
+					userSession: $userSession,
+					logger: $logger
+				),
+				logger: $logger,
+				settingsService: $settingsService,
+				viewsCache: $cacheFactory->createDistributed(prefix: 'stackiq_views')
+			)
 		);
 	}//end service()
 
@@ -198,10 +206,11 @@ class ViewServiceReadGoldenTest extends TestCase {
 	 * @return mixed The list, or the Throwable it raised.
 	 */
 	private function readList(): mixed {
-		$target = (new ReflectionClass(objectOrClass: ViewService::class))->getMethod(name: 'getViewsFromRegister');
-		$target->setAccessible(accessible: true);
+		$property = (new ReflectionClass(objectOrClass: ViewService::class))->getProperty(name: 'reader');
+		$property->setAccessible(accessible: true);
+		$service = $this->service();
 		try {
-			return $target->invoke($this->service());
+			return $property->getValue($service)->allViews();
 		} catch (\Throwable $e) {
 			return get_class($e) . ': ' . $e->getMessage();
 		}
@@ -304,5 +313,22 @@ class ViewServiceReadGoldenTest extends TestCase {
 			$this->calls
 		);
 	}//end testGetViewResponses()
+
+	/**
+	 * getView() refuses when the AMEF configuration lacks either the register or the view schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard-views-api/spec.md
+	 */
+	public function testGetViewRefusesWithHalfAnAmefConfiguration(): void {
+		$refusal = ['success' => false, 'error' => 'AMEF configuration not found for views', 'view' => null];
+
+		$this->amefConfig = ['register' => 'amef'];
+		$this->assertSame($refusal, $this->service()->getView('v3'));
+
+		$this->amefConfig = ['view_schema' => 'view'];
+		$this->assertSame($refusal, $this->service()->getView('v3'));
+	}//end testGetViewRefusesWithHalfAnAmefConfiguration()
 
 }//end class

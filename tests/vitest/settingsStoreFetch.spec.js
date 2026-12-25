@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,7 +15,10 @@ import { readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetSharedReads, useSettingsStore } from '../../src/store/modules/settings.js'
+import {
+	forgetSharedReads,
+	useSettingsStore,
+} from '../../src/store/modules/settings.js'
 
 const trace = []
 

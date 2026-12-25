@@ -27,12 +27,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
-use OCA\OpenRegister\Service\Object\MoveAddress;
-use OCA\OpenRegister\Service\Object\ObjectMove;
-use OCA\OpenRegister\Service\Object\PermissionAsk;
+use OCA\Stackiq\Service\EntryType\EntryMove;
 use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\EntryType\EntryShape;
 use OCA\Stackiq\Service\EntryType\EntryTypeRefusal;
@@ -127,6 +122,13 @@ class EntryTypeService {
 	private readonly EntryShape $shape;
 
 	/**
+	 * OpenRegister's move and the permission check it asks.
+	 *
+	 * @var EntryMove
+	 */
+	private readonly EntryMove $entryMove;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectTypeLocatorInterface $catalogue The catalogue register and schema ids.
@@ -141,10 +143,11 @@ class EntryTypeService {
 		private readonly IAppManager $appManager,
 		private readonly EntryReferences $references,
 		private readonly ContainerInterface $container,
-		private readonly IUserSession $userSession,
+		IUserSession $userSession,
 		private readonly LoggerInterface $logger,
 	) {
 		$this->shape = new EntryShape();
+		$this->entryMove = new EntryMove(container: $container, userSession: $userSession, logger: $logger);
 
 	}//end __construct()
 
@@ -365,7 +368,6 @@ class EntryTypeService {
 	 */
 	public function fields(array $found, int $targetSchemaId): array {
 		$sourceSchemaId = $found['schemaId'];
-		$data = (array)$found['entity']->getObject();
 		$mapper = $this->container->get(EntryReferences::SCHEMA_MAPPER);
 		$source = (array)$mapper->find($sourceSchemaId)->getProperties();
 		$target = (array)$mapper->find($targetSchemaId)->getProperties();
@@ -375,6 +377,21 @@ class EntryTypeService {
 		}
 
 		$carried = array_values(array_diff(array_keys(array_intersect_key($source, $target)), self::NOT_CARRIED));
+		$dropped = $this->dropped(data: (array)$found['entity']->getObject(), carried: $carried);
+
+		return ['carried' => $carried, 'dropped' => $dropped, 'serviceTypes' => $this->shape->serviceTypesOf(properties: $target)];
+
+	}//end fields()
+
+	/**
+	 * The filled own fields of an entry that the target type does not carry.
+	 *
+	 * @param array<string, mixed> $data    The entry data.
+	 * @param array<int, string>   $carried The fields the target type carries.
+	 *
+	 * @return array<string, mixed> The dropped fields and their values.
+	 */
+	private function dropped(array $data, array $carried): array {
 		$dropped = [];
 		foreach ($data as $field => $value) {
 			$isOwnField = in_array($field, $carried, true) === false && str_starts_with((string)$field, '@') === false;
@@ -383,9 +400,8 @@ class EntryTypeService {
 			}
 		}
 
-		return ['carried' => $carried, 'dropped' => $dropped, 'serviceTypes' => $this->shape->serviceTypesOf(properties: $target)];
-
-	}//end fields()
+		return $dropped;
+	}//end dropped()
 
 	/**
 	 * Refuse unless the caller may update the entry and create in the target schema,
@@ -398,25 +414,7 @@ class EntryTypeService {
 	 * @throws EntryTypeRefusal 403.
 	 */
 	private function authorise(array $context): void {
-		$user = $this->userSession->getUser();
-		try {
-			$permissions = $this->container->get(self::PERMISSIONS);
-			$schemas = $this->container->get(EntryReferences::SCHEMA_MAPPER);
-			$entity = $context['entity'];
-			// OpenRegister takes one PermissionAsk; a null user is the signed-in one.
-			$update = (new PermissionAsk(schema: $schemas->find($context['sourceSchemaId']), action: 'update'))
-				->askedBy(userId: null, objectOwner: $entity->getOwner())
-				->about(object: $entity, register: null);
-			$create = new PermissionAsk(schema: $schemas->find($context['targetSchemaId']), action: 'create');
-			$allowed = $user !== null
-				&& $permissions->hasPermission(ask: $update) === true
-				&& $permissions->hasPermission(ask: $create) === true;
-		} catch (Throwable $e) {
-			$this->logger->warning('EntryTypeService: the permission check failed', ['exception' => $e->getMessage()]);
-			$allowed = false;
-		}
-
-		if ($allowed === false) {
+		if ($this->entryMove->isAllowed(context: $context) === false) {
 			throw new EntryTypeRefusal(message: 'You may not change the type of this entry.', status: 403);
 		}
 
@@ -432,12 +430,12 @@ class EntryTypeService {
 	private function retype(array $context): array {
 		$data = $context['data'];
 		$data['type'] = self::MODULE_TYPE[$context['targetType']];
-		$context['objects']->saveObject(
+		(new ObjectSaver())->save(
+			objectService: $context['objects'],
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $context['registerId'], schema: $context['sourceSchemaId']),
-				uuid: $context['preview']['uuid']
-			)
+			register: $context['registerId'],
+			schema: $context['sourceSchemaId'],
+			uuid: $context['preview']['uuid']
 		);
 
 		return ['uuid' => $context['preview']['uuid'], 'targetType' => $context['targetType'], 'moved' => false, 'errors' => []];
@@ -484,18 +482,11 @@ class EntryTypeService {
 	 * @throws EntryTypeRefusal 422 when OpenRegister refuses the move.
 	 */
 	private function move(array $context, array $overrides): array {
-		$objects = $context['objects'];
 		$uuid = $context['preview']['uuid'];
 		$prepared = array_merge(array_intersect_key($context['data'], array_flip($context['preview']['carried'])), $overrides);
 
 		$this->write(context: $context, data: $prepared);
-		try {
-			$stored = $objects->find(id: $uuid, options: new ObjectFindOptions(register: $context['registerId'], schema: $context['sourceSchemaId']));
-			$outcome = $this->moveWithOpenRegister(context: $context, object: $stored);
-		} catch (Throwable $e) {
-			$this->logger->error('EntryTypeService: the move failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
-			$outcome = ['moved' => false, 'errors' => ['The move could not be performed.']];
-		}
+		$outcome = $this->attemptMove(context: $context);
 
 		if (($outcome['moved'] ?? false) !== true) {
 			$this->write(context: $context, data: $context['data']);
@@ -507,6 +498,25 @@ class EntryTypeService {
 	}//end move()
 
 	/**
+	 * Perform the move of the stored entry; a failure is logged and reported as a refused move.
+	 *
+	 * @param array<string, mixed> $context The move context.
+	 *
+	 * @return array<string, mixed> The outcome with moved and errors.
+	 */
+	private function attemptMove(array $context): array {
+		$uuid = $context['preview']['uuid'];
+		try {
+			$options = new ObjectFindOptions(register: $context['registerId'], schema: $context['sourceSchemaId']);
+			$stored = $context['objects']->find(id: $uuid, options: $options);
+			return $this->entryMove->perform(context: $context, object: $stored);
+		} catch (Throwable $e) {
+			$this->logger->error('EntryTypeService: the move failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
+			return ['moved' => false, 'errors' => ['The move could not be performed.']];
+		}
+	}//end attemptMove()
+
+	/**
 	 * Write the entry's data at its current address, unvalidated.
 	 *
 	 * @param array<string, mixed> $context The change.
@@ -515,40 +525,16 @@ class EntryTypeService {
 	 * @return void
 	 */
 	private function write(array $context, array $data): void {
-		$context['objects']->saveObject(
+		(new ObjectSaver())->save(
+			objectService: $context['objects'],
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $context['registerId'], schema: $context['sourceSchemaId']),
-				uuid: $context['preview']['uuid'],
-				policy: new SavePolicy(validation: false)
-			)
+			register: $context['registerId'],
+			schema: $context['sourceSchemaId'],
+			uuid: $context['preview']['uuid'],
+			checks: ['validation' => false]
 		);
 
 	}//end write()
-
-	/**
-	 * Call OpenRegister's move for the entry.
-	 *
-	 * @param array<string, mixed> $context The change.
-	 * @param object|null $object The entry as stored now.
-	 *
-	 * @return array<string, mixed> OpenRegister's answer.
-	 */
-	private function moveWithOpenRegister(array $context, ?object $object): array {
-		$registers = $this->container->get(EntryReferences::REGISTER_MAPPER);
-		$schemas = $this->container->get(EntryReferences::SCHEMA_MAPPER);
-		$register = $registers->find($context['registerId']);
-
-		return $this->container->get(self::MOVE)->perform(
-			move: new ObjectMove(
-				object: $object,
-				source: new MoveAddress(register: $register, schema: $schemas->find($context['sourceSchemaId'])),
-				target: new MoveAddress(register: $register, schema: $schemas->find($context['targetSchemaId'])),
-				actor: (string)$this->userSession->getUser()?->getUID(),
-			)
-		);
-
-	}//end moveWithOpenRegister()
 
 	/**
 	 * OpenRegister's ObjectService.

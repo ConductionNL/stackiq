@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Organisatie Store Module
  *
@@ -94,7 +95,10 @@ export const useOrganisatieStore = defineStore('organization', {
 				)
 
 				const response = await fetch(url, tokenRequest('GET'))
-				const data = requireSuccess(await okJson(response), 'Failed to fetch contactpersonen')
+				const data = requireSuccess(
+					await okJson(response),
+					'Failed to fetch contactpersonen',
+				)
 				this.contactpersonen = data.contactpersonen || []
 			} catch (error) {
 				console.error('Error fetching contactpersonen:', error)
@@ -159,8 +163,14 @@ export const useOrganisatieStore = defineStore('organization', {
 					'/apps/stackiq/api/contactpersonen/change-password',
 				)
 
-				const response = await fetch(url, tokenRequest('POST', { username, newPassword }))
-				return requireSuccess(await okJson(response), 'Failed to change password')
+				const response = await fetch(
+					url,
+					tokenRequest('POST', { username, newPassword }),
+				)
+				return requireSuccess(
+					await okJson(response),
+					'Failed to change password',
+				)
 			} catch (error) {
 				console.error('Error changing password:', error)
 				this.error = error.message
@@ -185,8 +195,14 @@ export const useOrganisatieStore = defineStore('organization', {
 					'/apps/stackiq/api/contactpersonen/update-groups',
 				)
 
-				const response = await fetch(url, tokenRequest('POST', { username, groups }))
-				const data = requireSuccess(await okJson(response), 'Failed to update user groups')
+				const response = await fetch(
+					url,
+					tokenRequest('POST', { username, groups }),
+				)
+				const data = requireSuccess(
+					await okJson(response),
+					'Failed to update user groups',
+				)
 
 				// Update the contactpersoon in the local state
 				const contactpersoon = this.contactpersonen.find(
@@ -220,7 +236,10 @@ export const useOrganisatieStore = defineStore('organization', {
 				)
 
 				const response = await fetch(url, tokenRequest('GET'))
-				const data = requireSuccess(await okJson(response), 'Failed to fetch user info')
+				const data = requireSuccess(
+					await okJson(response),
+					'Failed to fetch user info',
+				)
 				this.availableGroups = data.availableGroups || []
 				return data.userInfo || {}
 			} catch (error) {
@@ -245,7 +264,10 @@ export const useOrganisatieStore = defineStore('organization', {
 				)
 
 				const response = await fetch(url, tokenRequest('GET'))
-				const data = requireSuccess(await okJson(response), 'Failed to fetch contact persons with user details')
+				const data = requireSuccess(
+					await okJson(response),
+					'Failed to fetch contact persons with user details',
+				)
 				console.info(
 					'Successfully fetched contact persons with user details:',
 					data,
@@ -274,7 +296,10 @@ export const useOrganisatieStore = defineStore('organization', {
 				)
 
 				const response = await fetch(url, tokenRequest('GET'))
-				const data = requireSuccess(await okJson(response), 'Failed to fetch available groups')
+				const data = requireSuccess(
+					await okJson(response),
+					'Failed to fetch available groups',
+				)
 				this.availableGroups = data.groups || []
 			} catch (error) {
 				console.error('Error fetching available groups:', error)
@@ -358,7 +383,9 @@ export const useOrganisatieStore = defineStore('organization', {
 				},
 			)
 
-			return messageJson(await fetch(url, tokenRequest('POST', { targetUuid })))
+			return messageJson(
+				await fetch(url, tokenRequest('POST', { targetUuid })),
+			)
 		},
 
 		/**
@@ -380,7 +407,12 @@ export const useOrganisatieStore = defineStore('organization', {
 			)
 
 			// 409 (blockers) still returns a structured body — surface its message.
-			return messageJson(await fetch(url, tokenRequest('POST', { targetUuid, confirm: true })))
+			return messageJson(
+				await fetch(
+					url,
+					tokenRequest('POST', { targetUuid, confirm: true }),
+				),
+			)
 		},
 
 		/**

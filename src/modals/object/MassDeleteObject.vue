@@ -22,23 +22,17 @@ import { navigationStore, objectStore } from '../../store/store.js'
 		:buttonLabel="t('stackiq', 'Delete')"
 		:action="massAction">
 		<template #note="{ closeDialog }">
-				{{
-					t(
-						'stackiq',
-						'Publications will be soft deleted and moved to the',
-					)
-				}}
-				<a
-					href="#"
-					class="deleted-link"
-					@click.prevent="navigateToDeleted(closeDialog)"
-					>{{ t('stackiq', 'deleted publications section') }}</a
-				>{{
-					t(
-						'stackiq',
-						". They will be retained according to their schema's configured retention period and automatically permanently deleted afterwards.",
-					)
-				}}
+			{{ t('stackiq', 'Publications will be soft deleted and moved to the') }}
+			<a
+				href="#"
+				class="deleted-link"
+				@click.prevent="navigateToDeleted(closeDialog)"
+				>{{ t('stackiq', 'deleted publications section') }}</a>{{
+				t(
+					'stackiq',
+					". They will be retained according to their schema's configured retention period and automatically permanently deleted afterwards.",
+				)
+			}}
 		</template>
 		<template #icon>
 			<TrashCanOutline :size="20" />
@@ -99,7 +93,13 @@ export default {
 					]),
 
 				failedText: (count) =>
-					this.n('stackiq', 'Failed to delete {count} object', 'Failed to delete {count} objects', count, { count }),
+					this.n(
+						'stackiq',
+						'Failed to delete {count} object',
+						'Failed to delete {count} objects',
+						count,
+						{ count },
+					),
 
 				errorText: () =>
 					this.t('stackiq', 'An error occurred while deleting objects'),

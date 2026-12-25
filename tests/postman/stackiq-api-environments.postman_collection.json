@@ -1,0 +1,2644 @@
+{
+	"info": {
+		"_postman_id": "66e3d144-dae1-51ac-9d18-82a3aafcec3e",
+		"name": "stackiq API: environments",
+		"description": "The environment routes added after the 7 Dec measure (client-environment-installation, environment-maintenance-windows, environment-status-feed, environment-health-and-backups): staff groups, release plans, self-hosted reports and their tokens, the feed set-up, the staff summary and the health read. Per route the admin answer (body shape or error path), the non-admin answer and the anonymous refusal. Nothing is created: every write call is refused before it stores. See README.md.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "00 setup",
+			"item": [
+				{
+					"name": "create the non-admin test user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"cloud",
+								"users"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"userid\": \"{{user_name}}\", \"password\": \"{{user_password}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the non-admin user exists (created now or by an earlier run)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+									"    const meta = pm.response.json().ocs.meta;",
+									"    pm.expect([100, 200, 102]).to.include(meta.statuscode);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "app password for {{admin_user}}",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"core",
+								"getapppassword"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('an app password is issued for {{admin_user}}', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const pw = pm.response.json().ocs.data.apppassword;",
+									"    pm.expect(pw).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('admin_token', pw);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "app password for {{user_name}}",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"core",
+								"getapppassword"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_password}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('an app password is issued for {{user_name}}', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const pw = pm.response.json().ocs.data.apppassword;",
+									"    pm.expect(pw).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('user_token', pw);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentStaffGroups",
+			"item": [
+				{
+					"name": "GET /api/settings/environment-staff-groups (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/settings/environment-staff-groups as admin answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.groups).to.be.an('array');",
+									"    pm.expect(b.administratorsOnly).to.be.a('boolean');",
+									"    pm.expect(b.administratorsOnly).to.equal(b.groups.length === 0);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/settings/environment-staff-groups (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/settings/environment-staff-groups as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('groups');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/settings/environment-staff-groups (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/settings/environment-staff-groups as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('groups');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/settings/environment-staff-groups (admin, groups not a list)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"groups\":\"newman\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/settings/environment-staff-groups as admin, groups not a list answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"groups must be a list of group ids\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/settings/environment-staff-groups (admin, unknown group)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"groups\":[\"newman-no-such-group\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/settings/environment-staff-groups as admin, unknown group answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Group \\\"newman-no-such-group\\\" does not exist\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/settings/environment-staff-groups (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"groups\":[]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/settings/environment-staff-groups as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/settings/environment-staff-groups (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/settings/environment-staff-groups",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"settings",
+								"environment-staff-groups"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"groups\":[]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/settings/environment-staff-groups as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentReleasePlans",
+			"item": [
+				{
+					"name": "GET /api/environments/release-plans/{release} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/release-plans/{release} as admin answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.release).to.equal('newman-9.9.9');",
+									"    pm.expect(b.planned).to.be.a('number');",
+									"    pm.expect(b.total).to.be.a('number');",
+									"    pm.expect(b.planned).to.be.at.most(b.total);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/release-plans/{release} (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/release-plans/{release} as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('planned');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/release-plans/{release} (admin, window not an object)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"window\":\"newman\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/release-plans/{release} as admin, window not an object answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"window must be an object\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/release-plans/{release} (admin, no environments)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"window\":{},\"environments\":[]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/release-plans/{release} as admin, no environments answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"A release and at least one environment are required\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/release-plans/{release} (non-admin, complete window)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"window\":{\"title\":\"Newman\",\"startsAt\":\"2026-12-20T02:00:00+01:00\",\"endsAt\":\"2026-12-20T04:00:00+01:00\"},\"environments\":[\"{{missing_id}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/release-plans/{release} as non-admin, complete window answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"You may not plan maintenance windows\");",
+									"    pm.expect(b).to.not.have.property('created');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/release-plans/{release} (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/release-plans/newman-9.9.9",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"release-plans",
+								"newman-9.9.9"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"window\":{\"title\":\"Newman\",\"startsAt\":\"2026-12-20T02:00:00+01:00\",\"endsAt\":\"2026-12-20T04:00:00+01:00\"},\"environments\":[\"{{missing_id}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/release-plans/{release} as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('created');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentReport",
+			"item": [
+				{
+					"name": "POST /api/environments/report (anonymous, no report token)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/report",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"report"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/report as anonymous, no report token answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Unknown report token\");",
+									"    pm.expect(b).to.not.have.property('reportedAt');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/{id}/report-token (admin, unknown environment)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/report-token",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"report-token"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/{id}/report-token as admin, unknown environment answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"No environment with this id takes reports\");",
+									"    pm.expect(b).to.not.have.property('token');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/{id}/report-token (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/report-token",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"report-token"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/{id}/report-token as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Only environment staff may issue report tokens\");",
+									"    pm.expect(b).to.not.have.property('token');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/{id}/report-token (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/report-token",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"report-token"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/{id}/report-token as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('token');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentFeed",
+			"item": [
+				{
+					"name": "GET /api/environments/feed (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/feed as admin answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.available).to.be.a('boolean');",
+									"    pm.expect(b.enabled).to.be.a('boolean');",
+									"    pm.expect(b.kinds).to.have.members(['instance', 'self-hosted']);",
+									"    pm.expect(b.sources).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/feed (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/feed as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('sources');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/feed (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/feed as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('sources');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/feed (admin, no kind)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/feed as admin, no kind answers 422\", function () {",
+									"    pm.response.to.have.status(422);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(422);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.created).to.equal(false);",
+									"    pm.expect(b.detail).to.include('instance, self-hosted');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/feed (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"kind\":\"instance\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/feed as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('created');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/environments/feed (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/feed",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"feed"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"kind\":\"instance\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/environments/feed as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('created');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentSummary",
+			"item": [
+				{
+					"name": "GET /api/environments/summary (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"summary"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/summary as admin answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.environments.total).to.be.a('number');",
+									"    pm.expect(b.environments.byKind).to.be.an('object');",
+									"    pm.expect(b.uptime30d).to.include.keys('from', 'to', 'uptimePercent', 'downMinutes');",
+									"    pm.expect(b.releasePlan).to.be.an('array');",
+									"    pm.expect(b.installsPerDay.days).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/summary (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"summary"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/summary as non-admin answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(403);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Only environment staff may read the summary\");",
+									"    pm.expect(b).to.not.have.property('uptime30d');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/summary (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"summary"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/summary as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('uptime30d');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "environmentHealth",
+			"item": [
+				{
+					"name": "GET /api/environments/{id}/health (admin, unknown environment)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"health"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/{id}/health as admin, unknown environment answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Environment not found\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/{id}/health (admin, days=0)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/health?days=0",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"health"
+							],
+							"query": [
+								{
+									"key": "days",
+									"value": "0"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/{id}/health as admin, days=0 answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"days must be between 1 and 366\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/{id}/health (admin, days=367)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/health?days=367",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"health"
+							],
+							"query": [
+								{
+									"key": "days",
+									"value": "367"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/{id}/health as admin, days=367 answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(400);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"days must be between 1 and 366\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/{id}/health (non-admin, not readable)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"health"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/{id}/health as non-admin, not readable answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(404);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b.detail).to.equal(\"Environment not found\");",
+									"    pm.expect(b).to.not.have.property('checks');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/environments/{id}/health (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/stackiq/api/environments/{{missing_id}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"stackiq",
+								"api",
+								"environments",
+								"{{missing_id}}",
+								"health"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/environments/{id}/health as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('body is a JSON object', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.status).to.equal(401);",
+									"    pm.expect(b).to.have.property('detail');",
+									"    pm.expect(b).to.not.have.property('checks');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "99 teardown",
+			"item": [
+				{
+					"name": "revoke the app password of {{admin_user}}",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"core",
+								"apppassword"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the app password is revoked', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "revoke the app password of {{user_name}}",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"core",
+								"apppassword"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the app password is revoked', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin"
+		},
+		{
+			"key": "user_name",
+			"value": "newman-reach-user"
+		},
+		{
+			"key": "user_password",
+			"value": "Newman-Reach-User-2026!"
+		},
+		{
+			"key": "missing_id",
+			"value": "00000000-0000-4000-8000-000000000000"
+		},
+		{
+			"key": "admin_token",
+			"value": ""
+		},
+		{
+			"key": "user_token",
+			"value": ""
+		}
+	]
+}

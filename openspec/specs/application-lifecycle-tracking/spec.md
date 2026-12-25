@@ -51,8 +51,6 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: EOL-approaching filter respects the window
 
-@e2e exclude The EOL-approaching window predicate (within window true, outside / already-passed / undated false) is the isEolApproaching() function in src/utils/lifecyclePhase.js, covered by tests/vitest/lifecyclePhase.spec.js (within-window, passed-is-not-approaching, no-date cases).
-
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
 
@@ -96,7 +94,7 @@ objects SHALL remain valid without the new fields.
 
 #### Scenario: Existing objects are unaffected by the schema addition
 
-@e2e exclude Schema-migration invariant; covered by PHPUnit register-import tests.
+@e2e exclude covered by tests/Unit/Service/LifecycleRegisterShapeTest.php::testGebruikHasOptionalReplacementFields (phpunit)
 
 - **WHEN** the updated register definition is imported over existing data
 - **THEN** existing gebruik objects without the new fields load and save unchanged
@@ -123,7 +121,7 @@ notifications imperatively.
 
 #### Scenario: Rules are declared in the canonical dialect
 
-@e2e exclude Declarative register-file shape; covered by a Newman/PHPUnit assertion on the register JSON.
+@e2e exclude covered by tests/Unit/Service/LifecycleRegisterShapeTest.php::testLifecycleRulesAreNeverDispatchedFromPhp (phpunit)
 
 - **WHEN** the register definition is inspected
 - **THEN** both lifecycle rules exist as `x-openregister-notifications` entries with scheduled triggers, bilingual subjects, and no imperative dispatch code in the app

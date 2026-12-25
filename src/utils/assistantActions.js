@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -68,7 +68,12 @@ export function detailRoutes(manifest) {
 	const routes = {}
 	for (const page of manifest?.pages ?? []) {
 		const schema = page?.config?.schema
-		if (page?.type === 'detail' && typeof schema === 'string' && schema !== '' && !(schema in routes)) {
+		if (
+			page?.type === 'detail'
+			&& typeof schema === 'string'
+			&& schema !== ''
+			&& !(schema in routes)
+		) {
 			routes[schema] = page.id
 		}
 	}
@@ -82,10 +87,14 @@ export function detailRoutes(manifest) {
  * @return {{ok: boolean, error: string}}
  */
 export function outcomeOf(summary) {
-	const failed = summary !== null && typeof summary === 'object' && summary.isError === true
+	const failed =
+		summary !== null && typeof summary === 'object' && summary.isError === true
 	return {
 		ok: !failed,
-		error: failed && typeof summary.errorClass === 'string' ? summary.errorClass : '',
+		error:
+			failed && typeof summary.errorClass === 'string'
+				? summary.errorClass
+				: '',
 	}
 }
 
@@ -101,7 +110,10 @@ export function readAction(entry) {
 		when: String(entry?.created ?? ''),
 		user: String(entry?.userName || entry?.user || ''),
 		tool: String(entry?.toolId ?? ''),
-		schemaId: entry?.schema === null || entry?.schema === undefined ? '' : String(entry.schema),
+		schemaId:
+			entry?.schema === null || entry?.schema === undefined
+				? ''
+				: String(entry.schema),
 		recordId: String(entry?.objectUuid ?? ''),
 		outcome: outcomeOf(entry?.resultSummary ?? null),
 	}
@@ -116,7 +128,11 @@ export function readAction(entry) {
 export function readActionsPage(data) {
 	const rows = Array.isArray(data?.results) ? data.results.map(readAction) : []
 	const next = data?.nextCursor
-	return { rows, nextCursor: next === null || next === undefined || next === '' ? null : Number(next) }
+	return {
+		rows,
+		nextCursor:
+			next === null || next === undefined || next === '' ? null : Number(next),
+	}
 }
 
 /**

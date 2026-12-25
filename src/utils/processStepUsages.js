@@ -47,7 +47,9 @@ export function usageName(usage, id) {
  * @spec openspec/specs/business-process-mapping/spec.md#requirement-req-bpm-002-a-step-shall-name-the-applications-in-use-that-support-it
  */
 export async function loadUsages(ids, fetchObject) {
-	const fetched = await Promise.all(ids.map((id) => fetchObject('usage', id).catch(() => null)))
+	const fetched = await Promise.all(
+		ids.map((id) => fetchObject('usage', id).catch(() => null)),
+	)
 	const visible = []
 	fetched.forEach((usage, index) => {
 		if (usage) {
@@ -83,5 +85,10 @@ export async function loadProcessSteps(processId, { fetchList, fetchObject }) {
 	const list = Array.isArray(steps) ? steps : []
 	const ids = [...new Set(list.flatMap((step) => storedUsageIds(step)))]
 	const { visible } = await loadUsages(ids, fetchObject)
-	return { steps: list, usageNames: Object.fromEntries(visible.map((usage) => [usage.id, usage.name])) }
+	return {
+		steps: list,
+		usageNames: Object.fromEntries(
+			visible.map((usage) => [usage.id, usage.name]),
+		),
+	}
 }

@@ -28,6 +28,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\OrganisationService;
+use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonEmailInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
@@ -36,6 +37,7 @@ use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SyncAccessPolicy;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
@@ -43,6 +45,7 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -174,26 +177,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end __construct()
 
 	/**
-	 * The email address a contact person's account is made for.
-	 *
-	 * The linked Nextcloud contact's address when an email resolver is wired,
-	 * otherwise the address on the record.
-	 *
-	 * @param array<string, mixed> $contactData The contact person's properties.
-	 *
-	 * @return string The email address, or '' when there is none.
-	 *
-	 * @spec openspec/specs/contactpersoon-sync/spec.md
-	 */
-	private function contactPersonEmailOf(array $contactData): string {
-		if ($this->contactPersonEmail !== null) {
-			return $this->contactPersonEmail->of(contactData: $contactData);
-		}
-
-		return (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
-	}//end contactPersonEmailOf()
-
-	/**
 	 * Get contactpersonen for an organisation with user status.
 	 *
 	 * Authorization (GH#459): the response carries Nextcloud account data —
@@ -219,10 +202,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$authError = $this->checkOrganisationReadPermission(
-			currentUser: $currentUser,
-			organisationId: $organisationId
-		);
+		$authError = $this->checkOrganisationReadPermission(currentUser: $currentUser, organisationId: $organisationId);
 		if ($authError !== null) {
 			return $authError;
 		}
@@ -327,10 +307,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		if (trim($organisationId) === '') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Forbidden: an organisation is required'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Forbidden: an organisation is required'], Http::STATUS_FORBIDDEN);
 		}
 
 		$callerOrgUuid = null;
@@ -342,10 +319,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				['callerUid' => $currentUser->getUID(), 'organisationId' => $organisationId, 'error' => $e->getMessage()]
 			);
 
-			return new JSONResponse(
-				['success' => false, 'message' => 'Forbidden: organisation scope could not be verified'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Forbidden: organisation scope could not be verified'], Http::STATUS_FORBIDDEN);
 		}//end try
 
 		if ($callerOrgUuid === null || $callerOrgUuid !== trim($organisationId)) {
@@ -402,6 +376,62 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 		return null;
 	}//end normaliseOrganisationRef()
+
+	/**
+	 * Refusal for a contact person that cannot be converted, or null when it can.
+	 *
+	 * Checks, in order: no existing account, the caller's organisation guard, and a
+	 * usable email address on the linked Nextcloud contact.
+	 *
+	 * @param array<string,mixed> $contactData The contact person's object data.
+	 *
+	 * @return JSONResponse|null The refusal, or null when conversion may proceed.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md
+	 */
+	private function convertPreconditionError(array $contactData): ?JSONResponse {
+		// Check if user already exists.
+		if (empty($contactData['username']) === false) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon already has a user account',
+				],
+				400
+			);
+		}
+
+		if ($this->organisationGuard->allows(contactData: $contactData) === false) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Insufficient permissions',
+				],
+				Http::STATUS_FORBIDDEN
+			);
+		}
+
+		// Validate email address before attempting user creation. The
+		// linked Nextcloud contact holds it (contactsUid) when an email
+		// resolver is wired; otherwise the address on the record.
+		$email = (string)($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
+		if ($this->contactPersonEmail !== null) {
+			$email = $this->contactPersonEmail->forContact(contactData: $contactData);
+		}
+
+		$emailError = $this->contactPersonHandler->validateEmailForUsername($email);
+		if ($emailError !== null) {
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => $emailError,
+				],
+				400
+			);
+		}
+
+		return null;
+	}//end convertPreconditionError()
 
 	/**
 	 * Convert a contactpersoon to a user account.
@@ -466,39 +496,9 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 			$contactData = $contactPersonObject->getObject();
 
-			// Check if user already exists.
-			if (empty($contactData['username']) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Contactpersoon already has a user account',
-					],
-					400
-				);
-			}
-
-			if ($this->organisationGuard->allows(contactData: $contactData) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Insufficient permissions',
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			// Validate email address before attempting user creation. The
-			// linked Nextcloud contact holds it (contactsUid).
-			$email = $this->contactPersonEmailOf(contactData: $contactData);
-			$emailError = $this->contactPersonHandler->validateEmailForUsername($email);
-			if ($emailError !== null) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => $emailError,
-					],
-					400
-				);
+			$preconditionError = $this->convertPreconditionError(contactData: $contactData);
+			if ($preconditionError !== null) {
+				return $preconditionError;
 			}
 
 			// Create user account using ContactPersonHandler.
@@ -530,17 +530,14 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				);
 
 				// Call the ContactPersonHandler to update groups based on contact data.
-				$this->contactPersonHandler->updateUserGroupsFromContactData(
-					user: $user,
-					contactData: $contactData
-				);
+				$this->contactPersonHandler->updateUserGroupsFromContactData(user: $user, contactData: $contactData);
 			}
 
 			// Link user to organization entity.
 			$this->contactPersonHandler->addUserToOrganizationEntity(
 				contactPersonObject: $contactPersonObject,
 				username: $user->getUID(),
-				organizationUuidOverride: $organizationId
+				orgUuidOverride: $organizationId
 			);
 
 			// Update the contactpersoon object with the username.
@@ -618,6 +615,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						]
 					),
 				]
+			);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -767,11 +773,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$permissionError = $this->validatePasswordChangePermission(
-			currentUser: $currentUser,
-			username: $username,
-			currentPassword: $currentPassword
-		);
+		$permissionError = $this->validatePasswordChangePermission(currentUser: $currentUser, username: $username, currentPassword: $currentPassword);
 		if ($permissionError !== null) {
 			return $permissionError;
 		}
@@ -803,10 +805,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		return $this->validateCurrentPasswordIfRequired(
-			isAdmin: $isAdmin,
-			isSelfReset: $isSelfReset,
-			username: $username,
-			currentPassword: $currentPassword
+			parts: ['isAdmin' => $isAdmin, 'isSelfReset' => $isSelfReset, 'username' => $username, 'currentPassword' => $currentPassword]
 		);
 
 	}//end validatePasswordChangePermission()
@@ -814,26 +813,20 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	/**
 	 * Validate the current password when a non-admin performs a self-service reset.
 	 *
-	 * @param bool $isAdmin Whether the current user is an administrator.
-	 * @param bool $isSelfReset Whether the target is the current user themselves.
-	 * @param string $username The target username.
-	 * @param string $currentPassword The current password supplied by the user.
+	 * @param array $parts Keyed by isAdmin, isSelfReset, username, currentPassword: Whether the current user is an administrator;
+	 *                     Whether the target is the current user themselves; The target username; The current password supplied by the
+	 *                     user.
 	 *
 	 * @return JSONResponse|null Error response if validation fails, null if passed.
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
-	private function validateCurrentPasswordIfRequired(
-		bool $isAdmin,
-		bool $isSelfReset,
-		string $username,
-		string $currentPassword,
-	): ?JSONResponse {
-		if ($isSelfReset === false || $isAdmin === true) {
+	private function validateCurrentPasswordIfRequired(array $parts): ?JSONResponse {
+		if ($parts['isSelfReset'] === false || $parts['isAdmin'] === true) {
 			return null;
 		}
 
-		if (empty($currentPassword) === true) {
+		if (empty($parts['currentPassword']) === true) {
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -843,7 +836,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			);
 		}
 
-		$authUser = $this->userManager->checkPassword($username, $currentPassword);
+		$authUser = $this->userManager->checkPassword($parts['username'], $parts['currentPassword']);
 		if ($authUser === false) {
 			return new JSONResponse(
 				[
@@ -876,10 +869,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			}
 
 			if (strlen($newPassword) < 10) {
-				return new JSONResponse(
-					['success' => false, 'message' => 'Password must be at least 10 characters long'],
-					400
-				);
+				return new JSONResponse(['success' => false, 'message' => 'Password must be at least 10 characters long'], 400);
 			}
 
 			$result = $user->setPassword($newPassword);
@@ -903,10 +893,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				['username' => $username, 'exception' => $e]
 			);
 
-			return new JSONResponse(
-				['success' => false, 'message' => 'Failed to change password: ' . $e->getMessage()],
-				500
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Failed to change password: ' . $e->getMessage()], 500);
 		}//end try
 
 	}//end performPasswordChange()
@@ -942,7 +929,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				return new JSONResponse(['success' => false, 'message' => 'User not found'], 404);
 			}
 
-			$this->syncUserCatalogGroups(user: $user, username: $username, requestedGroups: $groups);
+			$this->syncUserCatalogGroups(parts: ['user' => $user, 'username' => $username, 'requestedGroups' => $groups]);
 
 			return new JSONResponse(
 				['success' => true, 'message' => 'User groups updated successfully', 'groups' => $this->resolveCatalogGroupNames(user: $user)]
@@ -952,10 +939,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				'Failed to update user groups: ' . $e->getMessage(),
 				['username' => $username, 'groups' => $groups, 'exception' => $e]
 			);
-			return new JSONResponse(
-				['success' => false, 'message' => 'Failed to update user groups: ' . $e->getMessage()],
-				500
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Failed to update user groups: ' . $e->getMessage()], 500);
 		}//end try
 	}//end updateUserGroups()
 
@@ -1017,10 +1001,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				'ContactpersonenController: Could not verify cross-tenant scope, denying update',
 				['callerUid' => $currentUser->getUID(), 'target' => $username, 'error' => $e->getMessage()]
 			);
-			return new JSONResponse(
-				['success' => false, 'message' => 'Forbidden: organisation scope could not be verified'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Forbidden: organisation scope could not be verified'], Http::STATUS_FORBIDDEN);
 		}//end try
 
 		return null;
@@ -1067,18 +1048,17 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	/**
 	 * Sync a user's software-catalog group memberships to the requested list.
 	 *
-	 * @param \OCP\IUser $user The Nextcloud user object.
-	 * @param string $username The username (for logging).
-	 * @param string[] $requestedGroups The desired software-catalog group IDs.
+	 * @param array $parts Keyed by user, username, requestedGroups: The Nextcloud user object; The username (for logging); The desired
+	 *                     software-catalog group IDs.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
 	 */
-	private function syncUserCatalogGroups(\OCP\IUser $user, string $username, array $requestedGroups): void {
+	private function syncUserCatalogGroups(array $parts): void {
 		$allowedGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
-		$validGroups = array_intersect($requestedGroups, $allowedGroups);
-		$currentGroups = $this->groupManager->getUserGroups($user);
+		$validGroups = array_intersect($parts['requestedGroups'], $allowedGroups);
+		$currentGroups = $this->groupManager->getUserGroups($parts['user']);
 		$curCatalogNames = [];
 
 		foreach ($currentGroups as $group) {
@@ -1089,22 +1069,22 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 		foreach (array_diff($curCatalogNames, $validGroups) as $groupName) {
 			$group = $this->groupManager->get($groupName);
-			if ($group !== null && $group->inGroup($user) === true) {
-				$group->removeUser($user);
-				$this->logger->info('Removed user from group', ['username' => $username, 'group' => $groupName]);
+			if ($group !== null && $group->inGroup($parts['user']) === true) {
+				$group->removeUser($parts['user']);
+				$this->logger->info('Removed user from group', ['username' => $parts['username'], 'group' => $groupName]);
 			}
 		}
 
 		foreach (array_diff($validGroups, $curCatalogNames) as $groupName) {
 			$group = $this->groupManager->get($groupName);
 			if ($group === null) {
-				$this->logger->warning('Group does not exist, skipping', ['username' => $username, 'group' => $groupName]);
+				$this->logger->warning('Group does not exist, skipping', ['username' => $parts['username'], 'group' => $groupName]);
 				continue;
 			}
 
-			if ($group->inGroup($user) === false) {
-				$group->addUser($user);
-				$this->logger->info('Added user to group', ['username' => $username, 'group' => $groupName]);
+			if ($group->inGroup($parts['user']) === false) {
+				$group->addUser($parts['user']);
+				$this->logger->info('Added user to group', ['username' => $parts['username'], 'group' => $groupName]);
 			}
 		}
 
@@ -1148,10 +1128,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$authError = $this->checkOrganisationReadPermission(
-			currentUser: $currentUser,
-			organisationId: $organizationUuid
-		);
+		$authError = $this->checkOrganisationReadPermission(currentUser: $currentUser, organisationId: $organizationUuid);
 		if ($authError !== null) {
 			return $authError;
 		}
@@ -1176,9 +1153,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			}
 
 			// Get contact persons with user details using the service.
-			$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization(
-				$organizationUuid
-			);
+			$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization($organizationUuid);
 
 			// Convert objects to arrays for JSON response.
 			$contactPersonsData = [];
@@ -1272,8 +1247,15 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 			$userInfo = $this->buildUserInfoData(contactData: $contactObject->getObject());
 
+			return new JSONResponse(['success' => true, 'userInfo' => $userInfo, 'availableGroups' => $this->resolveExistingCatalogGroups()]);
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
 			return new JSONResponse(
-				['success' => true, 'userInfo' => $userInfo, 'availableGroups' => $this->resolveExistingCatalogGroups()]
+				[
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -1439,14 +1421,26 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					'message' => 'User account disabled successfully',
 				]
 			);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to disable user account',
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
 				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-				]
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
+		} catch (ContactPersonWithoutAccountException $e) {
+			// The contact exists but has no user account: nothing to disable.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'This contact person has no user account',
+				],
+				Http::STATUS_CONFLICT
+			);
+		} catch (\Exception $e) {
+			$this->logger->error('Failed to disable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1494,14 +1488,26 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					'message' => 'User account enabled successfully',
 				]
 			);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to enable user account',
+		} catch (DoesNotExistException $e) {
+			// An unknown id is the caller's mistake, not a server failure.
+			return new JSONResponse(
 				[
-					'contactpersoonId' => $contactPersonId,
-					'error' => $e->getMessage(),
-				]
+					'success' => false,
+					'message' => 'Contactpersoon not found',
+				],
+				Http::STATUS_NOT_FOUND
 			);
+		} catch (ContactPersonWithoutAccountException $e) {
+			// The contact exists but has no user account: nothing to enable.
+			return new JSONResponse(
+				[
+					'success' => false,
+					'message' => 'This contact person has no user account',
+				],
+				Http::STATUS_CONFLICT
+			);
+		} catch (\Exception $e) {
+			$this->logger->error('Failed to enable user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1531,13 +1537,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$input = json_decode(file_get_contents('php://input'), true);
 			$contactPersonIds = $input['contactpersoonIds'] ?? [];
 
-			$this->logger->info(
-				'Controller: getBulkUserInfo called',
-				[
-					'input' => $input,
-					'contactpersoonIds' => $contactPersonIds,
-				]
-			);
+			$this->logger->info('Controller: getBulkUserInfo called', ['input' => $input, 'contactpersoonIds' => $contactPersonIds]);
 
 			if (empty($contactPersonIds) === true || is_array($contactPersonIds) === false) {
 				return new JSONResponse(
@@ -1569,12 +1569,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Controller: Failed to get bulk user info',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Controller: Failed to get bulk user info', ['error' => $e->getMessage()]);
 			return new JSONResponse(
 				[
 					'success' => false,
@@ -1601,6 +1596,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
 	 * @spec                                          openspec/specs/contactpersonen-api/spec.md
 	 */
+	#[Override]
 	public function getMe(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
@@ -1613,13 +1609,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$userId = $user->getUID();
 			$userEmail = $user->getEMailAddress() ?? $userId;
 
-			$this->logger->info(
-				'ContactpersonenController: Getting /me data for user',
-				[
-					'userId' => $userId,
-					'userEmail' => $userEmail,
-				]
-			);
+			$this->logger->info('ContactpersonenController: Getting /me data for user', ['userId' => $userId, 'userEmail' => $userEmail]);
 
 			// Initialize response with user data from Nextcloud.
 			$response = $this->buildEmptyMeResponse(userEmail: $userEmail);
@@ -1629,11 +1619,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$response['mayFindDuplicates'] = (new SyncAccessPolicy(groupManager: $this->groupManager))->isAdministrator(uid: $userId);
 
 			// Try to get contactpersoon data for additional profile info.
-			$this->enrichMeWithContactPersonData(
-				response: $response,
-				userId: $userId,
-				userEmail: $userEmail
-			);
+			$this->enrichMeWithContactPersonData(response: $response, userId: $userId, userEmail: $userEmail);
 
 			// Get organisation data from OpenRegister.
 			try {

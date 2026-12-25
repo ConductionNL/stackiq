@@ -390,6 +390,10 @@ export default {
 		 */
 		deleteVulnerability(row) {
 			navigationStore.setTransferData(row.raw)
+			// DeleteObject names and deletes objectStore.objectItem: without
+			// this it showed "Delete Publication" and deleted whatever object
+			// was active before, not this vulnerability.
+			objectStore.setObjectItem(row.raw)
 			navigationStore.setDialog('deleteObject', {
 				objectType: 'vulnerability',
 			})
@@ -407,7 +411,10 @@ export default {
 		 */
 		openDetail(row) {
 			if (this.$router && row.uuid) {
-				this.$router.push({ name: 'KwetsbaarheidDetail', params: { id: row.uuid } })
+				this.$router.push({
+					name: 'KwetsbaarheidDetail',
+					params: { id: row.uuid },
+				})
 				return
 			}
 			if (typeof objectStore.setActiveObject === 'function') {

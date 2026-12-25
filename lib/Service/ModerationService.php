@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModerationServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -116,6 +117,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-review-moderation-must-reuse-the-existing-moderation-queue-mechanism-not-a-second-one
 	 */
+	#[Override]
 	public function listPending(string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		$target = $this->resolveTarget(type: $type);
@@ -169,6 +171,7 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-a-newly-submitted-review-must-require-moderation-approval-before-becoming-public
 	 */
+	#[Override]
 	public function approve(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
@@ -204,23 +207,34 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/specs/catalog-ratings/spec.md#requirement-a-newly-submitted-review-must-require-moderation-approval-before-becoming-public
 	 */
+	#[Override]
 	public function reject(string $uuid, string $type = self::MODERATED_TYPE): array {
 		$config = $this->typeConfig(type: $type);
 		return $this->decide(
 			uuid: $uuid,
 			type: $type,
-			mutator: static function (array $data) use ($config): array {
-				$data[$config['statusField']] = self::STATUS_REJECTED;
-				if ($config['stampPublication'] === true) {
-					$data['publicationDate'] = null;
-				}
-
-				return $data;
-			},
+			mutator: static fn (array $data): array => self::rejectedData(data: $data, config: $config),
 			status: self::STATUS_REJECTED,
 			action: 'rejected'
 		);
 	}//end reject()
+
+	/**
+	 * The entry's data once rejected: the moderation field says so, and a type that is published by date loses it.
+	 *
+	 * @param array<string, mixed> $data   The entry's data.
+	 * @param array<string, mixed> $config The type's moderation configuration.
+	 *
+	 * @return array<string, mixed> The data to save.
+	 */
+	private static function rejectedData(array $data, array $config): array {
+		$data[$config['statusField']] = self::STATUS_REJECTED;
+		if ($config['stampPublication'] === true) {
+			$data['publicationDate'] = null;
+		}
+
+		return $data;
+	}//end rejectedData()
 
 	/**
 	 * Per-type moderation configuration: which field carries the moderation
@@ -269,41 +283,23 @@ class ModerationService implements ModerationServiceInterface {
 		$config = $this->typeConfig(type: $type);
 		$target = $this->resolveTarget(type: $type);
 		if ($target === null) {
-			return ['ok' => false, 'reason' => 'register/schema not configured', 'status' => null];
+			return self::refusal(reason: 'register/schema not configured');
 		}
 
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
-			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'status' => null];
+			return self::refusal(reason: 'ObjectService unavailable');
 		}
 
-		try {
-			$entity = $objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(
-					register: (string)$target['register'],
-					schema: (string)$target['schema']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			return ['ok' => false, 'reason' => 'entry not found', 'status' => null];
-		}
-
+		$entity = $this->findEntry(objectService: $objectService, uuid: $uuid, target: $target);
 		if ($entity === null) {
-			return ['ok' => false, 'reason' => 'entry not found', 'status' => null];
+			return self::refusal(reason: 'entry not found');
 		}
 
 		$data = $this->toDataBag(object: $entity);
-
-		// A peer-sourced (federated) mirror is never moderated locally.
-		if (is_array($data['_source'] ?? null) === true && trim((string)($data['_source']['instance'] ?? '')) !== '') {
-			return ['ok' => false, 'reason' => 'peer-sourced entries cannot be moderated locally', 'status' => null];
-		}
-
-		if (($data[$config['statusField']] ?? null) !== self::STATUS_PENDING) {
-			return ['ok' => false, 'reason' => 'entry is not pending moderation', 'status' => null];
+		$notDecidable = self::notDecidableReason(data: $data, statusField: $config['statusField']);
+		if ($notDecidable !== null) {
+			return self::refusal(reason: $notDecidable);
 		}
 
 		$data = $mutator($data);
@@ -319,12 +315,76 @@ class ModerationService implements ModerationServiceInterface {
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('ModerationService: ' . $action . ' failed', ['type' => $type, 'uuid' => $uuid, 'error' => $e->getMessage()]);
-			return ['ok' => false, 'reason' => 'could not update entry', 'status' => null];
+			return self::refusal(reason: 'could not update entry');
 		}
 
 		$this->logger->info('ModerationService: entry ' . $action, ['type' => $type, 'uuid' => $uuid, 'status' => $status]);
 		return ['ok' => true, 'reason' => $action, 'status' => $status];
 	}//end decide()
+
+	/**
+	 * A decision that was not applied.
+	 *
+	 * @param string $reason Why not.
+	 *
+	 * @return array{ok:bool, reason:string, status:?string} The refusal.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
+	 */
+	private static function refusal(string $reason): array {
+		return ['ok' => false, 'reason' => $reason, 'status' => null];
+	}//end refusal()
+
+	/**
+	 * The moderated entry, read system-wide; null when it does not exist or cannot be read.
+	 *
+	 * @param object                          $objectService The OpenRegister ObjectService.
+	 * @param string                          $uuid          The entry uuid.
+	 * @param array{register:int, schema:int} $target        The moderated register/schema.
+	 *
+	 * @return object|null The entry.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
+	 */
+	private function findEntry(object $objectService, string $uuid, array $target): ?object {
+		try {
+			return $objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(
+					register: (string)$target['register'],
+					schema: (string)$target['schema']
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end findEntry()
+
+	/**
+	 * Why an entry cannot be decided here, or null when it can: a
+	 * peer-sourced (federated) mirror is never moderated locally, and only a
+	 * pending entry is decided.
+	 *
+	 * @param array<string,mixed> $data        The entry data.
+	 * @param string              $statusField The type's status field.
+	 *
+	 * @return string|null The reason, or null.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
+	 */
+	private static function notDecidableReason(array $data, string $statusField): ?string {
+		if (is_array($data['_source'] ?? null) === true && trim((string)($data['_source']['instance'] ?? '')) !== '') {
+			return 'peer-sourced entries cannot be moderated locally';
+		}
+
+		if (($data[$statusField] ?? null) !== self::STATUS_PENDING) {
+			return 'entry is not pending moderation';
+		}
+
+		return null;
+	}//end notDecidableReason()
 
 	/**
 	 * Resolve the moderated register/schema for a given type.

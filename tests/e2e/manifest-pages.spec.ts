@@ -129,7 +129,6 @@ async function expectIndexShellRendered(
 // ---------------------------------------------------------------------------
 // Dashboard (type: dashboard) — widget grid
 // ---------------------------------------------------------------------------
-// @e2e fe-shell-navigation::open-the-dashboard
 // @e2e fe-organizations::show-concept-organisations
 test('manifest dashboard: dashboard page renders the widget grid', async ({
 	page,
@@ -144,7 +143,6 @@ test('manifest dashboard: dashboard page renders the widget grid', async ({
 // The organisaties index renders the organisation cards (OrganisatieCard);
 // asserting the page renders covers fe-organizations "Display an organisation
 // card" — the card list is the page body.
-// @e2e fe-organizations::display-an-organisation-card
 test('manifest index organisaties: list page renders the organisation cards', async ({
 	page,
 }) => {

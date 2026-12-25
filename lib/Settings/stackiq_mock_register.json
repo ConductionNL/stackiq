@@ -4297,6 +4297,915 @@
         "boardDecisions": [
           "00000000-0000-4000-8000-000000000002"
         ]
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "applicationInterface",
+          "slug": "applicationinterface-voorbeeld-name-3-3"
+        },
+        "name": "Voorbeeld Name 3",
+        "module": {},
+        "shortDescription": "Voorbeeld Shortdescription 3",
+        "longDescription": "Voorbeeld markdown 2",
+        "style": "GraphQL",
+        "version": "Voorbeeld Version 3",
+        "specificationUrl": "https://example.invalid/resource/2",
+        "documentationUrl": "https://example.invalid/resource/2",
+        "standardVersions": [
+          {}
+        ],
+        "status": "end of support",
+        "publicationDate": "2026-03-03T09:00:00+00:00",
+        "depublicationDate": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "availabilityDay",
+          "slug": "availabilityday-availabilityday-1-1"
+        },
+        "environment": "Voorbeeld Environment 1",
+        "date": "2026-03-01",
+        "uptimePercent": 0.0,
+        "client": "Voorbeeld Client 1",
+        "downMinutes": 0,
+        "incidents": [
+          {
+            "startedAt": "2026-03-01T09:00:00+00:00",
+            "minutes": 0,
+            "text": "Voorbeeld Text 1",
+            "withinAgreement": true
+          }
+        ],
+        "basis": "probe"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "availabilityDay",
+          "slug": "availabilityday-availabilityday-2-2"
+        },
+        "environment": "Voorbeeld Environment 2",
+        "date": "2026-03-02",
+        "uptimePercent": 1.0,
+        "client": "Voorbeeld Client 2",
+        "downMinutes": 1,
+        "incidents": [
+          {
+            "startedAt": "2026-03-02T09:00:00+00:00",
+            "minutes": 1,
+            "text": "Voorbeeld Text 2",
+            "withinAgreement": false
+          }
+        ],
+        "basis": "platform"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "availabilityDay",
+          "slug": "availabilityday-availabilityday-3-3"
+        },
+        "environment": "Voorbeeld Environment 3",
+        "date": "2026-03-03",
+        "uptimePercent": 2.0,
+        "client": "Voorbeeld Client 3",
+        "downMinutes": 2,
+        "incidents": [
+          {
+            "startedAt": "2026-03-03T09:00:00+00:00",
+            "minutes": 2,
+            "text": "Voorbeeld Text 3",
+            "withinAgreement": true
+          }
+        ],
+        "basis": "probe"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "backupRun",
+          "slug": "backuprun-backuprun-1-1"
+        },
+        "environment": "Voorbeeld Environment 1",
+        "kind": "daily",
+        "startedAt": "2026-03-01T09:00:00+00:00",
+        "result": "succeeded",
+        "client": "Voorbeeld Client 1",
+        "finishedAt": "2026-03-01T09:00:00+00:00",
+        "sizeBytes": 0,
+        "text": "Voorbeeld Text 1"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "backupRun",
+          "slug": "backuprun-backuprun-2-2"
+        },
+        "environment": "Voorbeeld Environment 2",
+        "kind": "database",
+        "startedAt": "2026-03-02T09:00:00+00:00",
+        "result": "failed",
+        "client": "Voorbeeld Client 2",
+        "finishedAt": "2026-03-02T09:00:00+00:00",
+        "sizeBytes": 1,
+        "text": "Voorbeeld Text 2"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "backupRun",
+          "slug": "backuprun-backuprun-3-3"
+        },
+        "environment": "Voorbeeld Environment 3",
+        "kind": "offsite-copy",
+        "startedAt": "2026-03-03T09:00:00+00:00",
+        "result": "running",
+        "client": "Voorbeeld Client 3",
+        "finishedAt": "2026-03-03T09:00:00+00:00",
+        "sizeBytes": 2,
+        "text": "Voorbeeld Text 3"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "catalogOrganization",
+          "slug": "catalogorganization-catalogorganization-1-1"
+        },
+        "organization": "00000000-0000-4000-8000-000000000000",
+        "xml": {},
+        "contactsUid": "Voorbeeld Contactsuid 1",
+        "contactpersonen": [
+          {}
+        ],
+        "deelnames": [
+          {}
+        ],
+        "participants": [
+          {}
+        ],
+        "status": "Draft",
+        "mergedInto": "Voorbeeld Mergedinto 1",
+        "publicationDate": "2026-03-01T09:00:00+00:00",
+        "depublicationDate": "2026-03-01T09:00:00+00:00",
+        "samenwerkingtype": "Implementing organisation",
+        "registeredBy": "Municipality",
+        "inhabitants": 0,
+        "legacyId": "Voorbeeld Legacyid 1",
+        "website": "https://example.invalid/resource/0",
+        "registrationNumber": "01234567",
+        "registrationContactName": "Voorbeeld Registrationcontactname 1",
+        "registrationContactEmail": "voorbeeld0@example.invalid"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "catalogOrganization",
+          "slug": "catalogorganization-catalogorganization-2-2"
+        },
+        "organization": "00000000-0000-4000-8000-000000000001",
+        "xml": {},
+        "contactsUid": "Voorbeeld Contactsuid 2",
+        "contactpersonen": [
+          {}
+        ],
+        "deelnames": [
+          {}
+        ],
+        "participants": [
+          {}
+        ],
+        "status": "Active",
+        "mergedInto": "Voorbeeld Mergedinto 2",
+        "publicationDate": "2026-03-02T09:00:00+00:00",
+        "depublicationDate": "2026-03-02T09:00:00+00:00",
+        "samenwerkingtype": "Social Domain collaboration",
+        "registeredBy": "Application",
+        "inhabitants": 1,
+        "legacyId": "Voorbeeld Legacyid 2",
+        "website": "https://example.invalid/resource/1",
+        "registrationNumber": "12345678",
+        "registrationContactName": "Voorbeeld Registrationcontactname 2",
+        "registrationContactEmail": "voorbeeld1@example.invalid"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "catalogOrganization",
+          "slug": "catalogorganization-catalogorganization-3-3"
+        },
+        "organization": "00000000-0000-4000-8000-000000000002",
+        "xml": {},
+        "contactsUid": "Voorbeeld Contactsuid 3",
+        "contactpersonen": [
+          {}
+        ],
+        "deelnames": [
+          {}
+        ],
+        "participants": [
+          {}
+        ],
+        "status": "Inactive",
+        "mergedInto": "Voorbeeld Mergedinto 3",
+        "publicationDate": "2026-03-03T09:00:00+00:00",
+        "depublicationDate": "2026-03-03T09:00:00+00:00",
+        "samenwerkingtype": "Shared Service Center",
+        "registeredBy": "Collaboration",
+        "inhabitants": 2,
+        "legacyId": "Voorbeeld Legacyid 3",
+        "website": "https://example.invalid/resource/2",
+        "registrationNumber": "23456789",
+        "registrationContactName": "Voorbeeld Registrationcontactname 3",
+        "registrationContactEmail": "voorbeeld2@example.invalid"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "complianceDocument",
+          "slug": "compliancedocument-voorbeeld-title-3-3"
+        },
+        "module": {},
+        "documentType": "pentest report",
+        "title": "Voorbeeld Title 3",
+        "summary": "Voorbeeld Summary 3",
+        "issuedOn": "2026-03-03",
+        "validUntil": "2026-03-03",
+        "publisher": {},
+        "audience": "named",
+        "sharedWithOrganisations": [
+          {}
+        ],
+        "daysUntilExpiry": 3,
+        "expiresWithin90Days": true
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "clientEnvironment",
+          "slug": "environment-voorbeeld-name-1-1"
+        },
+        "host": "Voorbeeld Host 1",
+        "kind": "platform",
+        "name": "Voorbeeld Name 1",
+        "otherHosts": [
+          "Voorbeeld Otherhosts 1"
+        ],
+        "testHost": "Voorbeeld Testhost 1",
+        "source": "platform",
+        "sourceRef": "Voorbeeld Sourceref 1",
+        "client": "00000000-0000-4000-8000-000000000000",
+        "clientName": "Voorbeeld Clientname 1",
+        "organization": "Voorbeeld Organization 1",
+        "technologyComponent": "Voorbeeld Technologycomponent 1",
+        "hostingParty": "Voorbeeld Hostingparty 1",
+        "hostingLocation": "NL",
+        "nextcloudVersion": "Voorbeeld Nextcloudversion 1",
+        "nextcloudEdition": "Voorbeeld Nextcloudedition 1",
+        "packageName": "Voorbeeld Packagename 1",
+        "subscription": "Voorbeeld Subscription 1",
+        "supportTier": "Voorbeeld Supporttier 1",
+        "supportContract": "Voorbeeld Supportcontract 1",
+        "clientSince": "2026-03-01",
+        "status": "planned",
+        "apps": [
+          {
+            "appId": "Voorbeeld Appid 1",
+            "name": "Voorbeeld Name 1",
+            "installedVersion": "Voorbeeld Installedversion 1",
+            "enabled": true,
+            "module": "Voorbeeld Module 1",
+            "firstSeenAt": "2026-03-01T09:00:00+00:00",
+            "updatedAt": "2026-03-01T09:00:00+00:00"
+          }
+        ],
+        "storageUsedBytes": 0,
+        "usersTotal": 0
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "clientEnvironment",
+          "slug": "environment-voorbeeld-name-2-2"
+        },
+        "host": "Voorbeeld Host 2",
+        "kind": "instance",
+        "name": "Voorbeeld Name 2",
+        "otherHosts": [
+          "Voorbeeld Otherhosts 2"
+        ],
+        "testHost": "Voorbeeld Testhost 2",
+        "source": "instance",
+        "sourceRef": "Voorbeeld Sourceref 2",
+        "client": "00000000-0000-4000-8000-000000000001",
+        "clientName": "Voorbeeld Clientname 2",
+        "organization": "Voorbeeld Organization 2",
+        "technologyComponent": "Voorbeeld Technologycomponent 2",
+        "hostingParty": "Voorbeeld Hostingparty 2",
+        "hostingLocation": "EU",
+        "nextcloudVersion": "Voorbeeld Nextcloudversion 2",
+        "nextcloudEdition": "Voorbeeld Nextcloudedition 2",
+        "packageName": "Voorbeeld Packagename 2",
+        "subscription": "Voorbeeld Subscription 2",
+        "supportTier": "Voorbeeld Supporttier 2",
+        "supportContract": "Voorbeeld Supportcontract 2",
+        "clientSince": "2026-03-02",
+        "status": "active",
+        "apps": [
+          {
+            "appId": "Voorbeeld Appid 2",
+            "name": "Voorbeeld Name 2",
+            "installedVersion": "Voorbeeld Installedversion 2",
+            "enabled": false,
+            "module": "Voorbeeld Module 2",
+            "firstSeenAt": "2026-03-02T09:00:00+00:00",
+            "updatedAt": "2026-03-02T09:00:00+00:00"
+          }
+        ],
+        "storageUsedBytes": 1,
+        "usersTotal": 1
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "clientEnvironment",
+          "slug": "environment-voorbeeld-name-3-3"
+        },
+        "host": "Voorbeeld Host 3",
+        "kind": "self-hosted",
+        "name": "Voorbeeld Name 3",
+        "otherHosts": [
+          "Voorbeeld Otherhosts 3"
+        ],
+        "testHost": "Voorbeeld Testhost 3",
+        "source": "self-report",
+        "sourceRef": "Voorbeeld Sourceref 3",
+        "client": "00000000-0000-4000-8000-000000000002",
+        "clientName": "Voorbeeld Clientname 3",
+        "organization": "Voorbeeld Organization 3",
+        "technologyComponent": "Voorbeeld Technologycomponent 3",
+        "hostingParty": "Voorbeeld Hostingparty 3",
+        "hostingLocation": "US",
+        "nextcloudVersion": "Voorbeeld Nextcloudversion 3",
+        "nextcloudEdition": "Voorbeeld Nextcloudedition 3",
+        "packageName": "Voorbeeld Packagename 3",
+        "subscription": "Voorbeeld Subscription 3",
+        "supportTier": "Voorbeeld Supporttier 3",
+        "supportContract": "Voorbeeld Supportcontract 3",
+        "clientSince": "2026-03-03",
+        "status": "suspended",
+        "apps": [
+          {
+            "appId": "Voorbeeld Appid 3",
+            "name": "Voorbeeld Name 3",
+            "installedVersion": "Voorbeeld Installedversion 3",
+            "enabled": true,
+            "module": "Voorbeeld Module 3",
+            "firstSeenAt": "2026-03-03T09:00:00+00:00",
+            "updatedAt": "2026-03-03T09:00:00+00:00"
+          }
+        ],
+        "storageUsedBytes": 2,
+        "usersTotal": 2
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentCheck",
+          "slug": "environmentcheck-environmentcheck-1-1"
+        },
+        "environment": "Voorbeeld Environment 1",
+        "service": "workplace",
+        "state": "ok",
+        "checkedAt": "2026-03-01T09:00:00+00:00",
+        "client": "Voorbeeld Client 1",
+        "text": "Voorbeeld Text 1",
+        "latencyMs": 0,
+        "expectedIntervalMinutes": 1,
+        "failingSince": "2026-03-01T09:00:00+00:00",
+        "incidentEvent": "Voorbeeld Incidentevent 1",
+        "dayDate": "Voorbeeld Daydate 1",
+        "daySamples": 0,
+        "dayFailedSamples": 0
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentCheck",
+          "slug": "environmentcheck-environmentcheck-2-2"
+        },
+        "environment": "Voorbeeld Environment 2",
+        "service": "sign-in",
+        "state": "warning",
+        "checkedAt": "2026-03-02T09:00:00+00:00",
+        "client": "Voorbeeld Client 2",
+        "text": "Voorbeeld Text 2",
+        "latencyMs": 1,
+        "expectedIntervalMinutes": 2,
+        "failingSince": "2026-03-02T09:00:00+00:00",
+        "incidentEvent": "Voorbeeld Incidentevent 2",
+        "dayDate": "Voorbeeld Daydate 2",
+        "daySamples": 1,
+        "dayFailedSamples": 1
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentCheck",
+          "slug": "environmentcheck-environmentcheck-3-3"
+        },
+        "environment": "Voorbeeld Environment 3",
+        "service": "mail",
+        "state": "failed",
+        "checkedAt": "2026-03-03T09:00:00+00:00",
+        "client": "Voorbeeld Client 3",
+        "text": "Voorbeeld Text 3",
+        "latencyMs": 2,
+        "expectedIntervalMinutes": 3,
+        "failingSince": "2026-03-03T09:00:00+00:00",
+        "incidentEvent": "Voorbeeld Incidentevent 3",
+        "dayDate": "Voorbeeld Daydate 3",
+        "daySamples": 2,
+        "dayFailedSamples": 2
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentEvent",
+          "slug": "environmentevent-environmentevent-1-1"
+        },
+        "environment": "Voorbeeld Environment 1",
+        "type": "app-installed",
+        "occurredAt": "2026-03-01T09:00:00+00:00",
+        "client": "Voorbeeld Client 1",
+        "label": "Voorbeeld Label 1",
+        "tone": "change",
+        "appId": "Voorbeeld Appid 1",
+        "fromVersion": "Voorbeeld Fromversion 1",
+        "toVersion": "Voorbeeld Toversion 1",
+        "source": "Voorbeeld Source 1",
+        "durationMinutes": 0
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentEvent",
+          "slug": "environmentevent-environmentevent-2-2"
+        },
+        "environment": "Voorbeeld Environment 2",
+        "type": "app-updated",
+        "occurredAt": "2026-03-02T09:00:00+00:00",
+        "client": "Voorbeeld Client 2",
+        "label": "Voorbeeld Label 2",
+        "tone": "incident",
+        "appId": "Voorbeeld Appid 2",
+        "fromVersion": "Voorbeeld Fromversion 2",
+        "toVersion": "Voorbeeld Toversion 2",
+        "source": "Voorbeeld Source 2",
+        "durationMinutes": 1
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "environmentEvent",
+          "slug": "environmentevent-environmentevent-3-3"
+        },
+        "environment": "Voorbeeld Environment 3",
+        "type": "app-removed",
+        "occurredAt": "2026-03-03T09:00:00+00:00",
+        "client": "Voorbeeld Client 3",
+        "label": "Voorbeeld Label 3",
+        "tone": "change",
+        "appId": "Voorbeeld Appid 3",
+        "fromVersion": "Voorbeeld Fromversion 3",
+        "toVersion": "Voorbeeld Toversion 3",
+        "source": "Voorbeeld Source 3",
+        "durationMinutes": 2
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "process",
+          "slug": "process-voorbeeld-name-1-1"
+        },
+        "name": "Voorbeeld Name 1",
+        "description": "Voorbeeld markdown 0",
+        "processOwner": {},
+        "status": "draft",
+        "referenceProcess": {},
+        "tags": [
+          "Voorbeeld Tags 1"
+        ]
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "process",
+          "slug": "process-voorbeeld-name-2-2"
+        },
+        "name": "Voorbeeld Name 2",
+        "description": "Voorbeeld markdown 1",
+        "processOwner": {},
+        "status": "active",
+        "referenceProcess": {},
+        "tags": [
+          "Voorbeeld Tags 2"
+        ]
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "process",
+          "slug": "process-voorbeeld-name-3-3"
+        },
+        "name": "Voorbeeld Name 3",
+        "description": "Voorbeeld markdown 2",
+        "processOwner": {},
+        "status": "retired",
+        "referenceProcess": {},
+        "tags": [
+          "Voorbeeld Tags 3"
+        ]
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "processStep",
+          "slug": "processstep-voorbeeld-name-1-1"
+        },
+        "process": {},
+        "name": "Voorbeeld Name 1",
+        "position": 1,
+        "description": "Voorbeeld markdown 0",
+        "stepType": "task",
+        "follows": [
+          "00000000-0000-4000-8000-000000000000"
+        ],
+        "usages": [
+          {}
+        ],
+        "riskLevel": "not assessed",
+        "riskNote": "Voorbeeld Risknote 1",
+        "complianceCheck": "not checked",
+        "complianceNote": "Voorbeeld Compliancenote 1",
+        "checkedOn": "2026-03-01"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "processStep",
+          "slug": "processstep-voorbeeld-name-2-2"
+        },
+        "process": {},
+        "name": "Voorbeeld Name 2",
+        "position": 2,
+        "description": "Voorbeeld markdown 1",
+        "stepType": "event",
+        "follows": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "usages": [
+          {}
+        ],
+        "riskLevel": "low",
+        "riskNote": "Voorbeeld Risknote 2",
+        "complianceCheck": "compliant",
+        "complianceNote": "Voorbeeld Compliancenote 2",
+        "checkedOn": "2026-03-02"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "processStep",
+          "slug": "processstep-voorbeeld-name-3-3"
+        },
+        "process": {},
+        "name": "Voorbeeld Name 3",
+        "position": 3,
+        "description": "Voorbeeld markdown 2",
+        "stepType": "decision",
+        "follows": [
+          "00000000-0000-4000-8000-000000000002"
+        ],
+        "usages": [
+          {}
+        ],
+        "riskLevel": "medium",
+        "riskNote": "Voorbeeld Risknote 3",
+        "complianceCheck": "not compliant",
+        "complianceNote": "Voorbeeld Compliancenote 3",
+        "checkedOn": "2026-03-03"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "view-version",
+          "slug": "view-version-view-version-1-1"
+        },
+        "view": "00000000-0000-4000-8000-000000000000",
+        "versionNumber": 1,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 1",
+        "savedBy": "Voorbeeld Savedby 1",
+        "savedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "view-version",
+          "slug": "view-version-view-version-2-2"
+        },
+        "view": "00000000-0000-4000-8000-000000000001",
+        "versionNumber": 2,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 2",
+        "savedBy": "Voorbeeld Savedby 2",
+        "savedAt": "2026-03-02T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "view-version",
+          "slug": "view-version-view-version-3-3"
+        },
+        "view": "00000000-0000-4000-8000-000000000002",
+        "versionNumber": 3,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 3",
+        "savedBy": "Voorbeeld Savedby 3",
+        "savedAt": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "complianceDocument",
+          "slug": "compliancedocument-voorbeeld-title-1-1"
+        },
+        "module": {},
+        "documentType": "DPIA",
+        "title": "Voorbeeld Title 1",
+        "summary": "Voorbeeld Summary 1",
+        "issuedOn": "2026-03-01",
+        "validUntil": "2026-03-01",
+        "publisher": {},
+        "audience": "public",
+        "sharedWithOrganisations": [
+          {}
+        ],
+        "daysUntilExpiry": 1,
+        "expiresWithin90Days": true
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "complianceDocument",
+          "slug": "compliancedocument-voorbeeld-title-2-2"
+        },
+        "module": {},
+        "documentType": "processing agreement",
+        "title": "Voorbeeld Title 2",
+        "summary": "Voorbeeld Summary 2",
+        "issuedOn": "2026-03-02",
+        "validUntil": "2026-03-02",
+        "publisher": {},
+        "audience": "government",
+        "sharedWithOrganisations": [
+          {}
+        ],
+        "daysUntilExpiry": 2,
+        "expiresWithin90Days": false
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "complianceDocument",
+          "slug": "compliancedocument-voorbeeld-title-3-3"
+        },
+        "module": {},
+        "documentType": "pentest report",
+        "title": "Voorbeeld Title 3",
+        "summary": "Voorbeeld Summary 3",
+        "issuedOn": "2026-03-03",
+        "validUntil": "2026-03-03",
+        "publisher": {},
+        "audience": "named",
+        "sharedWithOrganisations": [
+          {}
+        ],
+        "daysUntilExpiry": 3,
+        "expiresWithin90Days": true
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "technologyComponent",
+          "slug": "technologycomponent-voorbeeld-name-1-1"
+        },
+        "name": "Voorbeeld Name 1",
+        "class": "Physical server",
+        "organization": {},
+        "status": "Planned",
+        "archimateType": "Node",
+        "manufacturer": "Voorbeeld Manufacturer 1",
+        "model": "Voorbeeld Model 1",
+        "serialNumber": "Voorbeeld Serialnumber 1",
+        "assetTag": "Voorbeeld Assettag 1",
+        "location": "Voorbeeld Location 1",
+        "software": {},
+        "endOfSupport": "2026-03-01",
+        "eolSource": "Voorbeeld Eolsource 1",
+        "eolUpdatedOn": "2026-03-01T09:00:00+00:00",
+        "runsOn": [
+          {}
+        ]
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "technologyComponent",
+          "slug": "technologycomponent-voorbeeld-name-2-2"
+        },
+        "name": "Voorbeeld Name 2",
+        "class": "Virtual machine",
+        "organization": {},
+        "status": "Planned",
+        "archimateType": "Device",
+        "manufacturer": "Voorbeeld Manufacturer 2",
+        "model": "Voorbeeld Model 2",
+        "serialNumber": "Voorbeeld Serialnumber 2",
+        "assetTag": "Voorbeeld Assettag 2",
+        "location": "Voorbeeld Location 2",
+        "software": {},
+        "endOfSupport": "2026-03-02",
+        "eolSource": "Voorbeeld Eolsource 2",
+        "eolUpdatedOn": "2026-03-02T09:00:00+00:00",
+        "runsOn": [
+          {}
+        ]
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "technologyComponent",
+          "slug": "technologycomponent-voorbeeld-name-3-3"
+        },
+        "name": "Voorbeeld Name 3",
+        "class": "Container platform",
+        "organization": {},
+        "status": "Planned",
+        "archimateType": "System software",
+        "manufacturer": "Voorbeeld Manufacturer 3",
+        "model": "Voorbeeld Model 3",
+        "serialNumber": "Voorbeeld Serialnumber 3",
+        "assetTag": "Voorbeeld Assettag 3",
+        "location": "Voorbeeld Location 3",
+        "software": {},
+        "endOfSupport": "2026-03-03",
+        "eolSource": "Voorbeeld Eolsource 3",
+        "eolUpdatedOn": "2026-03-03T09:00:00+00:00",
+        "runsOn": [
+          {}
+        ]
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "view-version",
+          "slug": "view-version-view-version-1-1"
+        },
+        "view": "00000000-0000-4000-8000-000000000000",
+        "versionNumber": 1,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 1",
+        "savedBy": "Voorbeeld Savedby 1",
+        "savedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "view-version",
+          "slug": "view-version-view-version-2-2"
+        },
+        "view": "00000000-0000-4000-8000-000000000001",
+        "versionNumber": 2,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 2",
+        "savedBy": "Voorbeeld Savedby 2",
+        "savedAt": "2026-03-02T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "vng-gemma",
+          "schema": "view-version",
+          "slug": "view-version-view-version-3-3"
+        },
+        "view": "00000000-0000-4000-8000-000000000002",
+        "versionNumber": 3,
+        "nodes": [
+          {}
+        ],
+        "connections": [
+          {}
+        ],
+        "label": "Voorbeeld Label 3",
+        "savedBy": "Voorbeeld Savedby 3",
+        "savedAt": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "provisioningRequest",
+          "slug": "provisioningrequest-zuiddrecht-accept"
+        },
+        "client": "00000000-0000-4000-8000-000000000001",
+        "organisationSlug": "zuiddrecht",
+        "stage": "accept",
+        "host": "zuiddrecht-accept.commonground.nu",
+        "apps": [
+          {
+            "appId": "openregister"
+          },
+          {
+            "appId": "opencatalogi",
+            "version": "1.4.0"
+          }
+        ],
+        "size": "m",
+        "outgoingMail": true,
+        "status": "requested",
+        "requestedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "provisioningRequest",
+          "slug": "provisioningrequest-veldhuis-production"
+        },
+        "client": "00000000-0000-4000-8000-000000000002",
+        "organisationSlug": "veldhuis",
+        "stage": "production",
+        "host": "veldhuis.commonground.nu",
+        "apps": [
+          {
+            "appId": "openregister"
+          },
+          {
+            "appId": "dossiq"
+          }
+        ],
+        "size": "l",
+        "outgoingMail": true,
+        "status": "syncing",
+        "pullRequest": 812,
+        "requestedAt": "2026-03-02T09:00:00+00:00",
+        "approvedAt": "2026-03-02T10:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "stackiq",
+          "schema": "provisioningRequest",
+          "slug": "provisioningrequest-noorderwaard-accept"
+        },
+        "client": "00000000-0000-4000-8000-000000000003",
+        "organisationSlug": "noorderwaard",
+        "stage": "accept",
+        "host": "noorderwaard-accept.commonground.nu",
+        "apps": [
+          {
+            "appId": "openregister"
+          }
+        ],
+        "outgoingMail": false,
+        "status": "failed",
+        "reason": "pull request closed",
+        "pullRequest": 815,
+        "requestedAt": "2026-03-03T09:00:00+00:00"
       }
     ]
   }

@@ -1,4 +1,4 @@
-/**
+/*!
  * Every widget icon named in src/manifest.json must exist in the shared
  * CnWidgetGrid icon registry.
  *

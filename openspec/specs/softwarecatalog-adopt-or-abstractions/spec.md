@@ -39,6 +39,7 @@ The manifest MUST set:
   silently fall back to bundled on non-200
 
 #### Scenario: Manifest validation fails build
+@e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'the validator script exits non-zero for a manifest with a page that has no type' (vitest) - a build-time check; the test runs the validator on a manifest whose first page lost its type and asserts a non-zero exit.
 
 - GIVEN a developer commits `src/manifest.json` with a missing
   `pages[].type` field
@@ -47,6 +48,8 @@ The manifest MUST set:
 - AND CI MUST fail
 
 #### Scenario: Manifest declares OR dependency
+
+<!-- @e2e exclude covered by tests/vitest/manifestBootstrapContract.spec.js::'declares openregister as a manifest dependency' (vitest) — a property of src/manifest.json; the test reads it and asserts openregister among the dependencies (the CnDependencyMissing render is marked future in the scenario) -->
 
 - GIVEN `src/manifest.json`
 - WHEN reading `manifest.dependencies`
@@ -114,6 +117,8 @@ tag stripped).
 
 #### Scenario: Lang stamping on app fetch
 
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'builds a language-stamped object URL by default' (vitest) — the URL is built by a composable before any request leaves the page; the test asserts the _lang parameter on the built URL, and goes red when the language is not stamped -->
+
 - GIVEN the user's Nextcloud locale is `en_GB`
 - WHEN `useOrClient().fetchObject({register: 7, schema: 21, uuid: 'xyz'})`
   is called
@@ -121,6 +126,8 @@ tag stripped).
   `/index.php/apps/openregister/api/objects/7/21/xyz?_lang=en`
 
 #### Scenario: Locale region tag stripped
+
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'strips the region tag from an underscore locale' and ::'strips the region tag from a hyphen locale' (vitest) — the language code is resolved by a composable before the URL is built; the tests assert the bare code, and go red when the region tag is kept -->
 
 - GIVEN `OC.getLocale()` returns `nl_NL`
 - WHEN `orClient.js` builds the URL
@@ -161,6 +168,7 @@ object's `sourceLanguage` metadata. The badge MUST use the
 canonical nc-vue badge style.
 
 #### Scenario: Badge on translated row
+@e2e exclude covered by tests/vitest/utils-translationBadge.spec.js::'returns a descriptor with source language details for a translated object' and ::'produces a fallback label without a translate function' (vitest) - whether and how the badge reads is a pure function of the object and the served language; the tests assert the descriptor for nl served as en and the label (translated from Dutch).
 
 - GIVEN an application with `sourceLanguage: "nl"` and English
   translation
@@ -171,6 +179,8 @@ canonical nc-vue badge style.
   (i18n-keyed)
 
 #### Scenario: No badge when served = source
+
+<!-- @e2e exclude covered by tests/vitest/utils-translationBadge.spec.js::'returns null when no badge is warranted' and ::'is false when source equals served' (vitest) — whether a badge is shown is decided by a pure function of the object and the served language; the tests assert no badge descriptor when the two match, and go red when the check is removed -->
 
 - GIVEN an application with `sourceLanguage: "nl"` and the user's
   locale is `nl_NL`
@@ -211,6 +221,8 @@ Stackiq write paths MUST stamp `X-OpenRegister-Organisation` when a tenant is ac
 
 #### Scenario: Header stamping on write
 
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'stamps X-OpenRegister-Organisation when organisation is set' (vitest) — the header is built before the request leaves the page; the test passes tenant-b-uuid as the active organisation and asserts the header carries it (the server-side validation is OpenRegister's) -->
+
 - GIVEN `useTenantContext().activeOrganisationUuid` is
   `tenant-b-uuid`
 - WHEN a user PATCHes an application
@@ -220,6 +232,8 @@ Stackiq write paths MUST stamp `X-OpenRegister-Organisation` when a tenant is ac
   header against the session and reject on mismatch
 
 #### Scenario: No header when no tenant active
+
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'does NOT stamp the organisation header when organisation is null' (vitest) — the test builds the write headers without an active tenant and asserts the header is absent, leaving OpenRegister to stamp from the session -->
 
 - GIVEN `useTenantContext().activeOrganisationUuid` is null
 - WHEN a user PATCHes an application

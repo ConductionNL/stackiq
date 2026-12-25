@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -30,16 +30,35 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	return {
 		CnWizardDialog: define({
 			name: 'CnWizardDialog',
-			props: ['dialogTitle', 'steps', 'defaults', 'validate', 'submitLabel', 'successText'],
+			props: [
+				'dialogTitle',
+				'steps',
+				'defaults',
+				'validate',
+				'submitLabel',
+				'successText',
+			],
 			emits: ['submit', 'close'],
 			setup(props, { slots, expose }) {
 				expose(wizard.api)
-				return () => render('div', { class: 'wizard-stub' }, props.steps.map((step) => {
-					const slot = slots['step-' + step.id]
-					return render('section', { class: 'step-' + step.id }, slot
-						? slot({ stepData: wizard.stepData, setStepData: wizard.setStepData })
-						: [])
-				}))
+				return () =>
+					render(
+						'div',
+						{ class: 'wizard-stub' },
+						props.steps.map((step) => {
+							const slot = slots['step-' + step.id]
+							return render(
+								'section',
+								{ class: 'step-' + step.id },
+								slot
+									? slot({
+											stepData: wizard.stepData,
+											setStepData: wizard.setStepData,
+										})
+									: [],
+							)
+						}),
+					)
 			},
 		}),
 	}
@@ -62,11 +81,18 @@ function stepDouble(name) {
 	})
 }
 
-vi.mock('../../src/dialogs/SuiteWizard/Step1Details.vue', () => ({ default: stepDouble('Step1Details') }))
-vi.mock('../../src/dialogs/SuiteWizard/Step2Applications.vue', () => ({ default: stepDouble('Step2Applications') }))
-vi.mock('../../src/dialogs/SuiteWizard/Step3Confirm.vue', () => ({ default: stepDouble('Step3Confirm') }))
+vi.mock('../../src/dialogs/SuiteWizard/Step1Details.vue', () => ({
+	default: stepDouble('Step1Details'),
+}))
+vi.mock('../../src/dialogs/SuiteWizard/Step2Applications.vue', () => ({
+	default: stepDouble('Step2Applications'),
+}))
+vi.mock('../../src/dialogs/SuiteWizard/Step3Confirm.vue', () => ({
+	default: stepDouble('Step3Confirm'),
+}))
 
-const { default: SuiteWizardDialog } = await import('../../src/dialogs/SuiteWizardDialog.vue')
+const { default: SuiteWizardDialog } =
+	await import('../../src/dialogs/SuiteWizardDialog.vue')
 
 beforeEach(() => {
 	wizard.stepData = { name: 'Suite', applications: [{ id: 'm1' }] }
@@ -90,10 +116,15 @@ describe('SuiteWizardDialog mounted', () => {
 		expect(dialog.props('dialogTitle')).toBe('New suite')
 		expect(dialog.props('submitLabel')).toBe('Create suite')
 		expect(dialog.props('successText')).toBe('Suite created.')
-		expect(dialog.props('steps').map((s) => s.id)).toEqual(['details', 'applications', 'confirm'])
+		expect(dialog.props('steps').map((s) => s.id)).toEqual([
+			'details',
+			'applications',
+			'confirm',
+		])
 		expect(dialog.props('defaults').applications).toEqual([])
-		expect(dialog.props('validate')('applications', { applications: [] }))
-			.toBe('Attach at least one existing application before continuing.')
+		expect(dialog.props('validate')('applications', { applications: [] })).toBe(
+			'Attach at least one existing application before continuing.',
+		)
 	})
 
 	it('hands every step the shared step data', () => {
@@ -101,17 +132,26 @@ describe('SuiteWizardDialog mounted', () => {
 		const shown = JSON.stringify(wizard.stepData)
 
 		expect(wrapper.get('.step-details .Step1Details').text()).toBe(shown)
-		expect(wrapper.get('.step-applications .Step2Applications').text()).toBe(shown)
+		expect(wrapper.get('.step-applications .Step2Applications').text()).toBe(
+			shown,
+		)
 		expect(wrapper.get('.step-confirm .Step3Confirm').text()).toBe(shown)
 	})
 
 	it('writes the details and applications updates back to the wizard', async () => {
 		const wrapper = mount(SuiteWizardDialog, { props: { show: true } })
 
-		wrapper.findComponent({ name: 'Step1Details' }).vm.$emit('update:payload', { name: 'New' })
-		wrapper.findComponent({ name: 'Step2Applications' }).vm.$emit('update:payload', { applications: [] })
+		wrapper
+			.findComponent({ name: 'Step1Details' })
+			.vm.$emit('update:payload', { name: 'New' })
+		wrapper
+			.findComponent({ name: 'Step2Applications' })
+			.vm.$emit('update:payload', { applications: [] })
 
-		expect(wizard.setStepData.mock.calls).toEqual([[{ name: 'New' }], [{ applications: [] }]])
+		expect(wizard.setStepData.mock.calls).toEqual([
+			[{ name: 'New' }],
+			[{ applications: [] }],
+		])
 	})
 
 	it('creates the suite on submit and hides on close', async () => {
@@ -119,9 +159,18 @@ describe('SuiteWizardDialog mounted', () => {
 		const wrapper = mount(SuiteWizardDialog, { props: { show: true } })
 		const dialog = wrapper.findComponent({ name: 'CnWizardDialog' })
 
-		dialog.vm.$emit('submit', { name: 'Suite', shortDescription: 'Kort', applications: [{ id: 'm1' }] })
-		await vi.waitFor(() => expect(wrapper.emitted('created')).toEqual([['suite-1']]))
-		expect(store.objectStore.saveObject).toHaveBeenCalledWith('suite', expect.objectContaining({ name: 'Suite' }))
+		dialog.vm.$emit('submit', {
+			name: 'Suite',
+			shortDescription: 'Kort',
+			applications: [{ id: 'm1' }],
+		})
+		await vi.waitFor(() =>
+			expect(wrapper.emitted('created')).toEqual([['suite-1']]),
+		)
+		expect(store.objectStore.saveObject).toHaveBeenCalledWith(
+			'suite',
+			expect.objectContaining({ name: 'Suite' }),
+		)
 		expect(wizard.api.setResult).toHaveBeenCalledWith({ success: true })
 
 		dialog.vm.$emit('close')

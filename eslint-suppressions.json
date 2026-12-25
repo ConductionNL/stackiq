@@ -144,9 +144,6 @@
     }
   },
   "src/modals/object/ChangeOrganisatieStatusDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "no-console": {
       "count": 2
     },
@@ -155,28 +152,11 @@
     }
   },
   "src/modals/object/DeleteObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/modals/object/DownloadObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
       "count": 1
     }
   },
   "src/modals/object/LockObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
@@ -197,9 +177,6 @@
     }
   },
   "src/modals/object/MassObjectDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
@@ -219,32 +196,7 @@
       "count": 1
     }
   },
-  "src/modals/object/MergeOrganisationConfirmDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/object/MigrationObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "jsdoc/require-param-type": {
-      "count": 3
-    },
-    "no-console": {
-      "count": 4
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
   "src/modals/object/ObjectModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 4
     },
@@ -253,46 +205,6 @@
     },
     "no-console": {
       "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
-      "count": 1
-    }
-  },
-  "src/modals/object/UploadObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "jsdoc/require-param-type": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
-      "count": 1
-    }
-  },
-  "src/modals/object/ViewObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 8
-    },
-    "jsdoc/require-param-type": {
-      "count": 69
-    },
-    "no-console": {
-      "count": 11
     },
     "vue/prefer-define-options": {
       "count": 1

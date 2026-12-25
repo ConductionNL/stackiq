@@ -55,6 +55,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -79,6 +80,11 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 		// have to point at `catalogService`. Ordering does it instead. The Dutch
 		// pass runs first and lands on `service`; this pass then moves it.
 		'service' => ['to' => 'catalogService', 'with' => 'shillinq, pipelinq'],
+		// `environment` is integriq's (coordinator decision, 16 Dec 2026): it
+		// claimed the slug first and other apps consume it. This app's client
+		// environment yields. The magic table is keyed on register and schema
+		// id, not slug, so the rows stay where they are.
+		'environment' => ['to' => 'clientEnvironment', 'with' => 'integriq'],
 	];
 
 	/**
@@ -107,6 +113,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec exclude No canonical spec covers the cross-app slug namespacing pass.
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Namespace the stackiq schema slugs that collided with another app';
 	}//end getName()
@@ -120,6 +127,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 *
 	 * @spec exclude No canonical spec covers the cross-app slug namespacing pass.
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		foreach (array_keys(self::RENAMES) as $from) {
 			$this->renameOne(output: $output, from: $from);
@@ -229,10 +237,7 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 			return false;
 		}
 
-		$this->logger->warning(
-			'RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.',
-			['from' => $rename->from, 'ids' => $rename->old]
-		);
+		$this->logger->warning('RenameCollidingSchemaSlugs: duplicate slugs; refusing to guess.', ['from' => $rename->from, 'ids' => $rename->old]);
 		$output->warning('RenameCollidingSchemaSlugs: duplicate `' . $rename->from . '` schemas; refusing to guess.');
 		return true;
 	}//end refuseDuplicateRename()
@@ -247,18 +252,14 @@ class RenameCollidingSchemaSlugs implements IRepairStep {
 	 */
 	private function writeRename(IOutput $output, SchemaSlugRename $rename): bool {
 		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?',
-				[$rename->to, $rename->old[0]]
-			);
+			$sql = 'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?';
+			$this->db->executeStatement($sql, [$rename->to, $rename->old[0]]);
 		} catch (Exception $e) {
 			// Safe to fail: the import then creates a new schema rather than
 			// updating this one, which is the pre-existing behaviour. Loud,
 			// because the objects on the old schema stop being reachable.
-			$this->logger->error(
-				'RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.',
-				['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()]
-			);
+			$context = ['from' => $rename->from, 'id' => $rename->old[0], 'exception' => $e->getMessage()];
+			$this->logger->error('RenameCollidingSchemaSlugs: slug rename failed; the import will create a second schema.', $context);
 			$output->warning('RenameCollidingSchemaSlugs: renaming `' . $rename->from . '` failed; see the log.');
 			return false;
 		}

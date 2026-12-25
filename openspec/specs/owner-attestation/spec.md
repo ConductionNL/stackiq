@@ -42,7 +42,7 @@ An owner SHALL confirm an entry from My confirmation requests, which sets the en
 - **AND** the usage shows today as last confirmed
 
 #### Scenario: Correcting by editing
-@e2e exclude Listener behaviour; tests/Unit/Listener/AttestationCorrectionListenerTest.php covers the owner's edit and a colleague's edit with the real event class.
+@e2e exclude Listener behaviour; tests/Unit/EventListener/AttestationCorrectionListenerTest.php covers the owner's edit and a colleague's edit with the real event class.
 
 - **GIVEN** Anna has a pending request for the usage of application X
 - **WHEN** she changes its version and saves

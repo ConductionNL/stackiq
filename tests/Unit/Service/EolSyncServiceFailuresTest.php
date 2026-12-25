@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\EolVersionWriter;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\EolMatcherService;
@@ -41,6 +42,7 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  */
 #[CoversClass(EolSyncService::class)]
 #[UsesClass(EolMatcherService::class)]
+#[UsesClass(EolVersionWriter::class)]
 final class EolSyncServiceFailuresTest extends TestCase {
 
 	private const CONFIG = [

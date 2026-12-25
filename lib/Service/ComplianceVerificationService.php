@@ -114,21 +114,7 @@ class ComplianceVerificationService {
 			}
 
 			$stamp = ['verifiedBy' => $reviewer, 'verifiedAt' => $now, 'verifiedByOrganisation' => $organisation];
-			self::$writing = true;
-			try {
-				$objects->saveObject(
-					object: array_merge($record, $stamp),
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $compliancy['register'], schema: $compliancy['schema']),
-						uuid: $id,
-						extend: []
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} finally {
-				self::$writing = false;
-			}
+			$this->saveStamped(objects: $objects, record: array_merge($record, $stamp), target: $compliancy, id: $id);
 		} catch (Throwable $exception) {
 			// OpenRegister throws its DoesNotExistException for an unknown id: the claim is missing, not the save failed.
 			if (str_ends_with(get_class($exception), 'DoesNotExistException') === true) {
@@ -141,6 +127,34 @@ class ComplianceVerificationService {
 
 		return ['status' => 200, 'body' => $stamp];
 	}//end verify()
+
+	/**
+	 * Saves the stamped claim system-wide, with the writing flag up so the
+	 * verification guard lets the verified fields through.
+	 *
+	 * @param object                            $objects The OpenRegister ObjectService.
+	 * @param array<string, mixed>              $record  The claim with its verification stamp.
+	 * @param array{register: int, schema: int} $target  The compliancy register and schema.
+	 * @param string                            $id      The compliancy uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
+	 */
+	private function saveStamped(object $objects, array $record, array $target, string $id): void {
+		self::$writing = true;
+		try {
+			$findTarget = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
+			$objects->saveObject(
+				object: $record,
+				options: new ObjectSaveOptions(target: $findTarget, uuid: $id, extend: []),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} finally {
+			self::$writing = false;
+		}
+	}//end saveStamped()
 
 	/**
 	 * The supplier organisation of a claim: its module's provider, or null when unknown.
@@ -156,18 +170,30 @@ class ComplianceVerificationService {
 			return null;
 		}
 
-		$module = $this->lookup->objectService()->find(
-			id: $moduleId,
-			options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$module = $this->findModule(moduleId: $moduleId, target: $target);
 		if ($module === null) {
 			return null;
 		}
 
 		return RelationRefs::ref(value: (((array)$module->getObject())['provider'] ?? null));
 	}//end supplierOf()
+
+	/**
+	 * A module, read without RBAC, multitenancy, rendering or audit trail.
+	 *
+	 * @param string                            $moduleId The module's id.
+	 * @param array{register: int, schema: int} $target   The module register and schema.
+	 *
+	 * @return mixed The module entity, or null when there is none.
+	 */
+	private function findModule(string $moduleId, array $target): mixed {
+		return $this->lookup->objectService()->find(
+			id: $moduleId,
+			options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'], render: false, audit: false),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findModule()
 
 	/**
 	 * The configured register and schema of an object type, or null when either is missing.

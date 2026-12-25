@@ -4,7 +4,10 @@
   -->
 <template>
 	<div class="view-editor" data-testid="architecture-view-editor">
-		<NcLoadingIcon v-if="loading" :size="32" :name="t('stackiq', 'Loading the view')" />
+		<NcLoadingIcon
+			v-if="loading"
+			:size="32"
+			:name="t('stackiq', 'Loading the view')" />
 		<NcEmptyContent
 			v-else-if="loadError"
 			:name="t('stackiq', 'The view could not be loaded.')"
@@ -16,7 +19,10 @@
 				:modelValue="newName"
 				:label="t('stackiq', 'Name')"
 				@update:modelValue="newName = $event" />
-			<NcButton type="submit" variant="primary" :disabled="!newName.trim() || saving">
+			<NcButton
+				type="submit"
+				variant="primary"
+				:disabled="!newName.trim() || saving">
 				{{ t('stackiq', 'Create view') }}
 			</NcButton>
 		</form>
@@ -35,35 +41,67 @@
 					</p>
 				</div>
 				<div class="view-editor__actions">
-					<NcButton v-if="imported" variant="primary" :disabled="saving" @click="copyToEdit">
+					<NcButton
+						v-if="imported"
+						variant="primary"
+						:disabled="saving"
+						@click="copyToEdit">
 						{{ t('stackiq', 'Copy to edit') }}
 					</NcButton>
 					<template v-else-if="editing">
-						<NcButton variant="primary" :disabled="saving || !dirty" @click="save">
+						<NcButton
+							variant="primary"
+							:disabled="saving || !dirty"
+							@click="save">
 							{{ t('stackiq', 'Save') }}
 						</NcButton>
 					</template>
-					<NcButton v-if="!imported" :to="{ name: 'ViewCompare', params: { id: viewId } }">
+					<NcButton
+						v-if="!imported"
+						:to="{ name: 'ViewCompare', params: { id: viewId } }">
 						{{ t('stackiq', 'Compare versions') }}
 					</NcButton>
-					<ViewExportMenu v-if="viewId" :viewId="viewId" :viewName="view.name || ''" />
+					<ViewExportMenu
+						v-if="viewId"
+						:viewId="viewId"
+						:viewName="view.name || ''" />
 				</div>
 			</header>
 
 			<NcNoteCard v-if="imported" type="info">
-				{{ t('stackiq', 'This view comes from the GEMMA import and is read-only, because the next import would overwrite any change. Copy it to edit your own version.') }}
+				{{
+					t(
+						'stackiq',
+						'This view comes from the GEMMA import and is read-only, because the next import would overwrite any change. Copy it to edit your own version.',
+					)
+				}}
 			</NcNoteCard>
-			<NcNoteCard v-else-if="lockedByOther" type="warning" data-testid="view-editor-lock-notice">
-				{{ t('stackiq', '{user} is editing this view. It is read-only until they are done.', { user: lockHolder }) }}
+			<NcNoteCard
+				v-else-if="lockedByOther"
+				type="warning"
+				data-testid="view-editor-lock-notice">
+				{{
+					t(
+						'stackiq',
+						'{user} is editing this view. It is read-only until they are done.',
+						{ user: lockHolder },
+					)
+				}}
 			</NcNoteCard>
-			<NcNoteCard v-if="drafted" type="info" data-testid="view-editor-draft-notice">
+			<NcNoteCard
+				v-if="drafted"
+				type="info"
+				data-testid="view-editor-draft-notice">
 				{{ draftedNotice }}
 			</NcNoteCard>
 			<NcNoteCard v-if="message" :type="message.type">
 				{{ message.text }}
 			</NcNoteCard>
 
-			<fieldset v-if="imported" class="view-editor__usage" data-testid="view-editor-usage-control">
+			<fieldset
+				v-if="imported"
+				class="view-editor__usage"
+				data-testid="view-editor-usage-control">
 				<legend class="view-editor__usage-title">
 					{{ t('stackiq', 'Show applications') }}
 				</legend>
@@ -83,7 +121,10 @@
 				</NcCheckboxRadioSwitch>
 			</fieldset>
 
-			<section v-if="editing" class="view-editor__palette" :aria-label="t('stackiq', 'Add to the view')">
+			<section
+				v-if="editing"
+				class="view-editor__palette"
+				:aria-label="t('stackiq', 'Add to the view')">
 				<NcSelect
 					v-model="existingElement"
 					class="view-editor__field"
@@ -129,26 +170,49 @@
 				@edgesChange="onEdgesChange"
 				@nodeRemove="onNodeRemove"
 				@connect="onConnect"
-				@nodeSelect="onNodeSelect">
+				@nodeSelect="onNodeSelect"
+				@nodeActivate="onNodeActivate"
+				@keydown="onCanvasKeydown">
 				<template #node="{ node }">
 					<div
 						v-if="node.data.usageId || node.data.more"
 						class="view-editor__usage-node"
-						:class="{ 'view-editor__usage-node--shared': node.data.shared, 'view-editor__usage-node--more': node.data.more }"
+						:class="{
+							'view-editor__usage-node--shared': node.data.shared,
+							'view-editor__usage-node--more': node.data.more,
+						}"
 						:aria-label="node.data.ariaLabel"
 						:title="node.data.ariaLabel">
-						<span class="view-editor__usage-name">{{ node.data.name || node.data.label }}</span>
-						<span v-if="node.data.badge" class="view-editor__usage-badge">{{ node.data.badge }}</span>
+						<span class="view-editor__usage-name">{{
+							node.data.name || node.data.label
+						}}</span>
+						<span
+							v-if="node.data.badge"
+							class="view-editor__usage-badge"
+							>{{ node.data.badge }}</span
+						>
 					</div>
-					<div v-else class="view-editor__node" :class="`view-editor__node--${layerOf(node.data.type)}`">
-						<strong>{{ node.data.name || t('stackiq', 'Unnamed element') }}</strong>
+					<div
+						v-else
+						class="view-editor__node"
+						:class="`view-editor__node--${layerOf(node.data.type)}`">
+						<strong>{{
+							node.data.name || t('stackiq', 'Unnamed element')
+						}}</strong>
 						<span>{{ node.data.type }}</span>
-						<span v-if="!node.data.elementRef" class="view-editor__node-new">{{ t('stackiq', 'New, created on save') }}</span>
+						<span
+							v-if="!node.data.elementRef"
+							class="view-editor__node-new"
+							>{{ t('stackiq', 'New, created on save') }}</span
+						>
 					</div>
 				</template>
 			</CnGraphCanvas>
 
-			<UsageOverlayLegend v-if="imported && (showOwn || showShared)" :own="showOwn" :shared="showShared" />
+			<UsageOverlayLegend
+				v-if="imported && (showOwn || showShared)"
+				:own="showOwn"
+				:shared="showShared" />
 
 			<section v-if="!imported && lockedByMe" class="view-editor__version">
 				<NcTextField
@@ -156,11 +220,18 @@
 					:modelValue="versionLabel"
 					:label="t('stackiq', 'Version label')"
 					@update:modelValue="versionLabel = $event" />
-				<NcButton :disabled="saving || dirty || !versionLabel.trim()" @click="saveVersion">
+				<NcButton
+					:disabled="saving || dirty || !versionLabel.trim()"
+					@click="saveVersion">
 					{{ t('stackiq', 'Save version') }}
 				</NcButton>
 				<p v-if="dirty" class="view-editor__hint">
-					{{ t('stackiq', 'Save the view first, so the version holds what you see.') }}
+					{{
+						t(
+							'stackiq',
+							'Save the view first, so the version holds what you see.',
+						)
+					}}
 				</p>
 			</section>
 		</template>
@@ -168,18 +239,43 @@
 </template>
 
 <script>
-import { CnGraphCanvas, LockConflictError, useObjectLock } from '@conduction/nextcloud-vue'
+import {
+	CnGraphCanvas,
+	LockConflictError,
+	useObjectLock,
+} from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import { computed, reactive, ref } from 'vue'
 import UsageOverlayLegend from '../../components/architecture/UsageOverlayLegend.vue'
 import ViewExportMenu from '../../components/architecture/ViewExportMenu.vue'
-import { createArchitectureViewStore, ELEMENT_TYPES, isImported, RELATION_TYPES, uuidOf } from '../../store/modules/architectureView.js'
+import {
+	createArchitectureViewStore,
+	ELEMENT_TYPES,
+	isImported,
+	RELATION_TYPES,
+	uuidOf,
+} from '../../store/modules/architectureView.js'
 import { useViewStore } from '../../store/modules/view.js'
 import { usageOverlayNodes } from '../../utils/usageOverlay.js'
-import { applyEdgeChanges, applyNodeChanges, connect, layerOf, placeElement, removeNode } from '../../utils/viewEditorCanvas.js'
+import {
+	applyEdgeChanges,
+	applyNodeChanges,
+	connect,
+	layerOf,
+	placeElement,
+	removeNode,
+} from '../../utils/viewEditorCanvas.js'
 import { layoutUnplacedNodes, toCanvas } from '../../utils/viewGraph.js'
 
 /**
@@ -224,7 +320,13 @@ export default {
 			objects: { view: {} },
 			fetchObject: async () => {},
 		})
-		const lock = useObjectLock(lockStore, computed(() => props.register), 'view', viewId, { schemaSlug: 'view' })
+		const lock = useObjectLock(
+			lockStore,
+			computed(() => props.register),
+			'view',
+			viewId,
+			{ schemaSlug: 'view' },
+		)
 		return { viewId, lockStore, lock }
 	},
 
@@ -256,7 +358,11 @@ export default {
 	computed: {
 		/** @return {object} The store over the AMEF register. */
 		api() {
-			return createArchitectureViewStore({ http: axios, register: this.register, user: getCurrentUser()?.uid ?? '' })
+			return createArchitectureViewStore({
+				http: axios,
+				register: this.register,
+				user: getCurrentUser()?.uid ?? '',
+			})
 		},
 
 		/** @return {boolean} Whether the route asks for a new view. */
@@ -276,12 +382,19 @@ export default {
 
 		/** @return {boolean} Whether a colleague holds the lock. */
 		lockedByOther() {
-			return this.lockConflict !== null || (this.lock.locked.value === true && !this.lockedByMe)
+			return (
+				this.lockConflict !== null
+				|| (this.lock.locked.value === true && !this.lockedByMe)
+			)
 		},
 
 		/** @return {string} Who holds the lock. */
 		lockHolder() {
-			return this.lockConflict || this.lock.lockedBy.value || t('stackiq', 'A colleague')
+			return (
+				this.lockConflict
+				|| this.lock.lockedBy.value
+				|| t('stackiq', 'A colleague')
+			)
 		},
 
 		/** @return {boolean} Whether the canvas takes edits. */
@@ -314,8 +427,16 @@ export default {
 		 */
 		draftedNotice() {
 			const at = this.view?.draftedAt ? new Date(this.view.draftedAt) : null
-			const date = at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString() : ''
-			return t('stackiq', 'Drafted by an assistant for {user} on {date}. Review it before you submit it.', { user: this.view?.draftedFor || t('stackiq', 'an unknown user'), date })
+			const date =
+				at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString() : ''
+			return t(
+				'stackiq',
+				'Drafted by an assistant for {user} on {date}. Review it before you submit it.',
+				{
+					user: this.view?.draftedFor || t('stackiq', 'an unknown user'),
+					date,
+				},
+			)
 		},
 
 		/** @return {Array<{id: string, label: string}>} The palette's element types. */
@@ -338,7 +459,11 @@ export default {
 			const overlay = this.canvas.nodes.flatMap((node) => {
 				const usage = this.usageByNode[node.id]
 				if (!usage) return []
-				return usageOverlayNodes({ id: node.id, ...usage }, show, { width: node.data?.width ?? 0, height: node.data?.height ?? 0, t })
+				return usageOverlayNodes({ id: node.id, ...usage }, show, {
+					width: node.data?.width ?? 0,
+					height: node.data?.height ?? 0,
+					t,
+				})
 			})
 			return [...this.canvas.nodes, ...overlay]
 		},
@@ -350,13 +475,15 @@ export default {
 	},
 
 	watch: {
-		'$route.params.id': function() {
+		'$route.params.id': function () {
 			this.load()
 		},
 	},
 
 	mounted() {
-		this.newElementType = this.elementTypeOptions.find((option) => option.id === 'ApplicationComponent')
+		this.newElementType = this.elementTypeOptions.find(
+			(option) => option.id === 'ApplicationComponent',
+		)
 		this.load()
 	},
 
@@ -396,9 +523,13 @@ export default {
 					await this.takeLock()
 				}
 			} catch (error) {
-				this.loadError = error?.response?.status === 404
-					? t('stackiq', 'This view does not exist, or you may not read it.')
-					: t('stackiq', 'Try again in a moment.')
+				this.loadError =
+					error?.response?.status === 404
+						? t(
+								'stackiq',
+								'This view does not exist, or you may not read it.',
+							)
+						: t('stackiq', 'Try again in a moment.')
 			} finally {
 				this.loading = false
 			}
@@ -421,7 +552,10 @@ export default {
 			const xml = view.xml ?? {}
 			const relationships = xml.viewRelationships ?? view.connections ?? []
 			// A drafted view arrives without positions and is laid out here; the first save stores the points.
-			const { viewNodes, laidOut } = layoutUnplacedNodes(xml.viewNodes ?? view.nodes ?? [], relationships)
+			const { viewNodes, laidOut } = layoutUnplacedNodes(
+				xml.viewNodes ?? view.nodes ?? [],
+				relationships,
+			)
 			this.canvas = toCanvas(viewNodes, relationships)
 			this.dirty = laidOut && !isImported(view)
 		},
@@ -436,11 +570,20 @@ export default {
 			try {
 				await this.lock.acquire()
 			} catch (error) {
-				if (error instanceof LockConflictError || error?.name === 'LockConflictError') {
+				if (
+					error instanceof LockConflictError
+					|| error?.name === 'LockConflictError'
+				) {
 					this.lockConflict = error.lockedBy || t('stackiq', 'A colleague')
 					return
 				}
-				this.message = { type: 'warning', text: t('stackiq', 'The view could not be locked for editing, so it opens read-only.') }
+				this.message = {
+					type: 'warning',
+					text: t(
+						'stackiq',
+						'The view could not be locked for editing, so it opens read-only.',
+					),
+				}
 			}
 		},
 
@@ -453,9 +596,15 @@ export default {
 			this.saving = true
 			try {
 				const view = await this.api.createView({ name: this.newName.trim() })
-				this.$router.push({ name: 'ViewEditor', params: { id: uuidOf(view) } })
+				this.$router.push({
+					name: 'ViewEditor',
+					params: { id: uuidOf(view) },
+				})
 			} catch {
-				this.message = { type: 'error', text: t('stackiq', 'The view could not be created.') }
+				this.message = {
+					type: 'error',
+					text: t('stackiq', 'The view could not be created.'),
+				}
 			} finally {
 				this.saving = false
 			}
@@ -470,10 +619,19 @@ export default {
 		async copyToEdit() {
 			this.saving = true
 			try {
-				const copy = await this.api.copyToEdit(this.view, t('stackiq', '{name} (copy)', { name: this.view.name ?? '' }))
-				this.$router.push({ name: 'ViewEditor', params: { id: uuidOf(copy) } })
+				const copy = await this.api.copyToEdit(
+					this.view,
+					t('stackiq', '{name} (copy)', { name: this.view.name ?? '' }),
+				)
+				this.$router.push({
+					name: 'ViewEditor',
+					params: { id: uuidOf(copy) },
+				})
 			} catch {
-				this.message = { type: 'error', text: t('stackiq', 'The copy could not be made.') }
+				this.message = {
+					type: 'error',
+					text: t('stackiq', 'The copy could not be made.'),
+				}
 			} finally {
 				this.saving = false
 			}
@@ -491,11 +649,27 @@ export default {
 			try {
 				const saved = await this.api.saveView(this.view, this.canvas)
 				this.view = saved
-				this.lockStore.objects.view[uuidOf(saved)] = { ...saved, '@self': { ...(saved['@self'] ?? {}), locked: this.lockStore.objects.view[uuidOf(saved)]?.['@self']?.locked } }
+				this.lockStore.objects.view[uuidOf(saved)] = {
+					...saved,
+					'@self': {
+						...(saved['@self'] ?? {}),
+						locked: this.lockStore.objects.view[uuidOf(saved)]?.['@self']
+							?.locked,
+					},
+				}
 				this.dirty = false
-				this.message = { type: 'success', text: t('stackiq', 'The view is saved.') }
+				this.message = {
+					type: 'success',
+					text: t('stackiq', 'The view is saved.'),
+				}
 			} catch {
-				this.message = { type: 'error', text: t('stackiq', 'The view could not be saved. Your drawing is kept; save again to retry.') }
+				this.message = {
+					type: 'error',
+					text: t(
+						'stackiq',
+						'The view could not be saved. Your drawing is kept; save again to retry.',
+					),
+				}
 			} finally {
 				this.saving = false
 			}
@@ -510,11 +684,22 @@ export default {
 		async saveVersion() {
 			this.saving = true
 			try {
-				const version = await this.api.saveVersion(this.view, this.versionLabel.trim())
+				const version = await this.api.saveVersion(
+					this.view,
+					this.versionLabel.trim(),
+				)
 				this.versionLabel = ''
-				this.message = { type: 'success', text: t('stackiq', 'Version {number} is saved.', { number: version.versionNumber }) }
+				this.message = {
+					type: 'success',
+					text: t('stackiq', 'Version {number} is saved.', {
+						number: version.versionNumber,
+					}),
+				}
 			} catch {
-				this.message = { type: 'error', text: t('stackiq', 'The version could not be saved.') }
+				this.message = {
+					type: 'error',
+					text: t('stackiq', 'The version could not be saved.'),
+				}
 			} finally {
 				this.saving = false
 			}
@@ -536,7 +721,12 @@ export default {
 				const found = await this.api.searchElements(term)
 				this.elementOptions = found
 					.filter((element) => element.identifier)
-					.map((element) => ({ id: element.identifier, label: `${element.name ?? element.identifier} (${element.type ?? ''})`, name: element.name ?? '', type: element.type ?? '' }))
+					.map((element) => ({
+						id: element.identifier,
+						label: `${element.name ?? element.identifier} (${element.type ?? ''})`,
+						name: element.name ?? '',
+						type: element.type ?? '',
+					}))
 			} catch {
 				this.elementOptions = []
 			} finally {
@@ -547,14 +737,28 @@ export default {
 		/** @return {void} */
 		placeExisting() {
 			const element = this.existingElement
-			this.canvas = { ...this.canvas, nodes: placeElement(this.canvas.nodes, { name: element.name, type: element.type, elementRef: element.id }) }
+			this.canvas = {
+				...this.canvas,
+				nodes: placeElement(this.canvas.nodes, {
+					name: element.name,
+					type: element.type,
+					elementRef: element.id,
+				}),
+			}
 			this.existingElement = null
 			this.dirty = true
 		},
 
 		/** @return {void} */
 		placeNew() {
-			this.canvas = { ...this.canvas, nodes: placeElement(this.canvas.nodes, { name: this.newElementName.trim(), type: this.newElementType.id, elementRef: null }) }
+			this.canvas = {
+				...this.canvas,
+				nodes: placeElement(this.canvas.nodes, {
+					name: this.newElementName.trim(),
+					type: this.newElementType.id,
+					elementRef: null,
+				}),
+			}
 			this.newElementName = ''
 			this.dirty = true
 		},
@@ -634,7 +838,13 @@ export default {
 				store.setIncludeDeelnamesGebruik(this.showShared)
 				await store.fetchView(this.viewId)
 				if (store.error) {
-					this.message = { type: 'error', text: t('stackiq', 'The applications on this view could not be loaded.') }
+					this.message = {
+						type: 'error',
+						text: t(
+							'stackiq',
+							'The applications on this view could not be loaded.',
+						),
+					}
 					return
 				}
 				this.usageByNode = this.usageIndex(store.activeView)
@@ -654,9 +864,14 @@ export default {
 			const index = {}
 			for (const node of view?.viewNodes ?? []) {
 				const usage = Array.isArray(node.usage) ? node.usage : []
-				const deelnamesGebruik = Array.isArray(node.deelnamesGebruik) ? node.deelnamesGebruik : []
+				const deelnamesGebruik = Array.isArray(node.deelnamesGebruik)
+					? node.deelnamesGebruik
+					: []
 				if (usage.length > 0 || deelnamesGebruik.length > 0) {
-					index[String(node.viewNodeId ?? node.identifier)] = { usage, deelnamesGebruik }
+					index[String(node.viewNodeId ?? node.identifier)] = {
+						usage,
+						deelnamesGebruik,
+					}
 				}
 			}
 			return index
@@ -677,16 +892,55 @@ export default {
 		},
 
 		/**
+		 * Enter or Space on a focused application opens its usage, like a click.
+		 * The canvas emits node-activate only while editing.
+		 *
+		 * @param {string} id The node id.
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
+		 */
+		onNodeActivate(id) {
+			const node = this.displayNodes.find((candidate) => candidate.id === id)
+			if (node) {
+				this.onNodeSelect({ node })
+			}
+		},
+
+		/**
+		 * Read-only keyboard path: CnGraphCanvas drops node-activate when read-only,
+		 * so a key on a focused node is read from the bubbling keydown instead.
+		 *
+		 * @param {KeyboardEvent} event The keydown from inside the canvas.
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-001-the-gemma-view-page-must-let-a-user-show-own-and-shared-applications-on-the-view
+		 */
+		onCanvasKeydown(event) {
+			if (this.editing || (event.key !== 'Enter' && event.key !== ' ')) {
+				return
+			}
+			const id = event.target
+				?.closest?.('.vue-flow__node')
+				?.getAttribute('data-id')
+			if (id) {
+				this.onNodeActivate(id)
+			}
+		},
+
+		/**
 		 * @param {string} status The status value.
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
 		 */
 		statusLabel(status) {
-			return {
-				draft: t('stackiq', 'Draft'),
-				'in review': t('stackiq', 'In review'),
-				published: t('stackiq', 'Published'),
-				retired: t('stackiq', 'Retired'),
-			}[status] || t('stackiq', 'No status')
+			return (
+				{
+					draft: t('stackiq', 'Draft'),
+					'in review': t('stackiq', 'In review'),
+					published: t('stackiq', 'Published'),
+					retired: t('stackiq', 'Retired'),
+				}[status] || t('stackiq', 'No status')
+			)
 		},
 	},
 }

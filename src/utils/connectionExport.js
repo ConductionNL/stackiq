@@ -12,7 +12,13 @@
 import { connectionEnds } from './connectionLayout.js'
 
 /** The CSV header, in column order. */
-export const CSV_COLUMNS = ['Application A', 'Direction', 'Application B or national provision', 'Type', 'Status']
+export const CSV_COLUMNS = [
+	'Application A',
+	'Direction',
+	'Application B or national provision',
+	'Type',
+	'Status',
+]
 
 /**
  * One CSV field, quoted when it holds a separator, a quote or a line break
@@ -44,13 +50,17 @@ export function connectionsCsv(connections) {
 	const lines = [CSV_COLUMNS.map(csvField).join(',')]
 	for (const connection of connections || []) {
 		const { a, b } = connectionEnds(connection)
-		lines.push([
-			a ? a.name : '',
-			connection?.dataExchangeDirection ?? '',
-			b ? b.name : '',
-			connection?.type ?? '',
-			connection?.status ?? '',
-		].map(csvField).join(','))
+		lines.push(
+			[
+				a ? a.name : '',
+				connection?.dataExchangeDirection ?? '',
+				b ? b.name : '',
+				connection?.type ?? '',
+				connection?.status ?? '',
+			]
+				.map(csvField)
+				.join(','),
+		)
 	}
 	return lines.join('\r\n') + '\r\n'
 }
@@ -67,7 +77,10 @@ export function svgDocument(svg) {
 	if (!clone.getAttribute('xmlns')) {
 		clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
 	}
-	return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone)
+	return (
+		'<?xml version="1.0" encoding="UTF-8"?>\n'
+		+ new XMLSerializer().serializeToString(clone)
+	)
 }
 
 /**

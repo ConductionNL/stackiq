@@ -74,6 +74,7 @@ use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroupManager;
 use OCP\Log\Audit\CriticalActionPerformedEvent;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -103,7 +104,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 *
 	 * @var string
 	 */
-	private const TOMBSTONE_STATUS = 'merged';
+	public const TOMBSTONE_STATUS = 'merged';
 
 	/**
 	 * Relation types re-pointed via a business-level object field (scalar
@@ -119,21 +120,15 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-005-the-organisation-merge-must-re-point-every-reference-to-the-merged-organisation
 	 */
 	private static function fieldRelationTypes(): array {
-		return CatalogueReferenceMap::organisationRelationTypes();
+		return (new CatalogueReferenceMap())->organisationRelationTypes();
 	}//end fieldRelationTypes()
 
 	/**
-	 * The message of each merge request blocker, by blocker type.
+	 * Moves Nextcloud group membership between organisations; built on first use.
 	 *
-	 * @var array<string, string>
+	 * @var MergeGroupMembership|null
 	 */
-	private const BLOCKER_MESSAGES = [
-		'self-merge' => 'Source and target organisation cannot be the same.',
-		'source-not-found' => 'Source organisation not found.',
-		'target-not-found' => 'Target organisation not found.',
-		'source-already-merged' => 'Source organisation has already been merged into a different target.',
-		'target-already-merged' => 'Target organisation has already been merged into another organisation.',
-	];
+	private ?MergeGroupMembership $groupMembership = null;
 
 	/**
 	 * MergeOrganisatieService constructor.
@@ -170,10 +165,12 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @return array{sourceUuid: string, targetUuid: string, counts: array<string, int>, blockers: array<int, array{type: string, message: string}>}
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
+	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
 	 */
+	#[Override]
 	public function dryRun(string $sourceUuid, string $targetUuid): array {
 		$run = $this->mergeRun(sourceUuid: $sourceUuid, targetUuid: $targetUuid);
-		$blockers = $this->validateMergeRequest(run: $run);
+		$blockers = (new MergeBlockers())->validate(run: $run);
 
 		$preview = [
 			'sourceUuid' => $sourceUuid,
@@ -181,7 +178,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 			'counts' => $this->previewCounts(run: $run, blockers: $blockers),
 			'blockers' => $blockers,
 		];
-		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview);
+		$this->auditLog(action: 'organisation-merge.dry-run', context: $preview + ['actor' => (new MergeActor(container: $this->container))->uid()]);
 
 		return $preview;
 	}//end dryRun()
@@ -198,7 +195,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 		$counts = $this->emptyCounts();
 		if (empty($blockers) === true) {
 			$counts = $this->walkRelations(run: $run);
-			$counts['groupMembers'] = $this->countGroupMembers(sourceUuid: $run->sourceUuid);
+			$counts['groupMembers'] = $this->groupMembership()->count(sourceUuid: $run->sourceUuid);
 		}
 
 		return $counts;
@@ -237,6 +234,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-execute-must-re-point-every-relation-type-while-preserving-every-unrelated-field-on-each-object
 	 */
+	#[Override]
 	public function execute(string $sourceUuid, string $targetUuid, ?string $actorUid = null): array {
 		$run = $this->mergeRun(sourceUuid: $sourceUuid, targetUuid: $targetUuid);
 		$run->actorUid = $actorUid;
@@ -251,17 +249,17 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @return array The execute result (see execute()).
 	 */
 	private function executeMerge(MergeRun $run): array {
-		$blockers = $this->validateMergeRequest(run: $run);
+		$blockers = (new MergeBlockers())->validate(run: $run);
 		if (empty($blockers) === false) {
 			return $this->refuseMerge(run: $run, blockers: $blockers);
 		}
 
-		$run->wasAlreadyTombstoned = $this->isTombstoned(organisation: $run->sourceEntity);
+		$run->wasAlreadyTombstoned = (new MergeBlockers())->isTombstoned(organisation: $run->sourceEntity);
 		$run->operationId = $this->startMergeOperation(run: $run);
 
 		$run->commit = true;
 		$run->counts = $this->walkRelations(run: $run);
-		$run->counts['groupMembers'] = $this->migrateGroupMembership(sourceUuid: $run->sourceUuid, targetUuid: $run->targetUuid);
+		$run->counts['groupMembers'] = $this->groupMembership()->migrate(sourceUuid: $run->sourceUuid, targetUuid: $run->targetUuid);
 		$this->tombstoneSource(sourceUuid: $run->sourceUuid, targetUuid: $run->targetUuid);
 		$this->progressTracker->completeOperation(finalStatistics: ['counts' => $run->counts]);
 
@@ -323,7 +321,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @return array The execute result.
 	 */
 	private function completeMerge(MergeRun $run): array {
-		$status = $this->mergeStatus(run: $run);
+		$status = $run->status();
 		$this->logCompletedMerge(run: $run, status: $status);
 
 		return [
@@ -335,26 +333,6 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 			'counts' => $run->counts,
 		];
 	}//end completeMerge()
-
-	/**
-	 * Whether the execution only found a merge that was already complete.
-	 *
-	 * @param MergeRun $run The run, with its counts.
-	 *
-	 * @return string already_completed when the source was tombstoned and nothing was re-pointed, completed otherwise.
-	 */
-	private function mergeStatus(MergeRun $run): string {
-		$relationSum = 0;
-		foreach (array_merge(array_keys(self::fieldRelationTypes()), array_keys(OwnershipMap::SELF_ORGANISATION_RELATION_TYPES)) as $type) {
-			$relationSum += ($run->counts[$type] ?? 0);
-		}
-
-		if ($run->wasAlreadyTombstoned === true && $relationSum === 0) {
-			return 'already_completed';
-		}
-
-		return 'completed';
-	}//end mergeStatus()
 
 	/**
 	 * Audit a finished execution.
@@ -377,18 +355,6 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 			]
 		);
 	}//end logCompletedMerge()
-
-	/**
-	 * Whether an organisation is tombstoned.
-	 *
-	 * @param object|null $organisation The organisation entity, or null.
-	 *
-	 * @return bool False when there is no organisation.
-	 */
-	private function isTombstoned(?object $organisation): bool {
-		return $organisation !== null
-			&& (($organisation->getObject()['status'] ?? null) === self::TOMBSTONE_STATUS);
-	}//end isTombstoned()
 
 	/**
 	 * The shared relation-enumeration routine. A dry run (`commit` false)
@@ -548,7 +514,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-execute-must-re-point-every-relation-type-while-preserving-every-unrelated-field-on-each-object
 	 */
 	private function readOwningOrganisation(object $entity): ?string {
-		if (OwnershipMap::hasOrganisationAccessor(entity: $entity) === false) {
+		if ((new OwnershipMap())->hasOrganisationAccessor(entity: $entity) === false) {
 			return null;
 		}
 
@@ -615,136 +581,6 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	}//end saveFull()
 
 	/**
-	 * Migrate Nextcloud group membership from the source organisation's
-	 * group to the target organisation's group. Idempotent — a user already
-	 * in the target group is skipped without error.
-	 *
-	 * @param string $sourceUuid The source organisation UUID.
-	 * @param string $targetUuid The target organisation UUID.
-	 *
-	 * @return int The number of source-group members processed.
-	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#requirement-nc-group-membership-must-be-migrated-from-source-to-target
-	 */
-	private function migrateGroupMembership(string $sourceUuid, string $targetUuid): int {
-		$sourceGroup = $this->resolveSourceGroup(sourceUuid: $sourceUuid);
-		if ($sourceGroup === null) {
-			return 0;
-		}
-
-		$targetGroup = $this->resolveTargetGroup(targetUuid: $targetUuid);
-		if ($targetGroup === null) {
-			$this->logger->warning(
-				'MergeOrganisatieService: could not resolve/create target group for membership migration',
-				['targetUuid' => $targetUuid]
-			);
-			return 0;
-		}
-
-		$members = $sourceGroup->getUsers();
-		foreach ($members as $user) {
-			if ($targetGroup->inGroup($user) === false) {
-				$targetGroup->addUser($user);
-			}
-		}
-
-		return count($members);
-	}//end migrateGroupMembership()
-
-	/**
-	 * Count the source organisation's NC group members (for dry-run's
-	 * `groupMembers` count) without migrating anything.
-	 *
-	 * @param string $sourceUuid The source organisation UUID.
-	 *
-	 * @return int The number of source-group members.
-	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
-	 */
-	private function countGroupMembers(string $sourceUuid): int {
-		$sourceGroup = $this->resolveSourceGroup(sourceUuid: $sourceUuid);
-		if ($sourceGroup === null) {
-			return 0;
-		}
-
-		return count($sourceGroup->getUsers());
-	}//end countGroupMembers()
-
-	/**
-	 * Resolve the source organisation's NC group, if any.
-	 *
-	 * @param string $sourceUuid The source organisation UUID.
-	 *
-	 * @return \OCP\IGroup|null The source group, or null when unresolvable.
-	 */
-	private function resolveSourceGroup(string $sourceUuid): ?\OCP\IGroup {
-		$sourceEntity = $this->findOrganisation(uuid: $sourceUuid);
-		if ($sourceEntity === null) {
-			return null;
-		}
-
-		$sourceGroupId = $sourceEntity->getObject()['group'] ?? null;
-		if (empty($sourceGroupId) === true) {
-			return null;
-		}
-
-		return $this->groupManager->get($sourceGroupId);
-	}//end resolveSourceGroup()
-
-	/**
-	 * Resolve (or, via `OrganizationHandler`, create) the target
-	 * organisation's NC group.
-	 *
-	 * @param string $targetUuid The target organisation UUID.
-	 *
-	 * @return \OCP\IGroup|null The target group, or null when unresolvable.
-	 */
-	private function resolveTargetGroup(string $targetUuid): ?\OCP\IGroup {
-		$targetEntity = $this->findOrganisation(uuid: $targetUuid);
-		if ($targetEntity === null) {
-			return null;
-		}
-
-		$targetData = $targetEntity->getObject();
-
-		return $this->storedTargetGroup(targetData: $targetData)
-			?? $this->ensuredTargetGroup(targetEntity: $targetEntity, targetData: $targetData);
-	}//end resolveTargetGroup()
-
-	/**
-	 * The NC group the target organisation stores, when it exists.
-	 *
-	 * @param array $targetData The target organisation's data.
-	 *
-	 * @return \OCP\IGroup|null The group, or null when none is stored or it does not exist.
-	 */
-	private function storedTargetGroup(array $targetData): ?\OCP\IGroup {
-		$targetGroupId = $targetData['group'] ?? null;
-		if (empty($targetGroupId) === true) {
-			return null;
-		}
-
-		return $this->groupManager->get($targetGroupId);
-	}//end storedTargetGroup()
-
-	/**
-	 * The target organisation's NC group as `OrganizationHandler` ensures it.
-	 *
-	 * @param object $targetEntity The target organisation.
-	 * @param array  $targetData   Its data.
-	 *
-	 * @return \OCP\IGroup|null The group, or null when unresolvable.
-	 */
-	private function ensuredTargetGroup(object $targetEntity, array $targetData): ?\OCP\IGroup {
-		$targetGroupId = $this->organizationHandler->ensureOrganizationGroup(organizationObject: $targetEntity, objectData: $targetData);
-		if ($targetGroupId === null) {
-			return null;
-		}
-
-		return $this->groupManager->get($targetGroupId);
-	}//end ensuredTargetGroup()
-
-	/**
 	 * Tombstone the source organisation: PUT-semantic full re-save with
 	 * `status = 'merged'` and `mergedInto = targetUuid`, plus keeping
 	 * the OR core Organisation.active flag in sync via
@@ -776,95 +612,18 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	}//end tombstoneSource()
 
 	/**
-	 * Validate a merge request, producing a `blockers` array shared by
-	 * dry-run and execute so the two paths can never structurally disagree
-	 * on whether a merge is legal.
+	 * The group-membership helper, built on first use.
 	 *
-	 * A source already tombstoned into the SAME requested target is
-	 * deliberately NOT a blocker — it is the idempotent re-run case
-	 * (execute reports `already_completed`; dry-run reports zero counts).
-	 *
-	 * @param MergeRun $run The run, with its source and target organisations resolved.
-	 *
-	 * @return array<int, array{type: string, message: string}> Blockers (empty when the merge may proceed).
-	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
+	 * @return MergeGroupMembership
 	 */
-	private function validateMergeRequest(MergeRun $run): array {
-		if ($run->sourceUuid === $run->targetUuid) {
-			return [self::blocker(type: 'self-merge')];
-		}
-
-		return array_merge(self::missingOrganisationBlockers(run: $run), $this->tombstoneBlockers(run: $run));
-	}//end validateMergeRequest()
-
-	/**
-	 * The blockers for a source or target organisation that cannot be found.
-	 *
-	 * @param MergeRun $run The run, with its source and target organisations resolved.
-	 *
-	 * @return array<int, array{type: string, message: string}> The blockers.
-	 */
-	private static function missingOrganisationBlockers(MergeRun $run): array {
-		$blockers = [];
-		if ($run->sourceEntity === null) {
-			$blockers[] = self::blocker(type: 'source-not-found');
-		}
-
-		if ($run->targetEntity === null) {
-			$blockers[] = self::blocker(type: 'target-not-found');
-		}
-
-		return $blockers;
-	}//end missingOrganisationBlockers()
-
-	/**
-	 * The blockers for a source merged into a different target, and a target that was merged itself.
-	 *
-	 * @param MergeRun $run The run, with its source and target organisations resolved.
-	 *
-	 * @return array<int, array{type: string, message: string}> The blockers.
-	 */
-	private function tombstoneBlockers(MergeRun $run): array {
-		$blockers = [];
-		if (self::isMergedElsewhere(run: $run) === true) {
-			$blockers[] = self::blocker(type: 'source-already-merged');
-		}
-
-		if ($this->isTombstoned(organisation: $run->targetEntity) === true) {
-			$blockers[] = self::blocker(type: 'target-already-merged');
-		}
-
-		return $blockers;
-	}//end tombstoneBlockers()
-
-	/**
-	 * A blocker of a merge request.
-	 *
-	 * @param string $type The blocker type, a key of BLOCKER_MESSAGES.
-	 *
-	 * @return array{type: string, message: string} The blocker.
-	 */
-	private static function blocker(string $type): array {
-		return ['type' => $type, 'message' => self::BLOCKER_MESSAGES[$type]];
-	}//end blocker()
-
-	/**
-	 * Whether the source was already merged into another organisation than the target.
-	 *
-	 * @param MergeRun $run The run, with its source organisation resolved.
-	 *
-	 * @return bool False when there is no source.
-	 */
-	private static function isMergedElsewhere(MergeRun $run): bool {
-		if ($run->sourceEntity === null) {
-			return false;
-		}
-
-		$sourceData = $run->sourceEntity->getObject();
-		return ($sourceData['status'] ?? null) === self::TOMBSTONE_STATUS
-			&& ($sourceData['mergedInto'] ?? null) !== $run->targetUuid;
-	}//end isMergedElsewhere()
+	private function groupMembership(): MergeGroupMembership {
+		return $this->groupMembership ??= new MergeGroupMembership(
+			groupManager: $this->groupManager,
+			organizationHandler: $this->organizationHandler,
+			logger: $this->logger,
+			findOrganisation: fn (string $uuid): ?object => $this->findOrganisation(uuid: $uuid)
+		);
+	}//end groupMembership()
 
 	/**
 	 * Find an organisatie object by UUID.

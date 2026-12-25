@@ -7,8 +7,6 @@ status: done
 ## Purpose
 Synchronises contact-person records into managed Nextcloud user accounts, creating, updating, and removing the linked user as contacts change and assigning group membership and the organisation beheerder role. Also lists and looks up contacts' account details (individually and in bulk) and toggles their linked accounts' enabled state.
 
-@e2e exclude PHP contactpersoon (contact-person) synchronisation backend (Nextcloud-user linking, mapping, upsert) — no UI surface; covered by PHPUnit service tests.
-
 ## Requirements
 
 ### Requirement: The system SHALL process a contact person into a managed Nextcloud user (REQ-001)
@@ -16,10 +14,12 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 `processContactpersoon(contactpersoonObject,isUpdate)` MUST create or update the linked Nextcloud user from the contact record; `handleContactpersoonUpdate(new,old)` MUST reconcile changes; `handleContactDeletion(contactObject)` MUST handle removal. `updateUserGroups(contact,username)` and `ensureOrganizationBeheerder(contact,username)` MUST set group membership / beheerder role. `getUserManager(username)` MUST resolve the user's configured manager.
 
 #### Scenario: REQ-001 case 1
+<!-- @e2e exclude covered by tests/Unit/Service/ContactpersoonProcessTest.php::testAContactOfAnActiveOrganisationGetsAnAccount (phpunit) — the account is created, linked to the organisation and owns the contact object -->
 - WHEN `processContactpersoon(obj, false)` is called for a new contact
 - THEN a linked user MUST be created and configured
 
 #### Scenario: REQ-001 case 2
+<!-- @e2e exclude covered by tests/Unit/Service/ContactpersoonProcessTest.php::testAnExistingAccountIsRefreshedAndItsUsernameWrittenBack (phpunit) — ensureOrganizationBeheerder is called once with the contact and its username -->
 - WHEN `ensureOrganizationBeheerder(obj, username)` is called
 - THEN the user MUST be granted the organisation beheerder role
 
@@ -28,10 +28,12 @@ Synchronises contact-person records into managed Nextcloud user accounts, creati
 `getContactPersonsForOrganization(orgUuid)` and `getContactPersonsWithUserDetailsForOrganization(orgUuid)` MUST list an organisation's contacts (the latter enriched with account details); `getBulkUserInfo(ids)` MUST batch-resolve account details; `enableUserForContactpersoon(id)` / `disableUserForContactpersoon(id)` MUST toggle the linked account's enabled state.
 
 #### Scenario: REQ-002 case 1
+<!-- @e2e exclude covered by tests/Unit/Service/ContactpersoonUserDetailsGoldenTest.php::testUserDetailsAreSplicedIntoEachContactPerson (phpunit) — each contact is returned with its account details -->
 - WHEN `getContactPersonsWithUserDetailsForOrganization(orgUuid)` is called
 - THEN each contact MUST be returned with its linked account details
 
 #### Scenario: REQ-002 case 2
+<!-- @e2e exclude covered by tests/Unit/Service/ContactpersoonServiceUserAccountTest.php::testEnableAndDisableSwitchTheUser (phpunit) — disabling switches the linked account off -->
 - WHEN `disableUserForContactpersoon(id)` is called
 - THEN the linked account MUST be disabled
 
@@ -68,6 +70,8 @@ When a contact person is turned into a user account, manually or automatically, 
 
 #### Scenario: A contact without an email address is reported
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContactpersonenControllerConvertToUserTest.php::testALinkedContactWithoutAnEmailAddressIsReportedAndNoAccountIsCreated (phpunit), tests/Unit/Service/Stackiq/ContactPersonHandlerAccountsTest.php (the empty address message) and tests/Unit/Service/ContactpersoonServiceTest.php::testAContactWithoutAnAddressIsNotConverted (phpunit) — the test converts a contact whose linked Nextcloud contact has no address through the real address resolver and asserts the 400 with the no-address message, and that no account or record write happens -->
+
 - **GIVEN** a contact person whose linked contact has no email address
 - **WHEN** a beheerder chooses Convert to user
 - **THEN** stackiq answers with a message that the contact has no email address
@@ -89,6 +93,7 @@ Any other feature, except `displayName` (REQ-005), SHALL be ignored before a ser
 SHALL be logged and SHALL NOT fail the account change.
 
 #### Scenario: The contact person found by username gets the new address
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testANewAddressIsPatchedOntoTheContactFoundByUsername (phpunit) — the contact found by username gets the new address -->
 
 - **GIVEN** a contact person with `username` `alice` and `e-mailadres` `old@example.com`
 - **WHEN** alice's account address changes to `new@example.com`
@@ -96,6 +101,7 @@ SHALL be logged and SHALL NOT fail the account change.
 - **AND** its other fields are unchanged
 
 #### Scenario: The e-mail fallback finds the contact person by the previous address
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testTheEmailFallbackFindsTheContactByThePreviousAddress (phpunit) — the previous address finds the contact -->
 
 - **GIVEN** a contact person without a `username` and with `e-mailadres` `OLD@example.com`
 - **WHEN** alice's account address changes from `old@example.com` to `new@example.com`
@@ -103,12 +109,14 @@ SHALL be logged and SHALL NOT fail the account change.
 - **AND** its `username` is `alice`
 
 #### Scenario: Another account change is ignored
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testAnUnmappedFeatureResolvesNothing and tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testAnotherEventIsIgnored (phpunit) — quota, enabled state, managers and avatar changes read and write nothing -->
 
 - **GIVEN** any contact person
 - **WHEN** an account's quota, enabled state, managers or avatar changes
 - **THEN** no contact person is read or written
 
 #### Scenario: A missing OpenRegister does not fail the account change
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testAMissingOpenRegisterIsLoggedNotThrown (phpunit) — the failure is logged as an error and the change completes -->
 
 - **GIVEN** OpenRegister's object service cannot be resolved
 - **WHEN** an account address changes
@@ -136,6 +144,7 @@ failing card update SHALL be logged and SHALL NOT stop the legacy field update
 or fail the account change.
 
 #### Scenario: A new address replaces the previous one on the linked card
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testANewAddressReachesTheLinkedContactCard (phpunit) — the card gets the new address and the legacy field is still patched -->
 
 - **GIVEN** a contact person of alice with `contactsUid` `c-1`
 - **AND** card `c-1` carries `old@example.com` as a work address and `home@example.com`
@@ -144,6 +153,7 @@ or fail the account change.
 - **AND** the contact person's `e-mailadres` is `new@example.com`
 
 #### Scenario: A new display name becomes the card's name
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testANewDisplayNameReachesTheLinkedContactCardOnly (phpunit) — the card FN becomes the new display name -->
 
 - **GIVEN** a contact person of alice with `contactsUid` `c-1`
 - **WHEN** alice's display name changes from `Alice` to `Alice Doe`
@@ -151,6 +161,7 @@ or fail the account change.
 - **AND** the contact person record is not written
 
 #### Scenario: A contact person without a linked card keeps the legacy update
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testWithoutALinkedCardOnlyTheLegacyFieldIsPatched (phpunit) — no card service is resolved and no card is written; the test goes red when the linked-card check flips -->
 
 - **GIVEN** a contact person of alice without `contactsUid`
 - **WHEN** alice's account address changes to `new@example.com`
@@ -158,12 +169,14 @@ or fail the account change.
 - **AND** the contact person's `e-mailadres` is `new@example.com`
 
 #### Scenario: A card the user may not update is left alone
+<!-- @e2e exclude covered by tests/Unit/Service/ContactCardUpdaterTest.php::testAReadOnlyAddressBookIsNotWritten (phpunit) — a card in a read-only address book is not written; the test goes red when the update-permission check flips -->
 
 - **GIVEN** card `c-1` sits in the local system address book or in an address book the acting user may only read
 - **WHEN** alice's account address changes
 - **THEN** card `c-1` is not written
 
 #### Scenario: A failing card update does not fail the account change
+<!-- @e2e exclude covered by tests/Unit/EventListener/UserChangedContactSyncListenerTest.php::testAFailingCardUpdateIsLoggedAndTheLegacyFieldStillPatched (phpunit) — a warning is logged and the account change completes -->
 
 - **GIVEN** the card update throws
 - **WHEN** alice's account address changes

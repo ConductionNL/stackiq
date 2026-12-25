@@ -25,6 +25,7 @@ namespace OCA\Stackiq\Command;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
+use Override;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -112,6 +113,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('stackiq:references:audit')
 			->setDescription(
@@ -135,6 +137,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @spec openspec/specs/contract-administration/spec.md
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$run = $this->prepareAudit(input: $input, output: $output);
 		if ($run === null) {
@@ -350,15 +353,9 @@ class ReferencesAuditCommand extends Command {
 			// property absent from the payload is written as null, so a
 			// one-field update through them quietly clears every field the
 			// read did not return.
-			$objectService->patchObject(
-				new ObjectPatch(
-					objectId: $id,
-					data: [self::REFERENCE_PROPERTY => $owner],
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SATELLITE_SCHEMA)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$target = new ObjectFindTarget(register: self::REGISTER, schema: self::SATELLITE_SCHEMA);
+			$patch = new ObjectPatch(objectId: $id, data: [self::REFERENCE_PROPERTY => $owner], target: $target);
+			$objectService->patchObject($patch, _rbac: false, _multitenancy: false);
 			return true;
 		} catch (Throwable $e) {
 			$output->writeln('  <error>write failed</error> '.$id.': '.$e->getMessage());

@@ -33,11 +33,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ContractStatusServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Server-side maintenance of contract status (Actief → Verlopen).
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) One status model; its transitions share state.
  */
 class ContractStatusService implements ContractStatusServiceInterface {
 	/**
@@ -98,26 +100,33 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			return false;
 		}
 
-		$endDate = $contractData['endDate'] ?? null;
-		if (is_string($endDate) === false || trim($endDate) === '') {
-			return false;
-		}
-
-		try {
-			$end = new DateTimeImmutable($endDate);
-		} catch (\Exception $e) {
-			// Fail-closed: an unparseable end date never triggers a transition.
-			$this->logger->debug(
-				'ContractStatusService: unparseable eindDatum, skipping',
-				['endDate' => $endDate, 'error' => $e->getMessage()]
-			);
-			return false;
-		}
+		$end = $this->endOf(endDate: ($contractData['endDate'] ?? null));
 
 		// REQ-CEO-002: a contract expires AFTER its end date, so the end date
 		// itself still counts as running (compared against the start of today).
-		return $end < $now->setTime(0, 0);
+		return $end !== null && $end < $now->setTime(0, 0);
 	}//end shouldExpire()
+
+	/**
+	 * The end date of a contract; null when it is absent or cannot be parsed.
+	 *
+	 * @param mixed $endDate The stored end date.
+	 *
+	 * @return DateTimeImmutable|null The end date.
+	 */
+	private function endOf(mixed $endDate): ?DateTimeImmutable {
+		if (is_string($endDate) === false || trim($endDate) === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($endDate);
+		} catch (\Exception $e) {
+			// Fail-closed: an unparseable end date never triggers a transition.
+			$this->logger->debug('ContractStatusService: unparseable eindDatum, skipping', ['endDate' => $endDate, 'error' => $e->getMessage()]);
+			return null;
+		}
+	}//end endOf()
 
 	/**
 	 * Pure decision: should this Active contract become Expiring? True when its
@@ -209,6 +218,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
 	 */
+	#[Override]
 	public function updateContractStatuses(?DateTimeImmutable $now = null): array {
 		$now = ($now ?? new DateTimeImmutable());
 		$counts = ['expiring' => 0, 'expired' => 0, 'active' => 0];
@@ -343,6 +353,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	 *
 	 * @spec openspec/specs/contract-administration/spec.md
 	 */
+	#[Override]
 	public function expirePastContracts(?DateTimeImmutable $now = null): int {
 		$now = ($now ?? new DateTimeImmutable());
 
@@ -374,10 +385,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			// contracts and returns none of their fields to a caller.
 			$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'ContractStatusService: failed to query active contracts',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
 			return 0;
 		}
 
@@ -388,33 +396,49 @@ class ContractStatusService implements ContractStatusServiceInterface {
 				continue;
 			}
 
-			$data['status'] = self::STATUS_EXPIRED;
-			try {
-				$objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $contract->getRegister(),
-								schema: $contract->getSchema()
-							),
-						uuid: $contract->getUuid()
-					)
-				);
+			if ($this->expireContract(objectService: $objectService, contract: $contract, data: $data) === true) {
 				$transitioned++;
-				$this->logger->info(
-					'ContractStatusService: contract expired',
-					['uuid' => $contract->getUuid(), 'endDate' => $data['endDate'] ?? null]
-				);
-			} catch (\Throwable $e) {
-				$this->logger->error(
-					'ContractStatusService: failed to expire contract',
-					['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]
-				);
 			}
 		}//end foreach
 
 		return $transitioned;
 	}//end expirePastContracts()
+
+	/**
+	 * Saves one contract as Verlopen; a failed save is logged, not thrown.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister ObjectService.
+	 * @param object                 $contract      The contract object entity.
+	 * @param array                  $data          The contract's data.
+	 *
+	 * @return bool Whether the contract was saved as expired.
+	 *
+	 * @spec openspec/specs/contract-administration/spec.md
+	 */
+	private function expireContract(ObjectServiceInterface $objectService, object $contract, array $data): bool {
+		$data['status'] = self::STATUS_EXPIRED;
+		try {
+			$objectService->saveObject(
+				object: $data,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
+						register: $contract->getRegister(),
+						schema: $contract->getSchema()
+					),
+					uuid: $contract->getUuid()
+				)
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error('ContractStatusService: failed to expire contract', ['uuid' => $contract->getUuid(), 'error' => $e->getMessage()]);
+			return false;
+		}
+
+		$this->logger->info(
+			'ContractStatusService: contract expired',
+			['uuid' => $contract->getUuid(), 'endDate' => $data['endDate'] ?? null]
+		);
+		return true;
+	}//end expireContract()
 
 	/**
 	 * Lazily resolve the OpenRegister ObjectService.

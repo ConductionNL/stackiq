@@ -1,0 +1,207 @@
+{
+  "name": "Environment inventory: %HOST%",
+  "app": "stackiq",
+  "description": "Reads a Nextcloud instance you run through its integriq source: the version from status.php, the enabled apps with their versions from the OCS app list, and users from serverinfo. Updates the environment that matches the source, or creates it as planned without a client. Never writes the client, status, package, subscription, support tier or hosting party.",
+  "trigger": "schedule",
+  "cron": "%CRON%",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-schedule",
+      "config": {
+        "cron": "%CRON%",
+        "runAs": "%RUN_AS%"
+      }
+    },
+    {
+      "id": "status",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/status.php",
+        "output": "status"
+      }
+    },
+    {
+      "id": "serverinfo",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/ocs/v2.php/apps/serverinfo/api/v1/info",
+        "output": "serverinfo"
+      }
+    },
+    {
+      "id": "app-list",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/ocs/v2.php/cloud/apps",
+        "query": {
+          "filter": "enabled"
+        },
+        "output": "appList"
+      }
+    },
+    {
+      "id": "each-app",
+      "type": "openregister.explode",
+      "config": {
+        "path": "appList.body.ocs.data.apps",
+        "as": "appId"
+      }
+    },
+    {
+      "id": "app",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/ocs/v2.php/cloud/apps/{{ appId }}",
+        "output": "appInfo",
+        "concurrency": 5
+      }
+    },
+    {
+      "id": "app-record",
+      "type": "openregister.set-fields",
+      "config": {
+        "set": {
+          "appRecord.appId": "{{ appId }}",
+          "appRecord.name": "{{ appInfo.body.ocs.data.name }}",
+          "appRecord.installedVersion": "{{ appInfo.body.ocs.data.version }}",
+          "appRecord.enabled": true
+        }
+      }
+    },
+    {
+      "id": "collect",
+      "type": "openregister.loop",
+      "config": {
+        "batchSize": 2000
+      }
+    },
+    {
+      "id": "inventory",
+      "type": "openregister.set-fields",
+      "config": {
+        "compute": {
+          "apps": {
+            "map": [
+              {
+                "var": "json.items"
+              },
+              {
+                "var": "appRecord"
+              }
+            ]
+          },
+          "nextcloudVersion": {
+            "var": "json.items.0.status.body.versionstring"
+          },
+          "nextcloudEdition": {
+            "var": "json.items.0.status.body.edition"
+          },
+          "usersTotal": {
+            "var": "json.items.0.serverinfo.body.ocs.data.nextcloud.storage.num_users"
+          },
+          "usersActive30d": {
+            "var": "json.items.0.serverinfo.body.ocs.data.activeUsers.last24hours"
+          },
+          "reportedAt": {
+            "now": []
+          }
+        }
+      }
+    },
+    {
+      "id": "environment",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "clientEnvironment",
+        "operation": "upsert",
+        "match": [
+          {
+            "property": "sourceRef",
+            "value": "%SOURCE_REF%"
+          }
+        ],
+        "fields": {
+          "sourceRef": "%SOURCE_REF%",
+          "host": "%HOST%",
+          "reportSource": "instance, active users last 24 h",
+          "lastReportedAt": "{{ reportedAt }}",
+          "kind": "instance",
+          "nextcloudVersion": "{{ nextcloudVersion }}",
+          "nextcloudEdition": "{{ nextcloudEdition }}",
+          "apps": "{{ apps }}",
+          "usersTotal": "{{ usersTotal }}",
+          "usersActive30d": "{{ usersActive30d }}",
+          "source": "instance"
+        },
+        "output": "environment"
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-status",
+      "from": "start",
+      "to": "status"
+    },
+    {
+      "id": "e-status-serverinfo",
+      "from": "status",
+      "to": "serverinfo"
+    },
+    {
+      "id": "e-serverinfo-app-list",
+      "from": "serverinfo",
+      "to": "app-list"
+    },
+    {
+      "id": "e-app-list-each-app",
+      "from": "app-list",
+      "to": "each-app"
+    },
+    {
+      "id": "e-each-app-app",
+      "from": "each-app",
+      "to": "app"
+    },
+    {
+      "id": "e-app-app-record",
+      "from": "app",
+      "to": "app-record"
+    },
+    {
+      "id": "e-app-record-collect",
+      "from": "app-record",
+      "to": "collect"
+    },
+    {
+      "id": "e-collect-inventory",
+      "from": "collect",
+      "to": "inventory"
+    },
+    {
+      "id": "e-inventory-environment",
+      "from": "inventory",
+      "to": "environment"
+    },
+    {
+      "id": "e-environment-end",
+      "from": "environment",
+      "to": "end"
+    }
+  ]
+}

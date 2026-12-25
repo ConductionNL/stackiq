@@ -69,7 +69,7 @@ The view page SHALL offer an Export menu with Download SVG, Create Word document
 - **AND** Download SVG SHALL be enabled
 
 #### Scenario: The document route refuses without the contract
-@e2e exclude A server rule; tests/Unit/Controller/ViewControllerDocumentTest.php asserts a 503 with the reason and no gateway call when isAvailable is false.
+@e2e exclude A server rule; tests/Unit/Controller/ViewDocumentControllerTest.php (testWithoutTheContractTheAnswerIs503AndNothingIsReadOrSent) asserts a 503 with the reason and no gateway call when isAvailable is false.
 
 - **GIVEN** filinq's contract does not resolve
 - **WHEN** a client posts to `/api/views/{viewId}/document`

@@ -42,7 +42,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a contract for approval dispatches a decidesk decision request
 
-- @e2e exclude cross-app backend contract — the DecisionRequestedEvent dispatch shape + provenance fields are verified by ContractApprovalServiceTest (PHPUnit) and the merged decidesk decision-events contract; an end-to-end raise requires decidesk installed
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testAHandledApprovalIsRecordedAsPending (dispatchTyped with decisionType contract and the contract's provenance, decision id and approvalState pending saved, status untouched; phpunit, run green locally)
 - **GIVEN** an `In onderhandeling` contract and the decidesk event contract installed
 - **WHEN** a user clicks "Submit for approval" on the contract
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract` and the provenance fields populated from the contract object
@@ -51,7 +51,7 @@ returned decision id to `contract.approvalDecisionId` and set
 
 #### Scenario: Submitting a renewal uses contract-renewal
 
-- @e2e exclude cross-app backend contract — the decisionType=contract-renewal dispatch is verified by PHPUnit + the decidesk decision-events contract, not a UI flow
+- @e2e exclude cross-app backend contract; covered by tests/Unit/Service/ContractSubmitForApprovalTest.php::testARenewalRaisesTheRenewalType (the typed in-process dispatch carries decisionType contract-renewal and the same provenance fields; phpunit, run green locally)
 - **GIVEN** an expiring or `Verlopen` contract
 - **WHEN** a user clicks "Submit renewal"
 - **THEN** stackiq dispatches a `DecisionRequestedEvent` with `decisionType: contract-renewal` and the same provenance fields
@@ -89,7 +89,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Approved decision activates the contract
 
-- @e2e exclude server-side projection — the approved -> approvalState=approved + status=Actief idempotent projection is verified by PHPUnit; the In onderhandeling -> Actief transition is applied server-side by the listener, not via a UI click
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (approved writes approvalState approved and the active status) and ::testNoOpOutcomesWriteNothing (a re-received approved outcome writes nothing; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending` and a decidesk decision id
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: approved` and `sourceApp: stackiq`
 - **THEN** `contract.approvalState` becomes `approved`
@@ -98,7 +98,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Rejected decision leaves the contract in negotiation
 
-- @e2e exclude server-side projection — the rejected/withdrawn -> approvalState=rejected with status unchanged path is verified by PHPUnit; status is never forced to Actief on a rejecting outcome
+- @e2e exclude server-side projection; covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected (rejected and withdrawn write approvalState rejected and leave the status as it was; phpunit, run green locally)
 - **GIVEN** a contract with `approvalState = pending`
 - **WHEN** decidesk dispatches a `DecisionConcludedEvent` with `status: rejected` or `status: withdrawn`
 - **THEN** `contract.approvalState` becomes `rejected`
@@ -106,7 +106,7 @@ reconcile poll SHALL be used.
 
 #### Scenario: Outcome for another source app is ignored
 
-- @e2e exclude cross-app filter — the getSourceApp() filter is verified by the listener guard + PHPUnit; a foreign source app must never mutate a catalog contract
+- @e2e exclude cross-app filter; covered by tests/Unit/EventListener/DecisionConcludedListenerNamespaceTest.php::testAnotherConsumersDecisionIsStillIgnored (an approved outcome with sourceApp dossiq never reaches the contract projection; phpunit, run green locally, sourceApp-filter mutation caught)
 - **GIVEN** a `DecisionConcludedEvent` whose `sourceApp` is not `stackiq`
 - **WHEN** the listener receives it
 - **THEN** no contract is loaded or projected
@@ -169,6 +169,8 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: An approved decision makes the contract Active
 
+<!-- @e2e exclude covered by tests/Unit/Service/ContractOutcomeGoldenTest.php::testTerminalOutcomesAreProjected and tests/Unit/Settings/ContractApprovalGuardTest.php::testTheApprovedDecisionMakesTheContractActive (phpunit) - the approved outcome is projected by the service, not clicked; the tests assert a contract In negotiation with a pending decision is written Active with approvalState approved, and that the guard lets that write through -->
+
 - **GIVEN** a contract In negotiation with a pending decision
 - **WHEN** the decision is approved
 - **THEN** the contract status reads Active
@@ -179,6 +181,8 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: Non-owning authenticated user submits a contract for approval
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitRefusesUnauthorizedCaller and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitNonOwningAanbodBeheerderIsRefused and ::testAuthorizeSubmitRefusesCallerWithNeitherRole (phpunit) — the 403 is a controller guard on an API route backed by the ownership rule in ContractApprovalService, and the decision request is an in-process event dispatch; the controller tests assert the status and that no submit happens, the service tests assert the ownership rule, and both go red when the check is removed -->
+
 - **GIVEN** a contract owned by organisation A
 - **AND** a user who is authenticated, not an instance admin, and whose active organisation is B (or who holds no `aanbod-beheerder` role)
 - **WHEN** `POST /api/contracts/{contractUuid}/approval/submit` is called for the contract owned by A
@@ -188,12 +192,16 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: Non-owning authenticated user submits a contract renewal
 
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitRenewalRefusesUnauthorizedCaller and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitNonOwningAanbodBeheerderIsRefused (phpunit) — the 403 is a controller guard on an API route backed by the ownership rule in ContractApprovalService, and the decision request is an in-process event dispatch; the controller tests assert the status and that no submit happens, the service tests assert the ownership rule, and both go red when the check is removed -->
+
 - **GIVEN** the same non-owning user as above
 - **WHEN** `POST /api/contracts/{contractUuid}/approval/renewal` is called for the contract owned by A
 - **THEN** the response has status 403
 - **AND** no decidesk decision is raised
 
 #### Scenario: Owning aanbod-beheerder submits a contract for approval
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ContractApprovalControllerRaiseTest.php::testSubmitReturnsPendingDecision and tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitOwningAanbodBeheerderIsAuthorized (phpunit) — the 200 with the pending decision is an API answer and the dispatch is an in-process event; the tests assert the status, decisionId, approvalState and a single submit -->
 
 - **GIVEN** a contract owned by organisation A
 - **AND** a user in group `aanbod-beheerder` whose active organisation is A
@@ -203,6 +211,8 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 - **AND** `DecisionRequestedEvent` is dispatched exactly once
 
 #### Scenario: Instance admin submits any contract for approval
+
+<!-- @e2e exclude covered by tests/Unit/Service/ContractApprovalServiceTest.php::testAuthorizeSubmitAdminAlwaysAuthorized and tests/Unit/Controller/ContractApprovalControllerTest.php::testSubmitAllowsAuthorizedCaller (phpunit) — the admin bypass is a service rule behind an API route; the tests assert admin is authorised for any contract and that an authorised caller gets 200 -->
 
 - **GIVEN** a contract owned by any organisation
 - **AND** a user in group `admin`

@@ -95,7 +95,7 @@ export async function resolveConfig(
  * @return The states after `from`, ending in `to`; null when none leads there.
  */
 export function lifecyclePath(
-	lifecycle: { transitions?: Record<string, { from?: string[], to?: string }> },
+	lifecycle: { transitions?: Record<string, { from?: string[]; to?: string }> },
 	from: string,
 	to: string,
 ): string[] | null {
@@ -135,22 +135,32 @@ async function createThroughLifecycle(
 	register: string,
 	schema: string,
 	data: Record<string, unknown>,
-	refusal: { field: string, initial: string, attempted: string },
+	refusal: { field: string; initial: string; attempted: string },
 ): Promise<string> {
-	const schemaRes = await ctx.get(`/index.php/apps/openregister/api/schemas/${schema}`)
-	const lifecycle = (await schemaRes.json())?.configuration?.['x-openregister-lifecycle'] ?? {}
+	const schemaRes = await ctx.get(
+		`/index.php/apps/openregister/api/schemas/${schema}`,
+	)
+	const lifecycle =
+		(await schemaRes.json())?.configuration?.['x-openregister-lifecycle'] ?? {}
 	const path = lifecyclePath(lifecycle, refusal.initial, refusal.attempted)
 	if (path === null) {
-		throw new Error(`createObject(${register}/${schema}): no transition path from ${refusal.initial} to ${refusal.attempted}`)
+		throw new Error(
+			`createObject(${register}/${schema}): no transition path from ${refusal.initial} to ${refusal.attempted}`,
+		)
 	}
-	const id = await createObject(ctx, register, schema, { ...data, [refusal.field]: refusal.initial })
+	const id = await createObject(ctx, register, schema, {
+		...data,
+		[refusal.field]: refusal.initial,
+	})
 	for (const state of path) {
 		const res = await ctx.patch(
 			`/index.php/apps/openregister/api/objects/${register}/${schema}/${id}`,
 			{ data: { [refusal.field]: state } },
 		)
 		if (!res.ok()) {
-			throw new Error(`createObject(${register}/${schema}) moving to ${state} ${res.status()}: ${await res.text()}`)
+			throw new Error(
+				`createObject(${register}/${schema}) moving to ${state} ${res.status()}: ${await res.text()}`,
+			)
 		}
 	}
 	return id

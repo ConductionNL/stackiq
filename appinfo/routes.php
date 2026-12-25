@@ -95,6 +95,12 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // uptime probe needs no session), metrics are administrators only.
         // `settings#status` above is the settings configuration status, not health.
         ['name' => 'health#index', 'url' => '/api/health', 'verb' => 'GET'],
+        // Store plane (ADR-080): CnStorePage on the Extensions tab reads
+        // /api/store/items. The controller is OpenRegister's GenericStoreController,
+        // aliased in Application::registerStoreController(); this app writes none.
+        ['name' => 'store#search',  'url' => '/api/store/items', 'verb' => 'GET'],
+        ['name' => 'store#install', 'url' => '/api/store/items/{slug}/install', 'verb' => 'POST',
+            'requirements' => ['slug' => '[a-z0-9][a-z0-9-]*[a-z0-9]']],
         ['name' => 'metrics#index', 'url' => '/api/metrics', 'verb' => 'GET'],
 
         // Configuration cache management
@@ -206,14 +212,14 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // Contactpersonen Management endpoints
         ['name' => 'contactpersonen#getContactpersonen', 'url' => '/api/contactpersonen/organisation/{organisationId}', 'verb' => 'GET'],
         ['name' => 'contactpersonen#getContactPersonsWithUserDetailsForOrganization', 'url' => '/api/contactpersonen/organisation/{organizationUuid}/with-user-details', 'verb' => 'GET'],
-        ['name' => 'contactpersonen#convertToUser', 'url' => '/api/contactpersonen/{contactpersoonId}/convert-to-user', 'verb' => 'POST'],
+        ['name' => 'contactpersonen#convertToUser', 'url' => '/api/contactpersonen/{contactPersonId}/convert-to-user', 'verb' => 'POST'],
         ['name' => 'contactpersonen#changePassword', 'url' => '/api/contactpersonen/change-password', 'verb' => 'POST'],
         ['name' => 'contactpersonen#updateUserGroups', 'url' => '/api/contactpersonen/update-groups', 'verb' => 'POST'],
-        ['name' => 'contactpersonen#getUserInfo', 'url' => '/api/contactpersonen/{contactpersoonId}/user-info', 'verb' => 'GET'],
+        ['name' => 'contactpersonen#getUserInfo', 'url' => '/api/contactpersonen/{contactPersonId}/user-info', 'verb' => 'GET'],
         ['name' => 'contactpersonen#getBulkUserInfo', 'url' => '/api/contactpersonen/bulk-user-info', 'verb' => 'POST'],
         ['name' => 'contactpersonen#getAvailableGroups', 'url' => '/api/contactpersonen/available-groups', 'verb' => 'GET'],
-        ['name' => 'contactpersonen#disableUser', 'url' => '/api/contactpersonen/{contactpersoonId}/disable', 'verb' => 'POST'],
-        ['name' => 'contactpersonen#enableUser', 'url' => '/api/contactpersonen/{contactpersoonId}/enable', 'verb' => 'POST'],
+        ['name' => 'contactpersonen#disableUser', 'url' => '/api/contactpersonen/{contactPersonId}/disable', 'verb' => 'POST'],
+        ['name' => 'contactpersonen#enableUser', 'url' => '/api/contactpersonen/{contactPersonId}/enable', 'verb' => 'POST'],
 
         // Access review (organisations-role-mapping-and-access-review): a Nextcloud
         // admin for any organisation, a functioneel-beheerder or organisatie-beheerder
@@ -348,6 +354,22 @@ return \OCA\Stackiq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'settings#updateEolSyncConfig', 'url' => '/api/eol-sync/config', 'verb' => 'POST'],
         ['name' => 'settings#triggerEolSync', 'url' => '/api/eol-sync/trigger', 'verb' => 'POST'],
         ['name' => 'settings#getEolSyncStatus', 'url' => '/api/eol-sync/status', 'verb' => 'GET'],
+        // client-environment-installation REQ-CEI-006: admin-only staff groups for environments.
+        ['name' => 'environment#getStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'GET'],
+        ['name' => 'environment#setStaffGroups', 'url' => '/api/settings/environment-staff-groups', 'verb' => 'PUT'],
+        // environment-maintenance-windows REQ-MSR-007: release plan count and planning a release for several environments.
+        ['name' => 'environment#releasePlan', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'GET'],
+        ['name' => 'environment#planRelease', 'url' => '/api/environments/release-plans/{release}', 'verb' => 'POST'],
+        // Self-hosted reports and their tokens (environment-status-feed REQ-ESF-004).
+        ['name' => 'environmentReport#report', 'url' => '/api/environments/report', 'verb' => 'POST'],
+        ['name' => 'environmentReport#issueToken', 'url' => '/api/environments/{id}/report-token', 'verb' => 'POST'],
+        // Environment feed set-up per integriq source (environment-status-feed REQ-ESF-001).
+        ['name' => 'environmentFeed#config', 'url' => '/api/environments/feed', 'verb' => 'GET'],
+        ['name' => 'environmentFeed#setUp', 'url' => '/api/environments/feed', 'verb' => 'POST'],
+        ['name' => 'environmentProbeImport#import', 'url' => '/api/environments/probes/import', 'verb' => 'POST'],
+        // Staff summary for launchpad (environment-status-feed REQ-ESF-007).
+        ['name' => 'environmentSummary#summary', 'url' => '/api/environments/summary', 'verb' => 'GET'],
+        ['name' => 'environment#health', 'url' => '/api/environments/{id}/health', 'verb' => 'GET'],
         // The organisation sync's schedule, last run and running run (operations-sync-status-and-progress).
         ['name' => 'syncStatus#status', 'url' => '/api/sync/status', 'verb' => 'GET'],
 

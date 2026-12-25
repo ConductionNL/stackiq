@@ -88,7 +88,7 @@ class AangebodenGebruikServiceTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	private function setUpService(?string $activeOrgUuid): void {
+	private function setUpService(?string $activeOrgUuid, ?\Throwable $organisationFailure = null): void {
 		$this->appManager = $this->createMock(IAppManager::class);
 		$this->container = $this->createMock(ContainerInterface::class);
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
@@ -123,7 +123,11 @@ class AangebodenGebruikServiceTest extends TestCase {
 
 			$org = new Organisation();
 			$org->setUuid($activeOrgUuid);
-			$this->organisationService->method('getActiveOrganisation')->willReturn($org);
+			if ($organisationFailure !== null) {
+				$this->organisationService->method('getActiveOrganisation')->willThrowException($organisationFailure);
+			} else {
+				$this->organisationService->method('getActiveOrganisation')->willReturn($org);
+			}
 		}
 
 		$this->service = new AangebodenGebruikService(
@@ -318,5 +322,94 @@ class AangebodenGebruikServiceTest extends TestCase {
 		$this->assertSame(0, $result['count']);
 
 	}//end testGetGebruiksWhereDeelnemersScopesQueryToCurrentOrg()
+
+	/**
+	 * REQ-005: an organisation that is afnemer on three offered gebruik records
+	 * sees all three through getGebruiksWhereAfnemer().
+	 *
+	 * @return void
+	 */
+	public function testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$offered = [];
+		foreach (['g1', 'g2', 'g3'] as $id) {
+			$offered[] = ['id' => $id, '@self' => ['organisation' => 'org-supplier']];
+		}
+
+		$this->objectService->method('searchObjectsPaginated')->willReturn(['results' => $offered, 'total' => 3]);
+
+		$result = $this->service->getGebruiksWhereAfnemer();
+
+		$this->assertSame(expected: 3, actual: $result['total']);
+		$this->assertSame(expected: ['g1', 'g2', 'g3'], actual: array_column(array: $result['results'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereAfnemerReturnsEveryRecordOfferedToTheOrg()
+
+	/**
+	 * REQ-005: an organisation named in the deelnemers of two gebruik records,
+	 * owned by other organisations, gets both through getGebruiksWhereDeelnemers().
+	 *
+	 * @return void
+	 */
+	public function testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers(): void {
+		$this->setUpService(activeOrgUuid: 'org-a');
+
+		$this->objectService->method('searchObjects')->willReturn(
+			[
+				['id' => 'd1', '@self' => ['organisation' => 'org-x']],
+				['id' => 'd2', '@self' => ['organisation' => 'org-y']],
+			]
+		);
+
+		$result = $this->service->getGebruiksWhereDeelnemers();
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: 2, actual: $result['count']);
+		$this->assertSame(expected: ['d1', 'd2'], actual: array_column(array: $result['gebruiks'], column_key: 'id'));
+
+	}//end testGetGebruiksWhereDeelnemersReturnsBothRecordsOwnedByOthers()
+
+	/**
+	 * REQ-001: when the ownership lookup throws, the read fails closed: an empty
+	 * envelope with the error, and the RBAC-disabled search is never issued.
+	 *
+	 * @return void
+	 */
+	public function testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows(): void {
+		$this->setUpService(activeOrgUuid: 'vendor-v');
+
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('OrganisationService unavailable'));
+		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $this->service->getKoppelingenGebruikByUuid(uuid: 'uuid-owned-by-g', isAmbtenaar: false);
+
+		$this->assertSame(expected: [], actual: $result['results']);
+		$this->assertSame(expected: 0, actual: $result['total']);
+
+	}//end testGetKoppelingenGebruikByUuidFailsClosedWhenTheOwnershipLookupThrows()
+
+	/**
+	 * When resolving the caller's active organisation throws (OpenRegister's OrganisationService unavailable),
+	 * no object is read and the answer carries no data of any organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#requirement-every-rbac-bypassing-gebruik-koppeling-contract-read-must-evaluate-its-deny-check-before-issuing-the-bypass-query-req-001
+	 */
+	public function testAFailingOrganisationResolutionFailsClosed(): void {
+		$this->setUpService(activeOrgUuid: 'vendor-v', organisationFailure: new \RuntimeException('OrganisationService unavailable'));
+		$this->objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->objectService->expects($this->never())->method('searchObjects');
+		// An object without an owning organisation: an unresolved caller must not match it as "same organisation".
+		$unowned = $this->createMock(ObjectEntity::class);
+		$unowned->method('getObject')->willReturn(['@self' => []]);
+		$this->objectService->method('find')->willReturn($unowned);
+
+		$result = $this->service->getKoppelingenGebruikByUuid(uuid: 'uuid-unowned', isAmbtenaar: false);
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}//end testAFailingOrganisationResolutionFailsClosed()
 
 }//end class

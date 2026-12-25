@@ -17,10 +17,14 @@
 		@closing="$emit('close')">
 		<p>
 			{{
-				t('stackiq', '{organisation} says it uses {product}. Decline this claim? The usage stays theirs, and they see that you do not recognise it.', {
-					organisation: claim.organisation,
-					product: claim.module,
-				})
+				t(
+					'stackiq',
+					'{organisation} says it uses {product}. Decline this claim? The usage stays theirs, and they see that you do not recognise it.',
+					{
+						organisation: claim.organisation,
+						product: claim.module,
+					},
+				)
 			}}
 		</p>
 		<template #actions>
@@ -28,7 +32,7 @@
 				{{ t('stackiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
-variant="error"
+				variant="error"
 				:disabled="busy"
 				data-testid="decline-claim-confirm"
 				@click="$emit('confirm')">

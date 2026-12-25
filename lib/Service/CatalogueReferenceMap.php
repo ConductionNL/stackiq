@@ -115,7 +115,7 @@ final class CatalogueReferenceMap {
 	 *
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-003-after-openregister-merges-two-applications-or-services-every-catalogue-reference-shall-point-at-the-survivor
 	 */
-	public static function referencesTo(string $schema): array {
+	public function referencesTo(string $schema): array {
 		return (self::REFERENCES[$schema] ?? []);
 	}//end referencesTo()
 
@@ -127,16 +127,12 @@ final class CatalogueReferenceMap {
 	 *
 	 * @spec openspec/specs/record-reconciliation/spec.md#requirement-req-rrc-005-the-organisation-merge-must-re-point-every-reference-to-the-merged-organisation
 	 */
-	public static function organisationRelationTypes(): array {
+	public function organisationRelationTypes(): array {
 		$types = [];
 		foreach (self::REFERENCES['organization'] as $reference) {
-			$key = self::organisationCountKey(reference: $reference);
+			$key = $this->organisationCountKey(reference: $reference);
 			$type = ($types[$key] ?? ['field' => '', 'arrayField' => null]);
-			if ($reference['list'] === true) {
-				$type['arrayField'] = $reference['field'];
-			} else {
-				$type['field'] = $reference['field'];
-			}
+			$type[$this->slotOf(reference: $reference)] = $reference['field'];
 
 			if ($reference['schema'] !== $key) {
 				$type['schema'] = $reference['schema'];
@@ -149,13 +145,28 @@ final class CatalogueReferenceMap {
 	}//end organisationRelationTypes()
 
 	/**
+	 * Which slot of a relation type a reference fills: the list field or the single field.
+	 *
+	 * @param array<string, mixed> $reference The reference.
+	 *
+	 * @return string `arrayField` for a list, otherwise `field`.
+	 */
+	private function slotOf(array $reference): string {
+		if ($reference['list'] === true) {
+			return 'arrayField';
+		}
+
+		return 'field';
+	}//end slotOf()
+
+	/**
 	 * The count key of one organisation reference.
 	 *
 	 * @param array{schema: string, field: string, list: bool} $reference The reference.
 	 *
 	 * @return string
 	 */
-	private static function organisationCountKey(array $reference): string {
+	private function organisationCountKey(array $reference): string {
 		$path = $reference['schema'] . '.' . $reference['field'];
 
 		return (self::ORGANISATION_COUNT_KEYS[$path] ?? ($reference['schema'] . ucfirst($reference['field'])));

@@ -20,6 +20,7 @@ The pages `Contracten`, `Organisaties`, `Komplianties` and `Moduleversies` SHALL
 
 #### Scenario: The active quick filter reaches the file
 @e2e tests/e2e/spec-coverage/catalogue-exports.spec.ts
+@e2e exclude covered by tests/vitest/facetedCatalogExport.spec.js::'downloads the list with its facets, search, active quick filter and columns' (vitest) and tests/Unit/Service/CatalogExportServiceTest.php::testTheFileHoldsTheMatchedRowsInThePagesColumns (phpunit) - the page sends the active quick filter and the service puts it in the row query; both go red when the filter is dropped.
 
 - **GIVEN** a municipal information manager on `/contracten` with the Active quick filter chosen, and the catalogue holds one active and one expired contract
 - **WHEN** they choose Export as Excel
@@ -78,7 +79,7 @@ The `OrganisatieDetail` page SHALL show an Export as ArchiMate action to a user 
 - **THEN** the browser SHALL download an ArchiMate XML file for that organisation
 
 #### Scenario: Another organisation's export is refused
-@e2e exclude An authorisation rule; tests/Unit/Service/OrganisationScopeGuardTest.php asserts refusal for a user of another organisation and access for admin and ambtenaar, and tests/Unit/Controller/SettingsControllerOrgExportTest.php asserts the 403.
+@e2e exclude An authorisation rule; tests/Unit/Controller/SettingsControllerOrgExportTest.php and SettingsControllerOrgExportPermissionTest.php assert the 403 for another organisation.
 
 - **GIVEN** a user whose active organisation is Gemeente Voorbeeld and who is not an admin or `ambtenaar`
 - **WHEN** they call the export for Gemeente Anders
@@ -86,6 +87,7 @@ The `OrganisatieDetail` page SHALL show an Export as ArchiMate action to a user 
 
 #### Scenario: The action is hidden on another organisation's page
 @e2e tests/e2e/spec-coverage/catalogue-exports.spec.ts
+@e2e exclude covered by tests/vitest/organisationExportAction.spec.js::'hides on another organisation the server refuses' (vitest) - the action asks the server for the page's organisation and renders only on a plain yes; the test answers no and asserts no export link, and goes red when the answer is ignored.
 
 - **GIVEN** a municipal information manager whose active organisation is Gemeente Voorbeeld and who is not an admin or `ambtenaar`
 - **WHEN** they open the detail page of a supplier organisation
@@ -111,6 +113,7 @@ A Custom reports page at `/reports/custom`, reached from a card on the Reports p
 - **THEN** every row in the file SHALL be a BBN2 application
 
 #### Scenario: Another user's reports stay private
+@e2e tests/e2e/spec-coverage/custom-reports.spec.ts
 
 - **GIVEN** two users who each created a report
 - **WHEN** the first user opens `/reports/custom`

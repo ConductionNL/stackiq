@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -16,19 +16,26 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, reactive } from 'vue'
 
 const settings = vi.hoisted(() => ({ store: null }))
-vi.mock('../../src/store/modules/settings.js', () => ({ useSettingsStore: () => settings.store }))
+vi.mock('../../src/store/modules/settings.js', () => ({
+	useSettingsStore: () => settings.store,
+}))
 vi.mock('../../src/modals/BulkSyncDialog.vue', () => ({
 	default: {
 		name: 'BulkSyncDialog',
 		props: ['open', 'complianceCount'],
 		emits: ['update:open', 'loadingChange', 'synced'],
 		render() {
-			return h('div', { class: 'bulk-sync', 'data-open': String(this.open), 'data-count': String(this.complianceCount) })
+			return h('div', {
+				class: 'bulk-sync',
+				'data-open': String(this.open),
+				'data-count': String(this.complianceCount),
+			})
 		},
 	},
 }))
 
-const { default: StatisticsOverview } = await import('../../src/views/settings/sections/StatisticsOverview.vue')
+const { default: StatisticsOverview } =
+	await import('../../src/views/settings/sections/StatisticsOverview.vue')
 
 const ROWS = [
 	{ register: 'Stackiq', type: 'Module', count: 12500, configured: true },
@@ -56,7 +63,10 @@ async function mountSection(state) {
 			stubs: {
 				NcSettingsSection: {
 					render() {
-						return h('section', [this.$slots.title?.(), this.$slots.default?.()])
+						return h('section', [
+							this.$slots.title?.(),
+							this.$slots.default?.(),
+						])
 					},
 				},
 			},
@@ -66,7 +76,11 @@ async function mountSection(state) {
 	return wrapper
 }
 
-const cells = (wrapper) => wrapper.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
+function cells(wrapper) {
+	return wrapper
+		.findAll('tbody tr')
+		.map((tr) => tr.findAll('td').map((td) => td.text()))
+}
 
 describe('StatisticsOverview rendering', () => {
 	it('loads on mount and renders one row per statistic', async () => {
@@ -78,21 +92,34 @@ describe('StatisticsOverview rendering', () => {
 			['Stackiq', 'Compliancy', '40', 'Configured', 'Sync Standards'],
 			['Voorzieningen', 'Gebruik', '0', 'Not Configured', ''],
 		])
-		expect(wrapper.findAll('.count-cell').map((c) => c.classes().includes('high-count'))).toEqual([true, false, false])
+		expect(
+			wrapper
+				.findAll('.count-cell')
+				.map((c) => c.classes().includes('high-count')),
+		).toEqual([true, false, false])
 		expect(wrapper.find('.status-not-configured').text()).toBe('Not Configured')
 	})
 
 	it('offers no sync on an unconfigured Compliancy row', async () => {
-		const wrapper = await mountSection({ formattedStatistics: [{ register: 'R', type: 'Compliancy', count: 3, configured: false }] })
+		const wrapper = await mountSection({
+			formattedStatistics: [
+				{ register: 'R', type: 'Compliancy', count: 3, configured: false },
+			],
+		})
 
 		expect(wrapper.find('.sync-button').exists()).toBe(false)
 		expect(wrapper.find('.bulk-sync').attributes('data-count')).toBe('3')
 	})
 
 	it('shows the last update moment when the statistics carry one', async () => {
-		const wrapper = await mountSection({ statistics: { timestamp: 1700000000 }, formattedStatistics: ROWS })
+		const wrapper = await mountSection({
+			statistics: { timestamp: 1700000000 },
+			formattedStatistics: ROWS,
+		})
 
-		expect(wrapper.find('.last-updated').text()).toBe('Last updated: ' + new Date(1700000000 * 1000).toLocaleString())
+		expect(wrapper.find('.last-updated').text()).toBe(
+			'Last updated: ' + new Date(1700000000 * 1000).toLocaleString(),
+		)
 	})
 
 	it('shows the empty state when nothing is configured', async () => {
@@ -105,13 +132,20 @@ describe('StatisticsOverview rendering', () => {
 	})
 
 	it('shows the loading state, hides the empty state and the error, and labels the refresh button', async () => {
-		const wrapper = await mountSection({ loadingStatistics: true, error: 'Boom' })
+		const wrapper = await mountSection({
+			loadingStatistics: true,
+			error: 'Boom',
+		})
 
-		expect(wrapper.find('.loading-container').text()).toBe('Loading statistics...')
+		expect(wrapper.find('.loading-container').text()).toBe(
+			'Loading statistics...',
+		)
 		expect(wrapper.find('.empty-content-stub').exists()).toBe(false)
 		expect(wrapper.find('.note-card-stub').exists()).toBe(false)
 		expect(wrapper.find('.title-refresh-button').text()).toBe('Loading...')
-		expect(wrapper.find('.title-refresh-button').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('.title-refresh-button').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('shows the error once loading is done', async () => {

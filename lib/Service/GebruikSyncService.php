@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -102,6 +103,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function processSpecificGebruik(ObjectEntity $gebruikObject): array {
 		$startTime = microtime(true);
 		$stats = [
@@ -126,15 +128,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				]
 			);
 
-			// Step 1: Process gebruiktVoorReferentiecomponenten for AMEF elements.
-			$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
-			$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
-			$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
-
-			// Step 2: Auto-update status based on dates.
-			$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
-			$stats['statusUpdated'] = $statusStats['statusUpdated'];
-			$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+			$this->runGebruikSteps(gebruikObject: $gebruikObject, stats: $stats);
 
 			$stats['endTime'] = date('Y-m-d H:i:s');
 			$stats['duration'] = round(microtime(true) - $startTime, 3);
@@ -145,7 +139,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 					'app' => 'stackiq',
 					'gebruikId' => $gebruikUuid,
 					'stats' => $stats,
-					'processingTime' => $stats['duration'] . 's',
+					'processingTime' => (string) $stats['duration'] . 's',
 				]
 			);
 
@@ -169,6 +163,28 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return $stats;
 		}//end try
 	}//end processSpecificGebruik()
+
+	/**
+	 * The two steps of processSpecificGebruik: AMEF elements from
+	 * gebruiktVoorReferentiecomponenten, then the status from the dates.
+	 * Their counts and errors are added to the run's statistics.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object to process.
+	 * @param array        $stats         The run's statistics, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function runGebruikSteps(ObjectEntity $gebruikObject, array &$stats): void {
+		$amefStats = $this->processAmefElements(gebruikObject: $gebruikObject);
+		$stats['amefElementsProcessed'] = $amefStats['amefElementsProcessed'];
+		$stats['errors'] = array_merge($stats['errors'], $amefStats['errors']);
+
+		$statusStats = $this->updateStatusBasedOnDates(gebruikObject: $gebruikObject);
+		$stats['statusUpdated'] = $statusStats['statusUpdated'];
+		$stats['errors'] = array_merge($stats['errors'], $statusStats['errors']);
+	}//end runGebruikSteps()
 
 	/**
 	 * Process AMEF elements from gebruiktVoorReferentiecomponenten.
@@ -235,11 +251,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			return null;
 		}
 
-		return $this->searchAmefElementsByIds(
-			ids: $referenceIds,
-			register: $target['register'],
-			schema: $target['schema']
-		);
+		return $this->searchAmefElementsByIds(parts: ['ids' => $referenceIds, 'register' => $target['register'], 'schema' => $target['schema']]);
 	}//end searchReferencedAmefElements()
 
 	/**
@@ -255,12 +267,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		$referenceComponents = $gebruikData['usedForReferenceComponents'] ?? [];
 
 		if (empty($referenceComponents) === true) {
-			$this->logger->info(
-				'No referentiecomponenten found for gebruik object',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
+			$this->logger->info('No referentiecomponenten found for gebruik object', ['gebruikId' => $gebruikUuid]);
 			return [];
 		}
 
@@ -285,39 +292,6 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			]
 		);
 
-		return $this->validReferenceIds(referenceComponents: $referenceComponents, gebruikUuid: $gebruikUuid);
-	}//end referenceComponentIds()
-
-	/**
-	 * Collect the referentiecomponent ids, warning when there are none.
-	 *
-	 * @param mixed       $referenceComponents The referentiecomponenten (not empty)
-	 * @param string|null $gebruikUuid         The gebruik object's UUID
-	 *
-	 * @return array The ids; empty when no component carries one.
-	 */
-	private function validReferenceIds(mixed $referenceComponents, ?string $gebruikUuid): array {
-		$referenceIds = $this->idsOf(referenceComponents: $referenceComponents);
-		if (empty($referenceIds) === true) {
-			$this->logger->warning(
-				'No valid IDs found in referentiecomponenten',
-				[
-					'gebruikId' => $gebruikUuid,
-				]
-			);
-		}
-
-		return $referenceIds;
-	}//end validReferenceIds()
-
-	/**
-	 * Collect the id of every referentiecomponent that has one.
-	 *
-	 * @param mixed $referenceComponents The referentiecomponenten
-	 *
-	 * @return array The ids.
-	 */
-	private function idsOf(mixed $referenceComponents): array {
 		$referenceIds = [];
 		foreach ($referenceComponents as $component) {
 			if (isset($component['id']) === true) {
@@ -325,8 +299,12 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			}
 		}
 
+		if (empty($referenceIds) === true) {
+			$this->logger->warning('No valid IDs found in referentiecomponenten', ['gebruikId' => $gebruikUuid]);
+		}
+
 		return $referenceIds;
-	}//end idsOf()
+	}//end referenceComponentIds()
 
 	/**
 	 * Read the AMEF register and element schema to search in.
@@ -343,32 +321,20 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		];
 
 		if (empty($target['register']) === true || empty($target['schema']) === true) {
-			$this->reportMissingAmefConfig(stats: $stats, target: $target);
+			$stats['errors'][] = 'AMEF register or element schema not configured';
+			$this->logger->error(
+				'AMEF configuration missing',
+				[
+					'app' => 'stackiq',
+					'amefRegister' => $target['register'],
+					'elementSchema' => $target['schema'],
+				]
+			);
 			return null;
 		}
 
 		return $target;
 	}//end amefSearchTarget()
-
-	/**
-	 * Record and log a missing AMEF register or element schema.
-	 *
-	 * @param array $stats  Processing statistics, updated in place
-	 * @param array $target The configured register and schema
-	 *
-	 * @return void
-	 */
-	private function reportMissingAmefConfig(array &$stats, array $target): void {
-		$stats['errors'][] = 'AMEF register or element schema not configured';
-		$this->logger->error(
-			'AMEF configuration missing',
-			[
-				'app' => 'stackiq',
-				'amefRegister' => $target['register'],
-				'elementSchema' => $target['schema'],
-			]
-		);
-	}//end reportMissingAmefConfig()
 
 	/**
 	 * Collect the slugs of the found AMEF elements.
@@ -403,12 +369,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 */
 	private function storeAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		if (empty($amefSlugs) === true) {
-			$this->logger->info(
-				'No AMEF elements with slugs found',
-				[
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('No AMEF elements with slugs found', ['gebruikId' => $gebruikObject->getUuid()]);
 			return;
 		}
 
@@ -428,33 +389,18 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	private function saveAmefSlugs(ObjectEntity $gebruikObject, array $amefSlugs): void {
 		$gebruikData = $gebruikObject->getObject();
 		$gebruikData['amefElements'] = array_unique($amefSlugs);
-		$this->updateGebruikObject(
-			gebruikObject: $gebruikObject,
-			updatedData: $gebruikData
-		);
+		$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 
-		$this->logAmefSlugsUpdated(gebruikUuid: $gebruikObject->getUuid(), amefSlugs: $amefSlugs);
-	}//end saveAmefSlugs()
-
-	/**
-	 * Log the AMEF slugs stored on a gebruik object.
-	 *
-	 * @param string|null $gebruikUuid The gebruik object's UUID
-	 * @param array       $amefSlugs   The AMEF slugs stored
-	 *
-	 * @return void
-	 */
-	private function logAmefSlugsUpdated(?string $gebruikUuid, array $amefSlugs): void {
 		$this->logger->critical(
 			'AMEF ELEMENTS UPDATED',
 			[
 				'app' => 'stackiq',
-				'gebruikId' => $gebruikUuid,
+				'gebruikId' => $gebruikObject->getUuid(),
 				'amefSlugs' => $amefSlugs,
 				'amefElementsCount' => count($amefSlugs),
 			]
 		);
-	}//end logAmefSlugsUpdated()
+	}//end saveAmefSlugs()
 
 	/**
 	 * Log a failure while linking AMEF elements.
@@ -482,23 +428,21 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * Since searchObjects may not support direct IDs array parameter,
 	 * this method implements multiple individual searches.
 	 *
-	 * @param array $ids Array of IDs to search for
-	 * @param string $register AMEF register ID
-	 * @param string $schema Element schema ID
+	 * @param array $parts Keyed by ids, register, schema: Array of IDs to search for; AMEF register ID; Element schema ID.
 	 *
 	 * @return array Array of found ObjectEntity objects.
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchSelection is a stateless adapter between OpenRegister search signatures.
 	 */
-	private function searchAmefElementsByIds(array $ids, string $register, string $schema): array {
+	private function searchAmefElementsByIds(array $parts): array {
 		$foundElements = [];
 
-		foreach ($ids as $id) {
+		foreach ($parts['ids'] as $id) {
 			try {
 				// Try to search by ID.
 				$query = [
 					'@self' => [
-						'register' => (int)$register,
-						'schema' => (int)$schema,
+						'register' => (int)$parts['register'],
+						'schema' => (int)$parts['schema'],
 					],
 					'id' => $id,
 					// Looking up a single id — bound to a small safe ceiling.
@@ -506,18 +450,11 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				];
 
 				$elements = $this->objectService->searchObjects(
-					...SearchSelection::fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
+					...(new SearchSelection())->fromQuery(service: $this->objectService, method: 'searchObjects', query: $query)
 				);
 				$foundElements = array_merge($foundElements, $elements);
 			} catch (Exception $e) {
-				$this->logger->warning(
-					'Failed to search for AMEF element',
-					[
-						'app' => 'stackiq',
-						'id' => $id,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('Failed to search for AMEF element', ['app' => 'stackiq', 'id' => $id, 'error' => $e->getMessage()]);
 			}//end try
 		}//end foreach
 
@@ -525,7 +462,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 			'AMEF elements search completed',
 			[
 				'app' => 'stackiq',
-				'searchedIds' => $ids,
+				'searchedIds' => $parts['ids'],
 				'foundElementsCount' => count($foundElements),
 			]
 		);
@@ -569,10 +506,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 
 			if ($targetStatus !== null && $targetStatus !== $currentStatus) {
 				$gebruikData['status'] = $targetStatus;
-				$this->updateGebruikObject(
-					gebruikObject: $gebruikObject,
-					updatedData: $gebruikData
-				);
+				$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
 				$stats['statusUpdated'] = true;
 
 				$this->logger->critical(
@@ -680,10 +614,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		try {
 			return new DateTime($entry['dateString']);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Invalid date format',
-				['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]
-			);
+			$this->logger->warning('Invalid date format', ['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]);
 			return null;
 		}
 	}//end parsedStatusDate()
@@ -718,13 +649,7 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 				)
 			);
 
-			$this->logger->info(
-				'Gebruik object updated successfully',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikObject->getUuid(),
-				]
-			);
+			$this->logger->info('Gebruik object updated successfully', ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Failed to update gebruik object',

@@ -30,6 +30,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use Override;
 use Throwable;
 
 /**
@@ -100,26 +101,16 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[Override]
 	public function allows(array $contactData, ?array $oldData = null): bool {
 		$write = new ContactPersonWrite(contactData: $contactData, oldData: $oldData);
 		$write->caller = $this->userSession->getUser()?->getUID();
-		if ($this->isAdministrator(caller: $write->caller) === true) {
+		if ($write->caller !== null && $this->groupManager->isAdmin($write->caller) === true) {
 			return true;
 		}
 
 		return $this->allowsMember(write: $write);
 	}//end allows()
-
-	/**
-	 * Whether the caller is a Nextcloud administrator.
-	 *
-	 * @param string|null $caller The caller's uid.
-	 *
-	 * @return bool
-	 */
-	private function isAdministrator(?string $caller): bool {
-		return $caller !== null && $this->groupManager->isAdmin($caller) === true;
-	}//end isAdministrator()
 
 	/**
 	 * Whether a caller who is not an administrator may make this write.
@@ -136,7 +127,8 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 		$organisationUuid = ($this->values(contactData: $write->contactData, keys: self::ORGANISATION_KEYS)[0] ?? '');
 		$organisation     = $this->findOrganisation(uuid: $organisationUuid);
 		$account          = $this->namedAccount(write: $write);
-		if ($this->isAccountOutside(account: $account, organisation: $organisation) === true) {
+		// An existing account is named that is not a member of the organisation.
+		if ($account !== null && $organisation?->hasUser($account) !== true) {
 			return false;
 		}
 
@@ -146,32 +138,6 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 
 		return $this->mayAddTo(organisation: $organisation, write: $write);
 	}//end allowsMember()
-
-	/**
-	 * The uid of the existing account the write's e-mail address names, when it is not the caller's own.
-	 *
-	 * @param ContactPersonWrite $write The write.
-	 *
-	 * @return string|null
-	 */
-	private function namedAccount(ContactPersonWrite $write): ?string {
-		return $this->existingAccount(
-			email: $this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '',
-			caller: $write->caller
-		);
-	}//end namedAccount()
-
-	/**
-	 * Whether an existing account is named that is not a member of the organisation.
-	 *
-	 * @param string|null       $account      The uid of the existing account the write names, or null.
-	 * @param Organisation|null $organisation The OpenRegister organisation, or null when it has none yet.
-	 *
-	 * @return bool
-	 */
-	private function isAccountOutside(?string $account, ?Organisation $organisation): bool {
-		return $account !== null && $organisation?->hasUser($account) !== true;
-	}//end isAccountOutside()
 
 	/**
 	 * Whether two keys disagree, or `username` names an account other than the caller's.
@@ -184,7 +150,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	private function isAmbiguousOrForeign(array $contactData, ?string $caller): bool {
 		return count($this->values(contactData: $contactData, keys: self::ORGANISATION_KEYS)) > 1
 			|| count($this->values(contactData: $contactData, keys: self::EMAIL_KEYS)) > 1
-			|| $this->namesAnotherAccount(name: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: $caller) === true;
+			|| $this->existingAccount(email: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: $caller) !== null;
 	}//end isAmbiguousOrForeign()
 
 	/**
@@ -228,6 +194,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 *
 	 * @spec openspec/specs/contactpersoon-sync/spec.md#requirement-the-system-shall-only-accept-a-contact-person-from-someone-who-may-add-members-to-its-organisation-req-003
 	 */
+	#[Override]
 	public function needsCheck(array $contactData, ?array $oldData): bool {
 		if ($oldData === null) {
 			return true;
@@ -372,6 +339,18 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	}//end mayBeActive()
 
 	/**
+	 * The uid of the existing account the write's e-mail address names, when it is not the caller's own.
+	 *
+	 * @param ContactPersonWrite $write The contact person write.
+	 *
+	 * @return string|null
+	 */
+	private function namedAccount(ContactPersonWrite $write): ?string {
+		$email = ($this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '');
+		return $this->existingAccount(email: $email, caller: $write->caller);
+	}//end namedAccount()
+
+	/**
 	 * The uid of the existing account this e-mail address names, when it is not the caller's own.
 	 *
 	 * @param string      $email  The e-mail address the sync uses as the account name.
@@ -385,36 +364,13 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 		}
 
 		$uid = $this->userManager->get($email)?->getUID();
-		if ($this->isNoneOrCaller(uid: $uid, caller: $caller) === true) {
+		// No account found, or the account is the caller's own (in any case).
+		if ($uid === null || strtolower($uid) === strtolower((string)$caller)) {
 			return null;
 		}
 
 		return $uid;
 	}//end existingAccount()
-
-	/**
-	 * Whether no account was found, or the account is the caller's own (in any case).
-	 *
-	 * @param string|null $uid    The account's uid, or null when there is none.
-	 * @param string|null $caller The caller's uid.
-	 *
-	 * @return bool
-	 */
-	private function isNoneOrCaller(?string $uid, ?string $caller): bool {
-		return $uid === null || strtolower($uid) === strtolower((string)$caller);
-	}//end isNoneOrCaller()
-
-	/**
-	 * Whether this name is an existing account other than the caller's own.
-	 *
-	 * @param string      $name   The account name.
-	 * @param string|null $caller The caller's uid.
-	 *
-	 * @return bool
-	 */
-	private function namesAnotherAccount(string $name, ?string $caller): bool {
-		return $this->existingAccount(email: $name, caller: $caller) !== null;
-	}//end namesAnotherAccount()
 
 	/**
 	 * Whether this user is in a group that may add members.

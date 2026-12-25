@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * l10n translation-PARITY gate.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -103,19 +103,18 @@ function isEmpty (v) {
  * The English source keys a set must carry in every locale. The frontend
  * en.js holds only the entries whose text differs from the key (the build
  * drops identity entries, scripts/build-l10n-js.js), so its source keys are
- * en.json's completed by en.js; every other locale .js is written in full.
+ * en.json's; every other locale .js is written in full. en.js adds only the
+ * nextcloud-vue library's strings, merged in at build time; those are not
+ * app keys, so they do not count.
  */
 function sourceKeys (set) {
-	const keys = new Set(Object.keys(set.load(set.enFile)))
 	if (set.kind === 'frontend (.js)') {
 		const enJson = path.join(L10N_DIR, 'en.json')
 		if (fs.existsSync(enJson)) {
-			for (const k of Object.keys(loadJsonSet(enJson))) {
-				keys.add(k)
-			}
+			return Object.keys(loadJsonSet(enJson))
 		}
 	}
-	return [...keys]
+	return Object.keys(set.load(set.enFile))
 }
 
 const sets = [

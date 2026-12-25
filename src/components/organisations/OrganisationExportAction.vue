@@ -109,8 +109,11 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(organisationExportAccessUrl(generateUrl, uuid))
-				this.mayExport = uuid === this.organisationUuid && mayExportFrom(data)
+				const { data } = await axios.get(
+					organisationExportAccessUrl(generateUrl, uuid),
+				)
+				this.mayExport =
+					uuid === this.organisationUuid && mayExportFrom(data)
 			} catch {
 				this.mayExport = false
 			}

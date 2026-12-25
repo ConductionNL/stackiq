@@ -157,7 +157,9 @@ export function overlapGroups(rows) {
 	return [...groups.values()]
 		.map((group) => ({
 			...group,
-			applications: [...group.applications].sort((a, b) => String(a).localeCompare(String(b))),
+			applications: [...group.applications].sort((a, b) =>
+				String(a).localeCompare(String(b)),
+			),
 		}))
 		.sort((a, b) => String(a.component).localeCompare(String(b.component)))
 }

@@ -37,6 +37,7 @@ import type { Page } from '@playwright/test'
  * @spec exclude ADR-042/ADR-111 setup contract; no per-app behavioural spec.
  */
 import { expect, test } from '@playwright/test'
+import * as fs from 'fs'
 import * as path from 'path'
 
 const STORAGE_STATE = path.resolve(__dirname, '../.auth/admin.json')
@@ -120,6 +121,7 @@ test.describe('ADR-111 demo data', () => {
 		})
 	})
 
+	// @e2e first-time-setup::the-status-ids-match-the-manifest
 	test('setup status reports the demo-data step, so the wizard can offer it', async ({
 		page,
 	}) => {
@@ -137,6 +139,22 @@ test.describe('ADR-111 demo data', () => {
 			Object.keys(res.json?.steps ?? {}),
 			'setup/status must report a demo-data step',
 		).toContain('demo-data')
+		// Every step id the bundled manifest declares must be reported, not
+		// just the one this suite happens to know by name.
+		const manifest = JSON.parse(
+			fs.readFileSync(
+				path.resolve(__dirname, '../../../src/manifest.json'),
+				'utf8',
+			),
+		)
+		const manifestIds: string[] = manifest.setup.steps.map((s: any) => s.id)
+		expect(manifestIds.length).toBeGreaterThan(0)
+		for (const id of manifestIds) {
+			expect(
+				Object.keys(res.json?.steps ?? {}),
+				`setup/status must report manifest step "${id}"`,
+			).toContain(id)
+		}
 		// The cards load themselves (`loadAction`), so the separate load step is
 		// gone from the manifest and from the status document.
 		expect(
@@ -145,6 +163,7 @@ test.describe('ADR-111 demo data', () => {
 		).not.toContain('load-demo-data')
 	})
 
+	// @e2e first-time-setup::an-unknown-dataset-is-refused
 	test('a card that names an unknown dataset loads nothing', async ({ page }) => {
 		// The card's Load button posts `{ dataset }` to the step's loadAction.
 		const res = await api(
@@ -156,6 +175,32 @@ test.describe('ADR-111 demo data', () => {
 
 		expect(res.status).toBe(400)
 		expect(res.json?.success).toBe(false)
+
+		// Nothing was stored: the same unknown id is refused as a stored choice too.
+		const stored = await api(page, 'POST', `${BASE}/api/setup/config`, {
+			demo_dataset: 'atlantis',
+		})
+		expect(stored.status).toBe(400)
+		expect(stored.json?.success).toBe(false)
+	})
+
+	// @e2e first-time-setup::a-call-without-a-body-keeps-working
+	test('a load without a body uses the dataset stored through config', async ({
+		page,
+	}) => {
+		test.slow()
+
+		await pickShippedDataset(page)
+
+		const res = await api(
+			page,
+			'POST',
+			`${BASE}/api/setup/action/load-demo-data`,
+		)
+
+		expect(res.status, JSON.stringify(res.json)).toBe(200)
+		expect(res.json?.success, JSON.stringify(res.json)).toBe(true)
+		expect(String(res.json?.message ?? '')).toMatch(/\d+/)
 	})
 
 	test('installing the demo data reports HOW MUCH landed, not just success', async ({

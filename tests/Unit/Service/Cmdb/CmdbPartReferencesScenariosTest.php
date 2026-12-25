@@ -27,7 +27,7 @@ use ZipArchive;
  * Tests for CmdbPartReferences.
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
+ * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
 final class CmdbPartReferencesScenariosTest extends TestCase {
@@ -102,10 +102,12 @@ final class CmdbPartReferencesScenariosTest extends TestCase {
 	private function assess(array $oversized, array $sourceSheets = ['Applicaties']): array|CmdbImportException {
 		try {
 			return (new CmdbPartReferences())->assertPartSizes(
-				path: $this->path,
-				oversized: $oversized,
-				sourceSheets: $sourceSheets,
-				limit: 1000,
+				workbook: [
+					'path'         => $this->path,
+					'oversized'    => $oversized,
+					'sourceSheets' => $sourceSheets,
+					'limit'        => 1000,
+				],
 				scanner: $this->scanner()
 			);
 		} catch (CmdbImportException $e) {
@@ -128,10 +130,12 @@ final class CmdbPartReferencesScenariosTest extends TestCase {
 		self::assertSame(
 			[],
 			(new CmdbPartReferences())->assertPartSizes(
-				path: $this->path,
-				oversized: [],
-				sourceSheets: [],
-				limit: 1,
+				workbook: [
+					'path'         => $this->path,
+					'oversized'    => [],
+					'sourceSheets' => [],
+					'limit'        => 1,
+				],
 				scanner: $scanner
 			)
 		);

@@ -39,10 +39,10 @@ use Psr\Log\NullLogger;
 
 /**
  * @covers \OCA\Stackiq\Service\ArchiMateService
- * @uses \OCA\Stackiq\Service\ArchiMateExportService
+ * @covers \OCA\Stackiq\Service\ArchiMateExportService
  * @uses \OCA\Stackiq\Service\ArchiMateImportService
  * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
- * @uses \OCA\Stackiq\Service\ArchiMateModelReader
+ * @covers \OCA\Stackiq\Service\ArchiMateModelReader
  * @uses \OCA\Stackiq\Service\ArchiMateRoundTripService
  * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
  * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId

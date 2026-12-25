@@ -44,7 +44,9 @@ const RESPONSIBLE = process.env.NC_ADMIN_USER || process.env.NC_USER || 'admin'
 async function openWithQuickFilter(page: Page, label: string): Promise<void> {
 	await gotoAppRoute(page, '/contracten')
 	const main = page.locator(APP_MAIN).first()
-	const filter = main.getByRole('tab', { name: label, exact: true }).or(main.getByRole('button', { name: label, exact: true }))
+	const filter = main
+		.getByRole('tab', { name: label, exact: true })
+		.or(main.getByRole('button', { name: label, exact: true }))
 	await filter.first().waitFor({ state: 'visible', timeout: 30000 })
 	await filter.first().click()
 }
@@ -57,31 +59,53 @@ async function openWithQuickFilter(page: Page, label: string): Promise<void> {
  * @return The row locator.
  */
 function rowOf(page: Page, contractNumber: string) {
-	return page.locator(APP_MAIN).first().locator('tr').filter({ hasText: contractNumber })
+	return page
+		.locator(APP_MAIN)
+		.first()
+		.locator('tr')
+		.filter({ hasText: contractNumber })
 }
 
 // @e2e contract-expiry-and-owner::an-information-manager-lists-the-contracts-about-to-expire
-test('the Expiring quick filter lists the expiring contract and not the expired one', async ({ page }) => {
+test('the Expiring quick filter lists the expiring contract and not the expired one', async ({
+	page,
+}) => {
 	const bag = collectAppErrors(page)
 
 	await openWithQuickFilter(page, 'Expiring')
-	await expect(rowOf(page, EXPIRING).first(), 'the Expiring filter must list the expiring contract').toBeVisible({ timeout: 30000 })
-	await expect(rowOf(page, EXPIRED), 'the Expiring filter must not list the expired contract').toHaveCount(0)
+	await expect(
+		rowOf(page, EXPIRING).first(),
+		'the Expiring filter must list the expiring contract',
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		rowOf(page, EXPIRED),
+		'the Expiring filter must not list the expired contract',
+	).toHaveCount(0)
 
 	await openWithQuickFilter(page, 'Expired')
-	await expect(rowOf(page, EXPIRED).first(), 'the Expired filter must list the expired contract').toBeVisible({ timeout: 30000 })
-	await expect(rowOf(page, EXPIRING), 'the Expired filter must not list the expiring contract').toHaveCount(0)
+	await expect(
+		rowOf(page, EXPIRED).first(),
+		'the Expired filter must list the expired contract',
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		rowOf(page, EXPIRING),
+		'the Expired filter must not list the expiring contract',
+	).toHaveCount(0)
 
 	expectNoAppErrors(bag)
 })
 
 // @e2e contract-expiry-and-owner::the-status-column-shows-the-expiring-state
-test('the status column reads Expiring and the Responsible user column names the user', async ({ page }) => {
+test('the status column reads Expiring and the Responsible user column names the user', async ({
+	page,
+}) => {
 	const bag = collectAppErrors(page)
 
 	await gotoAppRoute(page, '/contracten')
 	const main = page.locator(APP_MAIN).first()
-	await expect(main.getByRole('columnheader', { name: /Responsible user/i }).first()).toBeVisible({ timeout: 30000 })
+	await expect(
+		main.getByRole('columnheader', { name: /Responsible user/i }).first(),
+	).toBeVisible({ timeout: 30000 })
 
 	const row = rowOf(page, EXPIRING).first()
 	await expect(row).toBeVisible({ timeout: 30000 })
@@ -92,7 +116,9 @@ test('the status column reads Expiring and the Responsible user column names the
 })
 
 // @e2e contract-expiry-and-owner::an-application-owner-names-the-responsible-person
-test('picking a responsible user in the edit form shows on the detail page and in the index', async ({ page }) => {
+test('picking a responsible user in the edit form shows on the detail page and in the index', async ({
+	page,
+}) => {
 	test.setTimeout(120000)
 	const bag = collectAppErrors(page)
 
@@ -112,15 +138,22 @@ test('picking a responsible user in the edit form shows on the detail page and i
 	const picker = dialog.getByLabel('Responsible user').first()
 	await picker.click()
 	await picker.fill(RESPONSIBLE)
-	await page.getByRole('option', { name: new RegExp(RESPONSIBLE, 'i') }).first().click({ timeout: 30000 })
+	await page
+		.getByRole('option', { name: new RegExp(RESPONSIBLE, 'i') })
+		.first()
+		.click({ timeout: 30000 })
 	await dialog.getByRole('button', { name: /^Save/i }).first().click()
 	await expect(dialog).toBeHidden({ timeout: 30000 })
 
-	await expect(main.getByText(/Responsible user/i).first()).toBeVisible({ timeout: 30000 })
+	await expect(main.getByText(/Responsible user/i).first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(main).toContainText(RESPONSIBLE)
 
 	await gotoAppRoute(page, '/contracten')
-	await expect(rowOf(page, EXPIRED).first()).toContainText(RESPONSIBLE, { timeout: 30000 })
+	await expect(rowOf(page, EXPIRED).first()).toContainText(RESPONSIBLE, {
+		timeout: 30000,
+	})
 
 	expectNoAppErrors(bag)
 })

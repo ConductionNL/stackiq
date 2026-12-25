@@ -201,10 +201,15 @@ test('settings: Version Information shows application version status', async ({
 })
 
 // @e2e fe-settings-ui::the-card-names-the-last-run
-test('settings: the organisation sync card shows its schedule, last run and next run first', async ({ page }) => {
-	const status = await page.request.get('/index.php/apps/stackiq/api/sync/status', {
-		headers: { 'OCS-APIREQUEST': 'true' },
-	})
+test('settings: the organisation sync card shows its schedule, last run and next run first', async ({
+	page,
+}) => {
+	const status = await page.request.get(
+		'/index.php/apps/stackiq/api/sync/status',
+		{
+			headers: { 'OCS-APIREQUEST': 'true' },
+		},
+	)
 	expect(status.status()).toBe(200)
 	const { lastRun } = await status.json()
 
@@ -213,13 +218,19 @@ test('settings: the organisation sync card shows its schedule, last run and next
 	await expect(facts).toBeVisible({ timeout: 30000 })
 	await expect(facts.locator('[data-fact="schedule"]')).toHaveText(/^Every /)
 	if (lastRun?.finishedAt) {
-		await expect(facts.locator('[data-fact="last-run"]')).not.toHaveText('The sync has not run yet.')
+		await expect(facts.locator('[data-fact="last-run"]')).not.toHaveText(
+			'The sync has not run yet.',
+		)
 	} else {
-		await expect(facts.locator('[data-fact="last-run"]')).toHaveText('The sync has not run yet.')
+		await expect(facts.locator('[data-fact="last-run"]')).toHaveText(
+			'The sync has not run yet.',
+		)
 	}
 	await expect(facts.locator('[data-fact="next-run"]')).not.toHaveText('…')
 	if (lastRun?.entitiesCreated !== undefined) {
-		await expect(facts.locator('[data-fact="result"]')).toHaveText(/^Last run completed: \d+ new, \d+ updated, \d+ errors$/)
+		await expect(facts.locator('[data-fact="result"]')).toHaveText(
+			/^Last run completed: \d+ new, \d+ updated, \d+ errors$/,
+		)
 	}
 
 	// The status grid, the time window and the voorzieningen sync sit behind the fold.
@@ -230,10 +241,15 @@ test('settings: the organisation sync card shows its schedule, last run and next
 })
 
 // @e2e fe-settings-ui::the-card-names-the-overdue-applications
-test('settings: the bulk update card names the overdue applications from the stored count', async ({ page }) => {
-	const res = await page.request.get('/index.php/apps/stackiq/api/standards/overdue', {
-		headers: { 'OCS-APIREQUEST': 'true' },
-	})
+test('settings: the bulk update card names the overdue applications from the stored count', async ({
+	page,
+}) => {
+	const res = await page.request.get(
+		'/index.php/apps/stackiq/api/standards/overdue',
+		{
+			headers: { 'OCS-APIREQUEST': 'true' },
+		},
+	)
 	expect(res.status()).toBe(200)
 	const { overdue } = await res.json()
 
@@ -246,6 +262,10 @@ test('settings: the bulk update card names the overdue applications from the sto
 	if (overdue === null) {
 		await expect(fact).toHaveText('Not counted yet')
 	} else {
-		await expect(fact).toHaveText(new RegExp(`^${overdue.overdue} applications? whose standards are out of step with`))
+		await expect(fact).toHaveText(
+			new RegExp(
+				`^${overdue.overdue} applications? whose standards are out of step with`,
+			),
+		)
 	}
 })

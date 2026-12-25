@@ -41,6 +41,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Throwable;
 
 /**
@@ -101,6 +102,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-landscape-dependent-field-options/specs/dependent-field-options/spec.md#requirement-req-dfo-002-existing-rows-that-break-a-table-are-cleaned-before-it-applies
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Clear stored values that a dependent value table does not allow';
 	}//end getName()
@@ -114,6 +116,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-landscape-dependent-field-options/tasks.md#task-2-clear-disallowed-values-in-existing-rows
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::DONE_CONFIG_KEY, false) === true) {
 			return;
@@ -210,15 +213,26 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			return false;
 		}
 
-		$allowed = (array) $table['allowed'][$controlling];
-		foreach ((array) $value as $one) {
+		return self::hasDisallowed(values: (array) $value, allowed: (array) $table['allowed'][$controlling]);
+	}//end refuses()
+
+	/**
+	 * Whether any of the values is outside the allowed list.
+	 *
+	 * @param array<int|string, mixed> $values  The values to check.
+	 * @param array<int|string, mixed> $allowed The allowed values.
+	 *
+	 * @return bool
+	 */
+	private static function hasDisallowed(array $values, array $allowed): bool {
+		foreach ($values as $one) {
 			if (in_array($one, $allowed, true) === false) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end refuses()
+	}//end hasDisallowed()
 
 	/**
 	 * The fragment holding the tables.
@@ -226,7 +240,11 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 * @return array<string, mixed> The fragment, or an empty array when it cannot be read.
 	 */
 	private function readFragment(): array {
-		$raw = @file_get_contents($this->tablesFile);
+		if (is_readable($this->tablesFile) === false) {
+			return [];
+		}
+
+		$raw = file_get_contents($this->tablesFile);
 		if ($raw === false) {
 			return [];
 		}
@@ -254,6 +272,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			return ['cleared' => 0, 'failed' => 0];
 		}
 
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$total  = ['cleared' => 0, 'failed' => 0];
 		$offset = 0;
 		do {
@@ -269,13 +288,14 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			}
 
 			foreach ($page as $object) {
-				$result = $this->clearOne(objects: $objects, object: $object, table: $table, register: $register, schema: $schema);
+				$result = $this->clearOne(objects: $objects, object: $object, table: $table, target: $target);
 				$total['cleared'] += $result['cleared'];
 				$total['failed']  += $result['failed'];
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($page) === self::PAGE_SIZE);
+			$pageCount = count($page);
+		} while ($pageCount === self::PAGE_SIZE);
 
 		return $total;
 	}//end clearFor()
@@ -286,12 +306,11 @@ class ClearDisallowedDependentValues implements IRepairStep {
 	 * @param ObjectServiceInterface                                                               $objects  The object service.
 	 * @param mixed                                                                                $object   The object read.
 	 * @param array{type: string, field: string, controlledBy: string, allowed: array<string, list<mixed>>} $table    The table.
-	 * @param int                                                                                  $register The register id.
-	 * @param int                                                                                  $schema   The schema id.
+	 * @param ObjectFindTarget                                                                     $target   The register and schema.
 	 *
 	 * @return array{cleared: int, failed: int}
 	 */
-	private function clearOne(ObjectServiceInterface $objects, mixed $object, array $table, int $register, int $schema): array {
+	private function clearOne(ObjectServiceInterface $objects, mixed $object, array $table, ObjectFindTarget $target): array {
 		if (($object instanceof ObjectEntityInterface) === false) {
 			return ['cleared' => 0, 'failed' => 0];
 		}
@@ -307,7 +326,7 @@ class ClearDisallowedDependentValues implements IRepairStep {
 			$objects->saveObject(
 				object: $data,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $register, schema: $schema),
+					target: $target,
 					uuid: $object->getUuid(),
 					policy: new SavePolicy(silent: true)
 				),

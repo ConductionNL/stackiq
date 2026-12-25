@@ -3,10 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcButton
-		variant="primary"
-		:disabled="disabled"
-		@click="$emit('click')">
+	<NcButton variant="primary" :disabled="disabled" @click="$emit('click')">
 		<template #icon>
 			<NcLoadingIcon v-if="saving" :size="20" />
 			<Save v-else :size="20" />

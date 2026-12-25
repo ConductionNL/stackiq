@@ -32,6 +32,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
  * The back-fill writes only missing links, reports, and is idempotent.
  *
  * @covers \OCA\Stackiq\Command\GemmaStandardLinksCommand
+ * @covers \OCA\Stackiq\Command\GemmaLinkChanges
  * @uses   \OCA\Stackiq\Command\ObjectPages
  * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
  * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader

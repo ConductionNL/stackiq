@@ -54,6 +54,19 @@
             },
             "disabledMessage": "The service desk exchange is not set up. Set it up in the Service desk exchange section.",
             "unconfiguredMessage": "Not checked yet. The first import run reports here."
+        },
+        {
+            "key": "environments",
+            "title": "Environment feed",
+            "description": "Keeps client environments current: integriq reads the Nextcloud instances you run every hour and checks them every 5 minutes, and reads the public version of a self-hosted instance once a day.",
+            "order": 50,
+            "settingsUrl": "/settings/admin/stackiq#exchange",
+            "reportedOnly": true,
+            "switch": {
+                "configKey": "environment_feed_enabled"
+            },
+            "disabledMessage": "The environment feed is not set up. Set it up for an integriq source in the Environment feed section.",
+            "unconfiguredMessage": "Not checked yet. The first inventory run reports here."
         }
     ]
 }

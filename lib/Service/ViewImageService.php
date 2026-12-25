@@ -112,6 +112,16 @@ class ViewImageService {
 	];
 
 	/**
+	 * Constructor.
+	 *
+	 * @param ViewGeometry $geometry Where lines meet the boxes they connect.
+	 */
+	public function __construct(
+		private readonly ViewGeometry $geometry = new ViewGeometry(),
+	) {
+	}//end __construct()
+
+	/**
 	 * Draw a view as SVG.
 	 *
 	 * @param array<string, mixed>   $view The view: `name`, `nodes` and `viewRelationships`
@@ -134,7 +144,7 @@ class ViewImageService {
 
 		$name = (string)($view['name'] ?? '');
 		$date = ($at ?? new DateTimeImmutable())->format('Y-m-d');
-		$totalHeight = ($height + self::CAPTION_HEIGHT);
+		$totalHeight = ((float) $height + (float) self::CAPTION_HEIGHT);
 
 		$svg = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 		$svg .= sprintf(
@@ -160,7 +170,7 @@ class ViewImageService {
 		$svg .= sprintf(
 			'<text x="%s" y="%s" font-size="12" fill="#222222">%s</text>',
 			self::MARGIN,
-			$this->num(value: $height + 24),
+			$this->num(value: (float) $height + 24.0),
 			$this->escape(text: $name . ' · ' . $date . ' · drawn by stackiq')
 		) . "\n";
 
@@ -186,15 +196,27 @@ class ViewImageService {
 				continue;
 			}
 
-			$node['x'] = (float)($node['x'] ?? 0);
-			$node['y'] = (float)($node['y'] ?? 0);
-			$node['width'] = max(1.0, (float)($node['width'] ?? 100));
-			$node['height'] = max(1.0, (float)($node['height'] ?? 50));
-			$nodes[] = $node;
+			$nodes[] = $this->withGeometry(node: $node);
 		}
 
 		return $nodes;
 	}//end nodesOf()
+
+	/**
+	 * A node with numeric geometry and a minimum size.
+	 *
+	 * @param array<string, mixed> $node The node.
+	 *
+	 * @return array<string, mixed> The node with x, y, width and height as floats.
+	 */
+	private function withGeometry(array $node): array {
+		$node['x'] = (float)($node['x'] ?? 0);
+		$node['y'] = (float)($node['y'] ?? 0);
+		$node['width'] = max(1.0, (float)($node['width'] ?? 100));
+		$node['height'] = max(1.0, (float)($node['height'] ?? 50));
+
+		return $node;
+	}//end withGeometry()
 
 	/**
 	 * The connections of the view.
@@ -229,9 +251,9 @@ class ViewImageService {
 		}
 
 		foreach ($connections as $connection) {
-			foreach ($this->bendpointsOf(connection: $connection) as [$x, $y]) {
-				$right = max($right, $x);
-				$bottom = max($bottom, $y);
+			foreach ($this->bendpointsOf(connection: $connection) as [$pointX, $pointY]) {
+				$right = max($right, $pointX);
+				$bottom = max($bottom, $pointY);
 			}
 		}
 
@@ -350,13 +372,13 @@ class ViewImageService {
 		}
 
 		$bends = $this->bendpointsOf(connection: $connection);
-		$first = ($bends[0] ?? $this->centre(box: $target));
-		$last = ($bends[(count($bends) - 1)] ?? $this->centre(box: $source));
+		$first = ($bends[0] ?? $this->geometry->centre(box: $target));
+		$last = ($bends[(count($bends) - 1)] ?? $this->geometry->centre(box: $source));
 
 		$points = array_merge(
-			[$this->edgePoint(box: $source, toward: $first)],
+			[$this->geometry->edgePoint(box: $source, toward: $first)],
 			$bends,
-			[$this->edgePoint(box: $target, toward: $last)]
+			[$this->geometry->edgePoint(box: $target, toward: $last)]
 		);
 
 		$style = $this->relationStyle(type: (string)($connection['type'] ?? ''));
@@ -374,8 +396,8 @@ class ViewImageService {
 		}
 
 		$path = [];
-		foreach ($points as [$x, $y]) {
-			$path[] = 'L' . $this->num(value: $x) . ' ' . $this->num(value: $y);
+		foreach ($points as [$pointX, $pointY]) {
+			$path[] = 'L' . $this->num(value: $pointX) . ' ' . $this->num(value: $pointY);
 		}
 
 		// The path starts with a move to its first point.
@@ -415,47 +437,26 @@ class ViewImageService {
 	}//end bendpointsOf()
 
 	/**
-	 * The centre of a box.
-	 *
-	 * @param array<string, mixed> $box The node.
-	 *
-	 * @return array{0: float, 1: float}
+	 * The arrowhead markers.
 	 */
-	private function centre(array $box): array {
-		return [($box['x'] + ($box['width'] / 2)), ($box['y'] + ($box['height'] / 2))];
-	}//end centre()
+	private const END_MARKERS =
+		'<marker id="end-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10" fill="none" stroke="#333333"/></marker>'
+		. '<marker id="end-filled" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10 Z" fill="#333333"/></marker>'
+		. '<marker id="end-hollow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">'
+		. '<path d="M0 0 L10 5 L0 10 Z" fill="#ffffff" stroke="#333333"/></marker>';
 
 	/**
-	 * Where the line from a box's centre toward a point leaves the box.
-	 *
-	 * @param array<string, mixed>      $box    The node.
-	 * @param array{0: float, 1: float} $toward The point the line heads for.
-	 *
-	 * @return array{0: float, 1: float}
+	 * The tail markers.
 	 */
-	private function edgePoint(array $box, array $toward): array {
-		[$cx, $cy] = $this->centre(box: $box);
-		$dx = ($toward[0] - $cx);
-		$dy = ($toward[1] - $cy);
-		if ($dx === 0.0 && $dy === 0.0) {
-			return [$cx, $cy];
-		}
-
-		$halfWidth = ($box['width'] / 2);
-		$halfHeight = ($box['height'] / 2);
-		$scaleX = INF;
-		if ($dx !== 0.0) {
-			$scaleX = ($halfWidth / abs($dx));
-		}
-
-		$scaleY = INF;
-		if ($dy !== 0.0) {
-			$scaleY = ($halfHeight / abs($dy));
-		}
-
-		$scale = min($scaleX, $scaleY, 1.0);
-		return [($cx + ($dx * $scale)), ($cy + ($dy * $scale))];
-	}//end edgePoint()
+	private const START_MARKERS =
+		'<marker id="start-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+		. '<circle cx="5" cy="5" r="4" fill="#333333"/></marker>'
+		. '<marker id="start-diamond-hollow" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
+		. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#ffffff" stroke="#333333"/></marker>'
+		. '<marker id="start-diamond-filled" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
+		. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#333333"/></marker>';
 
 	/**
 	 * The arrowhead and tail markers, drawn inline.
@@ -463,20 +464,7 @@ class ViewImageService {
 	 * @return string The defs block.
 	 */
 	private function markerDefinitions(): string {
-		return '<defs>'
-			. '<marker id="end-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10" fill="none" stroke="#333333"/></marker>'
-			. '<marker id="end-filled" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10 Z" fill="#333333"/></marker>'
-			. '<marker id="end-hollow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">'
-			. '<path d="M0 0 L10 5 L0 10 Z" fill="#ffffff" stroke="#333333"/></marker>'
-			. '<marker id="start-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
-			. '<circle cx="5" cy="5" r="4" fill="#333333"/></marker>'
-			. '<marker id="start-diamond-hollow" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
-			. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#ffffff" stroke="#333333"/></marker>'
-			. '<marker id="start-diamond-filled" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="12" markerHeight="8" orient="auto">'
-			. '<path d="M1 4 L6 0 L11 4 L6 8 Z" fill="#333333"/></marker>'
-			. '</defs>' . "\n";
+		return '<defs>' . self::END_MARKERS . self::START_MARKERS . '</defs>' . "\n";
 	}//end markerDefinitions()
 
 	/**

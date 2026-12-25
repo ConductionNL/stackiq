@@ -41,6 +41,7 @@ use OCA\Stackiq\Kernel\Contracts\OwnershipTransferServiceInterface;
 use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,26 +87,40 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-003-the-dry-run-shows-what-moves-and-what-stays-behind
 	 */
+	#[Override]
 	public function plan(array $objects, string $source, string $target): array {
 		$targetKnown = $source !== $target && $this->find(schema: 'organization', id: $target) !== null;
 
-		$items = [];
-		$moving = [];
-		foreach ($objects as $object) {
-			$item = $this->planItem(object: $object, source: $source, targetKnown: $targetKnown);
-			$items[] = $item;
-			if ($item['action'] === 'move') {
-				$moving[$item['schema'] . ':' . $item['id']] = $item;
-			}
-		}
+		$items = array_map(
+			fn (mixed $object): array => $this->planItem(parts: ['object' => $object, 'source' => $source, 'targetKnown' => $targetKnown]),
+			$objects
+		);
 
 		return [
 			'source' => $source,
 			'target' => $target,
 			'items' => array_map(static fn (array $item): array => array_diff_key($item, ['entity' => true]), $items),
-			'staysBehind' => $this->staysBehind(moving: $moving, source: $source),
+			'staysBehind' => $this->staysBehind(moving: $this->movingIndex(items: $items), source: $source),
 		];
 	}//end plan()
+
+	/**
+	 * The items that move, keyed by `schema:id`.
+	 *
+	 * @param array<int, array<string, mixed>> $items The planned items
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function movingIndex(array $items): array {
+		$moving = [];
+		foreach ($items as $item) {
+			if ($item['action'] === 'move') {
+				$moving[$item['schema'] . ':' . $item['id']] = $item;
+			}
+		}
+
+		return $moving;
+	}//end movingIndex()
 
 	/**
 	 * Move what the plan moves, and answer the plan with the number moved.
@@ -118,22 +133,12 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
+	#[Override]
 	public function execute(array $objects, string $source, string $target): array {
 		$plan = $this->plan(objects: $objects, source: $source, target: $target);
 		$moved = 0;
 		foreach ($plan['items'] as $item) {
-			if ($item['action'] !== 'move') {
-				continue;
-			}
-
-			$entity = $this->find(schema: $item['schema'], id: $item['id']);
-			if ($entity === null) {
-				continue;
-			}
-
-			$data = self::movedTo(data: $entity->getObject(), schema: $item['schema'], source: $source, target: $target);
-			// Only a write counts: without OpenRegister or a schema nothing was saved.
-			if ($this->save(schema: $item['schema'], id: $item['id'], data: $data) === true) {
+			if ($item['action'] === 'move' && $this->moveItem(item: $item, source: $source, target: $target) === true) {
 				$moved++;
 			}
 		}
@@ -142,6 +147,25 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 
 		return $plan + ['moved' => $moved];
 	}//end execute()
+
+	/**
+	 * Save one planned entry as owned by the target.
+	 *
+	 * @param array<string, mixed> $item   The plan item, `{schema, id}`
+	 * @param string               $source The organisation it is moved from
+	 * @param string               $target The organisation it is moved to
+	 *
+	 * @return bool True only when a write happened: without OpenRegister or a schema nothing was saved.
+	 */
+	private function moveItem(array $item, string $source, string $target): bool {
+		$entity = $this->find(schema: $item['schema'], id: $item['id']);
+		if ($entity === null) {
+			return false;
+		}
+
+		$data = self::movedTo(data: $entity->getObject(), schema: $item['schema'], source: $source, target: $target);
+		return $this->save(schema: $item['schema'], id: $item['id'], data: $data) === true;
+	}//end moveItem()
 
 	/**
 	 * The data of an entry owned by the target: `@self.organisation` and the
@@ -165,38 +189,57 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$self['organisation'] = $target;
 		$data['@self'] = $self;
 
-		$field = OwnershipMap::owningFieldOf(schema: $schema);
-		if ($field !== null && self::isOwnedField(value: ($data[$field] ?? null), source: $source) === true) {
-			$data[$field] = $target;
+		return self::reassignOwningField(data: $data, schema: $schema, source: $source, target: $target);
+	}//end movedTo()
+
+	/**
+	 * Point the schema's owning field at the target when it names the source or no one.
+	 *
+	 * @param array  $data   The object data
+	 * @param string $schema The schema slug
+	 * @param string $source The organisation the object leaves
+	 * @param string $target The organisation the object moves to
+	 *
+	 * @return array The data with its owning field reassigned where it belonged to the source
+	 */
+	private static function reassignOwningField(array $data, string $schema, string $source, string $target): array {
+		// An owning field belongs to the source when it names the source or no one;
+		// a field naming a third organisation is left as it is.
+		$map   = new OwnershipMap();
+		$field = $map->owningFieldOf(schema: $schema);
+		if ($field !== null) {
+			$owner = $map->referenceId(value: ($data[$field] ?? null));
+			if ($owner === '' || $owner === $source) {
+				$data[$field] = $target;
+			}
 		}
 
 		return $data;
-	}//end movedTo()
+	}//end reassignOwningField()
 
 	/**
 	 * One chosen entry, planned.
 	 *
-	 * @param mixed  $object      The chosen entry
-	 * @param string $source      The source organisation
-	 * @param bool   $targetKnown Whether the target organisation exists and differs from the source
+	 * @param array $parts Keyed by object, source, targetKnown: The chosen entry; The source organisation; Whether the target
+	 *                     organisation exists and differs from the source.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function planItem(mixed $object, string $source, bool $targetKnown): array {
-		if (is_array($object) === false) {
-			$object = [];
+	private function planItem(array $parts): array {
+		if (is_array($parts['object']) === false) {
+			$parts['object'] = [];
 		}
 
-		$schema = trim((string) ($object['schema'] ?? ''));
-		$id = trim((string) ($object['id'] ?? ''));
+		$schema = trim((string) ($parts['object']['schema'] ?? ''));
+		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, OwnershipMap::movableSchemas(), true) === false || $id === '') {
+		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
 			$item['reason'] = 'This kind of entry cannot move between organisations';
 			return $item;
 		}
 
-		if ($targetKnown === false) {
+		if ($parts['targetKnown'] === false) {
 			$item['reason'] = 'The target organisation is unknown or the same as the source';
 			return $item;
 		}
@@ -207,8 +250,8 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			return $item;
 		}
 
-		$item['name'] = self::nameOf(data: $entity->getObject());
-		if ($this->ownerOf(entity: $entity) !== $source) {
+		$item['name'] = (new OwnershipMap())->entryName(data: $entity->getObject());
+		if ($this->ownerOf(entity: $entity) !== $parts['source']) {
 			$item['reason'] = 'Not owned by the source organisation';
 			return $item;
 		}
@@ -239,7 +282,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 			}
 
 			foreach ((array) ($entity->getObject()[$link['field']] ?? []) as $linkedId) {
-				$linkedId = self::idOf(value: $linkedId);
+				$linkedId = (new OwnershipMap())->referenceId(value: $linkedId);
 				$key = $link['schema'] . ':' . $linkedId;
 				if ($linkedId === '' || isset($moving[$key]) === true || isset($stays[$key]) === true) {
 					continue;
@@ -250,7 +293,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 					$stays[$key] = [
 						'schema' => $link['schema'],
 						'id' => $linkedId,
-						'name' => self::nameOf(data: $linked->getObject()),
+						'name' => (new OwnershipMap())->entryName(data: $linked->getObject()),
 						'organisation' => $source,
 						'linkedTo' => $item['id'],
 					];
@@ -269,7 +312,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return string|null
 	 */
 	private function ownerOf(object $entity): ?string {
-		if (OwnershipMap::hasOrganisationAccessor(entity: $entity) === false) {
+		if ((new OwnershipMap())->hasOrganisationAccessor(entity: $entity) === false) {
 			return null;
 		}
 
@@ -317,7 +360,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return object|null
 	 */
 	private function find(string $schema, string $id): ?object {
-		$objectService = $this->objectService();
+		$objectService = $this->registerConfig->getObjectService();
 		$registerId = $this->registerOf(schema: $schema);
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
@@ -341,7 +384,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @return bool Whether the object was written.
 	 */
 	private function save(string $schema, string $id, array $data): bool {
-		$objectService = $this->objectService();
+		$objectService = $this->registerConfig->getObjectService();
 		$registerId = $this->registerConfig->getVoorzieningenRegisterId();
 		$schemaId = $this->objectTypes->getSchemaIdForObjectType(objectType: $schema);
 		if ($objectService === null || $registerId === null || $schemaId === null) {
@@ -355,68 +398,4 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 
 		return true;
 	}//end save()
-
-	/**
-	 * The object service, or null without OpenRegister.
-	 *
-	 * @return ObjectServiceInterface|null
-	 */
-	private function objectService(): ?ObjectServiceInterface {
-		return $this->registerConfig->getObjectService();
-	}//end objectService()
-
-	/**
-	 * Whether an owning field belongs to the source: it names the source, or names no one.
-	 * A field naming a third organisation is left as it is.
-	 *
-	 * @param mixed  $value  The field value
-	 * @param string $source The source organisation
-	 *
-	 * @return bool
-	 */
-	private static function isOwnedField(mixed $value, string $source): bool {
-		return $value === null || self::idOf(value: $value) === '' || self::refersTo(value: $value, organisation: $source) === true;
-	}//end isOwnedField()
-
-	/**
-	 * Whether a field value names this organisation (a uuid, or an object with its id).
-	 *
-	 * @param mixed  $value        The field value
-	 * @param string $organisation The organisation uuid
-	 *
-	 * @return bool
-	 */
-	private static function refersTo(mixed $value, string $organisation): bool {
-		return self::idOf(value: $value) === $organisation;
-	}//end refersTo()
-
-	/**
-	 * The id in a reference: a string, or an object's id.
-	 *
-	 * @param mixed $value The reference
-	 *
-	 * @return string
-	 */
-	private static function idOf(mixed $value): string {
-		if (is_string($value) === true) {
-			return trim($value);
-		}
-
-		if (is_array($value) === true) {
-			return trim((string) ($value['id'] ?? ($value['uuid'] ?? ($value['@self']['id'] ?? ''))));
-		}
-
-		return '';
-	}//end idOf()
-
-	/**
-	 * An entry's display name.
-	 *
-	 * @param array<string, mixed> $data The entry
-	 *
-	 * @return string
-	 */
-	private static function nameOf(array $data): string {
-		return (string) ($data['name'] ?? ($data['title'] ?? ($data['@self']['name'] ?? '')));
-	}//end nameOf()
 }//end class

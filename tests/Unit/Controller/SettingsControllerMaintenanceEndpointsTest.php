@@ -535,6 +535,37 @@ class SettingsControllerMaintenanceEndpointsTest extends TestCase {
 	}//end testConsolidatedAutoConfigureSuccess()
 
 	/**
+	 * consolidatedAutoConfigure refuses a non-scalar force flag with a 400 instead of a TypeError 500.
+	 *
+	 * @return void
+	 */
+	public function testConsolidatedAutoConfigureRefusesANonScalarForce(): void {
+		$this->request->method('getParam')->with('force', false)->willReturn(['a']);
+		$this->settingsService->expects($this->never())->method('performConsolidatedAutoConfiguration');
+
+		$response = $this->controller()->consolidatedAutoConfigure();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'force must be a boolean'], $response->getData());
+	}//end testConsolidatedAutoConfigureRefusesANonScalarForce()
+
+	/**
+	 * consolidatedAutoConfigure reads a string force flag as a boolean ('false' is false).
+	 *
+	 * @return void
+	 */
+	public function testConsolidatedAutoConfigureReadsAStringForce(): void {
+		$this->request->method('getParam')->with('force', false)->willReturn('false');
+		$this->settingsService->expects($this->once())->method('performConsolidatedAutoConfiguration')
+			->with(false)
+			->willReturn(['success' => true]);
+
+		$response = $this->controller()->consolidatedAutoConfigure();
+
+		$this->assertSame(200, $response->getStatus());
+	}//end testConsolidatedAutoConfigureReadsAStringForce()
+
+	/**
 	 * consolidatedAutoConfigure answers 207 when it failed with listed errors.
 	 *
 	 * @return void

@@ -37,6 +37,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\IntakeServiceInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -138,6 +139,7 @@ class IntakeService implements IntakeServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
 	 */
+	#[Override]
 	public function submit(array $payload): array {
 		$validation = $this->validate(payload: $payload);
 		if ($validation !== null) {
@@ -166,8 +168,23 @@ class IntakeService implements IntakeServiceInterface {
 			];
 		}
 
-		// Enforce the moderation defaults server-side (never from the caller):
-		// pending + no publicatiedatum → invisible to the public RBAC gate.
+		return $this->storePending(objectService: $objectService, target: $target, clean: $clean);
+	}//end submit()
+
+	/**
+	 * Stores a sanitised registration as pending moderation. The moderation
+	 * defaults are enforced server-side (never from the caller): pending and
+	 * no publicationDate, so it stays invisible to the public RBAC gate.
+	 *
+	 * @param object                          $objectService The OpenRegister ObjectService.
+	 * @param array{register:int, schema:int} $target        The intake register/schema.
+	 * @param array<string,mixed>             $clean         The sanitised payload.
+	 *
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} The submit result.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/open-data-publishing/spec.md#requirement-a-new-organisation-signs-itself-up-on-a-public-form-req-clr-019
+	 */
+	private function storePending(object $objectService, array $target, array $clean): array {
 		$clean['registrationStatus'] = self::STATUS_PENDING;
 		$clean['publicationDate'] = null;
 
@@ -190,7 +207,7 @@ class IntakeService implements IntakeServiceInterface {
 		);
 
 		return ['ok' => true, 'reason' => 'queued for moderation', 'uuid' => $uuid, 'status' => self::STATUS_PENDING];
-	}//end submit()
+	}//end storePending()
 
 	/**
 	 * Validate an anonymous payload (anti-spam): required fields present, field

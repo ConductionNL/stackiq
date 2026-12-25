@@ -44,6 +44,13 @@ use RuntimeException;
  * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
+ * @uses   \OCA\Stackiq\Service\Settings\AmefConfigReader
+ * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
+ * @covers \OCA\Stackiq\Service\Settings\CatalogueRegisterIds
+ * @covers \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
+ * @covers \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
+ * @covers \OCA\Stackiq\Service\Settings\LegacyConfiguredId
+ * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
 class CatalogueLocatorSchemaLookupTest extends TestCase {
 
@@ -171,13 +178,13 @@ class CatalogueLocatorSchemaLookupTest extends TestCase {
 	}//end testAnAbsentProjectionSchemaLeavesTheOrganisationUnresolved()
 
 	/**
-	 * The AMEF register wins for organisations; other voorzieningen types use the voorzieningen register.
+	 * The AMEF register wins for organisations when AMEF names the organisation schema; other voorzieningen types use the voorzieningen register.
 	 *
 	 * @return void
 	 */
 	public function testTheAmefRegisterWinsForOrganisations(): void {
 		$this->store = [
-			'amef_config' => json_encode(['register' => '3']),
+			'amef_config' => json_encode(['register' => '3', 'organization_schema' => '7']),
 			'voorzieningen_config' => json_encode(['register' => '5']),
 		];
 		$service = $this->service();
@@ -188,6 +195,23 @@ class CatalogueLocatorSchemaLookupTest extends TestCase {
 		$this->store['amef_config'] = json_encode(['register' => '']);
 		$this->assertSame(5, $this->service()->getRegisterIdForObjectType('organization'));
 	}//end testTheAmefRegisterWinsForOrganisations()
+
+	/**
+	 * An AMEF register without an organisation schema leaves organisations in the voorzieningen register.
+	 *
+	 * This is what an install writes (amef register set, organization_schema ''): the
+	 * schema then comes from the voorzieningen config, so the register must too.
+	 *
+	 * @return void
+	 */
+	public function testAnAmefRegisterWithoutAnOrganisationSchemaIsNotTheOrganisationRegister(): void {
+		$this->store = [
+			'amef_config' => json_encode(['register' => '29', 'organization_schema' => '', 'element_schema' => '54']),
+			'voorzieningen_config' => json_encode(['register' => '28', 'organisatie_schema' => '49']),
+		];
+
+		$this->assertSame(28, $this->service()->getRegisterIdForObjectType('organization'));
+	}//end testAnAmefRegisterWithoutAnOrganisationSchemaIsNotTheOrganisationRegister()
 
 	/**
 	 * The register and configuration services come from the container while OpenRegister is installed.

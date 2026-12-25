@@ -52,7 +52,7 @@ The enumeration SHALL be exhaustive (`IAppConfig::getKeys()` over the old app id
 - **GIVEN** `InitializeSettings` also writes app config
 - **WHEN** the repair steps are ordered in `appinfo/info.xml`
 - **THEN** the migration step MUST be declared FIRST in both `<install>` and `<post-migration>`, because a step that writes first makes the key look "already present" and strands the operator's real value in the old namespace forever
-- @e2e exclude Declaration ordering in `appinfo/info.xml`; verified by reading the manifest, not by a browser.
+- @e2e exclude Declaration ordering in `appinfo/info.xml`; covered by `tests/Unit/AppInfo/RepairStepOrderTest.php` (phpunit).
 
 ### Requirement: Stored user preferences survive the rename
 
@@ -96,28 +96,28 @@ The appId this app passes to OpenRegister's configuration importer is NOT frozen
 - **GIVEN** users who are members of the Nextcloud group `software-catalog-admins`
 - **WHEN** an authorization check runs after the rename
 - **THEN** it MUST still test membership of `software-catalog-admins`, because Nextcloud stores membership by group id in `oc_group_user` and a renamed literal makes every check miss, silently dropping everyone's permissions rather than erroring
-- @e2e exclude Asserted at the unit level against the frozen literals; no UI path exercises a group rename.
+- @e2e exclude covered by tests/Unit/Service/SettingsServiceUserGroupsTest.php::testMissingGroupsAreCreatedAndTheDefaultsAreSet (phpunit) — the super-user group set is the frozen group id software-catalog-admins
 
 #### Scenario: A user's dashboard keeps the concept organisations widget
 
 - **GIVEN** a user who added the concept organisations widget to their Nextcloud dashboard before the rename
 - **WHEN** the dashboard loads after the rename
 - **THEN** `ConceptOrganisatiesWidget::getId()` MUST still return `softwarecatalog_concept_organisaties_widget`, because the Dashboard app stores each user's chosen widgets by widget id in its own `oc_preferences` namespace, which a renamed id silently stops matching
-- @e2e exclude Cross-app persistence behaviour; asserted at the unit level against the frozen literal.
+- @e2e exclude covered by tests/Unit/Dashboard/ConceptOrganisatiesWidgetTest.php::testGetIdReturnsTheFrozenPreRenameId (phpunit) — getId() returns the frozen pre-rename widget id
 
 #### Scenario: A dashboard that chose the widget under the renamed id keeps it too
 
 - **GIVEN** a user who added the widget while stackiq 0.1.148 through 0.2.0 or `beta` registered it as `stackiq_concept_organisaties_widget`
 - **WHEN** the app upgrades to a version that registers the frozen id again
 - **THEN** the repair step `RepointDashboardWidgetId` MUST rewrite `stackiq_concept_organisaties_widget` to `softwarecatalog_concept_organisaties_widget` in that user's `dashboard`/`layout` preference, in place and without listing the frozen id twice, because the Dashboard rows are ordinary user preferences that `IConfig` reaches like this app's own
-- @e2e exclude Cross-app persistence behaviour; asserted at the unit level against the rewritten layout.
+- @e2e exclude covered by tests/Unit/Repair/RepointDashboardWidgetIdTest.php::testRewritesTheRenamedIdInPlace and ::testDoesNotDuplicateTheFrozenId (phpunit) — the renamed id is rewritten in place to the frozen id without listing it twice
 
 #### Scenario: The OpenRegister import keeps addressing the existing register and schemas
 
 - **GIVEN** OpenRegister holds this app's register and schemas created under the old id `softwarecatalog`
 - **WHEN** the register import runs with `appId = "stackiq"`
 - **THEN** `MigrateRegisterSlug` and `MigrateSchemaApplicationId` MUST already have moved the register slug and each schema's `application` onto `stackiq`, so OpenRegister finds the existing rows, and a schema that already has a twin under `stackiq` MUST be logged and left alone rather than merged
-- @e2e exclude Repair-step behaviour with no UI surface; covered by the repair steps' unit tests.
+- @e2e exclude covered by tests/Unit/Repair/MigrateSchemaApplicationIdTest.php::testRefusesASlugThatWouldCollide (phpunit)
 
 #### Scenario: Documentation publishes to a host that resolves
 

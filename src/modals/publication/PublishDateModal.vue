@@ -20,7 +20,7 @@
 			v-model="when"
 			class="publish-date-modal__input"
 			type="datetime-local"
-			data-testid="publish-date-input">
+			data-testid="publish-date-input" />
 		<template #actions>
 			<NcButton @click="$emit('close')">
 				{{ t('stackiq', 'Cancel') }}

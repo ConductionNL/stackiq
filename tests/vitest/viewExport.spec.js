@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -12,10 +12,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
 }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (url, params = {}) => '/nc' + url.replace(/{(\w+)}/g, (m, k) => encodeURIComponent(params[k])),
+	generateUrl: (url, params = {}) =>
+		'/nc' + url.replace(/{(\w+)}/g, (m, k) => encodeURIComponent(params[k])),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn() } }))
 vi.mock('@nextcloud/initial-state', () => ({ loadState: vi.fn() }))
@@ -35,7 +37,11 @@ describe('viewExportActions', () => {
 	it('lists Download SVG, Create Word document and Create PowerPoint slide, all enabled with filinq', () => {
 		const actions = viewExportActions(true)
 
-		expect(actions.map((a) => a.label)).toEqual(['Download SVG', 'Create Word document', 'Create PowerPoint slide'])
+		expect(actions.map((a) => a.label)).toEqual([
+			'Download SVG',
+			'Create Word document',
+			'Create PowerPoint slide',
+		])
 		expect(actions.map((a) => a.disabled)).toEqual([false, false, false])
 		expect(actions.every((a) => a.reason === '')).toBe(true)
 	})
@@ -43,7 +49,12 @@ describe('viewExportActions', () => {
 	it('disables the two document actions with the filinq notice and keeps Download SVG', () => {
 		const [svg, word, powerpoint] = viewExportActions(false)
 
-		expect(svg).toEqual({ id: 'svg', label: 'Download SVG', disabled: false, reason: '' })
+		expect(svg).toEqual({
+			id: 'svg',
+			label: 'Download SVG',
+			disabled: false,
+			reason: '',
+		})
 		expect(word.disabled).toBe(true)
 		expect(powerpoint.disabled).toBe(true)
 		expect(word.reason).toBe('Word and PowerPoint need the document app filinq')
@@ -67,7 +78,11 @@ describe('documentExportAvailable', () => {
 	it('answers false when the state is false, not a boolean, or unreadable', () => {
 		expect(documentExportAvailable(() => false)).toBe(false)
 		expect(documentExportAvailable(() => 1)).toBe(false)
-		expect(documentExportAvailable(() => { throw new Error('no state') })).toBe(false)
+		expect(
+			documentExportAvailable(() => {
+				throw new Error('no state')
+			}),
+		).toBe(false)
 	})
 })
 
@@ -77,16 +92,33 @@ describe('createViewDocument', () => {
 	})
 
 	it('posts the format to the document route and answers the filed document', async () => {
-		http.post.mockResolvedValue({ data: { success: true, name: 'Landschap.docx', path: '/Stackiq/Landschap.docx', fileId: 42 } })
+		http.post.mockResolvedValue({
+			data: {
+				success: true,
+				name: 'Landschap.docx',
+				path: '/Stackiq/Landschap.docx',
+				fileId: 42,
+			},
+		})
 
 		const answer = await createViewDocument('v 1', 'word')
 
-		expect(http.post).toHaveBeenCalledWith('/nc/apps/stackiq/api/views/v%201/document', { format: 'docx' })
-		expect(answer).toEqual({ ok: true, name: 'Landschap.docx', path: '/Stackiq/Landschap.docx', fileId: 42 })
+		expect(http.post).toHaveBeenCalledWith(
+			'/nc/apps/stackiq/api/views/v%201/document',
+			{ format: 'docx' },
+		)
+		expect(answer).toEqual({
+			ok: true,
+			name: 'Landschap.docx',
+			path: '/Stackiq/Landschap.docx',
+			fileId: 42,
+		})
 	})
 
 	it('asks for pptx for the PowerPoint action', async () => {
-		http.post.mockResolvedValue({ data: { name: 'a.pptx', path: '/a.pptx', fileId: 1 } })
+		http.post.mockResolvedValue({
+			data: { name: 'a.pptx', path: '/a.pptx', fileId: 1 },
+		})
 
 		await createViewDocument('v1', 'powerpoint')
 
@@ -94,7 +126,12 @@ describe('createViewDocument', () => {
 	})
 
 	it('answers the route reason and marks a 503 as unavailable', async () => {
-		http.post.mockRejectedValue({ response: { status: 503, data: { error: 'Word and PowerPoint need the document app filinq' } } })
+		http.post.mockRejectedValue({
+			response: {
+				status: 503,
+				data: { error: 'Word and PowerPoint need the document app filinq' },
+			},
+		})
 
 		expect(await createViewDocument('v1', 'word')).toEqual({
 			ok: false,
@@ -128,7 +165,9 @@ describe('links and texts', () => {
 	})
 
 	it('names the filed document and offers Open in Files', () => {
-		expect(documentSavedMessage('Landschap.docx')).toBe('Landschap.docx was saved in Files')
+		expect(documentSavedMessage('Landschap.docx')).toBe(
+			'Landschap.docx was saved in Files',
+		)
 		expect(openInFilesLabel()).toBe('Open in Files')
 	})
 })

@@ -81,13 +81,7 @@ final class ProgressEventStream {
 		try {
 			return $this->sendProgress(run: $run);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Progress streaming error',
-				[
-					'operation_id' => $run->operationId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Progress streaming error', ['operation_id' => $run->operationId, 'error' => $e->getMessage()]);
 
 			$this->emit(event: 'error', data: ['error' => $e->getMessage()]);
 			return false;
@@ -168,6 +162,21 @@ final class ProgressEventStream {
 	 */
 	private function emit(string $event, array $data): void {
 		echo 'event: ' . $event . "\n";
-		echo 'data: ' . json_encode($data) . "\n\n";
+		echo 'data: ' . self::encode(data: $data) . "\n\n";
 	}//end emit()
+
+	/**
+	 * The event data as JSON with `<`, `>`, `&`, `'` and `"` inside strings
+	 * written as \u escapes, so an error message cannot form markup or quotes.
+	 *
+	 * @param array $data The event data.
+	 *
+	 * @return string
+	 *
+	 * @psalm-taint-escape html
+	 * @psalm-taint-escape has_quotes
+	 */
+	private static function encode(array $data): string {
+		return (string) json_encode($data, (JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
+	}//end encode()
 }//end class

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -14,10 +14,16 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
-vi.mock('../../src/modals/GrantOrganisationAccessModal.vue', () => ({ default: { name: 'GrantOrganisationAccessModal', render: () => null } }))
-vi.mock('@nextcloud/router', () => ({ generateUrl: (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m) }))
+vi.mock('../../src/modals/GrantOrganisationAccessModal.vue', () => ({
+	default: { name: 'GrantOrganisationAccessModal', render: () => null },
+}))
+vi.mock('@nextcloud/router', () => ({
+	generateUrl: (path, params = {}) =>
+		'/index.php' + path.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m),
+}))
 
-const { default: OrganisationSwitcher } = await import('../../src/components/organisations/OrganisationSwitcher.vue')
+const { default: OrganisationSwitcher } =
+	await import('../../src/components/organisations/OrganisationSwitcher.vue')
 
 const ORGANISATIONS = [
 	{ uuid: 'o-1', name: 'Gemeente Oost' },
@@ -33,27 +39,43 @@ const ORGANISATIONS = [
  */
 function mountSwitcher(props) {
 	return mount(OrganisationSwitcher, {
-		props: { organisations: ORGANISATIONS, activeOrganisationUuid: 'o-1', ...props },
+		props: {
+			organisations: ORGANISATIONS,
+			activeOrganisationUuid: 'o-1',
+			...props,
+		},
 		global: {
 			mocks: { t: (app, text) => text },
 			stubs: {
 				NcActions: {
 					props: ['menuName'],
 					render() {
-						return h('div', { class: 'actions', 'data-menu': this.menuName }, [this.$slots.icon?.(), this.$slots.default?.()])
+						return h(
+							'div',
+							{ class: 'actions', 'data-menu': this.menuName },
+							[this.$slots.icon?.(), this.$slots.default?.()],
+						)
 					},
 				},
 				NcActionButton: {
 					emits: ['click'],
 					render() {
-						return h('button', { onClick: () => this.$emit('click') }, this.$slots.default?.())
+						return h(
+							'button',
+							{ onClick: () => this.$emit('click') },
+							this.$slots.default?.(),
+						)
 					},
 				},
 				NcActionSeparator: { render: () => h('hr') },
 				GrantOrganisationAccessModal: {
 					props: ['open', 'organisationUuid', 'organisationName'],
 					render() {
-						return h('div', { class: 'grant-modal', 'data-open': String(this.open), 'data-org': this.organisationUuid })
+						return h('div', {
+							class: 'grant-modal',
+							'data-open': String(this.open),
+							'data-org': this.organisationUuid,
+						})
 					},
 				},
 			},
@@ -68,7 +90,10 @@ let reload
 beforeEach(() => {
 	globalThis.OC = { requestToken: 'tok' }
 	reload = vi.fn()
-	Object.defineProperty(window, 'location', { value: { reload }, configurable: true })
+	Object.defineProperty(window, 'location', {
+		value: { reload },
+		configurable: true,
+	})
 })
 
 afterEach(() => {
@@ -80,7 +105,9 @@ describe('OrganisationSwitcher rendering', () => {
 	it('names the active organisation and lists the others without member management', () => {
 		const wrapper = mountSwitcher({ isBeheerder: false })
 
-		expect(wrapper.find('.actions').attributes('data-menu')).toBe('Gemeente Oost')
+		expect(wrapper.find('.actions').attributes('data-menu')).toBe(
+			'Gemeente Oost',
+		)
 		expect(entries(wrapper)).toEqual(['Gemeente West', 'Samenwerking Noord'])
 		expect(wrapper.find('hr').exists()).toBe(false)
 	})
@@ -88,7 +115,11 @@ describe('OrganisationSwitcher rendering', () => {
 	it('adds a separator and "Manage members" for a beheerder, opening the modal for the active organisation', async () => {
 		const wrapper = mountSwitcher({ isBeheerder: true })
 
-		expect(entries(wrapper)).toEqual(['Gemeente West', 'Samenwerking Noord', 'Manage members'])
+		expect(entries(wrapper)).toEqual([
+			'Gemeente West',
+			'Samenwerking Noord',
+			'Manage members',
+		])
 		expect(wrapper.find('hr').exists()).toBe(true)
 		expect(wrapper.find('.grant-modal').attributes('data-open')).toBe('false')
 
@@ -101,8 +132,14 @@ describe('OrganisationSwitcher rendering', () => {
 	it('falls back to a prompt when no organisation is active', () => {
 		const wrapper = mountSwitcher({ activeOrganisationUuid: null })
 
-		expect(wrapper.find('.actions').attributes('data-menu')).toBe('Select an organisation')
-		expect(entries(wrapper)).toEqual(['Gemeente Oost', 'Gemeente West', 'Samenwerking Noord'])
+		expect(wrapper.find('.actions').attributes('data-menu')).toBe(
+			'Select an organisation',
+		)
+		expect(entries(wrapper)).toEqual([
+			'Gemeente Oost',
+			'Gemeente West',
+			'Samenwerking Noord',
+		])
 	})
 
 	it('posts the switch for the clicked organisation and reloads on success', async () => {
@@ -121,24 +158,40 @@ describe('OrganisationSwitcher rendering', () => {
 	})
 
 	it('shows a refused switch inline and does not reload', async () => {
-		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'Not a member' }) }))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({
+				ok: false,
+				json: () => Promise.resolve({ error: 'Not a member' }),
+			}),
+		)
 		const wrapper = mountSwitcher({})
 
 		await wrapper.findAll('button')[1].trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('.organisation-switcher__error').text()).toBe('Not a member')
+		expect(wrapper.find('.organisation-switcher__error').text()).toBe(
+			'Not a member',
+		)
 		expect(reload).not.toHaveBeenCalled()
 		expect(entries(wrapper)).toEqual(['Gemeente West', 'Samenwerking Noord'])
 	})
 
 	it('falls back to a generic message when the refusal has no readable body', async () => {
-		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: () => Promise.reject(new Error('not json')) }))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({
+				ok: false,
+				json: () => Promise.reject(new Error('not json')),
+			}),
+		)
 		const wrapper = mountSwitcher({})
 
 		await wrapper.findAll('button')[0].trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('.organisation-switcher__error').text()).toBe('Failed to switch organisation')
+		expect(wrapper.find('.organisation-switcher__error').text()).toBe(
+			'Failed to switch organisation',
+		)
 	})
 })

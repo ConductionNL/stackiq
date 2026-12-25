@@ -32,6 +32,7 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -173,6 +174,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array Import results with detailed status
 	 * @spec   openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	public function importArchiMateFileFromPathOptimized(array $options = []): array {
 		// Delegate to the import service.
 		return $this->importService->importArchiMateFileFromPathOptimized($options);
@@ -194,6 +196,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function importArchiMateFileFromPath(array $options = []): array {
 		// Delegate to the import service.
 		return $this->importService->importArchiMateFileFromPath($options);
@@ -208,13 +211,9 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
+	#[Override]
 	public function exportToArchiMate(?string $organization = null): array {
-		$this->logger->info(
-			'Starting ArchiMate XML export',
-			[
-				'organization' => $organization,
-			]
-		);
+		$this->logger->info('Starting ArchiMate XML export', ['organization' => $organization]);
 
 		try {
 			// Get ObjectService and register ID.
@@ -225,9 +224,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			$registerId = $this->getAmefRegisterId();
 			if ($registerId === null) {
-				throw new \RuntimeException(
-					'AMEF register ID is not configured. Please configure the AMEF register via the admin interface.'
-				);
+				throw new \RuntimeException('AMEF register ID is not configured. Please configure the AMEF register via the admin interface.');
 			}
 
 			// Create schema ID mapping for the export service.
@@ -236,13 +233,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			// Use export service to handle complete export process in one go.
 			$xml = $this->exportService->exportArchiMateXml($objectService, $registerId, $schemaIdMap, $organization);
 
-			$this->logger->info(
-				'ArchiMate export completed successfully',
-				[
-					'organization_filter' => $organization,
-					'xml_size' => strlen($xml),
-				]
-			);
+			$this->logger->info('ArchiMate export completed successfully', ['organization_filter' => $organization, 'xml_size' => strlen($xml)]);
 
 			return [
 				'success' => true,
@@ -272,6 +263,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-002-the-check-shall-run-before-an-import-or-against-an-imported-model-without-writing
 	 */
+	#[Override]
 	public function checkRoundTrip(string $filePath, string $mode): array {
 		$check = new ArchiMateRoundTripService(importService: $this->importService, exportService: $this->exportService);
 
@@ -283,19 +275,28 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			throw new \InvalidArgumentException('Unknown round-trip mode: ' . $mode);
 		}
 
+		return $check->checkAgainstImported(filePath: $filePath, storedObjects: $this->storedObjects());
+	}//end checkRoundTrip()
+
+	/**
+	 * The ArchiMate objects now in the register, as the exporter reads them.
+	 *
+	 * @return array The stored objects.
+	 *
+	 * @throws \RuntimeException When ObjectService is not available.
+	 */
+	private function storedObjects(): array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			throw new \RuntimeException('ObjectService not available');
 		}
 
-		$stored = $this->exportService->getObjectsFromDatabase(
+		return $this->exportService->getObjectsFromDatabase(
 			objectService: $objectService,
 			registerId: $this->requireAmefRegisterId(),
 			schemaIdMap: $this->createSchemaIdMap()
 		);
-
-		return $check->checkAgainstImported(filePath: $filePath, storedObjects: $stored);
-	}//end checkRoundTrip()
+	}//end storedObjects()
 
 	/**
 	 * Export organization-specific ArchiMate data to XML
@@ -309,14 +310,9 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @return array Export results with 'success', 'xml', 'file_name'
 	 * @spec   openspec/specs/archimate-import/spec.md
 	 */
+	#[Override]
 	public function exportOrgArchiMate(string $organizationUuid, array $options = []): array {
-		$this->logger->info(
-			'Starting organization ArchiMate XML export',
-			[
-				'organization_uuid' => $organizationUuid,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Starting organization ArchiMate XML export', ['organization_uuid' => $organizationUuid, 'options' => $options]);
 
 		try {
 			$objectService = $this->getObjectService();
@@ -345,12 +341,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$registerId = $this->requireAmefRegisterId();
 			$schemaIdMap = $this->createSchemaIdMap();
 
-			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(
-				objectService: $objectService,
-				voorzConfig: $voorzConfig,
-				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-				options: $options
-			);
+			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
+				'objectService' => $objectService,
+				'voorzConfig'   => $voorzConfig,
+				'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				'options'       => $options,
+			]);
 
 			// Delegate to export service.
 			$xml = $this->exportService->exportOrganizationArchiMateXml(
@@ -484,47 +480,41 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	/**
 	 * The organization's gebruik, modules and deelname gebruik from the Voorzieningen register
 	 *
-	 * @param ObjectServiceInterface $objectService The object service
-	 * @param array                  $voorzConfig   The voorzieningen configuration
-	 * @param array                  $orgScope      The organization register id ('register') and UUID ('organisation')
-	 * @param array                  $options       The export options; 'deelnames' adds the deelname gebruik
+	 * @param array $parts Keyed by objectService, voorzConfig, orgScope, options: The object service; The voorzieningen configuration;
+	 *                     The organization register id ('register') and UUID ('organisation'); The export options; 'deelnames' adds the
+	 *                     deelname gebruik.
 	 *
 	 * @return array{0: array, 1: array, 2: array} The gebruik, the modules and the deelname gebruik
 	 *
 	 * @spec openspec/specs/org-archimate-export/spec.md
 	 */
-	private function collectOrgExportData(
-		ObjectServiceInterface $objectService,
-		array $voorzConfig,
-		array $orgScope,
-		array $options
-	): array {
+	private function collectOrgExportData(array $parts): array {
 		$gebruikSchemaId = null;
-		if (empty($voorzConfig['gebruik_schema']) === false) {
-			$gebruikSchemaId = $voorzConfig['gebruik_schema'];
+		if (empty($parts['voorzConfig']['gebruik_schema']) === false) {
+			$gebruikSchemaId = $parts['voorzConfig']['gebruik_schema'];
 		}
 
 		$moduleSchemaId = null;
-		if (empty($voorzConfig['module_schema']) === false) {
-			$moduleSchemaId = $voorzConfig['module_schema'];
+		if (empty($parts['voorzConfig']['module_schema']) === false) {
+			$moduleSchemaId = $parts['voorzConfig']['module_schema'];
 		}
 
-		$gebruikData = $this->searchOrgObjects(objectService: $objectService, orgScope: $orgScope, schemaId: $gebruikSchemaId);
-		$modulesData = $this->searchOrgObjects(objectService: $objectService, orgScope: $orgScope, schemaId: $moduleSchemaId);
+		$gebruikData = $this->searchOrgObjects(objectService: $parts['objectService'], orgScope: $parts['orgScope'], schemaId: $gebruikSchemaId);
+		$modulesData = $this->searchOrgObjects(objectService: $parts['objectService'], orgScope: $parts['orgScope'], schemaId: $moduleSchemaId);
 
 		// Query deelname gebruik if enabled (gebruik objects where this org is in deelnemers).
 		$deelnamesData = [];
-		if (empty($options['deelnames']) === false && empty($gebruikSchemaId) === false) {
-			$deelnamesData = $this->searchDeelnames(objectService: $objectService, orgScope: $orgScope, gebruikSchemaId: $gebruikSchemaId);
+		if (empty($parts['options']['deelnames']) === false && empty($gebruikSchemaId) === false) {
+			$deelnamesData = $this->searchDeelnames(objectService: $parts['objectService'], orgScope: $parts['orgScope'], gebruikSchemaId: $gebruikSchemaId);
 
 			// Deelname modules belong to other orgs, so query all modules (without org filter).
 			// to resolve names for the export.
 			if (empty($deelnamesData) === false && empty($moduleSchemaId) === false) {
-				$modulesData = $this->mergeAllModules(
-					objectService: $objectService,
-					query: ['@self' => ['register' => $orgScope['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
-					modulesData: $modulesData
-				);
+				$modulesData = $this->mergeAllModules(parts: [
+					'objectService' => $parts['objectService'],
+					'query'         => ['@self' => ['register' => $parts['orgScope']['register'], 'schema' => $moduleSchemaId], '_limit' => 10000],
+					'modulesData'   => $modulesData,
+				]);
 			}
 		}
 
@@ -593,22 +583,21 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	/**
 	 * The modules found plus every module of the register, deduplicated by id
 	 *
-	 * @param ObjectServiceInterface $objectService The object service
-	 * @param array                  $query         The query for all modules
-	 * @param array                  $modulesData   The modules found so far
+	 * @param array $parts Keyed by objectService, query, modulesData: The object service; The query for all modules; The modules found
+	 *                     so far.
 	 *
 	 * @return array The merged modules
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
-	private function mergeAllModules(ObjectServiceInterface $objectService, array $query, array $modulesData): array {
-		$allModules = $objectService->searchObjects(
-			query: SearchBounds::bounded(query: $query),
+	private function mergeAllModules(array $parts): array {
+		$allModules = $parts['objectService']->searchObjects(
+			query: SearchBounds::bounded(query: $parts['query']),
 			_rbac: false,
 			_multitenancy: false
 		);
 		// Merge into modulesData, deduplicating by ID.
 		$existingIds = [];
-		foreach ($modulesData as $m) {
+		foreach ($parts['modulesData'] as $m) {
 			$mid = null;
 			if (is_array($m) === true) {
 				$mid = $m['id'] ?? $m['@self']['id'] ?? null;
@@ -627,12 +616,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			$modId = $modArr['id'] ?? $modArr['@self']['id'] ?? null;
 			if ($modId !== false && isset($existingIds[$modId]) === false) {
-				$modulesData[] = $mod;
+				$parts['modulesData'][] = $mod;
 				$existingIds[$modId] = true;
 			}
 		}
 
-		return $modulesData;
+		return $parts['modulesData'];
 	}//end mergeAllModules()
 
 	/**
@@ -763,12 +752,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				'property_definition_count' => count($propertyDefinitionObjects),
 			];
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get ArchiMate status',
-				[
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get ArchiMate status', ['error' => $e->getMessage()]);
 
 			return [
 				'success' => false,

@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleVersionServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,13 +75,11 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	 *
 	 * @spec openspec/changes/method-decomposition/tasks.md#task-9-5
 	 */
+	#[Override]
 	public function ensureDefaultVersion(object $moduleObject): void {
 		$moduleUuid = $moduleObject->getUuid();
 
-		$this->logger->info(
-			'ModuleVersionService: Checking if module has versions',
-			['moduleUuid' => $moduleUuid]
-		);
+		$this->logger->info('ModuleVersionService: Checking if module has versions', ['moduleUuid' => $moduleUuid]);
 
 		try {
 			$context = $this->fetchVersionData(moduleObject: $moduleObject);
@@ -266,6 +265,10 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 	/**
 	 * Persist a default 1.0.0 version record for the module.
 	 *
+	 * The record carries no status, so it starts in the moduleVersion lifecycle's
+	 * initial state. OpenRegister refuses a create in a later state, and inside the
+	 * module's save that refusal aborted the whole PostgreSQL transaction (500).
+	 *
 	 * @param array $context Result of fetchVersionData() — must include
 	 *                       moduleUuid, moduleData, registerId, schemaId,
 	 *                       and the ObjectService handle.
@@ -284,7 +287,6 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 			'version' => '1.0.0',
 			'shortDescription' => $moduleDescription,
 			'longDescription' => '',
-			'status' => 'in use',
 		];
 
 		$savedVersion = $context['objectService']->saveObject(
@@ -313,10 +315,7 @@ class ModuleVersionService implements ModuleVersionServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleVersionService: Failed to get ObjectService',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('ModuleVersionService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()

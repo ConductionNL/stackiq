@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Stackiq\Kernel\Contracts\LifecycleCalendarServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -81,6 +82,7 @@ class LifecycleCalendarService implements LifecycleCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-adopt-integration-leaves/tasks.md#2.1
 	 */
+	#[Override]
 	public function syncContract(array $object): void {
 		$data   = $this->dataOf(object: $object);
 		$number = trim((string) ($data['contractNumber'] ?? ''));
@@ -102,6 +104,7 @@ class LifecycleCalendarService implements LifecycleCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-adopt-integration-leaves/tasks.md#2.1
 	 */
+	#[Override]
 	public function syncModuleVersion(array $object): void {
 		$data    = $this->dataOf(object: $object);
 		$module  = ($data['module'] ?? null);

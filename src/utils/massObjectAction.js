@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -56,7 +56,12 @@ function applyMassResult(dialog, outcome) {
 	}
 	if (successful.length > 0) {
 		dialog.success = true
-		catalogStore.fetchPublications()
+		// The catalog store has no fetchPublications action today; calling it
+		// threw after the server had done the work, so the dialog showed
+		// "fetchPublications is not a function" instead of the success.
+		if (typeof catalogStore.fetchPublications === 'function') {
+			catalogStore.fetchPublications()
+		}
 
 		if (failed.length === 0) {
 			dialog.closeModalTimeout = setTimeout(() => {

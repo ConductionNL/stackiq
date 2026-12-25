@@ -517,4 +517,18 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 
 	}//end testWithoutTheProjectionAGoneSchemaIsNotAMigration()
 
+	/**
+	 * A missing projection does not blank the lookup: the local schema still answers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#a-missing-projection-does-not-blank-the-lookup
+	 */
+	public function testAMissingProjectionFallsThroughToTheLocalSchema(): void {
+		$service = $this->makeService(localSchemaId: '39', projectionId: null);
+
+		$this->assertSame(expected: 39, actual: $service->getSchemaIdForObjectType('organization'));
+
+	}//end testAMissingProjectionFallsThroughToTheLocalSchema()
+
 }//end class

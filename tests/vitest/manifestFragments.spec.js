@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -34,12 +34,17 @@ const PAGE_SEARCH = '/apps/openregister/api/integrations/collectives/available'
  */
 function mergedManifest(without = '') {
 	const dir = path.resolve(__dirname, '../../src/manifest.d')
-	const fragments = fs.readdirSync(dir)
+	const fragments = fs
+		.readdirSync(dir)
 		.filter((name) => name.endsWith('.json') && name !== without)
 		.sort()
 		.map((name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')))
 	// buildManifest mutates menu nodes during relocation; give it its own copy.
-	return buildManifest(JSON.parse(JSON.stringify(base)), fragments, JSON.parse(JSON.stringify(menuLayout)))
+	return buildManifest(
+		JSON.parse(JSON.stringify(base)),
+		fragments,
+		JSON.parse(JSON.stringify(menuLayout)),
+	)
 }
 
 const merged = mergedManifest()
@@ -81,8 +86,14 @@ describe('the Knowledge articles panel on the application page (REQ-AKB-001, 002
 
 	it('keeps the Documentation files panel', () => {
 		const files = detail.config.widgets.find((w) => w.id === 'md-files')
-		expect(files).toMatchObject({ type: 'integration', integrationId: 'files', title: 'Documentation' })
-		expect(detail.config.layout.some((l) => l.widgetId === 'md-files')).toBe(true)
+		expect(files).toMatchObject({
+			type: 'integration',
+			integrationId: 'files',
+			title: 'Documentation',
+		})
+		expect(detail.config.layout.some((l) => l.widgetId === 'md-files')).toBe(
+			true,
+		)
 	})
 
 	it('sits in its own full-width row below every other row', () => {
@@ -100,7 +111,9 @@ describe('the Knowledge articles panel on the application page (REQ-AKB-001, 002
 		const ids = layout.map((l) => l.id)
 		expect(new Set(ids).size).toBe(ids.length)
 		const widgetIds = new Set(detail.config.widgets.map((w) => w.id))
-		layout.forEach((l) => expect(widgetIds.has(l.widgetId), l.widgetId).toBe(true))
+		layout.forEach((l) =>
+			expect(widgetIds.has(l.widgetId), l.widgetId).toBe(true),
+		)
 	})
 })
 
@@ -139,7 +152,9 @@ describe('the Knowledge base page (REQ-AKB-003, 004)', () => {
 describe('the Knowledge base menu entry (REQ-AKB-003, 004)', () => {
 	it('is a child of Applications, hidden without Collectives', () => {
 		const modules = merged.menu.find((m) => m.id === 'Modules')
-		const entry = (modules.children || []).find((c) => c.id === 'KnowledgeBaseMenu')
+		const entry = (modules.children || []).find(
+			(c) => c.id === 'KnowledgeBaseMenu',
+		)
 		expect(entry).toMatchObject({
 			label: 'Knowledge base',
 			route: 'KnowledgeBase',
@@ -159,10 +174,20 @@ describe('the library default provider against the OpenRegister page search', ()
 	})
 
 	it('queries ?search= and reads the { results, total } answer', async () => {
-		const results = [{ title: 'Restore procedure', url: '/index.php/apps/collectives/Ops/Restore-procedure' }]
-		const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ results, total: 1 }) }))
+		const results = [
+			{
+				title: 'Restore procedure',
+				url: '/index.php/apps/collectives/Ops/Restore-procedure',
+			},
+		]
+		const fetchMock = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ results, total: 1 }),
+		}))
 		vi.stubGlobal('fetch', fetchMock)
-		const content = page('KnowledgeBase').config.widgets.find((w) => w.type === 'kb-search').content
+		const content = page('KnowledgeBase').config.widgets.find(
+			(w) => w.type === 'kb-search',
+		).content
 
 		const found = await defaultKbProvider.search('restore', content)
 
@@ -176,9 +201,16 @@ describe('the library default provider against the OpenRegister page search', ()
 	})
 
 	it('throws on the 501 OpenRegister answers without Collectives, so the widget shows its unavailable text', async () => {
-		vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 501, json: async () => ({}) })))
-		const content = page('KnowledgeBase').config.widgets.find((w) => w.type === 'kb-search').content
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 501, json: async () => ({}) })),
+		)
+		const content = page('KnowledgeBase').config.widgets.find(
+			(w) => w.type === 'kb-search',
+		).content
 
-		await expect(defaultKbProvider.search('restore', content)).rejects.toThrow('501')
+		await expect(defaultKbProvider.search('restore', content)).rejects.toThrow(
+			'501',
+		)
 	})
 })

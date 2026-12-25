@@ -60,6 +60,7 @@ The `connection` schema SHALL declare its lifecycle on the status values its row
 - **AND** after release the status reads `in use`
 
 #### Scenario: The national provision picker lists GEMMA provisions
+<!-- @e2e exclude covered by tests/Unit/Settings/ConnectionSchemaTest.php::testTheProvisionPickerUsesTheGemmaSpelling (phpunit) — the nonMunicipalProvision picker queries elements with gemmaType 'Buitengemeentelijke voorziening', the spelling the shipped GEMMA release uses; the picker itself is the generic related-object field -->
 
 - **GIVEN** the GEMMA model is imported
 - **WHEN** a user edits a connection and opens the national provision field
@@ -76,6 +77,7 @@ The connection form SHALL record application A and application B, the direction 
 - **THEN** the connection page shows X, Y, the direction A to B and StUF-ZKN 3.10
 
 #### Scenario: A connection lists in the direction it was given
+@e2e tests/e2e/workflows/connections.spec.ts
 
 - **GIVEN** a connection from X to Y with direction A to B
 - **WHEN** the owner of X opens the page of X

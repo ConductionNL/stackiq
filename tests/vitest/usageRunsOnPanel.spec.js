@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,7 +26,9 @@ vi.mock('../../src/utils/objectTypes.js', () => ({
 }))
 vi.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars) =>
-		String(text).replace(/\{(\w+)\}/g, (_, key) => String(vars?.[key] ?? `{${key}}`)),
+		String(text).replace(/\{(\w+)\}/g, (_, key) =>
+			String(vars?.[key] ?? `{${key}}`),
+		),
 }))
 
 function stub(name, props = []) {
@@ -34,7 +36,10 @@ function stub(name, props = []) {
 		name,
 		props: ['name', 'size', 'type', 'title', 'to', ...props],
 		render() {
-			return h('div', { class: name }, [this.$slots.default?.() ?? [], this.$slots['title-icon']?.() ?? []])
+			return h('div', { class: name }, [
+				this.$slots.default?.() ?? [],
+				this.$slots['title-icon']?.() ?? [],
+			])
 		},
 	})
 }
@@ -48,7 +53,8 @@ vi.mock('@conduction/nextcloud-vue', () => ({
 	CnWidgetWrapper: stub('CnWidgetWrapper'),
 }))
 
-const { default: UsageRunsOnPanel } = await import('../../src/components/usages/UsageRunsOnPanel.vue')
+const { default: UsageRunsOnPanel } =
+	await import('../../src/components/usages/UsageRunsOnPanel.vue')
 
 const RouterLink = stub('RouterLink')
 
@@ -76,7 +82,9 @@ const objects = {
 beforeEach(() => {
 	mockFetchObject.mockReset()
 	mockEnsure.mockReset()
-	mockFetchObject.mockImplementation(async (type, id) => objects[type]?.[id] ?? null)
+	mockFetchObject.mockImplementation(
+		async (type, id) => objects[type]?.[id] ?? null,
+	)
 })
 
 describe('UsageRunsOnPanel', () => {
@@ -87,19 +95,39 @@ describe('UsageRunsOnPanel', () => {
 		expect(mockEnsure).toHaveBeenCalledWith('technologyComponent')
 		expect(mockFetchObject).toHaveBeenCalledWith('usage', 'usage-1')
 		const rows = wrapper.findAll('tbody tr')
-		expect(rows.map((row) => row.attributes('data-state'))).toEqual(['ended', 'unknown', 'unknown', 'supported'])
-		expect(rows[0].findAll('td').map((cell) => cell.text())).toEqual(['Database 01', '2026-03-03', 'Support ended'])
+		expect(rows.map((row) => row.attributes('data-state'))).toEqual([
+			'ended',
+			'unknown',
+			'unknown',
+			'supported',
+		])
+		expect(rows[0].findAll('td').map((cell) => cell.text())).toEqual([
+			'Database 01',
+			'2026-03-03',
+			'Support ended',
+		])
 		expect(rows[1].find('td').text()).toContain('Under Database 01:')
-		expect(rows[3].findAll('td').map((cell) => cell.text())).toEqual(['Under App server 01:Host 01', '2099-12-31', 'Supported'])
-		expect(wrapper.find('[data-testid="usage-runs-on-worst"]').text()).toBe('A component it runs on is past its end of support')
-		expect(wrapper.findAllComponents(RouterLink)[0].props('to')).toEqual({ name: 'TechnologieDetail', params: { id: 'db' } })
+		expect(rows[3].findAll('td').map((cell) => cell.text())).toEqual([
+			'Under App server 01:Host 01',
+			'2099-12-31',
+			'Supported',
+		])
+		expect(wrapper.find('[data-testid="usage-runs-on-worst"]').text()).toBe(
+			'A component it runs on is past its end of support',
+		)
+		expect(wrapper.findAllComponents(RouterLink)[0].props('to')).toEqual({
+			name: 'TechnologieDetail',
+			params: { id: 'db' },
+		})
 	})
 
 	it('says every component is supported when they are', async () => {
 		const wrapper = mountPanel('usage-2')
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="usage-runs-on-worst"]').text()).toBe('Every component it runs on is supported')
+		expect(wrapper.find('[data-testid="usage-runs-on-worst"]').text()).toBe(
+			'Every component it runs on is supported',
+		)
 		expect(wrapper.findAll('tbody tr')).toHaveLength(1)
 	})
 
@@ -108,7 +136,9 @@ describe('UsageRunsOnPanel', () => {
 		await flushPromises()
 
 		expect(wrapper.find('table').exists()).toBe(false)
-		expect(wrapper.text()).toContain('No technology component recorded for this application in use')
+		expect(wrapper.text()).toContain(
+			'No technology component recorded for this application in use',
+		)
 	})
 
 	it('shows an error when the usage cannot be loaded', async () => {

@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Service\Settings;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\ArchiMateImportControlInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -75,10 +76,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to set ArchiMate import status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
@@ -107,10 +105,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to set ArchiMate export status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to direct config access if ArchiMateService is not available.
@@ -122,77 +117,47 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	/**
 	 * Clear ArchiMate import status
 	 *
-	 * This method delegates to ArchiMateService to avoid code duplication
-	 * and ensure consistency in ArchiMate status management.
+	 * Deletes the stored import status from the app config.
 	 *
 	 * @return array Clear operation result
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function clearArchiMateImportStatus(): array {
-		try {
-			// Get ArchiMateService from container to avoid circular dependency.
-			$archiMateService = $this->container->get(\OCA\Stackiq\Service\ArchiMateService::class);
+		// The status lives only in the app config; ArchiMateService has no clear method.
+		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
 
-			return $archiMateService->clearArchiMateImportStatus();
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to clear ArchiMate import status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			// Fallback to direct config access if ArchiMateService is not available.
-			$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
-
-			return [
-				'cleared' => true,
-				'process_killed' => false,
-				'process_id' => null,
-				'was_running' => false,
-				'messages' => ['Import status cleared via fallback method'],
-			];
-		}//end try
+		return [
+			'cleared' => true,
+			'process_killed' => false,
+			'process_id' => null,
+			'was_running' => false,
+			'messages' => ['Import status cleared'],
+		];
 	}//end clearArchiMateImportStatus()
 
 	/**
 	 * Force kill running ArchiMate import process and clear status
 	 *
-	 * This method delegates to ArchiMateService to handle process termination
-	 * and status cleanup.
+	 * Clears the stored import status; nothing is killed (the import runs in a request).
 	 *
 	 * @return array Kill operation result
 	 * @deprecated Use cancelArchiMateImport() instead
 	 * @spec       openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function killArchiMateImport(): array {
-		try {
-			// Get ArchiMateService from container to avoid circular dependency.
-			$archiMateService = $this->container->get(\OCA\Stackiq\Service\ArchiMateService::class);
+		// The import runs in a request, not a process this can kill: clear the status
+		// (cancelArchiMateImport() also stops a running import before its next batch).
+		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
 
-			return $archiMateService->clearArchiMateImportStatus(true);
-			// KillProcess = true.
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to kill ArchiMate import process via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			// Fallback to just clearing config if ArchiMateService is not available.
-			$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
-
-			return [
-				'cleared' => true,
-				'process_killed' => false,
-				'process_id' => null,
-				'was_running' => false,
-				'messages' => ['Import status cleared via fallback method - could not kill process'],
-			];
-		}//end try
+		return [
+			'cleared' => true,
+			'process_killed' => false,
+			'process_id' => null,
+			'was_running' => false,
+			'messages' => ['Import status cleared; use cancel to stop a running import'],
+		];
 	}//end killArchiMateImport()
 
 	/**
@@ -207,6 +172,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 * @spec   openspec/specs/archimate-import-progress/spec.md#requirement-req-aip-002-an-admin-shall-be-able-to-cancel-a-running-import
 	 */
+	#[Override]
 	public function cancelArchiMateImport(?string $operationId = null): array {
 		try {
 			// Get ArchiMateService from container to avoid circular dependency.
@@ -216,10 +182,7 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'SettingsService: Failed to cancel ArchiMate import via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
 			// Fallback to just clearing config if ArchiMateService is not available.
@@ -240,29 +203,14 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 	/**
 	 * Clear ArchiMate export status
 	 *
-	 * This method delegates to ArchiMateService to avoid code duplication
-	 * and ensure consistency in ArchiMate status management.
+	 * Deletes the stored export status from the app config.
 	 *
 	 * @return void
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
+	#[Override]
 	public function clearArchiMateExportStatus(): void {
-		try {
-			// Get ArchiMateService from container to avoid circular dependency.
-			$archiMateService = $this->container->get(\OCA\Stackiq\Service\ArchiMateService::class);
-
-			$archiMateService->clearArchiMateExportStatus();
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'SettingsService: Failed to clear ArchiMate export status via ArchiMateService',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			// Fallback to direct config access if ArchiMateService is not available.
-			$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_export_status');
-		}
+		// The status lives only in the app config; ArchiMateService has no clear method.
+		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_export_status');
 	}//end clearArchiMateExportStatus()
 }//end class

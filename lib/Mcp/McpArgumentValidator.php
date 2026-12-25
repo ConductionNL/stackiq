@@ -51,6 +51,23 @@ class McpArgumentValidator {
 	}//end error()
 
 	/**
+	 * A service result with `ok: false` as a structured error; any other result as it is.
+	 *
+	 * @param array<string, mixed> $result The service result.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/mcp-tool-surface/spec.md
+	 */
+	public static function okOrError(array $result): array {
+		if (($result['ok'] ?? true) === false) {
+			return self::error(code: 'validation_error', message: (string)($result['reason'] ?? 'The request was refused.'));
+		}
+
+		return $result;
+	}//end okOrError()
+
+	/**
 	 * A required UUID argument.
 	 *
 	 * @param array<string, mixed> $args The arguments.

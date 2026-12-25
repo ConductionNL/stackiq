@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * The admin page is one CnAdminSettingsShell with tabs (fleet rule
  * admin-settings-tabs, ADR-004 Settings): the board look, an underline strip,
@@ -19,21 +20,38 @@ import { describe, expect, it, vi } from 'vitest'
 
 const store = vi.hoisted(() => ({}))
 
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnAdminSettingsShell: {}, CnDataTable: {}, CnStatusBadge: {} }))
-vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn(), showInfo: vi.fn() }))
-vi.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
+	CnAdminSettingsShell: {},
+	CnDataTable: {},
+	CnStatusBadge: {},
+}))
+vi.mock('@nextcloud/dialogs', () => ({
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+	showWarning: vi.fn(),
+	showInfo: vi.fn(),
+}))
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 vi.mock('@nextcloud/l10n', () => ({
 	translate: (app, text) => text,
-	translatePlural: (app, singular, plural, count) => (count === 1 ? singular : plural),
+	translatePlural: (app, singular, plural, count) =>
+		count === 1 ? singular : plural,
 	getLanguage: () => 'en',
 }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('../../src/store/store.js', () => ({ settingsStore: store }))
 
-const { default: StackiqSettings } = await import('../../src/views/settings/StackiqSettings.vue')
-const { default: DataTab } = await import('../../src/views/settings/tabs/DataTab.vue')
-const { default: ExchangeTab } = await import('../../src/views/settings/tabs/ExchangeTab.vue')
-const { default: AccessTab } = await import('../../src/views/settings/tabs/AccessTab.vue')
+const { default: StackiqSettings } =
+	await import('../../src/views/settings/StackiqSettings.vue')
+const { default: DataTab } =
+	await import('../../src/views/settings/tabs/DataTab.vue')
+const { default: ExchangeTab } =
+	await import('../../src/views/settings/tabs/ExchangeTab.vue')
+const { default: AccessTab } =
+	await import('../../src/views/settings/tabs/AccessTab.vue')
 
 const SECTIONS = [
 	'StatisticsOverview',
@@ -62,7 +80,10 @@ const SECTIONS = [
 function sectionStubs() {
 	const stubs = {}
 	for (const name of SECTIONS) {
-		stubs[name] = { props: ['type', 'part'], template: `<i data-section="${name}" :data-type="type || part" />` }
+		stubs[name] = {
+			props: ['type', 'part'],
+			template: `<i data-section="${name}" :data-type="type || part" />`,
+		}
 	}
 	return stubs
 }
@@ -99,13 +120,24 @@ async function mountRoot() {
 	let emitTab = () => {}
 	const shell = {
 		inheritAttrs: false,
-		props: { tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean, sectionColumns: Number, look: String, title: String, breadcrumbs: Array, docUrl: String },
+		props: {
+			tabs: Array,
+			tabsVariant: String,
+			tabInFragment: Boolean,
+			lazyTabs: Boolean,
+			sectionColumns: Number,
+			look: String,
+			title: String,
+			breadcrumbs: Array,
+			docUrl: String,
+		},
 		emits: ['tab-change'],
 		setup(props, { attrs, emit }) {
 			Object.assign(seen, { props, attrs })
 			emitTab = (id) => emit('tab-change', id)
 		},
-		template: '<div><div data-panel="first"><slot /></div><div v-for="tab in tabs" :key="tab.id" :data-panel="tab.id"><slot :name="`tab-${tab.id}`" /></div></div>',
+		template:
+			'<div><div data-panel="first"><slot /></div><div v-for="tab in tabs" :key="tab.id" :data-panel="tab.id"><slot :name="`tab-${tab.id}`" /></div></div>',
 	}
 	const wrapper = mount(StackiqSettings, {
 		global: {
@@ -139,11 +171,18 @@ describe('the admin page is one shell with tabs', () => {
 
 	it('shows beside each tab the number of sections it draws, as the boards do', async () => {
 		const { wrapper, seen } = await mountRoot()
-		const counts = Object.fromEntries(seen.props.tabs.map((tab) => [tab.id, tab.count]))
-		expect(counts.general).toBe(sectionsOf(wrapper.find('[data-panel="first"]')).length)
+		const counts = Object.fromEntries(
+			seen.props.tabs.map((tab) => [tab.id, tab.count]),
+		)
+		expect(counts.general).toBe(
+			sectionsOf(wrapper.find('[data-panel="first"]')).length,
+		)
 		const tabs = { data: DataTab, exchange: ExchangeTab, access: AccessTab }
 		for (const [id, component] of Object.entries(tabs)) {
-			expect(counts[id]).toBe(sectionsOf(mount(component, { global: { stubs: sectionStubs() } })).length)
+			expect(counts[id]).toBe(
+				sectionsOf(mount(component, { global: { stubs: sectionStubs() } }))
+					.length,
+			)
 		}
 	})
 
@@ -176,9 +215,17 @@ describe('the admin page is one shell with tabs', () => {
 
 	it('keeps the sections no board draws on the first tab, and gives each other tab its component', async () => {
 		const { wrapper } = await mountRoot()
-		expect(sectionsOf(wrapper.find('[data-panel="first"]'))).toEqual(['StatisticsOverview', 'OpenRegisterIntegration', 'CronjobConfiguration', 'UserGroupsConfiguration:groups', 'EmailConfiguration:transport'])
+		expect(sectionsOf(wrapper.find('[data-panel="first"]'))).toEqual([
+			'StatisticsOverview',
+			'OpenRegisterIntegration',
+			'CronjobConfiguration',
+			'UserGroupsConfiguration:groups',
+			'EmailConfiguration:transport',
+		])
 		for (const id of ['data', 'exchange', 'access']) {
-			expect(wrapper.find(`[data-panel="${id}"] [data-tab="${id}"]`).exists()).toBe(true)
+			expect(
+				wrapper.find(`[data-panel="${id}"] [data-tab="${id}"]`).exists(),
+			).toBe(true)
 		}
 		expect(wrapper.find('[data-panel="general"]').text()).toBe('')
 	})
@@ -187,34 +234,63 @@ describe('the admin page is one shell with tabs', () => {
 describe('each tab holds the sections its board draws', () => {
 	it('Data (SkSettingsData): ArchiMate, end-of-life feed, organisation sync, standards bulk update, example data, CMDB import', () => {
 		const wrapper = mount(DataTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['ArchiMateImportExport', 'EolSyncSettings', 'OrganizationSynchronization', 'StandardsBulkUpdate', 'ExampleData', 'CmdbImport'])
+		expect(sectionsOf(wrapper)).toEqual([
+			'ArchiMateImportExport',
+			'EolSyncSettings',
+			'OrganizationSynchronization',
+			'StandardsBulkUpdate',
+			'ExampleData',
+			'CmdbImport',
+		])
 	})
 
 	it('Exchange (SkSettingsExchange): federation, integrations, service desk exchange, webhooks', () => {
 		const wrapper = mount(ExchangeTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['FederationSettings', 'IntegrationsOverview', 'ItsmExchange', 'CatalogueWebhooks'])
+		expect(sectionsOf(wrapper)).toEqual([
+			'FederationSettings',
+			'IntegrationsOverview',
+			'ItsmExchange',
+			'CatalogueWebhooks',
+		])
 	})
 
 	it('Access (SkAdminAccess): roles and groups, registration and review moderation, mail templates', () => {
 		const wrapper = mount(AccessTab, { global: { stubs: sectionStubs() } })
-		expect(sectionsOf(wrapper)).toEqual(['UserGroupsConfiguration:roles', 'ModerationQueue', 'ModerationQueue:software-review', 'EmailConfiguration:templates'])
+		expect(sectionsOf(wrapper)).toEqual([
+			'UserGroupsConfiguration:roles',
+			'ModerationQueue',
+			'ModerationQueue:software-review',
+			'EmailConfiguration:templates',
+		])
 	})
 
 	it('spans the cards the boards draw full width, and leaves the paired cards half width', () => {
-		const wideOf = (tab) => mount(tab, { global: { stubs: sectionStubs() } }).findAll('[data-section]')
-			.filter((el) => el.classes().includes('cn-settings-section--wide'))
-			.map((el) => el.attributes('data-section'))
+		const wideOf = (tab) =>
+			mount(tab, { global: { stubs: sectionStubs() } })
+				.findAll('[data-section]')
+				.filter((el) => el.classes().includes('cn-settings-section--wide'))
+				.map((el) => el.attributes('data-section'))
 		expect(wideOf(DataTab)).toEqual(['ArchiMateImportExport', 'CmdbImport'])
-		expect(wideOf(ExchangeTab)).toEqual(['FederationSettings', 'CatalogueWebhooks'])
-		expect(wideOf(AccessTab)).toEqual(['UserGroupsConfiguration', 'EmailConfiguration'])
+		expect(wideOf(ExchangeTab)).toEqual([
+			'FederationSettings',
+			'CatalogueWebhooks',
+		])
+		expect(wideOf(AccessTab)).toEqual([
+			'UserGroupsConfiguration',
+			'EmailConfiguration',
+		])
 	})
 
 	it('every section of the page sits on exactly one tab', async () => {
 		const { wrapper } = await mountRoot()
 		const onRoot = sectionsOf(wrapper)
-		const onTabs = [DataTab, ExchangeTab, AccessTab].flatMap((tab) => sectionsOf(mount(tab, { global: { stubs: sectionStubs() } })))
+		const onTabs = [DataTab, ExchangeTab, AccessTab].flatMap((tab) =>
+			sectionsOf(mount(tab, { global: { stubs: sectionStubs() } })),
+		)
 		const all = [...onRoot, ...onTabs].map((s) => s.split(':')[0])
 		expect(new Set(all)).toEqual(new Set(SECTIONS))
-		expect([...onRoot, ...onTabs]).toHaveLength(new Set([...onRoot, ...onTabs]).size)
+		expect([...onRoot, ...onTabs]).toHaveLength(
+			new Set([...onRoot, ...onTabs]).size,
+		)
 	})
 })

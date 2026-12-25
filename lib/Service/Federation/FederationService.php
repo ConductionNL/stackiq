@@ -28,13 +28,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Federation;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ObjectDataBag;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -59,6 +59,11 @@ class FederationService implements FederationServiceInterface {
 	 * profiles — the federated catalog unit OpenCatalogi exposes by directory).
 	 */
 	public const PEER_MIRROR_TYPE = 'organization';
+
+	/**
+	 * The pull counters of a pull that changed nothing.
+	 */
+	private const EMPTY_PULL = ['created' => 0, 'updated' => 0, 'withdrawn' => 0, 'stale' => false];
 
 	/**
 	 * Constructor.
@@ -92,6 +97,7 @@ class FederationService implements FederationServiceInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[Override]
 	public function isAvailable(): bool {
 		if (in_array(self::OPENCATALOGI_APP_ID, $this->appManager->getInstalledApps(), true) === false) {
 			return false;
@@ -119,40 +125,45 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 	 */
+	#[Override]
 	public function getStatus(): array {
 		$available = $this->isAvailable();
 		$staleAfter = $this->config->getStaleAfterFailures();
-		$peers = [];
-		foreach ($this->config->getPeers() as $peerUrl) {
-			$failures = $this->config->getPeerFailures($peerUrl);
-			$state = $this->config->getPeerState(peerUrl: $peerUrl);
-			$peers[] = [
-				'url' => $peerUrl,
-				'name' => $this->peerName(peerUrl: $peerUrl, name: (string)($state['name'] ?? '')),
-				'lastPulledAt' => ($state['lastPulledAt'] ?? null),
-				'objectCount' => (int)($state['objectCount'] ?? 0),
-				'lastError' => ($state['lastError'] ?? null),
-				'failures' => $failures,
-				'stale' => ($failures >= $staleAfter),
-				'allowed' => $this->isPeerHostAllowed(url: $peerUrl),
-			];
-		}
+		$peers = array_map(fn($peerUrl) => $this->peerStatus(peerUrl: $peerUrl, staleAfter: $staleAfter), array_values($this->config->getPeers()));
 
 		$message = 'Federation unavailable — requires OpenCatalogi';
 		if ($available === true) {
 			$message = 'Federation available';
 		}
 
-		return [
-			'available' => $available,
-			'enabled' => $this->config->isEnabled(),
-			'staleAfter' => $staleAfter,
-			'directoryUrl' => $this->config->getDirectoryUrl(),
-			'registration' => $this->config->getRegistration(),
-			'peers' => $peers,
-			'message' => $message,
-		];
+		$head = ['available' => $available, 'enabled' => $this->config->isEnabled(), 'staleAfter' => $staleAfter];
+		$head += ['directoryUrl' => $this->config->getDirectoryUrl(), 'registration' => $this->config->getRegistration()];
+		return $head + ['peers' => $peers, 'message' => $message];
 	}//end getStatus()
+
+	/**
+	 * The status of one peer: its name, last pull, failure streak and whether it is stale or allowed.
+	 *
+	 * @param string $peerUrl    The peer directory URL.
+	 * @param int    $staleAfter The failure streak after which a peer counts as stale.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function peerStatus(string $peerUrl, int $staleAfter): array {
+		$failures = $this->config->getPeerFailures($peerUrl);
+		$state = $this->config->getPeerState(peerUrl: $peerUrl);
+
+		return [
+			'url' => $peerUrl,
+			'name' => $this->peerName(peerUrl: $peerUrl, name: (string)($state['name'] ?? '')),
+			'lastPulledAt' => ($state['lastPulledAt'] ?? null),
+			'objectCount' => (int)($state['objectCount'] ?? 0),
+			'lastError' => ($state['lastError'] ?? null),
+			'failures' => $failures,
+			'stale' => ($failures >= $staleAfter),
+			'allowed' => $this->isPeerHostAllowed(url: $peerUrl),
+		];
+	}//end peerStatus()
 
 	/**
 	 * Switch federation on or off; switching it on announces the instance.
@@ -170,26 +181,35 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-instance-registers-with-an-opencatalogi-directory
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/tasks.md#task-21-switch-federation-on-in-the-exchange-settings-and-show-the-registration-status
 	 */
-	#[\Override]
+	#[Override]
 	public function setEnabled(bool $enabled): array {
 		$this->config->setEnabled(enabled: $enabled);
-		$state  = 'off';
-		$reason = '';
+		$registration = ['state' => 'off', 'reason' => ''];
 		if ($enabled === true) {
-			$announced = $this->announce();
-			$state     = $this->registrationState(announced: $announced);
-			$reason    = $announced['reason'];
-			if ($state === 'registered') {
-				$reason = '';
-			}
+			$registration = $this->announceRegistration();
 		}
 
-		$this->config->setRegistration(state: $state, reason: $reason, at: $this->now());
+		$this->config->setRegistration(state: $registration['state'], reason: $registration['reason'], at: gmdate('Y-m-d\TH:i:sP'));
 		$status = $this->getStatus();
 		$this->connectionReports?->federationPeersChanged(status: $status);
 
 		return $status;
 	}//end setEnabled()
+
+	/**
+	 * Announce this instance and read the registration state it ends in.
+	 *
+	 * @return array{state: string, reason: string} The state, and the reason unless it registered.
+	 */
+	private function announceRegistration(): array {
+		$announced = $this->announce();
+		$state     = $this->registrationState(announced: $announced);
+		if ($state === 'registered') {
+			return ['state' => $state, 'reason' => ''];
+		}
+
+		return ['state' => $state, 'reason' => $announced['reason']];
+	}//end announceRegistration()
 
 	/**
 	 * The registration state an announce result stands for.
@@ -228,14 +248,12 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[Override]
 	public function addPeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
-		if ($peerUrl === '') {
-			return ['ok' => false, 'reason' => 'peer url is required'];
-		}
-
-		if ($this->isPeerHostAllowed(url: $peerUrl) === false) {
-			return ['ok' => false, 'reason' => 'peer host blocked by SSRF guard'];
+		$refusal = $this->peerRefusal(peerUrl: $peerUrl);
+		if ($refusal !== null) {
+			return ['ok' => false, 'reason' => $refusal];
 		}
 
 		$peers = $this->config->getPeers();
@@ -250,6 +268,25 @@ class FederationService implements FederationServiceInterface {
 	}//end addPeer()
 
 	/**
+	 * Why a peer URL may not be added, or null when it may.
+	 *
+	 * @param string $peerUrl The trimmed peer URL.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function peerRefusal(string $peerUrl): ?string {
+		if ($peerUrl === '') {
+			return 'peer url is required';
+		}
+
+		if ($this->isPeerHostAllowed(url: $peerUrl) === false) {
+			return 'peer host blocked by SSRF guard';
+		}
+
+		return null;
+	}//end peerRefusal()
+
+	/**
 	 * Remove a peer from the federation allowlist and clear its failure streak.
 	 *
 	 * @param string $peerUrl The peer base URL.
@@ -262,6 +299,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[Override]
 	public function removePeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
 		$peers = $this->config->getPeers();
@@ -287,6 +325,7 @@ class FederationService implements FederationServiceInterface {
 	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 */
+	#[Override]
 	public function announce(): array {
 		if ($this->config->isEnabled() === false) {
 			return ['ok' => false, 'reason' => 'federation disabled'];
@@ -297,6 +336,15 @@ class FederationService implements FederationServiceInterface {
 			return ['ok' => false, 'reason' => 'OpenCatalogi unavailable'];
 		}
 
+		return $this->broadcastDirectory();
+	}//end announce()
+
+	/**
+	 * Broadcast the directory URL through OpenCatalogi.
+	 *
+	 * @return array{ok: bool, reason: string} The outcome.
+	 */
+	private function broadcastDirectory(): array {
 		try {
 			$broadcast = $this->container->get('OCA\\OpenCatalogi\\Service\\BroadcastService');
 			$broadcast->broadcast($this->config->getDirectoryUrl());
@@ -305,7 +353,7 @@ class FederationService implements FederationServiceInterface {
 			$this->logger->error('[Federation] announce failed', ['error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage()];
 		}
-	}//end announce()
+	}//end broadcastDirectory()
 
 	/*
 	 * NO federation-specific publish entry point lives here, deliberately.
@@ -347,13 +395,8 @@ class FederationService implements FederationServiceInterface {
 		try {
 			$directory = $this->container->get('OCA\\OpenCatalogi\\Service\\DirectoryService');
 			$listing = $directory->getDirectory([]);
-			$peers = [];
-			if (is_array($listing['results'] ?? null) === true) {
-				$peers = $listing['results'];
-			} elseif (is_array($listing) === true) {
-				$peers = $listing;
-			}
-
+			// The listing's results when it has them, else the listing itself, else nothing.
+			$peers = array_values(array_filter([$listing['results'] ?? null, $listing], 'is_array'))[0] ?? [];
 			return ['ok' => true, 'reason' => 'ok', 'peers' => $peers];
 		} catch (\Throwable $e) {
 			$this->logger->error('[Federation] discoverPeers failed', ['error' => $e->getMessage()]);
@@ -376,6 +419,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
+	#[Override]
 	public function pullAllPeers(): array {
 		$result = $this->pullEveryPeer();
 		$this->connectionReports?->federationPulled(pull: $result);
@@ -400,6 +444,7 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md
 	 * @spec openspec/changes/archive/2026-12-05-admin-settings-tabs/tasks.md#2-1
 	 */
+	#[Override]
 	public function pullOnePeer(string $peerUrl): array {
 		$peerUrl = trim($peerUrl);
 		if ($this->config->isEnabled() === false) {
@@ -466,11 +511,9 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 	 */
 	public function pullPeer(string $peerUrl): array {
-		$empty = ['created' => 0, 'updated' => 0, 'withdrawn' => 0, 'stale' => false];
-
 		if ($this->isPeerHostAllowed(url: $peerUrl) === false) {
 			$this->config->setPeerState(peerUrl: $peerUrl, changes: ['lastError' => 'blocked']);
-			return ['ok' => false, 'reason' => 'peer host blocked by SSRF guard'] + $empty;
+			return ['ok' => false, 'reason' => 'peer host blocked by SSRF guard'] + self::EMPTY_PULL;
 		}
 
 		$fetch = $this->fetchPeerCatalog(peerUrl: $peerUrl);
@@ -479,57 +522,55 @@ class FederationService implements FederationServiceInterface {
 			return $this->recordPullFailure(peerUrl: $peerUrl, reason: $fetch['reason']) + ['ok' => false, 'reason' => $fetch['reason']];
 		}
 
+		return $this->reconcilePeer(peerUrl: $peerUrl, fetch: $fetch);
+	}//end pullPeer()
+
+	/**
+	 * Reconcile a fetched peer catalog into the local mirrors and record the success.
+	 *
+	 * @param string $peerUrl The peer base URL.
+	 * @param array  $fetch   The successful fetch result.
+	 *
+	 * @return array{ok:bool, reason:string, created:int, updated:int, withdrawn:int, stale:bool}
+	 *
+	 * @spec openspec/specs/federated-catalog-sync/spec.md
+	 */
+	private function reconcilePeer(string $peerUrl, array $fetch): array {
 		$target = $this->resolveMirrorTarget();
-		if ($target === null) {
-			return ['ok' => false, 'reason' => 'mirror register/schema not configured'] + $empty;
-		}
-
 		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return ['ok' => false, 'reason' => 'ObjectService unavailable'] + $empty;
+		$missing = ['mirror register/schema not configured' => $target === null, 'ObjectService unavailable' => $objectService === null];
+		$reason = array_search(true, $missing, true);
+		if ($reason !== false) {
+			return ['ok' => false, 'reason' => $reason] + self::EMPTY_PULL;
 		}
 
-		$localMirrors = $this->loadPeerMirrors(peerUrl: $peerUrl, target: $target);
-		$peer = [
-			'url' => $peerUrl,
-			'organisation' => (string)($fetch['organisation'] ?? $peerUrl),
-			'syncedAt' => $this->now(),
-		];
-		$plan = $this->merger->plan(peer: $peer, peerEntries: $fetch['entries'], localMirrors: $localMirrors);
+		$peer = ['url' => $peerUrl, 'organisation' => (string)($fetch['organisation'] ?? $peerUrl), 'syncedAt' => gmdate('Y-m-d\TH:i:sP')];
+		$plan = $this->merger->plan(peer: $peer, peerEntries: $fetch['entries'], localMirrors: $this->loadPeerMirrors(peerUrl: $peerUrl, target: $target));
+		$applied = $this->applyPlan(objectService: $objectService, target: $target, plan: $plan);
 
-		$created = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['create'],
-			uuidKey: null
-		);
-		$updated = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['update'],
-			uuidKey: 'id'
-		);
-		$withdrawn = $this->applyMirrors(
-			objectService: $objectService,
-			target: $target,
-			mirrors: $plan['withdraw'],
-			uuidKey: 'id'
-		);
-
-		// Successful pull clears the failure streak and un-stales surviving mirrors.
-		$this->config->setPeerFailures($peerUrl, 0);
+		// Successful pull un-stales surviving mirrors (recordPullSuccess clears the failure streak).
 		$this->clearStaleMirrors(objectService: $objectService, target: $target, peerUrl: $peerUrl);
 		$this->recordPullSuccess(peer: $peer, entries: $fetch['entries']);
 
+		return ['ok' => true, 'reason' => 'pulled'] + $applied + ['stale' => false];
+	}//end reconcilePeer()
+
+	/**
+	 * Applies the creates, updates and withdrawals of a merge plan and counts each.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array  $target        The mirror register and schema.
+	 * @param array  $plan          The merge plan: create, update and withdraw lists.
+	 *
+	 * @return array{created: int, updated: int, withdrawn: int} The counts.
+	 */
+	private function applyPlan(object $objectService, array $target, array $plan): array {
 		return [
-			'ok' => true,
-			'reason' => 'pulled',
-			'created' => $created,
-			'updated' => $updated,
-			'withdrawn' => $withdrawn,
-			'stale' => false,
+			'created' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['create'], uuidKey: null),
+			'updated' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['update'], uuidKey: 'id'),
+			'withdrawn' => $this->applyMirrors(objectService: $objectService, target: $target, mirrors: $plan['withdraw'], uuidKey: 'id'),
 		];
-	}//end pullPeer()
+	}//end applyPlan()
 
 	/**
 	 * Fetch a peer's published catalog entries from its own public listing.
@@ -597,15 +638,10 @@ class FederationService implements FederationServiceInterface {
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-mirrored-entries-show-where-they-came-from-req-fed-011
 	 */
 	private function recordPullSuccess(array $peer, array $entries): void {
-		$this->config->setPeerState(
-			peerUrl: $peer['url'],
-			changes: [
-				'name' => $peer['organisation'],
-				'lastPulledAt' => $peer['syncedAt'],
-				'objectCount' => $this->merger->countMergeable(peerEntries: $entries),
-				'lastError' => null,
-			]
-		);
+		$this->config->setPeerFailures($peer['url'], 0);
+		$count = $this->merger->countMergeable(peerEntries: $entries);
+		$changes = ['name' => $peer['organisation'], 'lastPulledAt' => $peer['syncedAt'], 'objectCount' => $count, 'lastError' => null];
+		$this->config->setPeerState(peerUrl: $peer['url'], changes: $changes);
 	}//end recordPullSuccess()
 
 	/**
@@ -629,10 +665,8 @@ class FederationService implements FederationServiceInterface {
 				$this->staleMirrors(objectService: $objectService, target: $target, peerUrl: $peerUrl);
 			}
 
-			$this->logger->warning(
-				'[Federation] peer marked stale after consecutive failures',
-				['peer' => $peerUrl, 'failures' => $failures, 'reason' => $reason]
-			);
+			$context = ['peer' => $peerUrl, 'failures' => $failures, 'reason' => $reason];
+			$this->logger->warning('[Federation] peer marked stale after consecutive failures', $context);
 		}
 
 		return ['created' => 0, 'updated' => 0, 'withdrawn' => 0, 'stale' => $stale];
@@ -648,41 +682,21 @@ class FederationService implements FederationServiceInterface {
 	 */
 	private function loadPeerMirrors(string $peerUrl, array $target): array {
 		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return [];
-		}
 
 		try {
-			$objects = $objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-					'_source.instance' => $peerUrl,
-					'_limit' => 1000,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$query = ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_source.instance' => $peerUrl, '_limit' => 1000];
+			// Without an ObjectService there is no list to read, so no mirrors.
+			$objects = $objectService?->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('[Federation] mirror load failed', ['peer' => $peerUrl, 'error' => $e->getMessage()]);
 			return [];
 		}
 
-		$items = [];
-		if (is_array($objects) === true) {
-			$items = $objects;
-		}
-
-		$mirrors = [];
-		foreach ($items as $object) {
-			$data = (new ObjectDataBag())->fromItem(object: $object);
-			if ($this->isPeerSourced(objectData: $data) === true
-				&& (string)($data['_source']['instance'] ?? '') === $peerUrl
-			) {
-				$mirrors[] = $data;
-			}
-		}
-
-		return $mirrors;
+		// A search that did not answer with a list yields no mirrors.
+		$rows = array_merge(...array_filter([$objects], 'is_array'));
+		$bags = array_map(static fn($object) => (new ObjectDataBag())->fromItem(object: $object), $rows);
+		$ofPeer = fn($data) => $this->isPeerSourced(objectData: $data) === true && ($data['_source']['instance'] ?? null) === $peerUrl;
+		return array_values(array_filter($bags, $ofPeer));
 	}//end loadPeerMirrors()
 
 	/**
@@ -704,12 +718,12 @@ class FederationService implements FederationServiceInterface {
 			}
 
 			try {
-				$objectService->saveObject(
+				(new ObjectSaver())->save(
+					objectService: $objectService,
 					object: $mirror,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-						uuid: $uuid
-					)
+					register: $target['register'],
+					schema: $target['schema'],
+					uuid: $uuid
 				);
 				$count++;
 			} catch (\Throwable $e) {
@@ -732,12 +746,7 @@ class FederationService implements FederationServiceInterface {
 	private function staleMirrors(object $objectService, array $target, string $peerUrl): void {
 		foreach ($this->loadPeerMirrors(peerUrl: $peerUrl, target: $target) as $mirror) {
 			$staled = $this->merger->applyStale(mirror: $mirror, stale: true);
-			$this->applyMirrors(
-				objectService: $objectService,
-				target: $target,
-				mirrors: [$staled],
-				uuidKey: 'id'
-			);
+			$this->applyMirrors(objectService: $objectService, target: $target, mirrors: [$staled], uuidKey: 'id');
 		}
 	}//end staleMirrors()
 
@@ -762,12 +771,7 @@ class FederationService implements FederationServiceInterface {
 			}
 
 			$fresh = $this->merger->applyStale(mirror: $mirror, stale: false);
-			$this->applyMirrors(
-				objectService: $objectService,
-				target: $target,
-				mirrors: [$fresh],
-				uuidKey: 'id'
-			);
+			$this->applyMirrors(objectService: $objectService, target: $target, mirrors: [$fresh], uuidKey: 'id');
 		}
 	}//end clearStaleMirrors()
 
@@ -803,15 +807,6 @@ class FederationService implements FederationServiceInterface {
 			return null;
 		}
 	}//end getObjectService()
-
-	/**
-	 * The current moment as a comparable ISO-8601 string.
-	 *
-	 * @return string Now.
-	 */
-	private function now(): string {
-		return gmdate('Y-m-d\TH:i:sP');
-	}//end now()
 
 	/**
 	 * Whether an object is a foreign (peer-sourced) entry and therefore
@@ -858,6 +853,17 @@ class FederationService implements FederationServiceInterface {
 			return true;
 		}
 
+		return $this->isPublicHost(host: $host);
+	}//end isPeerHostAllowed()
+
+	/**
+	 * Whether a non-allowlisted host is neither a private/loopback name nor a private address.
+	 *
+	 * @param string $host The peer host name or address
+	 *
+	 * @return bool True when the host is public
+	 */
+	private function isPublicHost(string $host): bool {
 		// Block obvious private/loopback hosts when not allowlisted.
 		if ($host === 'localhost' || str_ends_with($host, '.local') === true) {
 			return false;
@@ -865,14 +871,9 @@ class FederationService implements FederationServiceInterface {
 
 		$ipAddress = filter_var($host, FILTER_VALIDATE_IP);
 		if ($ipAddress !== false) {
-			$public = filter_var(
-				$ipAddress,
-				FILTER_VALIDATE_IP,
-				(FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
-			);
-			return $public !== false;
+			return filter_var($ipAddress, FILTER_VALIDATE_IP, (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) !== false;
 		}
 
 		return true;
-	}//end isPeerHostAllowed()
+	}//end isPublicHost()
 }//end class

@@ -8,7 +8,6 @@
 			v-if="navigationStore.dialog === 'startAttestationRound'" />
 		<!-- Object Dialogs -->
 		<DeleteObject v-if="navigationStore.dialog === 'deleteObject'" />
-		<DownloadObject v-if="navigationStore.dialog === 'downloadObject'" />
 		<ChangeOrganisatieStatusDialog
 			v-if="navigationStore.dialog === 'changeOrganisatieStatus'" />
 		<MassDeleteObject v-if="navigationStore.dialog === 'massDeleteObjects'" />
@@ -27,7 +26,6 @@
 <script>
 import ChangeOrganisatieStatusDialog from '../modals/object/ChangeOrganisatieStatusDialog.vue'
 import DeleteObject from '../modals/object/DeleteObject.vue'
-import DownloadObject from '../modals/object/DownloadObject.vue'
 import MassDeleteObject from '../modals/object/MassDeleteObject.vue'
 import MassDepublishObjects from '../modals/object/MassDepublishObjects.vue'
 import MassLockObjects from '../modals/object/MassLockObjects.vue'
@@ -42,7 +40,6 @@ export default {
 	name: 'Dialogs',
 	components: {
 		DeleteObject,
-		DownloadObject,
 		ChangeOrganisatieStatusDialog,
 		MassDeleteObject,
 		MassPublishObjects,

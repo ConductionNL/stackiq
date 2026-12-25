@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -35,17 +35,19 @@ async function marker(name) {
 			name,
 			props: { objectTypeKey: { type: String, default: null } },
 			setup(props) {
-				return () => h('div', { class: 'modal-marker', 'data-name': name, 'data-type': props.objectTypeKey })
+				return () =>
+					h('div', {
+						class: 'modal-marker',
+						'data-name': name,
+						'data-type': props.objectTypeKey,
+					})
 			},
 		}),
 	}
 }
 
 vi.mock('../../src/modals/object/LockObject.vue', () => marker('LockObject'))
-vi.mock('../../src/modals/object/MigrationObject.vue', () => marker('MigrationObject'))
 vi.mock('../../src/modals/object/ObjectModal.vue', () => marker('ObjectModal'))
-vi.mock('../../src/modals/object/UploadObject.vue', () => marker('UploadObject'))
-vi.mock('../../src/modals/object/ViewObject.vue', () => marker('ViewObject'))
 
 const { default: Modals } = await import('../../src/modals/Modals.vue')
 
@@ -58,7 +60,12 @@ const { default: Modals } = await import('../../src/modals/Modals.vue')
 async function rendered(modal) {
 	store.navigationStore.modal = modal
 	const wrapper = mount(Modals)
-	const markers = wrapper.findAll('.modal-marker').map((m) => m.attributes('data-name') + ':' + (m.attributes('data-type') ?? ''))
+	const markers = wrapper
+		.findAll('.modal-marker')
+		.map(
+			(m) =>
+				m.attributes('data-name') + ':' + (m.attributes('data-type') ?? ''),
+		)
 	wrapper.unmount()
 	return markers
 }
@@ -73,16 +80,22 @@ describe('Modals', () => {
 
 	it('renders the organisation modals for their keys', async () => {
 		expect(await rendered('organization')).toEqual(['ObjectModal:organization'])
-		expect(await rendered('viewOrganisatie')).toEqual(['ViewObject:'])
-		expect(await rendered('uploadOrganisatie')).toEqual(['UploadObject:'])
 		expect(await rendered('lockOrganisatie')).toEqual(['LockObject:'])
-		expect(await rendered('migrationOrganisatie')).toEqual(['MigrationObject:'])
+		// The view/upload/migration modals were dead code (nothing opened them) and are gone.
+		expect(await rendered('migrationOrganisatie')).toEqual([])
 		expect(await rendered('mergeOrganisatie')).toEqual([])
-		expect(await rendered('viewContactpersoon')).toEqual(['ViewObject:'])
+		expect(await rendered('viewOrganisatie')).toEqual([])
+		expect(await rendered('uploadOrganisatie')).toEqual([])
+		expect(await rendered('viewContactpersoon')).toEqual([])
 	})
 
 	it('opens the generic edit modal for each generic object type', async () => {
-		for (const type of ['contactPerson', 'module', 'software-review', 'sector']) {
+		for (const type of [
+			'contactPerson',
+			'module',
+			'software-review',
+			'sector',
+		]) {
 			expect(await rendered(type)).toEqual(['ObjectModal:' + type])
 		}
 	})
@@ -93,6 +106,8 @@ describe('Modals', () => {
 		expect(wrapper.findAll('.modal-marker')).toHaveLength(1)
 		store.navigationStore.modal = 'lockOrganisatie'
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.modal-marker').attributes('data-name')).toBe('LockObject')
+		expect(wrapper.find('.modal-marker').attributes('data-name')).toBe(
+			'LockObject',
+		)
 	})
 })
