@@ -525,6 +525,26 @@ function cacheSavedObject(store, saved) {
 }
 
 /**
+ * Put a patched object in the store's cache, and in the active object slot when it is the active one.
+ *
+ * @param {object} store The object store.
+ * @param {object} patched The patch result.
+ * @param {string} patched.type The object type.
+ * @param {string} patched.id The object id.
+ * @param {object} patched.object The updated object.
+ * @return {void}
+ */
+function cachePatchedObject(store, patched) {
+	const { type, id, object } = patched
+	if (!store.objects[type]) store.objects = { ...store.objects, [type]: {} }
+	store.objects[type][id] = object
+
+	if (store.activeObjects[type]?.id === id) {
+		store.activeObjects = { ...store.activeObjects, [type]: object }
+	}
+}
+
+/**
  * Create or update an object of a registered type, and cache the answer.
  *
  * @param {object} store The object store
@@ -1152,19 +1172,7 @@ export function stackiqPlugin() {
 						throw new Error(`Failed to patch ${type} object`)
 
 					const updatedObject = await response.json()
-
-					// Update cache
-					if (!this.objects[type])
-						this.objects = { ...this.objects, [type]: {} }
-					this.objects[type][id] = updatedObject
-
-					// Update active object if it matches
-					if (this.activeObjects[type]?.id === id) {
-						this.activeObjects = {
-							...this.activeObjects,
-							[type]: updatedObject,
-						}
-					}
+					cachePatchedObject(this, { type, id, object: updatedObject })
 
 					this.setState(type, { success: true, error: null })
 					return updatedObject

@@ -1688,6 +1688,31 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end persistRegisterVerificationStatus()
 
 	/**
+	 * The settings keys the debug view reports.
+	 *
+	 * @var list<string>
+	 */
+	private const DEBUG_CONFIG_KEYS = [
+		'amef_organization_source',
+		'amef_organization_register',
+		'amef_organization_schema',
+		'voorzieningen_organisatie_source',
+		'voorzieningen_organisatie_register',
+		'voorzieningen_organisatie_schema',
+		'voorzieningen_contactpersoon_source',
+		'voorzieningen_contactpersoon_register',
+		'voorzieningen_contactpersoon_schema',
+		'voorzieningen_register',
+		// Sync service expects this key.
+		'organization_source',
+		'organization_register',
+		'organization_schema',
+		'contact_source',
+		'contact_register',
+		'contact_schema',
+	];
+
+	/**
 	 * The settings keys that must be filled for each email transport type.
 	 */
 	private const TRANSPORT_CREDENTIAL_KEYS = [
@@ -1963,28 +1988,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array<string, string> The current configuration values
 	 */
 	private function debugConfiguration(): array {
-		$configKeys = [
-			'amef_organization_source',
-			'amef_organization_register',
-			'amef_organization_schema',
-			'voorzieningen_organisatie_source',
-			'voorzieningen_organisatie_register',
-			'voorzieningen_organisatie_schema',
-			'voorzieningen_contactpersoon_source',
-			'voorzieningen_contactpersoon_register',
-			'voorzieningen_contactpersoon_schema',
-			'voorzieningen_register',
-			// Sync service expects this key.
-			'organization_source',
-			'organization_register',
-			'organization_schema',
-			'contact_source',
-			'contact_register',
-			'contact_schema',
-		];
-
 		$configuration = [];
-		foreach ($configKeys as $key) {
+		foreach (self::DEBUG_CONFIG_KEYS as $key) {
 			$value = $this->config->getValueString($this->appName, $key, '');
 			$configuration[$key] = $value;
 		}
@@ -3265,16 +3270,11 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return $schema;
 		}
 
-		if ((is_int($schema) === false && is_numeric($schema) === false) || $schemaMapper === null) {
+		if (is_numeric($schema) === false || $schemaMapper === null) {
 			return null;
 		}
 
-		$schemaEntity = $schemaMapper->find((int) $schema);
-		if ($schemaEntity === null) {
-			return null;
-		}
-
-		return $schemaEntity->jsonSerialize();
+		return $schemaMapper->find((int) $schema)?->jsonSerialize();
 	}//end schemaDetail()
 
 	/**
@@ -4395,16 +4395,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'performance' => [],
 			];
 
-			$this->logger->info(
-				'Organisation analysis completed',
-				[
-					'total' => $results['total_organisations'],
-					'existing' => $results['existing_count'],
-					'to_create' => $results['to_create_count'],
-					'skipped_count' => $skippedCount,
-					'deduplication_working' => $skippedCount > 0,
-				]
-			);
+			$this->logOrganisationAnalysis(results: $results, skippedCount: $skippedCount);
 
 			if (empty($isDryRun) === false) {
 				$results['message'] = "DRY RUN: Would create {$results['to_create_count']} organisations";
@@ -4432,6 +4423,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end syncOrganisationsToVoorzieningenOptimized()
+
+	/**
+	 * Log the outcome of the organisation analysis of an optimized sync.
+	 *
+	 * @param array<string,mixed> $results      The sync results so far (total, existing and to-create counts).
+	 * @param int                 $skippedCount How many organisations were skipped as already present.
+	 *
+	 * @return void
+	 */
+	private function logOrganisationAnalysis(array $results, int $skippedCount): void {
+		$this->logger->info(
+			'Organisation analysis completed',
+			[
+				'total' => $results['total_organisations'],
+				'existing' => $results['existing_count'],
+				'to_create' => $results['to_create_count'],
+				'skipped_count' => $skippedCount,
+				'deduplication_working' => $skippedCount > 0,
+			]
+		);
+	}//end logOrganisationAnalysis()
 
 	/**
 	 * The UUIDs of the organisaties already in the voorzieningen register, as a lookup set.

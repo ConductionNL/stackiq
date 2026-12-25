@@ -673,55 +673,119 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		['options' => $options, 'timing' => $timing, 'memory' => $memory] = $run;
 		$counts       = $statistics['omschrijving'];
 		$totalObjects = ($counts['total_objects_created'] + $counts['total_objects_updated']);
-		$itemsPerSec  = 0;
-		if ($totalObjects > 0) {
-			$itemsPerSec = round($totalObjects / max($timing['total'], 0.001), 2);
-		}
-
-		$megabytes = static fn(int|float $bytes, int $precision): float => round(((float) $bytes / 1024.0 / 1024.0), $precision);
 
 		return [
 			'success' => true,
-			'file_info' => [
-				'name' => ($options['fileName'] ?? basename($options['filePath'])),
-				'size' => filesize($options['filePath']),
-				'mime_type' => ($options['mimeType'] ?? 'text/xml'),
-			],
-			'processing_times' => [
-				'total_time_seconds' => round($timing['total'], 3),
-				'validation_time_seconds' => round($timing['validation'], 3),
-				'parse_time_seconds' => round($timing['parse'], 3),
-				'convert_time_seconds' => round($timing['convert'], 3),
-				'performance_breakdown' => [
-					'validation_percent' => round(($timing['validation'] / $timing['total']) * 100.0, 1),
-					'parse_percent' => round(($timing['parse'] / $timing['total']) * 100.0, 1),
-					'convert_percent' => round(($timing['convert'] / $timing['total']) * 100.0, 1),
-				],
-			],
-			'memory_usage' => [
-				'start_mb' => $megabytes($memory['start'], 1),
-				'end_mb' => $megabytes($memory['end'], 1),
-				'peak_mb' => $megabytes($memory['peak'], 2),
-				'total_used_mb' => $megabytes(($memory['end'] - $memory['start']), 1),
-			],
+			'file_info' => $this->importFileInfo(options: $options),
+			'processing_times' => $this->importProcessingTimes(timing: $timing),
+			'memory_usage' => $this->importMemoryUsage(memory: $memory),
 			'statistics' => $statistics,
-			'omschrijving' => [
-				'total_objects_created' => $counts['total_objects_created'],
-				'total_objects_updated' => $counts['total_objects_updated'],
-				'total_objects_deleted' => $counts['total_objects_deleted'],
-				'total_objects_unchanged' => $counts['total_objects_unchanged'],
-				'total_errors' => $counts['total_errors'],
-			],
-			'performance_metrics' => [
-				'items_per_second' => round($itemsPerSec, 2),
-				'processing_method' => 'synchronous_batch_processing',
-				'batch_size_used' => 100,
-				'dataset_size' => $totalObjects,
-			],
+			'omschrijving' => $this->importSummary(counts: $counts),
+			'performance_metrics' => $this->importPerformanceMetrics(totalObjects: $totalObjects, totalSeconds: $timing['total']),
 			'detailed_errors' => $this->extractDetailedErrors(statistics: $statistics),
 		];
 
 	}//end importResult()
+
+	/**
+	 * The file part of an import result: name, size and mime type.
+	 *
+	 * @param array<string,mixed> $options The import options; `filePath` is the validated file.
+	 *
+	 * @return array<string,mixed> The file info.
+	 */
+	private function importFileInfo(array $options): array {
+		return [
+			'name' => ($options['fileName'] ?? basename($options['filePath'])),
+			'size' => filesize($options['filePath']),
+			'mime_type' => ($options['mimeType'] ?? 'text/xml'),
+		];
+
+	}//end importFileInfo()
+
+	/**
+	 * The timing part of an import result, in seconds and as a share of the total.
+	 *
+	 * @param array<string,float> $timing Seconds spent: total, validation, parse and convert.
+	 *
+	 * @return array<string,mixed> The processing times.
+	 */
+	private function importProcessingTimes(array $timing): array {
+		$percent = static fn(float $part): float => round(($part / $timing['total']) * 100.0, 1);
+
+		return [
+			'total_time_seconds' => round($timing['total'], 3),
+			'validation_time_seconds' => round($timing['validation'], 3),
+			'parse_time_seconds' => round($timing['parse'], 3),
+			'convert_time_seconds' => round($timing['convert'], 3),
+			'performance_breakdown' => [
+				'validation_percent' => $percent($timing['validation']),
+				'parse_percent' => $percent($timing['parse']),
+				'convert_percent' => $percent($timing['convert']),
+			],
+		];
+
+	}//end importProcessingTimes()
+
+	/**
+	 * The memory part of an import result, in megabytes.
+	 *
+	 * @param array<string,int> $memory Bytes in use at the start and end, and the peak.
+	 *
+	 * @return array<string,float> The memory usage.
+	 */
+	private function importMemoryUsage(array $memory): array {
+		$megabytes = static fn(int|float $bytes, int $precision): float => round(((float) $bytes / 1024.0 / 1024.0), $precision);
+
+		return [
+			'start_mb' => $megabytes($memory['start'], 1),
+			'end_mb' => $megabytes($memory['end'], 1),
+			'peak_mb' => $megabytes($memory['peak'], 2),
+			'total_used_mb' => $megabytes(($memory['end'] - $memory['start']), 1),
+		];
+
+	}//end importMemoryUsage()
+
+	/**
+	 * The summary counts of an import result.
+	 *
+	 * @param array<string,int> $counts The object counts from the statistics.
+	 *
+	 * @return array<string,int> Created, updated, deleted, unchanged and errors.
+	 */
+	private function importSummary(array $counts): array {
+		return [
+			'total_objects_created' => $counts['total_objects_created'],
+			'total_objects_updated' => $counts['total_objects_updated'],
+			'total_objects_deleted' => $counts['total_objects_deleted'],
+			'total_objects_unchanged' => $counts['total_objects_unchanged'],
+			'total_errors' => $counts['total_errors'],
+		];
+
+	}//end importSummary()
+
+	/**
+	 * The throughput part of an import result.
+	 *
+	 * @param int|float $totalObjects The objects created plus updated.
+	 * @param float     $totalSeconds The total import time in seconds.
+	 *
+	 * @return array<string,mixed> The performance metrics.
+	 */
+	private function importPerformanceMetrics(int|float $totalObjects, float $totalSeconds): array {
+		$itemsPerSec = 0;
+		if ($totalObjects > 0) {
+			$itemsPerSec = round($totalObjects / max($totalSeconds, 0.001), 2);
+		}
+
+		return [
+			'items_per_second' => round($itemsPerSec, 2),
+			'processing_method' => 'synchronous_batch_processing',
+			'batch_size_used' => 100,
+			'dataset_size' => $totalObjects,
+		];
+
+	}//end importPerformanceMetrics()
 
 	/**
 	 * Parse ArchiMate XML file to array using the import service

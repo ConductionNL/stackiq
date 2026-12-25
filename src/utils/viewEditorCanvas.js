@@ -80,6 +80,35 @@ export function freshId(prefix, taken) {
 }
 
 /**
+ * Where a new element goes when no position is given: right of the last
+ * top-level node, or at the canvas origin when there is none.
+ *
+ * @param {Array<object>} nodes The canvas nodes.
+ * @return {{x: number, y: number}} The position.
+ */
+function nextPosition(nodes) {
+	const last = nodes.filter((node) => !node.parentNode).at(-1)
+	if (!last) return { x: 40, y: 40 }
+	return { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y }
+}
+
+/**
+ * Whether a connection of this type already runs between these two nodes.
+ *
+ * @param {Array<object>} edges The canvas edges.
+ * @param {{source: string, target: string, type: string}} connection The two node ids and the relation type.
+ * @return {boolean} True when such an edge exists.
+ */
+function hasEdge(edges, connection) {
+	return edges.some(
+		(edge) =>
+			edge.source === connection.source
+			&& edge.target === connection.target
+			&& edge.data?.type === connection.type,
+	)
+}
+
+/**
  * Place an element on the canvas: an existing one by reference
  * (`elementRef` set), or a new one from the palette (`elementRef` null, created
  * on save).
@@ -90,13 +119,7 @@ export function freshId(prefix, taken) {
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
  */
 export function placeElement(nodes, element) {
-	const position = element.position ?? null
-	const last = nodes.filter((node) => !node.parentNode).at(-1)
-	const at =
-		position
-		?? (last
-			? { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y }
-			: { x: 40, y: 40 })
+	const at = element.position ?? nextPosition(nodes)
 	return [
 		...nodes,
 		{
@@ -132,15 +155,7 @@ export function connect(edges, connection) {
 	const source = String(connection?.source ?? '')
 	const target = String(connection?.target ?? '')
 	if (!source || !target || source === target) return edges
-	if (
-		edges.some(
-			(edge) =>
-				edge.source === source
-				&& edge.target === target
-				&& edge.data?.type === type,
-		)
-	)
-		return edges
+	if (hasEdge(edges, { source, target, type })) return edges
 	return [
 		...edges,
 		{

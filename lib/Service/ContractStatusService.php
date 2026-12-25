@@ -236,8 +236,8 @@ class ContractStatusService implements ContractStatusServiceInterface {
 		}
 
 		foreach ([self::STATUS_ACTIVE, self::STATUS_EXPIRING] as $status) {
-			$moves = $this->moveContracts(objects: $objectService, registerId: $registerId, schemaId: $schemaId, status: $status, now: $now);
-			foreach ($moves as $moved) {
+			$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status];
+			foreach ($this->moveContracts(contracts: $this->fetchContracts(objects: $objectService, query: $query), now: $now) as $moved) {
 				$counts[$moved]++;
 			}
 		}
@@ -246,27 +246,36 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	}//end updateContractStatuses()
 
 	/**
-	 * Move every contract with one status to its next status.
+	 * Fetch the contracts matching one status query, or none when the query fails.
 	 *
-	 * @param ObjectServiceInterface $objects    The object service.
-	 * @param int                    $registerId The contract register.
-	 * @param int                    $schemaId   The contract schema.
-	 * @param string                 $status     The status to fetch.
-	 * @param DateTimeImmutable      $now        Logical "now".
+	 * @param ObjectServiceInterface $objects The object service.
+	 * @param array<string,mixed>    $query   Register, schema and status.
+	 *
+	 * @return array The matching contract objects.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
+	 */
+	private function fetchContracts(ObjectServiceInterface $objects, array $query): array {
+		$query['_limit'] = 5000;
+		try {
+			return $objects->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $query['status'], 'error' => $e->getMessage()]);
+			return [];
+		}
+	}//end fetchContracts()
+
+	/**
+	 * Move every fetched contract to its next status.
+	 *
+	 * @param array             $contracts The contracts with one status.
+	 * @param DateTimeImmutable $now       Logical "now".
 	 *
 	 * @return list<string> The lowercase status of each contract that moved.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-contracts-expiry-and-owner/specs/contract-expiry-and-owner/spec.md#requirement-req-ceo-002-the-daily-job-shall-expire-an-expiring-contract-after-its-end-date-and-shall-return-it-to-active-when-its-end-date-moves-past-the-window
 	 */
-	private function moveContracts(ObjectServiceInterface $objects, int $registerId, int $schemaId, string $status, DateTimeImmutable $now): array {
-		$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status, '_limit' => 5000];
-		try {
-			$contracts = $objects->searchObjects(query: $query, _rbac: false, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->error('ContractStatusService: failed to query contracts', ['status' => $status, 'error' => $e->getMessage()]);
-			return [];
-		}
-
+	private function moveContracts(array $contracts, DateTimeImmutable $now): array {
 		$moved = [];
 		foreach ($contracts as $contract) {
 			$next = $this->nextStatus(data: $contract->getObject(), now: $now);
