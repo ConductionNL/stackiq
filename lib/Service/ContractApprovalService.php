@@ -508,10 +508,8 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 		}
 
 		$this->persistContract(contract: $contract, data: $data);
-		$this->logger->info(
-			'ContractApprovalService: outcome projected onto contract',
-			['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus]
-		);
+		$context = ['contractUuid' => $contractUuid, 'outcomeStatus' => $outcomeStatus];
+		$this->logger->info('ContractApprovalService: outcome projected onto contract', $context);
 		return true;
 	}//end projectOutcome()
 
@@ -523,10 +521,7 @@ class ContractApprovalService implements ContractApprovalServiceInterface {
 	 * @return bool Always false: the contract was not changed.
 	 */
 	private function ignoreOutcomeForUnknownContract(string $contractUuid): bool {
-		$this->logger->warning(
-			'ContractApprovalService: outcome for unknown contract ignored',
-			['contractUuid' => $contractUuid]
-		);
+		$this->logger->warning('ContractApprovalService: outcome for unknown contract ignored', ['contractUuid' => $contractUuid]);
 		return false;
 	}//end ignoreOutcomeForUnknownContract()
 

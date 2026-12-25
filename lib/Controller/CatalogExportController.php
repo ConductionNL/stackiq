@@ -110,10 +110,7 @@ class CatalogExportController extends Controller {
 		try {
 			$this->exports->assertSchema(schema: $schema);
 		} catch (InvalidArgumentException $exception) {
-			return new JSONResponse(
-				['message' => $exception->getMessage(), 'supportedSchemas' => CatalogExportServiceInterface::SCHEMAS],
-				400
-			);
+			return new JSONResponse(['message' => $exception->getMessage(), 'supportedSchemas' => CatalogExportServiceInterface::SCHEMAS], 400);
 		}
 
 		if ($this->exports->mayExport(schema: $schema) === false) {

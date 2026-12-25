@@ -77,6 +77,18 @@ final class OrganisationRecordLookupTest extends TestCase {
 	}//end testItReturnsNullWhenNotConfigured()
 
 	/**
+	 * A configured register with no schema is just as unconfigured.
+	 *
+	 * @return void
+	 */
+	public function testItReturnsNullWhenOnlyTheSchemaIsMissing(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning');
+
+		self::assertNull($this->lookup(['openregister'], 1, null, null, $logger)->find('uuid'));
+	}//end testItReturnsNullWhenOnlyTheSchemaIsMissing()
+
+	/**
 	 * An absent record gives null.
 	 *
 	 * @return void

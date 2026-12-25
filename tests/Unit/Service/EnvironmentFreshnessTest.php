@@ -45,6 +45,13 @@ class EnvironmentFreshnessTest extends TestCase {
 		$this->assertTrue((new EnvironmentFreshness())->read('2026-12-06T11:59:00+00:00', 'self-report', $now)['stale']);
 	}//end testLimitsPerSource()
 
+	public function testExactlyTheLimitIsStillCurrent(): void {
+		$now = new DateTimeImmutable('2026-12-14T12:00:00+00:00');
+
+		$this->assertFalse((new EnvironmentFreshness())->read('2026-12-14T11:50:00+00:00', 'check', $now)['stale']);
+		$this->assertTrue((new EnvironmentFreshness())->read('2026-12-14T11:49:59+00:00', 'check', $now)['stale']);
+	}//end testExactlyTheLimitIsStillCurrent()
+
 	public function testSelfHostedIsJudgedByItsReport(): void {
 		$this->assertSame('self-report', (new EnvironmentFreshness())->sourceOf(environment: ['kind' => 'self-hosted']));
 	}//end testSelfHostedIsJudgedByItsReport()

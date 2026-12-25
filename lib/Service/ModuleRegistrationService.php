@@ -82,12 +82,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 		$organisationUuid = $moduleObject->getOrganisation();
 
 		if (empty($organisationUuid) === true) {
-			$this->logger->debug(
-				'ModuleRegistrationService: Module has no organisation, skipping',
-				[
-					'moduleId' => $moduleId,
-				]
-			);
+			$this->logger->debug('ModuleRegistrationService: Module has no organisation, skipping', ['moduleId' => $moduleId]);
 			return;
 		}
 
@@ -304,12 +299,7 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleRegistrationService: Failed to get ObjectService',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('ModuleRegistrationService: Failed to get ObjectService', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end getObjectService()

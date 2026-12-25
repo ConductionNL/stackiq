@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\EventListener\EnvironmentAvailabilityListener
  * @covers \OCA\Stackiq\Service\Environment\AvailabilityRollup
+ * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
 class EnvironmentAvailabilityListenerTest extends TestCase {
 

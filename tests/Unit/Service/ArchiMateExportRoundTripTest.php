@@ -352,6 +352,389 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	}//end testTheOrganisationGetsItsOwnFolder()
 
 	/**
+	 * Export an organisation with one used module and one deelname.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function organisationExport(): SimpleXMLElement {
+		$doc = new SimpleXMLElement(
+			$this->service()->exportOrganizationArchiMateXml(
+				objectService: $this->objects(),
+				registerId: 7,
+				schemaIdMap: $this->schemaIdMap,
+				orgName: 'Gemeente Test',
+				orgUuid: 'org-uuid',
+				gebruikData: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+				modulesData: [],
+				deelnamesData: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-2']]],
+				options: ['modules' => true, 'deelnames' => true]
+			)
+		);
+		$doc->registerXPathNamespace('a', self::ARCHIMATE_NS);
+
+		return $doc;
+	}//end organisationExport()
+
+	/**
+	 * A model without a "Bron" definition gets one, named Bron, under the fixed identifier.
+	 *
+	 * @return void
+	 */
+	public function testAModelWithoutABronDefinitionGetsOne(): void {
+		$doc = $this->organisationExport();
+
+		$added = $doc->xpath('//a:propertyDefinition[@identifier="id-swc-propdef-bron"]');
+		$this->assertCount(expectedCount: 1, haystack: $added);
+		$this->assertSame(expected: 'Bron', actual: (string) $added[0]->name);
+	}//end testAModelWithoutABronDefinitionGetsOne()
+
+	/**
+	 * A model that has a "Bron" definition keeps it: it is referenced and no second one is added.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingBronDefinitionIsReusedNotDuplicated(): void {
+		$schema = array_search(needle: 'property_definition', haystack: $this->schemaIdMap, strict: true);
+		$this->stored[$schema][] = [
+			'@self'      => ['schema' => $schema, 'id' => 'pd-bron-own'],
+			'identifier' => 'pd-bron-own',
+			'section'    => 'property_definition',
+			'xml'        => ['_attributes' => ['identifier' => 'pd-bron-own', 'type' => 'string'], '_identifier' => 'pd-bron-own', 'name' => ['_value' => 'Bron']],
+		];
+
+		$doc = $this->organisationExport();
+
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:propertyDefinition[@identifier="id-swc-propdef-bron"]'));
+		$this->assertCount(expectedCount: 1, haystack: $doc->xpath('//a:propertyDefinition[a:name="Bron"]'));
+		$copy = $doc->views->diagrams->view[2];
+		$this->assertSame(expected: 'pd-bron-own', actual: (string) $copy->properties->property[1]['propertyDefinitionRef']);
+	}//end testAnExistingBronDefinitionIsReusedNotDuplicated()
+
+	/**
+	 * Every Bron property the export adds points at a property definition the model holds.
+	 *
+	 * @return void
+	 */
+	public function testEveryPropertyReferenceHasItsDefinition(): void {
+		$doc = $this->organisationExport();
+
+		$definitions = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:propertyDefinition'));
+		$references  = array_map(static fn (SimpleXMLElement $node): string => (string) $node['propertyDefinitionRef'], $doc->xpath('//a:property[a:value="Stackiq"]'));
+
+		$this->assertNotSame(expected: [], actual: $references);
+		$this->assertSame(expected: [], actual: array_values(array_diff($references, $definitions)));
+	}//end testEveryPropertyReferenceHasItsDefinition()
+
+	/**
+	 * Export an organisation with the given usage and options.
+	 *
+	 * @param array $gebruik   The organisation's own usage.
+	 * @param array $modules   The modules it uses.
+	 * @param array $deelnames The usage it takes part in.
+	 * @param array $options   The data layers asked for.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function exportWith(array $gebruik, array $modules, array $deelnames, array $options): SimpleXMLElement {
+		$doc = new SimpleXMLElement(
+			$this->service()->exportOrganizationArchiMateXml(
+				objectService: $this->objects(),
+				registerId: 7,
+				schemaIdMap: $this->schemaIdMap,
+				orgName: 'Zeist',
+				orgUuid: 'org-uuid',
+				gebruikData: $gebruik,
+				modulesData: $modules,
+				deelnamesData: $deelnames,
+				options: $options
+			)
+		);
+		$doc->registerXPathNamespace('a', self::ARCHIMATE_NS);
+
+		return $doc;
+	}//end exportWith()
+
+	/**
+	 * The identifiers of the elements and relationships the export added for the participations.
+	 *
+	 * @param SimpleXMLElement $doc The exported model.
+	 * @param string           $tag The element or relationship tag.
+	 *
+	 * @return list<string> The identifiers that start with "deelname-".
+	 */
+	private static function deelnameIds(SimpleXMLElement $doc, string $tag): array {
+		$ids = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:'.$tag.'[@identifier]'));
+
+		return array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'deelname-')));
+	}//end deelnameIds()
+
+	/**
+	 * Each participation becomes an application that specialises its component, in the Deelnames folder.
+	 *
+	 * @return void
+	 */
+	public function testParticipationsBecomeApplicationsInTheDeelnamesFolder(): void {
+		$doc = $this->exportWith(
+			gebruik: [],
+			modules: [],
+			deelnames: [
+				['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']],
+				['module' => 'm-4', 'usedForReferenceComponents' => ['el-2']],
+			],
+			options: ['deelnames' => true]
+		);
+
+		$this->assertSame(expected: ['deelname-app-m-3', 'deelname-app-m-4'], actual: self::deelnameIds($doc, 'element'));
+		$specialisation = $doc->xpath('//a:relationship[@identifier="deelname-rel-m-3-el-1"]')[0];
+		$this->assertSame(expected: ['deelname-app-m-3', 'id-el-1'], actual: [(string) $specialisation['source'], (string) $specialisation['target']]);
+
+		$folder = $doc->xpath('//a:organizations//a:item[a:label="Deelnames (Stackiq)"]')[0];
+		$refs   = array_map(static fn (SimpleXMLElement $item): string => (string) $item['identifierRef'], iterator_to_array($folder->item, false));
+		$this->assertSame(expected: ['deelname-app-m-3', 'deelname-app-m-4'], actual: $refs);
+	}//end testParticipationsBecomeApplicationsInTheDeelnamesFolder()
+
+	/**
+	 * An organisation that takes part in nothing still gets a valid export, without a Deelnames folder.
+	 *
+	 * @return void
+	 */
+	public function testWithoutParticipationsThereIsNoDeelnamesFolder(): void {
+		$doc = $this->exportWith(gebruik: [], modules: [], deelnames: [], options: ['deelnames' => true]);
+
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'element'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:item[a:label="Deelnames (Stackiq)"]'));
+	}//end testWithoutParticipationsThereIsNoDeelnamesFolder()
+
+	/**
+	 * Participations the export was not asked for are left out.
+	 *
+	 * @return void
+	 */
+	public function testParticipationsAreLeftOutWithoutTheOption(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => true, 'deelnames' => false]
+		);
+
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'element'));
+		$this->assertSame(expected: [], actual: self::deelnameIds($doc, 'relationship'));
+		$this->assertCount(expectedCount: 1, haystack: $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]'));
+	}//end testParticipationsAreLeftOutWithoutTheOption()
+
+	/**
+	 * Only the participations: the organisation's own modules are not in the export.
+	 *
+	 * @return void
+	 */
+	public function testOnlyDeelnamesLeavesTheOwnModulesOut(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => false, 'deelnames' => true]
+		);
+
+		$this->assertSame(expected: ['deelname-app-m-3'], actual: self::deelnameIds($doc, 'element'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]'));
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:item[a:label="Gebruikt (Stackiq)"]'));
+	}//end testOnlyDeelnamesLeavesTheOwnModulesOut()
+
+	/**
+	 * An own module and a participation with the same name are two elements with two identifiers.
+	 *
+	 * @return void
+	 */
+	public function testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct(): void {
+		$doc = $this->exportWith(
+			gebruik: [['module' => 'm-1', 'moduleName' => 'Topdesk', 'usedForReferenceComponents' => ['el-1']]],
+			modules: [],
+			deelnames: [['module' => 'm-3', 'moduleName' => 'Topdesk', 'usedForReferenceComponents' => ['el-1']]],
+			options: ['modules' => true, 'deelnames' => true]
+		);
+
+		$own  = $doc->xpath('//a:element[@identifier="id-swc-app-m-1"]');
+		$part = $doc->xpath('//a:element[@identifier="deelname-app-m-3"]');
+		$this->assertCount(expectedCount: 1, haystack: $own);
+		$this->assertCount(expectedCount: 1, haystack: $part);
+		$this->assertSame(expected: ['Topdesk', 'Topdesk'], actual: [(string) $own[0]->name, (string) $part[0]->name]);
+	}//end testAnOwnAndAParticipationModuleOfTheSameNameStayDistinct()
+
+	/**
+	 * Export two modules, one mapped to two components, with a name that needs XML escaping.
+	 *
+	 * @return SimpleXMLElement The exported model.
+	 */
+	private function twoModuleExport(): SimpleXMLElement {
+		return $this->exportWith(
+			gebruik: [
+				['module' => 'm-1', 'moduleName' => 'Zaak & <Pro> "x"', 'usedForReferenceComponents' => ['el-1', 'el-2']],
+				['module' => 'm-2', 'moduleName' => 'Losse module', 'usedForReferenceComponents' => ['el-4']],
+			],
+			modules: [],
+			deelnames: [],
+			options: ['modules' => true]
+		);
+	}//end twoModuleExport()
+
+	/**
+	 * Each application is an ApplicationComponent with its own identifier, and a name with markup characters survives.
+	 *
+	 * @return void
+	 */
+	public function testApplicationElementsAreUniqueComponentsWithEscapedNames(): void {
+		$doc = $this->twoModuleExport();
+
+		$apps = $doc->xpath('//a:element[starts-with(@identifier, "id-swc-app-")]');
+		$this->assertSame(expected: ['id-swc-app-m-1', 'id-swc-app-m-2'], actual: array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $apps));
+		$this->assertSame(expected: ['ApplicationComponent', 'ApplicationComponent'], actual: array_map(static fn (SimpleXMLElement $node): string => (string) $node->attributes(self::XSI_NS)['type'], $apps));
+		$this->assertSame(expected: 'Zaak & <Pro> "x"', actual: (string) $apps[0]->name);
+
+		$all = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier]'));
+		$this->assertSame(expected: $all, actual: array_values(array_unique($all)));
+	}//end testApplicationElementsAreUniqueComponentsWithEscapedNames()
+
+	/**
+	 * The same input gives the same application and relationship identifiers on every export.
+	 *
+	 * @return void
+	 */
+	public function testIdentifiersDoNotChangeBetweenExports(): void {
+		$ids = static fn (SimpleXMLElement $doc): array => array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier] | //a:relationship[@identifier]'));
+
+		$this->assertSame(expected: $ids($this->twoModuleExport()), actual: $ids($this->twoModuleExport()));
+	}//end testIdentifiersDoNotChangeBetweenExports()
+
+	/**
+	 * An application specialises one relation per component it is mapped to, from the application to the component.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationSpecialisesEachComponentItIsMappedTo(): void {
+		$doc = $this->twoModuleExport();
+
+		$pairs = [];
+		foreach ($doc->xpath('//a:relationship[starts-with(@identifier, "id-swc-rel-")]') as $relationship) {
+			$pairs[(string) $relationship['identifier']] = [(string) $relationship['source'], (string) $relationship['target']];
+		}
+
+		$this->assertSame(
+			expected: [
+				'id-swc-rel-m-1-el-1' => ['id-swc-app-m-1', 'id-el-1'],
+				'id-swc-rel-m-1-el-2' => ['id-swc-app-m-1', 'id-el-2'],
+				'id-swc-rel-m-2-el-4' => ['id-swc-app-m-2', 'id-el-4'],
+			],
+			actual: $pairs
+		);
+	}//end testAnApplicationSpecialisesEachComponentItIsMappedTo()
+
+	/**
+	 * Both ends of every relationship the export adds are elements the model holds.
+	 *
+	 * @return void
+	 */
+	public function testRelationshipEndsAreElementsOfTheModel(): void {
+		$doc = $this->twoModuleExport();
+
+		$elements = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:element[@identifier]'));
+		$added    = $doc->xpath('//a:relationship[starts-with(@identifier, "id-swc-rel-")]');
+		$this->assertNotSame(expected: [], actual: $added);
+		foreach ($added as $relationship) {
+			$this->assertContains(needle: (string) $relationship['source'], haystack: $elements);
+			$this->assertContains(needle: (string) $relationship['target'], haystack: $elements);
+		}
+	}//end testRelationshipEndsAreElementsOfTheModel()
+
+	/**
+	 * The child nodes of a node in a view, by the element they show.
+	 *
+	 * @param SimpleXMLElement $doc  The exported model.
+	 * @param string           $view The view identifier.
+	 * @param string           $node The parent node identifier.
+	 *
+	 * @return list<SimpleXMLElement> The child nodes that show an application.
+	 */
+	private static function applicationNodes(SimpleXMLElement $doc, string $view, string $node): array {
+		return $doc->xpath('//a:view[@identifier="'.$view.'"]//a:node[@identifier="'.$node.'"]/a:node[starts-with(@elementRef, "id-swc-app-")]');
+	}//end applicationNodes()
+
+	/**
+	 * The view copy shows the application inside the node of its component, joined to it by a connection.
+	 *
+	 * @return void
+	 */
+	public function testAViewCopyPlotsTheApplicationInsideItsComponentNode(): void {
+		$doc = $this->twoModuleExport();
+
+		$nodes = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-1');
+		$this->assertCount(expectedCount: 1, haystack: $nodes);
+		$this->assertSame(expected: 'id-swc-app-m-1', actual: (string) $nodes[0]['elementRef']);
+
+		$connection = $doc->xpath('//a:view[@identifier="id-swc-view-view-1"]//a:connection[@relationshipRef="id-swc-rel-m-1-el-1"]')[0];
+		$this->assertSame(expected: [(string) $nodes[0]['identifier'], 'id-node-1'], actual: [(string) $connection['source'], (string) $connection['target']]);
+	}//end testAViewCopyPlotsTheApplicationInsideItsComponentNode()
+
+	/**
+	 * An application mapped to two components appears inside each component's node, each node with its own identifier.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationAppearsInEveryMappedComponentOfTheView(): void {
+		$doc = $this->twoModuleExport();
+
+		$first  = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-1');
+		$second = self::applicationNodes($doc, 'id-swc-view-view-1', 'id-node-2');
+		$this->assertCount(expectedCount: 1, haystack: $second);
+		$this->assertNotSame(expected: (string) $first[0]['identifier'], actual: (string) $second[0]['identifier']);
+
+		$nodeIds = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:view[@identifier="id-swc-view-view-1"]//a:node[@identifier]'));
+		$this->assertSame(expected: $nodeIds, actual: array_values(array_unique($nodeIds)));
+	}//end testAnApplicationAppearsInEveryMappedComponentOfTheView()
+
+	/**
+	 * A view with nothing mapped is copied as it was, under its own new identifier and name.
+	 *
+	 * @return void
+	 */
+	public function testAViewWithoutMappedComponentsIsCopiedUnchanged(): void {
+		$doc = $this->twoModuleExport();
+
+		$copy = $doc->xpath('//a:view[@identifier="id-swc-view-view-2"]')[0];
+		$this->assertSame(expected: 'Empty view Zeist', actual: (string) $copy->name);
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:view[@identifier="id-swc-view-view-2"]//a:node | //a:view[@identifier="id-swc-view-view-2"]//a:connection'));
+	}//end testAViewWithoutMappedComponentsIsCopiedUnchanged()
+
+	/**
+	 * The original views stay in the model untouched, next to their copies.
+	 *
+	 * @return void
+	 */
+	public function testTheOriginalViewsStayNextToTheirCopies(): void {
+		$doc = $this->twoModuleExport();
+
+		$ids = array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:view[@identifier]'));
+		$this->assertSame(expected: ['id-view-1', 'view-2', 'id-swc-view-view-1', 'id-swc-view-view-2'], actual: $ids);
+		$original = $doc->xpath('//a:view[@identifier="id-view-1"]')[0];
+		$this->assertCount(expectedCount: 0, haystack: $doc->xpath('//a:view[@identifier="id-view-1"]//a:node[starts-with(@identifier, "id-swc-")]'));
+		$this->assertSame(expected: 'Overview', actual: (string) $original->name);
+	}//end testTheOriginalViewsStayNextToTheirCopies()
+
+	/**
+	 * Every connection the export adds has its own identifier, and the same ones come back on the next export.
+	 *
+	 * @return void
+	 */
+	public function testAddedConnectionIdentifiersAreUniqueAndStable(): void {
+		$ids = static fn (SimpleXMLElement $doc): array => array_map(static fn (SimpleXMLElement $node): string => (string) $node['identifier'], $doc->xpath('//a:connection[starts-with(@identifier, "id-swc-conn-")]'));
+
+		$first = $ids($this->twoModuleExport());
+		$this->assertContains(needle: 'id-swc-conn-m-1-el-1', haystack: $first);
+		$this->assertSame(expected: $first, actual: array_values(array_unique($first)));
+		$this->assertSame(expected: $first, actual: $ids($this->twoModuleExport()));
+	}//end testAddedConnectionIdentifiersAreUniqueAndStable()
+
+	/**
 	 * Without the module option and without participations the export adds no applications.
 	 *
 	 * @return void

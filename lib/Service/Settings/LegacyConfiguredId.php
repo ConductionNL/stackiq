@@ -62,23 +62,7 @@ class LegacyConfiguredId {
 	 * @spec   openspec/changes/softwarecatalog-adopt-or-abstractions/tasks.md#phase-2
 	 */
 	public function find(string $configKey): ?int {
-		$resolver = ($this->resolver)();
-		$configuredId = '';
-
-		if ($resolver !== null) {
-			try {
-				$configuredId = $resolver->lookupId(
-					lookup: new ConfigLookup(
-						appId: AppIdentity::APP_ID,
-						configKey: $configKey,
-						default: '',
-					)
-				);
-			} catch (\Throwable $e) {
-				// MissingConfigException or transient resolver failure — fall through to legacy read.
-				$configuredId = '';
-			}
-		}
+		$configuredId = $this->resolvedId(configKey: $configKey);
 
 		if ($configuredId === '') {
 			$configuredId = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
@@ -90,4 +74,25 @@ class LegacyConfiguredId {
 
 		return null;
 	}//end find()
+
+	/**
+	 * The id the OpenRegister config resolver gives for a key, or '' when it has none.
+	 *
+	 * @param string $configKey The config key.
+	 *
+	 * @return mixed The id, or '' when there is no resolver or it fails.
+	 */
+	private function resolvedId(string $configKey): mixed {
+		$resolver = ($this->resolver)();
+		if ($resolver === null) {
+			return '';
+		}
+
+		try {
+			return $resolver->lookupId(lookup: new ConfigLookup(appId: AppIdentity::APP_ID, configKey: $configKey, default: ''));
+		} catch (\Throwable $e) {
+			// MissingConfigException or transient resolver failure — fall through to legacy read.
+			return '';
+		}
+	}//end resolvedId()
 }//end class

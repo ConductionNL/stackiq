@@ -69,6 +69,28 @@ final class MigrateSchemaApplicationIdTest extends TestCase {
 	}//end db()
 
 	/**
+	 * The two reads ask for the new application id first and the old one second.
+	 *
+	 * @return void
+	 */
+	public function testTheReadsAskForTheNewThenTheOldApplicationId(): void {
+		$asked = [];
+		$empty = $this->createMock(IResult::class);
+		$empty->method('fetchAll')->willReturn([]);
+		$db = $this->createMock(IDBConnection::class);
+		$db->method('executeQuery')->willReturnCallback(
+			function (string $sql, array $params) use (&$asked, $empty): IResult {
+				$asked[] = $params;
+				return $empty;
+			}
+		);
+
+		(new MigrateSchemaApplicationId($db, $this->createMock(LoggerInterface::class)))->run($this->createMock(IOutput::class));
+
+		self::assertSame([[MigrateSchemaApplicationId::NEW_APP_ID], [MigrateSchemaApplicationId::OLD_APP_ID]], $asked);
+	}//end testTheReadsAskForTheNewThenTheOldApplicationId()
+
+	/**
 	 * A schema with no twin under the new application id is moved.
 	 *
 	 * @return void

@@ -353,15 +353,9 @@ class ReferencesAuditCommand extends Command {
 			// property absent from the payload is written as null, so a
 			// one-field update through them quietly clears every field the
 			// read did not return.
-			$objectService->patchObject(
-				new ObjectPatch(
-					objectId: $id,
-					data: [self::REFERENCE_PROPERTY => $owner],
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SATELLITE_SCHEMA)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$target = new ObjectFindTarget(register: self::REGISTER, schema: self::SATELLITE_SCHEMA);
+			$patch = new ObjectPatch(objectId: $id, data: [self::REFERENCE_PROPERTY => $owner], target: $target);
+			$objectService->patchObject($patch, _rbac: false, _multitenancy: false);
 			return true;
 		} catch (Throwable $e) {
 			$output->writeln('  <error>write failed</error> '.$id.': '.$e->getMessage());

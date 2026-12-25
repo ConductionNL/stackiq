@@ -69,10 +69,7 @@ class AvailabilityDayJob extends QueuedJob {
 	 */
 	#[Override]
 	protected function run($argument): void {
-		if (is_array($argument) === false
-			|| is_string($argument['environment'] ?? null) === false
-			|| is_array($argument['closed'] ?? null) === false
-		) {
+		if ($this->isDay(argument: $argument) === false) {
 			return;
 		}
 
@@ -84,16 +81,43 @@ class AvailabilityDayJob extends QueuedJob {
 		try {
 			$this->writer->write(environment: $argument['environment'], client: $client, closed: $argument['closed']);
 		} catch (Throwable $e) {
-			$attempt = (int) ($argument['attempt'] ?? 1);
-			$context = ['environment' => $argument['environment'], 'attempt' => $attempt, 'error' => $e->getMessage()];
-			if ($attempt >= self::MAX_ATTEMPTS) {
-				$this->logger->critical('AvailabilityDayJob: gave up writing the availability day', $context);
-				return;
-			}
-
-			$this->logger->error('AvailabilityDayJob: could not write the availability day; tried again later', $context);
-			$argument['attempt'] = ($attempt + 1);
-			$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
-		}//end try
+			$this->retryLater(argument: $argument, error: $e);
+		}
 	}//end run()
+
+	/**
+	 * Whether the argument names an environment and a closed day.
+	 *
+	 * @param mixed $argument The job argument.
+	 *
+	 * @return bool True when it does.
+	 */
+	private function isDay(mixed $argument): bool {
+		return is_array($argument) === true
+			&& is_string($argument['environment'] ?? null) === true
+			&& is_array($argument['closed'] ?? null) === true;
+	}//end isDay()
+
+	/**
+	 * Log a failed write and schedule another attempt, or give up.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 * @param Throwable            $error    What the write threw.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
+	 */
+	private function retryLater(array $argument, Throwable $error): void {
+		$attempt = (int) ($argument['attempt'] ?? 1);
+		$context = ['environment' => $argument['environment'], 'attempt' => $attempt, 'error' => $error->getMessage()];
+		if ($attempt >= self::MAX_ATTEMPTS) {
+			$this->logger->critical('AvailabilityDayJob: gave up writing the availability day', $context);
+			return;
+		}
+
+		$this->logger->error('AvailabilityDayJob: could not write the availability day; tried again later', $context);
+		$argument['attempt'] = ($attempt + 1);
+		$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
+	}//end retryLater()
 }//end class

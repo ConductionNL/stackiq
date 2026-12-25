@@ -557,12 +557,7 @@ XML;
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: $folderName,
-			id: $folderId,
-			type: $folderType
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: $folderName, id: $folderId, type: $folderType);
 
 		foreach ($objects as $object) {
 			$this->addObjectToFolder(folder: $folder, object: $object, childTagName: $childTagName);
@@ -650,25 +645,14 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function addViewsToXml(\SimpleXMLElement $xml, array $views): void {
-		$this->logger->debug(
-			'Adding views to XML',
-			[
-				'view_count' => count($views),
-				'view_keys' => array_keys($views),
-			]
-		);
+		$this->logger->debug('Adding views to XML', ['view_count' => count($views), 'view_keys' => array_keys($views)]);
 
 		if (empty($views) === true) {
 			$this->logger->warning('No views to process');
 			return;
 		}
 
-		$folder = $this->createFolderNode(
-			parent: $xml,
-			name: 'Views',
-			id: 'folder-views',
-			type: 'diagrams'
-		);
+		$folder = $this->createFolderNode(parent: $xml, name: 'Views', id: 'folder-views', type: 'diagrams');
 
 		foreach ($views as $view) {
 			$this->addViewToFolder(folder: $folder, view: $view);
@@ -710,13 +694,7 @@ XML;
 		$viewData = $this->extractViewData(view: $view);
 
 		if ($viewData === null) {
-			$this->logger->warning(
-				'No valid view data found',
-				[
-					'view_keys' => array_keys($view),
-					'view_structure' => $view,
-				]
-			);
+			$this->logger->warning('No valid view data found', ['view_keys' => array_keys($view), 'view_structure' => $view]);
 			return;
 		}
 
@@ -945,13 +923,7 @@ XML;
 		int $registerId,
 		array $schemaIdMap = [],
 	): array {
-		$this->logger->info(
-			'Retrieving all objects from AMEF register',
-			[
-				'register_id' => $registerId,
-				'schema_count' => count($schemaIdMap),
-			]
-		);
+		$this->logger->info('Retrieving all objects from AMEF register', ['register_id' => $registerId, 'schema_count' => count($schemaIdMap)]);
 
 		$allObjects = [];
 
@@ -1025,13 +997,7 @@ XML;
 			try {
 				$allObjects = (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
 			} catch (\Exception $e) {
-				$this->logger->error(
-					'Failed to retrieve objects from AMEF register',
-					[
-						'register_id' => $registerId,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->error('Failed to retrieve objects from AMEF register', ['register_id' => $registerId, 'error' => $e->getMessage()]);
 				throw new \RuntimeException('Failed to retrieve objects from database: ' . $e->getMessage());
 			}
 		}
@@ -1102,11 +1068,7 @@ XML;
 		);
 
 		// Step 1: Get all objects from database (queries each schema separately for magic table support).
-		$objects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$objects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 		$dbTime = microtime(true) - $startTime;
 
 		// Step 2: Process and generate XML in single optimized pass (no schema mapping needed).
@@ -1149,12 +1111,7 @@ XML;
 	 * @spec openspec/changes/archive/2026-11-25-architecture-round-trip-check/specs/archimate-round-trip-check/spec.md#requirement-req-art-002-the-check-shall-run-before-an-import-or-against-an-imported-model-without-writing
 	 */
 	public function generateXmlFromObjects(array $objects): string {
-		$this->logger->info(
-			'Starting section-based XML generation from objects',
-			[
-				'object_count' => count($objects),
-			]
-		);
+		$this->logger->info('Starting section-based XML generation from objects', ['object_count' => count($objects)]);
 
 		// Create base XML structure with model metadata.
 		$modelMetadata = $this->extractModelMetadata(objects: $objects);
@@ -2071,12 +2028,7 @@ XML;
 	 * @spec   openspec/specs/archimate-export/spec.md
 	 */
 	public function convertFromOpenRegisterObjects(array $objects, array $schemaIdMap): array {
-		$this->logger->info(
-			'Converting from OpenRegister objects back to ArchiMate format',
-			[
-				'total_objects' => count($objects),
-			]
-		);
+		$this->logger->info('Converting from OpenRegister objects back to ArchiMate format', ['total_objects' => count($objects)]);
 
 		// First, organize objects by schema type based on their schema ID.
 		$organizedObjects = $this->organizeObjectsBySchemaType(objects: $objects, schemaIdMap: $schemaIdMap);
@@ -2092,13 +2044,7 @@ XML;
 
 		// Process organized objects by schema type.
 		foreach ($organizedObjects as $schemaType => $schemaObjects) {
-			$this->logger->debug(
-				'Processing objects for schema type',
-				[
-					'schema_type' => $schemaType,
-					'object_count' => count($schemaObjects),
-				]
-			);
+			$this->logger->debug('Processing objects for schema type', ['schema_type' => $schemaType, 'object_count' => count($schemaObjects)]);
 
 			foreach ($schemaObjects as $object) {
 				$section = $this->mapSchemaTypeToSection(schemaType: $schemaType);
@@ -2107,22 +2053,10 @@ XML;
 
 				if ($section === 'model_metadata') {
 					$archiMateData['model_metadata'] = $xmlData;
-					$this->logger->debug(
-						'Added model metadata',
-						[
-							'identifier' => $identifier,
-						]
-					);
+					$this->logger->debug('Added model metadata', ['identifier' => $identifier]);
 				} else {
 					$archiMateData[$section][$identifier] = $xmlData;
-					$this->logger->debug(
-						'Added section object',
-						[
-							'section' => $section,
-							'identifier' => $identifier,
-							'schema_type' => $schemaType,
-						]
-					);
+					$this->logger->debug('Added section object', ['section' => $section, 'identifier' => $identifier, 'schema_type' => $schemaType]);
 				}
 			}//end foreach
 		}//end foreach
@@ -2130,12 +2064,7 @@ XML;
 		// Reconstruct the proper nested XML structure for export.
 		$archiMateData = $this->reconstructNestedXmlStructure(archiMateData: $archiMateData);
 
-		$this->logger->info(
-			'Conversion completed',
-			[
-				'sections' => array_keys($archiMateData),
-			]
-		);
+		$this->logger->info('Conversion completed', ['sections' => array_keys($archiMateData)]);
 
 		return $archiMateData;
 	}//end convertFromOpenRegisterObjects()
@@ -2161,13 +2090,7 @@ XML;
 			$schemaId = $object['@self']['schema'] ?? null;
 
 			if ($schemaId !== false && isset($schemaIdMap[$schemaId]) === true) {
-				$schemaType = $schemaIdMap[$schemaId];
-
-				if (isset($organizedObjects[$schemaType]) === false) {
-					$organizedObjects[$schemaType] = [];
-				}
-
-				$organizedObjects[$schemaType][] = $object;
+				$organizedObjects[$schemaIdMap[$schemaId]][] = $object;
 			}
 		}
 
@@ -2211,13 +2134,8 @@ XML;
 
 		// Reconstruct organizations with items wrapper.
 		if (empty($archiMateData['organizations']) === false && is_array($archiMateData['organizations']) === true) {
-			$items = [];
-			foreach ($archiMateData['organizations'] as $org) {
-				$items[] = $org;
-			}
-
 			$archiMateData['organizations'] = [
-				'item' => $items,
+				'item' => array_values($archiMateData['organizations']),
 			];
 		}
 
@@ -2548,11 +2466,7 @@ XML;
 		);
 
 		// Step 1: Get all base GEMMA objects.
-		$baseObjects = $this->getObjectsFromDatabase(
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaIdMap: $schemaIdMap
-		);
+		$baseObjects = $this->getObjectsFromDatabase(objectService: $objectService, registerId: $registerId, schemaIdMap: $schemaIdMap);
 
 		// Step 2: Ensure Bron property definition.
 		$sourcePropDefId = $this->ensureSourcePropertyDefinition(baseObjects: $baseObjects);
@@ -2570,10 +2484,7 @@ XML;
 				moduleNameMap: $moduleNameMap,
 				sourcePropDefId: $sourcePropDefId
 			);
-			$gebruiktRelationships = $this->generateSpecializationRelationships(
-				moduleRefMap: $moduleRefMap,
-				sourcePropDefId: $sourcePropDefId
-			);
+			$gebruiktRelationships = $this->generateSpecializationRelationships(moduleRefMap: $moduleRefMap, sourcePropDefId: $sourcePropDefId);
 		}
 
 		$deelnamesAppElements = [];
@@ -2964,10 +2875,7 @@ XML;
 			}
 		}
 
-		$this->logger->debug(
-			'Generated specialization relationships',
-			['count' => count($relationships), 'prefix' => $prefix]
-		);
+		$this->logger->debug('Generated specialization relationships', ['count' => count($relationships), 'prefix' => $prefix]);
 		return $relationships;
 	}//end generateSpecializationRelationships()
 
@@ -3167,18 +3075,14 @@ XML;
 			'value' => ['_value' => 'Stackiq'],
 		];
 
-		if (isset($data['properties']) === false) {
-			$data['properties'] = ['property' => [$sourceProp]];
-		} elseif (isset($data['properties']['property']) === true) {
-			if (isset($data['properties']['property']['_propertyDefinitionRef']) === true) {
-				// Single property, convert to list.
-				$data['properties']['property'] = [$data['properties']['property'], $sourceProp];
-			} else {
-				$data['properties']['property'][] = $sourceProp;
-			}
-		} else {
-			$data['properties']['property'] = [$sourceProp];
+		$existing = ($data['properties']['property'] ?? []);
+		if (isset($existing['_propertyDefinitionRef']) === true) {
+			// Single property, convert to list.
+			$existing = [$existing];
 		}
+
+		$existing[] = $sourceProp;
+		$data['properties']['property'] = $existing;
 
 		return $data;
 	}//end addBronProperty()

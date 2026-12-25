@@ -119,13 +119,8 @@ class EnvironmentFreshness {
 			return $read;
 		}
 
-		$time = $this->time(value: $lastReportedAt);
-		if ($time === null) {
-			$read['stale'] = true;
-			return $read;
-		}
-
-		$read['stale'] = (($now->getTimestamp() - $time->getTimestamp()) > ($limit * 60));
+		$time          = $this->time(value: $lastReportedAt);
+		$read['stale'] = ($time === null || (($now->getTimestamp() - $time->getTimestamp()) > ($limit * 60)));
 
 		return $read;
 	}//end read()

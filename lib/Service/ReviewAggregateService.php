@@ -101,11 +101,7 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 			$relationField = 'modules';
 		}
 
-		$matched = $this->filterApprovedForSubject(
-			approvedReviews: $approved['items'],
-			relationField: $relationField,
-			subjectId: $subjectId
-		);
+		$matched = $this->filterApprovedForSubject(approvedReviews: $approved['items'], relationField: $relationField, subjectId: $subjectId);
 
 		return [
 			'ok' => true,

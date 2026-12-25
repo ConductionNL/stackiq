@@ -21,13 +21,12 @@ namespace OCA\Stackiq\EventListener;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\BackgroundJob\EnvironmentEventsJob;
 use OCA\Stackiq\Service\Environment\IncidentTransition;
+use OCA\Stackiq\Service\Environment\SchemaSlugCache;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Turns consecutive failed workplace results into an incident event on the
@@ -44,9 +43,9 @@ class EnvironmentIncidentListener implements IEventListener {
 	/**
 	 * Schema slugs by schema id, read once per request.
 	 *
-	 * @var array<string, string|null>
+	 * @var SchemaSlugCache|null
 	 */
-	private array $slugs = [];
+	private ?SchemaSlugCache $slugs = null;
 
 	/**
 	 * Constructor.
@@ -107,25 +106,8 @@ class EnvironmentIncidentListener implements IEventListener {
 	 * @return string|null
 	 */
 	private function slugOf(mixed $schemaId): ?string {
-		if ($schemaId === null || $schemaId === '') {
-			return null;
-		}
-
-		$key = (string) $schemaId;
-		if (array_key_exists($key, $this->slugs) === false) {
-			$this->slugs[$key] = null;
-			try {
-				$mapper            = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-				$this->slugs[$key] = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false)->getSlug();
-			} catch (Throwable $exception) {
-				$this->container->get(LoggerInterface::class)->debug(
-					'EnvironmentIncidentListener: schema not readable',
-					['schema' => $key, 'exception' => $exception->getMessage()]
-				);
-			}
-		}
-
-		return $this->slugs[$key];
+		$this->slugs ??= new SchemaSlugCache(container: $this->container);
+		return $this->slugs->slugOf(schemaId: $schemaId, owner: 'EnvironmentIncidentListener');
 	}//end slugOf()
 
 	/**

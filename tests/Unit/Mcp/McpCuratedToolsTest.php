@@ -226,6 +226,7 @@ class McpCuratedToolsTest extends TestCase {
 			[$reads, 'getPortfolioReport', ['organisationUuid' => self::A]],
 			[$reads, 'listViews', []],
 			[$reads, 'getSbomImportStatus', ['moduleVersionUuid' => self::A]],
+			[$reads, 'getReviewAggregate', ['subjectType' => 'module', 'subjectId' => self::A]],
 			[$writes, 'publishObject', ['objectType' => 'module', 'uuid' => self::A]],
 			[$writes, 'submitReview', ['subjectType' => 'module', 'subjectId' => self::A, 'review' => ['rating' => 8]]],
 			[$writes, 'registerOrganisation', ['organisation' => ['name' => 'Acme']]],

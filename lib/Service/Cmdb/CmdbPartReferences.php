@@ -209,17 +209,29 @@ class CmdbPartReferences {
 			}
 
 			if ($xml->localName === 'Relationship') {
-				$relationships[] = [
-					'owner'     => $owner,
-					'id'        => (string)$xml->getAttribute('Id'),
-					'target'    => (string)$xml->getAttribute('Target'),
-					'worksheet' => str_ends_with(mb_strtolower((string)$xml->getAttribute('Type')), '/worksheet'),
-				];
+				$relationships[] = self::relationship(xml: $xml, owner: $owner);
 			} elseif ($xml->localName === 'sheet' && $xml->getAttribute('name') !== null) {
 				$sheets[$self][self::idAttribute(xml: $xml)][] = (string)$xml->getAttribute('name');
 			}
 		}
 	}//end collect()
+
+	/**
+	 * Read the Relationship element the reader is positioned on.
+	 *
+	 * @param XMLReader $xml   The reader, on a Relationship element.
+	 * @param string    $owner The part that owns the relationships.
+	 *
+	 * @return array{owner: string, id: string, target: string, worksheet: bool}
+	 */
+	private static function relationship(XMLReader $xml, string $owner): array {
+		return [
+			'owner'     => $owner,
+			'id'        => (string)$xml->getAttribute('Id'),
+			'target'    => (string)$xml->getAttribute('Target'),
+			'worksheet' => str_ends_with(mb_strtolower((string)$xml->getAttribute('Type')), '/worksheet'),
+		];
+	}//end relationship()
 
 	/**
 	 * The value of the element's `id` attribute in any namespace (PhpSpreadsheet reads `r:id`).

@@ -101,10 +101,7 @@ class ModuleRegistrationHandler {
 	private function resolveModuleDependencies(array $input): array {
 		$modules = $input['modules'] ?? [];
 
-		$this->logger->debug(
-			'ModuleRegistrationHandler: Resolving dependencies for modules',
-			['count' => count($modules)]
-		);
+		$this->logger->debug('ModuleRegistrationHandler: Resolving dependencies for modules', ['count' => count($modules)]);
 
 		// Allow the registration service to resolve inter-module dependencies.
 		$input['resolvedModules'] = $modules;
@@ -137,10 +134,7 @@ class ModuleRegistrationHandler {
 	 * @return array<string,mixed> Result with 'success', 'message', and 'registered' count.
 	 */
 	private function registrationSuccess(int $registered): array {
-		$this->logger->info(
-			'ModuleRegistrationHandler: Modules registered',
-			['count' => $registered]
-		);
+		$this->logger->info('ModuleRegistrationHandler: Modules registered', ['count' => $registered]);
 
 		return [
 			'success' => true,
@@ -177,10 +171,7 @@ class ModuleRegistrationHandler {
 	 * @return array<string,mixed> Result with 'success' false and the 'message'.
 	 */
 	private function registrationFailure(\Exception $error): array {
-		$this->logger->error(
-			'ModuleRegistrationHandler: Failed to register modules',
-			['exception' => $error->getMessage()]
-		);
+		$this->logger->error('ModuleRegistrationHandler: Failed to register modules', ['exception' => $error->getMessage()]);
 
 		return [
 			'success' => false,

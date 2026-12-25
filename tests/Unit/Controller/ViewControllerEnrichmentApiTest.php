@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use Exception;
 use OCA\Stackiq\Controller\ViewController;
+use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewService;
 use OCP\IRequest;
 use OCP\IUser;
@@ -50,7 +51,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 *
 	 * @return ViewController
 	 */
-	private function controller(ViewService $views, array $params=[]): ViewController {
+	private function controller(ViewService $views, array $params=[], ?ViewOpenRegisterAccess $organisations=null): ViewController {
 		$request = $this->createMock(originalClassName: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getParam')->willReturnCallback(
@@ -65,7 +66,8 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 			request: $request,
 			viewService: $views,
 			logger: $this->logger,
-			userSession: $session
+			userSession: $session,
+			organisations: $organisations
 		);
 	}//end controller()
 
@@ -194,5 +196,104 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 				'include_products' => 'nope',
 			]
 		)->getView(viewId: 'id-gemma-1');
+	}
+
+	/**
+	 * An organization parameter that is not a UUID answers 400 and reads no view.
+	 *
+	 * @return void
+	 */
+	public function testAnInvalidOrganizationUuidAnswers400(): void {
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->expects($this->never())->method('getView');
+		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations->expects($this->never())->method('useOrganisation');
+
+		$response = $this->controller($views, ['organization' => 'invalid', 'include_modules' => 'true'], $organisations)->getView(viewId: 'id-gemma-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('Invalid organization UUID', $response->getData()['error']);
+	}
+
+	/**
+	 * An organisation the user has no access to answers 403 and reads no view.
+	 *
+	 * @return void
+	 */
+	public function testAnOrganizationWithoutAccessAnswers403(): void {
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->expects($this->never())->method('getView');
+		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations->method('useOrganisation')->willReturn(false);
+
+		$response = $this->controller($views, ['organization' => 'BBBBBBBB-0000-4000-8000-000000000002'], $organisations)->getView(viewId: 'id-gemma-1');
+
+		$this->assertSame(403, $response->getStatus());
+	}
+
+	/**
+	 * The organization parameter is used for the request and the enrichment runs for it.
+	 *
+	 * @return void
+	 */
+	public function testTheOrganizationParameterOverridesTheActiveOrganisation(): void {
+		$uuid = 'aaaaaaaa-0000-4000-8000-000000000001';
+		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations->expects($this->once())->method('useOrganisation')->with($uuid)->willReturn(true);
+		$organisations->method('currentOrganisation')->willReturn($uuid);
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->expects($this->once())->method('getView')
+			->with('id-gemma-1', ['include_modules' => true])
+			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
+
+		$response = $this->controller($views, ['organization' => $uuid, 'include_modules' => 'true'], $organisations)->getView(viewId: 'id-gemma-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertArrayNotHasKey('X-Enrichment-Warning', $this->ownHeaders($response));
+	}
+
+	/**
+	 * Without any organisation an enriched request gets the base view and a warning header.
+	 *
+	 * @return void
+	 */
+	public function testNoOrganisationAnswersTheBaseViewWithAWarningHeader(): void {
+		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations->method('currentOrganisation')->willReturn(null);
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->expects($this->once())->method('getView')->with('id-gemma-1', [])
+			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
+
+		$response = $this->controller($views, ['include_modules' => 'true'], $organisations)->getView(viewId: 'id-gemma-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('no-organization', $this->ownHeaders($response)['X-Enrichment-Warning'] ?? null);
+	}
+
+	/**
+	 * A plain view request without enrichment needs no organisation and carries no warning.
+	 *
+	 * @return void
+	 */
+	public function testAPlainRequestNeedsNoOrganisation(): void {
+		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations->expects($this->never())->method('currentOrganisation');
+		$views = $this->createMock(originalClassName: ViewService::class);
+		$views->method('getView')->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
+
+		$response = $this->controller($views, ['include_modules' => 'false'], $organisations)->getView(viewId: 'id-gemma-1');
+
+		$this->assertArrayNotHasKey('X-Enrichment-Warning', $this->ownHeaders($response));
+	}
+
+	/**
+	 * The headers the response itself set; getHeaders() needs a running server for its defaults.
+	 *
+	 * @param \OCP\AppFramework\Http\Response $response The response.
+	 *
+	 * @return array<string, string>
+	 */
+	private function ownHeaders(\OCP\AppFramework\Http\Response $response): array {
+		return (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
 	}
 }

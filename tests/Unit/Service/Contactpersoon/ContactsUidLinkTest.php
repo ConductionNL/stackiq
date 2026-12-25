@@ -97,10 +97,12 @@ class ContactsUidLinkTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutProfilesOrAUuidTheRecordIsSavedItself(): void {
+		$uuids = [];
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options): ObjectEntity {
+			function (array $object, ObjectSaveOptions $options) use (&$uuids): ObjectEntity {
 				self::assertSame(expected: 7, actual: $options->target->register);
+				$uuids[] = $options->uuid;
 				return $this->createMock(originalClassName: ObjectEntity::class);
 			}
 		);
@@ -113,5 +115,7 @@ class ContactsUidLinkTest extends TestCase {
 		$profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
 		$profiles->expects($this->never())->method('save');
 		(new ContactsUidLink(profiles: $profiles))->save(objectService: $objects, data: [], uuid: '', target: self::ON_PROFILE);
+
+		self::assertSame(expected: ['org-1', null], actual: $uuids);
 	}//end testWithoutProfilesOrAUuidTheRecordIsSavedItself()
 }//end class

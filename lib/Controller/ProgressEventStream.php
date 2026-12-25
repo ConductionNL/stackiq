@@ -81,13 +81,7 @@ final class ProgressEventStream {
 		try {
 			return $this->sendProgress(run: $run);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Progress streaming error',
-				[
-					'operation_id' => $run->operationId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Progress streaming error', ['operation_id' => $run->operationId, 'error' => $e->getMessage()]);
 
 			$this->emit(event: 'error', data: ['error' => $e->getMessage()]);
 			return false;

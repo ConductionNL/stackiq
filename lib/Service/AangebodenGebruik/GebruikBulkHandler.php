@@ -65,12 +65,7 @@ class GebruikBulkHandler {
 	public function bulkCreate(array $items, string $register, string $schema): array {
 		$errors = $this->validateBulkInput(items: $items);
 		if (empty($errors) === false) {
-			return [
-				'success' => false,
-				'created' => 0,
-				'failed' => count($items),
-				'errors' => $errors,
-			];
+			return ['success' => false, 'created' => 0, 'failed' => count($items), 'errors' => $errors];
 		}
 
 		$results = [];
@@ -147,10 +142,7 @@ class GebruikBulkHandler {
 				'uuid' => $created->getUuid(),
 			];
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'GebruikBulkHandler: Failed to create bulk item',
-				['index' => $index, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('GebruikBulkHandler: Failed to create bulk item', ['index' => $index, 'exception' => $e->getMessage()]);
 
 			return [
 				'success' => false,
@@ -169,26 +161,18 @@ class GebruikBulkHandler {
 	 * @return array<string,mixed> Summary with 'success', 'created', 'failed', and 'errors'.
 	 */
 	private function aggregateBulkResults(array $results): array {
-		$created = 0;
-		$failed = 0;
-		$errors = [];
-
-		foreach ($results as $result) {
-			if ($result['success'] !== true) {
-				$failed++;
-				$errors[] = sprintf('[%d] %s', $result['index'], $result['error'] ?? 'Unknown error');
-				continue;
-			}
-
-			$created++;
-		}
+		$failures = array_values(array: array_filter(array: $results, callback: static fn(array $result): bool => $result['success'] !== true));
+		$errors = array_map(
+			callback: static fn(array $result): string => sprintf('[%d] %s', $result['index'], $result['error'] ?? 'Unknown error'),
+			array: $failures
+		);
+		$failed = count(value: $failures);
 
 		return [
 			'success' => $failed === 0,
-			'created' => $created,
+			'created' => (count(value: $results) - $failed),
 			'failed' => $failed,
 			'errors' => $errors,
 		];
-
 	}//end aggregateBulkResults()
 }//end class

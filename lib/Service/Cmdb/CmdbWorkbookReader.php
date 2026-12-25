@@ -193,10 +193,7 @@ class CmdbWorkbookReader {
 		$oversized = $this->assertUncompressedSize(path: $path, limit: $profile->maxUncompressedBytes(), partLimit: $profile->maxPartBytes());
 
 		if ($this->isAvailable() === false) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::READER_UNAVAILABLE,
-				message: 'PhpSpreadsheet Xlsx reader is not available'
-			);
+			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
 		}
 
 		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();
@@ -976,15 +973,7 @@ class CmdbWorkbookReader {
 	 * @return mixed A scalar or null.
 	 */
 	private function cellValue(object $cell): mixed {
-		$value = $cell->getValue();
-		if ($cell->getDataType() === 'f') {
-			// The value Excel cached; the formula itself is never evaluated.
-			$value = $cell->getOldCalculatedValue();
-			if ((is_int($value) === true || is_float($value) === true) && (float)$value === 0.0) {
-				return null;
-			}
-		}
-
+		$value = $this->storedCellValue(cell: $cell);
 		if (is_object($value) === true && method_exists($value, 'getPlainText') === true) {
 			return (string)$value->getPlainText();
 		}
@@ -995,6 +984,26 @@ class CmdbWorkbookReader {
 
 		return $value;
 	}//end cellValue()
+
+	/**
+	 * The value stored in a cell; for a formula the value Excel cached (the formula is never evaluated), with a cached zero read as empty.
+	 *
+	 * @param object $cell The worksheet cell
+	 *
+	 * @return mixed The stored value, or null for a formula whose cached result is zero
+	 */
+	private function storedCellValue(object $cell): mixed {
+		if ($cell->getDataType() !== 'f') {
+			return $cell->getValue();
+		}
+
+		$value = $cell->getOldCalculatedValue();
+		if ((is_int($value) === true || is_float($value) === true) && (float)$value === 0.0) {
+			return null;
+		}
+
+		return $value;
+	}//end storedCellValue()
 
 	/**
 	 * The sources of every sheet-mapped pack field.

@@ -155,6 +155,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 		foreach ($view['nodes'] as $node) {
 			$this->assertArrayNotHasKey(key: 'x', array: $node, message: 'a draft is laid out on first open');
 			$this->assertArrayNotHasKey(key: 'y', array: $node);
+			$this->assertNull(actual: $node['parent'], message: 'a draft node sits at the top of the diagram');
 		}
 
 		$connection = $view['connections'][0];

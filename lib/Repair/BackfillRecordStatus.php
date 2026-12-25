@@ -114,15 +114,25 @@ class BackfillRecordStatus implements IRepairStep {
 			return;
 		}
 
+		$this->report(output: $output, total: $this->backfillAll(objects: $objects));
+	}//end run()
+
+	/**
+	 * Backfill every schema and total the outcome.
+	 *
+	 * @param ObjectServiceInterface $objects The object service
+	 *
+	 * @return array{written: int, failed: int} The totals
+	 */
+	private function backfillAll(ObjectServiceInterface $objects): array {
 		$total = ['written' => 0, 'failed' => 0];
 		foreach (self::SCHEMAS as $schema) {
 			$result = $this->backfillSchema(objects: $objects, schema: $schema);
-			$total['written'] += $result['written'];
-			$total['failed']  += $result['failed'];
+			$total = ['written' => $total['written'] + $result['written'], 'failed' => $total['failed'] + $result['failed']];
 		}
 
-		$this->report(output: $output, total: $total);
-	}//end run()
+		return $total;
+	}//end backfillAll()
 
 	/**
 	 * OpenRegister's object service, or null when there is nothing to backfill.
@@ -156,7 +166,20 @@ class BackfillRecordStatus implements IRepairStep {
 			return $result;
 		}
 
-		$walk   = ['objects' => $objects, 'register' => $register, 'schema' => $schemaId];
+		$walk = ['objects' => $objects, 'register' => $register, 'schema' => $schemaId];
+
+		return $this->walkPages(walk: $walk, result: $result);
+	}//end backfillSchema()
+
+	/**
+	 * Mark every page of a schema's rows, one page at a time.
+	 *
+	 * @param array{objects: ObjectServiceInterface, register: int, schema: int} $walk   The object service, register and schema.
+	 * @param array{written: int, failed: int}                                   $result The counts so far.
+	 *
+	 * @return array{written: int, failed: int} The counts after the last page.
+	 */
+	private function walkPages(array $walk, array $result): array {
 		$offset = 0;
 		do {
 			$page = $this->page(walk: $walk, offset: $offset);
@@ -166,7 +189,7 @@ class BackfillRecordStatus implements IRepairStep {
 		} while ($pageCount === self::PAGE_SIZE);
 
 		return $result;
-	}//end backfillSchema()
+	}//end walkPages()
 
 	/**
 	 * One page of a schema's rows; none when the read fails.
