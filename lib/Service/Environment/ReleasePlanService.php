@@ -88,7 +88,7 @@ class ReleasePlanService {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-007-staff-see-how-many-environments-have-planned-a-release
 	 */
 	public function planFor(string $release, mixed $environments, array $window): array {
-		$this->requirePlannable(release: $release, environments: $environments, window: $window);
+		$this->requirePlannable(plan: ['release' => $release, 'environments' => $environments], window: $window);
 
 		$windows  = $this->list(schema: 'maintenanceWindow', filters: ['release' => $release]);
 		$existing = self::environmentsWithWindow(windows: $windows, release: $release);
@@ -101,7 +101,7 @@ class ReleasePlanService {
 				continue;
 			}
 
-			$created[] = $this->createWindow(fields: $fields, environment: $environment, release: $release);
+			$created[] = $this->createWindow(fields: $fields, placement: ['environment' => $environment, 'release' => $release]);
 		}
 
 		return ['created' => $created, 'skipped' => $skipped];
@@ -110,38 +110,49 @@ class ReleasePlanService {
 	/**
 	 * Refuse a plan that names no release, no environment or an incomplete window.
 	 *
-	 * @param string               $release      The release.
-	 * @param mixed                $environments The environment ids.
-	 * @param array<string, mixed> $window       The window's fields.
+	 * @param array{release: string, environments: mixed} $plan   The release, and the environment ids.
+	 * @param array<string, mixed>                       $window The window's fields.
 	 *
 	 * @return void
 	 *
 	 * @throws InvalidArgumentException When the input is incomplete.
 	 */
-	private function requirePlannable(string $release, mixed $environments, array $window): void {
-		if (trim($release) === '' || is_array($environments) === false || $environments === []) {
+	private function requirePlannable(array $plan, array $window): void {
+		if (trim($plan['release']) === '' || is_array($plan['environments']) === false || $plan['environments'] === []) {
 			throw new InvalidArgumentException('A release and at least one environment are required');
 		}
 
+		self::requireWindowFields(window: $window);
+	}//end requirePlannable()
+
+	/**
+	 * Refuse a window that misses its title, start or end.
+	 *
+	 * @param array<string, mixed> $window The window's fields.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a field is missing.
+	 */
+	private static function requireWindowFields(array $window): void {
 		foreach (['title', 'startsAt', 'endsAt'] as $field) {
 			if (is_string($window[$field] ?? null) === false || $window[$field] === '') {
 				throw new InvalidArgumentException('The window needs '.$field);
 			}
 		}
-	}//end requirePlannable()
+	}//end requireWindowFields()
 
 	/**
 	 * Save one planned window of the release on an environment.
 	 *
-	 * @param array<string, mixed> $fields      The window's own fields.
-	 * @param string               $environment The environment id.
-	 * @param string               $release     The release.
+	 * @param array<string, mixed>                         $fields    The window's own fields.
+	 * @param array{environment: string, release: string} $placement The environment id and the release.
 	 *
 	 * @return string The new window's uuid.
 	 */
-	private function createWindow(array $fields, string $environment, string $release): string {
+	private function createWindow(array $fields, array $placement): string {
 		$saved = $this->objectService()->saveObject(
-			object: $fields + ['environment' => $environment, 'release' => $release, 'status' => 'planned', 'agreement' => 'not-asked'],
+			object: $fields + $placement + ['status' => 'planned', 'agreement' => 'not-asked'],
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: 'maintenanceWindow'))
 		);
 

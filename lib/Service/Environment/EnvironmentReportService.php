@@ -207,8 +207,8 @@ class EnvironmentReportService {
 			throw new RuntimeException('The environment does not take reports');
 		}
 
-		$fields = self::stamped(row: $row, report: $report, now: $now);
-		$this->store(environment: $environment, row: $row, fields: $fields, now: $now);
+		$fields = self::stamped(stored: ['row' => $row, 'report' => $report], now: $now);
+		$this->store(saved: ['environment' => $environment, 'row' => $row, 'fields' => $fields], now: $now);
 
 		return $fields;
 	}//end accept()
@@ -216,13 +216,15 @@ class EnvironmentReportService {
 	/**
 	 * The reported versions merged over the stored apps, stamped as freshly reported.
 	 *
-	 * @param array<string, mixed> $row    The stored row.
-	 * @param array<string, mixed> $report The cleaned report.
-	 * @param DateTimeImmutable    $now    The time of the report.
+	 * @param array{row: array<string, mixed>, report: array<string, mixed>} $stored The stored row and the cleaned report.
+	 * @param DateTimeImmutable                                               $now    The time of the report.
 	 *
 	 * @return array<string, mixed> The stamped fields.
 	 */
-	private static function stamped(array $row, array $report, DateTimeImmutable $now): array {
+	private static function stamped(array $stored, DateTimeImmutable $now): array {
+		$row    = $stored['row'];
+		$report = $stored['report'];
+
 		return (new EnvironmentFreshness())->stamp(
 			row: [
 				'nextcloudVersion' => $report['nextcloudVersion'],
@@ -236,24 +238,22 @@ class EnvironmentReportService {
 	/**
 	 * Save the stamped fields on the environment row and note when it last reported.
 	 *
-	 * @param string               $environment The environment uuid.
-	 * @param array<string, mixed> $row         The stored row.
-	 * @param array<string, mixed> $fields      The stamped fields to merge in.
-	 * @param DateTimeImmutable    $now         The time of the report.
+	 * @param array{environment: string, row: array<string, mixed>, fields: array<string, mixed>} $saved The uuid, the stored row and the stamped fields.
+	 * @param DateTimeImmutable                                                                   $now   The time of the report.
 	 *
 	 * @return void
 	 */
-	private function store(string $environment, array $row, array $fields, DateTimeImmutable $now): void {
+	private function store(array $saved, DateTimeImmutable $now): void {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
-			object: array_merge($row, $fields),
+			object: array_merge($saved['row'], $saved['fields']),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER, schema: 'clientEnvironment'),
-				uuid: $environment
+				uuid: $saved['environment']
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, $now->getTimestamp());
+		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$saved['environment'], $now->getTimestamp());
 	}//end store()
 
 	/**
