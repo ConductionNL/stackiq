@@ -39,60 +39,82 @@ trait SwitchesContactUser {
 	 * @return JSONResponse Result of the operation.
 	 */
 	private function switchUser(string $contactPersonId, bool $enabled): JSONResponse {
-		$verb = ['enable', 'disable'][(int) ($enabled === false)];
-		$refusal = $this->validateConvertToUserPermission();
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return ($this->validateConvertToUserPermission() ?? $this->switchUserAnswered(contactPersonId: $contactPersonId, enabled: $enabled));
+	}//end switchUser()
 
+	/**
+	 * Switch the account and answer every failure with its own status.
+	 *
+	 * @param string $contactPersonId The contactpersoon ID.
+	 * @param bool   $enabled         True to enable the account, false to disable it.
+	 *
+	 * @return JSONResponse Result of the operation.
+	 */
+	private function switchUserAnswered(string $contactPersonId, bool $enabled): JSONResponse {
 		try {
-			// Delegate to service.
-			$switch = [
-				1 => fn (string $id) => $this->contactSvc->enableUserForContactpersoon($id),
-				0 => fn (string $id) => $this->contactSvc->disableUserForContactpersoon($id),
-			];
-			$switch[(int) $enabled]($contactPersonId);
-
-			$this->logger->info(
-				'User account '.$verb.'d',
-				[
-					'contactpersoonId' => $contactPersonId,
-					$verb.'d_by' => $this->userSession->getUser()->getUID(),
-				]
-			);
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'User account '.$verb.'d successfully',
-				]
-			);
+			return $this->applyUserSwitch(contactPersonId: $contactPersonId, enabled: $enabled);
 		} catch (DoesNotExistException $e) {
 			// An unknown id is the caller's mistake, not a server failure.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Contactpersoon not found',
-				],
-				Http::STATUS_NOT_FOUND
-			);
+			return $this->switchFailure(message: 'Contactpersoon not found', status: Http::STATUS_NOT_FOUND);
 		} catch (ContactPersonWithoutAccountException $e) {
 			// The contact exists but has no user account: nothing to switch.
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'This contact person has no user account',
-				],
-				Http::STATUS_CONFLICT
-			);
+			return $this->switchFailure(message: 'This contact person has no user account', status: Http::STATUS_CONFLICT);
 		} catch (Exception $e) {
+			$verb = $this->switchVerb(enabled: $enabled);
 			$this->logger->error('Failed to '.$verb.' user account', ['contactpersoonId' => $contactPersonId, 'error' => $e->getMessage()]);
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to '.$verb.' user account: ' . $e->getMessage(),
-				],
-				500
-			);
-		}//end try
-	}//end switchUser()
+			return $this->switchFailure(message: 'Failed to '.$verb.' user account: '.$e->getMessage(), status: 500);
+		}
+	}//end switchUserAnswered()
+
+	/**
+	 * Switch the account through the service, log who did it and answer success.
+	 *
+	 * @param string $contactPersonId The contactpersoon ID.
+	 * @param bool   $enabled         True to enable the account, false to disable it.
+	 *
+	 * @return JSONResponse The success response.
+	 */
+	private function applyUserSwitch(string $contactPersonId, bool $enabled): JSONResponse {
+		$verb = $this->switchVerb(enabled: $enabled);
+		if ($enabled === true) {
+			$this->contactSvc->enableUserForContactpersoon($contactPersonId);
+		}
+
+		if ($enabled === false) {
+			$this->contactSvc->disableUserForContactpersoon($contactPersonId);
+		}
+
+		$this->logger->info(
+			'User account '.$verb.'d',
+			['contactpersoonId' => $contactPersonId, $verb.'d_by' => $this->userSession->getUser()->getUID()]
+		);
+		return new JSONResponse(['success' => true, 'message' => 'User account '.$verb.'d successfully']);
+	}//end applyUserSwitch()
+
+	/**
+	 * The verb the messages use: enable or disable.
+	 *
+	 * @param bool $enabled True when enabling.
+	 *
+	 * @return string The verb.
+	 */
+	private function switchVerb(bool $enabled): string {
+		if ($enabled === true) {
+			return 'enable';
+		}
+
+		return 'disable';
+	}//end switchVerb()
+
+	/**
+	 * A `success: false` answer with a status.
+	 *
+	 * @param string $message The failure message.
+	 * @param int    $status  The HTTP status code.
+	 *
+	 * @return JSONResponse The failure response.
+	 */
+	private function switchFailure(string $message, int $status): JSONResponse {
+		return new JSONResponse(['success' => false, 'message' => $message], $status);
+	}//end switchFailure()
 }//end trait

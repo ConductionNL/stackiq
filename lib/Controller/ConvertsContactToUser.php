@@ -59,40 +59,47 @@ trait ConvertsContactToUser {
 	 *
 	 * @param object $contactPersonObject The contactpersoon entity.
 	 * @param IUser  $user                The freshly created user.
-	 * @param string $contactPersonId     The contactpersoon id, for logging.
 	 *
 	 * @return array The normalised contact data including the username.
 	 */
-	private function linkConvertedUser(object $contactPersonObject, IUser $user, string $contactPersonId): array {
-		// Safety check in case createUserAccount did not assign groups properly.
-		$contactData    = $contactPersonObject->getObject();
-		$organizationId = $contactData['organization'] ?? $contactData['organisation'] ?? '';
-
-		if (empty($organizationId) === false) {
-			$this->logger->info(
-				'ContactpersonenController: Ensuring groups are assigned based on organization type',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'username' => $user->getUID(),
-					'organizationId' => $organizationId,
-				]
-			);
-
-			$this->contactPersonHandler->updateUserGroupsFromContactData(user: $user, contactData: $contactData);
-		}
-
+	private function linkConvertedUser(object $contactPersonObject, IUser $user): array {
+		$organizationId = $this->ensureConvertedUserGroups(contactPersonObject: $contactPersonObject, user: $user);
 		$this->contactPersonHandler->addUserToOrganizationEntity(
 			contactPersonObject: $contactPersonObject,
 			username: $user->getUID(),
 			orgUuidOverride: $organizationId
 		);
 
+		$contactData             = $contactPersonObject->getObject();
 		$contactData['username'] = $user->getUID();
 
 		// No local `setObject()` on the entity: it is not on the published
 		// ObjectEntityInterface (ADR-084) and the save sends the array itself.
 		return $this->normaliseContactDataForPersist(contactData: $contactData);
 	}//end linkConvertedUser()
+
+	/**
+	 * Assigns the new user's groups from the contact's organisation type, a safety check in case
+	 * createUserAccount did not assign them properly.
+	 *
+	 * @param object $contactPersonObject The contactpersoon entity.
+	 * @param IUser  $user                The freshly created user.
+	 *
+	 * @return mixed The organisation id the contact names, empty when it has none.
+	 */
+	private function ensureConvertedUserGroups(object $contactPersonObject, IUser $user): mixed {
+		$contactData    = $contactPersonObject->getObject();
+		$organizationId = ($contactData['organization'] ?? $contactData['organisation'] ?? '');
+		if (empty($organizationId) === false) {
+			$this->logger->info(
+				'ContactpersonenController: Ensuring groups are assigned based on organization type',
+				['contactpersoonId' => $contactPersonObject->getUuid(), 'username' => $user->getUID(), 'organizationId' => $organizationId]
+			);
+			$this->contactPersonHandler->updateUserGroupsFromContactData(user: $user, contactData: $contactData);
+		}
+
+		return $organizationId;
+	}//end ensureConvertedUserGroups()
 
 	/**
 	 * Saves the contactpersoon with its username, without schema validation.
@@ -102,16 +109,36 @@ trait ConvertsContactToUser {
 	 *
 	 * @param object $contactPersonObject The contactpersoon entity.
 	 * @param array  $contactData         The data to persist.
-	 * @param string $contactPersonId     The contactpersoon id, for logging.
 	 *
 	 * @return void
 	 *
 	 * @throws \Exception When the save fails; ContactpersonenController::convertToUser catches it and answers a failure response.
 	 */
-	private function saveConvertedContact(object $contactPersonObject, array $contactData, string $contactPersonId): void {
-		$registerId = $contactPersonObject->getRegister();
-		$schemaId   = $contactPersonObject->getSchema();
+	private function saveConvertedContact(object $contactPersonObject, array $contactData): void {
+		$this->logConvertedSave(contactPersonObject: $contactPersonObject, contactData: $contactData);
 
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $contactPersonObject->getRegister(), schema: $contactPersonObject->getSchema()),
+			uuid: $contactPersonObject->getUuid(),
+			policy: new SavePolicy(silent: true, validation: false)
+		);
+		$this->objectService->saveObject(object: $contactData, options: $options);
+
+		$this->logger->info(
+			'ContactpersonenController: Updated contactpersoon with username',
+			['contactpersoonId' => $contactPersonObject->getUuid(), 'username' => ($contactData['username'] ?? '')]
+		);
+	}//end saveConvertedContact()
+
+	/**
+	 * Logs the contactpersoon that is about to be saved, with the type of its last name.
+	 *
+	 * @param object $contactPersonObject The contactpersoon entity.
+	 * @param array  $contactData         The data to persist.
+	 *
+	 * @return void
+	 */
+	private function logConvertedSave(object $contactPersonObject, array $contactData): void {
 		$lastNameType = 'not set';
 		if (isset($contactData['achternaam']) === true) {
 			$lastNameType = gettype($contactData['achternaam']);
@@ -120,29 +147,12 @@ trait ConvertsContactToUser {
 		$this->logger->info(
 			'ContactpersonenController: About to save contactpersoon object',
 			[
-				'contactpersoonId' => $contactPersonId,
+				'contactpersoonId' => $contactPersonObject->getUuid(),
 				'achternaamValue' => ($contactData['achternaam'] ?? 'not set'),
 				'achternaamType' => $lastNameType,
-				'registerId' => $registerId,
-				'schemaId' => $schemaId,
+				'registerId' => $contactPersonObject->getRegister(),
+				'schemaId' => $contactPersonObject->getSchema(),
 			]
 		);
-
-		$this->objectService->saveObject(
-			object: $contactData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $registerId, schema: $schemaId),
-				uuid: $contactPersonObject->getUuid(),
-				policy: new SavePolicy(silent: true, validation: false)
-			)
-		);
-
-		$this->logger->info(
-			'ContactpersonenController: Updated contactpersoon with username',
-			[
-				'contactpersoonId' => $contactPersonId,
-				'username' => ($contactData['username'] ?? ''),
-			]
-		);
-	}//end saveConvertedContact()
+	}//end logConvertedSave()
 }

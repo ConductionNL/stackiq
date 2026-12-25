@@ -1121,11 +1121,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			);
 
 			$selfMetadata = $this->stampOwnerMetadata(contactObject: $contactObject, userUID: $userUID);
-			$this->saveOwnerThroughObjectService(
-				contactObject: $contactObject,
-				userUID: $userUID,
-				organizationUuid: ($selfMetadata['organisation'] ?? '')
-			);
+			$this->saveOwnerThroughObjectService(contactObject: $contactObject, userUID: $userUID);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully updated contactpersoon object owner and organisation',
