@@ -818,7 +818,9 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	private function syncModuleInBulk(array $job, array &$results): void {
 		['moduleUuid' => $moduleUuid, 'complianceObjects' => $complianceObjects, 'target' => $target] = $job;
 		try {
-			$moduleObject = $this->findBulkModule(target: $target, moduleUuid: $moduleUuid);
+			// Register and schema are both needed for the magic table lookup.
+			$options      = new ObjectFindOptions(register: (int)$target['registerId'], schema: (int)$target['moduleSchemaId']);
+			$moduleObject = $target['objectService']->find(id: $moduleUuid, options: $options);
 			if ($moduleObject === null) {
 				$this->recordModuleNotFound(moduleUuid: $moduleUuid, complianceCount: count($complianceObjects), results: $results);
 				return;
@@ -857,26 +859,6 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			);
 		}//end try
 	}//end syncModuleInBulk()
-
-	/**
-	 * Find the module object of a bulk sync job.
-	 *
-	 * Register and schema must both be given, for the magic table lookup.
-	 *
-	 * @param array      $target     The object service and the register and module schema ids.
-	 * @param string|int $moduleUuid The module UUID.
-	 *
-	 * @return object|null The module object, or null when it does not exist.
-	 */
-	private function findBulkModule(array $target, string|int $moduleUuid): ?object {
-		return $target['objectService']->find(
-			id: $moduleUuid,
-			options: new ObjectFindOptions(
-				register: (int)$target['registerId'],
-				schema: (int)$target['moduleSchemaId']
-			)
-		);
-	}//end findBulkModule()
 
 	/**
 	 * Record a module that a compliance object references but that does not exist

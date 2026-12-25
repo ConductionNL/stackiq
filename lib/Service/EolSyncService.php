@@ -311,18 +311,13 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @return array{stamped: int, skipped: int} How many versions were stamped and how many skipped.
 	 */
 	private function stampModule(array $scope, array $target): array {
-		$cycles = $this->fetchCycles(
-			parts: ['objectService' => $scope['objectService'], 'config' => $scope['config'], 'productSlug' => $target['productSlug']]
+		$parts  = ($target + $scope);
+		$result = $this->matcher->matchModuleVersions(
+			cycles: $this->fetchCycles(parts: $parts),
+			moduleVersions: $this->fetchModuleVersions(parts: $parts),
+			source: self::SOURCE,
+			fetchedAt: $scope['fetchedAt']
 		);
-
-		$moduleVersions = $this->fetchModuleVersions(parts: [
-			'objectService'    => $scope['objectService'],
-			'moduleRegisterId' => $scope['moduleRegisterId'],
-			'versionSchemaId'  => $scope['versionSchemaId'],
-			'moduleUuid'       => $target['moduleUuid'],
-		]);
-
-		$result = $this->matcher->matchModuleVersions(moduleVersions: $moduleVersions, cycles: $cycles, source: self::SOURCE, fetchedAt: $scope['fetchedAt']);
 		$this->saveStampedVersions(scope: $scope, stampedVersions: $result['stamped']);
 
 		return ['stamped' => count($result['stamped']), 'skipped' => count($result['skipped'])];
