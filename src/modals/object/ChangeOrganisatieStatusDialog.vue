@@ -212,6 +212,7 @@ export default {
 		 *
 		 * @param {Error} error The error the change raised.
 		 * @return {string} The error's own message, or a generic one.
+		 * @spec openspec/specs/fe-organizations/spec.md
 		 */
 		statusChangeError(error) {
 			return (
