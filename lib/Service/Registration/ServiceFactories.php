@@ -73,6 +73,7 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
@@ -739,15 +740,13 @@ final class ServiceFactories {
 	private static function viewService(ContainerInterface $container): ViewService {
 		$logger   = $container->get('Psr\Log\LoggerInterface');
 		$settings = $container->get(SettingsService::class);
-		$access   = new ViewOpenRegisterAccess(
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			userSession: $container->get('OCP\IUserSession'),
-			logger: $logger
-		);
-		$cache    = $container->get(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views');
+		// The shared instance, so the organisation ViewController picks for a request reaches every read.
+		$access   = $container->get(ViewOpenRegisterAccess::class);
+		$caches   = $container->get(ICacheFactory::class);
+		$cache    = $caches->createDistributed(prefix: 'stackiq_views');
 		$reader   = new ViewRegisterReader(access: $access, logger: $logger, settingsService: $settings, viewsCache: $cache);
-		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader);
+		$answers  = new ViewEnrichmentCache(cacheFactory: $caches, access: $access);
+		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader, cache: $answers);
 	}//end viewService()
 
 	/**
