@@ -77,8 +77,8 @@ class AvailabilityDayWriter {
 	 */
 	public function write(string $environment, ?string $client, array $closed): bool {
 		$service = $this->objectService();
-		$date    = ($closed['date'] ?? null);
-		if ($service === null || is_string($date) === false || $date === '' || (int) ($closed['samples'] ?? 0) <= 0) {
+		$date    = self::closedDate(closed: $closed);
+		if ($service === null || $date === null) {
 			return false;
 		}
 
@@ -91,6 +91,22 @@ class AvailabilityDayWriter {
 
 		return true;
 	}//end write()
+
+	/**
+	 * The date of a closed day that has samples to write, or null when there is nothing to write.
+	 *
+	 * @param array<string, mixed> $closed The closed day from AvailabilityRollup.
+	 *
+	 * @return string|null The day (Y-m-d), or null.
+	 */
+	private static function closedDate(array $closed): ?string {
+		$date = ($closed['date'] ?? null);
+		if (is_string($date) === false || $date === '' || (int) ($closed['samples'] ?? 0) <= 0) {
+			return null;
+		}
+
+		return $date;
+	}//end closedDate()
 
 	/**
 	 * The availabilityDay object of one closed day, with the environment's incidents counted in.
@@ -188,7 +204,7 @@ class AvailabilityDayWriter {
 			$this->write(environment: $env, client: $this->clientOf(check: $check), closed: $closed);
 			return $this->resetCounters(entity: $entity, check: $check);
 		} catch (Throwable $e) {
-			$this->logCloseFailure(uuid: (string) $entity->getUuid(), date: (string) $closed['date'], error: $e);
+			$this->logCloseFailure(context: ['check' => (string) $entity->getUuid(), 'date' => (string) $closed['date']], error: $e);
 			return false;
 		}
 	}//end closeOne()
@@ -196,16 +212,15 @@ class AvailabilityDayWriter {
 	/**
 	 * Log that the day of a check could not be closed.
 	 *
-	 * @param string    $uuid  The check's uuid.
-	 * @param string    $date  The day that was being closed.
-	 * @param Throwable $error What went wrong.
+	 * @param array{check: string, date: string} $context The check's uuid and the day that was being closed.
+	 * @param Throwable                          $error   What went wrong.
 	 *
 	 * @return void
 	 */
-	private function logCloseFailure(string $uuid, string $date, Throwable $error): void {
+	private function logCloseFailure(array $context, Throwable $error): void {
 		$this->logger->error(
 			'AvailabilityDayWriter: could not close the day of a check',
-			['check' => $uuid, 'date' => $date, 'error' => $error->getMessage()]
+			$context + ['error' => $error->getMessage()]
 		);
 	}//end logCloseFailure()
 
@@ -240,16 +255,27 @@ class AvailabilityDayWriter {
 
 		$service->saveObject(
 			object: array_merge($check, AvailabilityRollup::EMPTY_COUNTERS),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $entity->getRegister(), schema: $entity->getSchema()),
-				uuid: $entity->getUuid()
-			),
+			options: self::entityOptions(entity: $entity),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		return true;
 	}//end resetCounters()
+
+	/**
+	 * The save options that write an entity back in place: its register, schema and uuid.
+	 *
+	 * @param object $entity The entity.
+	 *
+	 * @return ObjectSaveOptions The options.
+	 */
+	private static function entityOptions(object $entity): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $entity->getRegister(), schema: $entity->getSchema()),
+			uuid: $entity->getUuid()
+		);
+	}//end entityOptions()
 
 	/**
 	 * Rows of one schema matching the filters, each with its uuid as id.
@@ -277,28 +303,13 @@ class AvailabilityDayWriter {
 	 * @return list<ObjectEntityInterface>
 	 */
 	private function entities(string $schema, array $filters): array {
-		$service = $this->objectService();
-		if ($service === null) {
-			return [];
-		}
-
-		try {
-			$result = $service->searchObjects(
-				query: ['@self' => ['register' => self::REGISTER, 'schema' => $schema], '_limit' => self::LIMIT] + $filters,
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('AvailabilityDayWriter: could not read '.$schema, ['error' => $e->getMessage()]);
-			return [];
-		}
-
+		$result = $this->search(schema: $schema, filters: $filters);
 		if (is_array($result) === false) {
 			return [];
 		}
 
 		$entities = [];
-		foreach (($result['results'] ?? $result) as $row) {
+		foreach ((array) ($result['results'] ?? $result) as $row) {
 			if ($row instanceof ObjectEntityInterface) {
 				$entities[] = $row;
 			}
@@ -306,6 +317,29 @@ class AvailabilityDayWriter {
 
 		return $entities;
 	}//end entities()
+
+	/**
+	 * What OpenRegister answers to a search of one schema, read as the system; null when it is not there or fails.
+	 *
+	 * @param string               $schema  The schema slug.
+	 * @param array<string, mixed> $filters Property filters.
+	 *
+	 * @return mixed The search result, or null.
+	 */
+	private function search(string $schema, array $filters): mixed {
+		$service = $this->objectService();
+		if ($service === null) {
+			return null;
+		}
+
+		$query = ['@self' => ['register' => self::REGISTER, 'schema' => $schema], '_limit' => self::LIMIT] + $filters;
+		try {
+			return $service->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->warning('AvailabilityDayWriter: could not read '.$schema, ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end search()
 
 	/**
 	 * OpenRegister's object service, or null when OpenRegister is not there.
