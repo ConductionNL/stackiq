@@ -705,13 +705,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		$assignedRole = '';
 
 		try {
-			$roles = $objectData['roles'] ?? [];
 			$organizationId = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-
-			// Ensure roles is an array.
-			if (is_array($roles) === false) {
-				$roles = [$roles];
-			}
 
 			// A first contact is NOT added to the organisation admin groups.
 			// That automatic assignment was switched off on purpose in commit
@@ -724,27 +718,14 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			// Assign role based on organization type.
 			$assignment   = $this->assignRoleByOrganizationType(user: $user, organizationId: $organizationId);
 			$assignedRole = $assignment['assignedRole'];
-			$roleGroup    = $assignment['roleGroup'];
-			$organizationType = $assignment['organizationType'];
 
 			// Users are now tied to organisation entities in OpenRegister.
 			// No need to add to organization-specific groups.
-			$organizationAdminGroupsValue = [];
-			if ($isFirstContact === true) {
-				$organizationAdminGroupsValue = ['gebruik-beheerder'];
-			}
-
-			$this->_logger->info(
-				'Successfully assigned user groups based on organization type',
-				[
-					'username' => $user->getUID(),
-					'isFirstContact' => $isFirstContact,
-					'organizationAdminGroups' => $organizationAdminGroupsValue,
-					'organizationId' => $organizationId,
-					'roleGroup' => $roleGroup ?? 'none',
-					'organizationType' => $organizationType ?? 'unknown',
-					'assignedRollenEnum' => $assignedRole,
-				]
+			$this->logGroupAssignment(
+				user: $user,
+				assignment: $assignment,
+				organizationId: $organizationId,
+				isFirstContact: $isFirstContact
 			);
 		} catch (\Exception $e) {
 			$this->_logger->error(
@@ -758,6 +739,39 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 		return $assignedRole;
 	}//end assignUserGroups()
+
+	/**
+	 * Log the outcome of a user group assignment.
+	 *
+	 * @param \OCP\IUser $user           The user that was assigned.
+	 * @param array       $assignment     The role assignment result.
+	 * @param mixed       $organizationId The organisation the contact belongs to.
+	 * @param bool        $isFirstContact Whether this is the first contact of the organization.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
+	 */
+	private function logGroupAssignment(\OCP\IUser $user, array $assignment, mixed $organizationId, bool $isFirstContact): void {
+		// Users are tied to organisation entities in OpenRegister, so only a first contact gets the admin group name logged.
+		$organizationAdminGroupsValue = [];
+		if ($isFirstContact === true) {
+			$organizationAdminGroupsValue = ['gebruik-beheerder'];
+		}
+
+		$this->_logger->info(
+			'Successfully assigned user groups based on organization type',
+			[
+				'username' => $user->getUID(),
+				'isFirstContact' => $isFirstContact,
+				'organizationAdminGroups' => $organizationAdminGroupsValue,
+				'organizationId' => $organizationId,
+				'roleGroup' => $assignment['roleGroup'] ?? 'none',
+				'organizationType' => $assignment['organizationType'] ?? 'unknown',
+				'assignedRollenEnum' => $assignment['assignedRole'],
+			]
+		);
+	}//end logGroupAssignment()
 
 	/**
 	 * Put the user in the role group that belongs to the organisation's type.
