@@ -40,47 +40,45 @@ trait StampsContactOwner {
 	 * @return array The @self metadata that was written.
 	 */
 	private function stampOwnerMetadata(object $contactObject, string $userUID): array {
-		$contactId = $contactObject->getUuid();
-		// Get the current object data and normalize types.
-		$currentObject = $contactObject->getObject();
-		$currentObject = $this->normalizeContactDataTypes(data: $currentObject);
+		$currentObject    = $this->normalizeContactDataTypes(data: $contactObject->getObject());
+		$organizationUuid = $this->organisationOf(data: $currentObject);
+		$this->logOrganisationLink(contactId: $contactObject->getUuid(), currentObject: $currentObject);
 
-		// Get current @self metadata or create new.
-		$selfMetadata = ($currentObject['@self'] ?? []);
-
-		// Update the owner field to the user UID.
+		$selfMetadata          = ($currentObject['@self'] ?? []);
 		$selfMetadata['owner'] = $userUID;
-
-		$organizationUuid = ($currentObject['organisation'] ?? $currentObject['organization'] ?? '');
-		$this->logOrganisationLink(contactId: $contactId, currentObject: $currentObject, organizationUuid: $organizationUuid);
 		if (empty($organizationUuid) === false) {
 			$selfMetadata['organisation'] = $organizationUuid;
-		}
-
-		// Update the object with the new @self metadata.
-		$currentObject['@self'] = $selfMetadata;
-		$contactObject->setObject($currentObject);
-
-		// Also update the entity's owner and organisation fields directly.
-		// These system fields control multi-tenancy filtering.
-		$contactObject->setOwner($userUID);
-		if (empty($organizationUuid) === false) {
+			// The entity's organisation field controls multi-tenancy filtering.
 			$contactObject->setOrganisation($organizationUuid);
 		}
 
+		$currentObject['@self'] = $selfMetadata;
+		$contactObject->setObject($currentObject);
+		$contactObject->setOwner($userUID);
 		return $selfMetadata;
 	}//end stampOwnerMetadata()
 
 	/**
+	 * The organisation UUID a contactpersoon names, empty when it has none.
+	 *
+	 * @param array $data The contactpersoon object data.
+	 *
+	 * @return mixed The organisation UUID.
+	 */
+	private function organisationOf(array $data): mixed {
+		return ($data['organisation'] ?? $data['organization'] ?? '');
+	}//end organisationOf()
+
+	/**
 	 * Log whether the contact person is linked to an organisation.
 	 *
-	 * @param mixed  $contactId        The contactpersoon UUID.
-	 * @param array  $currentObject    The contactpersoon object data.
-	 * @param mixed  $organizationUuid The organisation UUID, empty when the contact has none.
+	 * @param mixed $contactId     The contactpersoon UUID.
+	 * @param array $currentObject The contactpersoon object data.
 	 *
 	 * @return void
 	 */
-	private function logOrganisationLink(mixed $contactId, array $currentObject, mixed $organizationUuid): void {
+	private function logOrganisationLink(mixed $contactId, array $currentObject): void {
+		$organizationUuid = $this->organisationOf(data: $currentObject);
 		if (empty($organizationUuid) === true) {
 			$this->logger->warning(
 				'ContactpersoonService: No organization UUID found for contact person',
@@ -97,14 +95,15 @@ trait StampsContactOwner {
 
 	/**
 	 * Save the owner and organisation through the published ObjectService contract.
+	 * The organisation is the one stampOwnerMetadata() wrote into @self, empty when
+	 * the contact has none.
 	 *
-	 * @param object $contactObject    The contactpersoon object, already stamped.
-	 * @param string $userUID          The user UID acting as owner.
-	 * @param string $organizationUuid The organisation UUID, empty when the contact has none.
+	 * @param object $contactObject The contactpersoon object, already stamped.
+	 * @param string $userUID       The user UID acting as owner.
 	 *
 	 * @return void
 	 */
-	private function saveOwnerThroughObjectService(object $contactObject, string $userUID, string $organizationUuid): void {
+	private function saveOwnerThroughObjectService(object $contactObject, string $userUID): void {
 		// FIX #434, through the PUBLISHED contract. Same two flags as the other
 		// site (_validation: false, silent: true), plus the two pieces of
 		// entity METADATA this call exists to set, which the payload API
@@ -117,24 +116,30 @@ trait StampsContactOwner {
 		//   owner         is NOT settable from the payload; SaveObject derives it
 		//                 from the acting user, so it is passed as `currentUser`
 		$objectService = $this->getObjectService();
-		$userManager = $this->container->get('OCP\IUserManager');
-		$actingUser = $userManager->get($userUID);
-		if ($objectService !== null && $actingUser !== null) {
-			$payload = $contactObject->getObject();
-			$payload['@self'] = ['organisation' => $organizationUuid];
-
-			$objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $contactObject->getRegister(),
-							schema: $contactObject->getSchema()
-						),
-					uuid: $contactObject->getUuid(),
-					policy: new SavePolicy(silent: true, validation: false),
-					actor: new SaveActor(currentUser: $actingUser)
-				)
-			);
+		$actingUser    = $this->container->get('OCP\IUserManager')->get($userUID);
+		if ($objectService === null || $actingUser === null) {
+			return;
 		}
+
+		$payload          = $contactObject->getObject();
+		$payload['@self'] = ['organisation' => ($payload['@self']['organisation'] ?? '')];
+		$objectService->saveObject(object: $payload, options: $this->ownerSaveOptions(contactObject: $contactObject, actingUser: $actingUser));
 	}//end saveOwnerThroughObjectService()
+
+	/**
+	 * The save options for writing a stamped contactpersoon as its acting user: silent, unvalidated.
+	 *
+	 * @param object     $contactObject The contactpersoon object.
+	 * @param \OCP\IUser $actingUser    The user the save acts as.
+	 *
+	 * @return ObjectSaveOptions The options.
+	 */
+	private function ownerSaveOptions(object $contactObject, \OCP\IUser $actingUser): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $contactObject->getRegister(), schema: $contactObject->getSchema()),
+			uuid: $contactObject->getUuid(),
+			policy: new SavePolicy(silent: true, validation: false),
+			actor: new SaveActor(currentUser: $actingUser)
+		);
+	}//end ownerSaveOptions()
 }//end trait
