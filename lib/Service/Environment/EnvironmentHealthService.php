@@ -84,7 +84,7 @@ class EnvironmentHealthService {
 		return [
 			'environment'  => $environment,
 			'checks'       => $this->checksOf(environment: $environment, now: $now),
-			'availability' => $this->availabilityOf(environment: $environment, days: $days, now: $now),
+			'availability' => $this->availabilityOf(environment: $environment, reading: ['days' => $days, 'now' => $now]),
 			'backups'      => $this->backupsOf(environment: $environment, row: $row),
 		];
 	}//end health()
@@ -92,15 +92,14 @@ class EnvironmentHealthService {
 	/**
 	 * The availability over the period of days that ends yesterday.
 	 *
-	 * @param string            $environment The environment uuid.
-	 * @param int               $days        The length of the period in days.
-	 * @param DateTimeImmutable $now         The time of reading.
+	 * @param string                                  $environment The environment uuid.
+	 * @param array{days: int, now: DateTimeImmutable} $reading     The length of the period in days, and the time of reading.
 	 *
 	 * @return array<string, mixed> The period.
 	 */
-	private function availabilityOf(string $environment, int $days, DateTimeImmutable $now): array {
-		$to   = $now->setTime(0, 0)->sub(new DateInterval('P1D'));
-		$from = $to->sub(new DateInterval('P'.max(0, ($days - 1)).'D'));
+	private function availabilityOf(string $environment, array $reading): array {
+		$to   = $reading['now']->setTime(0, 0)->sub(new DateInterval('P1D'));
+		$from = $to->sub(new DateInterval('P'.max(0, ($reading['days'] - 1)).'D'));
 
 		return self::period(
 			days: $this->list(schema: 'availabilityDay', filters: ['environment' => $environment]),
@@ -153,12 +152,8 @@ class EnvironmentHealthService {
 	 */
 	private function environmentRow(string $environment): ?array {
 		try {
-			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
-				_rbac: true,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment');
+			$entity  = $this->container->get(ObjectServiceInterface::class)->find(id: $environment, options: $options, _rbac: true, _multitenancy: false);
 		} catch (Throwable) {
 			return null;
 		}
@@ -226,7 +221,7 @@ class EnvironmentHealthService {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function period(array $days, DateTimeImmutable $from, DateTimeImmutable $to): array {
-		$tally   = self::tally(byDate: self::daysByDate(days: $days), from: $from, to: $to);
+		$tally   = self::tally(byDate: self::daysByDate(days: $days), span: ['from' => $from, 'to' => $to]);
 		$known = $tally['known'];
 
 		return [
@@ -260,15 +255,14 @@ class EnvironmentHealthService {
 	/**
 	 * Walk the period day by day: the known minutes, the down minutes, the unknown dates and the incidents.
 	 *
-	 * @param array<string, array<string, mixed>> $byDate The stored days by Y-m-d.
-	 * @param DateTimeImmutable                   $from   The first day.
-	 * @param DateTimeImmutable                   $to     The last day.
+	 * @param array<string, array<string, mixed>>                    $byDate The stored days by Y-m-d.
+	 * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $span   The first and the last day.
 	 *
 	 * @return array{total: int, known: int, down: float, unknown: list<string>, incidents: list<array<string, mixed>>}
 	 */
-	private static function tally(array $byDate, DateTimeImmutable $from, DateTimeImmutable $to): array {
+	private static function tally(array $byDate, array $span): array {
 		$tally = ['total' => 0, 'known' => 0, 'down' => 0.0, 'unknown' => [], 'incidents' => []];
-		for ($day = $from; $day <= $to; $day = $day->add(new DateInterval('P1D'))) {
+		for ($day = $span['from']; $day <= $span['to']; $day = $day->add(new DateInterval('P1D'))) {
 			$tally['total']++;
 			$date = $day->format('Y-m-d');
 			if (isset($byDate[$date]) === false) {

@@ -279,7 +279,7 @@ class EnvironmentSummaryService {
 		$tally   = ['known' => 0, 'down' => 0, 'hosted' => 0, 'counted' => 0, 'stale' => 0];
 		foreach ($environments as $environment) {
 			if (self::isActiveHosted(environment: $environment) === true) {
-				$tally = self::tallyEnvironment(tally: $tally, environment: $environment, context: $context);
+				$tally = self::tallyEnvironment(tally: $tally, entry: ['environment' => $environment, 'context' => $context]);
 			}
 		}
 
@@ -314,17 +314,15 @@ class EnvironmentSummaryService {
 	/**
 	 * Add one active hosted environment to the uptime tally.
 	 *
-	 * @param array<string, int>   $tally       The running tally {known, down, hosted, counted, stale}.
-	 * @param array<string, mixed> $environment The environment.
-	 * @param array<string, mixed> $context     The reading {days, from, to, now}.
+	 * @param array<string, int>                                                $tally The running tally {known, down, hosted, counted, stale}.
+	 * @param array{environment: array<string, mixed>, context: array<string, mixed>} $entry The environment, and the reading {days, from, to, now}.
 	 *
 	 * @return array<string, int> The tally with this environment added.
 	 */
-	private static function tallyEnvironment(array $tally, array $environment, array $context): array {
+	private static function tallyEnvironment(array $tally, array $entry): array {
+		['environment' => $environment, 'context' => $context] = $entry;
 		$tally['hosted']++;
-		if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $context['now'])['stale'] === true) {
-			$tally['stale']++;
-		}
+		$tally['stale'] += (int) ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $context['now'])['stale'] === true);
 
 		$days   = ($context['days'][(string) ($environment['id'] ?? '')] ?? []);
 		$period = EnvironmentHealthService::period(days: $days, from: $context['from'], to: $context['to']);
@@ -400,7 +398,7 @@ class EnvironmentSummaryService {
 	private static function installTally(array $events, DateTimeImmutable $now): array {
 		$tally = ['counts' => self::emptyWeek(now: $now), 'apps' => [], 'total' => 0];
 		foreach ($events as $event) {
-			$hit = self::installInWeek(event: $event, now: $now, counts: $tally['counts']);
+			$hit = self::installInWeek(event: $event, week: ['now' => $now, 'counts' => $tally['counts']]);
 			if ($hit === null) {
 				continue;
 			}
@@ -435,29 +433,25 @@ class EnvironmentSummaryService {
 	/**
 	 * The date and app of an app-installed event that falls in the week, or null.
 	 *
-	 * @param array<string, mixed> $event  The event.
-	 * @param DateTimeImmutable    $now    The time of reading.
-	 * @param array<string, int>   $counts The week's dates.
+	 * @param array<string, mixed>                                      $event The event.
+	 * @param array{now: DateTimeImmutable, counts: array<string, int>} $week  The time of reading, and the week's dates.
 	 *
 	 * @return array{date: string, app: string|null}|null The hit.
 	 */
-	private static function installInWeek(array $event, DateTimeImmutable $now, array $counts): ?array {
+	private static function installInWeek(array $event, array $week): ?array {
 		$time = self::time(value: $event['occurredAt'] ?? null);
 		if (($event['type'] ?? null) !== 'app-installed' || $time === null) {
 			return null;
 		}
 
-		$date = $time->setTimezone($now->getTimezone())->format('Y-m-d');
-		if (isset($counts[$date]) === false) {
+		$date = $time->setTimezone($week['now']->getTimezone())->format('Y-m-d');
+		if (isset($week['counts'][$date]) === false) {
 			return null;
 		}
 
-		$app = null;
-		if (is_string($event['appId'] ?? null) === true && $event['appId'] !== '') {
-			$app = $event['appId'];
-		}
+		$named = array_filter([($event['appId'] ?? null)], static fn (mixed $id): bool => (is_string($id) === true && $id !== ''));
 
-		return ['date' => $date, 'app' => $app];
+		return ['date' => $date, 'app' => (array_values($named)[0] ?? null)];
 	}//end installInWeek()
 
 	/**
@@ -502,7 +496,7 @@ class EnvironmentSummaryService {
 
 		$open = self::openWindows(windows: $windows, from: $now, until: null);
 
-		return self::clientRows(clients: self::withNextWindows(clients: $clients, ofEnv: $ofEnv, windows: $open));
+		return self::clientRows(clients: self::withNextWindows(clients: $clients, open: ['ofEnv' => $ofEnv, 'windows' => $open]));
 	}//end clients()
 
 	/**
@@ -526,15 +520,14 @@ class EnvironmentSummaryService {
 	/**
 	 * The client rows with the earliest open window of one of their environments as nextWindow.
 	 *
-	 * @param array<string, array<string, mixed>> $clients The client rows.
-	 * @param array<string, string>               $ofEnv   The client of each environment id.
-	 * @param list<array<string, mixed>>          $windows The open windows, earliest first.
+	 * @param array<string, array<string, mixed>>                                                         $clients The client rows.
+	 * @param array{ofEnv: array<string, string>, windows: list<array<string, mixed>>} $open The client of each environment id, and the open windows.
 	 *
 	 * @return array<string, array<string, mixed>> The client rows.
 	 */
-	private static function withNextWindows(array $clients, array $ofEnv, array $windows): array {
-		foreach ($windows as $window) {
-			$client = ($ofEnv[$window['environment']] ?? null);
+	private static function withNextWindows(array $clients, array $open): array {
+		foreach ($open['windows'] as $window) {
+			$client = ($open['ofEnv'][$window['environment']] ?? null);
 			if ($client !== null && $clients[$client]['nextWindow'] === null) {
 				$clients[$client]['nextWindow'] = self::windowRow(window: $window, environment: null);
 			}
