@@ -13,6 +13,7 @@
  *
  * @param {Promise|null|undefined} ready What registerTranslations() returned.
  * @param {() => void} mount Mounts the app.
+ * @spec openspec/specs/softwarecatalog-manifest-v1/spec.md
  */
 export function whenLibraryTranslated(ready, mount) {
 	if (ready && typeof ready.then === 'function') {

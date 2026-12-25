@@ -53,16 +53,18 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 The frontend filter toggle state MUST be translated to the correct backend query parameters on each view fetch.
 
 #### Scenario: Gebruik filter is enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the gebruik toggle alone sends include_gebruik' (vitest) - the store builds the request before it leaves the page; the test turns only the Gebruik toggle on and asserts the fetch carries include_gebruik and no other enrichment parameter.
 - GIVEN the user enables the "Gebruik" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_gebruik=true`
-- AND the request MUST include `include_modules=true`
+- AND the request MUST NOT include any other enrichment parameter
 
 #### Scenario: Deelnames filter is enabled
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the deelnames toggle alone sends include_deelnames_gebruik' (vitest) - the test turns only the Deelnames toggle on and asserts the fetch carries include_deelnames_gebruik and no other enrichment parameter.
 - GIVEN the user enables the "Deelnames" filter toggle
 - WHEN the view is fetched
 - THEN the request MUST include `include_deelnames_gebruik=true`
-- AND the request MUST include `include_modules=true`
+- AND the request MUST NOT include any other enrichment parameter
 
 #### Scenario: Product filter is enabled
 
@@ -80,9 +82,10 @@ The frontend filter toggle state MUST be translated to the correct backend query
 - AND the response MUST contain only the base GEMMA view (viewNodes and viewRelationships from the ArchiMate import)
 
 #### Scenario: Multiple filters enabled simultaneously
+@e2e exclude covered by tests/vitest/viewStoreToggles.spec.js::'the gebruik and deelnames toggles together send both parameters' (vitest) - the test turns both toggles on and asserts the fetch carries both parameters and no others; the overlay nodes of the response are covered by ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames (phpunit).
 - GIVEN the user enables both "Gebruik" and "Deelnames" toggles
 - WHEN the view is fetched
-- THEN the request MUST include `include_gebruik=true`, `include_deelnames_gebruik=true`, and `include_modules=true`
+- THEN the request MUST include `include_gebruik=true` and `include_deelnames_gebruik=true`
 - AND the response MUST contain base GEMMA nodes plus both owned and deelnames module overlay nodes
 
 ### Requirement: Enrichment API MUST return standard viewNode format
@@ -141,12 +144,15 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - AND module mappings MUST be fetched for that organization
 
 #### Scenario: Organization parameter overrides active organization
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testTheOrganizationParameterOverridesTheActiveOrganisation (phpunit) and tests/Unit/Service/ViewOpenRegisterAccessTest.php::testUseOrganisationOverridesTheActiveOneOnlyWithAccess (phpunit) — the controller hands the parameter to ViewOpenRegisterAccess::useOrganisation, which every enrichment reads through currentOrganisation() for the rest of the request -->
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&organization={uuid}` is called
 - WHEN the `organization` parameter is provided
 - THEN the enrichment MUST use the specified organization UUID
 - AND the active organization setting MUST be ignored for this request
+- AND the organization MUST be one the current user has access to; any other answers 403 without the view
 
 #### Scenario: No organization available returns base view only
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testNoOrganisationAnswersTheBaseViewWithAWarningHeader (phpunit) — the enrichment options are dropped before the service is called and the header is set on the response -->
 - GIVEN no active organization is configured AND no `organization` parameter is provided
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called
 - THEN the response MUST return the base GEMMA view without any module enrichment
@@ -183,6 +189,7 @@ The frontend endpoint configuration MUST point to the stackiq enrichment API.
 The enrichment API MUST implement caching to avoid recomputing enrichment for unchanged data.
 
 #### Scenario: Repeated request returns cached response
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a view was fetched with the same parameters 30 seconds ago
 - AND no relevant data has changed
 - WHEN the same request is made again
@@ -190,18 +197,21 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - AND the response time MUST be significantly faster than the first request
 
 #### Scenario: Cache is invalidated when module mappings change
+<!-- @e2e exclude covered by tests/Unit/EventListener/FacetCacheInvalidationListenerTest.php::testAnUpdateInTheVoorzieningenRegisterClearsTheFacetCache (phpunit) — any change in the voorzieningen register (where gebruik and module mappings live) clears the whole enriched-view cache, a superset of organisation A's entries -->
 - GIVEN a cached enriched view for organization A
 - WHEN a module mapping is added or removed for organization A
 - THEN the cache for all views of organization A MUST be invalidated
 - AND the next request MUST recompute the enrichment
 
 #### Scenario: Cache key includes all relevant parameters
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testTheKeyHoldsViewFlagsOrganisationAndUser (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN enrichment requests with different parameter combinations
 - WHEN caching responses
 - THEN the cache key MUST include: viewId, organization UUID, include_modules, include_gebruik, include_deelnames_gebruik, include_products
 - AND different parameter combinations MUST NOT share cache entries
 
 #### Scenario: Cache respects TTL
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a cached enriched view
 - WHEN the cache TTL (default 5 minutes) expires
 - THEN the next request MUST recompute the enrichment
@@ -263,13 +273,16 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 ### Requirement: Enrichment API MUST validate input parameters
 The API MUST validate all input parameters and return clear error messages for invalid input.
 
-#### Scenario: Invalid view ID format
-- GIVEN `GET /stackiq/api/views/not-a-uuid?include_modules=true`
-- WHEN the request is processed
-- THEN the response MUST have status 400
-- AND the error message MUST indicate the view ID format is invalid
+#### Scenario: A view id that names no imported view
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAViewThatDoesNotExistAnswers404WithAnErrorMessage (phpunit) — the id is not checked against a UUID pattern: GEMMA view identifiers come from the imported AMEF model (`id-...`), not all of them UUIDs -->
+- GIVEN `GET /stackiq/api/views/not-a-view?include_modules=true`
+- WHEN no imported view has that id
+- THEN the response MUST have status 404
+- AND the error message MUST say the view was not found
+- AND the id MUST NOT be rejected for its format, because imported GEMMA view ids are AMEF identifiers and not all UUIDs
 
 #### Scenario: Invalid organization UUID
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnInvalidOrganizationUuidAnswers400 (phpunit) — validated in the controller before any view is read -->
 - GIVEN `GET /stackiq/api/views/{viewId}?organization=invalid`
 - WHEN the request is processed
 - THEN the response MUST have status 400
