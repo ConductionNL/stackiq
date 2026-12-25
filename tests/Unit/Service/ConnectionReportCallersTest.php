@@ -281,14 +281,15 @@ class ConnectionReportCallersTest extends TestCase {
 	 * The hand-built factories pass the reporter by name.
 	 *
 	 * FederationService and EolSyncService are registered with explicit
-	 * factories in Service\Registration\ServiceFactories. The constructor default is null,
+	 * factories in Service\Registration\ServiceFactories and EolServiceFactories. The constructor default is null,
 	 * so a factory that leaves the argument out builds a service that never
 	 * reports, and nothing anywhere says so.
 	 *
 	 * @return void
 	 */
 	public function testTheHandBuiltFactoriesPassTheReporter(): void {
-		$source = (string) file_get_contents(dirname(__DIR__, 3) . '/lib/Service/Registration/ServiceFactories.php');
+		$source = (string) file_get_contents(dirname(__DIR__, 3) . '/lib/Service/Registration/ServiceFactories.php')
+			. (string) file_get_contents(dirname(__DIR__, 3) . '/lib/Service/Registration/EolServiceFactories.php');
 
 		foreach (['FederationService', 'EolSyncService'] as $service) {
 			$matched = preg_match(
