@@ -113,17 +113,36 @@ class ViewOpenRegisterAccess {
 			return null;
 		}
 
-		try {
-			$activeOrg = $this->container->get('OCA\OpenRegister\Service\OrganisationService')->getActiveOrganisation();
-		} catch (\Exception $e) {
-			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
-			return null;
-		}
-
+		$activeOrg = $this->activeOrganisationOrNull();
 		if ($activeOrg === null) {
 			return null;
 		}
 
+		return $this->organisationSummary(activeOrg: $activeOrg);
+	}//end currentOrganisationSummary()
+
+	/**
+	 * The organisation OpenRegister reports as active, null when none is or the lookup fails.
+	 *
+	 * @return object|null The active organisation entity.
+	 */
+	private function activeOrganisationOrNull(): ?object {
+		try {
+			return $this->container->get('OCA\OpenRegister\Service\OrganisationService')->getActiveOrganisation();
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end activeOrganisationOrNull()
+
+	/**
+	 * Uuid and name of the organisation this request is enriched for.
+	 *
+	 * @param object $activeOrg The active organisation entity.
+	 *
+	 * @return array{uuid: string, name: string}
+	 */
+	private function organisationSummary(object $activeOrg): array {
 		$activeUuid = (string) $activeOrg->getUuid();
 		if ($this->organisationOverride !== null && $this->organisationOverride !== $activeUuid) {
 			// The request enriches another organisation than the active one; its name is not known here.
@@ -131,7 +150,7 @@ class ViewOpenRegisterAccess {
 		}
 
 		return ['uuid' => $activeUuid, 'name' => (string) $activeOrg->getName()];
-	}//end currentOrganisationSummary()
+	}//end organisationSummary()
 
 	/**
 	 * Enrich this request for the given organisation instead of the active one.
