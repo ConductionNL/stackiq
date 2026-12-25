@@ -476,7 +476,8 @@ class CmdbWorkbookReader {
 			keyColumn: $profile->keyColumn(),
 			uncachedKeyRows: $uncachedKeyRows
 		);
-		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: (string)$profile->archiveSheetName(), archiveColumns: $parts['archiveColumns'], profile: $profile);
+		$sheet = (string)$profile->archiveSheetName();
+		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $sheet, archiveColumns: $parts['archiveColumns'], profile: $profile);
 
 		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => self::usesDate1904(spreadsheet: $spreadsheet)];
 	}//end readLoadedValues()
