@@ -54,6 +54,7 @@ const LAYER_BY_NAME = [
  *
  * @param {string} type The ArchiMate type.
  * @return {'business'|'application'|'technology'|'other'}
+ * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
  */
 export function layerOf(type) {
 	if (LAYER_OF[type]) return LAYER_OF[type]
