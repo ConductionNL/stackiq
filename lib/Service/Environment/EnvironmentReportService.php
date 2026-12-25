@@ -207,7 +207,23 @@ class EnvironmentReportService {
 			throw new RuntimeException('The environment does not take reports');
 		}
 
-		$fields = (new EnvironmentFreshness())->stamp(
+		$fields = self::stamped(row: $row, report: $report, now: $now);
+		$this->store(environment: $environment, row: $row, fields: $fields, now: $now);
+
+		return $fields;
+	}//end accept()
+
+	/**
+	 * The reported versions merged over the stored apps, stamped as freshly reported.
+	 *
+	 * @param array<string, mixed> $row    The stored row.
+	 * @param array<string, mixed> $report The cleaned report.
+	 * @param DateTimeImmutable    $now    The time of the report.
+	 *
+	 * @return array<string, mixed> The stamped fields.
+	 */
+	private static function stamped(array $row, array $report, DateTimeImmutable $now): array {
+		return (new EnvironmentFreshness())->stamp(
 			row: [
 				'nextcloudVersion' => $report['nextcloudVersion'],
 				'apps'             => self::mergeApps(stored: (array) ($row['apps'] ?? []), reported: $report['apps']),
@@ -215,7 +231,19 @@ class EnvironmentReportService {
 			source: self::SOURCE,
 			now: $now
 		);
+	}//end stamped()
 
+	/**
+	 * Save the stamped fields on the environment row and note when it last reported.
+	 *
+	 * @param string               $environment The environment uuid.
+	 * @param array<string, mixed> $row         The stored row.
+	 * @param array<string, mixed> $fields      The stamped fields to merge in.
+	 * @param DateTimeImmutable    $now         The time of the report.
+	 *
+	 * @return void
+	 */
+	private function store(string $environment, array $row, array $fields, DateTimeImmutable $now): void {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
 			object: array_merge($row, $fields),
 			options: new ObjectSaveOptions(
@@ -226,9 +254,7 @@ class EnvironmentReportService {
 			_multitenancy: false
 		);
 		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, $now->getTimestamp());
-
-		return $fields;
-	}//end accept()
+	}//end store()
 
 	/**
 	 * The kind of an environment as stored, read as the system, or null when it is gone.
