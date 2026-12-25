@@ -281,46 +281,83 @@ class ModerationService implements ModerationServiceInterface {
 	 */
 	private function decide(string $uuid, string $type, callable $mutator, string $status, string $action): array {
 		$config = $this->typeConfig(type: $type);
+		$loaded = $this->loadDecidable(uuid: $uuid, type: $type, statusField: $config['statusField']);
+		if (isset($loaded['reason']) === true) {
+			return self::refusal(reason: $loaded['reason']);
+		}
+
+		$data = $mutator($loaded['data']);
+		unset($data['id']);
+
+		return $this->persistDecision(
+			objectService: $loaded['objectService'],
+			target: $loaded['target'],
+			data: $data,
+			context: ['uuid' => $uuid, 'type' => $type, 'status' => $status, 'action' => $action]
+		);
+	}//end decide()
+
+	/**
+	 * Load the entry's data when it exists and is still decidable.
+	 *
+	 * @param string $uuid        The entry uuid.
+	 * @param string $type        The moderated object type.
+	 * @param string $statusField The type's status field.
+	 *
+	 * @return array{reason?:string, objectService?:object, target?:array{register:int, schema:int}, data?:array<string,mixed>} The entry, or the refusal reason.
+	 */
+	private function loadDecidable(string $uuid, string $type, string $statusField): array {
 		$target = $this->resolveTarget(type: $type);
 		if ($target === null) {
-			return self::refusal(reason: 'register/schema not configured');
+			return ['reason' => 'register/schema not configured'];
 		}
 
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
-			return self::refusal(reason: 'ObjectService unavailable');
+			return ['reason' => 'ObjectService unavailable'];
 		}
 
 		$entity = $this->findEntry(objectService: $objectService, uuid: $uuid, target: $target);
 		if ($entity === null) {
-			return self::refusal(reason: 'entry not found');
+			return ['reason' => 'entry not found'];
 		}
 
 		$data = $this->toDataBag(object: $entity);
-		$notDecidable = self::notDecidableReason(data: $data, statusField: $config['statusField']);
+		$notDecidable = self::notDecidableReason(data: $data, statusField: $statusField);
 		if ($notDecidable !== null) {
-			return self::refusal(reason: $notDecidable);
+			return ['reason' => $notDecidable];
 		}
 
-		$data = $mutator($data);
-		unset($data['id']);
+		return ['objectService' => $objectService, 'target' => $target, 'data' => $data];
+	}//end loadDecidable()
 
+	/**
+	 * Save a decided entry and log the outcome.
+	 *
+	 * @param object                          $objectService The OpenRegister ObjectService.
+	 * @param array{register:int, schema:int} $target        The moderated register/schema.
+	 * @param array<string,mixed>             $data          The mutated entry data.
+	 * @param array{uuid:string, type:string, status:string, action:string} $context The decision being applied.
+	 *
+	 * @return array{ok:bool, reason:string, status:?string} Result.
+	 */
+	private function persistDecision(object $objectService, array $target, array $data, array $context): array {
 		try {
 			$objectService->saveObject(
 				object: $data,
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					uuid: $uuid
+					uuid: $context['uuid']
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error('ModerationService: ' . $action . ' failed', ['type' => $type, 'uuid' => $uuid, 'error' => $e->getMessage()]);
+			$this->logger->error('ModerationService: ' . $context['action'] . ' failed', ['type' => $context['type'], 'uuid' => $context['uuid'], 'error' => $e->getMessage()]);
 			return self::refusal(reason: 'could not update entry');
 		}
 
-		$this->logger->info('ModerationService: entry ' . $action, ['type' => $type, 'uuid' => $uuid, 'status' => $status]);
-		return ['ok' => true, 'reason' => $action, 'status' => $status];
-	}//end decide()
+		$this->logger->info('ModerationService: entry ' . $context['action'], ['type' => $context['type'], 'uuid' => $context['uuid'], 'status' => $context['status']]);
+		return ['ok' => true, 'reason' => $context['action'], 'status' => $context['status']];
+	}//end persistDecision()
 
 	/**
 	 * A decision that was not applied.
