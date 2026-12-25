@@ -436,41 +436,60 @@ class CmdbWorkbookReader {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function readValues(array $parts): array {
-		$path           = $parts['path'];
-		$present        = $parts['present'];
-		$resolved       = $parts['resolved'];
-		$archiveColumns = $parts['archiveColumns'];
-		$profile        = $parts['profile'];
-
-		$archiveSheet = (string)$profile->archiveSheetName();
-		$letters = array_map(static fn (array $columns): array => array_keys($columns), $resolved['columns']);
-		$loaded = $present;
-		if ($archiveColumns !== []) {
-			$letters[$archiveSheet] = array_keys($archiveColumns);
-			$loaded[] = $archiveSheet;
-		}
-
-		$limit = $profile->maxRowsPerSheet();
-		$lastRow = self::lastReadableRow(limit: $limit);
-		$spreadsheet = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: $lastRow, columns: $letters));
+		['loaded' => $loaded, 'letters' => $letters] = self::valueColumns(parts: $parts);
+		$lastRow = self::lastReadableRow(limit: $parts['profile']->maxRowsPerSheet());
+		$spreadsheet = $this->load(path: $parts['path'], sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: $lastRow, columns: $letters));
 		try {
-			$uncachedKeyRows = [];
-			$rows = $this->readSourceRows(
-				spreadsheet: $spreadsheet,
-				sheetNames: $present,
-				columnsPerSheet: $resolved['columns'],
-				limit: $limit,
-				keyColumn: $profile->keyColumn(),
-				uncachedKeyRows: $uncachedKeyRows
-			);
-			$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $archiveSheet, archiveColumns: $archiveColumns, profile: $profile);
-			$date1904 = self::usesDate1904(spreadsheet: $spreadsheet);
+			return $this->readLoadedValues(spreadsheet: $spreadsheet, parts: $parts);
 		} finally {
 			$spreadsheet->disconnectWorksheets();
 		}
-
-		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => $date1904];
 	}//end readValues()
+
+	/**
+	 * The sheets the data pass loads and, per sheet, the column letters it reads.
+	 *
+	 * @param array<string, mixed> $parts See readValues().
+	 *
+	 * @return array{loaded: array<int, string>, letters: array<string, array<int, string>>}
+	 */
+	private static function valueColumns(array $parts): array {
+		$letters = array_map(static fn (array $columns): array => array_keys($columns), $parts['resolved']['columns']);
+		$loaded = $parts['present'];
+		if ($parts['archiveColumns'] !== []) {
+			$archiveSheet = (string)$parts['profile']->archiveSheetName();
+			$letters[$archiveSheet] = array_keys($parts['archiveColumns']);
+			$loaded[] = $archiveSheet;
+		}
+
+		return ['loaded' => $loaded, 'letters' => $letters];
+	}//end valueColumns()
+
+	/**
+	 * Read the source rows and the archive sheet's key column from the loaded workbook.
+	 *
+	 * @param object $spreadsheet The workbook, loaded with the columns valueColumns() names.
+	 * @param array<string, mixed> $parts See readValues().
+	 *
+	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<string, array<int, int>>, date1904: bool}
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 */
+	private function readLoadedValues(object $spreadsheet, array $parts): array {
+		$profile = $parts['profile'];
+		$uncachedKeyRows = [];
+		$rows = $this->readSourceRows(
+			spreadsheet: $spreadsheet,
+			sheetNames: $parts['present'],
+			columnsPerSheet: $parts['resolved']['columns'],
+			limit: $profile->maxRowsPerSheet(),
+			keyColumn: $profile->keyColumn(),
+			uncachedKeyRows: $uncachedKeyRows
+		);
+		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: (string)$profile->archiveSheetName(), archiveColumns: $parts['archiveColumns'], profile: $profile);
+
+		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => self::usesDate1904(spreadsheet: $spreadsheet)];
+	}//end readLoadedValues()
 
 	/**
 	 * Read the archive sheet's key column; the sheet is only read when it has columns.
